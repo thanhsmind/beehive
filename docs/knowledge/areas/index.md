@@ -19,7 +19,7 @@ never a generation timestamp or any other wall-clock value.
 - [hook-runtime/](hook-runtime/index.md) — 28 concept(s)
 - [human-mailbox/](human-mailbox/index.md) — 1 concept(s)
 - [okf-profile/](okf-profile/index.md) — 9 concept(s)
-- [onboarding/](onboarding/index.md) — 11 concept(s)
+- [onboarding/](onboarding/index.md) — 12 concept(s)
 - [performance-log/](performance-log/index.md) — 5 concept(s)
 - [product-backlog/](product-backlog/index.md) — 1 concept(s)
 - [project/](project/index.md) — 1 concept(s)
