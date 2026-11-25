@@ -226,6 +226,45 @@ function over `<runtime>.<role>` slots.
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "tp-4",
+  "feature": "team-profiles",
+  "title": "Check the team profiles docs against the shipped verbs",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "tp-1",
+   "tp-3"
+  ],
+  "decisions": [
+   "d2b7654d-7738-473e-989b-e89f81f4137e"
+  ],
+  "files": [
+   "docs/history/team-profiles/reports/tp-4-docs-check.md"
+  ],
+  "read_first": [
+   "docs/history/team-profiles/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independent checker for tp-3. Read each concept tp-3 touched and check every statement about bee team profiles, bee team use, --global, the target files, the shadow report, the owner-only refusal and bee team show against the tp-1 source and a real run of the built binary in a scratch repo with the agent env cleared and BEEHIVE_CONFIG_DIR set to a scratch folder. Write docs/history/team-profiles/reports/tp-4-docs-check.md: one row per checked statement with file:line, the evidence and PASS or WRONG. Fix nothing; a WRONG row is a finding. No code comments.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+   "why": "A docs change gets an independent check against the code it describes.",
+   "out_of_scope": [
+    "editing docs or code"
+   ],
+   "truths": [
+    "every team profiles statement in the tp-3 concepts is checked against the shipped binary"
+   ],
+   "prohibitions": [
+    "No code comments"
+   ]
+  },
+  "behavior_change": false,
+  "tester_rule": true,
+  "judge_obligation_ack": "Checker for tp-3."
  }
 ]
 ```
@@ -235,6 +274,7 @@ function over `<runtime>.<role>` slots.
 - tp-1 unit tests and the registry tests, green.
 - tp-2 integration tests through the real binary, green.
 - tp-3 knowledge check, green.
+- tp-4 checks the tp-3 docs against the shipped binary.
 - `bee test` (full declared suite) once before `bee worktree merge`.
 - Live: after merge, the installed binary runs `bee team profiles` and a
   `bee team use only-agy --global` with `BEEHIVE_CONFIG_DIR` set to a scratch
