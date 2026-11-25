@@ -151,15 +151,24 @@ pub(crate) fn shadowed_roles(profile: &TeamProfile, higher_team: &Map<String, Va
         let Some(profile_slots) = slots.as_object() else { continue };
         let Some(higher_slots) = higher_team.get(runtime).and_then(Value::as_object) else { continue };
         for (role, profile_slot) in profile_slots {
-            if let Some(higher_slot) = higher_slots.get(role) {
-                if higher_slot != profile_slot {
-                    shadowed.push(format!("{runtime}.{role}"));
-                }
+            if let Some(higher_slot) = higher_slots.get(role)
+                && higher_slot != profile_slot
+            {
+                shadowed.push(format!("{runtime}.{role}"));
             }
         }
     }
     shadowed.sort();
     shadowed
+}
+
+fn slot_matches(profile_slot: &Value, merged_slot: &Value) -> bool {
+    match (profile_slot, merged_slot) {
+        (Value::Object(expected), Value::Object(actual)) => {
+            expected.iter().all(|(k, v)| actual.get(k) == Some(v))
+        }
+        _ => profile_slot == merged_slot,
+    }
 }
 
 pub(crate) fn best_match(profiles: &[TeamProfile], merged_team: &Map<String, Value>) -> Option<ProfileMatch> {
@@ -171,7 +180,10 @@ pub(crate) fn best_match(profiles: &[TeamProfile], merged_team: &Map<String, Val
             let Some(profile_slots) = slots.as_object() else { continue };
             let Some(merged_slots) = merged_team.get(runtime).and_then(Value::as_object) else { continue };
             for (role, profile_slot) in profile_slots {
-                if merged_slots.get(role) == Some(profile_slot) {
+                if merged_slots
+                    .get(role)
+                    .is_some_and(|merged_slot| slot_matches(profile_slot, merged_slot))
+                {
                     matched += 1;
                 }
             }
@@ -214,12 +226,12 @@ where
     F: Fn(&str) -> Option<String>,
 {
     for var in AGENT_ENV_VARS {
-        if let Some(val) = lookup(var) {
-            if !js_trim(&val).is_empty() {
-                return Some(format!(
-                    "refused, nothing changed. A team profile changes resolved role models, a governed config key (detected {var}). FIX: ask the owner to run `{exact_cmd}` in their own terminal."
-                ));
-            }
+        if let Some(val) = lookup(var)
+            && !js_trim(&val).is_empty()
+        {
+            return Some(format!(
+                "refused, nothing changed. A team profile changes resolved role models, a governed config key (detected {var}). FIX: ask the owner to run `{exact_cmd}` in their own terminal."
+            ));
         }
     }
     None
@@ -607,5 +619,37 @@ mod tests {
 
         let empty = Map::new();
         assert!(best_match(profiles(), &empty).is_none());
+    }
+
+    #[test]
+    fn team_profile_best_match_subset_matches_when_merged_slot_has_extra_key() {
+        let profile = &profiles()[0];
+        let mut merged_team = profile.team.clone();
+        let claude_code = merged_team
+            .get_mut("claude")
+            .and_then(Value::as_object_mut)
+            .and_then(|slots| slots.get_mut("code"))
+            .and_then(Value::as_object_mut)
+            .expect("claude.code slot must exist");
+        claude_code.insert("model".to_string(), json!("opus"));
+
+        let matched = best_match(profiles(), &merged_team).expect("should match only-agy");
+        assert_eq!(matched.name, "only-agy");
+        assert_eq!(matched.matched, 84);
+        assert_eq!(matched.total, 84);
+        assert!(matched.applied);
+
+        let claude_read = merged_team
+            .get_mut("claude")
+            .and_then(Value::as_object_mut)
+            .and_then(|slots| slots.get_mut("read"))
+            .and_then(Value::as_object_mut)
+            .expect("claude.read slot must exist");
+        claude_read.insert("agent".to_string(), json!("different-agent"));
+
+        let partial = best_match(profiles(), &merged_team).expect("should partially match only-agy");
+        assert_eq!(partial.matched, 83);
+        assert_eq!(partial.total, 84);
+        assert!(!partial.applied);
     }
 }
