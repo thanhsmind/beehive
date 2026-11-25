@@ -215,3 +215,33 @@ fn team_show_names_the_applied_profile() {
     let total = profile["total"].as_u64().unwrap();
     assert!(text.out.contains(&format!("profile: only-agy ({total}/{total} roles)")), "{}", text.out);
 }
+
+#[test]
+fn team_show_counts_applied_when_a_lower_layer_adds_extra_slot_keys() {
+    let tmp = tempfile::tempdir().unwrap();
+    let r = repo(tmp.path());
+    let profile = shipped();
+    let mut lower = serde_json::Map::new();
+    for (runtime, slots) in profile["team"].as_object().unwrap() {
+        let mut extra = serde_json::Map::new();
+        for role in slots.as_object().unwrap().keys() {
+            extra.insert(role.clone(), json!({"model": "opus", "kind": "direct"}));
+        }
+        lower.insert(runtime.clone(), Value::Object(extra));
+    }
+    put(&global_dir(&r).join("config.json"), json!({"team": lower}));
+
+    let run = bee(&r, &["team", "use", "only-agy"]);
+    assert!(run.ok, "{}", run.out);
+
+    let show = bee(&r, &["team", "show", "--json"]);
+    assert!(show.ok, "{}", show.out);
+    let shown = &show.json["profile"];
+    assert_eq!(shown["name"], json!("only-agy"), "{}", show.out);
+    assert_eq!(shown["matched"], json!(84), "{}", show.out);
+    assert_eq!(shown["total"], json!(84), "{}", show.out);
+    assert_eq!(shown["applied"], json!(true), "{}", show.out);
+
+    let text = bee(&r, &["team", "show"]);
+    assert!(text.out.contains("profile: only-agy (84/84 roles)"), "{}", text.out);
+}
