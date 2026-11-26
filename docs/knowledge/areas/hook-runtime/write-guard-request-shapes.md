@@ -12,8 +12,8 @@ bee:
   sources: ["codex-runtime-parity repo-fallback capture 2026-07-12 — cells codex-parity-6a, 6b", "dispatcher-unify du-2 (2026-07-12, flushed capture stub 9e68432b)", "shim-retire D3 transition guard (cell shim-retire-3, 2026-07-14)", "ask-guard-autofix cell ag-1 (2026-07-23, commit 52dad26)", "blanket-staging-guard cell bsg-1 (2026-07-26, commit b240110)", "docs/specs/hook-runtime.md#B3", "docs/specs/hook-runtime.md#B3a", "docs/specs/hook-runtime.md#R3", "docs/specs/hook-runtime.md#R14a", "docs/specs/hook-runtime.md#E1", "docs/specs/hook-runtime.md#P6", "docs/specs/hook-runtime.md#P7", "guard-parser-depth cell gpd-1 (trace .bee/cells/archive/guard-parser-depth/gpd-1.json, commit 98888896, plan docs/history/guard-parser-depth/plan.md, capped 2026-08-05)", "js-parity-cleanup cell jp-9 (heading guard restored to the platform's counting unit, the ASCII-only repair and its fall-through named; trace .bee/cells/archive/js-parity-cleanup/jp-9.json, 2026-08-04 — full suite 1006 passed, 0 failed)"]
   authoritative_for: "hook-runtime: write-guard request-shape recognition and per-target decisions"
   anchors: [packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/src/state.rs, scripts/, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/session_close/html.rs, packages/bee-rs/crates/bee/tests/hook_contracts.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/src/hooks/cli_shape.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs, packages/bee-rs/crates/bee/src/textutil.rs, packages/bee-rs/crates/bee/src/comments.rs, packages/bee-rs/crates/bee/src/devtools/comment_baseline.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs]
-  verified_at: 2026-11-10
-  verified_commit: f1c771b12fbf1a9b491a54191cb1f6423e911ec3
+  verified_at: 2026-11-26
+  verified_commit: de12976ded84b08514bcfb6f432672994ee35f35
 ---
 
 # Hook Runtime — the request shapes the write guard can read
@@ -432,6 +432,11 @@ containment.
   is refused. `/`, HOME and the system temp dir never count as a root or as such
   a folder: without the temp exclusion every `/tmp` fixture of another run made
   `cd /tmp` a refusal.
+  Every root, git common dir, temp dir, allow entry and resolved candidate is
+  canonicalized with `dunce::canonicalize`, so on Windows both sides of a
+  compare carry the plain `C:\…` form; `std::fs::canonicalize` gave the
+  verbatim `\\?\C:\…` form on one side only, and a refusal printed that prefix
+  (windows-runtime-tests D1, D3).
 - Allowed despite a match (D4): `guards.cross_project_allow` in `.bee/config.json`
   (and the local overlay), `permissions.additionalDirectories` of
   `~/.claude/settings.json`, `<root>/.claude/settings.json` and
@@ -440,7 +445,10 @@ containment.
   `config_governed_view` / `diff_governed_views` (`write_guard/guards.rs`), so
   `bee config set` and an agent Edit/Write that adds or changes it are refused;
   only the user edits it. No environment variable turns the check off; HOME is
-  read only to expand `~`.
+  read only to expand `~`. An allow entry is kept when it starts with `/` or `~`
+  or is absolute for the platform (`C:\…` or `C:/…` on Windows); a relative entry
+  is dropped. Before windows-runtime-tests D1 a Windows absolute entry was
+  dropped without a word, so the user's allow did nothing on Windows.
 - Shell candidates (D2): the hook cwd, plus every token of
   `tokenize_deep(fence_heredocs(command))` that starts with `/` or `~`, or is a
   relative path with a `..` segment, with a leading `--flag=` stripped. A
@@ -451,6 +459,9 @@ containment.
   `cat src/a.rs` free; without the `..` rule `cat ../../sibling/package.json`
   exited 0 because only `/` and `~` tokens were looked at. The base follows `cd`
   textually and ignores subshell scope and `cd -`.
+  "Absolute" here, and for a short-flag tail (`-I/x`) and a Glob pattern
+  prefix, means a leading `/` or `~` or a platform-absolute path, so a Windows
+  `C:/…` token is a candidate too (windows-runtime-tests D1).
   The hook root is itself resolved from the cwd, so the cwd candidate only fires
   when a caller hands in a root and a cwd that disagree; the unit test calls the
   check directly for that reason.
@@ -461,7 +472,10 @@ containment.
   `request_id`) as the fallback (waggledance-cli-first D4, D2,
   `docs/history/waggledance-cli-first/CONTEXT.md`); a user who wants the repo researched from here adds the
   path to `guards.cross_project_allow`. Tests: the `cross_project_*` cases in
-  `write_guard/tests.rs` and `verbs/config.rs`.
+  `write_guard/tests.rs` and `verbs/config.rs`; the Windows path forms are
+  pinned by `cross_project_allow_honors_native_absolute_entry`,
+  `cross_project_allow_filters_out_relative_entries` and
+  `cross_project_denial_for_absolute_path_never_carries_verbatim_prefix`.
 
 ### Supervisor grant — a supervising repo reads a managed project's bee store
 

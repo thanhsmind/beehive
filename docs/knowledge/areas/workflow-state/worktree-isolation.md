@@ -12,8 +12,8 @@ bee:
   sources: ["worktree-isolation cells worktree-isolation-1..4 (capped traces and reports 2..4, 2026-07-16 — linked-root resolution, contained writes, dispatch attestation, transactional merge-back)", "docs/specs/workflow-state.md#B20", "docs/specs/workflow-state.md#R32", "docs/specs/workflow-state.md#R33", "docs/specs/workflow-state.md#R34", "docs/specs/workflow-state.md#R35", "docs/specs/workflow-state.md#E15", "docs/specs/workflow-state.md#E16", "docs/specs/workflow-state.md#E17", "docs/specs/workflow-state.md#E18", "docs/specs/workflow-state.md#P1", "worktree-concurrency-guard cells wcg-1/wcg-2 (capped traces and reports, 2026-07-24 — shared-nested-checkout detection primitive and write-guard wiring)", "worktree-concurrency-guard cell wcg-fix-2 (capped trace and report, 2026-07-26 — fail-closed-on-detection-error fix, review finding #2)", "worktree-concurrency-guard-controlroot-port cell port-1 (capped trace and verification_evidence, 2026-07-26 — relocation to packages/bee/, coordination-root scoping of the concurrency check, cross-model semantic judge confirmed)", "pi-harness-workflow-parity pihp-8 (commit 1e2d23b5; semantic judge job-1789153513097 — shared Cargo target reproduced stale cross-worktree executable, worktree-local target passed)"]
   authoritative_for: "workflow-state: isolated linked-worktree dispatch, containment, and transactional merge-back"
   anchors: [packages/bee-rs/crates/bee/src/roots.rs, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/, skills/bee-swarming/SKILL.md, skills/bee-swarming/references/swarming-reference.md, skills/bee-swarming/references/worker-details.md, packages/bee-rs/crates/bee/src/nested_checkout.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs]
-  verified_at: 2026-11-07
-  verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
+  verified_at: 2026-11-26
+  verified_commit: de12976ded84b08514bcfb6f432672994ee35f35
 ---
 
 # Workflow State — isolated linked worktrees and the transactional merge-back
@@ -111,6 +111,17 @@ checkout at all, nothing about this behavior changes today's write.
   both set); without it, `bee worktree new` and `bee feature start` create the
   worktree and print one warning line, and this write refusal keeps the nested
   checkout guarded (parallel-session-unblock D1).
+  The scan behind that creation check skips the coordination root's own
+  `.bee/tmp` scratch area, the folder itself and every clone under it, because
+  a scratch clone is never a companion mount a worktree must cover
+  (issue-sweep-nov17 D8). The skip compares paths built with the platform's
+  separator, never a string joined with `/`; the slash-built compare missed on
+  Windows, so a scratch clone there still counted (windows-runtime-tests D1).
+  Only that one folder is skipped: a nested checkout under any other `.bee/`
+  folder, or anywhere else in the tree, is still found
+  (`bee_tmp_skip_honors_platform_separator_paths`,
+  `nested_checkout_outside_bee_tmp_is_still_found_alongside_skipped_tmp` in
+  `nested_checkout.rs`).
 - R37 — A verification command that can run concurrently in two worktrees must
   keep mutable build artifacts inside the worktree it verifies. A shared Cargo
   target can serve an executable built from another checkout, so source review
