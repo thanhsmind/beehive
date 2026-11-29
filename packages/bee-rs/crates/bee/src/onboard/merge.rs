@@ -205,6 +205,12 @@ pub fn claude_md_imports_agents(text: &str) -> bool {
         .any(|line| line.strip_prefix("@AGENTS.md").is_some_and(|t| t.trim().is_empty()))
 }
 
+pub fn claude_md_has_dispatch_section(text: &str) -> bool {
+    super::util::split_lines(text)
+        .into_iter()
+        .any(|line| line.trim_end() == "## Dispatch is asked for here")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

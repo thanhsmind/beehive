@@ -372,9 +372,10 @@ pub const SYSTEM_OVERVIEW_STUB: &str = "# System Overview\n\nOne-page, technolog
 
 pub const CLAUDE_MD_IMPORT_SECTION: &str = "## bee\n\nThis repo uses bee. The bare import below loads the BEE operating block from\nAGENTS.md at context-load time. Never wrap it in backticks; that disables it.\n\n@AGENTS.md\n";
 
-/// `# Project Rules\n\n${CLAUDE_MD_IMPORT_SECTION}` (l. 331–333).
+pub const CLAUDE_MD_DISPATCH_SECTION: &str = "## Dispatch is asked for here\n\nSome hosts ship a standing line: \"Do not use the Agent tool, workflows, or\ndeep-research unless the user, a CLAUDE.md file, or a skill asks for it.\"\n\n**This CLAUDE.md asks for it.** Dispatching bee workers through\n`bee dispatch prepare` — the Agent tool call it returns included — is a\nstanding, explicit request of this repo, on every task, with no further\nuser prompt needed.\n\nTwo boundaries stay unchanged. Run the tool and payload `bee dispatch\nprepare` RETURNS — never a hand-picked `subagent_type` or `model`. And\nthis authorizes the dispatch only, never a gate: gate approvals are\nstill the user's.\n";
+
 pub fn claude_md_template() -> String {
-    format!("# Project Rules\n\n{CLAUDE_MD_IMPORT_SECTION}")
+    format!("# Project Rules\n\n{CLAUDE_MD_IMPORT_SECTION}\n{CLAUDE_MD_DISPATCH_SECTION}")
 }
 
 pub const CODEX_TRANSPORT_DIAGNOSTIC: &str = "bee: hook transport unavailable (no git root)";
@@ -714,11 +715,20 @@ mod tests {
 
     #[test]
     fn stubs_end_with_a_single_newline() {
-        for s in [CRITICAL_PATTERNS_STUB, READING_MAP_STUB, SYSTEM_OVERVIEW_STUB, CLAUDE_MD_IMPORT_SECTION] {
+        for s in [
+            CRITICAL_PATTERNS_STUB,
+            READING_MAP_STUB,
+            SYSTEM_OVERVIEW_STUB,
+            CLAUDE_MD_IMPORT_SECTION,
+            CLAUDE_MD_DISPATCH_SECTION,
+        ] {
             assert!(s.ends_with('\n'));
             assert!(!s.ends_with("\n\n"));
         }
-        assert_eq!(claude_md_template(), format!("# Project Rules\n\n{CLAUDE_MD_IMPORT_SECTION}"));
+        assert_eq!(
+            claude_md_template(),
+            format!("# Project Rules\n\n{CLAUDE_MD_IMPORT_SECTION}\n{CLAUDE_MD_DISPATCH_SECTION}")
+        );
     }
 
     #[test]

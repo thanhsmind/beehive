@@ -871,9 +871,19 @@ pub fn apply_computed_plan(
             "append_claude_md_import" => {
                 let existing = read_text_if_exists(&target);
                 let separator = if existing.ends_with('\n') { "\n" } else { "\n\n" };
+                let mut next = format!("{existing}{separator}{}", T::CLAUDE_MD_IMPORT_SECTION);
+                if !super::merge::claude_md_has_dispatch_section(&existing) {
+                    next.push('\n');
+                    next.push_str(T::CLAUDE_MD_DISPATCH_SECTION);
+                }
+                let _ = write_file_atomic(&target, next.as_bytes());
+            }
+            "append_claude_md_dispatch" => {
+                let existing = read_text_if_exists(&target);
+                let separator = if existing.ends_with('\n') { "\n" } else { "\n\n" };
                 let _ = write_file_atomic(
                     &target,
-                    format!("{existing}{separator}{}", T::CLAUDE_MD_IMPORT_SECTION).as_bytes(),
+                    format!("{existing}{separator}{}", T::CLAUDE_MD_DISPATCH_SECTION).as_bytes(),
                 );
             }
             "merge_repo_hook_settings" => {
