@@ -113,23 +113,25 @@ Preconditions:
 - **The worktree is KEPT by default.** Teardown runs only when `--cleanup` is
   passed for that merge, or the repo sets `worktree_cleanup_on_merge: true`;
   `--no-cleanup` is an explicit keep and beats both
-  (`worktree/handlers.rs:413-437`, where an absent config key reads `false`).
+  (`worktree/handlers.rs`, where an absent config key reads `false`).
   A non-boolean config value refuses the merge rather than guessing.
 - **A merge refuses on recorded debt, before git runs.** The zero-mutation
   merge-debt checks fire ahead of `git merge` (`worktree/phases.rs`) and come as
-  four codes plus `WORKTREE_MERGE_UAT_PENDING`:
+  five codes plus `WORKTREE_MERGE_UAT_PENDING`:
   `WORKTREE_MERGE_PROOF_DEBT` when a capped cell carries no proof line,
-  `WORKTREE_MERGE_DISSENT_DEBT`, `WORKTREE_MERGE_ADVISOR_NUDGE_DEBT`, and
+  `WORKTREE_MERGE_DISSENT_DEBT`, `WORKTREE_MERGE_ADVISOR_NUDGE_DEBT`,
+  `WORKTREE_MERGE_LEADER_CHECK_DEBT`, and
   `WORKTREE_MERGE_PARKED_CELL` while a cell is parked on a human question
   (drive it: `cells park --id <cell> --question "<q>"`, merge, see the
   refusal, then `cells answer --id <cell> --answer "<a>"` and merge again).
   A `standard`/`high-risk`
-  feature with an unapproved uat gate refuses too unless
-  `--skip-uat` is passed or config `uat_before_merge` is `false`.
+  feature with an unapproved uat gate refuses too only when `uat_stop` resolves
+  to `"merge"` (the default is `"close"`), unless `--skip-uat` is passed or
+  config `uat_before_merge` is `false`.
 - **Reclaim dead worktrees.** `control-bee cli -- worktree prune --json` removes
   worktrees whose branch is fully merged and whose tree holds nothing precious;
   every probe fails CLOSED, so an unreadable file keeps the worktree
-  (`worktree/prune.rs:769-805`). It must run from MAIN.
+  (`worktree/prune.rs`). It must run from MAIN.
 - **Close reports its doors without running anything.** Run
   `control-bee cli -- close --feature demo-note --dry-run --json`. The payload is
   a `doors[]` array; each entry has `door`, `blocking` and `detail`. Snapshot
@@ -245,7 +247,7 @@ Preconditions:
   store alone does not count as dirty.
 - **The merge-time `uat` refusal almost never fires.** It runs only when
   `.bee/config.json`'s `uat_stop` resolves to `"merge"`
-  (`verbs/worktree/phases.rs:432`). The default is `"close"` (`uat.rs:44`), so on
+  (`verbs/worktree/phases.rs`). The default is `"close"` (`uat.rs:44`), so on
   a stock repo `bee worktree merge` never refuses for an unapproved uat gate —
   with zero capped cells or a hundred. The check is not keyed on capped cells at
   all. To drive that refusal, set `uat_stop: "merge"` in the sandbox's

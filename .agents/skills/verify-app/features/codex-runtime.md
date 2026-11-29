@@ -12,7 +12,7 @@ completion.
 - `codex-write-allow` allows approved edits when the write targets history/docs.
 - `codex-model-guard` inspects native spawn requests, denies unmarked input with exit 2 and `every Codex spawn_agent needs an explicit role`, and prevents child launch.
 - `codex-readonly-sandbox` dispatches every non-cell, non-deployment Codex dispatch via an explicit read-only CLI sandbox.
-- `codex-turn-completion` records parent turn completion as `turn-end` in `.bee/state.json` when a persisted transcript is present and preserves child isolation.
+- `codex-turn-completion` records parent turn completion as `turn-end` in the workflow record the waiting-on resolver picks (the session's own record first, then the live feature's; only when neither resolves does it land in `.bee/state.json`) when a persisted transcript is present and preserves child isolation.
 
 ## How to get to it (user POV)
 
@@ -70,8 +70,8 @@ Preconditions:
   - If claiming read-only patch proof, include patch probe verification from earlier successful prepared run preserved in `docs/history/codex-parity-completion/cpc-2-recovery-green.log`.
 
 - **Parent turn completion records turn-end waiting mark.**
-  When a parent session stops with a persisted transcript, the session close hook updates the repository's `.bee/state.json.waiting_on` to `turn-end` (stored in repository state, not per-session records) and transitions activity state to `idle`.
-  A mock Stop event without a persisted session transcript leaves `waiting_on` null in `.bee/state.json`; do not fabricate mock Stop events as installed proof.
+  When a parent session stops with a persisted transcript, the Stop hook writes `waiting_on` as `turn-end` to the workflow record the waiting-on resolver picks (the session's own record first, then the live feature's; only when neither resolves does it land in `.bee/state.json`) and transitions activity state to `idle`.
+  A mock Stop event without a persisted session transcript leaves `waiting_on` null; do not fabricate mock Stop events as installed proof.
 
 - **Child subagent lifecycle isolation.**
   `SubagentStart` runs audit only; `SubagentStop` runs audit, state sync, and chain nudge (the no-activity-on-child rule is unchanged; neither alters `hook activity`). On Codex 0.154.0, opaque native spawn is denied by the installed model guard with exit 2 and `every Codex spawn_agent needs an explicit role`. Child isolation is verified separately via unit tests and prior canary telemetry (`Cm0jce`), preserving parent session turn state.
@@ -79,7 +79,7 @@ Preconditions:
 ## Gotchas
 
 - Direct write-guard pipes with synthetic diffs do not reproduce installed hook context; use `scripts/codex-parity-canary.sh` to drive real installed commands.
-- Fake Stop events without a persisted session transcript leave `waiting_on` null in `.bee/state.json`. Persisted transcripts are required for parent turn-end marking.
+- Fake Stop events without a persisted session transcript leave `waiting_on` null in the resolved workflow record (the session's own record, the live feature's, or `.bee/state.json` when neither resolves). Persisted transcripts are required for parent turn-end marking.
 - Set `CODEX_BIN` to an absolute direct executable path before running this recipe. The canary rejects relative paths, mise wrappers, sensitive home aliases, and invalid explicit `BEE_BIN` values. It replaces inherited `BEE_CODEX_PROBE_BIN`, isolates HOME and XDG paths, and permits Codex helper links only when they resolve to the selected executable. The shell tests include probe-executed and isolated-write checks. This prevents accidental settings writes; it is not an OS sandbox for arbitrary executables. Historical global-setting restoration remains unverified.
 - Canary runs may skip native spawn if the model declines the call; check `skipped_capabilities` and test `model-guard` with raw input directly instead of relying solely on the absence of child events.
 - Dispatch prepare classifies Codex 0.154.0 as `native_hook_input_opaque` and refuses native cell dispatch. `evaluate_codex_spawn` in `model-guard` denies unmarked/opaque native spawns with exit 2 and `every Codex spawn_agent needs an explicit role`.

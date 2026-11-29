@@ -47,9 +47,10 @@ Preconditions:
   the `git status` call. The payload carries `"status": "changes_needed"`, a
   non-empty `plan[]`, `repo_root`, `source`, `bee_version`, `skills` and
   `notices`. The notices also carry the Claude settings baseline, and the
-  top-level `design_offer` key carries the design-packs offer. The two
+  top-level `design_offer` key is a boolean (whether the offer is due; the
+  offer text itself is a line in `notices`). The two
   `git status` outputs are identical.
-- **The verification notice says which of five states the repo is in.** Read the
+- **The verification notice says which of four states the repo is in.** Read the
   `notices` array, not just its presence. `stale_advisor_notices` picks ONE
   verification line in strict priority order
   (`onboard/notices.rs`, constants at `onboard/templates.rs`):
@@ -104,9 +105,10 @@ Preconditions:
   onboard returns `status: "blocked_no_engine"`. That is why `control-bee host`
   exists.
 - A `blocked_*` status means zero mutations happened. The set is
-  `blocked_no_engine`, `blocked_no_source`, `blocked_downgrade`,
-  `blocked_render`, `blocked_hooks_merge`, `blocked_worktree_migration_conflict`
-  (`onboard/apply.rs`) and a bare `blocked`. `versions` is present for the version and downgrade
+  `blocked_no_engine`, `blocked_no_source`, `blocked_not_onboarded` (the
+  `--verify-only` refusal), `blocked_downgrade`, `blocked_render`,
+  `blocked_hooks_merge`, `blocked_worktree_migration_conflict` and a bare
+  `blocked`. `versions` is present for the version and downgrade
   blocks only, not for migration or hook-merge conflicts. Do not retry with
   `--force-downgrade` unless that is the behavior under test.
 - The plan/apply split is the only dry-run here. Prove it by diffing
