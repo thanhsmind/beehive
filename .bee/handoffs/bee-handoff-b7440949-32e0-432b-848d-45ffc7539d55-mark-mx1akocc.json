@@ -1,0 +1,13 @@
+{
+  "request_id": "bee-handoff-b7440949-32e0-432b-848d-45ffc7539d55-mark-mx1akocc",
+  "run_id": "run-abb9ed6765d47fb9",
+  "project_id": "beehive",
+  "session_id": "b7440949-32e0-432b-848d-45ffc7539d55",
+  "feature": "windows-test-build",
+  "sent_at": "2026-11-29T03:40:54.220Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-b7440949-32e0-432b-848d-45ffc7539d55-mark-mx1akocc.md",
+  "task_text": "Handoff from previous leader session (context 98k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (2026-11-29, Vietnamese): 'đóng gói tất cả thành tiêu chuẩn để có thể triển khai rộng khắp, không lưu riêng' — package everything as shipped bee standard. Feature ship-host-standard is MERGED (c57646f) and CLOSED; full suite green in the worktree before merge; memory notes already shrunk to pointers. REMAINING: release once. Owner approved broad rollout; the release also carries plan-tester-pairing. Open lane release-2-124-0 from main by copying docs/history/release-2-123-0 (CONTEXT.md D1/C1, plan.md with deploy cell + test checker cell), follow skills/bee-planning/playbooks/release.md and .bee/playbooks/verb-shapes.md § Release lane; run scripts/release.sh 2.124.0 only under an authorized deployment dispatch, with a private CARGO_TARGET_DIR and the CI-pinned opencode first on PATH (/mnt/data/Projects/goglbe/beehive/.bee/tmp/oc11816/bin); done only on the script's final OK. After release reinstall .bee/bin/bee from the release build. Known leftovers to note, not block: handlers_close.rs:357 FIX line is unreachable dead code (grooming); pre-existing clippy collapsible_if in tests/rule_index_parity.rs:171 (not linted by declared clippy). Standing orders: reply to the owner in Vietnamese, plain and short; full gate bypass is on; cite checked claims with [n] and a Nguồn list; never stop mid-cell.\n",
+  "expects": [],
+  "follow_ups": [],
+  "status": "open"
+}
