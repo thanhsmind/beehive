@@ -84,22 +84,26 @@ fn extract_fenced_json(section: &str) -> Option<String> {
     None
 }
 
-/// Parse and validate the exact cell packet from plan.md.
-pub(crate) fn parse_plan_packets(text: &str) -> Result<Vec<Value>, String> {
+pub(crate) enum PlanPacketError {
+    Single(String),
+    Problems(Vec<String>),
+}
+
+pub(crate) fn parse_plan_packets_problems(text: &str) -> Result<Vec<Value>, PlanPacketError> {
     let Some(section) = find_cells_section(text) else {
-        return Err("plan.md has no \"## Cells...\" section".to_string());
+        return Err(PlanPacketError::Single("plan.md has no \"## Cells...\" section".to_string()));
     };
     let Some(fenced) = extract_fenced_json(section) else {
-        return Err("the cells preview section carries no fenced JSON code block".to_string());
+        return Err(PlanPacketError::Single("the cells preview section carries no fenced JSON code block".to_string()));
     };
     let parsed: Value = serde_json::from_str(&fenced)
-        .map_err(|e| format!("could not parse cell packet JSON from plan.md: {e}"))?;
+        .map_err(|e| PlanPacketError::Single(format!("could not parse cell packet JSON from plan.md: {e}")))?;
     let cells = match parsed {
         Value::Array(a) => a,
-        _ => return Err("cell packet must be a JSON array of cell objects".to_string()),
+        _ => return Err(PlanPacketError::Single("cell packet must be a JSON array of cell objects".to_string())),
     };
     if cells.is_empty() {
-        return Err("the cell packet has zero cells \u{2014} current slice must declare at least one cell".to_string());
+        return Err(PlanPacketError::Single("the cell packet has zero cells \u{2014} current slice must declare at least one cell".to_string()));
     }
 
     let mut problems = Vec::new();
@@ -195,13 +199,35 @@ pub(crate) fn parse_plan_packets(text: &str) -> Result<Vec<Value>, String> {
         }
     }
 
+    for cell in &cells {
+        let Some(map) = cell.as_object() else {
+            continue;
+        };
+        let id = map.get("id").and_then(|v| v.as_str()).unwrap_or("").trim();
+        let role = map.get("role").and_then(|v| v.as_str()).unwrap_or("").trim();
+        if !id.is_empty()
+            && !role.is_empty()
+            && role != "test"
+            && !crate::verbs::cells::proof::has_dependent_with_role_test(&cells, id, false)
+        {
+            problems.push(format!(
+                "cell \"{id}\" has role \"{role}\" with no role \"test\" cell depending on it. FIX: add a role \"test\" cell with deps [\"{id}\"]"
+            ));
+        }
+    }
+
     if !problems.is_empty() {
-        return Err(format!(
-            "cell packet validation failed: {}",
-            problems.join("; ")
-        ));
+        return Err(PlanPacketError::Problems(problems));
     }
     Ok(cells)
+}
+
+/// Parse and validate the exact cell packet from plan.md.
+pub(crate) fn parse_plan_packets(text: &str) -> Result<Vec<Value>, String> {
+    parse_plan_packets_problems(text).map_err(|err| match err {
+        PlanPacketError::Single(s) => s,
+        PlanPacketError::Problems(problems) => format!("cell packet validation failed: {}", problems.join("; ")),
+    })
 }
 
 /// Check if the plan frontmatter specifies `artifact_contract: bee-plan/v2`.
@@ -979,6 +1005,23 @@ mod tests {
                     "out_of_scope": []
                 },
                 "verify": "cargo test -p bee parse_test"
+            },
+            {
+                "id": "c1-test",
+                "feature": "demo-feat",
+                "title": "Test thing 1",
+                "lane": "standard",
+                "role": "test",
+                "deps": ["c1"],
+                "action": "Test the core parser",
+                "files": ["src/parser.rs"],
+                "read_first": ["docs/spec.md"],
+                "must_haves": {
+                    "truths": ["Parser tests pass"],
+                    "why": "test fixture",
+                    "out_of_scope": []
+                },
+                "verify": "cargo test -p bee parse_test"
             }
         ]);
         write_plan(root, "demo-feat", &sample_plan_with_cells("demo-feat", &serde_json::to_string(&cells).unwrap()));
@@ -997,7 +1040,7 @@ mod tests {
 
         assert_eq!(val["feature"], json!("demo-feat"));
         assert!(val["plan_sha256"].is_string());
-        assert_eq!(val["cells"].as_array().unwrap().len(), 1);
+        assert_eq!(val["cells"].as_array().unwrap().len(), 2);
     }
 
     #[test]
@@ -1027,7 +1070,7 @@ mod tests {
                 "feature": "demo-feat",
                 "title": "Title 1",
                 "lane": "standard",
-                "role": "code",
+                "role": "test",
                 "action": "Action 1",
                 "files": ["src/f1.rs"],
                 "read_first": [],
@@ -1045,12 +1088,19 @@ mod tests {
         // Seven cells: succeeds and preserves every packet
         let mut seven_cells = Vec::new();
         for i in 1..=7 {
+            let role = if i == 7 { "test" } else { "code" };
+            let deps = if i == 7 {
+                json!(["c1", "c2", "c3", "c4", "c5", "c6"])
+            } else {
+                json!([])
+            };
             seven_cells.push(json!({
                 "id": format!("c{i}"),
                 "feature": "demo-feat",
                 "title": format!("Title {i}"),
                 "lane": "standard",
-                "role": "code",
+                "role": role,
+                "deps": deps,
                 "action": format!("Action {i}"),
                 "files": [format!("src/f{i}.rs")],
                 "read_first": [],
@@ -1184,11 +1234,19 @@ mod tests {
     }
 
     fn why_and_out_of_scope_plan(lane: &str, must_haves: Value) -> String {
-        let cells = json!([{
-            "id": "c1", "feature": "demo-feat", "title": "t", "lane": lane, "role": "code",
-            "action": "a", "files": ["src/lib.rs"], "read_first": [], "must_haves": must_haves,
-            "verify": "cargo test -p bee"
-        }]);
+        let cells = json!([
+            {
+                "id": "c1", "feature": "demo-feat", "title": "t", "lane": lane, "role": "code",
+                "action": "a", "files": ["src/lib.rs"], "read_first": [], "must_haves": must_haves,
+                "verify": "cargo test -p bee"
+            },
+            {
+                "id": "c1-test", "feature": "demo-feat", "title": "t test", "lane": lane, "role": "test",
+                "deps": ["c1"], "action": "a test", "files": ["src/lib.rs"], "read_first": [],
+                "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] },
+                "verify": "cargo test -p bee"
+            }
+        ]);
         sample_plan_with_cells("demo-feat", &serde_json::to_string(&cells).unwrap())
     }
 
@@ -1279,7 +1337,7 @@ mod tests {
                 json!({ "truths": ["t"], "why": "it matters", "out_of_scope": [] }),
             ))
             .unwrap_or_else(|e| panic!("{lane}: {e}"));
-            assert_eq!(cells.len(), 1);
+            assert_eq!(cells.len(), 2);
         }
         parse_plan_packets(&why_and_out_of_scope_plan(
             "standard",
@@ -1341,10 +1399,16 @@ mod tests {
             root,
             r#"{"schema_version":"1.0","phase":"planning","feature":"demo-feat","mode":"standard","approved_gates":{"shape":false,"execution":false}}"#,
         );
-        let cell_pkt = json!([{
-            "id": "c1", "feature": "demo-feat", "title": "t", "lane": "standard", "role": "code",
-            "action": "a", "files": ["src/lib.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo test -p bee"
-        }]);
+        let cell_pkt = json!([
+            {
+                "id": "c1", "feature": "demo-feat", "title": "t", "lane": "standard", "role": "code",
+                "action": "a", "files": ["src/lib.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo test -p bee"
+            },
+            {
+                "id": "c1-test", "feature": "demo-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"],
+                "action": "test", "files": ["src/lib.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo test -p bee"
+            }
+        ]);
         write_plan(root, "demo-feat", &sample_plan_with_cells("demo-feat", &serde_json::to_string(&cell_pkt).unwrap()));
         waive_read_set(root, "demo-feat");
 
@@ -1364,10 +1428,16 @@ mod tests {
         let Out::Emit(..) = out else { panic!("approval must succeed after preview") };
 
         // 4. Modify plan -> preview becomes stale
-        let cell_pkt2 = json!([{
-            "id": "c1", "feature": "demo-feat", "title": "t modified", "lane": "standard", "role": "code",
-            "action": "a modified", "files": ["src/lib.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo test -p bee"
-        }]);
+        let cell_pkt2 = json!([
+            {
+                "id": "c1", "feature": "demo-feat", "title": "t modified", "lane": "standard", "role": "code",
+                "action": "a modified", "files": ["src/lib.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo test -p bee"
+            },
+            {
+                "id": "c1-test", "feature": "demo-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"],
+                "action": "test", "files": ["src/lib.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo test -p bee"
+            }
+        ]);
         write_plan(root, "demo-feat", &sample_plan_with_cells("demo-feat", &serde_json::to_string(&cell_pkt2).unwrap()));
 
         // Approval refuses stale preview
@@ -1568,6 +1638,19 @@ mode: standard
     "read_first": [],
     "must_haves": {{ "truths": ["It works"], "why": "test fixture", "out_of_scope": [] }},
     "verify": "cargo check"
+  }},
+  {{
+    "id": "c1-test",
+    "feature": "v2-feat",
+    "title": "Test thing",
+    "lane": "standard",
+    "role": "test",
+    "deps": ["c1"],
+    "action": "Test it",
+    "files": ["src/main.rs"],
+    "read_first": [],
+    "must_haves": {{ "truths": ["It tests"], "why": "test fixture", "out_of_scope": [] }},
+    "verify": "cargo check"
   }}
 ]
 ```
@@ -1621,6 +1704,10 @@ mode: standard
   {
     "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code",
     "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check"
+  },
+  {
+    "id": "c1-test", "feature": "v2-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"],
+    "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check"
   }
 ]
 ```
@@ -1660,6 +1747,10 @@ mode: standard
   {
     "id": "c1", "feature": "v1-feat", "title": "t", "lane": "standard", "role": "code",
     "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check"
+  },
+  {
+    "id": "c1-test", "feature": "v1-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"],
+    "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check"
   }
 ]
 ```
@@ -1705,6 +1796,10 @@ mode: standard
   {
     "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code",
     "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check"
+  },
+  {
+    "id": "c1-test", "feature": "v2-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"],
+    "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check"
   }
 ]
 ```
@@ -1744,7 +1839,8 @@ mode: standard
 
 ```json
 [
-  { "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" }
+  { "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" },
+  { "id": "c1-test", "feature": "v2-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"], "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" }
 ]
 ```
 "#;
@@ -1778,7 +1874,8 @@ mode: standard
 
 ```json
 [
-  { "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" }
+  { "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" },
+  { "id": "c1-test", "feature": "v2-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"], "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" }
 ]
 ```
 "#;
@@ -1829,7 +1926,8 @@ mode: standard
 
 ```json
 [
-  {{ "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }}
+  {{ "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }},
+  {{ "id": "c1-test", "feature": "v2-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"], "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }}
 ]
 ```
 "#);
@@ -1865,7 +1963,8 @@ mode: standard
 
 ```json
 [
-  {{ "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }}
+  {{ "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }},
+  {{ "id": "c1-test", "feature": "v2-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"], "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }}
 ]
 ```
 "#);
@@ -1921,7 +2020,8 @@ mode: standard
 
 ```json
 [
-  {{ "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }}
+  {{ "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }},
+  {{ "id": "c1-test", "feature": "v2-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"], "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }}
 ]
 ```
 "#);
@@ -1956,7 +2056,8 @@ mode: standard
 
 ```json
 [
-  {{ "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }}
+  {{ "id": "c1", "feature": "v2-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }},
+  {{ "id": "c1-test", "feature": "v2-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"], "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": {{ "truths": ["t"], "why": "test fixture", "out_of_scope": [] }}, "verify": "cargo check" }}
 ]
 ```
 "#);
@@ -1975,7 +2076,8 @@ mode: standard
             r#"{"schema_version":"1.0","phase":"planning","feature":"v1-feat","mode":"standard"}"#,
         );
         let legacy_plan = sample_plan_with_cells("v1-feat", r#"[
-  { "id": "c1", "feature": "v1-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" }
+  { "id": "c1", "feature": "v1-feat", "title": "t", "lane": "standard", "role": "code", "action": "a", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" },
+  { "id": "c1-test", "feature": "v1-feat", "title": "t test", "lane": "standard", "role": "test", "deps": ["c1"], "action": "test", "files": ["src/main.rs"], "read_first": [], "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] }, "verify": "cargo check" }
 ]"#);
         write_plan(root, "v1-feat", &legacy_plan);
 
@@ -2046,5 +2148,52 @@ mode: standard
                 "expected plan path in {err}"
             );
         }
+    }
+
+    fn pairing_cell(id: &str, role: &str, deps: &[&str]) -> Value {
+        json!({
+            "id": id, "feature": "demo-feat", "title": "t", "lane": "standard", "role": role, "deps": deps,
+            "action": "a", "files": ["src/lib.rs"], "read_first": [],
+            "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] },
+            "verify": "cargo test -p bee"
+        })
+    }
+
+    fn pairing_result(cells: Value) -> Result<Vec<Value>, String> {
+        parse_plan_packets(&sample_plan_with_cells("demo-feat", &serde_json::to_string(&cells).unwrap()))
+    }
+
+    #[test]
+    fn pairing_code_cell_without_test_cell_is_refused_by_id() {
+        let err = pairing_result(json!([pairing_cell("c-solo", "code", &[])])).expect_err("unpaired code cell must be refused");
+        assert!(err.contains("cell \"c-solo\" has role \"code\" with no role \"test\" cell depending on it"), "{err}");
+        assert!(err.contains("FIX: add a role \"test\" cell with deps [\"c-solo\"]"), "{err}");
+    }
+
+    #[test]
+    fn pairing_code_cell_with_dependent_test_cell_passes() {
+        let cells = pairing_result(json!([pairing_cell("c1", "code", &[]), pairing_cell("c1-test", "test", &["c1"])]))
+            .unwrap_or_else(|e| panic!("paired packet must pass: {e}"));
+        assert_eq!(cells.len(), 2);
+    }
+
+    #[test]
+    fn pairing_test_cell_on_another_id_leaves_code_cell_unpaired() {
+        let err = pairing_result(json!([
+            pairing_cell("c1", "code", &[]),
+            pairing_cell("c2", "code", &[]),
+            pairing_cell("c2-test", "test", &["c2"])
+        ]))
+        .expect_err("c1 has no tester");
+        assert!(err.contains("cell \"c1\" has role \"code\""), "{err}");
+        assert!(!err.contains("cell \"c2\" has role"), "{err}");
+    }
+
+    #[test]
+    fn pairing_docs_only_cell_needs_a_test_cell_too() {
+        let err = pairing_result(json!([pairing_cell("d1", "docs", &[])])).expect_err("docs cell must be paired");
+        assert!(err.contains("cell \"d1\" has role \"docs\" with no role \"test\" cell"), "{err}");
+        pairing_result(json!([pairing_cell("d1", "docs", &[]), pairing_cell("d1-test", "test", &["d1"])]))
+            .unwrap_or_else(|e| panic!("paired docs packet must pass: {e}"));
     }
 }

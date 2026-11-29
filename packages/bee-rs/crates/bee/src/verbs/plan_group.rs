@@ -203,6 +203,18 @@ fn evidence_findings(plan: &str, repo: &Path, out: &mut Vec<Finding>) {
     }
 }
 
+fn cells_findings(plan: &str, out: &mut Vec<Finding>) {
+    if let Err(err) = crate::verbs::state_group::parse_plan_packets_problems(plan) {
+        let items = match err {
+            crate::verbs::state_group::PlanPacketError::Single(s) => vec![s],
+            crate::verbs::state_group::PlanPacketError::Problems(ps) => ps,
+        };
+        for detail in items {
+            out.push(Finding { check: "cells", detail });
+        }
+    }
+}
+
 pub(crate) fn plan_report(plan_path: &Path, plan: &str, class: Option<&str>) -> PlanReport {
     let mode = frontmatter_mode(plan);
     let feature_dir = plan_path.parent();
@@ -215,6 +227,7 @@ pub(crate) fn plan_report(plan_path: &Path, plan: &str, class: Option<&str>) -> 
     if let Some(repo) = repo {
         evidence_findings(plan, repo, &mut findings);
     }
+    cells_findings(plan, &mut findings);
     PlanReport { mode, findings }
 }
 
@@ -325,8 +338,9 @@ mod tests {
     const CONTEXT: &str = "# Context\n\n## Locked Decisions\n\n| ID | Decision | Store id |\n|---|---|---|\n| D1 | do it | abc |\n| D2 | do more | def |\n\n## Read set\n";
 
     fn plan_body(extra: &str) -> String {
+        let cells = r#"[{"id":"c1","feature":"demo","title":"t","lane":"standard","role":"code","action":"act","files":["src/a.rs"],"read_first":[],"must_haves":{"truths":["x"],"why":"test fixture","out_of_scope":[]},"verify":"true"},{"id":"c1-test","feature":"demo","title":"test","lane":"standard","role":"test","deps":["c1"],"action":"test","files":["src/a.rs"],"read_first":[],"must_haves":{"truths":["x"],"why":"test fixture","out_of_scope":[]},"verify":"true"}]"#;
         format!(
-            "---\nmode: standard\n---\n\n# Plan\n\n## Summary\n\nD1 and D2. `skills/bee-planning/playbooks/feature.md`\n\n## Requirements (from CONTEXT.md)\n\nr\n\n## Load-bearing claims\n\n| # | Claim | Label | Anchor | Verbatim evidence |\n|---|---|---|---|---|\n{extra}\n## Approach\n\na\n\n## Role assignments\n\nr\n\n## Risk map\n\nr\n\n## Cells — current slice\n\nc\n"
+            "---\nmode: standard\n---\n\n# Plan\n\n## Summary\n\nD1 and D2. `skills/bee-planning/playbooks/feature.md`\n\n## Requirements (from CONTEXT.md)\n\nr\n\n## Load-bearing claims\n\n| # | Claim | Label | Anchor | Verbatim evidence |\n|---|---|---|---|---|\n{extra}\n## Approach\n\na\n\n## Role assignments\n\nr\n\n## Risk map\n\nr\n\n## Cells — current slice\n\n```json\n{cells}\n```\n"
         )
     }
 
@@ -494,8 +508,7 @@ mod tests {
 
     #[test]
     fn plan_group_preview_prints_the_warning_and_still_succeeds() {
-        let cell = r#"[{"id":"c1","feature":"demo","title":"t","lane":"standard","role":"code","action":"act","files":["src/a.rs"],"read_first":[],"must_haves":{"truths":["x"],"why":"test fixture","out_of_scope":[]},"verify":"true"}]"#;
-        let body = plan_body("").replace("D1 and D2.", "D1 only.").replace("## Role assignments\n\nr\n\n", "").replace("\nc\n", &format!("\n```json\n{cell}\n```\n"));
+        let body = plan_body("").replace("D1 and D2.", "D1 only.").replace("## Role assignments\n\nr\n\n", "");
         let tmp = repo(&body, Some(CONTEXT));
         let state = r#"{"schema_version":"1.0","feature":"demo","phase":"planning","approved_gates":{}}"#;
         std::fs::write(tmp.path().join(".bee/state.json"), state).unwrap();
@@ -508,5 +521,24 @@ mod tests {
         let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
         assert!(text.contains("warning: plan check: decisions: D2"), "{text}");
         assert!(!text.contains("gate preview: plan.md"), "{text}");
+    }
+
+    #[test]
+    fn plan_group_unpaired_cell_is_a_cells_finding() {
+        let body = plan_body("").replace(r#""deps":["c1"]"#, r#""deps":["other"]"#);
+        assert!(body.contains(r#""deps":["other"]"#), "fixture edit must apply");
+        let tmp = repo(&body, Some(CONTEXT));
+        let (code, v, text) = check(tmp.path());
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(v["ok"], false);
+        let cells = details(&v, "cells");
+        assert!(cells.iter().any(|d| d.contains("cell \"c1\" has role \"code\" with no role \"test\" cell")), "{text}");
+    }
+
+    #[test]
+    fn plan_group_paired_packet_has_no_cells_finding() {
+        let tmp = repo(&plan_body(""), Some(CONTEXT));
+        let (_, v, text) = check(tmp.path());
+        assert!(details(&v, "cells").is_empty(), "{text}");
     }
 }

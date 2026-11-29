@@ -85,7 +85,7 @@ fn fixture_with_gates(
     let plan_dir = dir.join("docs").join("history").join(feature);
     std::fs::create_dir_all(&plan_dir).unwrap();
     let plan_content = format!(
-        "# Plan: {feature}\n\n## Cells\n\n```json\n[\n  {{\n    \"id\": \"c-1\",\n    \"title\": \"Implement parser fix\",\n    \"action\": \"Add preview to alone booleans\",\n    \"verify\": \"cargo test -p bee gate_preview\",\n    \"files\": [\"src/flags.rs\"],\n    \"read_first\": [],\n    \"lane\": \"high-risk\",\n    \"role\": \"code\",\n    \"must_haves\": {{\n      \"truths\": [\"Preview accepts following lane\"],\n      \"why\": \"test fixture\",\n      \"out_of_scope\": []\n    }}\n  }}\n]\n```\n"
+        "# Plan: {feature}\n\n## Cells\n\n```json\n[\n  {{\n    \"id\": \"c-1\",\n    \"title\": \"Implement parser fix\",\n    \"action\": \"Add preview to alone booleans\",\n    \"verify\": \"cargo test -p bee gate_preview\",\n    \"files\": [\"src/flags.rs\"],\n    \"read_first\": [],\n    \"lane\": \"high-risk\",\n    \"role\": \"code\",\n    \"must_haves\": {{\n      \"truths\": [\"Preview accepts following lane\"],\n      \"why\": \"test fixture\",\n      \"out_of_scope\": []\n    }}\n  }},\n  {{\n    \"id\": \"c-1-test\",\n    \"title\": \"Test parser fix\",\n    \"action\": \"Test preview on alone booleans\",\n    \"verify\": \"cargo test -p bee gate_preview\",\n    \"files\": [\"src/flags.rs\"],\n    \"read_first\": [],\n    \"lane\": \"high-risk\",\n    \"role\": \"test\",\n    \"deps\": [\"c-1\"],\n    \"must_haves\": {{\n      \"truths\": [\"Test passes\"],\n      \"why\": \"test fixture\",\n      \"out_of_scope\": []\n    }}\n  }}\n]\n```\n"
     );
     std::fs::write(plan_dir.join("plan.md"), plan_content).unwrap();
 
@@ -257,7 +257,7 @@ fn cli_gate_preview_json_outputs_packet_and_leaves_approval_unchanged() {
     assert!(parsed["plan_sha256"].is_string());
     assert!(parsed["previewed_at"].is_string());
     let cells = parsed["cells"].as_array().expect("cells must be an array");
-    assert_eq!(cells.len(), 1);
+    assert_eq!(cells.len(), 2);
     assert_eq!(cells[0]["id"], "c-1");
 
     // Verify lane record on disk: gate_preview is updated, approved_gates remain unapproved
@@ -508,4 +508,27 @@ fn preview_passes_id_held_by_cell_of_same_feature() {
     let (out, lane) = preview_clash(false, "preview-feat");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert!(lane.get("gate_preview").is_some(), "{lane}");
+}
+
+#[test]
+fn cli_gate_preview_refuses_an_unpaired_code_cell_by_id() {
+    let tmp = tempfile::tempdir().unwrap();
+    let feature = "preview-feat";
+    let repo = fixture(tmp.path(), feature);
+    let plan = repo.join("docs/history").join(feature).join("plan.md");
+    let paired = std::fs::read_to_string(&plan).unwrap();
+    let unpaired = paired.replace("\"deps\": [\"c-1\"]", "\"deps\": [\"c-other\"]");
+    assert_ne!(paired, unpaired, "fixture edit must apply");
+    std::fs::write(&plan, unpaired).unwrap();
+
+    let out = Command::cargo_bin("bee")
+        .unwrap()
+        .args(["gate", "--preview", "--lane", feature])
+        .current_dir(&repo)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "unpaired packet must be refused: {text}");
+    assert!(text.contains("cell \"c-1\" has role \"code\" with no role \"test\" cell"), "{text}");
+    assert_eq!(read_lane_approved_gates(&repo, feature), (false, false));
 }

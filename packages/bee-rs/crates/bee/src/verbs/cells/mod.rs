@@ -470,7 +470,7 @@ mod schedule;
 mod finish_support;
 mod design_rule;
 mod sync_door;
-mod proof;
+pub(crate) mod proof;
 mod handlers_write;
 mod handlers_select;
 mod handlers_close;
