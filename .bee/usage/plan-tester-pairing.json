@@ -1,0 +1,104 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "plan-tester-pairing",
+  "closed_at": "2026-11-29T02:28:14.899Z",
+  "sessions": [
+    {
+      "session_id": "10b48b6b-e889-497f-8309-57e05d5559c2",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 186,
+          "output": 32803,
+          "cache_write": 134054,
+          "cache_read": 7736384,
+          "new": 167043,
+          "cached": 7736384,
+          "total": 7903427
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1795917591591,
+      "ended_ms": 1795919292529,
+      "totals": {
+        "new": 167043,
+        "cached": 7736384,
+        "total": 7903427
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 167043,
+      "cached": 7736384,
+      "total": 7903427
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 226248,
+      "cached": 8525938,
+      "total": 8752186
+    },
+    "herding": {
+      "new": 59205,
+      "cached": 789554,
+      "total": 848759,
+      "models": {
+        "claude-opus-5-5": {
+          "input": 36,
+          "output": 9549,
+          "cache_write": 49620,
+          "cache_read": 789554,
+          "new": 59205,
+          "cached": 789554,
+          "total": 848759
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "transcript_full",
+      "models": {},
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1795918005000,
+      "ended_ms": 1795918471000,
+      "totals": {
+        "new": 0,
+        "cached": 0,
+        "total": 0
+      },
+      "job_id": "job-1795917999842-1479906-1"
+    },
+    {
+      "session_id": "f7666bfb-66e5-4bc9-b87a-311739e65b1a",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 36,
+          "output": 9549,
+          "cache_write": 49620,
+          "cache_read": 789554,
+          "new": 59205,
+          "cached": 789554,
+          "total": 848759
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1795918500696,
+      "ended_ms": 1795918994086,
+      "totals": {
+        "new": 59205,
+        "cached": 789554,
+        "total": 848759
+      },
+      "job_id": "job-1795918499043-1519611-1"
+    }
+  ]
+}

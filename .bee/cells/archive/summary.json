@@ -2558,5 +2558,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-11-26T00:16:42.447Z"
+  },
+  "plan-tester-pairing": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-11-29T02:28:14.823Z"
   }
 }
