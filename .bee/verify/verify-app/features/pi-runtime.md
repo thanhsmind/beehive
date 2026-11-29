@@ -82,14 +82,14 @@ Preconditions:
   - Row `wiring_matches_binary` reports `status: "not_ok"` with detail stating `1 file in .pi/extensions/bee-guard/ differs from what this bee embeds (index.ts) — run `bee onboard --apply` to refresh`.
   Restore: `bash .bee/verify/verify-app/control-bee sh -- git checkout -- .pi/extensions/bee-guard/index.ts`
 
-- **Doctor reports unknown on invalid transport configuration (malformed-config outcome).**
+- **Doctor stays ready on invalid transport configuration with default Pi roles.**
   Set an invalid transport name in `.bee/config.json`:
   `bash .bee/verify/verify-app/control-bee sh -- python3 -c 'import json; p=".bee/config.json"; d=json.load(open(p)); d.setdefault("herding",{})["transport"]="invalid_transport"; json.dump(d,open(p,"w"))'`
   `HERDR_ENV=1 HERDR_PANE_ID=1 bash .bee/verify/verify-app/control-bee cli -- doctor --runtime pi --json`
   Assert the command output:
-  - Exit code is 1.
-  - Payload field `overall_status` is `"blocked"`.
-  - Row `herding_transport` reports `status: "unknown"` with detail stating `herding.transport is "invalid_transport"`.
+  - Exit code is 0.
+  - Payload field `overall_status` is `"ready"`.
+  - Row `herding_transport` reports `status: "ok"` with detail `every team.pi role runs a Pi process with --no-pane; no pane multiplexer is needed`.
   Restore: `bash .bee/verify/verify-app/control-bee sh -- git checkout -- .bee/config.json`
 
 - **Herding transport stays ready on the default roles (ready outcomes).**
@@ -149,6 +149,7 @@ Preconditions:
 - Pi has no structurally unprovable trust rows. Do not expect attestation to succeed; `doctor attest --runtime pi` always refuses.
 - If `.pi/extensions/bee-guard/` differs by even one byte from the compiled extension bytes (or if an extra `*.ts` file or legacy `.pi/extensions/bee-guard.ts` exists), `wiring_matches_binary` fails. Re-install or refresh the extension to fix drift.
 - With default `team.pi` roles on `--no-pane`, a missing `HERDR_ENV` or `HERDR_PANE_ID`, and `herding.transport: "tmux"` without `TMUX`, doctor still reports `ready`.
+- The `unknown` `herding_transport` row with `herding.transport is "<value>"` needs a `team.pi` slot whose agent is not a Pi agent; this pass did not reach that state.
 - Every missing or unreadable required artifact returns `not_ok` or `unknown` and fails closed to `blocked` (exit 1).
 - Direct write-guard pipes with synthetic diffs do not reproduce installed hook context; use `cargo test -p bee --test pi_plugin_contracts` to drive real installed commands.
 - In-child workers execute with `BEE_HERDING_WORKER=1`. Under `packages/bee-rs/crates/bee/src/hooks/mod.rs`, that marker still runs `activity`, `worker-guard` and `write-guard` inside herded child subprocesses.

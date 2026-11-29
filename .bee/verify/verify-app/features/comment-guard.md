@@ -125,8 +125,10 @@ Preconditions:
   `the unmerged branches were not folded in — <gap>` when git could not be read.
 - **`--check` and `--write` are exclusive.** Neither flag, or both, prints
   `usage: bee dev comment-baseline (--check | --write)` and exits 1.
-- **Denials name `<path>:<line>`, not an edit index.** MultiEdit and
-  `apply_patch` refusals point to `<path>:<line>` of the offending added line;
-  an `apply_patch` license header is not exempt.
+- **Denials name `<path>:<line>` for Edit, Write and MultiEdit, and `<path>:added line N` for `apply_patch`.**
+  Edit, Write and MultiEdit refusals point to `<path>:<line>` of the offending
+  added line, while an `apply_patch` refusal names `<path>:added line N` (the
+  index of the added line in the patch), not a file line number; an
+  `apply_patch` license header is not exempt.
 - **A failing `--check` writes to stderr, a passing one to stdout.** Assert on the
   recorded `.exit` file, not on the stream.

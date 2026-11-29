@@ -15,7 +15,8 @@ main checkout is unchanged. One key, `guards.worker_outward` read from the MAIN 
 - `outward-launch` refuses a nested agent launch by command word, through `env`, `npx`,
   `bunx`, `sudo` and `timeout` too.
 - `outward-launch-exempt` allows the command `bee dispatch prepare` returns: a configured
-  `models.<runtime>.<name>.command` prefix, or `codex exec` with a read-only sandbox.
+  `team.<runtime>.<role>` or `models.<runtime>.<role>` slot with `kind: "cli"` and a
+  non-empty `command` prefix, or `codex exec` with a read-only sandbox.
 - `outward-main-unchanged` leaves every verdict from the main checkout as it was.
 - `outward-opt-out` stays silent when the MAIN checkout sets `guards.worker_outward: false`.
 
@@ -72,6 +73,7 @@ Preconditions:
   read-only.
 - **`bee` is never judged.** `bee herding run` still opens its pane agent from the worktree.
 - **Leader and herded-pane boundaries.** A leader holding the worktree grant is
-  also exempt from the launch refusal (`outward-launch-exempt`), while a herded
-  pane (`BEE_HERDING_WORKER=1`) has a separate worker guard that ignores the
+  exempt from the launch refusal (`outward-launch-exempt`) only while it holds no
+  claimed cell; a grant holder with a claimed cell is refused. A herded pane
+  (`BEE_HERDING_WORKER=1`) has a separate worker guard that ignores the
   `guards.worker_outward: false` opt-out.
