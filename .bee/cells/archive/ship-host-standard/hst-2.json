@@ -1,0 +1,177 @@
+{
+  "id": "hst-2",
+  "feature": "ship-host-standard",
+  "title": "Move generic bee verb know-how into refusal FIX lines and a shipped playbook",
+  "lane": "small",
+  "role": "code",
+  "action": "Source: docs/history/ship-host-standard/memory-source.md (copies of private memory notes). Classify every bullet: (a) stale — no longer true of the current code (check the verb, e.g. bee <verb> --help --brief and the refusal text in source); drop it; (b) beehive-only — names scripts/release.sh, CARGO_TARGET_DIR or the beehive target dir, reinstalling .bee/bin/bee from a cargo build, beehive's own skills tree or hub, or a beehive file path; list it verbatim-condensed in docs/history/ship-host-standard/beehive-only.md for hst-3; (c) one refusal could carry the remedy — if the refusing verb's message already names the remedy, drop it; otherwise add a FIX line (the style existing refusals in the same file use) to that refusal; limit code edits to packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs (cap), verbs/cells/leader_check.rs, verbs/config.rs (governed key refusal names hand-editing .bee/config.json), verbs/drivers/close.rs (impact door names citing docs/history/<feature>/CONTEXT.md D-numbers instead of raw decision ids); (d) everything else generic goes to a new shipped playbook packages/bee/playbooks/verb-shapes.md: first line '# Verb shapes', a 'Read when:' line (a bee verb refused a shape, or you cap, leader-check, merge or release from a worktree or main), then short grouped sections (worktree session vs main control plane, cap and finish, leader-check, plan and gate, merge and close, release lane) written as current-tense rules with exact verb spellings that pass bee's CLI-shape guard; no dates, no feature names, no session stories. Write docs/history/ship-host-standard/know-how-map.md: one row per source bullet -> stale | beehive-only | fix-line <file> | playbook <section>. Do NOT edit packages/bee/LEADER.md (hst-3 indexes the playbook). Run bee dev regen so the playbook is in the onboarding/release manifests and .bee/playbooks; restore any regenerated .claude/skills tree. Update existing tests the FIX-line text makes red; new tests belong to hst-2t. No code comments.",
+  "files": [
+    "packages/bee/playbooks/verb-shapes.md",
+    "docs/history/ship-host-standard/beehive-only.md",
+    "docs/history/ship-host-standard/know-how-map.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+    "packages/bee-rs/crates/bee/src/verbs/config.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/ship-host-standard/CONTEXT.md",
+    "docs/history/ship-host-standard/memory-source.md",
+    "packages/bee/playbooks/handoff.md"
+  ],
+  "decisions": [
+    "055bff00"
+  ],
+  "must_haves": {
+    "truths": [
+      "every source bullet has a row in know-how-map.md",
+      "packages/bee/playbooks/verb-shapes.md ships with a Read when line",
+      "each refusal named fix-line in the map prints its remedy"
+    ],
+    "why": "Verb shapes every host leader needs lived only in one machine's private memory",
+    "out_of_scope": [
+      "packages/bee/LEADER.md",
+      "the repo-root LEADER.md",
+      "the private memory notes"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test pointer_integrity -- config leader_check cap impact pointer && bee dev release-manifest --check",
+  "affects_specs": [],
+  "affects_skills": [],
+  "deps": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hst-2-impl",
+    "outcome": "Moved generic verb know-how into refusal FIX lines and packages/bee/playbooks/verb-shapes.md (13f735fe2)",
+    "files_changed": [
+      ".bee/onboarding.json",
+      ".bee/playbooks/verb-shapes.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/history/ship-host-standard/beehive-only.md",
+      "docs/history/ship-host-standard/know-how-map.md",
+      "packages/bee/playbooks/verb-shapes.md",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+      "packages/bee-rs/crates/bee/src/verbs/config.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: doctrine playbook and refusal texts; no knowledge concept describes these refusal strings"
+    ],
+    "friction": null,
+    "capped_at": "2026-11-29T02:54:41.208Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test pointer_integrity -- config leader_check cap impact pointer && bee dev release-manifest --check — green:unit — 516 bee + 3 pointer_integrity + release-manifest check + cli_shape/rule_index_parity/verb_doctrine_home",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "768eefb4-96ab-4046-a469-629717c70e2d",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test pointer_integrity -- config leader_check cap impact pointer && bee dev release-manifest --check",
+    "claimed_at": "2026-11-29T02:45:21.852Z",
+    "knowledge_delta": [],
+    "sync_ack": "doctrine playbook and refusal texts; no knowledge concept describes these refusal strings",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 260,
+    "report": {
+      "outcome": "Moved generic verb know-how into refusal FIX lines and packages/bee/playbooks/verb-shapes.md (13f735fe2)",
+      "commit": "13f735fe224475ebdc4ebdf0ee30524b87d24b51",
+      "files": [
+        ".bee/onboarding.json",
+        ".bee/playbooks/verb-shapes.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/history/ship-host-standard/beehive-only.md",
+        "docs/history/ship-host-standard/know-how-map.md",
+        "packages/bee/playbooks/verb-shapes.md",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+        "packages/bee-rs/crates/bee/src/verbs/config.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test pointer_integrity -- config leader_check cap impact pointer && bee dev release-manifest --check — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test pointer_integrity -- config leader_check cap impact pointer && bee dev release-manifest --check — green:unit — 516 bee + 3 pointer_integrity + release-manifest check + cli_shape/rule_index_parity/verb_doctrine_home",
+      "deviations": [],
+      "principles_used": [],
+      "patch_id": "2f82e35c9f88bc9654c137a3f11f7535df513c03"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "every source bullet has a row in know-how-map.md",
+            "artifact": "packages/bee/playbooks/verb-shapes.md"
+          },
+          {
+            "requirement": "packages/bee/playbooks/verb-shapes.md ships with a Read when line",
+            "artifact": "packages/bee/playbooks/verb-shapes.md"
+          },
+          {
+            "requirement": "each refusal named fix-line in the map prints its remedy",
+            "artifact": "packages/bee/playbooks/verb-shapes.md"
+          },
+          {
+            "requirement": ".bee/onboarding.json",
+            "artifact": ".bee/onboarding.json"
+          },
+          {
+            "requirement": ".bee/playbooks/verb-shapes.md",
+            "artifact": ".bee/playbooks/verb-shapes.md"
+          },
+          {
+            "requirement": "docs/history/codex-harness-hardening/release-manifest.json",
+            "artifact": "docs/history/codex-harness-hardening/release-manifest.json"
+          },
+          {
+            "requirement": "docs/history/ship-host-standard/beehive-only.md",
+            "artifact": "docs/history/ship-host-standard/beehive-only.md"
+          },
+          {
+            "requirement": "docs/history/ship-host-standard/know-how-map.md",
+            "artifact": "docs/history/ship-host-standard/know-how-map.md"
+          },
+          {
+            "requirement": "packages/bee/playbooks/verb-shapes.md",
+            "artifact": "packages/bee/playbooks/verb-shapes.md"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/config.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/config.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-11-29T03:39:31.209Z",
+        "recorded_by": "b7440949-32e0-432b-848d-45ffc7539d55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 0,
+    "cached": 0,
+    "total": 0,
+    "models": {},
+    "jobs": [
+      "job-1795920333602-1745361-1"
+    ]
+  }
+}

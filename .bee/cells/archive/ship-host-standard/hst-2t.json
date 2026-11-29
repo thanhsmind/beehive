@@ -1,0 +1,176 @@
+{
+  "id": "hst-2t",
+  "feature": "ship-host-standard",
+  "title": "Test the new refusal FIX lines and the shipped verb-shapes playbook",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "hst-2"
+  ],
+  "action": "Read docs/history/ship-host-standard/know-how-map.md. Judge existing coverage, then for each fix-line row add a unit test that drives the refusal and asserts its FIX remedy text, in the file that owns the refusal's tests. Add one test that packages/bee/playbooks/verb-shapes.md exists, starts with '# Verb shapes', has a 'Read when:' line, and that onboarding copies it to .bee/playbooks (reuse the existing playbook copy test pattern in onboard/tests.rs if one exists, otherwise a list_template_playbooks assertion). Spot-check five backticked bee commands in the playbook with bee <verb> --help --brief and report any wrong spelling as a failed check in your cap (do not edit the playbook). Confirm each new test fails with its FIX line removed, then restore. No code comments. Also fix the red integration test packages/bee-rs/crates/bee/tests/config_verbs.rs::every_governed_key_is_refused_by_set_and_unset_with_the_file_unchanged (line 197): hst-2 commit 13f735fe2 changed the governed-key refusal text in verbs/config.rs; update the test to assert the new FIX text, keeping its file-unchanged check.",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/config.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+    "packages/bee-rs/crates/bee/tests/config_verbs.rs"
+  ],
+  "read_first": [
+    "docs/history/ship-host-standard/know-how-map.md",
+    "packages/bee/playbooks/verb-shapes.md"
+  ],
+  "decisions": [
+    "055bff00"
+  ],
+  "must_haves": {
+    "truths": [
+      "a test asserts each new FIX line",
+      "a test proves the playbook ships to .bee/playbooks"
+    ],
+    "why": "The implementer never certifies its own change",
+    "out_of_scope": [
+      "editing product code beyond what a failing new test proves wrong"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- config cells onboard && cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test config_verbs",
+  "affects_specs": [],
+  "affects_skills": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hst-2t-tester",
+    "outcome": "Pinned the reachable hst-2 FIX lines, the verb-shapes playbook copy, and fixed config_verbs governed-key test — 46bf339eda98389118f242e920c7addcb2c66874",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/config.rs",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+      "packages/bee-rs/crates/bee/tests/config_verbs.rs"
+    ],
+    "deviations": [
+      "leader verdict: handlers_close.rs:357 FIX sits on a branch parse_report_flag pre-empts; the reachable refusal at finish_support.rs:405-418 already carries the proof-string shape, example and result vocabulary, so the know-how still reaches the user; the dead branch is pre-existing and left for grooming",
+      "sync-ack: hst-2t adds refusal and playbook tests and updates config_verbs.rs to the new FIX text; no concept behavior changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-11-29T03:35:52.444Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- config cells onboard && cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test config_verbs — green:unit — test-only change in cells/config/onboard tests and config_verbs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "b7440949-32e0-432b-848d-45ffc7539d55",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- config cells onboard && cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test config_verbs",
+    "claimed_at": "2026-11-29T03:14:04.368Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "partial",
+    "skipped": [
+      "full proof command cargo test --no-fail-fast over the whole workspace — ran the cell's narrow verify plus clippy instead",
+      "strengthening drivers/tests.rs close impact door assert to the CONTEXT.md D-number text — file outside this cell"
+    ],
+    "unknowns": null,
+    "found": [
+      "handlers_close.rs:357 FIX line is dead code and its remedy mismatches the refusal; reachable text lives at finish_support.rs:418",
+      "guards.cross_project_allow is refused via the write-guard path (config.rs:144), not the hst-2 hand-edit line (config.rs:149)",
+      "red-check restore via mv of a backup keeps an older mtime so cargo runs a stale binary; touch restored files"
+    ],
+    "stopped": "test for handlers_close.rs:357 FIX 'use result green:unit…' — unreachable: parse_report_flag (finish_support.rs:418) refuses the same tests strings first, so no input reaches it",
+    "knowledge_delta": [],
+    "sync_ack": "hst-2t adds refusal and playbook tests and updates config_verbs.rs to the new FIX text; no concept behavior changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "stripped each FIX line and watched its test fail before keeping it"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "config_verbs asserts the shared FIX remedy, not which internal refusal path fired"
+      },
+      {
+        "slug": "bee-principle-laziness-protocol",
+        "changed": "extended existing cap tests with one assert instead of new tests"
+      }
+    ],
+    "changed_lines": 157,
+    "report": {
+      "outcome": "Pinned the reachable hst-2 FIX lines, the verb-shapes playbook copy, and fixed config_verbs governed-key test — 46bf339eda98389118f242e920c7addcb2c66874",
+      "commit": "46bf339eda98389118f242e920c7addcb2c66874",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/config.rs",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+        "packages/bee-rs/crates/bee/tests/config_verbs.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- config cells onboard && cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test config_verbs — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- config cells onboard && cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test config_verbs — green:unit — test-only change in cells/config/onboard tests and config_verbs",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — stripped each FIX line and watched its test fail before keeping it",
+        "bee-principle-test-behavior-not-structure — config_verbs asserts the shared FIX remedy, not which internal refusal path fired",
+        "bee-principle-laziness-protocol — extended existing cap tests with one assert instead of new tests"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "full proof command cargo test --no-fail-fast over the whole workspace — ran the cell's narrow verify plus clippy instead",
+        "strengthening drivers/tests.rs close impact door assert to the CONTEXT.md D-number text — file outside this cell"
+      ],
+      "found": [
+        "handlers_close.rs:357 FIX line is dead code and its remedy mismatches the refusal; reachable text lives at finish_support.rs:418",
+        "guards.cross_project_allow is refused via the write-guard path (config.rs:144), not the hst-2 hand-edit line (config.rs:149)",
+        "red-check restore via mv of a backup keeps an older mtime so cargo runs a stale binary; touch restored files"
+      ],
+      "stopped": "test for handlers_close.rs:357 FIX 'use result green:unit…' — unreachable: parse_report_flag (finish_support.rs:418) refuses the same tests strings first, so no input reaches it",
+      "patch_id": "e1274a5684b64162a6f94f0a8adf2c99a6020afb"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a test asserts each new FIX line",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs"
+          },
+          {
+            "requirement": "a test proves the playbook ships to .bee/playbooks",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/config.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/config.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/tests/config_verbs.rs",
+            "artifact": "packages/bee-rs/crates/bee/tests/config_verbs.rs"
+          }
+        ],
+        "recorded_at": "2026-11-29T03:39:31.222Z",
+        "recorded_by": "b7440949-32e0-432b-848d-45ffc7539d55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 103681,
+    "cached": 2325891,
+    "total": 2429572,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 103681,
+        "cached": 2325891,
+        "total": 2429572
+      }
+    },
+    "jobs": [
+      "job-1795922047938-1960132-1"
+    ]
+  }
+}

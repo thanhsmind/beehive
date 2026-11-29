@@ -1,0 +1,174 @@
+{
+  "id": "hst-3",
+  "feature": "ship-host-standard",
+  "title": "Ship the generic leader rules and index the verb-shapes playbook",
+  "lane": "small",
+  "role": "docs",
+  "deps": [
+    "hst-2"
+  ],
+  "action": "Review the repo-root LEADER.md rule by rule. Move the generic ones into the shipped packages/bee/LEADER.md: 'Act. Don't ask.' and 'A question is a question' as new short sections (or under Judgment), 'Speed' merged into 'Work in parallel, coordinate through the store' without duplicating lines already there, 'Short responses' merged into 'Communication' as plain-reply rules (small words, short sentences, what was done / did it work / what now, at most two options with a recommendation). The repo-root LEADER.md section 'Feedback here changes the framework' already exists as rule agents-feedback-changes-framework in the shipped file: delete it from the root file. Keep in the root LEADER.md only Release, Report back to waggledance, ASD-STE100, plus a new 'Build notes' section carrying the bullets of docs/history/ship-host-standard/beehive-only.md as current-tense rules. Add to the Playbooks list of packages/bee/LEADER.md: '.bee/playbooks/verb-shapes.md — read when: a bee verb refused a shape, or you cap, leader-check, merge or release.' Keep packages/bee/LEADER.md and .bee/LEADER.md identical (bee dev regen / onboard apply syncs it). If moved text is a full block, put the boundary sentence in LEADER.md and the full text in packages/bee/playbooks/leader-detail.md the way existing blocks do. Run bee dev regen, restore any regenerated .claude/skills tree, keep manifest changes. Sync the doctrine-layer concept that lists LEADER.md sections if one does, citing docs/history/ship-host-standard/CONTEXT.md D3. No code comments.",
+  "files": [
+    "packages/bee/LEADER.md",
+    "packages/bee/playbooks/leader-detail.md",
+    "LEADER.md",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/ship-host-standard/CONTEXT.md",
+    "LEADER.md",
+    "packages/bee/LEADER.md",
+    "docs/history/ship-host-standard/beehive-only.md"
+  ],
+  "decisions": [
+    "3fc05d7b"
+  ],
+  "must_haves": {
+    "truths": [
+      "packages/bee/LEADER.md carries Act. Don't ask., A question is a question, Speed and Short responses",
+      "the root LEADER.md keeps only Release, waggledance report, ASD-STE100 and Build notes",
+      "packages/bee/LEADER.md indexes .bee/playbooks/verb-shapes.md"
+    ],
+    "why": "Every host project runs the same leader rules as beehive",
+    "out_of_scope": [
+      "CLAUDE.md",
+      "the private memory notes"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && bee dev release-manifest --check",
+  "affects_specs": [],
+  "affects_skills": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hst-3-writer",
+    "outcome": "Moved generic leader rules into packages/bee/LEADER.md, indexed verb-shapes.md, and added Build notes to LEADER.md (2bbe437ba)",
+    "files_changed": [
+      "LEADER.md",
+      "packages/bee/LEADER.md",
+      "packages/bee/playbooks/leader-detail.md",
+      ".bee/LEADER.md",
+      ".bee/playbooks/leader-detail.md",
+      ".bee/onboarding.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "sync-ack: hst-3 adds new sections and a playbook index line to packages/bee/LEADER.md; the agents-capture-line-at-close rule block is unchanged, so its applied_at skill files need no edit"
+    ],
+    "friction": null,
+    "capped_at": "2026-11-29T03:01:37.956Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && bee dev release-manifest --check — green:unit — docs-only parity, pointer, doctrine-home, and release-manifest checks",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "b7440949-32e0-432b-848d-45ffc7539d55",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && bee dev release-manifest --check",
+    "claimed_at": "2026-11-29T02:56:44.141Z",
+    "knowledge_delta": [],
+    "sync_ack": "hst-3 adds new sections and a playbook index line to packages/bee/LEADER.md; the agents-capture-line-at-close rule block is unchanged, so its applied_at skill files need no edit",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "changed": "kept existing rule markers in their original sections so AGENTS.md rule homes stayed valid"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "kept packages/bee/LEADER.md and .bee/LEADER.md synced via bee dev regen and removed duplicate framework-feedback rule from root LEADER.md"
+      },
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "moved generic leader rules out of root LEADER.md into the shipped doctrine instead of keeping two copies"
+      }
+    ],
+    "changed_lines": 175,
+    "report": {
+      "outcome": "Moved generic leader rules into packages/bee/LEADER.md, indexed verb-shapes.md, and added Build notes to LEADER.md (2bbe437ba)",
+      "commit": "2bbe437bac59ca2c6f0f2c6d72fa052e0cd80f4d",
+      "files": [
+        "LEADER.md",
+        "packages/bee/LEADER.md",
+        "packages/bee/playbooks/leader-detail.md",
+        ".bee/LEADER.md",
+        ".bee/playbooks/leader-detail.md",
+        ".bee/onboarding.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && bee dev release-manifest --check — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && bee dev release-manifest --check — green:unit — docs-only parity, pointer, doctrine-home, and release-manifest checks",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md — kept existing rule markers in their original sections so AGENTS.md rule homes stayed valid"
+      ],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — kept packages/bee/LEADER.md and .bee/LEADER.md synced via bee dev regen and removed duplicate framework-feedback rule from root LEADER.md",
+        "bee-principle-one-fact-one-home — moved generic leader rules out of root LEADER.md into the shipped doctrine instead of keeping two copies"
+      ],
+      "patch_id": "01559c692298bd5edb4d7d981381189700c0b6a8"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 175 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "packages/bee/LEADER.md carries Act. Don't ask., A question is a question, Speed and Short responses",
+            "artifact": "packages/bee/LEADER.md"
+          },
+          {
+            "requirement": "the root LEADER.md keeps only Release, waggledance report, ASD-STE100 and Build notes",
+            "artifact": "packages/bee/LEADER.md"
+          },
+          {
+            "requirement": "packages/bee/LEADER.md indexes .bee/playbooks/verb-shapes.md",
+            "artifact": "packages/bee/LEADER.md"
+          },
+          {
+            "requirement": "LEADER.md",
+            "artifact": "LEADER.md"
+          },
+          {
+            "requirement": "packages/bee/LEADER.md",
+            "artifact": "packages/bee/LEADER.md"
+          },
+          {
+            "requirement": "packages/bee/playbooks/leader-detail.md",
+            "artifact": "packages/bee/playbooks/leader-detail.md"
+          },
+          {
+            "requirement": ".bee/LEADER.md",
+            "artifact": ".bee/LEADER.md"
+          },
+          {
+            "requirement": ".bee/playbooks/leader-detail.md",
+            "artifact": ".bee/playbooks/leader-detail.md"
+          },
+          {
+            "requirement": ".bee/onboarding.json",
+            "artifact": ".bee/onboarding.json"
+          },
+          {
+            "requirement": "docs/history/codex-harness-hardening/release-manifest.json",
+            "artifact": "docs/history/codex-harness-hardening/release-manifest.json"
+          }
+        ],
+        "recorded_at": "2026-11-29T03:39:31.236Z",
+        "recorded_by": "b7440949-32e0-432b-848d-45ffc7539d55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 0,
+    "cached": 0,
+    "total": 0,
+    "models": {},
+    "jobs": [
+      "job-1795921011877-1811625-1"
+    ]
+  }
+}

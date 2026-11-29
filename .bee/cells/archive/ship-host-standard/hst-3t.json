@@ -1,0 +1,147 @@
+{
+  "id": "hst-3t",
+  "feature": "ship-host-standard",
+  "title": "Check the shipped leader doctrine move",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "hst-3"
+  ],
+  "action": "Verify hst-3 independently: diff the old root LEADER.md (git show HEAD~ versions) against the new shipped and root files and confirm every moved rule kept its meaning and no rule was lost or duplicated; packages/bee/LEADER.md equals .bee/LEADER.md byte for byte; every playbook named in the index exists. Add anchor assertions for the new shipped rules where the suite pins LEADER.md rules (the instruction-law or rule-index test that already pins shipped LEADER.md phrases) so deleting 'Act. Don't ask.' or 'A question is a question' or the verb-shapes index line goes red. Confirm the new assertions fail with the phrase removed, then restore. No code comments.",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/rule_index_parity.rs",
+    "packages/bee-rs/crates/bee/tests/instruction_laws.rs"
+  ],
+  "read_first": [
+    "docs/history/ship-host-standard/CONTEXT.md",
+    "packages/bee/LEADER.md",
+    "LEADER.md"
+  ],
+  "decisions": [
+    "3fc05d7b"
+  ],
+  "must_haves": {
+    "truths": [
+      "a test pins the moved rules in the shipped LEADER.md",
+      "no rule from the old root LEADER.md is lost"
+    ],
+    "why": "Doctrine has no runtime; only an anchor test makes a lost rule visible",
+    "out_of_scope": [
+      "rewording the moved rules"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test instruction_laws",
+  "affects_specs": [],
+  "affects_skills": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hst-3t-tester",
+    "outcome": "Pinned the shipped generic leader rules and playbook index in rule_index_parity.rs (red-proven); found 'Feedback here changes the framework' lost by hst-3 — 0f41e864c",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/rule_index_parity.rs"
+    ],
+    "deviations": [
+      "leader verdict: the tester's 'Feedback here changes the framework' LOST finding is a false alarm; the rule ships as agents-feedback-changes-framework in packages/bee/LEADER.md, so beehive LEADER.md needs no copy; pre-existing clippy collapsible_if in rule_index_parity.rs is not linted by the declared clippy (no --tests)",
+      "sync-ack: hst-3t only adds two parity tests to rule_index_parity.rs; no behavior these concepts describe changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-11-29T03:06:37.047Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test instruction_laws — green:static — only rule_index_parity.rs changed; 13+10 passed, new tests red-proven by removing each phrase",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "b7440949-32e0-432b-848d-45ffc7539d55",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test instruction_laws",
+    "claimed_at": "2026-11-29T03:01:42.619Z",
+    "knowledge_delta": [],
+    "sync_ack": "hst-3t only adds two parity tests to rule_index_parity.rs; no behavior these concepts describe changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "removed each pinned phrase and watched the new tests fail before restoring"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "pinned rule headings and pointers, not line positions or wrapping"
+      }
+    ],
+    "changed_lines": 45,
+    "report": {
+      "outcome": "Pinned the shipped generic leader rules and playbook index in rule_index_parity.rs (red-proven); found 'Feedback here changes the framework' lost by hst-3 — 0f41e864c",
+      "commit": "0f41e864cbf8477bee89066974ed32504169cf44",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/rule_index_parity.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test instruction_laws — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test instruction_laws — green:static — only rule_index_parity.rs changed; 13+10 passed, new tests red-proven by removing each phrase",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — removed each pinned phrase and watched the new tests fail before restoring",
+        "bee-principle-test-behavior-not-structure — pinned rule headings and pointers, not line positions or wrapping"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "full clippy+release suite — one test file changed; clippy without --tests does not lint it",
+        "knowledge delta — only the test file is in scope"
+      ],
+      "found": [
+        "root LEADER.md section 'Feedback here changes the framework' was deleted by hst-3 and lives nowhere now; D3 keep-list omits it; restore verbatim from git show 2bbe437ba~:LEADER.md lines 6-13",
+        "pre-existing clippy collapsible_if at packages/bee-rs/crates/bee/tests/rule_index_parity.rs:171 fails clippy --tests -D warnings"
+      ],
+      "stopped": "truth 'no rule from the old root LEADER.md is lost' is false — Feedback-here rule lost; restoring it needs LEADER.md, outside this cell's files",
+      "patch_id": "43436fc549326c6c6321791b5425da76fb7f3297"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "full clippy+release suite — one test file changed; clippy without --tests does not lint it",
+      "knowledge delta — only the test file is in scope"
+    ],
+    "found": [
+      "root LEADER.md section 'Feedback here changes the framework' was deleted by hst-3 and lives nowhere now; D3 keep-list omits it; restore verbatim from git show 2bbe437ba~:LEADER.md lines 6-13",
+      "pre-existing clippy collapsible_if at packages/bee-rs/crates/bee/tests/rule_index_parity.rs:171 fails clippy --tests -D warnings"
+    ],
+    "stopped": "truth 'no rule from the old root LEADER.md is lost' is false — Feedback-here rule lost; restoring it needs LEADER.md, outside this cell's files",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a test pins the moved rules in the shipped LEADER.md",
+            "artifact": "packages/bee-rs/crates/bee/tests/rule_index_parity.rs"
+          },
+          {
+            "requirement": "no rule from the old root LEADER.md is lost",
+            "artifact": "packages/bee-rs/crates/bee/tests/rule_index_parity.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/tests/rule_index_parity.rs",
+            "artifact": "packages/bee-rs/crates/bee/tests/rule_index_parity.rs"
+          }
+        ],
+        "recorded_at": "2026-11-29T03:39:31.249Z",
+        "recorded_by": "b7440949-32e0-432b-848d-45ffc7539d55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 42010,
+    "cached": 524239,
+    "total": 566249,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 42010,
+        "cached": 524239,
+        "total": 566249
+      }
+    },
+    "jobs": [
+      "job-1795921306278-1842051-1"
+    ]
+  }
+}
