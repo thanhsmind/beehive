@@ -11,14 +11,14 @@
     "uat": false
   },
   "summary": "Feature \"windows-runtime-tests\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 317a169; reload the product and test \"windows-runtime-tests\", then either approve uat (\"bee gate --name uat --approved true --lane windows-runtime-tests\") or fix it in the worktree and merge again.",
+  "next_action": "Continue bee-exploring for \"windows-runtime-tests\" (lane).",
   "created_at": "2026-11-26T00:17:25.699Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "gate",
-    "subject": "uat: windows-runtime-tests",
-    "asked_at": "2026-11-26T00:53:40.124Z",
-    "session": "bee-worktree-merge-sessionless"
+    "subject": "uat for windows-runtime-tests: main CI and Windows CI green at 157e4b043",
+    "asked_at": "2026-11-26T01:07:25.342Z",
+    "session": "eafbc4ba-7679-4a64-9def-97dbf32b2fa0"
   },
   "route": {
     "class": "bugfix",

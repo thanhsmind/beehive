@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "feature": "wrt-capture",
+  "mode": "docs",
+  "phase": "exploring",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"wrt-capture\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"wrt-capture\" (lane).",
+  "created_at": "2026-11-26T16:35:14.842Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null
+}

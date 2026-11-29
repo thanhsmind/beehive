@@ -1018,6 +1018,7 @@
     "contract:windows-test-build",
     "contract:knowledge-upkeep-nov26c",
     "path-identity",
-    "contract:windows-portable-tests"
+    "contract:windows-portable-tests",
+    "contract:plan-packet-pairing"
   ]
 }

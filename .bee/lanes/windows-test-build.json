@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "That was the old (cancelled) run's watcher. Still waiting on run 45730416351.",
-    "asked_at": "2026-11-26T00:41:42.396Z",
-    "session": "eafbc4ba-7679-4a64-9def-97dbf32b2fa0"
+    "subject": "[7] `skills/bee-planning/SKILL.md:165`",
+    "asked_at": "2026-11-29T02:01:23.190Z",
+    "session": "10b48b6b-e889-497f-8309-57e05d5559c2"
   },
   "route": {
     "class": "bugfix",
