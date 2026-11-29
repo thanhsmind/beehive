@@ -8215,6 +8215,30 @@ Parity test plan.
       "prohibitions": []
     },
     "behavior_change": true
+  },
+  {
+    "id": "feat-parity-1-test",
+    "feature": "feat-parity",
+    "title": "Test core parity cell",
+    "lane": "standard",
+    "role": "test",
+    "deps": ["feat-parity-1"],
+    "decisions": [],
+    "files": ["src/parity.rs"],
+    "read_first": ["README.md"],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Test core parity logic",
+    "verify": "test -f src/parity.rs",
+    "must_haves": {
+      "truths": ["parity test holds"],
+      "why": "test fixture",
+      "out_of_scope": [],
+      "artifacts": [{"path": "src/parity.rs", "substantive": "tests parity"}],
+      "key_links": [],
+      "prohibitions": []
+    },
+    "behavior_change": false
   }
 ]
 ```
@@ -8251,7 +8275,7 @@ Parity test plan.
     let preview_val: Value = serde_json::from_slice(&preview_out.stdout).expect("parse preview JSON");
     assert_eq!(preview_val["feature"], "feat-parity");
     assert!(preview_val["plan_sha256"].is_string());
-    assert_eq!(preview_val["cells"].as_array().unwrap().len(), 1);
+    assert_eq!(preview_val["cells"].as_array().unwrap().len(), 2);
 
     // Now merged gate approval succeeds
     let approved_gate = real_bee(&bee_target)
@@ -8324,6 +8348,29 @@ Parity test plan.
             "prohibitions": []
         },
         "behavior_change": true
+    }, {
+        "id": "feat-parity-1-test",
+        "feature": "feat-parity",
+        "title": "Test core parity cell",
+        "lane": "standard",
+        "role": "test",
+        "deps": ["feat-parity-1"],
+        "decisions": [],
+        "files": ["src/parity.rs"],
+        "read_first": ["README.md"],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Test core parity logic",
+        "verify": "test -f src/parity.rs",
+        "must_haves": {
+            "truths": ["parity test holds"],
+            "why": "test fixture",
+            "out_of_scope": [],
+            "artifacts": [{"path": "src/parity.rs", "substantive": "tests parity"}],
+            "key_links": [],
+            "prohibitions": []
+        },
+        "behavior_change": false
     }]);
     let mut add_matching = real_bee(&bee_target)
         .args(["cells", "add", "--stdin", "--json"])
