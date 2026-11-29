@@ -14,7 +14,7 @@ refused outright, so "done" can never mean "I said so".
 - `cell-cap-red` refuses a cap whose proof line result is `red`.
 - `cell-cap-green` caps the cell and stores the proof line on its trace. The
   result segment is a CLOSED set of four values — `green:live`, `green:unit`,
-  `green:static`, `green:red-first` (`cells/finish_support.rs:81-89`). A bare
+  `green:static`, `green:red-first` (`cells/finish_support.rs`). A bare
   `green` is refused on write; the read path stays tolerant of caps recorded
   before that rule.
 - `cell-cap-live-evidence` refuses a `green:live` cap whose scope reason names no
@@ -26,7 +26,7 @@ refused outright, so "done" can never mean "I said so".
   `verify_command`, `verify_output`, `verify_passed`, and `verification_evidence`.
   Historical bare-green caps remain readable.
 - `cell-claim-contract` checks a claim on contract grounds
-  (`cells/handlers_write.rs:1248-1436`): claiming a `test`-role cell that cites
+  (`cells/handlers_write.rs`): claiming a `test`-role cell that cites
   no `contract:<name>` decision refuses `CONTRACT_UNCITED` once any contract
   decision exists (and warns about the missing decision when none exist yet),
   `CONTRACT_UNSETTLED` fires when a cited decision carries an open revisit

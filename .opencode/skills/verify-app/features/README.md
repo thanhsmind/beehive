@@ -126,8 +126,9 @@ plan.
   `demo-note-1`, verify `grep -q note NOTE.md`); `demo-note-1.json` and
   `demo-note-2.json` are the exact packets `cells add` must receive.
 - `context-no-read-set.md` is a CONTEXT.md carrying the no-read-set marker.
-- `role-plan-v2.md` is the same plan as `bee-plan/v2` with a role block; its
-  `roster_sha256` is `REPLACE_FROM_ROSTER_STALE_ERROR`.
+- `role-plan-v2.md` is a `bee-plan/v2` plan with a role block carrying the code
+  cell `demo-note-2` and its tester `demo-note-3`; its `roster_sha256` is
+  `REPLACE_FROM_ROSTER_STALE_ERROR`.
 
 Put the context and the plan with
 `control-bee put docs/history/<f>/CONTEXT.md < .bee/verify/verify-app/fixtures/context-no-read-set.md`
@@ -139,6 +140,9 @@ and put the plan again.
 
 ## Upkeep log
 
+- 2026-11-29, run `20261129-113631-2537176`: the feature files were audited
+  against source and driven live; the corrections shipped in
+  `verify-map-upkeep-4`.
 - 2026-11-25, run `20261125-225437-3171768`: the feature files were audited
   against source and driven live; `control-bee` gained global-config isolation
   and `drive --fast|--full`; the corrections shipped in `verify-map-upkeep-3`.

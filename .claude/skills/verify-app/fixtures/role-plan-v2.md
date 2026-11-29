@@ -45,6 +45,36 @@ Verification fixture plan.
       "prohibitions": []
     },
     "behavior_change": true
+  },
+  {
+    "id": "demo-note-3",
+    "feature": "demo-note",
+    "title": "Check the second note",
+    "lane": "small",
+    "role": "test",
+    "deps": [
+      "demo-note-2"
+    ],
+    "decisions": [],
+    "files": [
+      "NOTE2.md"
+    ],
+    "read_first": [
+      "NOTE2.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Check NOTE2.md holds a note",
+    "verify": "grep -q note NOTE2.md",
+    "must_haves": {
+      "truths": [
+        "NOTE2.md holds a note"
+      ],
+      "artifacts": [],
+      "key_links": [],
+      "prohibitions": []
+    },
+    "behavior_change": false
   }
 ]
 ```
@@ -65,9 +95,9 @@ Verification fixture plan.
   },
   {
    "stage": "test-and-live-proof",
-   "classification": "not-applicable",
+   "classification": "required",
    "role": "test",
-   "reason": "Docs only; the manifest check is the proof."
+   "reason": "demo-note-3 checks the note demo-note-2 writes."
   },
   {
    "stage": "documentation-and-capture",
