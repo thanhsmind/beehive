@@ -53,7 +53,8 @@
       "cross-project.md": "6d9d6b23eb73ea4de7f426e1eeca0ecedaeb7d2ded592f7d998dbe9fce379836",
       "handoff.md": "f5a598ab4cfdea667130b8e39032e71c687de5eb3f595bdb48b735a9c1cb6cef",
       "leader-detail.md": "c1e81d4d6035201d949331a074513994b24a661dd0c2cd5b12bf12b17ad9bd8b",
-      "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292"
+      "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
+      "verb-shapes.md": "1955b77b0bf3975da021f4ac2cda0fbff9154a4d0f48ea981b4adc2a8de9bedd"
     },
     "repo_hooks": {
       ".codex/hooks.json": "b4ecbe18eed3506b7bf3a936aad5ab1f1e61f93379c37257bd26bb90c9b6bd9f"
@@ -196,5 +197,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-11-29T02:13:51.328Z"
+  "updated_at": "2026-11-29T02:49:00.304Z"
 }

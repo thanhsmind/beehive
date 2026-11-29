@@ -5132,6 +5132,13 @@
       "packagePath": "packages/bee/playbooks/multi-session.md"
     },
     {
+      "path": "packages/bee/playbooks/verb-shapes.md",
+      "sha256": "1955b77b0bf3975da021f4ac2cda0fbff9154a4d0f48ea981b4adc2a8de9bedd",
+      "mode": "644",
+      "role": "package_payload",
+      "packagePath": "packages/bee/playbooks/verb-shapes.md"
+    },
+    {
       "path": "packages/bee/prompts/advisor.md",
       "sha256": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
       "mode": "644",

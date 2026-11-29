@@ -336,7 +336,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         Some(raw) => parse_report_flag(raw, cell_verify)?,
         None => {
             return Err(Fail::Thrown(format!(
-                "capCell: cell \"{id}\" refused — --report is required: a JSON object with keys {} (tests as a D8 proof string \"<command> — <result> — <scope reason>\", e.g. \"cargo test -p bee — green:unit — touched close.rs\").",
+                "capCell: cell \"{id}\" refused — --report is required: a JSON object with keys {} (tests as a D8 proof string \"<command> — <result> — <scope reason>\", e.g. \"cargo test -p bee — green:unit — touched close.rs\"). FIX: pass --report '<json>' or --report-file <path> with outcome, files, and tests.",
                 REPORT_KEYS.join(", ")
             )))
         }
@@ -354,13 +354,13 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         Some(tuple) => tuple,
         None => {
             return Err(Fail::Thrown(format!(
-                "capCell: cell \"{id}\" refused — --report key \"tests\" must be a proof string \"<command> — <result> — <scope reason>\"."
+                "capCell: cell \"{id}\" refused — --report key \"tests\" must be a proof string \"<command> — <result> — <scope reason>\". FIX: use result green:unit, green:static, green:live, or green:red-first."
             )));
         }
     };
     if js_trim(&proof_command) != cell_verify {
         return Err(Fail::Thrown(format!(
-            "capCell: cell \"{id}\" refused — proof command \"{proof_command}\" does not match approved cell verify command \"{cell_verify}\"."
+            "capCell: cell \"{id}\" refused — proof command \"{proof_command}\" does not match approved cell verify command \"{cell_verify}\". FIX: copy the cell's approved verify string verbatim as the proof command segment (before the first \" — \")."
         )));
     }
     if let Some(refusal) = design_cap_refusal(root, id, existing_map, &proof_reason) {

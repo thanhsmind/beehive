@@ -146,7 +146,7 @@ fn governed_refusal(key: &str, target: &str, before: &Value, after: &Value) -> O
     }
     config_governed_change_deny(target, Some(&after_text), &before_text).map(|_| {
         format!(
-            "refused, nothing changed. \"{key}\" adds a governed config key the config write guard protects. FIX: ask the user to edit this mapping directly in {target}; agents may not alter resolved role models or guard configuration."
+            "refused, nothing changed. \"{key}\" adds a governed config key the config write guard protects. FIX: ask the user to hand-edit this mapping directly in {target}; agents may not alter resolved role models or guard configuration."
         )
     })
 }
