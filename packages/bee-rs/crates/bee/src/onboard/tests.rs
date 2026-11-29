@@ -3253,6 +3253,25 @@ fn vendored_binary_apply_copies_atomically_and_sets_executable() {
 }
 
 #[test]
+fn the_shipped_verb_shapes_playbook_is_copied_to_the_host_playbooks() {
+    let shipped = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../bee/playbooks/verb-shapes.md"),
+    )
+    .unwrap();
+    assert!(shipped.starts_with("# Verb shapes\n"), "{shipped}");
+    assert!(shipped.lines().any(|l| l.starts_with("Read when: ")), "{shipped}");
+
+    let fx = fixture();
+    write(&fx.root.join("packages").join("bee").join("playbooks").join("verb-shapes.md"), &shipped);
+    apply(&fx, &[]);
+    assert_eq!(
+        std::fs::read_to_string(fx.repo.join(".bee").join("playbooks").join("verb-shapes.md")).unwrap(),
+        shipped
+    );
+}
+
+#[test]
 fn leader_doctrine_files_refresh_on_drift_and_prune_stale_playbooks() {
     let fx = fixture();
     apply(&fx, &[]);
@@ -4691,4 +4710,90 @@ fn agy_belt_merges_backs_up_refuses_malformed_and_is_idempotent() {
     assert_eq!(a3["status"], "blocked_hooks_merge");
     assert!(a3["reason"].as_str().unwrap().contains(".agents/hooks.json"));
     assert_eq!(std::fs::read_to_string(&hooks_path).unwrap(), "{bad json");
+}
+
+const DISPATCH_HEADING: &str = "## Dispatch is asked for here";
+
+fn read_claude_md(fx: &Fixture) -> String {
+    std::fs::read_to_string(fx.repo.join("CLAUDE.md")).unwrap()
+}
+
+fn claude_md_actions(p: &Value) -> Vec<String> {
+    actions(p, "plan").into_iter().filter(|a| a.contains("claude_md")).collect()
+}
+
+#[test]
+fn a_fresh_claude_md_carries_the_import_then_the_dispatch_section() {
+    let fx = fixture();
+    apply(&fx, &[]);
+    let text = read_claude_md(&fx);
+    let import = text.find("@AGENTS.md").expect("import present");
+    let heading = text.find(DISPATCH_HEADING).expect("dispatch heading present");
+    assert!(import < heading, "{text}");
+    assert!(text.ends_with(super::templates::CLAUDE_MD_DISPATCH_SECTION));
+}
+
+#[test]
+fn a_claude_md_with_the_import_only_gains_the_dispatch_section_byte_for_byte() {
+    let fx = fixture();
+    let old = "# Rules\n\nMy own rule.\n\n@AGENTS.md\n";
+    write(&fx.repo.join("CLAUDE.md"), old);
+    assert_eq!(claude_md_actions(&plan(&fx, &[])), vec!["append_claude_md_dispatch".to_string()]);
+    apply(&fx, &[]);
+    assert_eq!(
+        read_claude_md(&fx),
+        format!("{old}\n{}", super::templates::CLAUDE_MD_DISPATCH_SECTION)
+    );
+}
+
+#[test]
+fn a_claude_md_without_a_trailing_newline_keeps_every_byte_on_append() {
+    let fx = fixture();
+    let old = "# Rules\n\n@AGENTS.md";
+    write(&fx.repo.join("CLAUDE.md"), old);
+    apply(&fx, &[]);
+    assert_eq!(
+        read_claude_md(&fx),
+        format!("{old}\n\n{}", super::templates::CLAUDE_MD_DISPATCH_SECTION)
+    );
+}
+
+#[test]
+fn a_claude_md_with_neither_section_gains_both_in_order() {
+    let fx = fixture();
+    let old = "# Rules\n\nMy own rule.\n";
+    write(&fx.repo.join("CLAUDE.md"), old);
+    assert_eq!(claude_md_actions(&plan(&fx, &[])), vec!["append_claude_md_import".to_string()]);
+    apply(&fx, &[]);
+    assert_eq!(
+        read_claude_md(&fx),
+        format!(
+            "{old}\n{}\n{}",
+            super::templates::CLAUDE_MD_IMPORT_SECTION,
+            super::templates::CLAUDE_MD_DISPATCH_SECTION
+        )
+    );
+}
+
+#[test]
+fn a_claude_md_with_both_sections_plans_nothing_and_a_second_apply_changes_nothing() {
+    let fx = fixture();
+    let old = format!("# Rules\n\n@AGENTS.md\n\n{DISPATCH_HEADING}\n\nkept as the host wrote it.\n");
+    write(&fx.repo.join("CLAUDE.md"), &old);
+    assert!(claude_md_actions(&plan(&fx, &[])).is_empty());
+    apply(&fx, &[]);
+    assert_eq!(read_claude_md(&fx), old);
+    apply(&fx, &[]);
+    assert_eq!(read_claude_md(&fx), old);
+}
+
+#[test]
+fn a_second_onboard_after_the_dispatch_append_is_a_no_op() {
+    let fx = fixture();
+    write(&fx.repo.join("CLAUDE.md"), "# Rules\n\n@AGENTS.md\n");
+    apply(&fx, &[]);
+    let after_first = read_claude_md(&fx);
+    assert!(claude_md_actions(&plan(&fx, &[])).is_empty());
+    apply(&fx, &[]);
+    assert_eq!(read_claude_md(&fx), after_first);
 }

@@ -146,7 +146,7 @@ fn governed_refusal(key: &str, target: &str, before: &Value, after: &Value) -> O
     }
     config_governed_change_deny(target, Some(&after_text), &before_text).map(|_| {
         format!(
-            "refused, nothing changed. \"{key}\" adds a governed config key the config write guard protects. FIX: ask the user to edit this mapping directly in {target}; agents may not alter resolved role models or guard configuration."
+            "refused, nothing changed. \"{key}\" adds a governed config key the config write guard protects. FIX: ask the user to hand-edit this mapping directly in {target}; agents may not alter resolved role models or guard configuration."
         )
     })
 }
@@ -620,6 +620,23 @@ mod cross_project_allow_tests {
             .expect("the governed key is refused");
         assert!(reason.starts_with("refused, nothing changed."), "{reason}");
         assert!(reason.contains("guards.cross_project_allow"), "{reason}");
+        assert!(
+            reason.contains("FIX: ask the user to edit this mapping directly in .bee/config.json"),
+            "{reason}"
+        );
+    }
+
+    #[test]
+    fn adding_a_governed_herding_agent_names_the_hand_edit_fix() {
+        let before = json!({ "herding": { "agents": { "a": { "command": "x" } } } });
+        let after = json!({ "herding": { "agents": { "a": { "command": "x" }, "b": { "command": "y" } } } });
+        let reason = governed_refusal("herding.agents.b", ".bee/config.json", &before, &after)
+            .expect("the governed key is refused");
+        assert!(reason.contains("\"herding.agents.b\" adds a governed config key"), "{reason}");
+        assert!(
+            reason.contains("FIX: ask the user to hand-edit this mapping directly in .bee/config.json"),
+            "{reason}"
+        );
     }
 }
 

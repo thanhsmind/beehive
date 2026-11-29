@@ -332,3 +332,48 @@ fn a_paragraph_quoting_the_heading_does_not_move_the_rule_homes_section() {
     let ids: Vec<String> = rows(section).into_iter().map(|r| r.id).collect();
     assert_eq!(ids, vec!["real".to_string()]);
 }
+
+const LEADER_DETAIL: &str = "packages/bee/playbooks/leader-detail.md";
+
+#[test]
+fn the_shipped_leader_doctrine_carries_the_generic_leader_rules() {
+    let leader = read(LEADER);
+    let detail = read(LEADER_DETAIL);
+    let pins = [
+        (LEADER, &leader, "\n## Act. Don't ask.\n"),
+        (LEADER, &leader, "Detail: leader-detail § Act. Don't ask."),
+        (LEADER_DETAIL, &detail, "\n## Act. Don't ask.\n"),
+        (LEADER, &leader, "\n## A question is a question\n"),
+        (LEADER, &leader, "Detail: leader-detail § A question is a question."),
+        (LEADER_DETAIL, &detail, "\n## A question is a question\n"),
+        (LEADER, &leader, "- `.bee/playbooks/verb-shapes.md` — read when:"),
+        (LEADER, &leader, "Keep working in the main thread while subagents run"),
+        (LEADER, &leader, "**Plain replies**"),
+    ];
+    let missing: Vec<String> = pins
+        .iter()
+        .filter(|(_, text, needle)| !text.contains(needle))
+        .map(|(file, _, needle)| format!("{file} lacks {needle:?}"))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "generic leader rules missing from the shipped doctrine: {missing:?}. FIX: restore the \
+         rule text; these rules ship to every host and no runtime check would notice a loss."
+    );
+}
+
+#[test]
+fn every_playbook_the_shipped_leader_index_names_exists() {
+    let leader = read(LEADER);
+    let named: BTreeSet<&str> = leader
+        .split('`')
+        .filter_map(|s| s.strip_prefix(".bee/playbooks/"))
+        .filter(|n| n.ends_with(".md") && !n.contains(' '))
+        .collect();
+    assert!(named.len() >= 7, "{LEADER} names only {named:?}, so the index check is vacuous");
+    let absent: Vec<&&str> = named
+        .iter()
+        .filter(|n| !repo_root().join(PLAYBOOKS_DIR).join(n).is_file())
+        .collect();
+    assert!(absent.is_empty(), "{LEADER} indexes playbooks absent from {PLAYBOOKS_DIR}: {absent:?}");
+}

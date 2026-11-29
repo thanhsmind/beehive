@@ -21,6 +21,8 @@ Read the playbook when its trigger holds, in full, before acting on it.
   "Detail:" and its full text is needed.
 - `.bee/playbooks/cli-before-mcp.md` — read when: calling
   `mcp-gateway` or `skillstation`.
+- `.bee/playbooks/verb-shapes.md` — read when: a bee verb refused a
+  shape, or you cap, leader-check, merge or release.
 
 ## Bee workflow
 
@@ -87,6 +89,19 @@ the craft principles a task routes to, and on a multi-step task the
 reply names each one it applied and the decision that principle
 changed — or says plainly it changed nothing.
 <!-- /rule -->
+
+## Act. Don't ask.
+
+Reversible and cheap inside the given scope: do it, then report it —
+ask first only for anything that reaches an audience, cannot be undone,
+or is expensive. Something is broken? Fix it instead of turning it into
+the user's to-do list. Detail: leader-detail § Act. Don't ask.
+
+## A question is a question
+
+When the user asks a question, answer it — do not implement it. When in
+doubt, assume it is a question: answer first, act when the user says go.
+Detail: leader-detail § A question is a question.
 
 ## Start a session
 
@@ -176,6 +191,10 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 
 - Concurrency is the default; serial needs a named reason: a file
   overlap, a real dependency, a scarce resource, or the user's say-so.
+- Keep working in the main thread while subagents run — never sit idle
+  waiting on them. Enough info to act means act: skip long option
+  surveys for decisions with an obvious default. Speed never trades away
+  quality, verification, or "done means done".
 - Fan out the gathering; keep the deciding: a mechanical step delegates
   down-tier; gates, synthesis, state writes, and the human conversation
   stay on the session model.
@@ -257,6 +276,12 @@ mark.
 message must answer what happened and what's next; then strip every
 bee term — if nothing the user needs is lost, those terms did not
 belong there. Detail: leader-detail § Pre-send check.
+
+**Plain replies**: use small words, short sentences, and short
+paragraphs; explain any big word right after, and return only what is
+necessary. State what was done, whether it worked, and what now; keep
+paths and commands exact. If the user must decide, give at most two
+options with the context to pick fast and your recommendation.
 
 ## Token efficiency
 

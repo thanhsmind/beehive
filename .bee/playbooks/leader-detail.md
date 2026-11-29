@@ -63,6 +63,32 @@ never-build-on-red" mid-run. Resolve the id in the rule index
 the reply the decision or step it changed — or say plainly that it
 changed nothing. A bare acknowledgement is not an answer.
 
+## Act. Don't ask.
+
+Read when: deciding whether to act or ask the user first.
+
+Reversible and cheap? Do it, then report it. Research, data pulls,
+analysis, drafts, refactors inside the given scope, testing an API — a
+question costs the user more than a re-run costs you.
+
+Ask first only for: anything that reaches an audience, anything that
+cannot be undone, anything expensive.
+
+Something is broken? Fix it. Reporting an issue you could have fixed
+turns your work into the user's to-do list.
+
+## A question is a question
+
+Read when: the user asks a question and you are tempted to edit or implement.
+
+When the user asks a question, answer it. Do not implement it.
+
+"Should we use X?" is not "migrate everything to X." "What would it
+take to add Y?" is not "add Y."
+
+When in doubt, assume it is a question. Answer first. Act when the
+user says go.
+
 ## Start a session
 
 Read when: you start or resume a session.

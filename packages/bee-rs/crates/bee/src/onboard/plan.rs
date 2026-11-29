@@ -14,10 +14,10 @@
 use super::agents::{compute_agent_file_plan, compute_opencode_agent_file_plan};
 use super::hooks_wiring as hw;
 use super::merge::{
-    agents_block_present, claude_md_imports_agents, extract_agents_block,
-    extract_gitignore_block, gitignore_block_present, host_shell_is_powershell,
-    normalize_gitignore_for_compare, render_agents_block, render_gitattributes_block,
-    render_gitignore_block,
+    agents_block_present, claude_md_has_dispatch_section, claude_md_imports_agents,
+    extract_agents_block, extract_gitignore_block, gitignore_block_present,
+    host_shell_is_powershell, normalize_gitignore_for_compare, render_agents_block,
+    render_gitattributes_block, render_gitignore_block,
 };
 use super::migration::{detect_worktree_migration, WorktreeMigration};
 use super::notices::{self, has_prose_outside_block};
@@ -1589,8 +1589,13 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         let claude_md_path = repo_root.join("CLAUDE.md");
         if !exists(&claude_md_path) {
             plan.push(plan_item("create_claude_md", "CLAUDE.md"));
-        } else if !claude_md_imports_agents(&read_text_if_exists(&claude_md_path)) {
-            plan.push(plan_item("append_claude_md_import", "CLAUDE.md"));
+        } else {
+            let existing = read_text_if_exists(&claude_md_path);
+            if !claude_md_imports_agents(&existing) {
+                plan.push(plan_item("append_claude_md_import", "CLAUDE.md"));
+            } else if !claude_md_has_dispatch_section(&existing) {
+                plan.push(plan_item("append_claude_md_dispatch", "CLAUDE.md"));
+            }
         }
     }
 

@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [onboarding]
   required_context: [areas/onboarding/overview.md]
-  decisions: ["claude-settings-baseline D1-D7 (onboarding projects the owner's Claude settings baseline add-only into the host's own .claude/settings.json, on by default, with a durable opt-out; the projection announces itself whenever it runs; CONTEXT.md)", "verification-ships-to-hosts D1/D2/D3 (a host project also receives a verification skill pair and, once generated, its own project verification skill rendered into every runtime home; the generated drive command composes into the declared test command)", "0d3e4f89 (that render creates and updates only, never removes)", "3318374a (installer hardening: default instructions import, D1)", "bbc6bcea (shim-retire: unified command surface; retired helper scripts removed from hosts)", de967733 (advisor mode removed; stale config key warned-and-ignored), capture flush b57f6470 (shipped configuration sample is the annotated reference; 2026-07-19)]
+  decisions: ["ship-host-standard CONTEXT.md D1 (host CLAUDE.md carries the dispatch-request section after the import section; existing CLAUDE.md without the heading gets it appended)", "claude-settings-baseline D1-D7 (onboarding projects the owner's Claude settings baseline add-only into the host's own .claude/settings.json, on by default, with a durable opt-out; the projection announces itself whenever it runs; CONTEXT.md)", "verification-ships-to-hosts D1/D2/D3 (a host project also receives a verification skill pair and, once generated, its own project verification skill rendered into every runtime home; the generated drive command composes into the declared test command)", "0d3e4f89 (that render creates and updates only, never removes)", "3318374a (installer hardening: default instructions import, D1)", "bbc6bcea (shim-retire: unified command surface; retired helper scripts removed from hosts)", de967733 (advisor mode removed; stale config key warned-and-ignored), capture flush b57f6470 (shipped configuration sample is the annotated reference; 2026-07-19)]
   sources: ["claude-settings-baseline cell csb-1 (2026-11-10; the baseline constant, the add-only merge, the durable opt-out and the notice)", claude-settings-baseline cell csb-2 (2026-11-10; installer pass-through in install.sh and install.ps1), "verification-ships-to-hosts cells vsh-1..vsh-4 (2026-09-01; the skill pair, the copy-only render path, the offer notice and the consent split — capped traces, independently goal-checked, and driven end to end against a throwaway host repo)", "shim-retire D2 retirement pass (cells shim-retire-2, shim-retire-6 self-onboard proof, 2026-07-14)", "installer-hardening ih-1..ih-6 (cells, 2026-07-13; flushed capture stub 92c9bcf6)", "fanout-delegation D1 (stale advisor key tolerance, 2026-07-12)", "capture stub b57f6470-bac2-422a-9dea-1bb4cc93bc0e (shipped config sample carries a per-surface doc block, all model-slot shapes, gate-bypass levels, hook toggles, and the external-command tier's gather-only contract; flushed 2026-07-19)", "docs/specs/onboarding.md#R13", "docs/specs/onboarding.md#R14", "docs/specs/onboarding.md#E6", "docs/specs/onboarding.md#E15", "docs/specs/onboarding.md#P14"]
   authoritative_for: "onboarding: the artifacts a host project receives and keeps"
   anchors: [.claude/settings.json, packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs, packages/bee-rs/crates/bee/src/onboard/notices.rs, packages/bee-rs/crates/bee/src/onboard/templates.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee/AGENTS.windows.md, packages/bee-rs/crates/bee/src/onboard/merge.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs, scripts/install.sh, scripts/install.ps1, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/DEPLOY.template.md]
@@ -39,6 +39,17 @@ managed import line added) by default; declining it is an explicit opt-out
 switch, not an omission. Existing content outside the managed line is never
 replaced without consent. What the human observes: a freshly onboarded project
 "just works" in a new session without manually wiring instructions.
+
+A new `CLAUDE.md` also carries the `## Dispatch is asked for here` section after
+the `@AGENTS.md` import so hosts do not read a standing host no-Agent line as a
+ban on `bee dispatch prepare` (`docs/history/ship-host-standard/CONTEXT.md` D1).
+An existing `CLAUDE.md` missing `@AGENTS.md` receives the import section and,
+when the dispatch heading is absent, the dispatch section after it; an existing
+`CLAUDE.md` that already imports `@AGENTS.md` but lacks
+`## Dispatch is asked for here` plans `append_claude_md_dispatch` (reported as
+onboarding drift until applied) and appends only the dispatch section with the
+same newline separator rule, leaving every other byte unchanged. A `CLAUDE.md`
+with both plans no `CLAUDE.md` item.
 
 **Carry the shell doctrine a PowerShell host needs (every run).** Trigger:
 onboarding a project whose resolved host shell is PowerShell. What blocks it:

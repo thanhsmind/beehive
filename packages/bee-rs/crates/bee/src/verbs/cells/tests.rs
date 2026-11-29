@@ -7132,6 +7132,10 @@ use std::time::Instant;
             refusal.contains("--report is required"),
             "{refusal}"
         );
+        assert!(
+            refusal.contains("FIX: pass --report '<json>' or --report-file <path> with outcome, files, and tests."),
+            "{refusal}"
+        );
         let after_norm = read_cell_norm(root, "wfl-r6").ok().unwrap().unwrap();
         assert_eq!(
             after_norm.get("status"),
@@ -11335,6 +11339,116 @@ use std::time::Instant;
         }));
     }
 
+    fn leader_check_fix_cell(id: &str, truths: &[&str], files_changed: &[&str]) -> Value {
+        json!({
+            "id": id,
+            "title": format!("title {id}"),
+            "status": "capped",
+            "lane": "standard",
+            "feature": "feat-1",
+            "must_haves": {"truths": truths},
+            "trace": {"worker": "w-1", "files_changed": files_changed},
+        })
+    }
+
+    fn leader_check_fix_repo(root: &Path) {
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("other")).unwrap();
+        std::fs::write(root.join("f.txt"), "x").unwrap();
+        std::fs::write(root.join("src/a.rs"), "a").unwrap();
+        std::fs::write(root.join("other/file.rs"), "o").unwrap();
+        git_ok(root, &["init", "-q", "-b", "main", "."]);
+        git_ok(root, &["config", "user.email", "a@b.c"]);
+        git_ok(root, &["config", "user.name", "t"]);
+        git_ok(root, &["add", "f.txt"]);
+        git_ok(root, &["commit", "-qm", "init"]);
+    }
+
+    fn leader_check_refusal(root: &Path, id: &str, artifact: &str, requirement: &str) -> String {
+        let payload = json!({
+            "schema": "leader-check/1",
+            "answers": [{"requirement": requirement, "artifact": artifact}]
+        });
+        thrown(record_leader_check(root, id, "ok", &payload, None, false))
+    }
+
+    #[test]
+    fn leader_check_uncovered_requirement_names_the_verbatim_fix() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        leader_check_fix_repo(root);
+        write_cell_fixture(root, "lcf-1", &leader_check_fix_cell("lcf-1", &["Truth A"], &["src/a.rs"]));
+        let m = leader_check_refusal(root, "lcf-1", "src/a.rs", "Truth B");
+        assert!(m.contains("answers do not cover derived requirement(s): Truth A"), "{m}");
+        assert!(
+            m.contains("FIX: each answers[].requirement must match the derived requirement text (truths, or files_changed when truths are empty) verbatim."),
+            "{m}"
+        );
+    }
+
+    #[test]
+    fn leader_check_missing_artifact_names_the_on_disk_fix() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        leader_check_fix_repo(root);
+        write_cell_fixture(root, "lcf-2", &leader_check_fix_cell("lcf-2", &["Truth A"], &["src/a.rs"]));
+        let m = leader_check_refusal(root, "lcf-2", "src/none.rs", "Truth A");
+        assert!(
+            m.contains("FIX: pass a repo-relative path that exists on disk (no trailing text); if the file only exists in the feature worktree, run leader-check from that worktree."),
+            "{m}"
+        );
+    }
+
+    #[test]
+    fn leader_check_artifact_outside_files_changed_names_the_bare_path_fix() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        leader_check_fix_repo(root);
+        write_cell_fixture(root, "lcf-3", &leader_check_fix_cell("lcf-3", &["Truth A"], &["src/a.rs"]));
+        let m = leader_check_refusal(root, "lcf-3", "other/file.rs", "Truth A");
+        assert!(
+            m.contains("FIX: at least one answer's artifact must be a bare repo-relative path matching an entry in trace.files_changed."),
+            "{m}"
+        );
+    }
+
+    #[test]
+    fn leader_check_without_a_trailer_commit_names_the_trailer_and_deferral_fix() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        leader_check_fix_repo(root);
+        git_ok(root, &["add", "src/a.rs"]);
+        git_ok(root, &["commit", "-qm", "Add a without a trailer"]);
+        write_cell_fixture(root, "lcf-4", &leader_check_fix_cell("lcf-4", &["Truth A"], &["src/a.rs"]));
+        let m = leader_check_refusal(root, "lcf-4", "src/a.rs", "Truth A");
+        assert!(
+            m.contains("FIX: commit the cell's changes with trailer \"cell: lcf-4\", or for a trailerless commit record `bee audit log --kind leader-check-deferral --note \"<why>\"`."),
+            "{m}"
+        );
+        assert_eq!(read_cell_fixture(root, "lcf-4")["status"], json!("capped"));
+    }
+
+    #[test]
+    fn leader_check_untouched_files_changed_names_the_no_globs_fix() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        leader_check_fix_repo(root);
+        git_ok(root, &["add", "src/a.rs"]);
+        git_ok(root, &["commit", "-qm", "Add a\n\ncell: lcf-5"]);
+        write_cell_fixture(
+            root,
+            "lcf-5",
+            &leader_check_fix_cell("lcf-5", &["Truth A"], &["src/a.rs", "src/*.rs"]),
+        );
+        let m = leader_check_refusal(root, "lcf-5", "src/a.rs", "Truth A");
+        assert!(m.contains("never touched: src/*.rs."), "{m}");
+        assert!(
+            m.contains("FIX: list concrete commit-touched paths in files_changed (never globs), or record `bee audit log --kind leader-check-deferral --note \"<why>\"`."),
+            "{m}"
+        );
+        assert_eq!(read_cell_fixture(root, "lcf-5")["status"], json!("capped"));
+    }
+
     #[test]
     fn leader_check_still_refuses_an_artifact_missing_from_both_checkouts() {
         let tmp = tempfile::tempdir().unwrap();
@@ -12268,6 +12382,10 @@ use std::time::Instant;
         assert!(
             refusal.contains("capCell: cell \"pihp-mismatch\" refused — proof command \"cargo test -p other\" does not match approved cell verify command \"cargo test -p bee pihp_replayable_proof\"."),
             "refusal must name the mismatch: {refusal}"
+        );
+        assert!(
+            refusal.contains("FIX: copy the cell's approved verify string verbatim as the proof command segment (before the first \" — \")."),
+            "{refusal}"
         );
         let after = std::fs::read_to_string(cell_file(root, "pihp-mismatch")).unwrap();
         assert_eq!(before, after, "a refused cap must write nothing to disk");

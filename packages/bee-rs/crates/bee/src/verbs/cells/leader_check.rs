@@ -208,7 +208,7 @@ pub(crate) fn record_leader_check(
                     .collect();
                 if !misses.is_empty() {
                     return Err(Fail::Thrown(format!(
-                        "{VERB}: cell \"{id}\" answers do not cover derived requirement(s): {}",
+                        "{VERB}: cell \"{id}\" answers do not cover derived requirement(s): {}. FIX: each answers[].requirement must match the derived requirement text (truths, or files_changed when truths are empty) verbatim.",
                         misses.join(", ")
                     )));
                 }
@@ -222,7 +222,7 @@ pub(crate) fn record_leader_check(
                     .collect();
                 if !misses.is_empty() {
                     return Err(Fail::Thrown(format!(
-                        "{VERB}: cell \"{id}\" answers do not cover derived requirement(s): {}",
+                        "{VERB}: cell \"{id}\" answers do not cover derived requirement(s): {}. FIX: each answers[].requirement must match the derived requirement text (truths, or files_changed when truths are empty) verbatim.",
                         misses.join(", ")
                     )));
                 }
@@ -251,7 +251,7 @@ pub(crate) fn record_leader_check(
                     let p = history_root.join(&answer.artifact);
                     if !p.exists() {
                         return Err(Fail::Thrown(format!(
-                            "{VERB}: artifact \"{}\" does not exist on disk relative to repo root.",
+                            "{VERB}: artifact \"{}\" does not exist on disk relative to repo root. FIX: pass a repo-relative path that exists on disk (no trailing text); if the file only exists in the feature worktree, run leader-check from that worktree.",
                             answer.artifact
                         )));
                     }
@@ -274,7 +274,7 @@ pub(crate) fn record_leader_check(
                         .collect::<Vec<_>>()
                         .join(", ");
                     return Err(Fail::Thrown(format!(
-                        "{VERB}: cell \"{id}\" answers name no path present in trace.files_changed — offending artifact(s): {offending}."
+                        "{VERB}: cell \"{id}\" answers name no path present in trace.files_changed — offending artifact(s): {offending}. FIX: at least one answer's artifact must be a bare repo-relative path matching an entry in trace.files_changed."
                     )));
                 }
             }
@@ -292,7 +292,7 @@ pub(crate) fn record_leader_check(
                         .is_some_and(|s| !js_trim(s).is_empty());
                     if !pending {
                         return Err(Fail::Thrown(format!(
-                            "{VERB}: cell \"{id}\" has no commit carrying the trailer \"{}\" in the last {COMMIT_TRAILER_WINDOW} commit(s) of {} — files_changed cannot be verified against a real diff.",
+                            "{VERB}: cell \"{id}\" has no commit carrying the trailer \"{}\" in the last {COMMIT_TRAILER_WINDOW} commit(s) of {} — files_changed cannot be verified against a real diff. FIX: commit the cell's changes with trailer \"cell: {id}\", or for a trailerless commit record `bee audit log --kind leader-check-deferral --note \"<why>\"`.",
                             cell_commit_trailer(id),
                             history_root.display()
                         )));
@@ -307,7 +307,7 @@ pub(crate) fn record_leader_check(
                         .collect();
                     if !untouched.is_empty() {
                         return Err(Fail::Thrown(format!(
-                            "{VERB}: cell \"{id}\" files_changed names path(s) the cell's commit(s) never touched: {}.",
+                            "{VERB}: cell \"{id}\" files_changed names path(s) the cell's commit(s) never touched: {}. FIX: list concrete commit-touched paths in files_changed (never globs), or record `bee audit log --kind leader-check-deferral --note \"<why>\"`.",
                             untouched.join(", ")
                         )));
                     }

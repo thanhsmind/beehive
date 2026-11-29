@@ -6463,7 +6463,7 @@ exit 0
         let door = build_impact_door(root, "demo").unwrap();
         assert!(door.blocking, "{}", door.detail);
         assert!(door.detail.contains("docs/knowledge/areas/other/notes.md:1"), "{}", door.detail);
-        assert!(door.detail.contains("remedy:"), "{}", door.detail);
+        assert!(door.detail.contains("FIX:"), "{}", door.detail);
         assert!(door.detail.contains("re-run bee close --feature demo"), "{}", door.detail);
     }
 

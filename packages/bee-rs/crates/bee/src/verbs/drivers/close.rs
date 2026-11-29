@@ -967,7 +967,7 @@ pub(crate) fn build_impact_door(root: &Path, feature: &str) -> D<Door> {
             }
             let line = hit.get("line").and_then(Value::as_f64).unwrap_or(0.0) as u64;
             blocking_items.push(format!(
-                "{file}:{line} cites decision {short8}, touched by closing feature \"{feature}\" — remedy: fix or annotate the citing doc, then re-run bee close --feature {feature} (the sweep re-runs fresh)."
+                "{file}:{line} cites decision {short8}, touched by closing feature \"{feature}\" — FIX: cite docs/history/{feature}/CONTEXT.md D-numbers instead of raw decision ids in the citing doc, or fix/annotate it, then re-run bee close --feature {feature} (the sweep re-runs fresh)."
             ));
         }
     }
