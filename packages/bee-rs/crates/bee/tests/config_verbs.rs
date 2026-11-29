@@ -195,7 +195,8 @@ fn every_governed_key_is_refused_by_set_and_unset_with_the_file_unchanged() {
         let (ok, v, out) = bee(&r, args);
         assert!(!ok, "{args:?} must be refused: {out}");
         assert!(
-            v["error"].as_str().is_some_and(|e| e.contains("ask the user to edit this mapping directly")),
+            v["error"].as_str().is_some_and(|e| e.contains("FIX: ask the user to")
+                && e.contains("edit this mapping directly in .bee/config")),
             "{args:?}: {out}"
         );
         assert_eq!(std::fs::read_to_string(r.join(".bee/config.json")).unwrap(), config, "{args:?}");

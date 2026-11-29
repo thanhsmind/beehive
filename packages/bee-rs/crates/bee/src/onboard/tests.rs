@@ -3253,6 +3253,25 @@ fn vendored_binary_apply_copies_atomically_and_sets_executable() {
 }
 
 #[test]
+fn the_shipped_verb_shapes_playbook_is_copied_to_the_host_playbooks() {
+    let shipped = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../bee/playbooks/verb-shapes.md"),
+    )
+    .unwrap();
+    assert!(shipped.starts_with("# Verb shapes\n"), "{shipped}");
+    assert!(shipped.lines().any(|l| l.starts_with("Read when: ")), "{shipped}");
+
+    let fx = fixture();
+    write(&fx.root.join("packages").join("bee").join("playbooks").join("verb-shapes.md"), &shipped);
+    apply(&fx, &[]);
+    assert_eq!(
+        std::fs::read_to_string(fx.repo.join(".bee").join("playbooks").join("verb-shapes.md")).unwrap(),
+        shipped
+    );
+}
+
+#[test]
 fn leader_doctrine_files_refresh_on_drift_and_prune_stale_playbooks() {
     let fx = fixture();
     apply(&fx, &[]);
