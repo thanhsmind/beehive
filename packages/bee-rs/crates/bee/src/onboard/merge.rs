@@ -357,4 +357,15 @@ mod tests {
         assert!(!claude_md_imports_agents("@AGENTS.md and more\n"));
         assert!(!claude_md_imports_agents("# Project Rules\n"));
     }
+
+    #[test]
+    fn claude_md_dispatch_probe() {
+        assert!(claude_md_has_dispatch_section("# R\n\n## Dispatch is asked for here\n\nbody\n"));
+        assert!(claude_md_has_dispatch_section("## Dispatch is asked for here  \r\n"));
+        assert!(claude_md_has_dispatch_section("## Dispatch is asked for here"));
+        assert!(!claude_md_has_dispatch_section("  ## Dispatch is asked for here\n"));
+        assert!(!claude_md_has_dispatch_section("`## Dispatch is asked for here`\n"));
+        assert!(!claude_md_has_dispatch_section("## Dispatch is asked for here, maybe\n"));
+        assert!(!claude_md_has_dispatch_section("# Project Rules\n\n@AGENTS.md\n"));
+    }
 }
