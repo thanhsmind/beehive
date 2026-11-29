@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[7] `skills/bee-planning/SKILL.md:165`",
-    "asked_at": "2026-11-29T02:01:23.190Z",
-    "session": "10b48b6b-e889-497f-8309-57e05d5559c2"
+    "subject": "Việc tiếp theo của tôi: khi hst-2t xong, tôi chạy toàn bộ test trong worktree rồi merge.",
+    "asked_at": "2026-11-29T03:14:12.049Z",
+    "session": "b7440949-32e0-432b-848d-45ffc7539d55"
   },
   "route": {
     "class": "bugfix",
