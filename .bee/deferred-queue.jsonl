@@ -1539,3 +1539,4 @@
 {"ts":"2026-11-26T03:12:53.100Z","event":"complete","id":"3013d1b0-d2ad-47af-95f0-a80577d4d904"}
 {"ts":"2026-11-26T03:12:57.069Z","event":"complete","id":"d12777c5-85f9-4ed7-a287-223810e6614b"}
 {"ts":"2026-11-26T03:13:01.275Z","event":"complete","id":"c9f3c50f-1794-464e-bb98-0cf051124ba3"}
+{"ts":"2026-11-29T02:26:37.622Z","event":"add","id":"8c89d5ef-9cf0-452d-a063-905c66d613a9","kind":"worktree-cleanup","feature":"plan-tester-pairing","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--plan-tester-pairing"],"reason":"Worktree beehive--wt--plan-tester-pairing (branch wt/plan-tester-pairing) merged into main at aa7f350906b4d9f088d2b041b332b7e828e62297 and kept per default (D1) — remove it with `bee worktree prune`."}
