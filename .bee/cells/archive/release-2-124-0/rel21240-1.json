@@ -1,0 +1,113 @@
+{
+  "id": "rel21240-1",
+  "feature": "release-2-124-0",
+  "title": "Publish release 2.124.0 through the sanctioned script",
+  "lane": "small",
+  "role": "deploy",
+  "deps": [],
+  "decisions": [
+    "cc7cce4c-472a-4c4a-a322-e24e51e4636e"
+  ],
+  "files": [
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/release-2-124-0/CONTEXT.md",
+    "scripts/release.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run `scripts/release.sh 2.124.0` with BEE_DISPATCH_ID set to an authorized deployment dispatch and the CI-pinned opencode 1.18.16 (/mnt/data/Projects/goglbe/beehive/.bee/tmp/oc11816/bin) first on PATH and CARGO_TARGET_DIR=/home/thanhsmind/.cache/cargo-target-rel21240, so the opencode contract tests run green. The script bumps both plugin manifests, runs the regen chain (render-skill-trees, onboard --apply, release-manifest --write), runs the declared test suite before tagging, makes the release commit, tags v2.124.0, pushes main and the tag, waits for the release-binaries workflow and verifies the published assets. Never walk those steps by hand. Re-running at a version already committed is idempotent — it resumes the tail. The regen obligation on .claude-plugin/plugin.json is discharged INSIDE the script's own regen chain, which is why the release manifest rides this cell's files.",
+  "verify": "bash scripts/release.sh 2.124.0 && bee dev release-manifest --check",
+  "must_haves": {
+    "truths": [
+      "both plugin manifests report 2.124.0",
+      "tag v2.124.0 exists locally and on the remote",
+      "the GitHub release for v2.124.0 carries the binaries and SHA256SUMS",
+      "the script printed its final OK line"
+    ],
+    "artifacts": [
+      {
+        "path": ".claude-plugin/plugin.json",
+        "substantive": "version 2.124.0"
+      },
+      {
+        "path": ".codex-plugin/plugin.json",
+        "substantive": "version 2.124.0"
+      }
+    ],
+    "key_links": [
+      "the pushed tag is what triggers release-binaries.yml"
+    ],
+    "prohibitions": [
+      "Do not hand-walk bump, tag or push",
+      "Do not skip the test gate"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "deploy-rel21240",
+    "outcome": "Released bee 2.124.0: release.sh exit 0 with OK line, tag v2.124.0 at 83cadb31e pushed, release-binaries run 46221980958 succeeded, all 6 assets present.",
+    "files_changed": [
+      ".agents/skills/.bee-skills-version.json",
+      ".bee/onboarding.json",
+      ".claude-plugin/plugin.json",
+      ".claude/skills/.bee-render.json",
+      ".claude/skills/.bee-skills-version.json",
+      ".claude/skills/bee-planning/SKILL.md",
+      ".codex-plugin/plugin.json",
+      ".opencode/skills/.bee-skills-version.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "sync-ack: release publishes main as-is; no knowledge area changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-11-29T03:54:05.083Z",
+    "behavior_change": false,
+    "verification_evidence": "release lane: the script's final OK line is the class proof floor; run https://github.com/thanhsmind/beehive/actions/runs/46221980958",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "1195d985-7994-4e47-9b84-e3180a4786b8",
+    "verify_command": "bash scripts/release.sh 2.124.0 && bee dev release-manifest --check",
+    "claimed_at": "2026-11-29T03:42:50.783Z",
+    "knowledge_delta": [],
+    "sync_ack": "release publishes main as-is; no knowledge area changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "the cap rests on the script OK line plus gh release view showing 6 assets, not the worker self-report"
+      }
+    ],
+    "commit_pending": "release commit 83cadb31e is made by scripts/release.sh and carries no cell trailer",
+    "changed_lines": 24,
+    "report": {
+      "outcome": "Released bee 2.124.0: release.sh exit 0 with OK line, tag v2.124.0 at 83cadb31e pushed, release-binaries run 46221980958 succeeded, all 6 assets present.",
+      "commit": "83cadb31e8183331d725afbacc8be07bfd8709ea",
+      "files": [
+        ".agents/skills/.bee-skills-version.json",
+        ".bee/onboarding.json",
+        ".claude-plugin/plugin.json",
+        ".claude/skills/.bee-render.json",
+        ".claude/skills/.bee-skills-version.json",
+        ".claude/skills/bee-planning/SKILL.md",
+        ".codex-plugin/plugin.json",
+        ".opencode/skills/.bee-skills-version.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.124.0 && bee dev release-manifest --check — green:live — release lane: the script's final OK line is the class proof floor; run https://github.com/thanhsmind/beehive/actions/runs/46221980958",
+      "deviations": [],
+      "patch_id": "35f8174ca5994ebef3ff43c296ea3abbfc48cb4c"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

@@ -1,0 +1,107 @@
+{
+  "id": "rel21240-1c",
+  "feature": "release-2-124-0",
+  "title": "Check the published 2.124.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21240-1"
+  ],
+  "decisions": [
+    "cc7cce4c-472a-4c4a-a322-e24e51e4636e",
+    "f251ea77-131e-4a40-8887-d4c6c8615b21"
+  ],
+  "files": [
+    "docs/history/release-2-124-0/reports/rel21240-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-124-0/CONTEXT.md",
+    "docs/history/release-2-124-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.124.0; tag v2.124.0 exists locally and on origin (git ls-remote --tags origin v2.124.0); the GitHub release v2.124.0 lists the five binaries and SHA256SUMS (gh release view v2.124.0 --json assets); the release-binaries run for v2.124.0 concluded success. Write each check with its command and output to docs/history/release-2-124-0/reports/rel21240-1c.md and commit it with the trailer cell: rel21240-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.124.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "test-rel21240",
+    "outcome": "Published 2.124.0 checked read-only: manifests, local and origin tag, 6 release assets and the release-binaries run success all pass; report committed 12c1e33201e0a3b9b06d1acf3c634ae6089ba43d",
+    "files_changed": [
+      "docs/history/release-2-124-0/reports/rel21240-1c.md"
+    ],
+    "deviations": [
+      "sync-ack: read-only release check; no knowledge area changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-11-29T03:55:41.641Z",
+    "behavior_change": false,
+    "verification_evidence": "read-only check of the published release; evidence /mnt/data/Projects/goglbe/beehive/docs/history/release-2-124-0/reports/rel21240-1c.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "1195d985-7994-4e47-9b84-e3180a4786b8",
+    "verify_command": "gh release view v2.124.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-11-29T03:54:09.345Z",
+    "knowledge_delta": [],
+    "sync_ack": "read-only release check; no knowledge area changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "checked the live origin tag, GitHub release and run record instead of relying on the upstream cell report"
+      }
+    ],
+    "changed_lines": 68,
+    "report": {
+      "outcome": "Published 2.124.0 checked read-only: manifests, local and origin tag, 6 release assets and the release-binaries run success all pass; report committed 12c1e33201e0a3b9b06d1acf3c634ae6089ba43d",
+      "commit": "12c1e33201e0a3b9b06d1acf3c634ae6089ba43d",
+      "files": [
+        "docs/history/release-2-124-0/reports/rel21240-1c.md"
+      ],
+      "tests": "gh release view v2.124.0 --json assets --jq '.assets | length' — green:live — read-only check of the published release; evidence /mnt/data/Projects/goglbe/beehive/docs/history/release-2-124-0/reports/rel21240-1c.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — checked the live origin tag, GitHub release and run record instead of relying on the upstream cell report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy + cargo test proof command — the commit touches only one markdown report, no Rust",
+        "checksum match of the binaries against SHA256SUMS — the cell asks only that the assets are listed"
+      ],
+      "patch_id": "4e71bac14ebf0096194da823677d4388170733cc"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy + cargo test proof command — the commit touches only one markdown report, no Rust",
+      "checksum match of the binaries against SHA256SUMS — the cell asks only that the assets are listed"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 21771,
+    "cached": 114158,
+    "total": 135929,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 21771,
+        "cached": 114158,
+        "total": 135929
+      }
+    },
+    "jobs": [
+      "job-1795924453758-2306783-1"
+    ]
+  }
+}

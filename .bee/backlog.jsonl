@@ -2160,3 +2160,4 @@
 {"ts":"2026-11-29T02:42:56.956Z","kind":"pbi","event":"status","id":"p-00400ce7","status":"in-flight","feature":"ship-host-standard"}
 {"ts":"2026-11-29T02:42:56.967Z","kind":"pbi","event":"status","id":"p-0433a76f","status":"in-flight","feature":"ship-host-standard"}
 {"ts":"2026-11-29T02:42:56.977Z","kind":"pbi","event":"status","id":"p-d0618630","status":"in-flight","feature":"ship-host-standard"}
+{"ts":"2026-11-29T03:55:54.523Z","type":"finding","title":"the release checker's worker brief did not say a green:live proof needs an evidence locator, so its cap was refused and the leader had to settle it","detail":"the test-role cell brief for a read-only live check names the report's absolute path as the proof locator (from run 1195d985-7994-4e47-9b84-e3180a4786b8)","severity":"P3","layer":"fix-at:check","feature":"release-2-124-0"}
