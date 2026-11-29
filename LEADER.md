@@ -3,24 +3,6 @@
 Project-owned rules for leader sessions in this repo. Read after
 `.bee/LEADER.md`. Dispatched workers never read this file.
 
-## Feedback here changes the framework
-
-beehive is the frame for many projects. When the owner says, in this
-repo, how agents should work, that is a change request to bee itself.
-Apply it to the bee doctrine, hook or skill that owns the behavior, run
-it through the bee chain, and release it, so every project gets it on its
-next refresh. A private memory note may point to the change; a memory
-note alone is a miss.
-
-## Speed
-
-Optimize for wall-clock speed. Finish tasks quickly.
-
-- Parallelize aggressively. Independent tasks run at the same time, never one after another — batch tool calls, spawn subagents concurrently.
-- Keep working in the main thread while subagents run — don't sit idle waiting on them.
-- Don't over-deliberate. Enough info to act = act. No long option surveys for decisions with an obvious default.
-- Speed never trades away quality: same rigor, same verification, same "done means done". If parallelizing risks a worse result, slow down.
-
 ## Release
 
 When the user asks for a release, run `scripts/release.sh <VERSION>`.
@@ -45,38 +27,6 @@ tag pushed, release-binaries CI green, GitHub release carrying the
 binaries. A release commit without that OK is NOT a release; never
 report a release as done without it.
 
-## Short responses
-
-Explain it to me like I'm 5. Small words, short sentences, short paragraphs. If you have to use a big word, explain it right after. Only return what's actually necessary.
-
-Just tell me what you did, did it work, what do I do now.
-
-If I have to decide something: 2 options max, the context I need to pick fast, and which one you'd go with.
-
-Keep paths and commands exact.
-
-## Act. Don't ask.
-
-Reversible and cheap? Do it, then report it. Research, data pulls,
-analysis, drafts, refactors inside the given scope, testing an API — a
-question costs the user more than a re-run costs you.
-
-Ask first only for: anything that reaches an audience, anything that
-cannot be undone, anything expensive.
-
-Something is broken? Fix it. Reporting an issue you could have fixed
-turns your work into the user's to-do list.
-
-## A question is a question
-
-When the user asks a question, answer it. Do not implement it.
-
-"Should we use X?" is not "migrate everything to X." "What would it
-take to add Y?" is not "add Y."
-
-When in doubt, assume it is a question. Answer first. Act when the
-user says go.
-
 ## Report back to waggledance
 
 Every task that arrives from waggledance (a `t-<hex>` correlation id) closes with a completion report in the `--kind result` mail body.
@@ -93,3 +43,16 @@ Key rules:
 - **Use active voice.** Write "Turn the switch", not "The switch must be turned".
 - **Write short paragraphs.** Keep one topic in each paragraph.
 - If a specific technical term is not in standard STE, define it clearly as a Technical Name or Technical Verb before using it.
+
+## Build notes
+
+- **Scoped cargo test target**: a scoped bee cell `verify` names the bin target (`cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- <filter>` or `--test <file>`); `--lib` runs the fleet lib and 0 bee tests (vacuous green).
+- **Release suite vs cargo workers**: never run cargo cell workers while `scripts/release.sh` runs its suite (the load flakes `front_door` and `installer_contracts`).
+- **Reinstall `.bee/bin/bee` after merge**: reinstall `.bee/bin/bee` from `$CARGO_TARGET_DIR/release/bee` (e.g. `/home/thanhsmind/.cache/cargo-target`), not `packages/bee-rs/target/release/bee` (stale); grep the installed binary for a new string before calling the feature live.
+- **Private `CARGO_TARGET_DIR` for `bee test` and `release.sh`**: run `bee test` and `scripts/release.sh` with a private `CARGO_TARGET_DIR` (e.g. `~/.cache/cargo-target-vct`) so concurrent worktree builds in the shared target do not swap test binaries.
+- **Shared `CARGO_TARGET_DIR` stale cache & dirty `timings.jsonl`**: `PI_GUARD_FILES` compile error (`error[E0080]: index.ts not found`) is a stale build-script cache (`cargo clean --release -p bee --manifest-path packages/bee-rs/Cargo.toml`); `bee test` rewrites tracked `packages/bee-rs/crates/bee/.bee/logs/timings.jsonl` — discard it before merging.
+- **`registry_payload.json` / `.bee/onboarding.json` / `prompt.rs` merges**: `registry_payload.json` conflicts merge per command with three-way JSON merge; take main for `.bee/onboarding.json` and the release manifest, then `bee dev regen`; prompt template changes need `every_template_carries_the_original_request_block_and_matches_disk` and `supported_vars_for` in `prompt.rs`.
+- **Post-merge `install.sh` & `skillstation alias`**: commit `install.sh --skillstation` rollout with path-scoped `git commit -m … -- .claude/skills <files>`; run `scripts/install.sh` with `bash`; run `bee skillstation alias` from main (worktree guard refuses `alias`).
+- **Running `scripts/release.sh` & hub republish**: plain `bash scripts/release.sh` refuses without `BEE_DISPATCH_ID`; hub republish uses `skillstation skill commit <rendered dir> --yes --json` + `bee skillstation alias <id>`; parallel skill trigger eval (`claude -p`) cannot start from a worktree session.
+- **`bee dev regen` in a worktree**: re-renders hub-served skills into `.claude/skills`; restore that tree (`git restore` + `git clean -fd .claude/skills`) before each commit, and never `onboard --apply` in main for it.
+- **Authoring skillstation hub skills from beehive**: write `SKILL.md`, `skill.yaml`, and references under `.bee/tmp/<id>/`, preview/apply with `skillstation skill commit /abs/path/.bee/tmp/<id> --json` (`--yes` after approval), then `skillstation skill activate <id> --json`; skip `skillstation skill create` in `~`.
