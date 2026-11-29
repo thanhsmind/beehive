@@ -509,3 +509,26 @@ fn preview_passes_id_held_by_cell_of_same_feature() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert!(lane.get("gate_preview").is_some(), "{lane}");
 }
+
+#[test]
+fn cli_gate_preview_refuses_an_unpaired_code_cell_by_id() {
+    let tmp = tempfile::tempdir().unwrap();
+    let feature = "preview-feat";
+    let repo = fixture(tmp.path(), feature);
+    let plan = repo.join("docs/history").join(feature).join("plan.md");
+    let paired = std::fs::read_to_string(&plan).unwrap();
+    let unpaired = paired.replace("\"deps\": [\"c-1\"]", "\"deps\": [\"c-other\"]");
+    assert_ne!(paired, unpaired, "fixture edit must apply");
+    std::fs::write(&plan, unpaired).unwrap();
+
+    let out = Command::cargo_bin("bee")
+        .unwrap()
+        .args(["gate", "--preview", "--lane", feature])
+        .current_dir(&repo)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "unpaired packet must be refused: {text}");
+    assert!(text.contains("cell \"c-1\" has role \"code\" with no role \"test\" cell"), "{text}");
+    assert_eq!(read_lane_approved_gates(&repo, feature), (false, false));
+}

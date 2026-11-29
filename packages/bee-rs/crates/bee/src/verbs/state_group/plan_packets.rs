@@ -2149,4 +2149,51 @@ mode: standard
             );
         }
     }
+
+    fn pairing_cell(id: &str, role: &str, deps: &[&str]) -> Value {
+        json!({
+            "id": id, "feature": "demo-feat", "title": "t", "lane": "standard", "role": role, "deps": deps,
+            "action": "a", "files": ["src/lib.rs"], "read_first": [],
+            "must_haves": { "truths": ["t"], "why": "test fixture", "out_of_scope": [] },
+            "verify": "cargo test -p bee"
+        })
+    }
+
+    fn pairing_result(cells: Value) -> Result<Vec<Value>, String> {
+        parse_plan_packets(&sample_plan_with_cells("demo-feat", &serde_json::to_string(&cells).unwrap()))
+    }
+
+    #[test]
+    fn pairing_code_cell_without_test_cell_is_refused_by_id() {
+        let err = pairing_result(json!([pairing_cell("c-solo", "code", &[])])).expect_err("unpaired code cell must be refused");
+        assert!(err.contains("cell \"c-solo\" has role \"code\" with no role \"test\" cell depending on it"), "{err}");
+        assert!(err.contains("FIX: add a role \"test\" cell with deps [\"c-solo\"]"), "{err}");
+    }
+
+    #[test]
+    fn pairing_code_cell_with_dependent_test_cell_passes() {
+        let cells = pairing_result(json!([pairing_cell("c1", "code", &[]), pairing_cell("c1-test", "test", &["c1"])]))
+            .unwrap_or_else(|e| panic!("paired packet must pass: {e}"));
+        assert_eq!(cells.len(), 2);
+    }
+
+    #[test]
+    fn pairing_test_cell_on_another_id_leaves_code_cell_unpaired() {
+        let err = pairing_result(json!([
+            pairing_cell("c1", "code", &[]),
+            pairing_cell("c2", "code", &[]),
+            pairing_cell("c2-test", "test", &["c2"])
+        ]))
+        .expect_err("c1 has no tester");
+        assert!(err.contains("cell \"c1\" has role \"code\""), "{err}");
+        assert!(!err.contains("cell \"c2\" has role"), "{err}");
+    }
+
+    #[test]
+    fn pairing_docs_only_cell_needs_a_test_cell_too() {
+        let err = pairing_result(json!([pairing_cell("d1", "docs", &[])])).expect_err("docs cell must be paired");
+        assert!(err.contains("cell \"d1\" has role \"docs\" with no role \"test\" cell"), "{err}");
+        pairing_result(json!([pairing_cell("d1", "docs", &[]), pairing_cell("d1-test", "test", &["d1"])]))
+            .unwrap_or_else(|e| panic!("paired docs packet must pass: {e}"));
+    }
 }

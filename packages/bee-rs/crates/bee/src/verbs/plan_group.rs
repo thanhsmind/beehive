@@ -522,4 +522,23 @@ mod tests {
         assert!(text.contains("warning: plan check: decisions: D2"), "{text}");
         assert!(!text.contains("gate preview: plan.md"), "{text}");
     }
+
+    #[test]
+    fn plan_group_unpaired_cell_is_a_cells_finding() {
+        let body = plan_body("").replace(r#""deps":["c1"]"#, r#""deps":["other"]"#);
+        assert!(body.contains(r#""deps":["other"]"#), "fixture edit must apply");
+        let tmp = repo(&body, Some(CONTEXT));
+        let (code, v, text) = check(tmp.path());
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(v["ok"], false);
+        let cells = details(&v, "cells");
+        assert!(cells.iter().any(|d| d.contains("cell \"c1\" has role \"code\" with no role \"test\" cell")), "{text}");
+    }
+
+    #[test]
+    fn plan_group_paired_packet_has_no_cells_finding() {
+        let tmp = repo(&plan_body(""), Some(CONTEXT));
+        let (_, v, text) = check(tmp.path());
+        assert!(details(&v, "cells").is_empty(), "{text}");
+    }
 }
