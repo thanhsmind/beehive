@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs:405-418`",
-    "asked_at": "2026-11-29T03:41:07.461Z",
-    "session": "b7440949-32e0-432b-848d-45ffc7539d55"
+    "subject": "▸ Tester vmu4-2 đang chạy `drive --full` trong worktree; hold đã gia hạn. Khi tester báo xong, tôi chạy `bee test` rồi merge.",
+    "asked_at": "2026-11-29T04:46:31.071Z",
+    "session": "53985862-cf7b-48eb-a132-bf9b00f3452a"
   },
   "route": {
     "class": "bugfix",

@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-d02ae931-d8dc-46ee-bb1d-4435301198d3-mark-mx1ctcwo",
+  "run_id": "run-140c656801556c19",
+  "project_id": "beehive",
+  "session_id": "d02ae931-d8dc-46ee-bb1d-4435301198d3",
+  "feature": "windows-test-build",
+  "sent_at": "2026-11-29T04:43:38.538Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-d02ae931-d8dc-46ee-bb1d-4435301198d3-mark-mx1ctcwo.md",
+  "task_text": "Handoff from previous leader session (context 146k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request: /bee-verify-upkeep (audit the verify-app skill and feature map after release v2.124.0). Standing order: before ending a turn while work you handed out is still running, run waggledance hold --why \"<what it waits for>\"; when that work reports, mail your result or run waggledance hold --release. Reply to the owner in Vietnamese.\n\nState: source wave (13 read-only gathers) and live drive --full are DONE. drive --full was 12/13 ok; semantic-role-routing FAILed on a stale fixture (no test cell for code cell demo-note-2, rule from commit 4409bd0c6). drive --bogus exits 2 (checked). Worktree beehive--wt--verify-map-upkeep-4 (branch wt/verify-map-upkeep-4) holds the committed plan and CONTEXT at docs/history/verify-map-upkeep-4/; merged shape+execution gate auto-approved under full bypass. Cells vmu4-1 (docs, M1-M10 in plan.md) and vmu4-2 (test, deps vmu4-1, verify drive --full) are added and OPEN; nothing claimed. The proven fixture draft is at .bee/tmp/vmu4/role-plan-v2.md in the worktree (copy for M1; driven green live: roster_stale refusal, digest copy, preview 19 stages, gate 2 approve).\n\nNext: (1) from main, bee dispatch prepare --runtime claude --kind cell --cell vmu4-1 --worker <name> --claim --feature verify-map-upkeep-4 --json, run the returned payload; (2) same for vmu4-2 as a separate tester; (3) in the worktree run bee onboard --verify-only --apply so the rendered copies ship, re-read changed files, bee test with a private CARGO_TARGET_DIR, bee worktree merge --id beehive--wt--verify-map-upkeep-4; (4) last: bee audit log --kind verify-upkeep --feature verify-map-upkeep-4 --note \"changed — drive --full 12/13 then fixture fix; map drift fixed in 9 files; worker-guard rg pipe defect #181\".\n\nProduct gaps to report to owner (not fixed): thanhsmind/beehive#181 worker guard refuses rg pattern with | (filed); WORKTREE_MERGE_UAT_CONFIG_INVALID FIX text says default is merge but uat_stop_config defaults to Close; Pi herding_transport unknown outcome unreachable on default roles. Ruled out: editing sandbox .bee/team.json via Bash (config guard refuses; do not work around). Scratch: main .bee/tmp/verify-upkeep/ (drive.log, wave/*.json with report_path).\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/verify-map-upkeep-4"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
