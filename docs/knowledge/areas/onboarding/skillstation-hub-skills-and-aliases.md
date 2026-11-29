@@ -12,8 +12,8 @@ bee:
   sources: [skillstation-aliases cell ssa-1 (2026-11-14; the verb group), skillstation-aliases cell ssa-2 (2026-11-14; this concept and the README section), skillstation-onboard-aliases cells sooa-1 and sooa-2 (2026-11-14; onboard and install write the aliases), "skillstation-principles cells ssp-1 to ssp-3, ssp-6, ssp-7, ssp-9 (2026-11-14; hub-served principles)"]
   authoritative_for: "onboarding: the bee skillstation verb group"
   anchors: [packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/onboard/agents.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, scripts/install.sh]
-  verified_at: 2026-11-25
-  verified_commit: 9729d9879406757099df32ece356a4c21eb4239a
+  verified_at: 2026-11-29
+  verified_commit: 57e8440d33b22568b7fdbe3a83ad0afa1c377151
 ---
 
 # Onboarding — Skillstation Hub Skills and the /<id> Alias
