@@ -1,0 +1,122 @@
+{
+  "id": "vmu4-2",
+  "feature": "verify-map-upkeep-4",
+  "title": "Drive the corrected fixture and map live",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "vmu4-1"
+  ],
+  "decisions": [
+    "a0373af4-e3db-4ae0-902d-a3d4e29fe495"
+  ],
+  "files": [
+    ".bee/verify/verify-app/fixtures/role-plan-v2.md"
+  ],
+  "read_first": [
+    "docs/history/verify-map-upkeep-4/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run drive --full and check 13 ok lines and exit 0; run drive --bogus and check exit 2",
+  "verify": "bash .bee/verify/verify-app/control-bee drive --full",
+  "must_haves": {
+    "truths": [
+      "drive --full prints 13 ok lines and exits 0"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/verify/verify-app/fixtures/role-plan-v2.md",
+        "substantive": "fixture semantic-role-routing drives green"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no edits to the feature map or the fixtures"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "vmu4-tester",
+    "outcome": null,
+    "files_changed": [
+      ".bee/verify/verify-app/fixtures/role-plan-v2.md"
+    ],
+    "deviations": [
+      "verify-only test cell: tester changed no file; files names the fixture it drove (committed in d33c4d7f9 by vmu4-1) because cap refuses an empty files_changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-11-29T04:52:20.942Z",
+    "behavior_change": false,
+    "verification_evidence": "the cell's verify drives every feature recipe including semantic-role-routing on the corrected fixture; cargo clippy -D warnings && cargo test --release exit 0 (5752 passed, 0 failed); evidence /home/thanhsmind/.local/state/bee-verify/evidence/drive-semantic-role-routing-20261129-114734-2608435 (one dir per feature, run suffix 2608435)",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "53985862-cf7b-48eb-a132-bf9b00f3452a",
+    "verify_command": "bash .bee/verify/verify-app/control-bee drive --full",
+    "claimed_at": "2026-11-29T04:46:20.565Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the live drive and read the real ok lines and exit codes rather than trusting vmu4-1's static rg check"
+      }
+    ],
+    "commit_pending": "verify-only test cell: proof is the live drive --full run, nothing to commit",
+    "changed_lines": 109,
+    "report": {
+      "outcome": "drive --full prints 13 ok lines exit 0, drive --bogus exits 2, clippy+cargo test green; no files changed at d33c4d7f9",
+      "commit": "d33c4d7f9f5e69fb7f6d900cee2d0821ce998daf",
+      "files": [],
+      "tests": "bash .bee/verify/verify-app/control-bee drive --full — green:live — the cell's verify drives every feature recipe including semantic-role-routing on the corrected fixture; cargo clippy -D warnings && cargo test --release exit 0 (5752 passed, 0 failed); evidence /home/thanhsmind/.local/state/bee-verify/evidence/drive-semantic-role-routing-20261129-114734-2608435 (one dir per feature, run suffix 2608435)",
+      "deviations": [],
+      "reaction": "confirm",
+      "skipped": [
+        "codex-runtime live canary and live Pi leader (pi-harness-dispatch, pi-hat-wave) — drive --full does not drive them, per its own output"
+      ],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — ran the live drive and read the real ok lines and exit codes rather than trusting vmu4-1's static rg check"
+      ],
+      "patch_id": "51a8998164697f99b564dd357870793b11dc70ee"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "codex-runtime live canary and live Pi leader (pi-harness-dispatch, pi-hat-wave) — drive --full does not drive them, per its own output"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "drive --full prints 13 ok lines and exits 0",
+            "artifact": ".bee/verify/verify-app/fixtures/role-plan-v2.md"
+          }
+        ],
+        "recorded_at": "2026-11-29T04:55:55.700Z",
+        "recorded_by": "53985862-cf7b-48eb-a132-bf9b00f3452a",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 23973,
+    "cached": 175187,
+    "total": 199160,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 23973,
+        "cached": 175187,
+        "total": 199160
+      }
+    },
+    "jobs": [
+      "job-1795927584088-2607250-1"
+    ]
+  }
+}
