@@ -3035,6 +3035,71 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     #[test]
+    fn a_trailing_unverified_line_does_not_exempt_the_long_body_above_it() {
+        let reply = format!("{}\n[unverified]", long_reply());
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
+    }
+
+    #[test]
+    fn a_crlf_reply_scopes_the_unverified_marker_to_its_own_line() {
+        let reply = format!("{}\r\nThe cache is cold [unverified].\r\n{}", long_reply(), long_reply());
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
+    }
+
+    #[test]
+    fn marked_claim_lines_with_blank_lines_and_a_short_heading_pass() {
+        let body = "The table holds 42 rows [unverified].\r\n   \r\n\r\n".repeat(14);
+        let reply = format!("Findings:\n{body}");
+        assert!(reply.chars().count() >= 400);
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&reply)), None);
+    }
+
+    #[test]
+    fn citation_source_json_fragments_under_a_nguon_heading_are_not_commands() {
+        let fx = tempfile::tempdir().unwrap();
+        for shape in SHAPES {
+            let events = vec![
+                user_message(shape, "check status"),
+                shell_call(shape, "t1", "git status"),
+                call_output(shape, "t1", "clean"),
+                assistant_reply(
+                    shape,
+                    "Idle [1], empty [2], none [3].\n\nNguồn:\n[1] `{ \"phase\": \"idle\" }` from bee status --json\n[2] `{}` — bee status --json\n[3] ` [] ` from the cells list",
+                ),
+            ];
+            let warning = citation_source_warning(fx.path(), &events);
+            assert!(!warning.as_deref().unwrap_or("").contains("command not run"), "{shape:?}: {warning:?}");
+            assert_eq!(warning, None, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn citation_source_json_fragment_alone_in_a_turn_with_no_shell_call_is_not_a_command() {
+        let fx = tempfile::tempdir().unwrap();
+        for shape in SHAPES {
+            let events = vec![
+                user_message(shape, "check status"),
+                assistant_reply(shape, "Idle [1].\n\nSources:\n[1] `{\"phase\":\"idle\",\"cells\":[]}`"),
+            ];
+            assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn citation_source_json_fragment_then_a_run_command_span_passes() {
+        let fx = tempfile::tempdir().unwrap();
+        for shape in SHAPES {
+            let events = vec![
+                user_message(shape, "check status"),
+                shell_call(shape, "t1", "git status"),
+                call_output(shape, "t1", "clean"),
+                assistant_reply(shape, "Clean [1].\n\nSources:\n[1] `{\"a\":1}` from `git status`"),
+            ];
+            assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
+        }
+    }
+
+    #[test]
     fn citation_source_command_never_run_warns() {
         let fx = tempfile::tempdir().unwrap();
         let events = vec![
