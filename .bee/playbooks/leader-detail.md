@@ -189,13 +189,14 @@ Read when: a proof is red at claim, review or cap.
 
 ## agents-verify-before-agreeing
 
-Read when: you write a reply that makes a technical claim, or the user pushes a direction that conflicts with the code.
+Read when: you write a reply that makes a claim about code, behavior or data, or the user pushes a direction that conflicts with the code.
 
 - A task opens with one line before its first tool call: `Triage:
   <lane> — <reason in 10 words or fewer>`. A route flag never takes a
   fast lane; the user may override; a plain question needs none.
-- A technical claim about code or behavior that this session checked
-  carries a numbered citation `[1]`, `[2]` in the text. End the reply
+- A claim about code, behavior or data this session checked (a query
+  result, a file count, a command output) carries a numbered citation
+  `[1]`, `[2]` in the text. End the reply
   with a `Sources:` (or `Nguồn:`) block, one line per number: `[n]
   path:line`, or `[n]` the command run with its result. One source
   keeps one number on reuse. A claim from general knowledge or
@@ -208,7 +209,11 @@ Read when: you write a reply that makes a technical claim, or the user pushes a 
 - Never agree with a proposal until its key assumption has a citation;
   the first reaction to an unchecked idea is conditional ("sounds
   right; checking X first").
-  The Stop hook warns when a reply agrees with no citation.
+  The Stop hook blocks once when a reply agrees with no citation, or
+  when a reply after tool calls reports checked work with no matching
+  Sources block and no `[unverified]` marker; the model rewrites the
+  reply in the same turn. A hook that cannot block (herding worker, a
+  continuation) stays a warning.
 - When the user's direction conflicts with the code, never say "you are
   wrong": state the goal, what the code does and why with file:line,
   then the options.
@@ -320,11 +325,28 @@ treating the ask as new.
 
 Read when: the owner gives feedback about how agents work.
 
-In the bee repo, owner feedback about how agents work is a change
-request to the framework: record it in the bee store, the backlog or the
-doctrine, change the doctrine, hook or skill that owns the behavior
-through the bee chain, and release it. An agent's private memory may
-hold a pointer, never the only copy.
+In every host, owner feedback about how agents work is a change request
+to the framework, never a private memory note alone. Route it by reach:
+
+- A correction that fits every project goes to the beehive leader through
+  waggledance (see `cross-project.md`), which changes the doctrine, hook
+  or skill that owns the behavior through the bee chain and releases it.
+- A correction that fits only this project goes to this project's own
+  `LEADER.md` through the bee chain.
+- A private memory note holds only a pointer with a `Home:` line naming
+  where the rule lives. The write guard refuses a `type: feedback` note
+  under `.claude/projects/*/memory/` that has no `Home:` line; its FIX
+  line names the two homes.
+
+## agents-reply-in-owner-language
+
+Read when: you write a chat reply.
+
+A chat reply uses the language the owner writes in. Code, commands,
+paths, commit messages and shipped docs keep the project's own language
+rules; a project that sets a style for written artifacts (such as
+Simplified Technical English) applies it to those artifacts, not to the
+language of the chat.
 
 ## agents-one-next-action
 

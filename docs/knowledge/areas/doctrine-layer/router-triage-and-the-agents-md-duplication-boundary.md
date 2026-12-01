@@ -229,7 +229,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-swarming/SKILL.md`
     - `skills/bee-swarming/references/swarming-reference.md`
 - `agents-verify-before-agreeing` (packages/bee/LEADER.md § Prove, then say so):
-  spoken: open with a triage line, cite each checked code claim with a numbered source listed under the reply, and agree only once the key assumption has a citation, cite how-it-works claims from the `docs/knowledge` concept then code file:line and `docs/history` only for why a decision was made (cite-knowledge-first D1) — a pushback states the goal, the code with file:line, then options, because an unchecked agreement ships a wrong premise
+  spoken: open with a triage line, cite each claim about code, behavior or data this session checked with a numbered source listed under the reply (the Stop hook blocks once and has the reply rewritten when sources are missing), and agree only once the key assumption has a citation, cite how-it-works claims from the `docs/knowledge` concept then code file:line and `docs/history` only for why a decision was made (cite-knowledge-first D1) — a pushback states the goal, the code with file:line, then options, because an unchecked agreement ships a wrong premise
   - applied_at:
     - `skills/bee-hive/references/routing-and-contracts.md`
     - `skills/bee-hive/references/scout-and-ticks.md`
@@ -245,10 +245,14 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-hive/SKILL.md`
     - `skills/bee-hive/references/routing-and-contracts.md`
 - `agents-feedback-changes-framework` (packages/bee/LEADER.md § Capture what settles):
-  spoken: in the bee repo, owner feedback about how agents work changes the framework — record it, change the owning doctrine, hook or skill through the bee chain, and release; a private memory note alone is a miss (framework-feedback-rule D1)
+  spoken: in every host, owner feedback about how agents work is a change request, never a private memory note alone — a fit-every-project correction goes to the beehive leader through waggledance, a this-project one to the project's own `LEADER.md`, and a memory note holds only a pointer with a `Home:` line that the write guard demands (framework-feedback-rule D1; owner-rules-enforced D5, D6)
   - applied_at:
     - `CLAUDE.md`
     - `skills/bee-capturing/SKILL.md`
+- `agents-reply-in-owner-language` (packages/bee/LEADER.md § Capture what settles):
+  spoken: a chat reply uses the language the owner writes in — code, commands, paths, commits and shipped docs keep the project's own language rules (owner-rules-enforced D4)
+  - applied_at:
+    - `LEADER.md`
 - `agents-other-project-to-its-leader` (packages/bee/playbooks/cross-project.md § Cross-project work):
   spoken: work for another project goes to that project's leader through the waggledance CLI first — `waggledance state <project-id>`, then `waggledance dispatch --project <project-id> --leader --request-id <id>` — and the MCP tools `waggledance_ask_state` and `waggledance_dispatch` (same `request_id`) are the fallback when the CLI is missing, unknown, refused or fails; never read or explore its code here; the write-guard refuses it, and a research read needs the user to add the path to guards.cross_project_allow (cross-project-guard D5; waggledance-cli-first D1, D2, D7, D8); bee never calls a `wg` command (waggledance-cli-first D3). No bee code or doc reads the `waggledance_runs` task field or the `sessions` / `recent_decisions` keys of a project-less state read (waggledance-cli-first D6)
   - applied_at:
@@ -671,7 +675,7 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
 - `skills/bee-hive/SKILL.md` — the router; `## Triage first` sits before onboarding, and the
   pinned region is `## Modes and Lanes`.
 - `AGENTS.md` — the operating block; its critical rules are what R4 is checked against.
-- `packages/bee/AGENTS.block.md` — the thin block every agent loads, rendered into `AGENTS.md` (thin-worker-boot D2).
+- `packages/bee/AGENTS.block.md` — the thin block every agent loads, rendered into `AGENTS.md` (thin-worker-boot D2). It also carries "Done means done" and the rg/fd search line, so every host receives them and a project `AGENTS.md` keeps nothing outside the markers that the block already says (owner-rules-enforced D7).
   `packages/bee/LEADER.md` and `packages/bee/playbooks/*.md` hold the leader doctrine and every rule marker;
   onboarding vendors them to `.bee/LEADER.md` and `.bee/playbooks/` (`onboard/plan.rs`, `onboard/apply.rs`),
   and `verbs/knowledge/check.rs` resolves `(rule: id)` references against them.

@@ -32,22 +32,11 @@ for every agent, leader or worker.
 - Record mistakes with `bee mailbox reflect`; a closing session answers
   for named cells with `bee mailbox reflect --cell <ids>`, and the door
   clears only the cells named.
+- When `rg` (ripgrep) and `fd` are installed, use `rg` to search inside
+  files and `fd` to find files and paths; do not explore with `grep` or
+  `find`.
+- Done means done: not half done, not done except the part you chose to
+  skip, not a report about how it will be done. Five things asked means
+  five delivered; if the fifth is genuinely blocked, finish the other
+  four and name the specific blocker in one sentence.
 <!-- BEE:END -->
-
-## Search commands
-
-Do not use `grep` or `find` to explore the codebase. Use these tools.
-They are installed on this system:
-
-- Use `rg` (ripgrep) to search for text inside files.
-- Use `fd` to search for file names and directory paths.
-
-## Done means done
-
-Not half done. Not done except for the part you decided to skip. Not a
-report about how it will be done.
-
-Five things asked means five things delivered, no matter how long they
-take. If the fifth is genuinely blocked, finish the other four and name
-the blocker in one sentence — the specific blocker, not "this needs
-more investigation."
