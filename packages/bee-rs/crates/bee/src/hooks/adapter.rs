@@ -386,7 +386,36 @@ pub fn emit_hook_output(ctx: &HookContext, text: &str, default_event: &str) {
         return;
     }
     let event = if ctx.event.is_empty() { default_event } else { &ctx.event };
-    use std::io::Write;
     let out = if is_advisory_event(event) { encode_advisory(text) } else { text.to_string() };
-    let _ = std::io::stdout().write_all(out.as_bytes());
+    write_hook_stdout(&out);
+}
+
+#[cfg(test)]
+thread_local! {
+    static HOOK_STDOUT_BUFFER: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) fn capture_hook_stdout(f: impl FnOnce()) -> String {
+    let prior = HOOK_STDOUT_BUFFER.with(|c| c.borrow_mut().replace(String::new()));
+    f();
+    HOOK_STDOUT_BUFFER.with(|c| std::mem::replace(&mut *c.borrow_mut(), prior)).unwrap_or_default()
+}
+
+pub(crate) fn write_hook_stdout(text: &str) {
+    #[cfg(test)]
+    {
+        let captured = HOOK_STDOUT_BUFFER.with(|c| match c.borrow_mut().as_mut() {
+            Some(buf) => {
+                buf.push_str(text);
+                true
+            }
+            None => false,
+        });
+        if captured {
+            return;
+        }
+    }
+    use std::io::Write;
+    let _ = std::io::stdout().write_all(text.as_bytes());
 }

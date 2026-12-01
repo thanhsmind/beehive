@@ -324,7 +324,7 @@ fn flush(stdout: &str, stderr: &str) {
         let _ = std::io::stderr().write_all(stderr.as_bytes());
     }
     if !stdout.is_empty() {
-        let _ = std::io::stdout().write_all(stdout.as_bytes());
+        crate::hooks::adapter::write_hook_stdout(stdout);
     }
 }
 

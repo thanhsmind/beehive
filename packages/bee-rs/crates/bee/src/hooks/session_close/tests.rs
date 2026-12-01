@@ -2656,20 +2656,31 @@ so the next session can resume cleanly, or record a capture stub for what settle
 
     #[cfg(unix)]
     fn stdout_of(f: impl FnOnce()) -> String {
-        use std::os::fd::AsRawFd;
-        let sink = tempfile::tempfile().unwrap();
-        let saved = unsafe { libc::dup(1) };
-        unsafe { libc::dup2(sink.as_raw_fd(), 1) };
-        f();
-        std::io::Write::flush(&mut std::io::stdout()).unwrap();
-        unsafe { libc::dup2(saved, 1) };
-        unsafe { libc::close(saved) };
-        use std::io::{Read, Seek};
-        let mut sink = sink;
-        sink.rewind().unwrap();
-        let mut out = String::new();
-        sink.read_to_string(&mut out).unwrap();
-        out
+        crate::hooks::adapter::capture_hook_stdout(f)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stdout_of_ignores_writes_from_other_threads() {
+        let out = stdout_of(|| {
+            std::thread::spawn(|| {
+                use std::io::Write;
+                let mut o = std::io::stdout();
+                let _ = o.write_all(b"OTHER-THREAD-MARKER\n");
+                let _ = o.flush();
+            })
+            .join()
+            .unwrap();
+        });
+        assert!(!out.contains("OTHER-THREAD-MARKER"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stdout_of_captures_emit_hook_output_from_the_test_thread() {
+        let ctx = stop_ctx_for(json!({}));
+        let out = stdout_of(|| emit_hook_output(&ctx, "SAME-THREAD-MARKER", "Stop"));
+        assert!(out.contains("SAME-THREAD-MARKER"), "{out}");
     }
 
     fn run_stop_transcript(session: &str, events: &[Value], extra: Value, worker: bool) -> String {
