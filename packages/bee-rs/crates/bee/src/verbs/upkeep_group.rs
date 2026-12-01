@@ -682,6 +682,35 @@ mod tests {
     }
 
     #[test]
+    fn a_reported_wrong_concept_keeps_knowledge_due_under_a_newer_tag() {
+        let tmp = store();
+        add_bundle(tmp.path());
+        tag_repo(tmp.path());
+        log_row(tmp.path(), "knowledge-upkeep", "2020-01-01T00:00:00.000Z", "clean — old");
+        std::fs::create_dir_all(tmp.path().join(".bee/cells")).unwrap();
+        let cell = json!({"id": "c", "feature": "f", "status": "capped", "trace": {"capped_at": "2020-06-01T00:00:00.000Z", "knowledge_wrong": [{"path": "docs/knowledge/patterns/c.md", "wrong": "stale"}]}});
+        std::fs::write(tmp.path().join(".bee/cells/c.json"), cell.to_string()).unwrap();
+        let (code, v, text) = due(tmp.path(), &["--kind", "knowledge", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        let k = item(&v, "knowledge");
+        assert_eq!(k["due"], true);
+        assert_eq!(reason_codes(k, "reasons"), vec!["reported_wrong".to_string()], "{k}");
+        assert!(reason_codes(k, "info").contains(&"release_since_last_run".to_string()), "{k}");
+    }
+
+    #[test]
+    fn a_verify_skill_with_no_audit_row_is_due_never_run_under_a_tag() {
+        let tmp = store();
+        add_verify_skill(tmp.path());
+        tag_repo(tmp.path());
+        let (code, v, text) = due(tmp.path(), &["--kind", "verify", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        let i = item(&v, "verify");
+        assert_eq!(i["due"], true);
+        assert_eq!(reason_codes(i, "reasons"), vec!["never_run".to_string()], "{i}");
+    }
+
+    #[test]
     fn a_bad_kind_refuses_and_names_all_four_kinds() {
         let tmp = store();
         let (code, _, text) = due(tmp.path(), &["--kind", "vibes"]);
