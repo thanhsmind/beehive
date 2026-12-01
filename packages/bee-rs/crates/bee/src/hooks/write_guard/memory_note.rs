@@ -30,9 +30,9 @@ FIX: use the Write tool to save the whole note, with a line starting Home: that 
     )
 }
 
-const SHELL_READERS: [&str; 14] = [
+const SHELL_READERS: [&str; 17] = [
     "cat", "rg", "head", "tail", "wc", "sha256sum", "sha1sum", "md5sum", "test", "ls", "grep", "stat", "diff",
-    "cmp",
+    "cmp", "file", "true", "echo",
 ];
 
 const COMMAND_WRAPPERS: [&str; 4] = ["sudo", "env", "time", "nice"];
@@ -44,29 +44,84 @@ fn names_a_memory_path(token: &str) -> bool {
         && !trimmed.ends_with("/MEMORY.md")
 }
 
-fn segment_only_reads_memory(segment: &str, heredoc_targets: &[String]) -> bool {
+fn strip_heredoc_bodies(command: &str) -> String {
+    let mut kept: Vec<&str> = Vec::new();
+    let mut delimiter: Option<String> = None;
+    for line in command.lines() {
+        if let Some(end) = &delimiter {
+            if line.trim() == end {
+                delimiter = None;
+            }
+            continue;
+        }
+        kept.push(line);
+        if let Some(at) = line.find("<<") {
+            let word = line[at + 2..]
+                .trim_start_matches('-')
+                .split_whitespace()
+                .next()
+                .unwrap_or("")
+                .trim_matches(|c| matches!(c, '"' | '\''));
+            if !word.is_empty() {
+                delimiter = Some(word.to_string());
+            }
+        }
+    }
+    kept.join("\n")
+}
+
+fn redirect_target_allowed(target: &str, is_cat: bool, has_heredoc: bool, heredoc_targets: &[String]) -> bool {
+    let bare = target.trim_matches(|c| matches!(c, '"' | '\''));
+    !names_a_memory_path(bare) || (is_cat && has_heredoc && heredoc_targets.iter().any(|t| t == bare))
+}
+
+fn segment_only_reads(segment: &str, heredoc_targets: &[String]) -> bool {
     if segment.contains("$(") || segment.contains('`') {
         return false;
     }
     let tokens: Vec<&str> = segment.split_whitespace().collect();
+    if tokens.is_empty() {
+        return true;
+    }
     let command_word = tokens.iter().find(|t| {
         !COMMAND_WRAPPERS.contains(t) && !(t.contains('=') && !t.starts_with('-') && !t.contains('/'))
     });
     let reads = command_word.is_some_and(|w| SHELL_READERS.contains(w));
     let copies = command_word.is_some_and(|w| *w == "cp")
         && !tokens.iter().any(|t| *t == "-t" || t.starts_with("--target-directory"));
+    if !(reads || copies) {
+        return false;
+    }
+    let is_cat = command_word.is_some_and(|w| *w == "cat");
+    let has_heredoc = segment.contains("<<");
     let last_positional = tokens.iter().rposition(|t| !t.starts_with('-'));
     for (i, token) in tokens.iter().enumerate() {
+        let mut redirect_target: Option<&str> = None;
+        if let Some(at) = token.find('>') {
+            let rest = token[at..].trim_start_matches('>').trim_start_matches('|');
+            redirect_target = if rest.is_empty() { tokens.get(i + 1).copied() } else { Some(rest) };
+            let Some(target) = redirect_target else {
+                return false;
+            };
+            if !redirect_target_allowed(target, is_cat, has_heredoc, heredoc_targets) {
+                return false;
+            }
+        }
         if !names_a_memory_path(token) {
             continue;
         }
-        let bare = token.trim_matches(|c| matches!(c, '"' | '\''));
-        if segment.contains("<<") && heredoc_targets.iter().any(|t| t == bare) {
+        let after_redirect_op = i > 0 && tokens[i - 1].ends_with(['>', '|']);
+        if redirect_target.is_some() || after_redirect_op {
+            if after_redirect_op && !redirect_target_allowed(token, is_cat, has_heredoc, heredoc_targets) {
+                return false;
+            }
             continue;
         }
-        let redirected = token.contains('>') || (i > 0 && tokens[i - 1].ends_with(['>', '|']));
         let copy_source = copies && Some(i) != last_positional;
-        if !(reads || copy_source) || redirected {
+        if !(reads || copy_source) {
+            return false;
+        }
+        if copies && !copy_source {
             return false;
         }
     }
@@ -74,12 +129,13 @@ fn segment_only_reads_memory(segment: &str, heredoc_targets: &[String]) -> bool 
 }
 
 fn command_writes_into_memory(command: &str, heredoc_targets: &[String]) -> bool {
-    command
+    if !command.split_whitespace().any(names_a_memory_path) {
+        return false;
+    }
+    let judged = strip_heredoc_bodies(&command.replace("2>&1", " ").replace(">&2", " "));
+    judged
         .split(['\n', ';', '|', '&'])
-        .any(|segment| {
-            segment.split_whitespace().any(names_a_memory_path)
-                && !segment_only_reads_memory(segment, heredoc_targets)
-        })
+        .any(|segment| !segment_only_reads(segment, heredoc_targets))
 }
 
 fn is_memory_note_path(home_root: &str, resolved: &str) -> R<bool> {

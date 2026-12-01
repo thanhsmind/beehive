@@ -8658,3 +8658,103 @@ If the user asked you to research that repo from here, ask the user to add the p
         }
         assert!(missed.is_empty(), "{missed:#?}");
     }
+
+    fn mgct3_refused_with_write_tool_fix(e: &Emit) -> bool {
+        e.code == 2 && e.stderr.contains("FIX:") && e.stderr.contains("Write tool")
+    }
+
+    #[test]
+    fn mgct3_a_lowercase_home_key_in_frontmatter_is_not_a_home_line() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        for (name, content) in [
+            ("fm_a.md", "---\nname: MEMORY.md\ntype: index\nhome: beehive LEADER.md\n---\nRule.\n"),
+            ("fm_b.md", "---\ntype: pointer\nHome_: x\n---\nRule.\n"),
+            ("fm_c.md", "---\ntype: feedback\n---\n- Home: inside a list item\n"),
+        ] {
+            let e = mgct_write(&hx, &dir.join(name), content);
+            assert_eq!(e.code, 2, "{name}: {}", e.stderr);
+            assert!(e.stderr.contains("FIX:"), "{name}: {}", e.stderr);
+        }
+    }
+
+    #[test]
+    fn mgct3_multiedit_that_restores_then_drops_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("me3.md");
+        std::fs::write(&note, "Home: a\nPointer.\n").unwrap();
+        let e = mgct2_tool(
+            &hx,
+            json!({"tool_name":"MultiEdit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "edits": [
+                    {"old_string": "Pointer.", "new_string": "Home: b\nPointer."},
+                    {"old_string": "Home: a\nHome: b\n", "new_string": ""}
+                ]}}),
+        );
+        mgc_refused(&e);
+    }
+
+    #[test]
+    fn mgct3_shell_spellings_of_a_memory_path_are_refused_with_the_write_tool_fix() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("sh3.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let home = hx.home.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("cp /tmp/src.md {home}/.claude/./projects/proj/memory/sh3.md"),
+            format!("cp /tmp/src.md {home}/.claude//projects/proj/memory/sh3.md"),
+            format!("cp /tmp/src.md {home}/.claude/projects/proj/mem''ory/sh3.md"),
+            format!("cp /tmp/src.md \"{home}/.claude/projects/proj/\"memory/sh3.md"),
+            format!("echo x > {home}/.claude/./projects/proj/memory/sh3.md"),
+            format!("echo x > {home}/.claude/projects/proj/mem''ory/sh3.md"),
+            format!("ls -d {}/* | xargs sed -i 's/^Home:/Gone:/'", dir.display()),
+            format!("cp /tmp/src.md {} <<EOF > {}\nHome: x\nEOF", note.display(), note.display()),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if !mgct3_refused_with_write_tool_fix(&e) {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        for cmd in [
+            format!("cd {home}/.claude && cp /tmp/src.md projects/proj/memory/sh3.md"),
+            format!("D={home}/.claude/projects/proj; cp /tmp/src.md $D/memory/sh3.md"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if !(e.code == 2 && e.stderr.contains("FIX:")) {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct3_reads_and_index_writes_stay_allowed_after_fail_closed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("rd3.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let n = note.display();
+        let i = index.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("cat {n} | wc -l"),
+            format!("head -n 3 {n} && tail -n 1 {n}"),
+            format!("diff {n} {i}"),
+            format!("cp {n} backup.md"),
+            format!("grep -c Home {n} || true"),
+            format!("ls {}", dir.display()),
+            format!("sed -i 's/a.md/b.md/' {i}"),
+            format!("cat >> {i} <<'EOF'\n- [z](z.md)\nEOF"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if e.code != 0 {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
