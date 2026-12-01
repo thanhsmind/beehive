@@ -8,12 +8,12 @@ bee:
   lifecycle: active
   areas: [onboarding]
   required_context: [areas/onboarding/overview.md]
-  decisions: ["ship-host-standard CONTEXT.md D1 (host CLAUDE.md carries the dispatch-request section after the import section; existing CLAUDE.md without the heading gets it appended)", "claude-settings-baseline D1-D7 (onboarding projects the owner's Claude settings baseline add-only into the host's own .claude/settings.json, on by default, with a durable opt-out; the projection announces itself whenever it runs; CONTEXT.md)", "verification-ships-to-hosts D1/D2/D3 (a host project also receives a verification skill pair and, once generated, its own project verification skill rendered into every runtime home; the generated drive command composes into the declared test command)", "0d3e4f89 (that render creates and updates only, never removes)", "3318374a (installer hardening: default instructions import, D1)", "bbc6bcea (shim-retire: unified command surface; retired helper scripts removed from hosts)", de967733 (advisor mode removed; stale config key warned-and-ignored), capture flush b57f6470 (shipped configuration sample is the annotated reference; 2026-07-19)]
+  decisions: [ship-host-standard CONTEXT.md D1 (host CLAUDE.md carries the dispatch-request section after the import section; existing CLAUDE.md without the heading gets it appended), "claude-settings-baseline D1-D7 (onboarding projects the owner's Claude settings baseline add-only into the host's own .claude/settings.json, on by default, with a durable opt-out; the projection announces itself whenever it runs; CONTEXT.md)", "verification-ships-to-hosts D1/D2/D3 (a host project also receives a verification skill pair and, once generated, its own project verification skill rendered into every runtime home; the generated drive command composes into the declared test command)", "0d3e4f89 (that render creates and updates only, never removes)", "3318374a (installer hardening: default instructions import, D1)", "bbc6bcea (shim-retire: unified command surface; retired helper scripts removed from hosts)", de967733 (advisor mode removed; stale config key warned-and-ignored), capture flush b57f6470 (shipped configuration sample is the annotated reference; 2026-07-19)]
   sources: ["claude-settings-baseline cell csb-1 (2026-11-10; the baseline constant, the add-only merge, the durable opt-out and the notice)", claude-settings-baseline cell csb-2 (2026-11-10; installer pass-through in install.sh and install.ps1), "verification-ships-to-hosts cells vsh-1..vsh-4 (2026-09-01; the skill pair, the copy-only render path, the offer notice and the consent split — capped traces, independently goal-checked, and driven end to end against a throwaway host repo)", "shim-retire D2 retirement pass (cells shim-retire-2, shim-retire-6 self-onboard proof, 2026-07-14)", "installer-hardening ih-1..ih-6 (cells, 2026-07-13; flushed capture stub 92c9bcf6)", "fanout-delegation D1 (stale advisor key tolerance, 2026-07-12)", "capture stub b57f6470-bac2-422a-9dea-1bb4cc93bc0e (shipped config sample carries a per-surface doc block, all model-slot shapes, gate-bypass levels, hook toggles, and the external-command tier's gather-only contract; flushed 2026-07-19)", "docs/specs/onboarding.md#R13", "docs/specs/onboarding.md#R14", "docs/specs/onboarding.md#E6", "docs/specs/onboarding.md#E15", "docs/specs/onboarding.md#P14"]
   authoritative_for: "onboarding: the artifacts a host project receives and keeps"
   anchors: [.claude/settings.json, packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs, packages/bee-rs/crates/bee/src/onboard/notices.rs, packages/bee-rs/crates/bee/src/onboard/templates.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee/AGENTS.windows.md, packages/bee-rs/crates/bee/src/onboard/merge.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs, scripts/install.sh, scripts/install.ps1, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/DEPLOY.template.md]
-  verified_at: 2026-11-25
-  verified_commit: 1de3a4bfff52f6ac99fdc9e5524e24b24a1f762a
+  verified_at: 2026-12-01
+  verified_commit: baac67dc6abe6811a46f0de2090f4ad4ac7bca02
 ---
 
 # Onboarding — The Artifacts a Host Project Receives and Keeps
@@ -75,9 +75,12 @@ splice that adds it removes it again when the answer changes.
 host that still carries one of the nine retired per-command helper scripts in
 its vendored tools directory — hosts onboarded before the command surface was
 unified into the single dispatcher. What blocks it: nothing. What changes: the
-check run plans one removal per leftover retired script; the apply run deletes
-exactly those files. Removal is scoped to the exact retired filenames inside the
-managed tools directory — no other file is ever deleted by this pass. Side
+check run plans one removal per leftover retired script. It also plans one
+removal for each helper and each library module that the previous managed
+ledger recorded and the current templates no longer ship. The apply run deletes
+exactly the planned files. Apply admits a helper removal only for a named
+retired script or a `*.mjs` file directly inside the managed tools directory;
+no other file is ever deleted by this pass. Side
 effects: none. What each actor observes: after one apply, the host's tools
 directory carries only the unified dispatcher with its libraries and guardrails;
 a second run plans zero removals; a freshly onboarded host never receives the
@@ -185,9 +188,10 @@ step and its skips are owned by
   onboarding; declining it is an explicit opt-out. Content outside the managed
   import is never replaced without consent (decision 3318374a, D1).
 - **R14** — The vendored command surface is a single unified dispatcher. The
-  nine retired per-command helper scripts are deleted from a host on its next
-  apply; removal is scoped to the exact retired filenames inside the managed
-  tools directory and is idempotent (decision bbc6bcea, D1/D2).
+  nine retired per-command helper scripts, and any helper or library module the
+  previous ledger recorded that templates no longer ship, are deleted from a
+  host on its next apply; removal stays inside the managed tools directory and
+  is idempotent (decision bbc6bcea, D1/D2).
 - **R15** — The template source root is resolved from the INVOCATION's own
   project root (walking up from the working directory), never from the
   executable's physical location: a granted worktree whose vendored binary

@@ -11,8 +11,8 @@ bee:
   decisions: [leader-call-thrift D3, worker-outward-guard D1-D11, guard-config-and-class D3, paseo-pi-hardening D5 be1699f8, paseo-pi-hardening D9 e2af1dab, "contract:worker-guard 9659395e", wave-chain-thrift D3]
   sources: [docs/history/worker-outward-guard/CONTEXT.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/wave-chain-thrift/CONTEXT.md]
   anchors: [.pi/extensions/bee-guard/events.ts, .pi/extensions/bee-guard/index.ts, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/tests/pi_worker_guard_contracts.rs]
-  verified_at: 2026-11-26
-  verified_commit: 157e4b04355a5f8e971da10a56f129b156842e0b
+  verified_at: 2026-12-01
+  verified_commit: baac67dc6abe6811a46f0de2090f4ad4ac7bca02
 ---
 
 ## Purpose
@@ -33,7 +33,7 @@ Adapted from the Seatworks plugin, which denies `git push`, `gh` and agent launc
 |---|---|
 | outward form | A command whose effect leaves the machine or starts another agent: a push, a GitHub write, a nested agent launch |
 | linked worktree | A checkout whose `.git` is a file pointing back into the main repository's worktree list and whose back-link round-trips; the guard's resolution value for it is `linked-valid` (worker-outward-guard D1, D10) |
-| read-only gh form | A `gh` command on the allowlist: pull-request, run, issue, release, repo, workflow, search, cache, label and auth reads, plus `api` with an explicit GET and `api graphql` with no mutation (worker-outward-guard D3, D10) |
+| read-only gh form | A `gh` command on the allowlist: pull-request, run, issue, release, repo, workflow, cache, label and auth reads, `status` and `search`, plus `api` with a GET method or with no method and no field flag (`-f`, `-F`, `--field`, `--raw-field`), and `api graphql` with no mutation (worker-outward-guard D3, D10) |
 | sanctioned launch | A nested agent command the dispatch door itself returns: one that starts with a cli command configured for a role, or a codex exec carrying a read-only sandbox (worker-outward-guard D10) |
 | command head | The first token of a shell segment after wrappers, environment assignments, `sudo`, `nohup`, `timeout <n>`, leading flags and group openers are skipped (worker-outward-guard D10) |
 
@@ -59,7 +59,7 @@ The `worker-guard` hook guards shell commands for Paseo workers and the Pi super
 
 Under `BEE_HERDING_WORKER`, most hooks exit immediately with code 0. Four hook names run past the marker short-circuit: `activity`, `worker-guard`, `write-guard` and `agy-belt` (agy-runtime D9). `agy-belt` is a translator: the child hooks it starts inherit the marker and keep these same rules.
 
-The hook judges only shell requests (`Bash` tool). It reads `PreToolUse` JSON input from stdin. It judges commands independent of the working directory.
+For a read-only herded job (`BEE_HERDING_READ_ONLY` with `BEE_HERDING_JOB_ID`), the hook judges every tool request first, write tools included. All other checks (Mode A, Mode B and the full-suite check) judge only shell requests (`Bash` tool). It reads `PreToolUse` JSON input from stdin. It judges commands independent of the working directory.
 
 ### Mode A: Paseo worker guard
 
@@ -74,7 +74,7 @@ The hook inspects each command segment and refuses:
 
 The hook allows ordinary work commands like `cargo test`, `git commit`, `git status`, and `bee cells list`.
 
-When only `BEE_HERDING_WORKER` is set without `PASEO_AGENT_ID`, the hook allows all commands. This preserves existing behavior for terminal pane workers.
+When only `BEE_HERDING_WORKER` is set without `PASEO_AGENT_ID`, Mode A does not run. The full-suite check and the read-only job check still run when their job variables are set (see "Full-suite refusal"). This preserves existing behavior for terminal pane workers.
 
 ### Mode B: Supervisor allowlist mode
 
@@ -95,7 +95,7 @@ When `BEE_HERDING_WORKER` and `BEE_HERDING_JOB_ID` are set and the job's `job.js
 
 ### Belt integration
 
-When neither variable is set, `worker-guard` exits 0 without output.
+When Mode A and Mode B are off and no read-only or herded job is set, `worker-guard` exits 0 without output.
 
 The Pi extension belt (`.pi/extensions/bee-guard/events.ts`) routes shell calls to `worker-guard`.
 The belt blocks execution on a deny exit (code 2), a crash, a missing binary, or a binary missing `worker-guard`.
@@ -134,7 +134,7 @@ Read when: a read-only gather or advisor job burned calls on Bash forms the guar
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs` — `outward_arm` inside `check_git_bash_command`; `gh_read_only_form`, `gh_api_read_only_form`, `gh_api_method` beside `idle_gate_safe_form`.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs` — `OutwardForm`, `outward_fix_line`.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs` — the one-argument change at the shell call site.
-- `packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs` — the nine `worker_outward_*` tests.
+- `packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs` — the 13 `worker_outward_*` tests.
 - `packages/bee-rs/crates/bee/src/hooks/worker_guard.rs` — the `worker-guard` hook implementation (paseo-pi-hardening D5, D9).
 - `packages/bee-rs/crates/bee/src/verbs/cells/validate.rs` — `full_suite_hit`, the segment test `evaluate_full_suite` in `worker_guard.rs` shares (leader-call-thrift D3).
 - `packages/bee-rs/crates/bee/src/herding/mailbox.rs` — `shell_rules_block`, the brief block built from `read_only_commands` in `worker_guard.rs` (wave-chain-thrift D3).
