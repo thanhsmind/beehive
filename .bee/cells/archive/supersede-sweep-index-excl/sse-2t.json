@@ -1,0 +1,137 @@
+{
+  "id": "sse-2t",
+  "feature": "supersede-sweep-index-excl",
+  "title": "Check the decisions-index exclusion in the citation sweep",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "sse-2"
+  ],
+  "decisions": [
+    "0c8f9030-4594-4d26-aafd-f13ec2497d3d"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs",
+    "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the sse-2 change independently. Read git show for the sse-1 and sse-2 commits. Confirm: a hit in docs/decisions/index.md gets no capture stub; a hit under docs/history/<any feature>/ still gets a stub (the call passes no bound feature); the event sweep still lists every hit; the summary count matches the stubs queued; when the index is the only hit, the text says no citations were found. Add a test for each confirmed behavior that no existing test covers, in tests.rs, with no code comments. Run the verify and clippy on the crate with -D warnings. If a behavior is wrong, do not fix supersede.rs: report it as BLOCKED with the failing test. Commit any new test with trailer cell: sse-2t. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- decisions::",
+  "must_haves": {
+    "truths": [
+      "a history-dir hit still gets a stub",
+      "an index-only sweep reports no citations"
+    ],
+    "prohibitions": [
+      "No edit outside tests.rs",
+      "No code comments"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "test-sse2t",
+    "outcome": "Confirmed sse-2 index exclusion; added history-dir-stub and index-only-no-citations tests; commit 07aae2b7cdd3ea0082c1fe729d59a5eabc30b0be",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: the anchored concepts cover onboarding, gates and the runtime overview; none describes the supersede sweep"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T17:12:39.832Z",
+    "behavior_change": false,
+    "verification_evidence": "leader ran supersede_sweep on pre-fix supersede.rs: 2 failed (tests.rs:1324, 1397), history-dir test ok; restored fix: 4 passed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- decisions::",
+    "claimed_at": "2026-12-01T17:02:48.350Z",
+    "knowledge_delta": [],
+    "sync_ack": "the anchored concepts cover onboarding, gates and the runtime overview; none describes the supersede sweep",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "assert queue rows and text, not filter internals"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the full suite, not just the filtered verify"
+      }
+    ],
+    "changed_lines": 70,
+    "report": {
+      "outcome": "Confirmed sse-2 index exclusion; added history-dir-stub and index-only-no-citations tests; commit 07aae2b7cdd3ea0082c1fe729d59a5eabc30b0be",
+      "commit": "07aae2b7cdd3ea0082c1fe729d59a5eabc30b0be",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- decisions:: — green:red-first — leader ran supersede_sweep on pre-fix supersede.rs: 2 failed (tests.rs:1324, 1397), history-dir test ok; restored fix: 4 passed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — assert queue rows and text, not filter internals",
+        "bee-principle-prove-it-works — ran the full suite, not just the filtered verify"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "red run of the new tests against pre-sse-2 code — needs a supersede.rs edit, which is prohibited",
+        "clippy --all-targets — test-code lint errors that were already there, in fleet and bee tests, none in decisions/tests.rs"
+      ],
+      "found": [
+        "clippy --all-targets -D warnings fails on crates/fleet/src/backend/herdr.rs:933,942 and crates/fleet/tests/manifest_boundary.rs:65"
+      ],
+      "patch_id": "3b8c453efcd717be6878952aa056374c21b6b461"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "red run of the new tests against pre-sse-2 code — needs a supersede.rs edit, which is prohibited",
+      "clippy --all-targets — test-code lint errors that were already there, in fleet and bee tests, none in decisions/tests.rs"
+    ],
+    "found": [
+      "clippy --all-targets -D warnings fails on crates/fleet/src/backend/herdr.rs:933,942 and crates/fleet/tests/manifest_boundary.rs:65"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a history-dir hit still gets a stub",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+          },
+          {
+            "requirement": "an index-only sweep reports no citations",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T17:16:21.441Z",
+        "recorded_by": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 31914,
+    "cached": 383494,
+    "total": 415408,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 31914,
+        "cached": 383494,
+        "total": 415408
+      }
+    },
+    "jobs": [
+      "job-1796144571535-75444-1"
+    ]
+  }
+}

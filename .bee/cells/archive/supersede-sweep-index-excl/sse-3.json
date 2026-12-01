@@ -1,0 +1,101 @@
+{
+  "id": "sse-3",
+  "feature": "supersede-sweep-index-excl",
+  "title": "Record the decisions-index exclusion in the decision-memory concept",
+  "lane": "small",
+  "role": "docs",
+  "deps": [
+    "sse-2t"
+  ],
+  "decisions": [
+    "0c8f9030-4594-4d26-aafd-f13ec2497d3d"
+  ],
+  "files": [
+    "docs/knowledge/areas/decision-memory/overview.md"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In docs/knowledge/areas/decision-memory/overview.md, bullet R2 (near line 131) says each supersede sweep hit becomes a capture stub. That is now false for one file. Change the sentence so it says: each hit becomes a capture stub EXCEPT a hit in the generated docs/decisions/index.md, which the replacement verb filters with touches_sweep_excluded and no bound feature (decision 0c8f9030); the event sweep still lists that hit. Keep ASD-STE100 style and the bullet's existing shape. Add packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs to the concept's bee.anchors when it is not there. Run the verify. Commit with trailer cell: sse-3. Bee commands you may run: bee knowledge check, bee herding notify; never bee dispatch.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "truths": [
+      "R2 names the docs/decisions/index.md exception and decision 0c8f9030"
+    ],
+    "prohibitions": [
+      "No edit outside overview.md"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "docs-sse3",
+    "outcome": "R2 now names the docs/decisions/index.md exception and decision 0c8f9030; supersede.rs anchored; commit e22148c1e7b2fd8e2abe0ccb00d45391f46e666c",
+    "files_changed": [
+      "docs/knowledge/areas/decision-memory/overview.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-01T17:13:47.842Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only edit, 0 OKF/profile errors",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-01T17:13:14.590Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/decision-memory/overview.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 6,
+    "report": {
+      "outcome": "R2 now names the docs/decisions/index.md exception and decision 0c8f9030; supersede.rs anchored; commit e22148c1e7b2fd8e2abe0ccb00d45391f46e666c",
+      "commit": "e22148c1e7b2fd8e2abe0ccb00d45391f46e666c",
+      "files": [
+        "docs/knowledge/areas/decision-memory/overview.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs-only edit, 0 OKF/profile errors",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "patch_id": "55d9380054efcc63780cddf82a16171bee788a51"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "R2 names the docs/decisions/index.md exception and decision 0c8f9030",
+            "artifact": "docs/knowledge/areas/decision-memory/overview.md"
+          }
+        ],
+        "recorded_at": "2026-12-01T17:16:21.453Z",
+        "recorded_by": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 24072,
+    "cached": 149263,
+    "total": 173335,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 24072,
+        "cached": 149263,
+        "total": 173335
+      }
+    },
+    "jobs": [
+      "job-1796145197714-262959-1"
+    ]
+  }
+}

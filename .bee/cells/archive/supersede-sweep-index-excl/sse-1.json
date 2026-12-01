@@ -1,0 +1,130 @@
+{
+  "id": "sse-1",
+  "feature": "supersede-sweep-index-excl",
+  "title": "Add a failing test: the decisions-index hit gets no capture stub",
+  "lane": "small",
+  "role": "test",
+  "deps": [],
+  "decisions": [
+    "0c8f9030-4594-4d26-aafd-f13ec2497d3d"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs",
+    "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs, next to supersede_sweeps_docs_inherits_metadata_and_queues_stubs, add a test named supersede_sweep_skips_the_generated_decisions_index. Use the same fixture style (fixture_root, write_events, do_supersede). Write one citing line of the target id in docs/decisions/index.md and one in docs/a.md. Assert: the event sweep files still list both hits (hit_count 2); the capture queue holds exactly one stub, for docs/a.md; the text says 'Propagation sweep: 1 citation(s)' and does not contain docs/decisions/index.md. Write no code comments. Run the verify and confirm the new test FAILS today because the index hit gets a stub (queue length 2). Commit the test alone with trailer cell: sse-1. Change no other file. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supersede_sweep",
+  "must_haves": {
+    "truths": [
+      "the new test fails on the unfixed code with a queue of 2 stubs"
+    ],
+    "prohibitions": [
+      "No edit outside tests.rs",
+      "No code comments"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "test-sse1",
+    "outcome": "Added the red test supersede_sweep_skips_the_generated_decisions_index; it fails with queue 2 != 1 as intended — 35399e3f3",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only red cell; the anchored concepts describe other areas of tests.rs and no behavior changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T16:57:33.402Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supersede_sweep — green:unit — red as intended: new test fails at tests.rs:1324 left 2 right 1; sibling test ok",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supersede_sweep",
+    "claimed_at": "2026-12-01T16:55:15.087Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only red cell; the anchored concepts describe other areas of tests.rs and no behavior changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the verify and confirmed the failure is the queue length (2 vs 1), not a setup error"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted the queue contents and output text, not the internal walk order"
+      }
+    ],
+    "changed_lines": 54,
+    "report": {
+      "outcome": "Added the red test supersede_sweep_skips_the_generated_decisions_index; it fails with queue 2 != 1 as intended — 35399e3f3",
+      "commit": "35399e3f30d587ae1e1216afad9b39a44643b2c2",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supersede_sweep — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supersede_sweep — green:unit — red as intended: new test fails at tests.rs:1324 left 2 right 1; sibling test ok",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — ran the verify and confirmed the failure is the queue length (2 vs 1), not a setup error",
+        "bee-principle-test-behavior-not-structure — asserted the queue contents and output text, not the internal walk order"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full clippy + full test proof command — the suite is red on purpose until the fix cell lands",
+        "knowledge delta — a test-only red cell has no concept to update"
+      ],
+      "unknowns": [
+        "CONTEXT.md and plan.md for supersede-sweep-index-excl are missing from the worktree, so the cell JSON was the only spec"
+      ],
+      "patch_id": "d11d96accf713f29244f61b63430e08137537990"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full clippy + full test proof command — the suite is red on purpose until the fix cell lands",
+      "knowledge delta — a test-only red cell has no concept to update"
+    ],
+    "unknowns": [
+      "CONTEXT.md and plan.md for supersede-sweep-index-excl are missing from the worktree, so the cell JSON was the only spec"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the new test fails on the unfixed code with a queue of 2 stubs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T17:16:21.421Z",
+        "recorded_by": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 24271,
+    "cached": 222996,
+    "total": 247267,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 24271,
+        "cached": 222996,
+        "total": 247267
+      }
+    },
+    "jobs": [
+      "job-1796144123139-4145589-1"
+    ]
+  }
+}

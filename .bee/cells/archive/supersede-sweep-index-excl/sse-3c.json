@@ -1,0 +1,140 @@
+{
+  "id": "sse-3c",
+  "feature": "supersede-sweep-index-excl",
+  "title": "Check the decision-memory concept against the sweep code",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "sse-3"
+  ],
+  "decisions": [
+    "0c8f9030-4594-4d26-aafd-f13ec2497d3d"
+  ],
+  "files": [],
+  "read_first": [
+    "docs/knowledge/areas/decision-memory/overview.md",
+    "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs",
+    "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Read-only check. Read the sse-3 commit diff. Confirm each claim the new R2 text makes matches supersede.rs and touches_sweep_excluded in verbs_read.rs: the index hit gets no stub, the call passes no bound feature, the event sweep still lists the hit, and the concept cites decision 0c8f9030. Run the verify. Report each claim with its file:line. Edit no file. Bee commands you may run: bee knowledge check, bee herding notify; never bee dispatch.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "truths": [
+      "each R2 claim matches a cited source line"
+    ],
+    "prohibitions": [
+      "No file edit"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "test-sse3c",
+    "outcome": "All four R2 claims match supersede.rs:196-256 and verbs_read.rs:486-496; bee knowledge check exit 0, 0 errors; no edit, HEAD e22148c1e",
+    "files_changed": [
+      "docs/knowledge/areas/decision-memory/overview.md",
+      "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs",
+      "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"
+    ],
+    "deviations": [
+      "sync-ack: read-only check; the anchored concepts cover onboarding, gates and the runtime overview, none describes the sweep"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T17:14:59.430Z",
+    "behavior_change": false,
+    "verification_evidence": "red: at base 9044588e5 overview.md R2 said every sweep hit becomes a stub (leader read line 131), contradicting the fixed supersede.rs; green: after e22148c1e all four R2 claims match supersede.rs:196-256 and verbs_read.rs:486-496, knowledge check 0 errors",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-01T17:13:55.440Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/decision-memory/overview.md"
+    ],
+    "sync_ack": "read-only check; the anchored concepts cover onboarding, gates and the runtime overview, none describes the sweep",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "read actual source lines and store row instead of trusting sse-3 report"
+      }
+    ],
+    "commit_pending": "read-only checker cell; it changes no file by design",
+    "changed_lines": 6,
+    "report": {
+      "outcome": "All four R2 claims match supersede.rs:196-256 and verbs_read.rs:486-496; bee knowledge check exit 0, 0 errors; no edit, HEAD e22148c1e",
+      "commit": "e22148c1e7b2fd8e2abe0ccb00d45391f46e666c",
+      "files": [
+        "docs/knowledge/areas/decision-memory/overview.md",
+        "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs",
+        "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:red-first — red: at base 9044588e5 overview.md R2 said every sweep hit becomes a stub (leader read line 131), contradicting the fixed supersede.rs; green: after e22148c1e all four R2 claims match supersede.rs:196-256 and verbs_read.rs:486-496, knowledge check 0 errors",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — read actual source lines and store row instead of trusting sse-3 report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — no file changed; the cell verify is bee knowledge check",
+        "CONTEXT.md/plan.md — docs/history/supersede-sweep-index-excl/ absent"
+      ],
+      "unknowns": [
+        "whether overview.md not_canonical warning predates sse-3's anchors line"
+      ],
+      "found": [
+        "supersede printed hit count/list (supersede.rs:260-270) also omits index hits; only event.sweep keeps them"
+      ],
+      "patch_id": "55d9380054efcc63780cddf82a16171bee788a51"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — no file changed; the cell verify is bee knowledge check",
+      "CONTEXT.md/plan.md — docs/history/supersede-sweep-index-excl/ absent"
+    ],
+    "unknowns": [
+      "whether overview.md not_canonical warning predates sse-3's anchors line"
+    ],
+    "found": [
+      "supersede printed hit count/list (supersede.rs:260-270) also omits index hits; only event.sweep keeps them"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each R2 claim matches a cited source line",
+            "artifact": "docs/knowledge/areas/decision-memory/overview.md"
+          }
+        ],
+        "recorded_at": "2026-12-01T17:16:21.461Z",
+        "recorded_by": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 23204,
+    "cached": 142328,
+    "total": 165532,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 23204,
+        "cached": 142328,
+        "total": 165532
+      }
+    },
+    "jobs": [
+      "job-1796145238710-266470-1"
+    ]
+  }
+}

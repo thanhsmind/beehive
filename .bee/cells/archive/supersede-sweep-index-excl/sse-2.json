@@ -1,0 +1,115 @@
+{
+  "id": "sse-2",
+  "feature": "supersede-sweep-index-excl",
+  "title": "Skip the generated decisions index in the citation sweep stubs",
+  "lane": "small",
+  "role": "code",
+  "deps": [
+    "sse-1"
+  ],
+  "decisions": [
+    "0c8f9030-4594-4d26-aafd-f13ec2497d3d"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs",
+    "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In supersede.rs (the loop that calls add_capture_stub for each sweep hit, near line 239), filter the hits with touches_sweep_excluded(&file, None) before the stub loop, the same way verbs_read.rs does for the touches sweep. Use the filtered hits for the stub loop, the 'no citations' branch and the summary count and lines. Keep the event's sweep value unchanged. In verbs_read.rs, delete the sentence 'Supersede's own sweep carries no such exclusion.' from the touches_sweep_excluded doc comment and add no other comment text. Write no new code comments. Run the verify: supersede_sweep_skips_the_generated_decisions_index and supersede_sweeps_docs_inherits_metadata_and_queues_stubs must pass. Run clippy on the bee crate with -D warnings. Commit with trailer cell: sse-2. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supersede",
+  "must_haves": {
+    "truths": [
+      "a supersede sweep hit in docs/decisions/index.md queues no capture stub",
+      "the event sweep record still lists every hit"
+    ],
+    "prohibitions": [
+      "No edit to tests.rs",
+      "No new code comments"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "code-sse2",
+    "outcome": "Supersede sweep stubs now skip the generated decisions index; commit c2334ba21",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs",
+      "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"
+    ],
+    "deviations": [
+      "sync-ack: the anchored concepts cover onboarding, gates and the runtime overview; none describes the supersede sweep stub filter"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T17:02:47.848Z",
+    "behavior_change": true,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast (bee-rs) — green:unit — touched supersede.rs, verbs_read.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supersede",
+    "claimed_at": "2026-12-01T16:57:39.183Z",
+    "knowledge_delta": [],
+    "sync_ack": "the anchored concepts cover onboarding, gates and the runtime overview; none describes the supersede sweep stub filter",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 6,
+    "report": {
+      "outcome": "Supersede sweep stubs now skip the generated decisions index; commit c2334ba21",
+      "commit": "c2334ba218c9b0010ecd61de8374823650bb3597",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs",
+        "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supersede — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast (bee-rs) — green:unit — touched supersede.rs, verbs_read.rs",
+      "deviations": [],
+      "principles_used": [],
+      "skipped": [
+        "knowledge delta — none written; small behavior fix with no concept change"
+      ],
+      "patch_id": "3bcb18935e789f4a744c90a137df9e390d753202"
+    },
+    "skipped": [
+      "knowledge delta — none written; small behavior fix with no concept change"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a supersede sweep hit in docs/decisions/index.md queues no capture stub",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs"
+          },
+          {
+            "requirement": "the event sweep record still lists every hit",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T17:16:21.431Z",
+        "recorded_by": "a5b72a65-0ce6-4c26-bbfc-7ca857f06726",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 20613,
+    "cached": 142083,
+    "total": 162696,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 20613,
+        "cached": 142083,
+        "total": 162696
+      }
+    },
+    "jobs": [
+      "job-1796144262340-4158227-1"
+    ]
+  }
+}
