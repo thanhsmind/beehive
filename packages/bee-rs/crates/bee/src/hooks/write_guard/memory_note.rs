@@ -177,9 +177,12 @@ fn key_in_scope(key: &str, scope: &[String]) -> bool {
     scope.iter().any(|candidate| candidate == key)
 }
 
-fn path_in_scope(home: &Path, path: &Path, scope: &[String]) -> bool {
-    path.strip_prefix(home.join(".claude").join("projects"))
-        .ok()
+pub(super) fn path_in_scope(home: &Path, path: &Path, scope: &[String]) -> bool {
+    crate::path_identity::strip_root_lexical(path, &home.join(".claude").join("projects"))
+        .filter(|rest| {
+            rest.components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)))
+        })
         .and_then(|rest| rest.components().next())
         .is_some_and(|key| key_in_scope(&key.as_os_str().to_string_lossy(), scope))
 }

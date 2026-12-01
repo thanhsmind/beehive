@@ -8593,3 +8593,13 @@ If the user asked you to research that repo from here, ask the user to add the p
         std::fs::write(notes.join("later.md"), "no pointer now\n").unwrap();
         assert_eq!(unhomed_memory_notes(home.path(), since, &crate::hooks::every_project_key(home.path())), vec![notes.join("later.md").to_string_lossy().into_owned()]);
     }
+
+    #[test]
+    fn memory_note_msp_1_a_carried_path_with_a_parent_segment_is_out_of_scope() {
+        let home = std::path::Path::new("/h");
+        let scope = vec!["own".to_string()];
+        let inside = home.join(".claude/projects/own/memory/a.md");
+        let hop = home.join(".claude/projects/own/../other/memory/a.md");
+        assert!(crate::hooks::write_guard::memory_note::path_in_scope(home, &inside, &scope));
+        assert!(!crate::hooks::write_guard::memory_note::path_in_scope(home, &hop, &scope));
+    }
