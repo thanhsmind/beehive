@@ -124,7 +124,7 @@ reworded orient header silently disables the principle line. Pointer:
 `systemMessage` reaches the human only; the model never reads it and its turn
 has ended, so an advisory citation rule leaked in hosts. The agreement check,
 the uncited-checked-reply check (a turn with a tool call, a reply of 400+
-characters, no Sources block matching an inline `[n]`, no `[unverified]`) and
+characters, no Sources block matching an inline `[n]`, no unmarked line left once every line holding `[unverified]` is dropped — a marker exempts only its own line) and
 the cited-source check now emit one `decision: block` with the findings as the
 reason, so the model rewrites in the same turn. The block is skipped when
 `stop_hook_active` is set (the continuation falls back to `systemMessage`), for

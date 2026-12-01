@@ -2383,8 +2383,16 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert_eq!(uncited_checked_reply_warning(&tool_turn(&cited)), None);
         let unverified = format!("{} [unverified]", long_reply());
         assert_eq!(uncited_checked_reply_warning(&tool_turn(&unverified)), None);
+        let all_marked = format!("{}\n", "The table holds 42 rows [unverified]. ".repeat(12));
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&all_marked)), None);
         assert_eq!(uncited_checked_reply_warning(&tool_turn("Done, 42 rows.")), None);
         assert_eq!(uncited_checked_reply_warning(&claude_turn("count", &[&long_reply()])), None);
+    }
+
+    #[test]
+    fn one_unverified_line_does_not_exempt_the_rest_of_a_long_reply() {
+        let reply = format!("{}\nThe cache is cold [unverified].\n{}", long_reply(), long_reply());
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
     }
 
     #[test]
@@ -2940,6 +2948,21 @@ so the next session can resume cleanly, or record a capture stub for what settle
             assistant_reply(
                 Shape::Claude,
                 "Tests pass [1].\n\nSources:\n[1] cargo test session_close — 5 passed",
+            ),
+        ];
+        assert_eq!(citation_source_warning(fx.path(), &events), None);
+    }
+
+    #[test]
+    fn citation_source_backticked_json_fragment_is_not_a_command() {
+        let fx = tempfile::tempdir().unwrap();
+        let events = vec![
+            user_message(Shape::Claude, "check status"),
+            shell_call(Shape::Claude, "t1", "git status"),
+            call_output(Shape::Claude, "t1", "clean"),
+            assistant_reply(
+                Shape::Claude,
+                "Idle [1].\n\nSources:\n[1] `{\"phase\":\"idle\"}` from bee status --json",
             ),
         ];
         assert_eq!(citation_source_warning(fx.path(), &events), None);

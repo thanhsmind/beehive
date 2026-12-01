@@ -229,12 +229,16 @@ fn push_backtick_tokens(text: &str, source_label: &str, path_part: &str, out: &m
     }
 }
 
+fn is_json_fragment(span: &str) -> bool {
+    span.starts_with(['{', '[']) || span.contains("\":")
+}
+
 fn find_command_source(rest: &str) -> Option<String> {
     if let Some(start) = rest.find('`') {
         let after_start = &rest[start + 1..];
         if let Some(end) = after_start.find('`') {
             let span = after_start[..end].trim();
-            if !span.is_empty() {
+            if !span.is_empty() && !is_json_fragment(span) {
                 return Some(span.to_string());
             }
         }
