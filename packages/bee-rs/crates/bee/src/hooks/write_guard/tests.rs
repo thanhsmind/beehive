@@ -8811,3 +8811,74 @@ If the user asked you to research that repo from here, ask the user to add the p
         }
         assert!(missed.is_empty(), "{missed:#?}");
     }
+
+    #[test]
+    fn mgct5_path_spellings_the_raw_text_judgment_cannot_see_are_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("sh5.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let sessions = hx.home.join(".claude").join("projects").join("proj").join("sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+        let link = hx.fx.root.join("memlink");
+        std::os::unix::fs::symlink(&dir, &link).unwrap();
+        let home = hx.home.display();
+        let s = sessions.display();
+        let i = index.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("cp /tmp/src.md {s}/../memory/sh5.md"),
+            format!("sed -i 's/^Home:/Gone:/' {s}/../memory/sh5.md"),
+            format!("python3 -c \"open('{s}/../memory/sh5.md','w').write('x')\""),
+            format!("cp /tmp/src.md {home}/.claude/proj''ects/proj/memory/sh5.md"),
+            format!("P=projects; cp /tmp/src.md {home}/.claude/$P/proj/memory/sh5.md"),
+            format!("cd {home}/.claude; cd projects/proj/memory; sed -i 's/^Home:/Gone:/' sh5.md"),
+            format!("python3 -c \"import sys; open(sys.argv[1][:-9]+'sh5.md','w')\" {i}"),
+            format!("sed -i 's/^Home:/Gone:/' {}/sh5.md", link.display()),
+            format!("cd {} && sed -i 's/^Home:/Gone:/' sh5.md", link.display()),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if !(e.code == 2 && e.stderr.contains("FIX:")) {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct5_reads_index_writes_and_home_writes_stay_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("rd5.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let n = note.display();
+        let i = index.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("wc -l {n}"),
+            format!("grep -n Home {n} {i}"),
+            format!("echo '- [b](b.md)' >> {i}"),
+            format!("sed -i 's/a.md/c.md/' {i}"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if e.code != 0 {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        for payload in [
+            json!({"tool_name":"Read","tool_input":{"file_path": note.to_string_lossy()}}),
+            json!({"tool_name":"Edit","tool_input":{"file_path": index.to_string_lossy(),"old_string":"a.md","new_string":"d.md"}}),
+            json!({"tool_name":"Write","tool_input":{"file_path": dir.join("w5.md").to_string_lossy(),"content":"---\ntype: feedback\n---\nHome: beehive LEADER.md\n"}}),
+            json!({"tool_name":"Edit","tool_input":{"file_path": note.to_string_lossy(),"old_string":"no pointer","new_string":"Home: beehive LEADER.md"}}),
+        ] {
+            let e = mgct2_tool(&hx, payload.clone());
+            if e.code != 0 {
+                missed.push(format!("{payload} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
