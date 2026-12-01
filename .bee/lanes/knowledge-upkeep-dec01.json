@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"knowledge-upkeep-dec01\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"knowledge-upkeep-dec01\" (lane).",
+  "next_action": "Merged into main at f441be3; capture what settled, then bee close --feature knowledge-upkeep-dec01, then write the handoff and continue in a fresh leader session (one leader session per feature).",
   "created_at": "2026-12-01T04:39:26.450Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "docs",
