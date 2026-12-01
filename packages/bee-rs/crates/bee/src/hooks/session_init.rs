@@ -578,6 +578,13 @@ fn create_session(
         session.insert("source".into(), Value::String(source_trimmed.to_string()));
     }
 
+    if let Some(home) = crate::hooks::activity::snapshot_home() {
+        session.insert(
+            "memory_notes_snapshot".into(),
+            crate::hooks::activity::snapshot_value(&crate::hooks::write_guard::memory_note_snapshot(&home)),
+        );
+    }
+
     let file = dir.join(format!("{session_id}.json"));
     let body = format!("{}\n", crate::jsjson::stringify_pretty(&Value::Object(session)));
     match std::fs::OpenOptions::new().write(true).create_new(true).open(&file) {
@@ -1193,5 +1200,48 @@ mod tests {
             .find(|l| l.contains("CLAUDE.md"))
             .unwrap_or_else(|| panic!("no line forbids CLAUDE.md:\n{stdout}"));
         assert!(forbid.contains(".bee/LEADER.md"), "{forbid}");
+    }
+
+    struct HomeRestore(Option<std::ffi::OsString>);
+
+    impl Drop for HomeRestore {
+        fn drop(&mut self) {
+            match &self.0 {
+                Some(v) => unsafe { std::env::set_var("HOME", v) },
+                None => unsafe { std::env::remove_var("HOME") },
+            }
+        }
+    }
+
+    #[test]
+    fn memory_note_snapshot_is_stored_in_the_new_session_record_and_not_rewritten_on_a_heartbeat() {
+        let _env = crate::hooks::UnherdedEnv::new();
+        let home = tempfile::tempdir().unwrap();
+        let prior_home = std::env::var_os("HOME");
+        unsafe { std::env::set_var("HOME", home.path()) };
+        let _restore = HomeRestore(prior_home);
+        let memory = home.path().join(".claude").join("projects").join("p1").join("memory");
+        std::fs::create_dir_all(&memory).unwrap();
+        let kept = memory.join("kept.md");
+        std::fs::write(&kept, "no pointer\n").unwrap();
+        let nested = memory.join("topic");
+        std::fs::create_dir_all(&nested).unwrap();
+        std::fs::write(nested.join("deep.md"), "Home: x\n").unwrap();
+        std::fs::write(memory.join("MEMORY.md"), "index\n").unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        vendored_repo(tmp.path());
+        let record = tmp.path().join(".bee").join("sessions").join("s1.json");
+
+        run(&[], &payload_with(tmp.path(), "startup", Some("s1")));
+        let stored: Value = serde_json::from_str(&std::fs::read_to_string(&record).unwrap()).unwrap();
+        let snap = stored["memory_notes_snapshot"].as_object().unwrap();
+        assert_eq!(snap.len(), 2, "{snap:?}");
+        assert!(snap.contains_key(kept.to_string_lossy().as_ref()));
+        assert!(snap.contains_key(nested.join("deep.md").to_string_lossy().as_ref()));
+
+        std::fs::write(memory.join("later.md"), "x\n").unwrap();
+        run(&[], &payload_with(tmp.path(), "compact", Some("s1")));
+        let after: Value = serde_json::from_str(&std::fs::read_to_string(&record).unwrap()).unwrap();
+        assert_eq!(after["memory_notes_snapshot"], stored["memory_notes_snapshot"]);
     }
 }

@@ -1,6 +1,6 @@
 use super::*;
 use serde_json::{Map, Value};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -91,19 +91,35 @@ fn latest_touch(meta: &std::fs::Metadata) -> Option<SystemTime> {
     [meta.modified().ok(), status_change_time(meta)].into_iter().flatten().max()
 }
 
-fn touch_of(path: &Path) -> Option<SystemTime> {
-    let link = std::fs::symlink_metadata(path).ok().and_then(|m| latest_touch(&m));
-    let target = std::fs::metadata(path).ok().and_then(|m| latest_touch(&m));
-    link.max(target)
+pub(crate) type NoteSnapshot = BTreeMap<String, String>;
+
+fn note_stamp(meta: &std::fs::Metadata) -> String {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        format!(
+            "{}:{}:{}:{}.{}:{}.{}",
+            meta.dev(),
+            meta.ino(),
+            meta.len(),
+            meta.mtime(),
+            meta.mtime_nsec(),
+            meta.ctime(),
+            meta.ctime_nsec()
+        )
+    }
+    #[cfg(not(unix))]
+    {
+        let modified = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).unwrap_or_default();
+        format!("0:0:{}:{}", meta.len(), modified.as_nanos())
+    }
 }
 
-fn collect_unhomed(
+fn collect_notes(
     dir: &Path,
     relative: &mut Vec<String>,
-    since: SystemTime,
-    carried: Option<SystemTime>,
     visited: &mut HashSet<PathBuf>,
-    found: &mut Vec<String>,
+    found: &mut Vec<(PathBuf, std::fs::Metadata)>,
 ) {
     let Ok(canonical) = std::fs::canonicalize(dir) else {
         return;
@@ -121,44 +137,68 @@ fn collect_unhomed(
         };
         relative.push(entry.file_name().to_string_lossy().into_owned());
         if meta.is_dir() {
-            let below = carried.max(touch_of(&path));
-            collect_unhomed(&path, relative, since, below, visited, found);
+            collect_notes(&path, relative, visited, found);
         } else if meta.is_file() {
             let segments: Vec<&str> = relative.iter().map(String::as_str).collect();
-            if is_note_relative(&segments)
-                && carried.max(touch_of(&path)).is_some_and(|t| t >= since)
-                && note_is_unhomed(&path)
-            {
-                found.push(path.to_string_lossy().into_owned());
+            if is_note_relative(&segments) {
+                found.push((path, meta));
             }
         }
         relative.pop();
     }
 }
 
+fn all_notes(home: &Path) -> Vec<(PathBuf, std::fs::Metadata)> {
+    let mut found = Vec::new();
+    if let Ok(projects) = std::fs::read_dir(home.join(".claude").join("projects")) {
+        for project in projects.flatten() {
+            collect_notes(&project.path().join("memory"), &mut Vec::new(), &mut HashSet::new(), &mut found);
+        }
+    }
+    found
+}
+
+pub(crate) fn memory_note_snapshot(home: &Path) -> NoteSnapshot {
+    all_notes(home)
+        .into_iter()
+        .map(|(path, meta)| (path.to_string_lossy().into_owned(), note_stamp(&meta)))
+        .collect()
+}
+
 fn note_is_unhomed(path: &Path) -> bool {
     std::fs::read(path).is_ok_and(|bytes| lacks_home_line(&String::from_utf8_lossy(&bytes)))
 }
 
-#[cfg(test)]
-pub(crate) fn unhomed_memory_notes(home: &Path, since: SystemTime) -> Vec<String> {
-    unhomed_memory_notes_listed(home, since, &[])
+fn touch_of(path: &Path, meta: &std::fs::Metadata) -> Option<SystemTime> {
+    let link = std::fs::symlink_metadata(path).ok().and_then(|m| latest_touch(&m));
+    link.max(latest_touch(meta))
 }
 
-pub(crate) fn unhomed_memory_notes_listed(home: &Path, since: SystemTime, listed: &[String]) -> Vec<String> {
-    let mut found = Vec::new();
-    if let Ok(projects) = std::fs::read_dir(home.join(".claude").join("projects")) {
-        for project in projects.flatten() {
-            collect_unhomed(
-                &project.path().join("memory"),
-                &mut Vec::new(),
-                since,
-                None,
-                &mut HashSet::new(),
-                &mut found,
-            );
-        }
+fn changed_since(path: &Path, meta: &std::fs::Metadata, since: SystemTime, snapshot: Option<&NoteSnapshot>) -> bool {
+    match snapshot {
+        Some(snap) => snap.get(path.to_string_lossy().as_ref()) != Some(&note_stamp(meta)),
+        None => touch_of(path, meta).is_some_and(|t| t >= since),
     }
+}
+
+#[cfg(test)]
+pub(crate) fn unhomed_memory_notes(home: &Path, since: SystemTime) -> Vec<String> {
+    unhomed_memory_notes_listed(home, since, None, &[])
+}
+
+pub(crate) fn unhomed_memory_notes_listed(
+    home: &Path,
+    since: SystemTime,
+    snapshot: Option<&NoteSnapshot>,
+    listed: &[String],
+) -> Vec<String> {
+    let mut found: Vec<String> = all_notes(home)
+        .into_iter()
+        .filter_map(|(path, meta)| {
+            let name = path.to_string_lossy().into_owned();
+            (changed_since(&path, &meta, since, snapshot) && note_is_unhomed(&path)).then_some(name)
+        })
+        .collect();
     for note in listed {
         let path = Path::new(note);
         if path.is_file() && note_is_unhomed(path) {

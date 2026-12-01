@@ -527,6 +527,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
 
     #[test]
     fn stop_payload_leaves_the_session_record_untouched() {
+        let _home = crate::hooks::ScratchHome::new();
         let fx = fixture();
         let root = fx.path();
         // BEEHIVE_PERF_DIR isolates the machine-global store the Stop path's
