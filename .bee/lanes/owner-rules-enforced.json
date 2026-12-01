@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"owner-rules-enforced\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"owner-rules-enforced\" (lane).",
+  "next_action": "Merged into main at 9173df3; capture what settled, then bee close --feature owner-rules-enforced, then write the handoff and continue in a fresh leader session (one leader session per feature).",
   "created_at": "2026-12-01T02:54:50.313Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "gate_preview": {
     "feature": "owner-rules-enforced",
@@ -829,12 +829,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-01T03:31:35.981Z",
-    "branch": "wt/owner-rules-enforced",
-    "worktree_id": "beehive--wt--owner-rules-enforced",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
