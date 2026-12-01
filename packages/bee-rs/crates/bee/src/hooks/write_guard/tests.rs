@@ -7869,7 +7869,7 @@ If the user asked you to research that repo from here, ask the user to add the p
     }
 
     #[test]
-    fn ore3_a_home_line_a_user_note_and_the_index_are_allowed() {
+    fn ore3_a_home_line_and_the_index_are_allowed_and_a_user_note_without_one_is_not() {
         let hx = build_harness_fixture();
         let dir = memory_dir(&hx);
         let with_home = "---\ntype: feedback\n---\nHome: beehive LEADER.md\nPointer.\n";
@@ -7880,7 +7880,7 @@ If the user asked you to research that repo from here, ask the user to add the p
             &hx.fx.root,
             &hx.roots,
         );
-        assert_eq!(user.code, 0, "{}", user.stderr);
+        assert_eq!(user.code, 2, "{}", user.stderr);
         let index = expect_done_with_roots(
             ore3_write(&dir.join("MEMORY.md"), "- [x](feedback_x.md) type: feedback\n"),
             &hx.fx.root,
@@ -8036,4 +8036,176 @@ If the user asked you to research that repo from here, ask the user to add the p
             );
             assert_eq!(e.code, 0, "{}: {}", target.display(), e.stderr);
         }
+    }
+
+    fn mgc_bash(hx: &HarnessFx, command: &str) -> Emit {
+        expect_done_with_roots(
+            json!({"tool_name":"Bash","tool_input":{"command":command}}),
+            &hx.fx.root,
+            &hx.roots,
+        )
+    }
+
+    fn mgc_refused(e: &Emit) {
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("FIX:"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn mgc_a_user_typed_note_with_no_home_line_is_refused_and_with_one_is_allowed() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_a.md");
+        mgc_refused(&expect_done_with_roots(
+            ore3_write(&note, "---\ntype: user\n---\nLikes tea.\n"),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgc_refused(&expect_done_with_roots(
+            ore3_write(&memory_dir(&hx).join("plain.md"), "no frontmatter\n"),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        let ok = expect_done_with_roots(
+            ore3_write(&note, "---\ntype: user\n---\nHome: beehive LEADER.md\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+    }
+
+    #[test]
+    fn mgc_the_refusal_names_every_memory_note_and_not_a_feedback_note() {
+        let hx = build_harness_fixture();
+        let e = expect_done_with_roots(
+            ore3_write(&memory_dir(&hx).join("user_b.md"), "x\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+        assert!(e.stderr.contains("Every memory note"), "{}", e.stderr);
+        assert!(!e.stderr.contains("feedback"), "{}", e.stderr);
+        assert!(e.stderr.contains("waggledance"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn mgc_edit_and_multiedit_that_remove_home_from_a_user_note_are_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_c.md");
+        std::fs::write(&note, "---\ntype: user\n---\nHome: beehive LEADER.md\nPointer.\n").unwrap();
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "Home: beehive LEADER.md\n",
+                "new_string": ""}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"MultiEdit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "edits": [{"old_string": "Home: beehive LEADER.md\n", "new_string": ""}]}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+    }
+
+    #[test]
+    fn mgc_apply_patch_into_a_memory_note_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_d.md");
+        let patch = format!(
+            "*** Begin Patch\n*** Add File: {}\n+Likes tea.\n*** End Patch\n",
+            note.display()
+        );
+        let e = expect_done_with_roots(
+            json!({"tool_name":"apply_patch","tool_input":{"input": patch}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(e.code, 2, "{}", e.stderr);
+    }
+
+    #[test]
+    fn mgc_a_bash_heredoc_is_checked_on_its_result() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_e.md");
+        let bad = format!("cat > {} <<EOF\nLikes tea.\nEOF", note.display());
+        mgc_refused(&mgc_bash(&hx, &bad));
+        let good = format!("cat > {} <<EOF\nHome: beehive LEADER.md\nEOF", note.display());
+        let ok = mgc_bash(&hx, &good);
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+    }
+
+    #[test]
+    fn mgc_a_bash_append_heredoc_merges_onto_the_current_note() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_f.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let cmd = format!("cat >> {} <<EOF\nmore\nEOF", note.display());
+        let ok = mgc_bash(&hx, &cmd);
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+        std::fs::write(&note, "no pointer\n").unwrap();
+        mgc_refused(&mgc_bash(&hx, &cmd));
+    }
+
+    #[test]
+    fn mgc_a_bash_redirect_onto_a_note_without_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_g.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        let e = mgc_bash(&hx, &format!("echo x >> {}", note.display()));
+        mgc_refused(&e);
+        assert!(e.stderr.contains("Write tool"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn mgc_other_bash_writers_into_a_note_are_refused_with_the_write_tool_fix() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_h.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let n = note.display();
+        for cmd in [
+            format!("echo x | tee {n}"),
+            format!("cp /tmp/src.md {n}"),
+            format!("mv /tmp/src.md {n}"),
+            format!("sed -i 's/a/b/' {n}"),
+            format!("python3 -c \"open('{n}','w').write('x')\""),
+            format!("dd if=/tmp/src.md of={n}"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            mgc_refused(&e);
+            assert!(e.stderr.contains("Write tool"), "{cmd}: {}", e.stderr);
+        }
+    }
+
+    #[test]
+    fn mgc_reading_a_note_and_writing_the_index_stay_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("user_i.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        for cmd in [
+            format!("cat {}", note.display()),
+            format!("rg Home {}", note.display()),
+            format!("head -n 3 {}", note.display()),
+            format!("echo '- [x](user_i.md)' >> {}", dir.join("MEMORY.md").display()),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            assert_eq!(e.code, 0, "{cmd}: {}", e.stderr);
+        }
+        let index = expect_done_with_roots(
+            ore3_write(&dir.join("MEMORY.md"), "- [x](user_i.md)\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(index.code, 0, "{}", index.stderr);
+    }
+
+    #[test]
+    fn mgc_a_bash_write_elsewhere_under_claude_projects_keeps_today_behavior() {
+        let hx = build_harness_fixture();
+        let session = hx.home.join(".claude").join("projects").join("proj").join("sessions");
+        std::fs::create_dir_all(&session).unwrap();
+        let e = mgc_bash(&hx, &format!("echo x > {}", session.join("s.md").display()));
+        assert_eq!(e.code, 0, "{}", e.stderr);
     }
