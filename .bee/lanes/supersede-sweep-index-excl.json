@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"supersede-sweep-index-excl\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"supersede-sweep-index-excl\" (lane).",
+  "next_action": "Merged into main at 0dff6e4; capture what settled, then bee close --feature supersede-sweep-index-excl, then write the handoff and continue in a fresh leader session (one leader session per feature).",
   "created_at": "2026-12-01T16:53:24.512Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -23,12 +23,5 @@
     "rationale": null,
     "updated_at": "2026-12-01T16:53:20.259Z",
     "feature": "supersede-sweep-index-excl"
-  },
-  "merge_ready": {
-    "since": "2026-12-01T17:12:39.892Z",
-    "branch": "wt/supersede-sweep-index-excl",
-    "worktree_id": "beehive--wt--supersede-sweep-index-excl",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
