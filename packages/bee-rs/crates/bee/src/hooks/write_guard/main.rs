@@ -708,6 +708,14 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
                 // target stays out of rel_paths, so reservation/hold,
                 // gate-boundary, direct-edit, and secret checks keep their
                 // existing order and reach.
+                denial = memory_note_denial(
+                    harness_roots,
+                    &root,
+                    &cwd,
+                    &tool_name,
+                    &tool_input,
+                    &raw_v,
+                )?;
             } else {
                 let enriched = describe_cross_worktree_target(&root, &cwd, &raw_v)?;
                 denial = Some(match enriched {
