@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] `scripts/release-dirt.sh:9-19` (danh sách cho phép); output `git status --short` và `scripts/release-dirt.sh` sau khi xin phép",
-    "asked_at": "2026-12-01T07:51:05.127Z",
-    "session": "2c2e14b6-483c-4a45-bd4e-50e4d24357a7"
+    "subject": "[3] bee dispatch prepare --cell mgc-1t --worker w-mgc-1t9 --claim — rc=0, tool Bash, model opus",
+    "asked_at": "2026-12-01T08:39:30.816Z",
+    "session": "f2575ffb-11de-42ea-b291-6468797081c1"
   },
   "route": {
     "class": "bugfix",

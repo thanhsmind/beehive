@@ -1,0 +1,13 @@
+{
+  "request_id": "bee-handoff-2c2e14b6-483c-4a45-bd4e-50e4d24357a7-mark-mx4et7i4",
+  "run_id": "run-e593acb084b23946",
+  "project_id": "beehive",
+  "session_id": "2c2e14b6-483c-4a45-bd4e-50e4d24357a7",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-01T08:02:49.293Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-2c2e14b6-483c-4a45-bd4e-50e4d24357a7-mark-mx4et7i4.md",
+  "task_text": "Handoff from previous leader session (context 93k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (2026-12-01, Vietnamese): 'chuyển tất cả các yêu cầu trong memory của project này vào trong bộ khung để đảm bảo tiêu chuẩn chung cho toàn bộ project sẽ giống project này, đi kỹ và chi tiết, vì lần trước đã làm 1 lần rồi, nhưng vẫn lọt'. Owner order 'push code rồi release' is DONE: main pushed (baac67dc6), v2.125.0 released (script OK line, release-binaries run 46602363375 success, 6 assets, tester rel21250-1c report docs/history/release-2-125-0/reports/rel21250-1c.md). memory-guard-set-coverage did NOT ship: mgc-1 claimed, mgc-1t blocked after 7 tester rounds, each finding a new Bash shape that bypasses the pre-write command parser (worktree /mnt/data/Projects/goglbe/beehive--wt--memory-guard-set-coverage at f13fea1f9). REMAINING: (1) redesign mgc-1 to judge the artifact after the write: a PostToolUse (Bash/exec/apply_patch) or Stop check that scans <home>/.claude/projects/*/memory/ for any non-MEMORY.md note without a Home: line and blocks/flags it, keep the pre-write guard for Write/Edit/MultiEdit, drop the shell denylist chase; log the redesign decision, re-plan the cell, implementer + separate tester via bee dispatch prepare; bee test with private CARGO_TARGET_DIR; merge; reinstall .bee/bin/bee. (2) bee close --feature owner-rules-enforced with --pattern-verdicts as in the earlier handoff (20260713 and 20260729 respected only after (1)). (3) release the next version via scripts/release.sh: commit non-allowlisted dirt BEFORE bee dispatch prepare --kind gather --role deploy --stage deployment --release-version <v>, commit nothing after, export the opencode 1.18.16 PATH and private CARGO_TARGET_DIR before running the payload. (4) report to the owner in Vietnamese. Standing orders: full gate bypass on; reply in Vietnamese with [n] citations and a Nguồn block; one leader session per feature; never write code inline.\n",
+  "expects": [],
+  "follow_ups": [],
+  "status": "open"
+}

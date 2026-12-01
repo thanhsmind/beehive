@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "feature": "knowledge-upkeep-dec01b",
+  "mode": "docs",
+  "phase": "swarming",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"knowledge-upkeep-dec01b\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"knowledge-upkeep-dec01b\" (lane).",
+  "created_at": "2026-12-01T08:39:21.247Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null
+}
