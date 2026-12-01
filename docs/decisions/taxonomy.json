@@ -1034,6 +1034,7 @@
     "memory-guard",
     "stop-hook",
     "contract:stop-uncited-scope",
-    "contract-detail"
+    "contract-detail",
+    "contract:release-2-127-0"
   ]
 }
