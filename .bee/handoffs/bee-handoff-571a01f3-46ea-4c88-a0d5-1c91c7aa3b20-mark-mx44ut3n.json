@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-571a01f3-46ea-4c88-a0d5-1c91c7aa3b20-mark-mx44ut3n",
+  "run_id": "run-afac9addcdd415e0",
+  "project_id": "beehive",
+  "session_id": "571a01f3-46ea-4c88-a0d5-1c91c7aa3b20",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-01T03:24:07.785Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-571a01f3-46ea-4c88-a0d5-1c91c7aa3b20-mark-mx44ut3n.md",
+  "task_text": "Handoff from previous leader session (context 164k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (2026-12-01, Vietnamese): 'chuyển tất cả các yêu cầu trong memory của project này vào trong bộ khung để đảm bảo tiêu chuẩn chung cho toàn bộ project sẽ giống project này, đi kỹ và chi tiết, vì lần trước đã làm 1 lần rồi, nhưng vẫn lọt'. Feature owner-rules-enforced in worktree /mnt/data/Projects/goglbe/beehive--wt--owner-rules-enforced (branch wt/owner-rules-enforced). CONTEXT.md and plan.md under docs/history/owner-rules-enforced/ lock D1-D7; contracts 4210f887 (stop-claim-block) and 81cba974 (feedback-memory-home). DONE: ore-1 capped (fff791a12, Stop hook blocks once on uncited/agreeing replies; session_close filter 120 passed), ore-3 capped (60cf19b70, write guard refuses feedback memory note without Home: line; write_guard filter 395 passed), ore-5 capped (5d9bbd80c, shipped doctrine: citation rule covers data, agents-reply-in-owner-language, agents-feedback-changes-framework for every host, AGENTS.block.md gains Done means done and rg/fd; regen done). NEXT: dispatch testers ore-2 (deps ore-1), ore-4 (deps ore-3), ore-6 (deps ore-5) via bee dispatch prepare --claim; run their payloads (Bash herding run with stdin); finish each. Then bee test in the worktree with a private CARGO_TARGET_DIR; live drive: pipe a recorded Stop payload with an uncited 400+ char reply after a tool call into the built bee hook and see decision block, and once with stop_hook_active true and see systemMessage; bee worktree merge; release via scripts/release.sh so hosts receive it; after merge shrink beehive memory note reply-in-vietnamese to a pointer with a Home: line (rule agents-reply-in-owner-language) and add Home: lines to the other feedback notes. Standing orders: full gate bypass is on; reply to the owner in Vietnamese with [n] citations and a Nguồn block; known gap to report not fix: Bash heredoc writes into memory bypass the Write/Edit guard.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/owner-rules-enforced"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
