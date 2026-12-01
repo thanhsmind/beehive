@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"knowledge-upkeep-dec01e\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"knowledge-upkeep-dec01e\" (lane).",
+  "next_action": "Merged into main at de57a89; capture what settled, then bee close --feature knowledge-upkeep-dec01e, then write the handoff and continue in a fresh leader session (one leader session per feature).",
   "created_at": "2026-12-01T16:38:54.285Z",
-  "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "[5] Kết quả `waggledance hold`: `until 2026-12-01T18:45:31Z`",
-    "asked_at": "2026-12-01T16:45:40.293Z",
-    "session": "e66eaaed-8975-41ba-877e-56197b8de398"
-  },
+  "run_state": null,
+  "waiting_on": null,
   "gate_preview": {
     "feature": "knowledge-upkeep-dec01e",
     "plan_sha256": "adaac3cab83c278dadd45fd51ac80e760cde6c756019821154a1f703d083f132",
@@ -174,12 +169,5 @@
     "rationale": null,
     "updated_at": "2026-12-01T16:45:28.237Z",
     "feature": "knowledge-upkeep-dec01e"
-  },
-  "merge_ready": {
-    "since": "2026-12-01T16:46:55.668Z",
-    "branch": "wt/knowledge-upkeep-dec01e",
-    "worktree_id": "beehive--wt--knowledge-upkeep-dec01e",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
