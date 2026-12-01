@@ -8882,3 +8882,58 @@ If the user asked you to research that repo from here, ask the user to add the p
         }
         assert!(missed.is_empty(), "{missed:#?}");
     }
+
+    #[test]
+    fn mgct6_a_reader_told_to_run_another_program_on_a_note_is_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("sh6.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let spaced = hx.home.join(".claude").join("projects").join("proj").join("a b");
+        std::fs::create_dir_all(&spaced).unwrap();
+        let link = hx.fx.root.join("memlink6");
+        std::os::unix::fs::symlink(&dir, &link).unwrap();
+        let sp = spaced.display();
+        let n = note.display();
+        let i = index.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("sed -i 's/^Home:/Gone:/' \"{sp}/../memory/sh6.md\""),
+            format!("cp /tmp/src.md \"{sp}/../memory/sh6.md\""),
+            format!("sed -i 's/a.md/b.md/' {i} \"{sp}/../memory/sh6.md\""),
+            format!("cp {i} {}/sh6.md", link.display()),
+            format!("rg '--pre' /tmp/s.sh Home {n}"),
+            format!("rg \"--pre=/tmp/s.sh\" Home {n}"),
+            format!("RIPGREP_CONFIG_PATH=rc rg Home {n}"),
+            format!("PATH=bin:$PATH cat {n}"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if !(e.code == 2 && e.stderr.contains("FIX:")) {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct6_plain_rg_and_cat_reads_of_notes_stay_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("rd6.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        let n = note.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("rg -n --no-heading Home {}", dir.display()),
+            format!("rg -l -e Home -- {n}"),
+            format!("cat -n {n} | head -n 5"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if e.code != 0 {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
