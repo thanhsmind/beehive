@@ -1,0 +1,141 @@
+{
+  "id": "vmu5-2",
+  "feature": "verify-map-upkeep-5",
+  "title": "Drive the corrected map live",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "vmu5-1"
+  ],
+  "decisions": [
+    "a0373af4-e3db-4ae0-902d-a3d4e29fe495"
+  ],
+  "files": [
+    ".bee/verify/verify-app/features/pi-harness-dispatch.md"
+  ],
+  "read_first": [
+    "docs/history/verify-map-upkeep-5/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run drive --full and check 13 ok lines and exit 0; run drive --bogus and check exit 2",
+  "verify": "bash .bee/verify/verify-app/control-bee drive --full",
+  "must_haves": {
+    "truths": [
+      "drive --full prints 13 ok lines and exits 0"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+        "substantive": "the corrected map drives green"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no edits to the feature map or the fixtures"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "vmu5-tester",
+    "outcome": "Corrected verify map drives green: drive --full 13 ok exit 0, drive --bogus exit 2, no files changed at 7f2c46dec",
+    "files_changed": [
+      ".bee/verify/verify-app/features/README.md",
+      ".bee/verify/verify-app/features/codex-runtime.md",
+      ".bee/verify/verify-app/features/comment-guard.md",
+      ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+      ".bee/verify/verify-app/features/pi-hat-wave.md",
+      "docs/history/verify-map-upkeep-5/CONTEXT.md",
+      "docs/history/verify-map-upkeep-5/plan.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-01T08:51:45.504Z",
+    "behavior_change": false,
+    "verification_evidence": "13 ok exit 0, drive --bogus exit 2; evidence /home/thanhsmind/.local/state/bee-verify/evidence/ drive-*-20261201-1547*-829731",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "69bfe89c-7576-44e3-a86b-1735d264b969",
+    "verify_command": "bash .bee/verify/verify-app/control-bee drive --full",
+    "claimed_at": "2026-12-01T08:46:01.198Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "counted the 13 named ok lines rather than trusting exit 0 alone"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the live drive and the bogus-flag refusal instead of relying on vmu5-1's report"
+      }
+    ],
+    "commit_pending": "verification-only test cell: drive changed no file, nothing to commit",
+    "changed_lines": 54,
+    "report": {
+      "outcome": "Corrected verify map drives green: drive --full 13 ok exit 0, drive --bogus exit 2, no files changed at 7f2c46dec",
+      "commit": "7f2c46dec9fc07bcc288e20b7b300df391f8f6c7",
+      "files": [
+        ".bee/verify/verify-app/features/README.md",
+        ".bee/verify/verify-app/features/codex-runtime.md",
+        ".bee/verify/verify-app/features/comment-guard.md",
+        ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+        ".bee/verify/verify-app/features/pi-hat-wave.md",
+        "docs/history/verify-map-upkeep-5/CONTEXT.md",
+        "docs/history/verify-map-upkeep-5/plan.md"
+      ],
+      "tests": "bash .bee/verify/verify-app/control-bee drive --full — green:live — 13 ok exit 0, drive --bogus exit 2; evidence /home/thanhsmind/.local/state/bee-verify/evidence/ drive-*-20261201-1547*-829731",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — counted the 13 named ok lines rather than trusting exit 0 alone"
+      ],
+      "principles_used": [
+        "bee-principle-prove-it-works — ran the live drive and the bogus-flag refusal instead of relying on vmu5-1's report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "live codex canary and live Pi leader — the drive harness marks them not driven"
+      ],
+      "patch_id": "cfe3e7deeee719e0403327a3a390a0004c47e9d1"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "live codex canary and live Pi leader — the drive harness marks them not driven"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "drive --full prints 13 ok lines and exits 0",
+            "artifact": ".bee/verify/verify-app/features/pi-harness-dispatch.md"
+          }
+        ],
+        "recorded_at": "2026-12-01T08:52:24.825Z",
+        "recorded_by": "69bfe89c-7576-44e3-a86b-1735d264b969",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 20262,
+    "cached": 115691,
+    "total": 135953,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 20262,
+        "cached": 115691,
+        "total": 135953
+      }
+    },
+    "jobs": [
+      "job-1796114764269-828856-1"
+    ]
+  }
+}

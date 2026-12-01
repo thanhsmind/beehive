@@ -140,6 +140,7 @@ and put the plan again.
 
 ## Upkeep log
 
+- 2026-12-01, run drive-full 20261201: the feature files were audited against source and driven live; the corrections shipped in verify-map-upkeep-5.
 - 2026-11-29, run `20261129-113631-2537176`: the feature files were audited
   against source and driven live; the corrections shipped in
   `verify-map-upkeep-4`.

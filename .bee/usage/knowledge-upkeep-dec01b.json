@@ -1,0 +1,48 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "knowledge-upkeep-dec01b",
+  "closed_at": "2026-12-01T08:41:27.774Z",
+  "sessions": [
+    {
+      "session_id": "b5c5d19d-99fb-4e9d-bdb6-00f71f353dd7",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 152,
+          "output": 24274,
+          "cache_write": 96885,
+          "cache_read": 5035711,
+          "new": 121311,
+          "cached": 5035711,
+          "total": 5157022
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796114125144,
+      "ended_ms": 1796114485529,
+      "totals": {
+        "new": 121311,
+        "cached": 5035711,
+        "total": 5157022
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 121311,
+      "cached": 5035711,
+      "total": 5157022
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 121311,
+      "cached": 5035711,
+      "total": 5157022
+    }
+  }
+}

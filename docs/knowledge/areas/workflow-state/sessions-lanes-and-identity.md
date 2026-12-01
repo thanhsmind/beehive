@@ -631,9 +631,11 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   of `resolve_write_record` in
   `packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs`. Evidence: cells
   lgd-1/lgd-2, commits 896959ea, 0a5ec197, released in v2.4.8.
-- Lock-serialized bind/unbind (D10a): `bindSessionLane`/`unbindSessionLane`
-  read-modify-write moved inside `acquireSessionsLock` in
-  `packages/bee-rs/crates/bee/src/verbs/cells/claims.rs` (formerly packages/bee/lib/claims.mjs), same bounded-retry/typed
+- Lock-serialized bind/unbind (D10a): `run_session_bind`/`run_session_unbind`
+  in `packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs` (:220, :287)
+  do their read-modify-write inside `acquire_sessions_lock`
+  (`packages/bee-rs/crates/bee/src/verbs/state_group/store.rs:466`; formerly
+  `bindSessionLane`/`acquireSessionsLock` in packages/bee/lib/claims.mjs), same bounded-retry/typed
   `LOCK_BUSY` shape as `heartbeatSession`'s own lock hold. Two forced-
   interleaving regression tests (`_raceSeam` hook, same style as
   `lock.mjs`'s `_takeoverSeam`/`_postRenameSeam`) in
@@ -665,10 +667,11 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   `.bee/no_route_claims/<feature>__<session-fingerprint>.json` under the control
   root — `no_route_claim_key`, `no_route_claim_count_path` and
   `bump_no_route_claim_count` in
-  `packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs:723-815`,
-  bumped only after a successful claim (`handlers_write.rs:990`); the refusal is
-  code `NO_ROUTE_RECORD` at `handlers_write.rs:1107-1113`, ordered after the
-  already-claimed refusal (`handlers_write.rs:1059-1064`) so a race loser sees
+  `packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs` (`no_route_claim_key`
+  :1606, `bump_no_route_claim_count` :1644), bumped only after a successful claim
+  (`handlers_write.rs:1835`); the refusal is code `NO_ROUTE_RECORD` at
+  `handlers_write.rs:1980`, ordered after the already-claimed refusal that
+  `claim_cell_file` returns (`handlers_write.rs:1924`) so a race loser sees
   the contention refusal instead. Evidence: trace `.bee/cells/archive/counter-teeth/ct-5.json`,
   commits 4a0d1b82 and 95ec0639 (cells 75 passed, concurrency 13 passed, full
   suite green, 2026-08-04).

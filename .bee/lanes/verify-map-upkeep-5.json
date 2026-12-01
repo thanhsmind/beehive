@@ -1,0 +1,201 @@
+{
+  "schema_version": "1.0",
+  "feature": "verify-map-upkeep-5",
+  "mode": "small",
+  "phase": "idle",
+  "approved_gates": {
+    "context": false,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"verify-map-upkeep-5\" started at phase \"exploring\" (lane).",
+  "next_action": "bee close finished \"verify-map-upkeep-5\" — feature is closed.",
+  "created_at": "2026-12-01T08:42:35.713Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "docs",
+    "lane": "small",
+    "flags": [],
+    "product_files": 5,
+    "rationale": null,
+    "updated_at": "2026-12-01T08:42:35.805Z",
+    "feature": "verify-map-upkeep-5"
+  },
+  "gate_preview": {
+    "feature": "verify-map-upkeep-5",
+    "plan_sha256": "3f4085ee77dc57f647ed957096083778d45ac93ab2f4fe48419c85539e853d26",
+    "previewed_at": "2026-12-01T08:43:51.983Z",
+    "cells": [
+      {
+        "id": "vmu5-1",
+        "feature": "verify-map-upkeep-5",
+        "title": "Correct the verify feature map drift",
+        "lane": "small",
+        "role": "docs",
+        "deps": [],
+        "decisions": [],
+        "files": [
+          ".bee/verify/verify-app/features/README.md",
+          ".bee/verify/verify-app/features/codex-runtime.md",
+          ".bee/verify/verify-app/features/comment-guard.md",
+          ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+          ".bee/verify/verify-app/features/pi-hat-wave.md"
+        ],
+        "read_first": [
+          "docs/history/verify-map-upkeep-5/plan.md",
+          "docs/history/verify-map-upkeep-5/CONTEXT.md",
+          ".bee/verify/verify-app/features/README.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Apply M1-M7 from docs/history/verify-map-upkeep-5/plan.md to the feature files; the leader re-renders the runtime copies after the cap",
+        "verify": "rg -c '^## Sub-features' .bee/verify/verify-app/features/pi-harness-dispatch.md",
+        "must_haves": {
+          "truths": [
+            "every M item is reflected in its file",
+            "pi-harness-dispatch.md has the four H2 sections of the feature entry contract in order"
+          ],
+          "artifacts": [
+            {
+              "path": ".bee/verify/verify-app/features/README.md",
+              "substantive": "2026-12-01 upkeep log line"
+            }
+          ],
+          "key_links": [],
+          "prohibitions": [
+            "no product code changes",
+            "no hand edits to the rendered copies under .claude, .agents or .opencode"
+          ]
+        },
+        "behavior_change": false
+      },
+      {
+        "id": "vmu5-2",
+        "feature": "verify-map-upkeep-5",
+        "title": "Drive the corrected map live",
+        "lane": "small",
+        "role": "test",
+        "deps": [
+          "vmu5-1"
+        ],
+        "decisions": [],
+        "files": [
+          ".bee/verify/verify-app/features/pi-harness-dispatch.md"
+        ],
+        "read_first": [
+          "docs/history/verify-map-upkeep-5/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Run drive --full and check 13 ok lines and exit 0; run drive --bogus and check exit 2",
+        "verify": "bash .bee/verify/verify-app/control-bee drive --full",
+        "must_haves": {
+          "truths": [
+            "drive --full prints 13 ok lines and exits 0"
+          ],
+          "artifacts": [
+            {
+              "path": ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+              "substantive": "the corrected map drives green"
+            }
+          ],
+          "key_links": [],
+          "prohibitions": [
+            "no edits to the feature map or the fixtures"
+          ]
+        },
+        "behavior_change": false
+      }
+    ]
+  },
+  "approved_cell_packet": {
+    "feature": "verify-map-upkeep-5",
+    "plan_sha256": "3f4085ee77dc57f647ed957096083778d45ac93ab2f4fe48419c85539e853d26",
+    "previewed_at": "2026-12-01T08:43:51.983Z",
+    "cells": [
+      {
+        "id": "vmu5-1",
+        "feature": "verify-map-upkeep-5",
+        "title": "Correct the verify feature map drift",
+        "lane": "small",
+        "role": "docs",
+        "deps": [],
+        "decisions": [],
+        "files": [
+          ".bee/verify/verify-app/features/README.md",
+          ".bee/verify/verify-app/features/codex-runtime.md",
+          ".bee/verify/verify-app/features/comment-guard.md",
+          ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+          ".bee/verify/verify-app/features/pi-hat-wave.md"
+        ],
+        "read_first": [
+          "docs/history/verify-map-upkeep-5/plan.md",
+          "docs/history/verify-map-upkeep-5/CONTEXT.md",
+          ".bee/verify/verify-app/features/README.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Apply M1-M7 from docs/history/verify-map-upkeep-5/plan.md to the feature files; the leader re-renders the runtime copies after the cap",
+        "verify": "rg -c '^## Sub-features' .bee/verify/verify-app/features/pi-harness-dispatch.md",
+        "must_haves": {
+          "truths": [
+            "every M item is reflected in its file",
+            "pi-harness-dispatch.md has the four H2 sections of the feature entry contract in order"
+          ],
+          "artifacts": [
+            {
+              "path": ".bee/verify/verify-app/features/README.md",
+              "substantive": "2026-12-01 upkeep log line"
+            }
+          ],
+          "key_links": [],
+          "prohibitions": [
+            "no product code changes",
+            "no hand edits to the rendered copies under .claude, .agents or .opencode"
+          ]
+        },
+        "behavior_change": false
+      },
+      {
+        "id": "vmu5-2",
+        "feature": "verify-map-upkeep-5",
+        "title": "Drive the corrected map live",
+        "lane": "small",
+        "role": "test",
+        "deps": [
+          "vmu5-1"
+        ],
+        "decisions": [],
+        "files": [
+          ".bee/verify/verify-app/features/pi-harness-dispatch.md"
+        ],
+        "read_first": [
+          "docs/history/verify-map-upkeep-5/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Run drive --full and check 13 ok lines and exit 0; run drive --bogus and check exit 2",
+        "verify": "bash .bee/verify/verify-app/control-bee drive --full",
+        "must_haves": {
+          "truths": [
+            "drive --full prints 13 ok lines and exits 0"
+          ],
+          "artifacts": [
+            {
+              "path": ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+              "substantive": "the corrected map drives green"
+            }
+          ],
+          "key_links": [],
+          "prohibitions": [
+            "no edits to the feature map or the fixtures"
+          ]
+        },
+        "behavior_change": false
+      }
+    ]
+  }
+}

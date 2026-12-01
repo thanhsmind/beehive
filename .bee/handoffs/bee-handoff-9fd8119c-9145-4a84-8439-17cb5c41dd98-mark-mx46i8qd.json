@@ -1,0 +1,37 @@
+{
+  "request_id": "bee-handoff-9fd8119c-9145-4a84-8439-17cb5c41dd98-mark-mx46i8qd",
+  "run_id": "run-465d97972df5f8e0",
+  "project_id": "beehive",
+  "session_id": "9fd8119c-9145-4a84-8439-17cb5c41dd98",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-01T04:10:20.742Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-9fd8119c-9145-4a84-8439-17cb5c41dd98-mark-mx46i8qd.md",
+  "task_text": "Handoff from previous leader session (context 123k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nHandoff from previous leader session (feature memory-guard-set-coverage IN FLIGHT, worktree beehive--wt--memory-guard-set-coverage, branch wt/memory-guard-set-coverage).\n\nOwner request (2026-12-01, Vietnamese): 'chuyển tất cả các yêu cầu trong memory của project này vào trong bộ khung để đảm bảo tiêu chuẩn chung cho toàn bộ project sẽ giống project này, đi kỹ và chi tiết, vì lần trước đã làm 1 lần rồi, nhưng vẫn lọt'.\n\nState of memory-guard-set-coverage (gate approved auto under full bypass; plan docs/history/memory-guard-set-coverage/plan.md, CONTEXT.md; decisions 818ada0c, e0b43ca2, contracts 89c5aea9 contract:feedback-memory-home, 5780ca6e contract:stop-uncited-scope):\n- mgc-1 CAPPED, commit 7d111714e: memory notes without a Home: line refused on every write path (Write/Edit/MultiEdit/apply_patch/Bash), any type:; LEADER.md rule text updated; regen done. 411 write_guard tests green.\n- mgc-1t OPEN, not yet dispatched: separate tester for mgc-1. Dispatch it: from the main checkout run `.bee/bin/bee dispatch prepare --runtime claude --kind cell --role test --cell mgc-1t --worker w-mgc-1t --claim --feature memory-guard-set-coverage --json` and run the returned payload (it is a Bash `bee herding run` command with stdin; run it from /mnt/data/Projects/goglbe/beehive; the prepare output's first line can be a WARNING before the JSON).\n- mgc-2 REOPENED and its rework implementer w-mgc-2b is RUNNING (herding job started ~04:10Z). Tester mgc-2t BLOCKED it: a backticked JSON fragment before ' — ' in a Sources line still fails as command not run, and find_command_source reads only the first backtick span (report /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796098001433-3288203-1/report-1.md). Watch with `bee herding status --feature memory-guard-set-coverage`. When it finishes without capping, settle with `bee cells finish --id mgc-2 --from-job <job> --proof-result green:unit --no-mistakes --sync-ack \"<reason>\"` from main. Then reopen mgc-2t (`bee cells reopen --id mgc-2t`) and dispatch it again as the tester.\n- Gotchas: run dispatch prepare / cells finish / reopen from the main checkout; a tester's leftover reservation blocks the implementer claim (`bee reservations release --agent w-mgc-2t --cell mgc-2t`); plan.md is frozen (plan-rev bump to edit).\n\nREMAINING, in order:\n(1) finish memory-guard-set-coverage: mgc-1t and mgc-2t green; `bee test` in the worktree with a private CARGO_TARGET_DIR (e.g. ~/.cache/cargo-target-mgc); discard packages/bee-rs/crates/bee/.bee/logs/timings.jsonl; `bee worktree merge`; reinstall .bee/bin/bee from $CARGO_TARGET_DIR/release/bee and grep it for the new refusal string.\n(2) bee close --feature owner-rules-enforced with --pattern-verdicts. Verdicts (keep unless the code changed them): 20260710 not-applicable, 20260711 not-applicable, 20260713-a-guard-that-tests-one-state-is-a respected (after 1), 20260713-promote-an-order respected, 20260714-a-fail-open-host respected, 20260714-hardcoded-fixture not-applicable, 20260722 respected, 20260723 respected, 20260729 respected (after 1), 20260806-arm-a-refusal respected, 20260806-shared-index not-applicable, 20260807 respected, 20260821 respected, 20260825-a-flake respected, 20260825-a-guard-that-cannot-pass respected, 20260825-plausibility respected, 20260827 not-applicable, 20260829 respected, 20260830 respected. Pattern ids take the pattern- prefix. Also close memory-guard-set-coverage.\n(3) release via scripts/release.sh <next version> with a private CARGO_TARGET_DIR; done only on its final OK line.\n(4) report to the owner in Vietnamese.\n\nStanding orders: full gate bypass is on; reply to the owner in Vietnamese with [n] citations and a Nguồn block; one leader session per feature, hand off after each merge; never write code inline, every code cell gets a dispatched implementer and a separate dispatched tester.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/memory-guard-set-coverage"
+    }
+  ],
+  "follow_ups": [
+    {
+      "run_id": "run-7d8ada8a9a2d4e97",
+      "request_id": "bee-handoff-followup-run-0c0414f539ee45de-1",
+      "sent_at": "2026-12-01T05:41:07.085Z",
+      "reason": "branch wt/memory-guard-set-coverage is not merged into main"
+    },
+    {
+      "run_id": "run-34ece0cfea7e4dff",
+      "request_id": "bee-handoff-followup-run-7d8ada8a9a2d4e97-2",
+      "sent_at": "2026-12-01T05:41:17.217Z",
+      "reason": "branch wt/memory-guard-set-coverage is not merged into main"
+    },
+    {
+      "run_id": "run-465d97972df5f8e0",
+      "request_id": "bee-handoff-followup-run-34ece0cfea7e4dff-3",
+      "sent_at": "2026-12-01T06:11:07.037Z",
+      "reason": "branch wt/memory-guard-set-coverage is not merged into main"
+    }
+  ],
+  "status": "needs-owner"
+}

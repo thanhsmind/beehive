@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Advisor Protocol — worker consult loop
-description: "How a stuck worker consults inside its own turn, the two-per-claim budget, and why advice never approves, overrides, or writes."
+description: "How a stuck worker consults inside its own turn, the two-per-claim budget, and why advice never approves, overrides, or writes, and what configuration checking catches."
 timestamp: 2026-07-19
 bee:
   id: advisor-protocol-consult-loop
@@ -12,8 +12,8 @@ bee:
   sources: ["advisor cells adv-1..adv-3 (worker consult loop, 2026-07-13)", "advisor-and-orchestration Slices 2A-i..2A-iv, 2B, 3A, 3B, 4, 5 (cells ao-2ai-1..ao-5-1, traces in .bee/cells/, reports docs/history/advisor-and-orchestration/reports/, 2026-07-17)", "docs/specs/advisor-protocol.md#B2", "docs/specs/advisor-protocol.md#B4", "docs/specs/advisor-protocol.md#R7", "docs/specs/advisor-protocol.md#P1"]
   authoritative_for: "advisor-protocol: worker consult loop"
   anchors: [skills/bee-swarming/references/worker-details.md, skills/bee-swarming/references/swarming-reference.md, skills/bee-swarming/SKILL.md, packages/bee/prompts/worker-cell.md]
-  verified_at: 2026-11-29
-  verified_commit: 6a6771288231030f9a08d5eaf09c441683e0d26b
+  verified_at: 2026-12-01
+  verified_commit: baac67dc6abe6811a46f0de2090f4ad4ac7bca02
 ---
 
 # Advisor Protocol — Worker Consult Loop
@@ -34,8 +34,11 @@ so the cap record shows what was asked and what came back.
 decision, never edits anything, and is never accepted as verification — the
 worker re-runs the cell's related tests itself after advice, and the leader
 checks that recorded proof without re-running it. The mechanism meant to catch a
-mistake is not allowed to make one: advice-class transports are refused write
-privileges at configuration checking.
+mistake is not allowed to make one. Configuration checking reports a
+`cli-advice-slot-writable` problem when a cli-shaped `advisor` or `review` slot
+carries a known write-granting sandbox token. This check is a blocklist of
+known tokens. It is not a read-only guarantee, and it does not apply to a
+model-shaped advisor.
 
 ## Business Rules
 

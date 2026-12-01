@@ -6,10 +6,20 @@ stage tool set removes `edit` and `write` and adds `bee_dispatch`,
 `bee_advisor`, and `bee_steer`. The leader starts a worker with one `bee_dispatch` call. The
 worker's result comes back to the session through the result drain.
 
+## Sub-features
+
+- `pi-leader-tool-set` narrows the leader's tools in an approved swarming phase on lane `small`, `standard` or `high-risk`: no `edit` or `write`, plus `bee_dispatch`, `bee_advisor` and `bee_steer`.
+- `pi-leader-write-lock` refuses a leader write through `bee hook write-guard` (exit 2, `bee Pi leader lock`).
+- `pi-tools-reopen` gives the leader all tools and lets it write until the stage changes (`/bee-tools-reopen`).
+- `pi-harness-workflow-off` turns the whole mechanism off with config `pi_harness_workflow: false`.
+- `pi-bee-dispatch` starts a worker with one `bee_dispatch` call and returns the result through the drain.
+- `pi-settle-obligations` gives the leader one extra turn when bee work is still owed at settle.
+- `pi-bee-steer` relays mid-run text to a running job with `bee_steer` (`bee herding steer`).
+
 ## How to get to it (user POV)
 
 - Open a Pi session in a feature worktree whose feature is in phase `swarming`,
-  with the execution gate approved and a route lane of `small` or larger.
+  with the execution gate approved and a route lane of `small`, `standard` or `high-risk`.
 - Ask the leader to get an open cell done. Its tool list has `bee_dispatch`
   and no `edit` or `write`.
 - Escape hatch: `/bee-tools-reopen` gives the leader all tools and lets it
@@ -17,6 +27,8 @@ worker's result comes back to the session through the result drain.
   the whole mechanism off.
 
 ## Driving it with control-bee
+
+Preconditions:
 
 - `control-bee build`, `launch`. `launch` already links `.bee/bin/bee` to the
   candidate binary, so there is nothing to vendor.
@@ -35,7 +47,7 @@ worker's result comes back to the session through the result drain.
   cell done. Drive from a session rooted in main or the sandbox; the
   worker-outward guard refuses `pi` from a feature-worktree session.
 
-## Evidence (run 20261002-153242-3268921, 2026-10-02, Pi 1.0.0, leader deepseek/deepseek-flash)
+### Evidence (run 20261002-153242-3268921, 2026-10-02, Pi 1.0.0, leader deepseek/deepseek-flash)
 
 Evidence dir: `/home/thanhsmind/.local/state/bee-verify/evidence/20261002-153242-3268921/`
 (`rpc-events.jsonl`, `drive-summary.txt`).
@@ -54,7 +66,7 @@ The first run (20261002-151421-3214679, before the p1u-5/p1u-6 fixes) found
 three defects: the belt dropped the hook's notice sentences, narrowing removed
 non-bee tools, and the leader set carried `verdict`. All three are fixed.
 
-## Settle obligations (slice 3)
+### Settle obligations (slice 3)
 
 When a Pi leader tries to stop with bee work still owed, it gets one extra
 turn. bee's `session-close` hook decides what is owed (`obligations_only`
@@ -68,7 +80,7 @@ Drive it: a sandbox feature with a claimed, uncapped cell (kind `cap`), or a
 (kind `advisor`). Delete `.bee/runtime/settle-obligations.json` after any
 probe of the hook, because a probe marks the item served.
 
-### Evidence (2026-10-02, Pi 1.0.0, leader deepseek/deepseek-flash)
+#### Evidence (2026-10-02, Pi 1.0.0, leader deepseek/deepseek-flash)
 
 - **Cap, run 20261002-181622-3758076** (evidence
   `/home/thanhsmind/.local/state/bee-verify/evidence/20261002-181622-3758076/`, `drive-cap.txt`, `rpc-cap.jsonl`):
@@ -87,21 +99,24 @@ probe of the hook, because a probe marks the item served.
   had only `read, bash` in planning; the leader started the seats through
   bash and recorded the advisor_ref itself.
 
-## Mid-run input (slice 4)
+### Mid-run input (slice 4)
 
 - `bee herding steer <job-id> --text "<text>"` writes `steer-<n>.json` into a
-  running job's mailbox (temp file + rename). A Pi worker's belt reads it at
+  running job's mailbox (temp file + rename) only for a job whose transport is
+  not `paseo`; a paseo job is steered through the paseo daemon and no file is
+  written. A Pi worker's belt reads it at
   its next turn boundary and delivers it once as a steer that starts with
   `Steer from your leader (relayed mid-run; context only, the cell and its
   gates are unchanged):`, then renames the file to `.delivered`. On Pi the
   leader reaches it through the `bee_steer` tool. A refused steer carries one of
-  `job_not_found`, `cell_capped`, `result_already_written` or
-  `mailbox_read_failed`.
+  `job_not_found`, `cell_capped`, `result_already_written`,
+  `mailbox_read_failed`, `paseo_steer_unsupported`, `paseo_steer_failed`,
+  `json_serialize_failed`, `write_steer_failed` or `rename_steer_failed`.
 - Text the user types while the leader is busy (steer or follow-up) passes
   through unchanged; bee records it when it matches a scope phrase
   (`pi_scope_words`), and owes one log-or-ask turn at the next settle.
 
-### Evidence (run 20261002-201522-52484, 2026-10-02, Pi 1.0.0, deepseek/deepseek-flash)
+#### Evidence (run 20261002-201522-52484, 2026-10-02, Pi 1.0.0, deepseek/deepseek-flash)
 
 Evidence dir: `/home/thanhsmind/.local/state/bee-verify/evidence/20261002-201522-52484/`
 (`steer-run.txt`, `drive-scope.txt`, `rpc-scope.jsonl`).
