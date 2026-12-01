@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] bee worktree merge — \"[WORKTREE_MERGE_FULL_SUITE_STALE] … has a bee test record older than a later code change\"",
-    "asked_at": "2026-12-01T10:06:08.364Z",
-    "session": "166800d8-19e1-4bf2-9c7c-785f4816ca89"
+    "subject": "[1] .bee/mailbox/job-1796123413242-2226872-1/report-1.md — encode_project_dir",
+    "asked_at": "2026-12-01T11:12:02.165Z",
+    "session": "59f05648-fce9-4611-b9d4-f9fb5ff1b783"
   },
   "route": {
     "class": "bugfix",
