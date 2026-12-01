@@ -64,6 +64,7 @@ use crate::verbs::workflow_store::{
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const HOOK_NAME: &str = "activity";
 /// D1's "capped log": past this the file is cut down to its last half.
@@ -166,11 +167,54 @@ fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
     if !hook_enabled(&root, HOOK_NAME) {
         return ExitCode::SUCCESS;
     }
+    let shell_call = field(&ctx.payload, "hook_event_name").as_deref() == Some("PostToolUse")
+        && matches!(
+            field(&ctx.payload, "tool_name").as_deref(),
+            Some("Bash" | "exec" | "apply_patch" | "ApplyPatch")
+        );
+    let note_check = if shell_call {
+        harness_home().map(|home| {
+            let ctrl = ctx.control_root.clone().unwrap_or_else(|| root.clone());
+            let session_id = field(&ctx.payload, "session_id");
+            (session_start(&ctrl, session_id.as_deref()), home)
+        })
+    } else {
+        None
+    };
     if let Err(message) = record_activity(&ctx, &root) {
         log_crash(Some(&root), HOOK_NAME, &message, ctx.source);
         append_activity_log(&root, &message);
     }
+    if let Some(reason) = note_check.and_then(|(since, home)| unhomed_note_reason(&home, since)) {
+        crate::hooks::adapter::write_hook_stdout(&crate::hooks::adapter::encode_block(&reason));
+    }
     ExitCode::SUCCESS
+}
+
+pub(crate) fn harness_home() -> Option<PathBuf> {
+    let home = if cfg!(windows) {
+        std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))
+    } else {
+        std::env::var_os("HOME")
+    };
+    home.map(PathBuf::from).filter(|p| !p.as_os_str().is_empty())
+}
+
+pub(crate) fn session_start(ctrl: &Path, session_id: Option<&str>) -> SystemTime {
+    session_id
+        .and_then(|id| read_session_failopen(ctrl, id))
+        .and_then(|record| record.get("started_at").and_then(Value::as_str).and_then(iso_to_ms))
+        .filter(|ms| ms.is_finite() && *ms >= 0.0)
+        .map(|ms| UNIX_EPOCH + Duration::from_millis(ms as u64))
+        .unwrap_or_else(|| SystemTime::now() - Duration::from_secs(600))
+}
+
+pub(crate) fn unhomed_note_reason(home: &Path, since: SystemTime) -> Option<String> {
+    let notes = crate::hooks::write_guard::unhomed_memory_notes(home, since);
+    if notes.is_empty() {
+        return None;
+    }
+    Some(crate::hooks::write_guard::unhomed_memory_notes_reason(&notes))
 }
 
 // ── payload helpers ─────────────────────────────────────────────────────────
@@ -2478,5 +2522,99 @@ mod tests {
 
         fire_herded(&repo, Some("job-none"), event("Stop", "s-none"));
         assert!(mailbox_record(&repo, "job-none").get("transcript_path").is_none());
+    }
+
+    struct MemoryNoteHome {
+        prior: Option<std::ffi::OsString>,
+        dir: tempfile::TempDir,
+    }
+
+    impl MemoryNoteHome {
+        fn set() -> MemoryNoteHome {
+            let dir = tempfile::tempdir().unwrap();
+            let prior = std::env::var_os("HOME");
+            unsafe { std::env::set_var("HOME", dir.path()) };
+            MemoryNoteHome { prior, dir }
+        }
+
+        fn note(&self, name: &str, text: &str) -> PathBuf {
+            let notes = self.dir.path().join(".claude").join("projects").join("p1").join("memory");
+            std::fs::create_dir_all(&notes).unwrap();
+            let path = notes.join(name);
+            std::fs::write(&path, text).unwrap();
+            path
+        }
+    }
+
+    impl Drop for MemoryNoteHome {
+        fn drop(&mut self) {
+            match &self.prior {
+                Some(v) => unsafe { std::env::set_var("HOME", v) },
+                None => unsafe { std::env::remove_var("HOME") },
+            }
+        }
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_blocks_on_a_fresh_note_without_a_home_line() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        let bad = home.note("bad.md", "---\ntype: user\n---\nLikes tea.\n");
+        for tool in ["Bash", "exec", "apply_patch", "ApplyPatch"] {
+            let out = crate::hooks::adapter::capture_hook_stdout(|| {
+                ok(fire_locked(
+                    &repo,
+                    serde_json::json!({
+                        "hook_event_name": "PostToolUse", "session_id": format!("mn1-{tool}"), "tool_name": tool
+                    }),
+                ));
+            });
+            assert!(out.contains("\"decision\":\"block\""), "{tool}: {out}");
+            assert!(out.contains(&bad.to_string_lossy().into_owned()), "{tool}: {out}");
+            assert!(out.contains("FIX:"), "{tool}: {out}");
+        }
+        assert_eq!(state_of(&repo, "mn1-Bash"), "working");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_stays_quiet_for_good_notes_and_other_tools() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        home.note("good.md", "Home: beehive LEADER.md\n");
+        home.note("MEMORY.md", "- [x](x.md)\n");
+        let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            ok(fire_locked(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn2", "tool_name": "Bash"}),
+            ));
+        });
+        assert!(out.is_empty(), "{out}");
+        home.note("bad.md", "no pointer\n");
+        let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            ok(fire_locked(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn2", "tool_name": "Read"}),
+            ));
+        });
+        assert!(out.is_empty(), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_ignores_a_note_older_than_the_session() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        let bad = home.note("bad.md", "no pointer\n");
+        let old = SystemTime::now() - Duration::from_secs(3600);
+        std::fs::File::options().write(true).open(&bad).unwrap().set_modified(old).unwrap();
+        let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            ok(fire_locked(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn3", "tool_name": "Bash"}),
+            ));
+        });
+        assert!(out.is_empty(), "{out}");
     }
 }

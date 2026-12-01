@@ -3283,3 +3283,57 @@ so the next session can resume cleanly, or record a capture stub for what settle
             assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
         }
     }
+
+    struct MemoryNoteHome {
+        prior: Option<std::ffi::OsString>,
+        dir: tempfile::TempDir,
+    }
+
+    impl MemoryNoteHome {
+        fn set() -> MemoryNoteHome {
+            let dir = tempfile::tempdir().unwrap();
+            let prior = std::env::var_os("HOME");
+            unsafe { std::env::set_var("HOME", dir.path()) };
+            MemoryNoteHome { prior, dir }
+        }
+
+        fn note(&self, name: &str, text: &str) {
+            let notes = self.dir.path().join(".claude").join("projects").join("p1").join("memory");
+            std::fs::create_dir_all(&notes).unwrap();
+            std::fs::write(notes.join(name), text).unwrap();
+        }
+    }
+
+    impl Drop for MemoryNoteHome {
+        fn drop(&mut self) {
+            match &self.prior {
+                Some(v) => unsafe { std::env::set_var("HOME", v) },
+                None => unsafe { std::env::remove_var("HOME") },
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_blocks_once_on_a_fresh_note_without_a_home_line() {
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        home.note("bad.md", "---\ntype: user\n---\nLikes tea.\n");
+        let first = run_stop_transcript("mn-1", &tool_turn("short"), json!({}), false);
+        assert!(first.contains("\"decision\":\"block\""), "{first}");
+        assert!(first.contains("bad.md"), "{first}");
+        assert!(first.contains("FIX:"), "{first}");
+        let second = run_stop_transcript("mn-1", &tool_turn("short"), json!({"stop_hook_active": true}), false);
+        assert!(!second.contains("\"decision\":\"block\""), "{second}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_stays_quiet_when_every_note_has_a_home_line() {
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        home.note("good.md", "Home: beehive LEADER.md\n");
+        home.note("MEMORY.md", "- [x](x.md)\n");
+        let out = run_stop_transcript("mn-2", &tool_turn("short"), json!({}), false);
+        assert!(!out.contains("bee memory guard"), "{out}");
+    }

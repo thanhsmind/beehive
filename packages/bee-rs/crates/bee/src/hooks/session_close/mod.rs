@@ -215,6 +215,7 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
                 .into_iter()
                 .chain(uncited_checked_reply_warning(events))
                 .chain(citation_source_warning(&root, events))
+                .chain(unhomed_memory_note_warning(&root, &ctx, session_id.as_deref()))
                 .collect(),
             routed_reply_warnings(events),
         )
@@ -271,6 +272,12 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
         emit_hook_output(&ctx, &parts.join("\n"), "Stop");
     }
     Ok(())
+}
+
+fn unhomed_memory_note_warning(root: &Path, ctx: &HookContext, session_id: Option<&str>) -> Option<String> {
+    let home = crate::hooks::activity::harness_home()?;
+    let since = crate::hooks::activity::session_start(&control_root(root, ctx), session_id);
+    crate::hooks::activity::unhomed_note_reason(&home, since)
 }
 
 fn claims_block_applies(ctx: &HookContext, herding_worker: bool) -> bool {

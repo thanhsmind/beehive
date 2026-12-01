@@ -468,23 +468,10 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
         } else if is_shell {
             let command = match first_truthy(&tool_input, &["command", "cmd"]) {
                 Some(Value::String(s)) => s.clone(),
-                Some(Value::Array(items)) => items
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .collect::<Vec<_>>()
-                    .join(" "),
                 _ => String::new(),
             };
             if !command.is_empty() {
                 let targets = extract_bash_targets(&command);
-                let memory_denial = memory_note_shell_denial(
-                    harness_roots,
-                    &root,
-                    &cwd,
-                    &command,
-                    &targets.paths,
-                )?;
-                denial = memory_denial.clone();
                 // D4: which unresolvable-shell-syntax refusal wording a cand
                 // gets — shell syntax, brace expansion, or cd opacity are
                 // mutually exclusive per-candidate classifications, checked
@@ -653,9 +640,6 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
                             }
                         });
                     }
-                }
-                if memory_denial.is_some() {
-                    denial = memory_denial;
                 }
                 if denial.is_none() && cands.iter().any(|c| c.delegate) {
                     // D2: only once no sibling candidate earned a native

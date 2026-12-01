@@ -253,7 +253,9 @@ request, never a private memory note alone. A correction that fits every
 project goes to the beehive leader through waggledance; one that fits
 only this project goes to this project's own `LEADER.md` through the bee
 chain. A private memory note holds only a pointer with a `Home:` line;
-the write guard refuses any memory note without one, through any write tool. Detail:
+the write guard refuses a memory note without one on Write, Edit and
+MultiEdit, and a check after every shell or patch tool call flags any
+such note. Detail:
 leader-detail § agents-feedback-changes-framework.
 <!-- /rule -->
 <!-- rule: agents-reply-in-owner-language -->
