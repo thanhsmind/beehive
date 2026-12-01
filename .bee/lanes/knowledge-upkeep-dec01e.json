@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "knowledge-upkeep-dec01e",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"knowledge-upkeep-dec01e\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at de57a89; capture what settled, then bee close --feature knowledge-upkeep-dec01e, then write the handoff and continue in a fresh leader session (one leader session per feature).",
+  "next_action": "bee close finished \"knowledge-upkeep-dec01e\" — feature is closed.",
   "created_at": "2026-12-01T16:38:54.285Z",
-  "run_state": null,
-  "waiting_on": null,
+  "run_state": "awaiting-approval",
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "[5] Kết quả `waggledance hold`: `until 2026-12-01T18:45:31Z`",
+    "asked_at": "2026-12-01T16:45:40.293Z",
+    "session": "e66eaaed-8975-41ba-877e-56197b8de398"
+  },
   "gate_preview": {
     "feature": "knowledge-upkeep-dec01e",
     "plan_sha256": "adaac3cab83c278dadd45fd51ac80e760cde6c756019821154a1f703d083f132",
