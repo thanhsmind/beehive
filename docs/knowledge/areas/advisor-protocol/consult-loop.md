@@ -13,7 +13,7 @@ bee:
   authoritative_for: "advisor-protocol: worker consult loop"
   anchors: [skills/bee-swarming/references/worker-details.md, skills/bee-swarming/references/swarming-reference.md, skills/bee-swarming/SKILL.md, packages/bee/prompts/worker-cell.md]
   verified_at: 2026-12-01
-  verified_commit: baac67dc6abe6811a46f0de2090f4ad4ac7bca02
+  verified_commit: 0f01ba9bfdb8d04c23374b1bba25d83044df380c
 ---
 
 # Advisor Protocol — Worker Consult Loop
