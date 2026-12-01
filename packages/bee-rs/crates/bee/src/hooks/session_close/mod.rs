@@ -284,7 +284,8 @@ fn unhomed_memory_note_warning(
     let ctrl = control_root(root, ctx);
     let since = crate::hooks::activity::session_start(&ctrl, session_id);
     let listed = crate::hooks::activity::named_notes(&ctrl, session_id);
-    crate::hooks::activity::unhomed_note_reason_at_stop(home?, since, &ctrl, session_id, &listed)
+    let scope = crate::hooks::write_guard::memory_scope(&[ctx.cwd.as_path(), root, ctrl.as_path()]);
+    crate::hooks::activity::unhomed_note_reason_at_stop(home?, since, &ctrl, session_id, &listed, &scope)
 }
 
 fn claims_block_applies(ctx: &HookContext, herding_worker: bool) -> bool {

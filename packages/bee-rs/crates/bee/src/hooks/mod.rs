@@ -195,12 +195,65 @@ impl ScratchHome {
     }
 
     pub(crate) fn note(&self, name: &str, text: &str) -> std::path::PathBuf {
-        let notes = self.projects().join("p1").join("memory");
+        let notes = self.projects().join(own_key()).join("memory");
         std::fs::create_dir_all(&notes).unwrap();
         let path = notes.join(name);
         std::fs::write(&path, text).unwrap();
         path
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    static OWN_ROOT: std::cell::RefCell<Option<tempfile::TempDir>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) fn own_root() -> std::path::PathBuf {
+    OWN_ROOT.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        let dir = slot.get_or_insert_with(|| tempfile::tempdir().unwrap());
+        dunce::canonicalize(dir.path()).unwrap()
+    })
+}
+
+#[cfg(test)]
+pub(crate) fn adopt_root(root: &std::path::Path) {
+    OWN_ROOT.with(|slot| *slot.borrow_mut() = None);
+    OWN_KEY_OVERRIDE.with(|k| *k.borrow_mut() = Some(root.to_path_buf()));
+}
+
+#[cfg(test)]
+thread_local! {
+    static OWN_KEY_OVERRIDE: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) fn own_key() -> String {
+    let root = OWN_KEY_OVERRIDE.with(|k| k.borrow().clone()).unwrap_or_else(own_root);
+    crate::hooks::session_close::encode_project_dir(&root.to_string_lossy())
+}
+
+#[cfg(test)]
+thread_local! {
+    static EXTRA_SCOPE: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[cfg(test)]
+pub(crate) fn scope_also(keys: &[&str]) {
+    EXTRA_SCOPE.with(|extra| extra.borrow_mut().extend(keys.iter().map(|k| (*k).to_string())));
+}
+
+#[cfg(test)]
+pub(crate) fn extra_scope_keys() -> Vec<String> {
+    EXTRA_SCOPE.with(|extra| extra.borrow().clone())
+}
+
+#[cfg(test)]
+pub(crate) fn every_project_key(home: &std::path::Path) -> Vec<String> {
+    std::fs::read_dir(home.join(".claude").join("projects"))
+        .map(|dir| dir.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]

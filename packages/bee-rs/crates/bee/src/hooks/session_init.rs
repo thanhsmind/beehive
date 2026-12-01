@@ -493,12 +493,15 @@ fn register_acting_session(ctx: &HookContext, root: &Path, session_id: &str, eve
         Some(Value::String(s)) => Some(s.as_str()),
         _ => None,
     };
+    let note_scope =
+        crate::hooks::write_guard::memory_scope(&[ctx.cwd.as_path(), root, session_root.as_path()]);
     match create_session(
         &session_root,
         session_id,
         transcript_path,
         context.workspace_id.as_deref(),
         event_source,
+        &note_scope,
     ) {
         Err(message) => {
             log_crash(Some(root), HOOK_NAME, &message, ctx.source);
@@ -547,6 +550,7 @@ fn create_session(
     transcript_path: Option<&str>,
     workspace_id: Option<&str>,
     source: &str,
+    note_scope: &[String],
 ) -> Result<bool, String> {
     // requireId(id, 'session id')
     if id.trim().is_empty() {
@@ -581,7 +585,7 @@ fn create_session(
     if let Some(home) = crate::hooks::activity::snapshot_home() {
         session.insert(
             "memory_notes_snapshot".into(),
-            crate::hooks::activity::snapshot_value(&crate::hooks::write_guard::memory_note_snapshot(&home)),
+            crate::hooks::activity::snapshot_value(&crate::hooks::write_guard::memory_note_snapshot(&home, note_scope)),
         );
     }
 
@@ -1220,7 +1224,9 @@ mod tests {
         let prior_home = std::env::var_os("HOME");
         unsafe { std::env::set_var("HOME", home.path()) };
         let _restore = HomeRestore(prior_home);
-        let memory = home.path().join(".claude").join("projects").join("p1").join("memory");
+        let tmp = tempfile::tempdir().unwrap();
+        crate::hooks::adopt_root(tmp.path());
+        let memory = home.path().join(".claude").join("projects").join(crate::hooks::own_key()).join("memory");
         std::fs::create_dir_all(&memory).unwrap();
         let kept = memory.join("kept.md");
         std::fs::write(&kept, "no pointer\n").unwrap();
@@ -1228,7 +1234,6 @@ mod tests {
         std::fs::create_dir_all(&nested).unwrap();
         std::fs::write(nested.join("deep.md"), "Home: x\n").unwrap();
         std::fs::write(memory.join("MEMORY.md"), "index\n").unwrap();
-        let tmp = tempfile::tempdir().unwrap();
         vendored_repo(tmp.path());
         let record = tmp.path().join(".bee").join("sessions").join("s1.json");
 
@@ -1256,7 +1261,7 @@ mod tests {
         let home = crate::hooks::activity::harness_home().unwrap();
         let since = crate::hooks::activity::session_start(repo, Some(session));
         let listed = crate::hooks::activity::named_notes(repo, Some(session));
-        crate::hooks::activity::unhomed_note_reason(&home, since, repo, Some(session), &listed).unwrap_or_default()
+        crate::hooks::activity::unhomed_note_reason(&home, since, repo, Some(session), &listed, &crate::hooks::every_project_key(&home)).unwrap_or_default()
     }
 
     #[test]
@@ -1267,6 +1272,9 @@ mod tests {
         unsafe { std::env::set_var("HOME", home.path()) };
         let _restore = HomeRestore(prior_home);
         let projects = home.path().join(".claude").join("projects");
+        let many: Vec<String> = (0..12).map(|n| format!("-home-u-proj{n}")).collect();
+        let scoped: Vec<&str> = many.iter().map(String::as_str).chain(["-home-u-late"]).collect();
+        crate::hooks::scope_also(&scoped);
         for n in 0..12 {
             let memory = projects.join(format!("-home-u-proj{n}")).join("memory");
             memory_note_t12_old(&memory.join("old.md"), "no pointer\n");
@@ -1323,13 +1331,14 @@ mod tests {
         let prior_home = std::env::var_os("HOME");
         unsafe { std::env::set_var("HOME", home.path()) };
         let _restore = HomeRestore(prior_home);
-        let memory = home.path().join(".claude").join("projects").join("p1").join("memory");
+        let tmp = tempfile::tempdir().unwrap();
+        crate::hooks::adopt_root(tmp.path());
+        let memory = home.path().join(".claude").join("projects").join(crate::hooks::own_key()).join("memory");
         let ff = memory.join(std::ffi::OsStr::from_bytes(b"\xff.md"));
         let fe = memory.join(std::ffi::OsStr::from_bytes(b"\xfe.md"));
         memory_note_t12_old(&ff, "no pointer\n");
         memory_note_t12_old(&fe, "no pointer\n");
         memory_note_t12_old(&memory.join("\u{FFFD}.md"), "no pointer\n");
-        let tmp = tempfile::tempdir().unwrap();
         vendored_repo(tmp.path());
         run(&[], &payload_with(tmp.path(), "startup", Some("t13-one")));
         let record = tmp.path().join(".bee").join("sessions").join("t13-one.json");

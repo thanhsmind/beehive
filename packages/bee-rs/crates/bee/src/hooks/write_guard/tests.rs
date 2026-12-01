@@ -8393,7 +8393,7 @@ If the user asked you to research that repo from here, ask the user to add the p
     }
 
     fn memory_note_home(dir: &Path) -> PathBuf {
-        let notes = dir.join(".claude").join("projects").join("p1").join("memory");
+        let notes = dir.join(".claude").join("projects").join(crate::hooks::own_key()).join("memory");
         std::fs::create_dir_all(&notes).unwrap();
         notes
     }
@@ -8415,14 +8415,14 @@ If the user asked you to research that repo from here, ask the user to add the p
         memory_note_put(&notes.join("good.md"), "Home: beehive LEADER.md\n", 0);
         memory_note_put(&notes.join("MEMORY.md"), "- [x](x.md)\n", 0);
         std::fs::create_dir(notes.join("sub")).unwrap();
-        let found = unhomed_memory_notes(home.path(), since);
+        let found = unhomed_memory_notes(home.path(), since, &crate::hooks::every_project_key(home.path()));
         assert_eq!(found, vec![notes.join("bad.md").to_string_lossy().into_owned()]);
     }
 
     #[test]
     fn memory_note_scan_reads_nothing_when_there_is_no_projects_dir() {
         let home = tempfile::tempdir().unwrap();
-        assert!(unhomed_memory_notes(home.path(), std::time::SystemTime::UNIX_EPOCH).is_empty());
+        assert!(unhomed_memory_notes(home.path(), std::time::SystemTime::UNIX_EPOCH, &crate::hooks::every_project_key(home.path())).is_empty());
     }
 
     #[test]
@@ -8518,7 +8518,7 @@ If the user asked you to research that repo from here, ask the user to add the p
         let guard_refused = mgct_write(&hx, &path, "Likes tea.\n").code == 2;
         std::fs::write(&path, "Likes tea.\n").unwrap();
         let since = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
-        let scan_flags = unhomed_memory_notes(&hx.home, since).iter().any(|p| p.ends_with("sub/MEMORY.md"));
+        let scan_flags = unhomed_memory_notes(&hx.home, since, &crate::hooks::every_project_key(&hx.home)).iter().any(|p| p.ends_with("sub/MEMORY.md"));
         assert_eq!(guard_refused, scan_flags, "guard refused={guard_refused} scan flags={scan_flags}");
     }
 
@@ -8588,8 +8588,18 @@ If the user asked you to research that repo from here, ask the user to add the p
         std::fs::write(notes.join("later.md"), "Home: x\n").unwrap();
         std::thread::sleep(std::time::Duration::from_millis(30));
         let since = std::time::SystemTime::now();
-        assert!(unhomed_memory_notes(home.path(), since).is_empty());
+        assert!(unhomed_memory_notes(home.path(), since, &crate::hooks::every_project_key(home.path())).is_empty());
         std::thread::sleep(std::time::Duration::from_millis(30));
         std::fs::write(notes.join("later.md"), "no pointer now\n").unwrap();
-        assert_eq!(unhomed_memory_notes(home.path(), since), vec![notes.join("later.md").to_string_lossy().into_owned()]);
+        assert_eq!(unhomed_memory_notes(home.path(), since, &crate::hooks::every_project_key(home.path())), vec![notes.join("later.md").to_string_lossy().into_owned()]);
+    }
+
+    #[test]
+    fn memory_note_msp_1_a_carried_path_with_a_parent_segment_is_out_of_scope() {
+        let home = std::path::Path::new("/h");
+        let scope = vec!["own".to_string()];
+        let inside = home.join(".claude/projects/own/memory/a.md");
+        let hop = home.join(".claude/projects/own/../other/memory/a.md");
+        assert!(crate::hooks::write_guard::memory_note::path_in_scope(home, &inside, &scope));
+        assert!(!crate::hooks::write_guard::memory_note::path_in_scope(home, &hop, &scope));
     }

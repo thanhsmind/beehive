@@ -25,14 +25,17 @@ use sha2::Digest;
 
     fn fixture() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
+        seed_fixture(dir.path());
+        dir
+    }
+
+    fn seed_fixture(root: &Path) {
         let lib = root.join(".bee").join("bin").join("lib");
         std::fs::create_dir_all(&lib).unwrap();
         std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
         for name in ["state.mjs", "inject.mjs", "decisions.mjs", "capture.mjs", "knowledge.mjs", "cells.mjs", "reservations.mjs"] {
             std::fs::write(lib.join(name), "// stub\n").unwrap();
         }
-        dir
     }
 
     fn write_json_file(path: &Path, v: &Value) {
@@ -2734,8 +2737,8 @@ so the next session can resume cleanly, or record a capture stub for what settle
         let config = tempfile::tempdir().unwrap();
         unsafe { std::env::set_var("BEEHIVE_PERF_DIR", perf.path()) };
         unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", config.path()) };
-        let fx = fixture();
-        let root_canon = dunce::canonicalize(fx.path()).unwrap();
+        let root_canon = crate::hooks::own_root();
+        seed_fixture(&root_canon);
         let root = root_canon.as_path();
         write_json_file(&root.join(".bee").join("config.json"), &json!({}));
         write_json_file(&root.join(".bee").join("state.json"), &json!({"phase": "idle"}));
@@ -3327,14 +3330,54 @@ so the next session can resume cleanly, or record a capture stub for what settle
 
     #[cfg(unix)]
     #[test]
-    fn memory_note_stop_blocks_on_a_note_in_another_project_whose_body_never_named_memory() {
+    fn memory_note_stop_blocks_on_a_note_in_a_scoped_project_whose_body_never_named_memory() {
         let home = crate::hooks::ScratchHome::new();
+        crate::hooks::scope_also(&["-home-u-other"]);
         let other = home.path().join(".claude").join("projects").join("-home-u-other").join("memory");
         std::fs::create_dir_all(&other).unwrap();
         std::fs::write(other.join("elsewhere.md"), "---\ntype: reference\n---\nSee x.\n").unwrap();
         let out = run_stop_transcript("mn-3", &tool_turn("short"), json!({}), false);
         assert!(out.contains("\"decision\":\"block\""), "{out}");
         assert!(out.contains("elsewhere.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_spares_another_projects_note_and_names_the_sessions_own() {
+        let home = crate::hooks::ScratchHome::new();
+        let foreign = home.projects().join("-mnt-data-Projects-goglbe-jarvis").join("memory");
+        std::fs::create_dir_all(&foreign).unwrap();
+        std::fs::write(foreign.join("theirs.md"), "no pointer\n").unwrap();
+        let quiet = run_stop_transcript("msp-stop-1", &tool_turn("short"), json!({}), false);
+        assert!(!quiet.contains("theirs.md") && !quiet.contains("bee memory guard"), "{quiet}");
+        home.note("mine.md", "no pointer\n");
+        let out = run_stop_transcript("msp-stop-2", &tool_turn("short"), json!({}), false);
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("mine.md"), "{out}");
+        assert!(!out.contains("theirs.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_msp_1t_stop_drops_another_projects_note_from_a_carried_named_list() {
+        let home = crate::hooks::ScratchHome::new();
+        let foreign_dir = home.projects().join("-mnt-data-Projects-goglbe-jarvis").join("memory");
+        std::fs::create_dir_all(&foreign_dir).unwrap();
+        let foreign = foreign_dir.join("theirs-listed.md");
+        std::fs::write(&foreign, "no pointer\n").unwrap();
+        let own = home.note("mine-listed.md", "no pointer\n");
+        let root = crate::hooks::own_root();
+        write_json_file(
+            &root.join(".bee").join("sessions").join("msp1t-stop-named.json"),
+            &json!({
+                "id": "msp1t-stop-named",
+                "started_at": "2999-01-01T00:00:00.000Z",
+                "state": "working",
+                "memory_notes_named": [foreign.to_string_lossy(), own.to_string_lossy()]
+            }),
+        );
+        let out = run_stop_transcript("msp1t-stop-named", &tool_turn("short"), json!({}), false);
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("mine-listed.md"), "{out}");
+        assert!(!out.contains("theirs-listed.md"), "{out}");
     }
 
     #[cfg(unix)]
@@ -3362,7 +3405,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
     #[test]
     fn memory_note_stop_blocks_on_a_nested_note_and_quiets_once_it_gains_a_home_line() {
         let home = crate::hooks::ScratchHome::new();
-        let sub = home.projects().join("p1").join("memory").join("topic");
+        let sub = home.projects().join(crate::hooks::own_key()).join("memory").join("topic");
         std::fs::create_dir_all(&sub).unwrap();
         std::fs::write(sub.join("deep.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
         let out = run_stop_transcript("mnt9-1", &tool_turn("short"), json!({}), false);
@@ -3399,6 +3442,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
     #[test]
     fn memory_note_t10_stop_blocks_once_through_a_symlinked_dot_claude_on_a_non_utf8_note() {
         let home = crate::hooks::ScratchHome::new();
+        crate::hooks::scope_also(&["-home-u-other"]);
         let real = home.path().join("dotfiles-claude");
         let notes = real.join("projects").join("-home-u-other").join("memory");
         std::fs::create_dir_all(&notes).unwrap();
@@ -3419,8 +3463,8 @@ fn memory_note_t11_post_then_stop(session: &str, between: impl FnOnce(), stop_ex
     let config = tempfile::tempdir().unwrap();
     unsafe { std::env::set_var("BEEHIVE_PERF_DIR", perf.path()) };
     unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", config.path()) };
-    let fx = fixture();
-    let root_canon = dunce::canonicalize(fx.path()).unwrap();
+    let root_canon = crate::hooks::own_root();
+    seed_fixture(&root_canon);
     let root = root_canon.as_path();
     write_json_file(&root.join(".bee").join("config.json"), &json!({}));
     write_json_file(&root.join(".bee").join("state.json"), &json!({"phase": "idle"}));
@@ -3504,8 +3548,8 @@ fn memory_note_t13_stop_with_keyed_snapshot(
     let config = tempfile::tempdir().unwrap();
     unsafe { std::env::set_var("BEEHIVE_PERF_DIR", perf.path()) };
     unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", config.path()) };
-    let fx = fixture();
-    let root_canon = dunce::canonicalize(fx.path()).unwrap();
+    let root_canon = crate::hooks::own_root();
+    seed_fixture(&root_canon);
     let root = root_canon.as_path();
     write_json_file(&root.join(".bee").join("config.json"), &json!({}));
     write_json_file(&root.join(".bee").join("state.json"), &json!({"phase": "idle"}));
@@ -3514,7 +3558,7 @@ fn memory_note_t13_stop_with_keyed_snapshot(
     write_transcript(config.path(), root, session, &lines);
     before();
     let home = crate::hooks::activity::harness_home().unwrap();
-    let snapshot = crate::hooks::write_guard::memory_note_snapshot(&home);
+    let snapshot = crate::hooks::write_guard::memory_note_snapshot(&home, &crate::hooks::every_project_key(&home));
     let started = (chrono::Utc::now() - chrono::Duration::seconds(3600)).format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     write_json_file(
         &root.join(".bee").join("sessions").join(format!("{session}.json")),
@@ -3542,9 +3586,30 @@ fn memory_note_t13_stop_with_keyed_snapshot(
 
 #[cfg(unix)]
 #[test]
+fn memory_note_msp_1t_stop_with_a_pre_change_snapshot_spares_another_projects_rewritten_note() {
+    let home = crate::hooks::ScratchHome::new();
+    let foreign = home.projects().join("-mnt-data-Projects-goglbe-jarvis").join("memory");
+    let theirs = foreign.join("theirs.md");
+    let outs = memory_note_t12_stop_with_snapshot(
+        "msp1t-stop-oldsnap",
+        || {
+            std::fs::create_dir_all(&foreign).unwrap();
+            std::fs::write(&theirs, "no pointer\n").unwrap();
+        },
+        || {
+            std::fs::write(&theirs, "rewritten by their session, still no pointer\n").unwrap();
+            home.note("mine.md", "no pointer\n");
+        },
+    );
+    assert!(outs[0].contains("\"decision\":\"block\"") && outs[0].contains("mine.md"), "{}", outs[0]);
+    assert!(!outs[0].contains("theirs.md"), "{}", outs[0]);
+}
+
+#[cfg(unix)]
+#[test]
 fn memory_note_t12_stop_with_a_start_snapshot_ignores_old_unhomed_notes_beside_fresh_writes() {
     let home = crate::hooks::ScratchHome::new();
-    let topic = home.projects().join("p1").join("memory").join("topic");
+    let topic = home.projects().join(crate::hooks::own_key()).join("memory").join("topic");
     std::fs::create_dir_all(&topic).unwrap();
     let outs = memory_note_t12_stop_with_snapshot(
         "t12-stop-quiet",
@@ -3566,6 +3631,7 @@ fn memory_note_t12_stop_with_a_start_snapshot_ignores_old_unhomed_notes_beside_f
 #[test]
 fn memory_note_t12_stop_with_a_start_snapshot_blocks_once_on_a_memory_dir_moved_in() {
     let home = crate::hooks::ScratchHome::new();
+    crate::hooks::scope_also(&["p2"]);
     let stash = home.path().join("stash");
     let p2 = home.projects().join("p2");
     let outs = memory_note_t12_stop_with_snapshot(
@@ -3588,7 +3654,7 @@ fn memory_note_t12_stop_with_a_start_snapshot_blocks_once_on_a_memory_dir_moved_
 fn memory_note_t13_stop_on_a_round5_lossy_record_blocks_once_naming_only_the_unhomed_note() {
     use std::os::unix::ffi::OsStrExt;
     let home = crate::hooks::ScratchHome::new();
-    let memory = home.projects().join("p1").join("memory");
+    let memory = home.projects().join(crate::hooks::own_key()).join("memory");
     let bad = memory.join(std::ffi::OsStr::from_bytes(b"\xff.md"));
     let good = memory.join(std::ffi::OsStr::from_bytes(b"\xfe.md"));
     let outs = memory_note_t13_stop_with_keyed_snapshot(
