@@ -2782,6 +2782,140 @@ mod tests {
         assert!(out.contains(&in_wt.to_string_lossy().into_owned()), "{out}");
     }
 
+    fn msp_fire_from(cwd: &Path, session: &str) -> String {
+        let payload = serde_json::json!({"hook_event_name": "PostToolUse", "session_id": session, "tool_name": "Bash",
+            "cwd": cwd.to_string_lossy()});
+        crate::hooks::adapter::capture_hook_stdout(|| ok(run_inner(&[], &payload.to_string())))
+    }
+
+    fn msp_git(dir: &Path, args: &[&str]) {
+        let out = std::process::Command::new("git")
+            .args(["-c", "user.email=t@example.com", "-c", "user.name=t", "-c", "commit.gpgsign=false"])
+            .args(args)
+            .current_dir(dir)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+
+    fn msp_repo_with_worktree() -> (Repo, tempfile::TempDir, PathBuf) {
+        let repo = repo();
+        msp_git(&repo.root, &["init", "-q"]);
+        msp_git(&repo.root, &["add", ".bee/onboarding.json"]);
+        msp_git(&repo.root, &["commit", "-q", "-m", "base"]);
+        let sibling = tempfile::tempdir().unwrap();
+        let wt = dunce::canonicalize(sibling.path()).unwrap().join("wt");
+        msp_git(&repo.root, &["worktree", "add", "-q", &wt.to_string_lossy(), "-b", "msp-1t-wt"]);
+        (repo, sibling, wt)
+    }
+
+    const MSP_FOREIGN: &str = "/mnt/data/Projects/goglbe/jarvis";
+
+    #[test]
+    fn memory_note_msp_1t_another_projects_note_changed_after_a_snapshot_start_is_not_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let own_old = home.note("old.md", "no pointer\n");
+        memory_note_age(&own_old, 7200);
+        memory_note_t10_start_now(&repo, "msp1t-snap");
+        let foreign = scoped_note(&home, Path::new(MSP_FOREIGN), "theirs.md");
+        assert!(memory_note_snapshot_of(&repo, "msp1t-snap").is_some());
+        let out = scoped_bash(&repo, "msp1t-snap");
+        assert!(out.is_empty(), "{out}");
+        let own = home.note("mine.md", "no pointer\n");
+        let out = scoped_bash(&repo, "msp1t-snap");
+        assert!(out.contains(&own.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&foreign.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_msp_1t_another_projects_note_changed_after_a_snapshotless_start_is_not_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        seed_session(&repo, "msp1t-fb", serde_json::json!({"id": "msp1t-fb", "started_at": iso_ago(60), "state": "working"}));
+        let foreign = scoped_note(&home, Path::new(MSP_FOREIGN), "theirs.md");
+        assert!(memory_note_snapshot_of(&repo, "msp1t-fb").is_none());
+        let out = scoped_bash(&repo, "msp1t-fb");
+        assert!(out.is_empty(), "{out}");
+        seed_session(&repo, "msp1t-fb2", serde_json::json!({"id": "msp1t-fb2", "started_at": iso_ago(60), "state": "working"}));
+        let own = home.note("mine.md", "no pointer\n");
+        let out = scoped_bash(&repo, "msp1t-fb2");
+        assert!(out.contains(&own.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&foreign.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_msp_1t_the_own_key_comes_from_the_hook_cwd_below_the_root() {
+        let repo = repo();
+        let sub = repo.root.join("pkg").join("inner");
+        std::fs::create_dir_all(&sub).unwrap();
+        let home = crate::hooks::ScratchHome::new();
+        let in_cwd = scoped_note(&home, &sub, "cwd.md");
+        let foreign = scoped_note(&home, Path::new(MSP_FOREIGN), "theirs.md");
+        let out = msp_fire_from(&sub, "msp1t-cwd");
+        assert!(out.contains(&in_cwd.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&foreign.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_msp_1t_a_worktree_cwd_covers_the_main_root_key() {
+        let (repo, _sibling, wt) = msp_repo_with_worktree();
+        let home = crate::hooks::ScratchHome::new();
+        let in_main = scoped_note(&home, &repo.root, "main.md");
+        let foreign = scoped_note(&home, Path::new(MSP_FOREIGN), "theirs.md");
+        let out = msp_fire_from(&wt, "msp1t-wtcwd");
+        assert!(out.contains(&in_main.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&foreign.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_msp_1t_a_main_cwd_covers_the_worktree_root_key() {
+        let (repo, _sibling, wt) = msp_repo_with_worktree();
+        let home = crate::hooks::ScratchHome::new();
+        let in_wt = scoped_note(&home, &wt, "wt.md");
+        let foreign = scoped_note(&home, Path::new(MSP_FOREIGN), "theirs.md");
+        let out = msp_fire_from(&repo.root, "msp1t-maincwd");
+        assert!(out.contains(&in_wt.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&foreign.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_msp_1t_a_symlinked_memory_dir_of_another_project_is_not_scanned() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let target = home.path().join("their-dotfiles-memory");
+        std::fs::create_dir_all(&target).unwrap();
+        let hidden = target.join("theirs.md");
+        std::fs::write(&hidden, "no pointer\n").unwrap();
+        let key = crate::hooks::session_close::encode_project_dir(MSP_FOREIGN);
+        let project = home.projects().join(key);
+        std::fs::create_dir_all(&project).unwrap();
+        std::os::unix::fs::symlink(&target, project.join("memory")).unwrap();
+        let via_link = project.join("memory").join("theirs.md");
+        let out = scoped_bash(&repo, "msp1t-link");
+        assert!(out.is_empty(), "{out}");
+        let own = home.note("mine.md", "no pointer\n");
+        let out = scoped_bash(&repo, "msp1t-link");
+        assert!(out.contains(&own.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&via_link.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&hidden.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_msp_1t_a_carried_named_list_stops_naming_another_projects_note() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let foreign = scoped_note(&home, Path::new(MSP_FOREIGN), "theirs.md");
+        let foreign_name = foreign.to_string_lossy().into_owned();
+        memory_note_t10_start_now(&repo, "msp1t-named");
+        let mut record = read_session_failopen(&repo.root, "msp1t-named").unwrap();
+        record.insert("memory_notes_named".into(), serde_json::json!([foreign_name]));
+        seed_session(&repo, "msp1t-named", Value::Object(record));
+        let out = scoped_bash(&repo, "msp1t-named");
+        assert!(!out.contains(&foreign_name), "{out}");
+        assert!(!named_notes(&repo.root, Some("msp1t-named")).contains(&foreign_name));
+    }
+
     #[test]
     fn memory_note_post_tool_use_accepts_an_indented_or_fenced_home_line_like_the_write_guard() {
         let repo = repo();
