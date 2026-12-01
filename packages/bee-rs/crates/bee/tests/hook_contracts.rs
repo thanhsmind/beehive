@@ -117,6 +117,7 @@ fn run_hook(hook: &str, stdin: &[u8], cwd: &Path) -> Output {
     let mut child = Command::new(bee_bin())
         .args(["hook", hook])
         .current_dir(cwd)
+        .env("HOME", cwd.join(".bee").join("scratch-home"))
         .env("BEE_HOOK_NO_DELEGATE", "1")
         .env_remove("BEE_HERDING_WORKER")
         .env_remove("BEE_HERDING_JOB_ID")

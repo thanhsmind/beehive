@@ -2617,4 +2617,133 @@ mod tests {
         });
         assert!(out.is_empty(), "{out}");
     }
+
+    fn memory_note_fire_bash(repo: &Repo, payload: Value) -> String {
+        crate::hooks::adapter::capture_hook_stdout(|| ok(fire_locked(repo, payload)))
+    }
+
+    fn memory_note_age(path: &Path, seconds: u64) {
+        let old = SystemTime::now() - Duration::from_secs(seconds);
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(old).unwrap();
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_names_every_unhomed_note_in_every_project_and_skips_the_rest() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        let a = home.note("a.md", "---\ntype: feedback\n---\nAlways y.\n");
+        let projects = home.dir.path().join(".claude").join("projects");
+        let other = projects.join("-home-u-other").join("memory");
+        std::fs::create_dir_all(&other).unwrap();
+        let b = other.join("b.md");
+        std::fs::write(&b, "---\ntype: project\n---\nUse z.\n").unwrap();
+        let good = home.note("good.md", "---\ntype: feedback\n---\nHome: beehive LEADER.md\n");
+        let index = home.note("MEMORY.md", "no home here\n");
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn4", "tool_name": "Bash",
+                "tool_input": {"command": "python3 build.py"}}),
+        );
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains(&a.to_string_lossy().into_owned()), "{out}");
+        assert!(out.contains(&b.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&good.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&index.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_accepts_an_indented_or_fenced_home_line_like_the_write_guard() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        home.note("indented.md", "---\ntype: user\n---\n   Home: beehive LEADER.md\n");
+        home.note("fenced.md", "```\nHome: beehive LEADER.md\n```\n");
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn5", "tool_name": "Bash"}),
+        );
+        assert!(out.is_empty(), "{out}");
+        home.note("lookalike.md", "# Home: beehive\nhome: x\nHOME: y\n");
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn5", "tool_name": "Bash"}),
+        );
+        assert!(out.contains("lookalike.md"), "{out}");
+        assert!(!out.contains("indented.md") && !out.contains("fenced.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_without_a_session_record_or_id_still_blocks_a_fresh_note() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        home.note("fresh.md", "no pointer\n");
+        assert!(sessions_is_empty(&repo));
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn6", "tool_name": "exec"}),
+        );
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("fresh.md"), "{out}");
+        let out = memory_note_fire_bash(&repo, serde_json::json!({"hook_event_name": "PostToolUse", "tool_name": "Bash"}));
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("fresh.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_judges_by_the_recorded_session_start() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        let before = home.note("before.md", "no pointer\n");
+        memory_note_age(&before, 120);
+        seed_session(&repo, "mn7", serde_json::json!({"id": "mn7", "started_at": iso_ago(60), "state": "working"}));
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn7", "tool_name": "Bash"}),
+        );
+        assert!(out.is_empty(), "{out}");
+        let long_ago = home.note("long_ago.md", "no pointer\n");
+        memory_note_age(&long_ago, 3000);
+        seed_session(&repo, "mn8", serde_json::json!({"id": "mn8", "started_at": iso_ago(7200), "state": "working"}));
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn8", "tool_name": "Bash"}),
+        );
+        assert!(out.contains("long_ago.md") && out.contains("before.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_catches_a_note_written_into_a_subdir_of_memory() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        let sub = home.dir.path().join(".claude").join("projects").join("p1").join("memory").join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(sub.join("nested.md"), "no pointer\n").unwrap();
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn9", "tool_name": "Bash"}),
+        );
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("nested.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_post_tool_use_catches_a_fresh_symlink_to_an_old_unhomed_file() {
+        let repo = repo();
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        let outside = home.dir.path().join("old.md");
+        std::fs::write(&outside, "no pointer\n").unwrap();
+        memory_note_age(&outside, 7200);
+        let notes = home.dir.path().join(".claude").join("projects").join("p1").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        std::os::unix::fs::symlink(&outside, notes.join("linked.md")).unwrap();
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn10", "tool_name": "Bash",
+                "tool_input": {"command": "ln -s ~/old.md here.md"}}),
+        );
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("linked.md"), "{out}");
+    }
 }

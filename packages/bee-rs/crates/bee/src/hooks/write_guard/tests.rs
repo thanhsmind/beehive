@@ -8424,3 +8424,48 @@ If the user asked you to research that repo from here, ask the user to add the p
         let home = tempfile::tempdir().unwrap();
         assert!(unhomed_memory_notes(home.path(), std::time::SystemTime::UNIX_EPOCH).is_empty());
     }
+
+    #[test]
+    fn memory_note_write_into_a_subdir_of_memory_is_refused_whatever_its_type() {
+        let hx = build_harness_fixture();
+        let sub = memory_dir(&hx).join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        for (i, ty) in ["feedback", "user", "project"].iter().enumerate() {
+            mgc_refused(&mgct_write(&hx, &sub.join(format!("n{i}.md")), &format!("---\ntype: {ty}\n---\nBody.\n")));
+        }
+        mgct_allowed(&mgct_write(&hx, &sub.join("ok.md"), "  Home: beehive LEADER.md\n"), "indented home");
+    }
+
+    #[test]
+    fn memory_note_multiedit_that_drops_home_from_one_of_two_home_lines_is_allowed_and_both_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("two.md");
+        std::fs::write(&note, "Home: a\nHome: b\n").unwrap();
+        mgct_allowed(
+            &expect_done_with_roots(
+                json!({"tool_name":"MultiEdit","tool_input":{"file_path": note.to_string_lossy(),
+                    "edits": [{"old_string": "Home: a\n", "new_string": ""}]}}),
+                &hx.fx.root,
+                &hx.roots,
+            ),
+            "one home kept",
+        );
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"MultiEdit","tool_input":{"file_path": note.to_string_lossy(),
+                "edits": [{"old_string": "Home: a\n", "new_string": ""}, {"old_string": "Home: b\n", "new_string": "type: feedback\n"}]}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_write_through_a_symlink_in_memory_is_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let outside = hx.temp.join("target.md");
+        std::fs::write(&outside, "Home: beehive LEADER.md\n").unwrap();
+        let link = dir.join("linked.md");
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        mgc_refused(&mgct_write(&hx, &link, "---\ntype: feedback\n---\nAlways y.\n"));
+    }

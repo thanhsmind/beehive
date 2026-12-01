@@ -3337,3 +3337,43 @@ so the next session can resume cleanly, or record a capture stub for what settle
         let out = run_stop_transcript("mn-2", &tool_turn("short"), json!({}), false);
         assert!(!out.contains("bee memory guard"), "{out}");
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_blocks_on_a_note_in_another_project_whose_body_never_named_memory() {
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        let other = home.dir.path().join(".claude").join("projects").join("-home-u-other").join("memory");
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::write(other.join("elsewhere.md"), "---\ntype: reference\n---\nSee x.\n").unwrap();
+        let out = run_stop_transcript("mn-3", &tool_turn("short"), json!({}), false);
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("elsewhere.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_ignores_a_note_older_than_the_session_and_an_unhomed_index() {
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        home.note("old.md", "no pointer\n");
+        let old = home.dir.path().join(".claude").join("projects").join("p1").join("memory").join("old.md");
+        let then = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+        std::fs::File::options().write(true).open(&old).unwrap().set_modified(then).unwrap();
+        home.note("MEMORY.md", "no pointer\n");
+        let out = run_stop_transcript("mn-4", &tool_turn("short"), json!({}), false);
+        assert!(!out.contains("bee memory guard"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_continuation_does_not_block_twice_but_still_reports_the_note() {
+        let _guard = crate::hooks::herding_env_lock();
+        let home = MemoryNoteHome::set();
+        home.note("bad.md", "no pointer\n");
+        let first = run_stop_transcript("mn-5", &tool_turn("short"), json!({}), false);
+        assert!(first.contains("\"decision\":\"block\"") && first.contains("bad.md"), "{first}");
+        let again = run_stop_transcript("mn-5", &tool_turn("short"), json!({"stop_hook_active": true}), false);
+        assert!(!again.contains("\"decision\":\"block\""), "{again}");
+        assert!(again.contains("bad.md"), "{again}");
+    }
