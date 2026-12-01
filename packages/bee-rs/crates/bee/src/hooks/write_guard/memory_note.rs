@@ -161,8 +161,30 @@ fn all_notes(home: &Path) -> Vec<(PathBuf, std::fs::Metadata)> {
 pub(crate) fn memory_note_snapshot(home: &Path) -> NoteSnapshot {
     all_notes(home)
         .into_iter()
-        .map(|(path, meta)| (path.to_string_lossy().into_owned(), note_stamp(&meta)))
+        .map(|(path, meta)| (note_key(&path), note_stamp(&meta)))
         .collect()
+}
+
+fn note_key(path: &Path) -> String {
+    if let Some(text) = path.to_str() {
+        return text.to_string();
+    }
+    let mut key = String::from("hex:");
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        for byte in path.as_os_str().as_bytes() {
+            key.push_str(&format!("{byte:02x}"));
+        }
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        for unit in path.as_os_str().encode_wide() {
+            key.push_str(&format!("{unit:04x}"));
+        }
+    }
+    key
 }
 
 fn note_is_unhomed(path: &Path) -> bool {
@@ -176,7 +198,7 @@ fn touch_of(path: &Path, meta: &std::fs::Metadata) -> Option<SystemTime> {
 
 fn changed_since(path: &Path, meta: &std::fs::Metadata, since: SystemTime, snapshot: Option<&NoteSnapshot>) -> bool {
     match snapshot {
-        Some(snap) => snap.get(path.to_string_lossy().as_ref()) != Some(&note_stamp(meta)),
+        Some(snap) => snap.get(&note_key(path)) != Some(&note_stamp(meta)),
         None => touch_of(path, meta).is_some_and(|t| t >= since),
     }
 }
