@@ -2088,6 +2088,10 @@ each decision event.
 
 - 90988b99 · 2026-11-10 · The knowledge-writing rules have one home: the rule list in packages/bee-rs/crates/bee/src/verbs/knowledge/consolidate.rs, five strings in this order — anchor files never directories; keep the why, boundary and rejected option, never the how code or a test shows; extend the owning concept found with knowledge search and list; open the body with 'Read when: <situation>' and put the searched words in title and description; split a concept over 300 lines along its lifecycles. bee knowledge consolidate prints all five (JSON rules array of five), and the worker-cell prompt renders the same five lines through a knowledge_rules variable under its knowledge-delta bullet, in both packages/bee/prompts/worker-cell.md and .bee/bin/prompts/worker-cell.md.
 
+### contract:knowledge-upkeep-dec01e-revisions
+
+- 984a148a · 2026-12-01 · C1: Each revised claim in argv-decidable-refusals-precede-the-stdin-read.md and token-economy-of-injected-context.md matches the source line it cites: marker_short_circuits in hooks/mod.rs exempts activity, worker-guard, write-guard and agy-belt; the no-timeout reason is a silent caller that never sends EOF; DROPPABLE in session_preamble/budget.rs holds five sections; thin pane flags are set in herding/run.rs.
+
 ### contract:knowledge-used
 
 - 721d06f5 · 2026-11-10 · A cap records which concepts changed a decision. Inputs: bee cells finish --knowledge-used '<path> — <what it changed>' (string), --no-knowledge-used (bool), the report JSON's knowledge_used array of such strings, and a herding result file's optional knowledge_used array carried through --from-job. Persisted: trace.knowledge_used as [{path, changed}] when any entry exists; trace.no_knowledge_used true when only the explicit none was given; neither key when silent. Never refused, whatever the input; an entry with no ' — ' keeps its path with an empty changed. The worker-cell prompt's result JSON names the knowledge_used key.
