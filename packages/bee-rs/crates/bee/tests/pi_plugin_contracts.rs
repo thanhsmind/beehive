@@ -4193,6 +4193,9 @@ fn real_bee(bin: &Path) -> Command {
     std::fs::create_dir_all(&empty_global_cfg).expect("create empty global config dir");
     let mut cmd = Command::new(bin);
     cmd.env("BEEHIVE_CONFIG_DIR", &empty_global_cfg);
+    let scratch_home = bin.parent().expect("bee bin parent").join("scratch-home");
+    std::fs::create_dir_all(&scratch_home).expect("create scratch home");
+    cmd.env("HOME", &scratch_home);
     cmd.env_remove("BEE_HERDING_WORKER");
     cmd.env_remove("BEE_HERDING_JOB_ID");
     cmd

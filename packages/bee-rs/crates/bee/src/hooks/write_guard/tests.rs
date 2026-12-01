@@ -6761,7 +6761,7 @@ use std::process::ExitCode;
     }
 
     fn with_worker_env<T>(value: Option<&str>, f: impl FnOnce() -> T) -> T {
-        let _guard = crate::hooks::herding_env_lock();
+        let _guard = (!crate::hooks::ScratchHome::held()).then(crate::hooks::herding_env_lock);
         let prior = std::env::var("BEE_HERDING_WORKER").ok();
         match value {
             // SAFETY: `herding_env_lock` serializes every test that touches this var.
@@ -6991,6 +6991,7 @@ use std::process::ExitCode;
 
     #[test]
     fn global_path_spelling_is_refused_through_emit_for() {
+        let _home = crate::hooks::ScratchHome::new();
         let fx = build_fixture("swarming", true);
         let dir = home_global_dir();
         let _guard = crate::config_layers::TestGlobalDir::set(&dir);
@@ -7003,6 +7004,7 @@ use std::process::ExitCode;
 
     #[test]
     fn global_path_spelling_is_refused_through_the_hooked_guard() {
+        let _home = crate::hooks::ScratchHome::new();
         let fx = build_fixture("swarming", true);
         let dir = home_global_dir();
         let _guard = crate::config_layers::TestGlobalDir::set(&dir);
@@ -7031,6 +7033,7 @@ use std::process::ExitCode;
 
     #[test]
     fn global_path_spelling_lets_an_unrelated_config_file_through() {
+        let _home = crate::hooks::ScratchHome::new();
         let fx = build_fixture("swarming", true);
         let dir = home_global_dir();
         let _guard = crate::config_layers::TestGlobalDir::set(&dir);
@@ -8334,10 +8337,6 @@ If the user asked you to research that repo from here, ask the user to add the p
             }
         }
         assert!(missed.is_empty(), "{missed:#?}");
-    }
-
-    fn mgct3_refused_with_write_tool_fix(e: &Emit) -> bool {
-        e.code == 2 && e.stderr.contains("FIX:") && e.stderr.contains("Write tool")
     }
 
     #[test]

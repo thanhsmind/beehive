@@ -1214,7 +1214,7 @@ mod tests {
     /// this record to a mailbox. `fire_herded` is the ONE caller that sets
     /// them, and it takes the same lock — never call it from inside `fire`.
     fn fire(repo: &Repo, payload: Value) -> ExitCode {
-        let _guard = crate::hooks::herding_env_lock();
+        let _home = crate::hooks::ScratchHome::ensure();
         fire_locked(repo, payload)
     }
 
@@ -1228,7 +1228,7 @@ mod tests {
     /// id when one is given. Both variables are restored on the way out, even
     /// through a panic, while the lock is still held.
     fn fire_herded(repo: &Repo, job: Option<&str>, payload: Value) -> ExitCode {
-        let _guard = crate::hooks::herding_env_lock();
+        let _home = crate::hooks::ScratchHome::new();
         let restore = HerdedEnv::set(job);
         let code = fire_locked(repo, payload);
         drop(restore);
@@ -1724,6 +1724,7 @@ mod tests {
     #[test]
     fn empty_garbage_and_huge_stdin_exit_zero_and_leave_a_log_line() {
         let repo = repo();
+        let _home = crate::hooks::ScratchHome::new();
         let cwd = repo.root.to_string_lossy().into_owned();
         let huge = serde_json::json!({ "cwd": cwd, "blob": "a".repeat(64 * 1024) }).to_string();
         for raw in ["", "not json at all {{{", "null", "[]", &huge] {
@@ -2524,42 +2525,10 @@ mod tests {
         assert!(mailbox_record(&repo, "job-none").get("transcript_path").is_none());
     }
 
-    struct MemoryNoteHome {
-        prior: Option<std::ffi::OsString>,
-        dir: tempfile::TempDir,
-    }
-
-    impl MemoryNoteHome {
-        fn set() -> MemoryNoteHome {
-            let dir = tempfile::tempdir().unwrap();
-            let prior = std::env::var_os("HOME");
-            unsafe { std::env::set_var("HOME", dir.path()) };
-            MemoryNoteHome { prior, dir }
-        }
-
-        fn note(&self, name: &str, text: &str) -> PathBuf {
-            let notes = self.dir.path().join(".claude").join("projects").join("p1").join("memory");
-            std::fs::create_dir_all(&notes).unwrap();
-            let path = notes.join(name);
-            std::fs::write(&path, text).unwrap();
-            path
-        }
-    }
-
-    impl Drop for MemoryNoteHome {
-        fn drop(&mut self) {
-            match &self.prior {
-                Some(v) => unsafe { std::env::set_var("HOME", v) },
-                None => unsafe { std::env::remove_var("HOME") },
-            }
-        }
-    }
-
     #[test]
     fn memory_note_post_tool_use_blocks_on_a_fresh_note_without_a_home_line() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         let bad = home.note("bad.md", "---\ntype: user\n---\nLikes tea.\n");
         for tool in ["Bash", "exec", "apply_patch", "ApplyPatch"] {
             let out = crate::hooks::adapter::capture_hook_stdout(|| {
@@ -2580,8 +2549,7 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_stays_quiet_for_good_notes_and_other_tools() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         home.note("good.md", "Home: beehive LEADER.md\n");
         home.note("MEMORY.md", "- [x](x.md)\n");
         let out = crate::hooks::adapter::capture_hook_stdout(|| {
@@ -2604,8 +2572,7 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_ignores_a_note_older_than_the_session() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         let bad = home.note("bad.md", "no pointer\n");
         let old = SystemTime::now() - Duration::from_secs(3600);
         std::fs::File::options().write(true).open(&bad).unwrap().set_modified(old).unwrap();
@@ -2630,10 +2597,9 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_names_every_unhomed_note_in_every_project_and_skips_the_rest() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         let a = home.note("a.md", "---\ntype: feedback\n---\nAlways y.\n");
-        let projects = home.dir.path().join(".claude").join("projects");
+        let projects = home.path().join(".claude").join("projects");
         let other = projects.join("-home-u-other").join("memory");
         std::fs::create_dir_all(&other).unwrap();
         let b = other.join("b.md");
@@ -2655,8 +2621,7 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_accepts_an_indented_or_fenced_home_line_like_the_write_guard() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         home.note("indented.md", "---\ntype: user\n---\n   Home: beehive LEADER.md\n");
         home.note("fenced.md", "```\nHome: beehive LEADER.md\n```\n");
         let out = memory_note_fire_bash(
@@ -2676,8 +2641,7 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_without_a_session_record_or_id_still_blocks_a_fresh_note() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         home.note("fresh.md", "no pointer\n");
         assert!(sessions_is_empty(&repo));
         let out = memory_note_fire_bash(
@@ -2692,8 +2656,7 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_judges_by_the_recorded_session_start() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         let before = home.note("before.md", "no pointer\n");
         memory_note_age(&before, 120);
         seed_session(&repo, "mn7", serde_json::json!({"id": "mn7", "started_at": iso_ago(60), "state": "working"}));
@@ -2715,9 +2678,8 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_catches_a_note_written_into_a_subdir_of_memory() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
-        let sub = home.dir.path().join(".claude").join("projects").join("p1").join("memory").join("sub");
+        let home = crate::hooks::ScratchHome::new();
+        let sub = home.path().join(".claude").join("projects").join("p1").join("memory").join("sub");
         std::fs::create_dir_all(&sub).unwrap();
         std::fs::write(sub.join("nested.md"), "no pointer\n").unwrap();
         let out = memory_note_fire_bash(
@@ -2731,12 +2693,11 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_catches_a_fresh_symlink_to_an_old_unhomed_file() {
         let repo = repo();
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
-        let outside = home.dir.path().join("old.md");
+        let home = crate::hooks::ScratchHome::new();
+        let outside = home.path().join("old.md");
         std::fs::write(&outside, "no pointer\n").unwrap();
         memory_note_age(&outside, 7200);
-        let notes = home.dir.path().join(".claude").join("projects").join("p1").join("memory");
+        let notes = home.path().join(".claude").join("projects").join("p1").join("memory");
         std::fs::create_dir_all(&notes).unwrap();
         std::os::unix::fs::symlink(&outside, notes.join("linked.md")).unwrap();
         let out = memory_note_fire_bash(

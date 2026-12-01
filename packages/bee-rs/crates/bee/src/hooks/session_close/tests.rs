@@ -445,9 +445,15 @@ so the next session can resume cleanly, or record a capture stub for what settle
     /// Serializes every test that mutates the process-global `BEEHIVE_PERF_DIR`
     /// var — `cargo test` runs test fns on multiple threads in the SAME
     /// process, so two such tests racing would each read the other's tempdir.
-    fn lock_perf_env() -> std::sync::MutexGuard<'static, ()> {
+    struct EnvGuard {
+        _lock: std::sync::MutexGuard<'static, ()>,
+        _home: Option<crate::hooks::ScratchHome>,
+    }
+
+    fn lock_perf_env() -> EnvGuard {
         static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        LOCK.lock().unwrap_or_else(|e| e.into_inner())
+        let home = crate::hooks::ScratchHome::ensure();
+        EnvGuard { _lock: LOCK.lock().unwrap_or_else(|e| e.into_inner()), _home: home }
     }
 
     #[test]
@@ -570,9 +576,20 @@ so the next session can resume cleanly, or record a capture stub for what settle
     /// Serializes every test that mutates the process-global
     /// `CLAUDE_CONFIG_DIR` var (`resolve_transcript_for`'s own root) — same
     /// hazard `lock_perf_env` guards for `BEEHIVE_PERF_DIR`.
-    fn lock_transcript_env() -> std::sync::MutexGuard<'static, ()> {
+    fn lock_transcript_env() -> EnvGuard {
         static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        LOCK.lock().unwrap_or_else(|e| e.into_inner())
+        let home = crate::hooks::ScratchHome::ensure();
+        EnvGuard { _lock: LOCK.lock().unwrap_or_else(|e| e.into_inner()), _home: home }
+    }
+
+    fn run_inner(args: &[String], stdin: &str) -> Result<(), ()> {
+        let _home = crate::hooks::ScratchHome::ensure();
+        super::run_inner(args, stdin)
+    }
+
+    fn run_inner_as(args: &[String], stdin: &str, worker: bool) -> Result<(), ()> {
+        let _home = crate::hooks::ScratchHome::ensure();
+        super::run_inner_as(args, stdin, worker)
     }
 
     /// Writes a real transcript `.jsonl`, at exactly the path
@@ -1948,7 +1965,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     fn record_scope_input_with_worker_env(root: &Path, text: &str, worker: bool) {
-        let _guard = crate::hooks::herding_env_lock();
+        let _guard = crate::hooks::ScratchHome::new();
         let prior = std::env::var_os("BEE_HERDING_WORKER");
         unsafe {
             if worker {
@@ -3284,40 +3301,10 @@ so the next session can resume cleanly, or record a capture stub for what settle
         }
     }
 
-    struct MemoryNoteHome {
-        prior: Option<std::ffi::OsString>,
-        dir: tempfile::TempDir,
-    }
-
-    impl MemoryNoteHome {
-        fn set() -> MemoryNoteHome {
-            let dir = tempfile::tempdir().unwrap();
-            let prior = std::env::var_os("HOME");
-            unsafe { std::env::set_var("HOME", dir.path()) };
-            MemoryNoteHome { prior, dir }
-        }
-
-        fn note(&self, name: &str, text: &str) {
-            let notes = self.dir.path().join(".claude").join("projects").join("p1").join("memory");
-            std::fs::create_dir_all(&notes).unwrap();
-            std::fs::write(notes.join(name), text).unwrap();
-        }
-    }
-
-    impl Drop for MemoryNoteHome {
-        fn drop(&mut self) {
-            match &self.prior {
-                Some(v) => unsafe { std::env::set_var("HOME", v) },
-                None => unsafe { std::env::remove_var("HOME") },
-            }
-        }
-    }
-
     #[cfg(unix)]
     #[test]
     fn memory_note_stop_blocks_once_on_a_fresh_note_without_a_home_line() {
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         home.note("bad.md", "---\ntype: user\n---\nLikes tea.\n");
         let first = run_stop_transcript("mn-1", &tool_turn("short"), json!({}), false);
         assert!(first.contains("\"decision\":\"block\""), "{first}");
@@ -3330,8 +3317,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
     #[cfg(unix)]
     #[test]
     fn memory_note_stop_stays_quiet_when_every_note_has_a_home_line() {
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         home.note("good.md", "Home: beehive LEADER.md\n");
         home.note("MEMORY.md", "- [x](x.md)\n");
         let out = run_stop_transcript("mn-2", &tool_turn("short"), json!({}), false);
@@ -3341,9 +3327,8 @@ so the next session can resume cleanly, or record a capture stub for what settle
     #[cfg(unix)]
     #[test]
     fn memory_note_stop_blocks_on_a_note_in_another_project_whose_body_never_named_memory() {
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
-        let other = home.dir.path().join(".claude").join("projects").join("-home-u-other").join("memory");
+        let home = crate::hooks::ScratchHome::new();
+        let other = home.path().join(".claude").join("projects").join("-home-u-other").join("memory");
         std::fs::create_dir_all(&other).unwrap();
         std::fs::write(other.join("elsewhere.md"), "---\ntype: reference\n---\nSee x.\n").unwrap();
         let out = run_stop_transcript("mn-3", &tool_turn("short"), json!({}), false);
@@ -3354,10 +3339,9 @@ so the next session can resume cleanly, or record a capture stub for what settle
     #[cfg(unix)]
     #[test]
     fn memory_note_stop_ignores_a_note_older_than_the_session_and_an_unhomed_index() {
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         home.note("old.md", "no pointer\n");
-        let old = home.dir.path().join(".claude").join("projects").join("p1").join("memory").join("old.md");
+        let old = home.path().join(".claude").join("projects").join("p1").join("memory").join("old.md");
         let then = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
         std::fs::File::options().write(true).open(&old).unwrap().set_modified(then).unwrap();
         home.note("MEMORY.md", "no pointer\n");
@@ -3368,8 +3352,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
     #[cfg(unix)]
     #[test]
     fn memory_note_stop_continuation_does_not_block_twice_but_still_reports_the_note() {
-        let _guard = crate::hooks::herding_env_lock();
-        let home = MemoryNoteHome::set();
+        let home = crate::hooks::ScratchHome::new();
         home.note("bad.md", "no pointer\n");
         let first = run_stop_transcript("mn-5", &tool_turn("short"), json!({}), false);
         assert!(first.contains("\"decision\":\"block\"") && first.contains("bad.md"), "{first}");

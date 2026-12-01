@@ -61,32 +61,50 @@ pub(crate) fn memory_note_denial(
     Ok(None)
 }
 
+fn changed_since(path: &Path, since: SystemTime) -> bool {
+    let link = std::fs::symlink_metadata(path).and_then(|m| m.modified());
+    let target = std::fs::metadata(path).and_then(|m| m.modified());
+    link.is_ok_and(|m| m >= since) || target.is_ok_and(|m| m >= since)
+}
+
+fn collect_unhomed(dir: &Path, top: bool, since: SystemTime, found: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
+            collect_unhomed(&path, false, since, found);
+            continue;
+        }
+        if top && entry.file_name() == "MEMORY.md" {
+            continue;
+        }
+        if !changed_since(&path, since) {
+            continue;
+        }
+        if !std::fs::metadata(&path).is_ok_and(|m| m.is_file()) {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        if lacks_home_line(&text) {
+            found.push(path.to_string_lossy().into_owned());
+        }
+    }
+}
+
 pub(crate) fn unhomed_memory_notes(home: &Path, since: SystemTime) -> Vec<String> {
     let mut found = Vec::new();
     let Ok(projects) = std::fs::read_dir(home.join(".claude").join("projects")) else {
         return found;
     };
     for project in projects.flatten() {
-        let Ok(notes) = std::fs::read_dir(project.path().join("memory")) else {
-            continue;
-        };
-        for note in notes.flatten() {
-            if note.file_name() == "MEMORY.md" {
-                continue;
-            }
-            let Ok(meta) = std::fs::metadata(note.path()) else {
-                continue;
-            };
-            if !meta.is_file() || !meta.modified().is_ok_and(|m| m >= since) {
-                continue;
-            }
-            let Ok(text) = std::fs::read_to_string(note.path()) else {
-                continue;
-            };
-            if lacks_home_line(&text) {
-                found.push(note.path().to_string_lossy().into_owned());
-            }
-        }
+        collect_unhomed(&project.path().join("memory"), true, since, &mut found);
     }
     found.sort();
     found
