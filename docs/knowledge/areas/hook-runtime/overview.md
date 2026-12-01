@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: []
-  decisions: ["codex-runtime-parity D1, D2", "orient-host-playbook D2", "citation-source-check D1, D2", "owner-rules-enforced D1, D2", "c2c46488 (a closed feature's approvals never license the next write; the guard's silence is never permission)"]
+  decisions: ["codex-runtime-parity D1, D2", "orient-host-playbook D2", "citation-source-check D1, D2", "owner-rules-enforced D1, D2", "memory-guard-set-coverage D1, D2 (memory note needs a Home: line whatever its type; the shell half became the judge-after-write scan)", "memory-guard-set-coverage D3, D4 (an [unverified] marker covers its own line only; a backticked JSON fragment in a Sources line is not a command source)", "c2c46488 (a closed feature's approvals never license the next write; the guard's silence is never permission)"]
   sources: ["codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", "docs/specs/hook-runtime.md#B1", "docs/specs/hook-runtime.md#R2", "docs/specs/hook-runtime.md#R13", "knowledge-loop cell kl-4 (session-start critical-pattern digest ranked by relevance; trace .bee/cells/archive/knowledge-loop/kl-4.json, commit d74ca11c, 2026-08-05) — cross-referenced, owned by okf-profile/context-and-promote.md"]
   authoritative_for: "hook-runtime: purpose, actors, and the cross-cutting checkpoint frame"
   owns.code: [packages/bee-rs/crates/bee/src/hooks/*]
