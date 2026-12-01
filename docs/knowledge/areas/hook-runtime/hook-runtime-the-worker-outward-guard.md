@@ -12,10 +12,12 @@ bee:
   sources: [docs/history/worker-outward-guard/CONTEXT.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/wave-chain-thrift/CONTEXT.md]
   anchors: [.pi/extensions/bee-guard/events.ts, .pi/extensions/bee-guard/index.ts, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/tests/pi_worker_guard_contracts.rs]
   verified_at: 2026-12-01
-  verified_commit: baac67dc6abe6811a46f0de2090f4ad4ac7bca02
+  verified_commit: daee1801ea3f6d63432a15b1f07ba3c2a0fbe4fb
 ---
 
 ## Purpose
+
+Read when: a shell command in a linked worktree is refused for a push, a GitHub write or an agent launch, or you change what a herded worker may run.
 
 A helper that works inside a linked git worktree shares the machine, the network and the operator's credentials, and until this guard nothing stopped it from publishing: a push runs CI on every branch, rebuilds the public site on main, and builds release assets from a tag; a GitHub write opens or merges a pull request; a nested agent launch starts a second, unsupervised worker. The idle intake gate refused a push only in a terminal phase, so a worker mid-feature was unguarded (worker-outward-guard D1). This guard refuses those three outward forms from any shell request whose working directory is a linked worktree, in every phase, and tells the caller the sanctioned path for its own case.
 
@@ -45,7 +47,7 @@ Adapted from the Seatworks plugin, which denies `git push`, `gh` and agent launc
 
 **Refuse an unsanctioned launch** (worker-outward-guard D4, D10): a command head of `claude`, `codex`, `pi` or `opencode` is refused unless it is a sanctioned launch. The `bee` command is never judged, so dispatch, herding and every bee verb run as before.
 
-**Let the leader with the grant launch an agent** (guard-config-and-class D3): a session that holds the worktree grant and has no live claimed cell may start `pi`, `claude`, `codex` or `opencode` in that linked worktree, so the leader can run its own live proof. This is the one named exception to the location rule in D1: workers, claim holders and sessions without the grant stay refused. Push and GitHub writes are never exempted. The grant is read as the worktree being its own store root; the claim as the session's own live claim in that store. No config switch, because a switch would let any worker open it.
+**Let the leader with the grant launch an agent** (guard-config-and-class D3): a session that holds the worktree grant and has no live claimed cell may start `pi`, `claude`, `codex` or `opencode` in that linked worktree, so the leader can run its own live proof. This is the one named exception to the location rule in D1: workers, claim holders and sessions without the grant stay refused. Push and GitHub writes are never exempted. The grant holds when the worktree is its own workspace (workspace id equals worktree id) and the session has no live claim in the control root or in the workspace root. No config switch, because a switch would let any worker open it.
 
 **Say the remedy for the form** (worker-outward-guard D5, D11): a push refusal tells a cell worker to stop and report blocked and tells a human to land through the worktree merge from main, releases through the release script from main; a GitHub-write refusal names the same landing path and lists the reads that still run; a launch refusal names the dispatch door. Every refusal names the current worktree id and ends with the opt-out, spelled with the MAIN checkout's configuration file and the note that the worktree's copy is not read.
 
@@ -59,7 +61,7 @@ The `worker-guard` hook guards shell commands for Paseo workers and the Pi super
 
 Under `BEE_HERDING_WORKER`, most hooks exit immediately with code 0. Four hook names run past the marker short-circuit: `activity`, `worker-guard`, `write-guard` and `agy-belt` (agy-runtime D9). `agy-belt` is a translator: the child hooks it starts inherit the marker and keep these same rules.
 
-For a read-only herded job (`BEE_HERDING_READ_ONLY` with `BEE_HERDING_JOB_ID`), the hook judges every tool request first, write tools included. All other checks (Mode A, Mode B and the full-suite check) judge only shell requests (`Bash` tool). It reads `PreToolUse` JSON input from stdin. It judges commands independent of the working directory.
+For a read-only herded job (`BEE_HERDING_READ_ONLY` with `BEE_HERDING_JOB_ID`), the hook judges every tool request first, write tools included. All other checks (Mode A, Mode B and the full-suite check) judge only shell requests (`Bash` tool). It reads `PreToolUse` JSON input from stdin. Mode A and Mode B judge the command text alone; the read-only mailbox rule and the full-suite check resolve paths against the payload `cwd`.
 
 ### Mode A: Paseo worker guard
 
@@ -107,7 +109,7 @@ For a Paseo worker, the extension also omits registration of `bee_dispatch`, `be
 Read when: a read-only gather or advisor job burned calls on Bash forms the guard refuses, or the brief's shell rules and the guard disagree.
 
 - A read-only job's brief carries a `# Shell rules` block: the allowed commands, then the refused forms. The allowed commands come from `READ_ONLY_ALLOWED` through `read_only_commands`, the one source the guard itself judges against, so the brief cannot drift from the guard.
-- The refused forms are prose in the brief builder and are not derived from the guard, so a new refused form needs a line there too. Find them in `herding/mailbox.rs` beside `shell_rules_block`.
+- The refused forms are prose in the brief builder and are not derived from the guard, so a new refused form needs a line there too. Find them in `herding/mailbox.rs` beside the `shell_rules_block` binding.
 - The read-only ack step needs no command substitution: the worker runs `date` alone as its own command and pastes the output. Rejected: telling the worker to substitute the timestamp inline, because the guard refuses `$(...)`.
 
 ## Business Rules
@@ -136,8 +138,8 @@ Read when: a read-only gather or advisor job burned calls on Bash forms the guar
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs` — the one-argument change at the shell call site.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs` — the 13 `worker_outward_*` tests.
 - `packages/bee-rs/crates/bee/src/hooks/worker_guard.rs` — the `worker-guard` hook implementation (paseo-pi-hardening D5, D9).
-- `packages/bee-rs/crates/bee/src/verbs/cells/validate.rs` — `full_suite_hit`, the segment test `evaluate_full_suite` in `worker_guard.rs` shares (leader-call-thrift D3).
-- `packages/bee-rs/crates/bee/src/herding/mailbox.rs` — `shell_rules_block`, the brief block built from `read_only_commands` in `worker_guard.rs` (wave-chain-thrift D3).
+- `packages/bee-rs/crates/bee/src/verbs/cells/validate.rs` — `command_runs_full_suite`, the segment test, reached through `full_suite_hit`, which `evaluate_full_suite` in `worker_guard.rs` calls (leader-call-thrift D3).
+- `packages/bee-rs/crates/bee/src/herding/mailbox.rs` — the `shell_rules_block` binding, the brief block built from `read_only_commands` in `worker_guard.rs` (wave-chain-thrift D3).
 - `packages/bee-rs/crates/bee/src/hooks/mod.rs` — hook dispatch and marker short-circuit routing.
 - `.pi/extensions/bee-guard/events.ts` — Pi belt worker-guard hook call.
 - `.pi/extensions/bee-guard/index.ts` — suppression of dispatch tools for Paseo workers.

@@ -12,9 +12,9 @@ bee:
   sources: [docs/history/thin-worker-boot/CONTEXT.md, docs/history/thin-worker-boot/plan.md, docs/history/thin-boot-default/plan.md]
   authoritative_for: "bee-herding: the thin peer boot — the env layer, the peer preamble hook, the dispatch.thin_peer_boot switch and its default"
   owns.code: [packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs, packages/bee/prompts/peer-boot.md]
-  anchors: [packages/bee/prompts/peer-boot.md, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/herding/wave.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs]
+  anchors: [packages/bee/prompts/peer-boot.md, packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs]
   verified_at: 2026-12-01
-  verified_commit: cef6d35f3876bbc9965ad43f15c4754f800d9695
+  verified_commit: daee1801ea3f6d63432a15b1f07ba3c2a0fbe4fb
 ---
 
 # Bee Herding — thin peer boot, what a herded Claude worker loads, and the switch that is on by default
@@ -65,12 +65,15 @@ full boot.
 non-boolean value means on; only an explicit `false` means off. With `false`, the env layer adds
 nothing and the hook boots the worker in full, exactly as before the thin boot existed.
 
-Both layers read one config view: the main checkout's merged layered config
-(global, `.bee/config.json`, `.bee/team.json`, `.bee/config.local.json`).
-`bee herding run` reads it from the main root; the hook resolves the same root
-from a linked worktree, whose gitignored `config.local.json` is absent. An
-explicit `false` anywhere in that view therefore turns the env layer and the
-hook off together, and a worker never boots half thin.
+Both layers read one config view: the main checkout's merged layered config,
+merged in the order global, `.bee/config.json`, `.bee/team.json` (team keys
+only, so `dispatch.thin_peer_boot` set there is dropped), `.bee/config.local.json`.
+The last layer that sets `dispatch.thin_peer_boot` wins: a `false` in
+`.bee/config.json` is overridden by a `true` in `.bee/config.local.json`, and
+the reverse. `bee herding run` reads the view from the main root; the hook
+resolves the same root from a linked worktree, whose gitignored
+`config.local.json` is absent. Both layers therefore see the same value, and a
+worker never boots half thin.
 
 The thin boot shipped behind this switch, off, until a measured saving earned the default
 (thin-worker-boot D6). A one-task pilot measured about 25% less boot context and about 22% fewer
@@ -81,12 +84,14 @@ fresh tokens, and on 2026-11-07 the owner chose to make it the default.
 The layer is partial by design (thin-worker-boot D10). A thin peer still loads user and plugin
 skills and local MCP servers, and the project's guard hooks stay on (thin-worker-boot D4). Set
 `dispatch.thin_peer_boot` to `false` in `.bee/config.json` to give every herded worker the full
-boot again.
+boot again, unless the main checkout's `.bee/config.local.json` sets it to `true`.
 
 ## Pointers
 
 - `packages/bee-rs/crates/bee/src/hooks/mod.rs` — `thin_peer_switch_on`, the one function that holds the rule, and `thin_peer_boot`, which adds the marker requirement and reads the switch from the control root's merged config.
-- `packages/bee-rs/crates/bee/src/herding/run.rs` — `thin_peer_env`, which calls the rule and adds the Claude-only requirement.
+- `packages/bee-rs/crates/bee/src/herding/run.rs` — `THIN_PEER_CLAUDE_ENV` (the five env pairs) and `thin_peer_env`, which calls the rule and adds the Claude-only requirement; the pane launch adds `THIN_CLAUDE_FLAGS` when the switch is on.
+- `packages/bee-rs/crates/bee/src/herding/claude_session.rs` — `THIN_CLAUDE_FLAGS` and `spawn_argv`, the claude-session flag layer.
+- `packages/bee-rs/crates/bee/src/config_layers.rs` — `Layer::ORDER`, the merge order that decides which layer's switch wins.
 - `packages/bee-rs/crates/bee/src/hooks/session_init.rs` — prints the preamble when `thin_peer_boot` is true, before any session is registered.
 - `packages/bee/prompts/peer-boot.md` — the preamble text.
 
@@ -94,4 +99,4 @@ boot again.
 
 Read when: a herding value (agents, agent_command, transport, budget, paseo command) set in team.json or the global file seems ignored (`team-global-config D5, D13`).
 
-Every herding reader takes its config from the merged layered view (`state::read_config_value`, the same view `read_config_raw` returns for the main checkout), never from `.bee/config.json` alone. A corrupt or absent file still reads as Null, so each reader keeps its default. The worktree bootstrap copies `team.json` beside `config.json` so a herded worker sees the same team table. `has_stale_advisor_key` stays on the tracked file because it asks about that file, not a value.
+Every herding reader takes its config from the merged layered view (`state::read_config_value`, the same view `read_config_raw` returns for the main checkout), never from `.bee/config.json` alone. A corrupt or absent file contributes no layer (a corrupt one is skipped with a warning); only a fully empty merged view reads as Null, in herding's `read_main_config`, so each reader keeps its default. The worktree bootstrap copies `team.json` beside `config.json` so a herded worker sees the same team table. `has_stale_advisor_key` stays on the tracked file because it asks about that file, not a value.
