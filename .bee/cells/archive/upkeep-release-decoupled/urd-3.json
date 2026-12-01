@@ -1,0 +1,126 @@
+{
+  "id": "urd-3",
+  "feature": "upkeep-release-decoupled",
+  "lane": "small",
+  "role": "test",
+  "title": "Check that a release tag no longer makes knowledge or verify upkeep due",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+  ],
+  "action": "Independent check of urd-1 and urd-2. Read the urd-1 diff. Run the upkeep tests. Add any missing test: a knowledge item with a newer tag and a reported_wrong concept is still due (reasons has reported_wrong, info has release_since_last_run); a verify item with no audit row is due on never_run. Drive the built binary: in a scratch git repo under .bee/tmp with docs/knowledge/index.md, .bee/verify/verify-app/SKILL.md, old knowledge-upkeep and verify-upkeep audit rows and a newer v* tag, run bee upkeep due --json and confirm both items due false with release_since_last_run under info. Read urd-2's skill and concept edits and confirm they match the code. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep",
+  "acceptance": "Upkeep tests green including the added ones; live drive shows due false with release_since_last_run under info; docs match code.",
+  "deps": [
+    "urd-1",
+    "urd-2"
+  ],
+  "decisions": [
+    "47399e3a-3b62-4d88-bdf3-93286ce06da1"
+  ],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "urd-3-tester",
+    "outcome": "Upkeep tests green with two added pins (reported_wrong under a tag, never_run under a tag); live drive shows due false with release_since_last_run in info; urd-2 docs match code — 9435761ca383c4bc531a8459645be7cf7fdbf082",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+    ],
+    "deviations": [
+      "sync-ack: urd-3 only adds test pins in upkeep_group.rs; behavior and its concept (okf-profile overview) were synced by urd-1/urd-2"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T15:43:58.767Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast (52 suites, 6593 passed, 0 failed); cell verify upkeep 29 passed — green:unit+green:live — touched upkeep_group.rs tests; live bee upkeep due --json drive in scratch repo",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bbbf9861-514c-4e56-b0e1-8921d8c78bc1",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep",
+    "claimed_at": "2026-12-01T15:31:58.663Z",
+    "knowledge_delta": [],
+    "sync_ack": "urd-3 only adds test pins in upkeep_group.rs; behavior and its concept (okf-profile overview) were synced by urd-1/urd-2",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "made me check by name that the new tests ran and run a mutation, which exposed the stale binary"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran a mutation (info->reasons) to watch the new test fail before trusting green"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "tests assert due/reasons/info JSON from the binary, not internal calls"
+      }
+    ],
+    "changed_lines": 29,
+    "report": {
+      "outcome": "Upkeep tests green with two added pins (reported_wrong under a tag, never_run under a tag); live drive shows due false with release_since_last_run in info; urd-2 docs match code — 9435761ca383c4bc531a8459645be7cf7fdbf082",
+      "commit": "9435761ca383c4bc531a8459645be7cf7fdbf082",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep — green:unit — cargo clippy -- -D warnings && cargo test --release --no-fail-fast (52 suites, 6593 passed, 0 failed); cell verify upkeep 29 passed — green:unit+green:live — touched upkeep_group.rs tests; live bee upkeep due --json drive in scratch repo",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — made me check by name that the new tests ran and run a mutation, which exposed the stale binary"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — ran a mutation (info->reasons) to watch the new test fail before trusting green",
+        "bee-principle-test-behavior-not-structure — tests assert due/reasons/info JSON from the binary, not internal calls"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "cargo test --bin bee does not rebuild target/release/bee, which upkeep unit tests run via test_support::built_bee; a mutation passed 29/29 against a stale binary, and urd-1's binary (22:25) predates its commit (22:30). Suggest extending R9 in docs/knowledge/areas/verify-pipeline/suite-topology-and-discovery.md (outside this round's file scope).",
+        "Both upkeep skills' frontmatter descriptions still say 'after a release' (out of scope per CONTEXT)."
+      ],
+      "patch_id": "7ef0d5d906f101ec7c72819286090ba8e66cb938"
+    },
+    "reaction": "confirm",
+    "found": [
+      "cargo test --bin bee does not rebuild target/release/bee, which upkeep unit tests run via test_support::built_bee; a mutation passed 29/29 against a stale binary, and urd-1's binary (22:25) predates its commit (22:30). Suggest extending R9 in docs/knowledge/areas/verify-pipeline/suite-topology-and-discovery.md (outside this round's file scope).",
+      "Both upkeep skills' frontmatter descriptions still say 'after a release' (out of scope per CONTEXT)."
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Upkeep tests green including added pins: reported_wrong under a newer tag stays due with release_since_last_run in info; never_run under a tag stays due",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T15:47:34.488Z",
+        "recorded_by": "bbbf9861-514c-4e56-b0e1-8921d8c78bc1",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 57540,
+    "cached": 1054778,
+    "total": 1112318,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 57540,
+        "cached": 1054778,
+        "total": 1112318
+      }
+    },
+    "jobs": [
+      "job-1796139128488-3615015-1"
+    ]
+  }
+}

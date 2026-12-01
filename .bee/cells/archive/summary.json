@@ -2608,5 +2608,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-01T11:39:23.646Z"
+  },
+  "upkeep-release-decoupled": {
+    "capped": 3,
+    "dropped": 0,
+    "archived_at": "2026-12-01T15:47:45.199Z"
   }
 }
