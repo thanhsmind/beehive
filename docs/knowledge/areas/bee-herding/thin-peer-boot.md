@@ -13,8 +13,8 @@ bee:
   authoritative_for: "bee-herding: the thin peer boot — the env layer, the peer preamble hook, the dispatch.thin_peer_boot switch and its default"
   owns.code: [packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs, packages/bee/prompts/peer-boot.md]
   anchors: [packages/bee/prompts/peer-boot.md, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/herding/wave.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs]
-  verified_at: 2026-11-25
-  verified_commit: 63d270af0980f908cbd5a43847aa4b14253b5530
+  verified_at: 2026-12-01
+  verified_commit: cef6d35f3876bbc9965ad43f15c4754f800d9695
 ---
 
 # Bee Herding — thin peer boot, what a herded Claude worker loads, and the switch that is on by default

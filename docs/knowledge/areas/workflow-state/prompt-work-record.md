@@ -12,8 +12,8 @@ bee:
   sources: [prompt-work-record capture stubs 754cfe7e and 36f69784 (flushed 2026-08-26), packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/verbs/work.rs]
   authoritative_for: "workflow-state: the prompt work record, its statuses, and its acceptance"
   anchors: [packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/verbs/work.rs]
-  verified_at: 2026-11-25
-  verified_commit: 1de3a4bfff52f6ac99fdc9e5524e24b24a1f762a
+  verified_at: 2026-12-01
+  verified_commit: cef6d35f3876bbc9965ad43f15c4754f800d9695
 ---
 
 # Workflow State — the prompt work record and its acceptance
@@ -31,11 +31,12 @@ of the agent's paraphrase.
 
 **B1 — The prompt is captured verbatim, titled by its first line.** The
 session record carries a `work` object beside `activity`. It holds the
-user's prompt as typed, with the first line as the title (capped at 200
-characters). A follow-up prompt while the record's status is `open` is
-appended to the same record, never a second record; once the agent moves
-the record off `open`, the next prompt opens a fresh one. The text keeps
-the newest 8000 characters and drops the oldest. Before storage, absolute
+user's prompt as typed, with the first line as the title. A longer title
+is cut to 200 characters and gets a trailing ellipsis. A follow-up prompt
+while the record's status is `open` is appended to the same record, never
+a second record; once the record moves off `open`, the next prompt opens a
+fresh one. The text keeps the newest 8000 characters, drops the oldest,
+and marks the cut with a leading ellipsis. Before storage, absolute
 paths are reduced (repo-relative under the root, `<path>` elsewhere), and
 a prompt that matches a secret pattern is stored whole as `[redacted]` —
 never a partial redaction.
@@ -50,7 +51,7 @@ refusal — the agent writing a credential into a record is a bug to
 report, not a value to scrub.
 
 **B3 — The agent's half is a show/set verb.** `bee work show` reads the
-open record; `bee work set` writes the agent's side, including the
+session's current work record, whatever its status; `bee work set` writes the agent's side, including the
 acceptance. An acceptance IS the promotion to a card — there is no
 separate promote verb. The status vocabulary is a closed set of four,
 chosen to match the board columns that already exist rather than
@@ -72,7 +73,9 @@ stateDiagram-v2
 activity lands in a herded job's mailbox record, the writer must read
 the record, modify it, and write it back: the activity map is rebuilt on
 every event, and a blind rebuild would erase the work object riding the
-same record.
+same record. The same writer sets `work.status` to `done` when the job
+mailbox holds `result-<round>.json` for the current round. A herded
+record can therefore leave `open` with no `bee work set` from the agent.
 
 ## Business Rules
 
