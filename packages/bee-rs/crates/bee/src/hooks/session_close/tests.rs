@@ -2675,6 +2675,14 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(!out.contains("OTHER-THREAD-MARKER"), "{out}");
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn stdout_of_captures_emit_hook_output_from_the_test_thread() {
+        let ctx = stop_ctx_for(json!({}));
+        let out = stdout_of(|| emit_hook_output(&ctx, "SAME-THREAD-MARKER", "Stop"));
+        assert!(out.contains("SAME-THREAD-MARKER"), "{out}");
+    }
+
     fn run_stop_transcript(session: &str, events: &[Value], extra: Value, worker: bool) -> String {
         let _perf_guard = lock_perf_env();
         let _transcript_guard = lock_transcript_env();
