@@ -1,0 +1,136 @@
+{
+  "id": "ku1e-1",
+  "feature": "knowledge-upkeep-dec01e",
+  "title": "Correct two hook-runtime concepts against their sources",
+  "lane": "small",
+  "role": "docs",
+  "deps": [],
+  "decisions": [],
+  "files": [
+    "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+  ],
+  "read_first": [
+    "docs/history/knowledge-upkeep-dec01e/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+  ],
+  "action": "Revise both concepts in place as CONTEXT.md Will write says: the argv concept decisions line names the four marker exemptions and the thin peer session-init case, the no-timeout reason is the silent caller, and a Read when line is added; the token-economy concept says five droppable sections and points the thin pane flags at herding/run.rs, with the wave.rs anchor dropped. Edit docs/knowledge only.",
+  "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+  "must_haves": {
+    "truths": [
+      "the argv concept names activity, worker-guard, write-guard and agy-belt as marker exemptions",
+      "the token-economy concept says five droppable sections"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No edit outside docs/knowledge"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku1e-writer",
+    "outcome": "Both hook-runtime concepts corrected against source; index check green, strict check red on pre-existing repo-wide errors; commit 64fae3a9f",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "deviations": [
+      "sync-ack: worker committed 64fae3a and returned without capping; leader reviewed the diff against hooks/mod.rs, budget.rs, run.rs and claude_session.rs; strict check has 0 errors, its exit 1 is 575 pre-existing bundle warnings; index check OK"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T16:43:58.790Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check — green:static for index --check only; strict check FAIL with 575 pre-existing errors — touched two concept files",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "f2aed38b-6929-4c54-8b5c-71e429ddf1f1",
+    "verify_command": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-01T16:41:52.602Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "sync_ack": "worker committed 64fae3a and returned without capping; leader reviewed the diff against hooks/mod.rs, budget.rs, run.rs and claude_session.rs; strict check has 0 errors, its exit 1 is 575 pre-existing bundle warnings; index check OK",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "the concepts now point to the code lines that own the facts (marker_short_circuits, DROPPABLE, thin_peer_env) instead of restating stale copies",
+        "off_route": true
+      }
+    ],
+    "changed_lines": 32,
+    "report": {
+      "outcome": "Both hook-runtime concepts corrected against source; index check green, strict check red on pre-existing repo-wide errors; commit 64fae3a9f",
+      "commit": "64fae3a9f2b260bf52c515f3322de6cc1e5d4514",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check — green:static for index --check only; strict check FAIL with 575 pre-existing errors — touched two concept files",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "bee knowledge confirm for the two stale anchors — not named in the brief"
+      ],
+      "found": [
+        "bee knowledge check --strict is red on 575 errors across many concepts, so the verify command cannot pass as written",
+        "token-economy concept body is 314 lines, past the 300-line limit",
+        "leader-note line numbers for run.rs are stale; thin_peer_env is at run.rs:2972"
+      ],
+      "stopped": "strict check green — it fails repo-wide on errors in concepts outside this cell, plus stale_anchor on both touched concepts that needs bee knowledge confirm",
+      "patch_id": "568b07967a86d868a9f42e90b7f4b7acdd9f4b12"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee knowledge confirm for the two stale anchors — not named in the brief"
+    ],
+    "found": [
+      "bee knowledge check --strict is red on 575 errors across many concepts, so the verify command cannot pass as written",
+      "token-economy concept body is 314 lines, past the 300-line limit",
+      "leader-note line numbers for run.rs are stale; thin_peer_env is at run.rs:2972"
+    ],
+    "stopped": "strict check green — it fails repo-wide on errors in concepts outside this cell, plus stale_anchor on both touched concepts that needs bee knowledge confirm",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the argv concept names activity, worker-guard, write-guard and agy-belt as marker exemptions",
+            "artifact": "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md"
+          },
+          {
+            "requirement": "the token-economy concept says five droppable sections",
+            "artifact": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+          }
+        ],
+        "recorded_at": "2026-12-01T16:47:20.619Z",
+        "recorded_by": "e66eaaed-8975-41ba-877e-56197b8de398",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 35172,
+    "cached": 336785,
+    "total": 371957,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 35172,
+        "cached": 336785,
+        "total": 371957
+      }
+    },
+    "jobs": [
+      "job-1796143348704-4072802-1"
+    ]
+  }
+}

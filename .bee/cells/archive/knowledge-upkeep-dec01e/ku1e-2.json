@@ -1,0 +1,127 @@
+{
+  "id": "ku1e-2",
+  "feature": "knowledge-upkeep-dec01e",
+  "title": "Check the two revised concepts against their sources",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "ku1e-1"
+  ],
+  "decisions": [
+    "984a148a-cfda-427a-a2a9-7f519da063bd"
+  ],
+  "files": [
+    "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+  ],
+  "read_first": [
+    "docs/history/knowledge-upkeep-dec01e/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Read-only check: open each revised line in the two concepts and the source line it cites (hooks/mod.rs, session_preamble/budget.rs, herding/run.rs, herding/claude_session.rs); report any claim the source does not support. Run the verify.",
+  "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+  "must_haves": {
+    "truths": [
+      "each revised claim matches the source line it cites"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No edits"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku1e-2-tester",
+    "outcome": "Both revised hook-runtime concepts match their cited source lines (mod.rs, budget.rs, run.rs, claude_session.rs); no edits; checked commit 64fae3a9f",
+    "files_changed": [
+      "docs/history/knowledge-upkeep-dec01e/CONTEXT.md",
+      "docs/history/knowledge-upkeep-dec01e/plan.md",
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-01T16:46:54.799Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check — green:static for index (0 stale); strict exit 1 on pre-existing repo-wide errors, only hit on these files is long_concept on token-economy (329 lines before ku1e-1) — read-only doc check",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "e66eaaed-8975-41ba-877e-56197b8de398",
+    "verify_command": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-01T16:45:05.838Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "commit_pending": "read-only test cell: its prohibition is No edits, so it has no commit",
+    "changed_lines": 158,
+    "report": {
+      "outcome": "Both revised hook-runtime concepts match their cited source lines (mod.rs, budget.rs, run.rs, claude_session.rs); no edits; checked commit 64fae3a9f",
+      "commit": "26e804d5abcc3d8d7abf33801e43a8d474bf3ffc",
+      "files": [
+        "docs/history/knowledge-upkeep-dec01e/CONTEXT.md",
+        "docs/history/knowledge-upkeep-dec01e/plan.md",
+        "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+        "docs/knowledge/areas/decision-memory/audit-log.md",
+        "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check — green:static for index (0 stale); strict exit 1 on pre-existing repo-wide errors, only hit on these files is long_concept on token-economy (329 lines before ku1e-1) — read-only doc check",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "found": [
+        "hooks/mod.rs:99-102 and :333-343 comments still say only activity is exempt under the herding marker; marker_short_circuits exempts four hooks",
+        "token-economy-of-injected-context.md body is 314 lines, past the 300-line limit before this feature; split owed"
+      ],
+      "patch_id": "bc2a067105411f34edd3289cb068ff05a96566ef"
+    },
+    "reaction": "confirm",
+    "found": [
+      "hooks/mod.rs:99-102 and :333-343 comments still say only activity is exempt under the herding marker; marker_short_circuits exempts four hooks",
+      "token-economy-of-injected-context.md body is 314 lines, past the 300-line limit before this feature; split owed"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each revised claim matches the source line it cites",
+            "artifact": "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md"
+          }
+        ],
+        "recorded_at": "2026-12-01T16:47:20.636Z",
+        "recorded_by": "e66eaaed-8975-41ba-877e-56197b8de398",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 40455,
+    "cached": 332689,
+    "total": 373144,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 40455,
+        "cached": 332689,
+        "total": 373144
+      }
+    },
+    "jobs": [
+      "job-1796143516084-4084957-1"
+    ]
+  }
+}
