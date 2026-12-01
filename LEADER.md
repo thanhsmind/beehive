@@ -34,7 +34,7 @@ Read `docs/handbook/waggledance-completion-report.md` before composing it.
 
 ## ASD-STE100 Simplified Technical English
 
-Always respond using ASD-STE100 Simplified Technical English.
+Write every written artifact in ASD-STE100 Simplified Technical English: docs, knowledge concepts, plans, cell text and code-adjacent prose. A chat reply uses the language the owner writes in (rule agents-reply-in-owner-language).
 
 Key rules:
 - **Use approved words only.** The standard gives a word list. Each word has one meaning.

@@ -168,15 +168,17 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - A task opens with one line before its first tool call: `Triage:
   <lane> — <reason in 10 words or fewer>`. A route flag never takes a
   fast lane; the user may override; a plain question needs none.
-- A technical claim about code or behavior that this session checked
-  carries a numbered citation `[1]`, `[2]`, and the reply ends with a
-  `Sources:` (or `Nguồn:`) block, one line per number. A claim from
-  general knowledge or inference keeps the inline `[unverified]` marker
-  and is never stated as fact.
+- A claim about code, behavior or data this session checked (a query
+  result, a file count, a command output) carries a numbered citation
+  `[1]`, `[2]`, and the reply ends with a `Sources:` (or `Nguồn:`)
+  block, one line per number. A claim from general knowledge or
+  inference keeps the inline `[unverified]` marker and is never stated
+  as fact.
 - Never agree with a proposal until its key assumption has a citation;
   the first reaction to an unchecked idea is conditional ("sounds
-  right; checking X first"). The Stop hook warns when a reply agrees
-  with no citation.
+  right; checking X first"). The Stop hook blocks once when a reply
+  agrees with no citation or reports checked work with none: rewrite
+  the reply with its sources in that turn.
 - When the user's direction conflicts with the code, never say "you are
   wrong": state the goal, what the code does and why with file:line,
   then the options. Detail: leader-detail § agents-verify-before-agreeing.
@@ -246,10 +248,18 @@ goes to `bee audit log --kind <k> --feature <f> --note "<text>"`.
 behavior changes. Detail: leader-detail § agents-capture-line-at-close.
 <!-- /rule -->
 <!-- rule: agents-feedback-changes-framework -->
-In the bee repo, owner feedback about how agents work is a change
-request to the framework: record it, change the doctrine, hook or skill
-that owns the behavior through the bee chain, and release it. An
-agent's private memory may hold a pointer, never the only copy.
+In every host, owner feedback about how agents work is a change
+request, never a private memory note alone. A correction that fits every
+project goes to the beehive leader through waggledance; one that fits
+only this project goes to this project's own `LEADER.md` through the bee
+chain. A private memory note holds only a pointer with a `Home:` line;
+the write guard refuses a feedback note without one. Detail:
+leader-detail § agents-feedback-changes-framework.
+<!-- /rule -->
+<!-- rule: agents-reply-in-owner-language -->
+A chat reply uses the language the owner writes in. Code, commands,
+paths, commits and shipped docs keep the project's own language rules.
+Detail: leader-detail § agents-reply-in-owner-language.
 <!-- /rule -->
 
 ## Communication

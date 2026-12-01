@@ -7844,3 +7844,196 @@ If the user asked you to research that repo from here, ask the user to add the p
         let bash_out = expect_done(bash("cat ../sibling/x.txt"), &fx.root);
         cp_refused(&bash_out, &fx.sibling);
     }
+
+    fn memory_dir(hx: &HarnessFx) -> PathBuf {
+        let dir = hx.home.join(".claude").join("projects").join("proj").join("memory");
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn ore3_write(path: &Path, content: &str) -> Value {
+        json!({"tool_name":"Write","tool_input":{"file_path":path.to_string_lossy(),"content":content}})
+    }
+
+    #[test]
+    fn ore3_a_feedback_note_with_no_home_line_is_refused_with_the_fix_line() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("feedback_x.md");
+        let body = "---\nname: x\ntype: feedback\n---\nAlways do y.\n";
+        let e = expect_done_with_roots(ore3_write(&note, body), &hx.fx.root, &hx.roots);
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("FIX:"), "{}", e.stderr);
+        assert!(e.stderr.contains("waggledance"), "{}", e.stderr);
+        assert!(e.stderr.contains("LEADER.md"), "{}", e.stderr);
+        assert!(e.stderr.contains("Home:"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn ore3_a_home_line_a_user_note_and_the_index_are_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let with_home = "---\ntype: feedback\n---\nHome: beehive LEADER.md\nPointer.\n";
+        let ok = expect_done_with_roots(ore3_write(&dir.join("feedback_x.md"), with_home), &hx.fx.root, &hx.roots);
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+        let user = expect_done_with_roots(
+            ore3_write(&dir.join("user_x.md"), "---\ntype: user\n---\nLikes tea.\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(user.code, 0, "{}", user.stderr);
+        let index = expect_done_with_roots(
+            ore3_write(&dir.join("MEMORY.md"), "- [x](feedback_x.md) type: feedback\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(index.code, 0, "{}", index.stderr);
+    }
+
+    #[test]
+    fn ore3_an_edit_that_keeps_feedback_and_drops_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("feedback_y.md");
+        std::fs::write(&note, "---\ntype: feedback\n---\nHome: beehive LEADER.md\nPointer.\n").unwrap();
+        let dropped = json!({"tool_name":"Edit","tool_input":{
+            "file_path": note.to_string_lossy(),
+            "old_string": "Home: beehive LEADER.md\n",
+            "new_string": ""}});
+        let e = expect_done_with_roots(dropped, &hx.fx.root, &hx.roots);
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("FIX:"), "{}", e.stderr);
+        let kept = json!({"tool_name":"Edit","tool_input":{
+            "file_path": note.to_string_lossy(),
+            "old_string": "Pointer.",
+            "new_string": "Pointer, reworded."}});
+        let ok = expect_done_with_roots(kept, &hx.fx.root, &hx.roots);
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+    }
+
+    #[test]
+    fn ore3_a_feedback_note_outside_the_memory_dir_is_untouched() {
+        let hx = build_harness_fixture();
+        let other = hx.home.join(".claude").join("projects").join("proj").join("notes.md");
+        let e = expect_done_with_roots(
+            ore3_write(&other, "type: feedback\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(e.code, 0, "{}", e.stderr);
+    }
+
+    #[test]
+    fn ore4_a_multiedit_that_drops_home_is_refused_and_one_that_keeps_it_is_allowed() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("feedback_m.md");
+        std::fs::write(&note, "---\ntype: feedback\n---\nHome: beehive LEADER.md\nPointer.\n").unwrap();
+        let dropped = json!({"tool_name":"MultiEdit","tool_input":{
+            "file_path": note.to_string_lossy(),
+            "edits": [
+                {"old_string": "Pointer.", "new_string": "Always do z."},
+                {"old_string": "Home: beehive LEADER.md\n", "new_string": ""}
+            ]}});
+        let e = expect_done_with_roots(dropped, &hx.fx.root, &hx.roots);
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("FIX:"), "{}", e.stderr);
+        let kept = json!({"tool_name":"MultiEdit","tool_input":{
+            "file_path": note.to_string_lossy(),
+            "edits": [
+                {"old_string": "Pointer.", "new_string": "Pointer, reworded."},
+                {"old_string": "Home: beehive LEADER.md", "new_string": "Home: proj LEADER.md"}
+            ]}});
+        let ok = expect_done_with_roots(kept, &hx.fx.root, &hx.roots);
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+    }
+
+    #[test]
+    fn ore4_a_multiedit_that_turns_a_user_note_into_feedback_without_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_m.md");
+        std::fs::write(&note, "---\ntype: user\n---\nLikes tea.\n").unwrap();
+        let flipped = json!({"tool_name":"MultiEdit","tool_input":{
+            "file_path": note.to_string_lossy(),
+            "edits": [
+                {"old_string": "type: user", "new_string": "type: feedback"},
+                {"old_string": "Likes tea.", "new_string": "Always do y."}
+            ]}});
+        let e = expect_done_with_roots(flipped, &hx.fx.root, &hx.roots);
+        assert_eq!(e.code, 2, "{}", e.stderr);
+    }
+
+    #[test]
+    fn ore4_a_feedback_type_nested_under_metadata_is_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let nested = "---\nname: x\nmetadata:\n  type: feedback\n---\nAlways do y.\n";
+        let e = expect_done_with_roots(ore3_write(&dir.join("feedback_n.md"), nested), &hx.fx.root, &hx.roots);
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("FIX:"), "{}", e.stderr);
+        let quoted = "---\nmetadata:\n  type: \"feedback\"\n---\nAlways do y.\n";
+        let q = expect_done_with_roots(ore3_write(&dir.join("feedback_q.md"), quoted), &hx.fx.root, &hx.roots);
+        assert_eq!(q.code, 2, "{}", q.stderr);
+        let nested_home = "---\nmetadata:\n  type: feedback\n---\nHome: beehive LEADER.md\n";
+        let ok = expect_done_with_roots(ore3_write(&dir.join("feedback_h.md"), nested_home), &hx.fx.root, &hx.roots);
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+    }
+
+    #[test]
+    fn ore4_a_home_line_in_the_body_is_allowed_but_a_mid_line_home_is_not() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let body_home = "---\nname: x\ntype: feedback\n---\nThe rule moved.\n\nHome: beehive LEADER.md via waggledance\n";
+        let ok = expect_done_with_roots(ore3_write(&dir.join("feedback_b.md"), body_home), &hx.fx.root, &hx.roots);
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+        let indented = "---\ntype: feedback\n---\n  Home: proj LEADER.md\n";
+        let ind = expect_done_with_roots(ore3_write(&dir.join("feedback_i.md"), indented), &hx.fx.root, &hx.roots);
+        assert_eq!(ind.code, 0, "{}", ind.stderr);
+        let mid_line = "---\ntype: feedback\n---\nSee Home: nowhere.\n";
+        let e = expect_done_with_roots(ore3_write(&dir.join("feedback_c.md"), mid_line), &hx.fx.root, &hx.roots);
+        assert_eq!(e.code, 2, "{}", e.stderr);
+    }
+
+    #[test]
+    fn ore4_a_memory_note_in_another_project_folder_is_refused() {
+        let hx = build_harness_fixture();
+        let other = hx.home.join(".claude").join("projects").join("-home-u-other-repo").join("memory");
+        std::fs::create_dir_all(&other).unwrap();
+        let e = expect_done_with_roots(
+            ore3_write(&other.join("feedback_o.md"), "---\ntype: feedback\n---\nAlways do y.\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("FIX:"), "{}", e.stderr);
+        let nested = other.join("archive");
+        std::fs::create_dir_all(&nested).unwrap();
+        let n = expect_done_with_roots(
+            ore3_write(&nested.join("feedback_a.md"), "type: feedback\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(n.code, 2, "{}", n.stderr);
+    }
+
+    #[test]
+    fn ore4_non_memory_paths_under_claude_projects_are_untouched() {
+        let hx = build_harness_fixture();
+        let projects = hx.home.join(".claude").join("projects");
+        let session = projects.join("proj").join("sessions");
+        std::fs::create_dir_all(&session).unwrap();
+        let memory_named_project = projects.join("memory");
+        std::fs::create_dir_all(&memory_named_project).unwrap();
+        let deep_memory = projects.join("proj").join("notes").join("memory");
+        std::fs::create_dir_all(&deep_memory).unwrap();
+        for target in [
+            session.join("feedback_s.md"),
+            memory_named_project.join("feedback_p.md"),
+            deep_memory.join("feedback_d.md"),
+            projects.join("feedback_top.md"),
+        ] {
+            let e = expect_done_with_roots(
+                ore3_write(&target, "---\ntype: feedback\n---\nAlways do y.\n"),
+                &hx.fx.root,
+                &hx.roots,
+            );
+            assert_eq!(e.code, 0, "{}: {}", target.display(), e.stderr);
+        }
+    }

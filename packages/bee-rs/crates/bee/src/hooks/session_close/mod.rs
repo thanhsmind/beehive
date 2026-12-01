@@ -110,6 +110,10 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
 }
 
 fn run_inner(argv: &[String], stdin: &str) -> Result<(), ()> {
+    run_inner_as(argv, stdin, crate::hooks::herding_worker_marker_set())
+}
+
+fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<(), ()> {
     let ctx = read_hook_context(HOOK_NAME, argv, stdin);
     let Some(root) = ctx.root.clone() else {
         return Ok(());
@@ -186,7 +190,7 @@ fn run_inner(argv: &[String], stdin: &str) -> Result<(), ()> {
             parts.push(line);
         }
     }
-    if ctx.event == "Stop" && !crate::hooks::herding_worker_marker_set() {
+    if ctx.event == "Stop" && !herding_worker {
         let main_root = control_root(&root, &ctx);
         if !crate::verbs::handoff_ledger::read_open_rows(&main_root).is_empty() {
             let door = crate::verbs::handoff_door::probe_door(&main_root);
@@ -205,12 +209,15 @@ fn run_inner(argv: &[String], stdin: &str) -> Result<(), ()> {
             }
         }
     }
-    let claims_warning: Vec<String> = if ctx.event == "Stop" {
-        unverified_agreement_warning(events)
-            .into_iter()
-            .chain(routed_reply_warnings(events))
-            .chain(citation_source_warning(&root, events))
-            .collect()
+    let (claims_block, claims_advisory): (Vec<String>, Vec<String>) = if ctx.event == "Stop" {
+        (
+            unverified_agreement_warning(events)
+                .into_iter()
+                .chain(uncited_checked_reply_warning(events))
+                .chain(citation_source_warning(&root, events))
+                .collect(),
+            routed_reply_warnings(events),
+        )
     } else {
         Default::default()
     };
@@ -233,7 +240,13 @@ fn run_inner(argv: &[String], stdin: &str) -> Result<(), ()> {
             // block — i.e. control genuinely returns to the human this turn,
             // never a forced continuation. `Disabled` and `Block` both
             // `return` their own branch above and never reach here.
-            parts.extend(claims_warning);
+            if ctx.event == "Stop" && claims_block_applies(&ctx, herding_worker) && !claims_block.is_empty() {
+                stdout.push_str(&encode_block(&claims_block.join("\n")));
+                flush(&stdout, &stderr);
+                return Ok(());
+            }
+            parts.extend(claims_block);
+            parts.extend(claims_advisory);
             if ctx.event == "Stop" {
                 set_turn_end_mark_best_effort(&root, &ctx, session_id.as_deref(), perf_events);
             }
@@ -241,7 +254,8 @@ fn run_inner(argv: &[String], stdin: &str) -> Result<(), ()> {
         Err(Flow::Delegate) => return Err(()),
         Err(Flow::Crash(msg)) => {
             log_crash(Some(&root), HOOK_NAME, &msg, ctx.source);
-            parts.extend(claims_warning);
+            parts.extend(claims_block);
+            parts.extend(claims_advisory);
             // Best-effort, same principle as `prompt_context.rs`'s clear
             // path: the Stop event genuinely fired regardless of an
             // unrelated pipeline crash (e.g. a corrupt lane record) inside
@@ -257,6 +271,11 @@ fn run_inner(argv: &[String], stdin: &str) -> Result<(), ()> {
         emit_hook_output(&ctx, &parts.join("\n"), "Stop");
     }
     Ok(())
+}
+
+fn claims_block_applies(ctx: &HookContext, herding_worker: bool) -> bool {
+    let continuation = ctx.payload.get("stop_hook_active").and_then(Value::as_bool).unwrap_or(false);
+    !continuation && !herding_worker
 }
 
 /// Marks `.bee/sessions/<id>.json` closed: `status: "closed"` plus

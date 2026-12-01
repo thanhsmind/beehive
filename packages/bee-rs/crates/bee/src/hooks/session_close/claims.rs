@@ -39,6 +39,37 @@ pub(crate) fn unverified_agreement_warning(events: &[Value]) -> Option<String> {
     (agrees && !checked && !conditional).then(|| WARNING.to_string())
 }
 
+const UNCITED_WARNING: &str = "bee: this reply reports checked results from tool calls but cites no source — rule agents-verify-before-agreeing: cite each checked fact as [n] with a matching Sources line, or mark it [unverified].";
+
+const UNCITED_MIN_CHARS: usize = 400;
+
+pub(crate) fn uncited_checked_reply_warning(events: &[Value]) -> Option<String> {
+    let start = events.iter().rposition(is_turn_boundary).map_or(0, |i| i + 1);
+    let turn = &events[start..];
+    if !turn.iter().any(ran_tool_call) {
+        return None;
+    }
+    let text = last_turn_assistant_text(turn).to_lowercase();
+    let long = text.chars().count() >= UNCITED_MIN_CHARS;
+    (long && !is_cited(&text) && !text.contains("[unverified")).then(|| UNCITED_WARNING.to_string())
+}
+
+fn ran_tool_call(event: &Value) -> bool {
+    match event.get("type").and_then(Value::as_str) {
+        Some("assistant") => event
+            .get("message")
+            .and_then(|m| m.get("content"))
+            .and_then(Value::as_array)
+            .is_some_and(|blocks| blocks.iter().any(|b| b.get("type").and_then(Value::as_str) == Some("tool_use"))),
+        Some("response_item") => event
+            .get("payload")
+            .and_then(|p| p.get("type"))
+            .and_then(Value::as_str)
+            .is_some_and(|t| t == "function_call"),
+        _ => false,
+    }
+}
+
 pub(crate) fn is_sources_heading(line: &str) -> bool {
     let word = line.trim().trim_start_matches(['#', '*', ' ']).trim_end_matches(['*', ':', ' ']);
     word.eq_ignore_ascii_case("sources") || word.to_lowercase() == "nguồn"
