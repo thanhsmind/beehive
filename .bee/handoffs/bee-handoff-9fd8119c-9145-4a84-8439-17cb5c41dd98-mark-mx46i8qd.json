@@ -1,6 +1,6 @@
 {
   "request_id": "bee-handoff-9fd8119c-9145-4a84-8439-17cb5c41dd98-mark-mx46i8qd",
-  "run_id": "run-0c0414f539ee45de",
+  "run_id": "run-465d97972df5f8e0",
   "project_id": "beehive",
   "session_id": "9fd8119c-9145-4a84-8439-17cb5c41dd98",
   "feature": "windows-test-build",
@@ -13,6 +13,25 @@
       "branch": "wt/memory-guard-set-coverage"
     }
   ],
-  "follow_ups": [],
-  "status": "open"
+  "follow_ups": [
+    {
+      "run_id": "run-7d8ada8a9a2d4e97",
+      "request_id": "bee-handoff-followup-run-0c0414f539ee45de-1",
+      "sent_at": "2026-12-01T05:41:07.085Z",
+      "reason": "branch wt/memory-guard-set-coverage is not merged into main"
+    },
+    {
+      "run_id": "run-34ece0cfea7e4dff",
+      "request_id": "bee-handoff-followup-run-7d8ada8a9a2d4e97-2",
+      "sent_at": "2026-12-01T05:41:17.217Z",
+      "reason": "branch wt/memory-guard-set-coverage is not merged into main"
+    },
+    {
+      "run_id": "run-465d97972df5f8e0",
+      "request_id": "bee-handoff-followup-run-34ece0cfea7e4dff-3",
+      "sent_at": "2026-12-01T06:11:07.037Z",
+      "reason": "branch wt/memory-guard-set-coverage is not merged into main"
+    }
+  ],
+  "status": "needs-owner"
 }
