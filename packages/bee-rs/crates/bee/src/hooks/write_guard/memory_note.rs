@@ -37,105 +37,77 @@ const SHELL_READERS: [&str; 17] = [
 
 const COMMAND_WRAPPERS: [&str; 4] = ["sudo", "env", "time", "nice"];
 
-fn names_a_memory_path(token: &str) -> bool {
-    let trimmed = token.trim_end_matches(['"', '\'', ')', ';', '/']);
-    token.contains(".claude/projects/")
-        && (token.contains("/memory/") || trimmed.ends_with("/memory"))
-        && !trimmed.ends_with("/MEMORY.md")
-}
+const PROJECTS_MARK: &str = ".claude/projects/";
 
-fn strip_heredoc_bodies(command: &str) -> String {
-    let mut kept: Vec<&str> = Vec::new();
-    let mut delimiter: Option<String> = None;
-    for line in command.lines() {
-        if let Some(end) = &delimiter {
-            if line.trim() == end {
-                delimiter = None;
-            }
-            continue;
-        }
-        kept.push(line);
-        if let Some(at) = line.find("<<") {
-            let word = line[at + 2..]
-                .trim_start_matches('-')
-                .split_whitespace()
-                .next()
-                .unwrap_or("")
-                .trim_matches(|c| matches!(c, '"' | '\''));
-            if !word.is_empty() {
-                delimiter = Some(word.to_string());
-            }
-        }
+const QUIET_REDIRECTS: [&str; 5] = ["2>&1", "&>/dev/null", "2>/dev/null", ">/dev/null", "> /dev/null"];
+
+fn projects_paths(command: &str) -> Vec<&str> {
+    let mut paths = Vec::new();
+    let mut from = 0;
+    while let Some(at) = command[from..].find(PROJECTS_MARK) {
+        let start = from + at + PROJECTS_MARK.len();
+        let end = command[start..].find(char::is_whitespace).map_or(command.len(), |n| start + n);
+        paths.push(&command[start..end]);
+        from = start;
     }
-    kept.join("\n")
+    paths
 }
 
-fn redirect_target_allowed(target: &str, is_cat: bool, has_heredoc: bool, heredoc_targets: &[String]) -> bool {
-    let bare = target.trim_matches(|c| matches!(c, '"' | '\''));
-    !names_a_memory_path(bare) || (is_cat && has_heredoc && heredoc_targets.iter().any(|t| t == bare))
+fn plain_segment(segment: &str) -> bool {
+    segment.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && segment.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
-fn segment_only_reads(segment: &str, heredoc_targets: &[String]) -> bool {
-    if segment.contains("$(") || segment.contains('`') {
-        return false;
-    }
-    let tokens: Vec<&str> = segment.split_whitespace().collect();
-    if tokens.is_empty() {
+fn names_the_index_or_elsewhere(path: &str) -> bool {
+    let trimmed = path.trim_end_matches(['"', '\'', ')', ';']);
+    if trimmed.ends_with("/memory/MEMORY.md") && !trimmed.contains(['?', '*', '[', '{', '\\']) {
         return true;
     }
+    let mut segments = trimmed.split('/');
+    let project = segments.next().unwrap_or("");
+    let area = segments.next().unwrap_or("");
+    plain_segment(project) && plain_segment(area) && area != "memory"
+}
+
+fn only_names_the_index(paths: &[&str]) -> bool {
+    paths.iter().all(|path| names_the_index_or_elsewhere(path))
+}
+
+fn segment_only_reads(segment: &str) -> bool {
+    let tokens: Vec<&str> = segment.split_whitespace().collect();
     let command_word = tokens.iter().find(|t| {
         !COMMAND_WRAPPERS.contains(t) && !(t.contains('=') && !t.starts_with('-') && !t.contains('/'))
     });
-    let reads = command_word.is_some_and(|w| SHELL_READERS.contains(w));
-    let copies = command_word.is_some_and(|w| *w == "cp")
-        && !tokens.iter().any(|t| *t == "-t" || t.starts_with("--target-directory"));
-    if !(reads || copies) {
-        return false;
+    match command_word {
+        None => true,
+        Some(word) => SHELL_READERS.contains(word) && !tokens.iter().any(|t| t.starts_with("--pre")),
     }
-    let is_cat = command_word.is_some_and(|w| *w == "cat");
-    let has_heredoc = segment.contains("<<");
-    let last_positional = tokens.iter().rposition(|t| !t.starts_with('-'));
-    for (i, token) in tokens.iter().enumerate() {
-        let mut redirect_target: Option<&str> = None;
-        if let Some(at) = token.find('>') {
-            let rest = token[at..].trim_start_matches('>').trim_start_matches('|');
-            redirect_target = if rest.is_empty() { tokens.get(i + 1).copied() } else { Some(rest) };
-            let Some(target) = redirect_target else {
-                return false;
-            };
-            if !redirect_target_allowed(target, is_cat, has_heredoc, heredoc_targets) {
-                return false;
-            }
-        }
-        if !names_a_memory_path(token) {
-            continue;
-        }
-        let after_redirect_op = i > 0 && tokens[i - 1].ends_with(['>', '|']);
-        if redirect_target.is_some() || after_redirect_op {
-            if after_redirect_op && !redirect_target_allowed(token, is_cat, has_heredoc, heredoc_targets) {
-                return false;
-            }
-            continue;
-        }
-        let copy_source = copies && Some(i) != last_positional;
-        if !(reads || copy_source) {
-            return false;
-        }
-        if copies && !copy_source {
-            return false;
-        }
-    }
-    true
 }
 
-fn command_writes_into_memory(command: &str, heredoc_targets: &[String]) -> bool {
-    if !command.split_whitespace().any(names_a_memory_path) {
+fn command_writes_into_memory(command: &str) -> bool {
+    let paths = projects_paths(command);
+    if paths.is_empty() || only_names_the_index(&paths) {
         return false;
     }
-    let judged = strip_heredoc_bodies(&command.replace("2>&1", " ").replace(">&2", " "));
+    if paths.iter().any(|path| path.contains(['?', '*', '[', '{', '\\'])) {
+        return true;
+    }
+    if command.contains("<<") || command.contains("$(") || command.contains('`') || command.contains("<(") {
+        return true;
+    }
+    let mut judged = command.to_string();
+    for token in QUIET_REDIRECTS {
+        judged = judged.replace(token, " ");
+    }
+    if judged.contains('>') {
+        return true;
+    }
+    if judged.split_whitespace().any(|t| matches!(t, "eval" | "xargs")) {
+        return true;
+    }
     judged
         .split(['\n', ';', '|', '&'])
-        .any(|segment| !segment_only_reads(segment, heredoc_targets))
+        .any(|segment| !segment_only_reads(segment))
 }
 
 fn is_memory_note_path(home_root: &str, resolved: &str) -> R<bool> {
@@ -187,50 +159,26 @@ pub(crate) fn memory_note_shell_denial(
     let Some(home_root) = &harness.home_root else {
         return Ok(None);
     };
-    let mut heredoc_hits: Vec<String> = Vec::new();
     for write in heredoc_writes(command) {
         let Some(resolved) =
             resolve_target_realpath(cwd, root, &Value::String(write.target.clone()))?
         else {
             continue;
         };
-        if !is_memory_note_path(home_root, &resolved)? {
-            continue;
+        if is_memory_note_path(home_root, &resolved)? {
+            return Ok(Some(memory_note_shell_refusal(&resolved)));
         }
-        let new = if write.append {
-            let mut merged = std::fs::read_to_string(&resolved).unwrap_or_default();
-            if !merged.is_empty() && !merged.ends_with('\n') {
-                merged.push('\n');
-            }
-            merged.push_str(&write.body);
-            merged
-        } else {
-            write.body.clone()
-        };
-        if lacks_home_line(&new) {
-            return Ok(Some(memory_note_refusal(&resolved)));
-        }
-        heredoc_hits.push(resolved);
     }
-    let mut note_targets: Vec<String> = Vec::new();
     for target in targets {
         let Some(resolved) = resolve_target_realpath(cwd, root, &Value::String(target.clone()))?
         else {
             continue;
         };
         if is_memory_note_path(home_root, &resolved)? {
-            note_targets.push(resolved);
+            return Ok(Some(memory_note_shell_refusal(&resolved)));
         }
     }
-    for resolved in &note_targets {
-        let covered = heredoc_hits.iter().filter(|h| *h == resolved).count();
-        let seen = note_targets.iter().filter(|t| *t == resolved).count();
-        if seen > covered {
-            return Ok(Some(memory_note_shell_refusal(resolved)));
-        }
-    }
-    let heredoc_targets: Vec<String> = heredoc_writes(command).into_iter().map(|w| w.target).collect();
-    if command_writes_into_memory(command, &heredoc_targets) {
+    if command_writes_into_memory(command) {
         return Ok(Some(memory_note_shell_refusal("a memory note named in this command")));
     }
     Ok(None)

@@ -6323,22 +6323,6 @@ use std::process::ExitCode;
     }
 
 
-
-    #[test]
-    fn zz_probe4() {
-        let fx = plan_freeze_fixture("demo", true);
-        for cmd in [
-            "git checkout docs/history/demo/plan.md",
-            "git checkout HEAD docs/history/demo/plan.md",
-            "git restore docs/history/demo/plan.md",
-            "git checkout -- docs/history/demo/plan.md",
-            "git add docs/history/demo/plan.md",
-        ] {
-            let e = expect_done(bash(cmd), &fx.root);
-            println!("PROBE {cmd:?} => code {} targets {:?}", e.code, extract_bash_targets(cmd).paths);
-        }
-    }
-
     // ── write-guard-hardening D4: brace expansion and cd opacity are
     // unresolvable; globs stay untouched ────────────────────────────────────
 
@@ -8132,8 +8116,7 @@ If the user asked you to research that repo from here, ask the user to add the p
         let bad = format!("cat > {} <<EOF\nLikes tea.\nEOF", note.display());
         mgc_refused(&mgc_bash(&hx, &bad));
         let good = format!("cat > {} <<EOF\nHome: beehive LEADER.md\nEOF", note.display());
-        let ok = mgc_bash(&hx, &good);
-        assert_eq!(ok.code, 0, "{}", ok.stderr);
+        mgc_refused(&mgc_bash(&hx, &good));
     }
 
     #[test]
@@ -8142,8 +8125,7 @@ If the user asked you to research that repo from here, ask the user to add the p
         let note = memory_dir(&hx).join("user_f.md");
         std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
         let cmd = format!("cat >> {} <<EOF\nmore\nEOF", note.display());
-        let ok = mgc_bash(&hx, &cmd);
-        assert_eq!(ok.code, 0, "{}", ok.stderr);
+        mgc_refused(&mgc_bash(&hx, &cmd));
         std::fs::write(&note, "no pointer\n").unwrap();
         mgc_refused(&mgc_bash(&hx, &cmd));
     }
@@ -8363,7 +8345,9 @@ If the user asked you to research that repo from here, ask the user to add the p
             format!("cat <<EOF > {n}\nHome: beehive LEADER.md\nEOF"),
             format!("cat > {n} <<-EOF\n\tHome: beehive LEADER.md\n\tEOF"),
         ] {
-            mgct_allowed(&mgc_bash(&hx, &cmd), &cmd);
+            let e = mgc_bash(&hx, &cmd);
+            assert_eq!(e.code, 2, "{cmd}: {}", e.stderr);
+            assert!(e.stderr.contains("Write tool"), "{cmd}: {}", e.stderr);
         }
     }
 
@@ -8430,8 +8414,6 @@ If the user asked you to research that repo from here, ask the user to add the p
         for cmd in [
             format!("wc -l {n}"),
             format!("ls {}", dir.display()),
-            format!("cat {n} > {}", copy.display()),
-            format!("cp {n} {}", copy.display()),
             format!("diff {n} {}", copy.display()),
             format!("cat {n} | rg Home"),
         ] {
@@ -8745,7 +8727,6 @@ If the user asked you to research that repo from here, ask the user to add the p
             format!("cat {n} | wc -l"),
             format!("head -n 3 {n} && tail -n 1 {n}"),
             format!("diff {n} {i}"),
-            format!("cp {n} backup.md"),
             format!("grep -c Home {n} || true"),
             format!("ls {}", dir.display()),
             format!("sed -i 's/a.md/b.md/' {i}"),
@@ -8755,6 +8736,78 @@ If the user asked you to research that repo from here, ask the user to add the p
             if e.code != 0 {
                 missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
             }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct4_heredoc_and_option_shapes_that_hide_a_note_write_are_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("sh4.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let n = note.display();
+        let py = format!("python3 -c \"open('{n}','w').write('x')\"");
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("cat /tmp/src.md <<EOF > {n}\nHome: x\nEOF"),
+            format!("cat <<EOF /tmp/src.md > {n}\nHome: x\nEOF"),
+            format!("cat <<EOF > {n} > /tmp/out.md\nHome: x\nEOF"),
+            format!("cp /tmp/src.md {n} -S .bak"),
+            format!("cp /tmp/src.md {n} --suffix .bak -b"),
+            format!("cat <<EOF>/tmp/out.md\nx\nEOF\n{py}"),
+            format!("cat <<\"E\"OF > /tmp/out.md\nx\nEOF\n{py}"),
+            format!("cat <<< x > /tmp/out.md\n{py}"),
+            format!("cat > {} <<'EOF'\n---\ntype: feedback\n---\nHome: beehive LEADER.md\nEOF", dir.join("fresh4.md").display()),
+            format!("cat > {n} <<EOF\nHome: x\nEOF"),
+            format!("cat {n} >{n}.bak"),
+            format!("cat {n} | tee {n}"),
+            format!("echo $(cat {n})"),
+            format!("cat {n} | xargs rm"),
+            format!("echo '<<X'\n{py}"),
+            format!("cp /tmp/src.md {}/.claude/projects/proj/me\\mory/sh4.md", hx.home.display()),
+            format!("cp /tmp/src.md {}/.claude/projects/proj/mem?ry/sh4.md", hx.home.display()),
+            format!("cp /tmp/src.md {}/.claude/projects/proj/memory{{,}}/sh4.md", hx.home.display()),
+            format!("cp /tmp/src.md {}/.claude/projects/proj/$'memory'/sh4.md", hx.home.display()),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if !(e.code == 2 && e.stderr.contains("FIX:")) {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct4_reads_index_writes_and_home_preserving_writes_stay_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("rd4.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let n = note.display();
+        let i = index.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("cat {n} 2>&1 | head -n 2"),
+            format!("rg -l Home {} | wc -l", dir.display()),
+            format!("stat {n} >/dev/null && echo ok"),
+            format!("cat >> {i} <<EOF\n- [q](q.md)\nEOF"),
+            format!("cat {n} && cat {}/.claude/projects/proj/sessions/s.md", hx.home.display()),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if e.code != 0 {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        let e = mgct2_tool(
+            &hx,
+            json!({"tool_name":"Write","tool_input":{"file_path": dir.join("w4.md").to_string_lossy(),
+                "content":"---\ntype: user\n---\nHome: this project's LEADER.md\n"}}),
+        );
+        if e.code != 0 {
+            missed.push(format!("Write with Home => {} {}", e.code, e.stderr));
         }
         assert!(missed.is_empty(), "{missed:#?}");
     }
