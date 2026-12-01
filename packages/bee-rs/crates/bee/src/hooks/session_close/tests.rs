@@ -3586,6 +3586,27 @@ fn memory_note_t13_stop_with_keyed_snapshot(
 
 #[cfg(unix)]
 #[test]
+fn memory_note_msp_1t_stop_with_a_pre_change_snapshot_spares_another_projects_rewritten_note() {
+    let home = crate::hooks::ScratchHome::new();
+    let foreign = home.projects().join("-mnt-data-Projects-goglbe-jarvis").join("memory");
+    let theirs = foreign.join("theirs.md");
+    let outs = memory_note_t12_stop_with_snapshot(
+        "msp1t-stop-oldsnap",
+        || {
+            std::fs::create_dir_all(&foreign).unwrap();
+            std::fs::write(&theirs, "no pointer\n").unwrap();
+        },
+        || {
+            std::fs::write(&theirs, "rewritten by their session, still no pointer\n").unwrap();
+            home.note("mine.md", "no pointer\n");
+        },
+    );
+    assert!(outs[0].contains("\"decision\":\"block\"") && outs[0].contains("mine.md"), "{}", outs[0]);
+    assert!(!outs[0].contains("theirs.md"), "{}", outs[0]);
+}
+
+#[cfg(unix)]
+#[test]
 fn memory_note_t12_stop_with_a_start_snapshot_ignores_old_unhomed_notes_beside_fresh_writes() {
     let home = crate::hooks::ScratchHome::new();
     let topic = home.projects().join(crate::hooks::own_key()).join("memory").join("topic");
