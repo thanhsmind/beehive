@@ -8408,11 +8408,12 @@ If the user asked you to research that repo from here, ask the user to add the p
     fn memory_note_scan_returns_fresh_notes_without_a_home_line_only() {
         let home = tempfile::tempdir().unwrap();
         let notes = memory_note_home(home.path());
-        let since = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        memory_note_put(&notes.join("old.md"), "no pointer\n", 3600);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        let since = std::time::SystemTime::now();
         memory_note_put(&notes.join("bad.md"), "---\ntype: user\n---\nLikes tea.\n", 0);
         memory_note_put(&notes.join("good.md"), "Home: beehive LEADER.md\n", 0);
         memory_note_put(&notes.join("MEMORY.md"), "- [x](x.md)\n", 0);
-        memory_note_put(&notes.join("old.md"), "no pointer\n", 3600);
         std::fs::create_dir(notes.join("sub")).unwrap();
         let found = unhomed_memory_notes(home.path(), since);
         assert_eq!(found, vec![notes.join("bad.md").to_string_lossy().into_owned()]);

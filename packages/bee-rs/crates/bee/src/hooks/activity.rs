@@ -2573,9 +2573,8 @@ mod tests {
     fn memory_note_post_tool_use_ignores_a_note_older_than_the_session() {
         let repo = repo();
         let home = crate::hooks::ScratchHome::new();
-        let bad = home.note("bad.md", "no pointer\n");
-        let old = SystemTime::now() - Duration::from_secs(3600);
-        std::fs::File::options().write(true).open(&bad).unwrap().set_modified(old).unwrap();
+        home.note("bad.md", "no pointer\n");
+        seed_session(&repo, "mn3", serde_json::json!({"id": "mn3", "started_at": iso_ago(-3600), "state": "working"}));
         let out = crate::hooks::adapter::capture_hook_stdout(|| {
             ok(fire_locked(
                 &repo,
@@ -2657,16 +2656,14 @@ mod tests {
     fn memory_note_post_tool_use_judges_by_the_recorded_session_start() {
         let repo = repo();
         let home = crate::hooks::ScratchHome::new();
-        let before = home.note("before.md", "no pointer\n");
-        memory_note_age(&before, 120);
-        seed_session(&repo, "mn7", serde_json::json!({"id": "mn7", "started_at": iso_ago(60), "state": "working"}));
+        home.note("before.md", "no pointer\n");
+        seed_session(&repo, "mn7", serde_json::json!({"id": "mn7", "started_at": iso_ago(-3600), "state": "working"}));
         let out = memory_note_fire_bash(
             &repo,
             serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn7", "tool_name": "Bash"}),
         );
         assert!(out.is_empty(), "{out}");
-        let long_ago = home.note("long_ago.md", "no pointer\n");
-        memory_note_age(&long_ago, 3000);
+        home.note("long_ago.md", "no pointer\n");
         seed_session(&repo, "mn8", serde_json::json!({"id": "mn8", "started_at": iso_ago(7200), "state": "working"}));
         let out = memory_note_fire_bash(
             &repo,

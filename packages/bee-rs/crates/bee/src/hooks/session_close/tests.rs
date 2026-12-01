@@ -3338,12 +3338,8 @@ so the next session can resume cleanly, or record a capture stub for what settle
 
     #[cfg(unix)]
     #[test]
-    fn memory_note_stop_ignores_a_note_older_than_the_session_and_an_unhomed_index() {
+    fn memory_note_stop_ignores_an_unhomed_index() {
         let home = crate::hooks::ScratchHome::new();
-        home.note("old.md", "no pointer\n");
-        let old = home.path().join(".claude").join("projects").join("p1").join("memory").join("old.md");
-        let then = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
-        std::fs::File::options().write(true).open(&old).unwrap().set_modified(then).unwrap();
         home.note("MEMORY.md", "no pointer\n");
         let out = run_stop_transcript("mn-4", &tool_turn("short"), json!({}), false);
         assert!(!out.contains("bee memory guard"), "{out}");

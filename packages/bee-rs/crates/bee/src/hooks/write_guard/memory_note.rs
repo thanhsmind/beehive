@@ -1,7 +1,16 @@
 use super::*;
 use serde_json::{Map, Value};
-use std::path::Path;
-use std::time::SystemTime;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+fn is_note_relative(relative: &[&str]) -> bool {
+    match relative {
+        [] => false,
+        [only] => *only != "MEMORY.md",
+        _ => true,
+    }
+}
 
 fn has_home_line(text: &str) -> bool {
     text.lines().any(|line| line.trim_start().starts_with("Home:"))
@@ -31,7 +40,7 @@ fn is_memory_note_path(home_root: &str, resolved: &str) -> R<bool> {
         return Ok(false);
     };
     let segments: Vec<&str> = rest.split(SEP).filter(|s| !s.is_empty()).collect();
-    Ok(segments.len() >= 3 && segments[1] == "memory" && segments[segments.len() - 1] != "MEMORY.md")
+    Ok(segments.len() >= 3 && segments[1] == "memory" && is_note_relative(&segments[2..]))
 }
 
 pub(crate) fn memory_note_denial(
@@ -61,40 +70,68 @@ pub(crate) fn memory_note_denial(
     Ok(None)
 }
 
-fn changed_since(path: &Path, since: SystemTime) -> bool {
-    let link = std::fs::symlink_metadata(path).and_then(|m| m.modified());
-    let target = std::fs::metadata(path).and_then(|m| m.modified());
-    link.is_ok_and(|m| m >= since) || target.is_ok_and(|m| m >= since)
+fn status_change_time(meta: &std::fs::Metadata) -> Option<SystemTime> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let secs = meta.ctime();
+        let nanos = u32::try_from(meta.ctime_nsec()).unwrap_or(0);
+        if secs >= 0 {
+            return Some(UNIX_EPOCH + Duration::new(secs.unsigned_abs(), nanos));
+        }
+        None
+    }
+    #[cfg(not(unix))]
+    {
+        meta.created().ok()
+    }
 }
 
-fn collect_unhomed(dir: &Path, top: bool, since: SystemTime, found: &mut Vec<String>) {
+fn latest_touch(meta: &std::fs::Metadata) -> Option<SystemTime> {
+    [meta.modified().ok(), status_change_time(meta)].into_iter().flatten().max()
+}
+
+fn changed_since(path: &Path, since: SystemTime) -> bool {
+    let link = std::fs::symlink_metadata(path).ok().and_then(|m| latest_touch(&m));
+    let target = std::fs::metadata(path).ok().and_then(|m| latest_touch(&m));
+    link.is_some_and(|m| m >= since) || target.is_some_and(|m| m >= since)
+}
+
+fn collect_unhomed(
+    dir: &Path,
+    relative: &mut Vec<String>,
+    since: SystemTime,
+    visited: &mut HashSet<PathBuf>,
+    found: &mut Vec<String>,
+) {
+    let Ok(canonical) = std::fs::canonicalize(dir) else {
+        return;
+    };
+    if !visited.insert(canonical) {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let Ok(kind) = entry.file_type() else {
+        let Ok(meta) = std::fs::metadata(&path) else {
             continue;
         };
-        if kind.is_dir() {
-            collect_unhomed(&path, false, since, found);
-            continue;
+        relative.push(entry.file_name().to_string_lossy().into_owned());
+        if meta.is_dir() {
+            collect_unhomed(&path, relative, since, visited, found);
+        } else if meta.is_file() {
+            let segments: Vec<&str> = relative.iter().map(String::as_str).collect();
+            if is_note_relative(&segments)
+                && changed_since(&path, since)
+                && let Ok(bytes) = std::fs::read(&path)
+                && lacks_home_line(&String::from_utf8_lossy(&bytes))
+            {
+                found.push(path.to_string_lossy().into_owned());
+            }
         }
-        if top && entry.file_name() == "MEMORY.md" {
-            continue;
-        }
-        if !changed_since(&path, since) {
-            continue;
-        }
-        if !std::fs::metadata(&path).is_ok_and(|m| m.is_file()) {
-            continue;
-        }
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        if lacks_home_line(&text) {
-            found.push(path.to_string_lossy().into_owned());
-        }
+        relative.pop();
     }
 }
 
@@ -104,7 +141,7 @@ pub(crate) fn unhomed_memory_notes(home: &Path, since: SystemTime) -> Vec<String
         return found;
     };
     for project in projects.flatten() {
-        collect_unhomed(&project.path().join("memory"), true, since, &mut found);
+        collect_unhomed(&project.path().join("memory"), &mut Vec::new(), since, &mut HashSet::new(), &mut found);
     }
     found.sort();
     found
