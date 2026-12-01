@@ -48,7 +48,11 @@ never hand-edit them.
 
 Run `bee upkeep due --kind knowledge --json`; exit 10 means a run is due, and
 each reason in the output names its signal. Thresholds live in the binary. A
-run is also due after a release, or when no run has been recorded.
+run is due when no run has been recorded (`never_run`) or when a knowledge
+signal shows (`reported_wrong`, `orphan`, `suspect_loaded`).
+
+A release tag is reported under `info` only. It does not make the run due. The
+owner schedules runs.
 
 ## Pass
 

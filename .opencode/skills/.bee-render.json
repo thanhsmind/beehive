@@ -80,7 +80,7 @@
     },
     {
       "name": "bee-knowledge-upkeep",
-      "sha256": "670319a454eadabba248a77bce89307888a1389b0e1de849bbb5d312c0f17e07"
+      "sha256": "0002b9bbb02b94d6fdfb2ee1c087245e828767f0427b0519c91deff61b4a5222"
     },
     {
       "name": "bee-planning",
@@ -284,7 +284,7 @@
     },
     {
       "name": "bee-verify-upkeep",
-      "sha256": "4f9fc09a9ed686adc4d689ef11176a02369b277e25d3a94c0c8b8068c07daa74"
+      "sha256": "30cb935a11e309cac3b6713d67ec43b11166481358859bda84ae7f775108d95a"
     },
     {
       "name": "bee-verifying",

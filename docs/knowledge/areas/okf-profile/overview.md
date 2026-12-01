@@ -124,6 +124,11 @@ The verb is read-only (upkeep-due-signal D1, D2). A run clears its own signal by
 `knowledge-upkeep` or `verify-upkeep` audit row (D3); the reasons that make each
 kind due are upkeep-due-signal D4 (knowledge) and upkeep-due-signal D5 (verify). bee gives the signal and owns no scheduler.
 
+A release no longer makes knowledge or verify upkeep due (upkeep-release-decoupled D1). The verb
+still reports `release_since_last_run`, but under `info` only, so the daemon tick does not
+dispatch upkeep after a release. The owner sets the run time. `never_run` and the knowledge
+signals still make a run due.
+
 The `curator` item (scheduled-curator D1, D2) differs from the other kinds in one way: it is
 opt-in per project through the `curator` block of `.bee/config.json`, and its due test adds a
 debt threshold and a cadence window to the audit-row check. Debt inside the window is shown under
