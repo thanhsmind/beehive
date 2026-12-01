@@ -1,0 +1,93 @@
+{
+  "id": "rel21270-1c",
+  "feature": "release-2-127-0",
+  "title": "Check the published 2.127.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21270-1"
+  ],
+  "decisions": [
+    "b78c02a4-5c2f-4b1e-b27b-afeff2236f01",
+    "1878ed10-c741-4bf2-a66e-df8c0a46db33"
+  ],
+  "files": [
+    "docs/history/release-2-127-0/reports/rel21270-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-127-0/CONTEXT.md",
+    "docs/history/release-2-127-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.127.0; tag v2.127.0 exists locally and on origin (git ls-remote --tags origin v2.127.0); the GitHub release v2.127.0 lists the five binaries and SHA256SUMS (gh release view v2.127.0 --json assets); the release-binaries run for v2.127.0 concluded success. Write each check with its command and output to docs/history/release-2-127-0/reports/rel21270-1c.md and commit it with the trailer cell: rel21270-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.127.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel21270-checker",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/release-2-127-0/reports/rel21270-1c.md"
+    ],
+    "deviations": [
+      "sync-ack: read-only report; no behavior change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T16:11:51.159Z",
+    "behavior_change": false,
+    "verification_evidence": "read-only check of https://github.com/thanhsmind/beehive/releases/tag/v2.127.0 returned 6 assets; run https://github.com/thanhsmind/beehive/actions/runs/46684539865 success",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "bbbf9861-514c-4e56-b0e1-8921d8c78bc1",
+    "verify_command": "gh release view v2.127.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-01T16:10:44.122Z",
+    "knowledge_delta": [],
+    "sync_ack": "read-only report; no behavior change",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 72,
+    "report": {
+      "outcome": "v2.127.0 verified: manifests 2.127.0, tag local and origin at 1bbed1fd3, 6 assets with matching SHA256SUMS, release-binaries run success",
+      "commit": "c61254104d7f062617343c40157b40757df69065",
+      "files": [
+        "docs/history/release-2-127-0/reports/rel21270-1c.md"
+      ],
+      "tests": "gh release view v2.127.0 --json assets --jq '.assets | length' — green:live — read-only check of https://github.com/thanhsmind/beehive/releases/tag/v2.127.0 returned 6 assets; run https://github.com/thanhsmind/beehive/actions/runs/46684539865 success",
+      "deviations": [],
+      "skipped": [
+        "running the downloaded binaries; checked by name, upload state and digest only"
+      ],
+      "patch_id": "b40e3882173c47e1bff5998a2b09da91e403b9c2"
+    },
+    "skipped": [
+      "running the downloaded binaries; checked by name, upload state and digest only"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 22830,
+    "cached": 133340,
+    "total": 156170,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 22830,
+        "cached": 133340,
+        "total": 156170
+      }
+    },
+    "jobs": [
+      "job-1796141447273-3944245-1"
+    ]
+  }
+}

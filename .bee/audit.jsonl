@@ -885,3 +885,4 @@
 {"id":"13796a56-cb44-46ec-8418-fb3cb85c115e","ts":"2026-12-01T15:49:02.443Z","kind":"gate","feature":"release-2-127-0","note":"gate shape set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"a5e6a713-3ac9-4e3b-a522-97edb4a5e2cb","ts":"2026-12-01T15:49:02.443Z","kind":"gate","feature":"release-2-127-0","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"75236433-a8d2-400c-b041-7fce977dd0a9","ts":"2026-12-01T15:49:02.444Z","kind":"gate-bypass","feature":"release-2-127-0","note":"gate shape, execution set to true by auto: full gate bypass on; re-approve after preview pinned the plan hash","source":"bee gate","bypass_level":"full"}
+{"id":"e76650bd-311b-4b7b-8a9e-f8b62bc3fe93","ts":"2026-12-01T16:10:51.531Z","kind":"leader-check-deferral","feature":"release-2-127-0","note":"release commit 1bbed1fd3 is made by scripts/release.sh and carries no cell trailer","source":"bee audit log"}
