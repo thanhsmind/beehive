@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"upkeep-release-decoupled\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"upkeep-release-decoupled\" (lane).",
+  "next_action": "Merged into main at 69de167; capture what settled, then bee close --feature upkeep-release-decoupled, then write the handoff and continue in a fresh leader session (one leader session per feature).",
   "created_at": "2026-12-01T15:22:23.913Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "feature",
@@ -23,12 +23,5 @@
     "rationale": null,
     "updated_at": "2026-12-01T15:22:19.958Z",
     "feature": "upkeep-release-decoupled"
-  },
-  "merge_ready": {
-    "since": "2026-12-01T15:43:58.820Z",
-    "branch": "wt/upkeep-release-decoupled",
-    "worktree_id": "beehive--wt--upkeep-release-decoupled",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
