@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] Lệnh `git rev-list --count origin/main..main`: `ahead 34 behind 0`; tag mới nhất là `v2.124.0`",
-    "asked_at": "2026-12-01T07:46:58.523Z",
-    "session": "571a01f3-46ea-4c88-a0d5-1c91c7aa3b20"
+    "subject": "[4] `scripts/release-dirt.sh:9-19` (danh sách cho phép); output `git status --short` và `scripts/release-dirt.sh` sau khi xin phép",
+    "asked_at": "2026-12-01T07:51:05.127Z",
+    "session": "2c2e14b6-483c-4a45-bd4e-50e4d24357a7"
   },
   "route": {
     "class": "bugfix",

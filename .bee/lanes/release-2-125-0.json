@@ -462,5 +462,14 @@
         }
       ]
     }
+  },
+  "route": {
+    "class": "release",
+    "lane": "small",
+    "flags": [],
+    "product_files": 3,
+    "rationale": "owner ordered push then release",
+    "updated_at": "2026-12-01T08:00:50.397Z",
+    "feature": "release-2-125-0"
   }
 }
