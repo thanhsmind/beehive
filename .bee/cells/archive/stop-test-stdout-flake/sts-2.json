@@ -1,0 +1,139 @@
+{
+  "id": "sts-2",
+  "feature": "stop-test-stdout-flake",
+  "title": "Check the shared hook stdout capture holds under parallel load",
+  "lane": "tiny",
+  "role": "test",
+  "deps": [
+    "sts-1"
+  ],
+  "decisions": [
+    "b83f6477",
+    "00163171"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independently check commit a04599ded against contract 00163171. First confirm the regression test stdout_of_ignores_writes_from_other_threads fails on the old dup2 helper (check out the parent version of stdout_of in a scratch edit, run the filter, then restore; never commit the old helper). Then run the session_close filter with --test-threads 32 ten times in a row and confirm every run is green, including the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding. Confirm the release build path of write_hook_stdout writes to std::io::stdout unchanged. Add one test in session_close/tests.rs that proves an emit_hook_output call made on the test thread inside stdout_of lands in its result, and commit it only if it adds coverage the existing tests lack. No full cargo test suite run.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "must_haves": {
+    "truths": [
+      "stdout_of_ignores_writes_from_other_threads is red on the old dup2 helper and green on the new one",
+      "ten consecutive session_close runs at 32 threads are green",
+      "an emit_hook_output call on the test thread inside stdout_of reaches its result"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "no dup2 of fd 1 in committed tests",
+      "no full cargo test suite run inside this cell"
+    ],
+    "why": "A code cell never certifies itself; a separate tester proves the flake is gone under load.",
+    "out_of_scope": [
+      "other hook modules' tests"
+    ]
+  },
+  "behavior_change": false,
+  "tester_rule": true,
+  "judge_obligation_ack": "test-only cell over a cfg(test) seam; no guard behavior changes in the release binary",
+  "status": "capped",
+  "trace": {
+    "worker": "t-sts-2",
+    "outcome": "Old dup2 helper red, new capture green, 10x session_close at 32 threads green, added same-thread emit_hook_output capture test d865c6667",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only cell; no knowledge concept describes the test capture seam and the release build is unchanged"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T03:51:31.601Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — touched session_close/tests.rs only",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "7e6f8a8a-d886-4613-b1b4-1a62b1debcf6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-01T03:48:01.930Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only cell; no knowledge concept describes the test capture seam and the release build is unchanged",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the regression test against the restored old helper to see it fail for the leak reason"
+      }
+    ],
+    "changed_lines": 8,
+    "report": {
+      "outcome": "Old dup2 helper red, new capture green, 10x session_close at 32 threads green, added same-thread emit_hook_output capture test d865c6667",
+      "commit": "d865c6667dc4f9ddc431efa716d96956cdd53a8f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — touched session_close/tests.rs only",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — ran the regression test against the restored old helper to see it fail for the leak reason"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full cargo test + clippy proof command — cell prohibits a full suite run"
+      ],
+      "patch_id": "4995b5dbae767379b924a7c1204b11b074427aac"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full cargo test + clippy proof command — cell prohibits a full suite run"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "stdout_of_ignores_writes_from_other_threads is red on the old dup2 helper and green on the new one",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "ten consecutive session_close runs at 32 threads are green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "an emit_hook_output call on the test thread inside stdout_of reaches its result",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T03:51:48.864Z",
+        "recorded_by": "7e6f8a8a-d886-4613-b1b4-1a62b1debcf6",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 24361,
+    "cached": 171506,
+    "total": 195867,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 24361,
+        "cached": 171506,
+        "total": 195867
+      }
+    },
+    "jobs": [
+      "job-1796096887821-3137142-1"
+    ]
+  }
+}
