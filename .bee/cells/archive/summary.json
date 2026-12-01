@@ -2588,5 +2588,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-01T08:52:35.313Z"
+  },
+  "memory-scan-project-scope": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-01T11:16:48.212Z"
   }
 }

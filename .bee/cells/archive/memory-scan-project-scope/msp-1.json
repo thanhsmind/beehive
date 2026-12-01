@@ -1,0 +1,210 @@
+{
+  "id": "msp-1",
+  "feature": "memory-scan-project-scope",
+  "title": "Scope the memory-note scan to the session's own project",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "938f3b71-6cad-4d73-b880-2c0261c99294",
+    "5fb3710b-cb73-4e6e-9bf4-cf2d01d2a857",
+    "a8dc0e33-d131-4b6e-8032-96d3c5ffcf81"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+    "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "read_first": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Round 3 on top of tester commit aa874df8e. Read .bee/mailbox/job-1796121568615-1732172-1/report-1.md first. Keep every test. (1) Replace the disallowed Path::strip_prefix in path_in_scope (write_guard/memory_note.rs ~181) with path_identity::strip_root_lexical, the repo helper clippy points to; a carried path with .. segments must not pass as in scope (normalize or refuse it). (2) In docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md fix L546 (a snapshotless session's first scan does use max(mtime, ctime): name that fallback) and L548-549 (state the own-project scope). Proof must include the exact output last line of: PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings, plus the cell verify. No code comments. No full-suite run. One commit with trailer cell: msp-1.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close session_init",
+  "must_haves": {
+    "truths": [
+      "a note with no Home: line changed after session start under another project's memory dir causes no PostToolUse block and no Stop block",
+      "the same note under the session cwd's project key, the main root's key, or a worktree root's key still blocks",
+      "the PreToolUse Write/Edit/MultiEdit guard still refuses a no-Home: note in any project's memory dir",
+      "every existing write_guard, activity, session_init and session_close test stays green"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+        "substantive": "memory"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "no test touches the real home dir",
+      "no full cargo test suite run inside this cell"
+    ],
+    "why": "Concurrent sessions in other projects write notes after this session starts; only scope tells them apart.",
+    "out_of_scope": [
+      "editing any note in another project",
+      "other write_guard refusals"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "msp-impl",
+    "outcome": "path_in_scope uses strip_root_lexical and refuses .. paths; doc L546/548-549 fixed; a44ba3629",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "deviations": [
+      "sync-ack: only memory_note.rs, its tests and its owning concept write-guard-request-shapes.md changed; concept updated in the same commit"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T10:55:32.914Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings (last line: Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s) && cargo test --release --bin bee -- memory_note write_guard activity session_close session_init — green:unit — 761 passed, 0 failed; full suite skipped per cell",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "59f05648-fce9-4611-b9d4-f9fb5ff1b783",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close session_init",
+    "claimed_at": "2026-12-01T10:51:13.280Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "sync_ack": "only memory_note.rs, its tests and its owning concept write-guard-request-shapes.md changed; concept updated in the same commit",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+        "changed": "fixed L546/548-549 scope and fallback wording"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-crash-site-versus-fault-site",
+        "changed": "the scope filter moved to one shared predicate at the source instead of a check at each reader"
+      }
+    ],
+    "changed_lines": 27,
+    "report": {
+      "outcome": "path_in_scope uses strip_root_lexical and refuses .. paths; doc L546/548-549 fixed; a44ba3629",
+      "commit": "a44ba3629ccf99f691b134e3c8e4bfbdf1be0f72",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close session_init — green:unit — cargo clippy -D warnings (last line: Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s) && cargo test --release --bin bee -- memory_note write_guard activity session_close session_init — green:unit — 761 passed, 0 failed; full suite skipped per cell",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md — fixed L546/548-549 scope and fallback wording"
+      ],
+      "principles_used": [],
+      "skipped": [
+        "full cargo test suite — cell forbids it",
+        "red check of the new .. test — did not remove the filter to watch it fail"
+      ],
+      "patch_id": "77f51063f9b31a4075ee805e0ea8639beb10c4c9"
+    },
+    "skipped": [
+      "full cargo test suite — cell forbids it",
+      "red check of the new .. test — did not remove the filter to watch it fail"
+    ],
+    "found": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-01T10:51:12.865Z",
+    "reopened_reason": "tester msp-1t round 2 (.bee/mailbox/job-1796121568615-1732172-1/report-1.md): clippy -D warnings red on disallowed Path::strip_prefix at write_guard/memory_note.rs:181; doc lines still wrong",
+    "no_principles_used": true,
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "write_guard/memory_note.rs:190-198 all_notes skips any projects/<key> where !key_in_scope (176); memory_note.rs:269 carried named paths pass only via path_in_scope (180-188, strip_root_lexical + Normal-components-only, so a ../ hop is refused); snapshot also scoped (203). PostToolUse builds scope at activity.rs:183, Stop at session_close/mod.rs:287-288, session-start snapshot at session_init.rs:496-497. Tests: activity.rs:2742,2754,2815,2832,2883,2905,2920,2951; session_close/tests.rs:3346,3361,3589; tester report: verify 765 passed 0 failed."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "memory_scope write_guard/memory_note.rs:151-174 adds the encoded key of each root (cwd, root, ctrl/session_root), its canonical form, and every `git worktree list --porcelain` entry. Tests: cwd-below-root activity.rs:2848, worktree cwd covers main key 2861, main cwd covers worktree key 2872, worktree root 2762, own note still named 2742/2815/2933; Stop own note still blocks session_close/tests.rs:3346,3589."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "PreToolUse path memory_note_denial write_guard/memory_note.rs:46-71 -> is_memory_note_path 34-44 has no scope argument and is untouched by the diff (diff only touches memory_note.rs:148+). Foreign-project refusal test write_guard/tests.rs:7982 ore4_a_memory_note_in_another_project_folder_is_refused (key -home-u-other-repo) unchanged."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "Tester report L36-37: cell verify `cargo test --release --bin bee -- memory_note write_guard activity session_close session_init` -> 765 passed; 0 failed; 1 ignored; full suite main bin 5908 passed; 0 failed. Existing tests only adapted to the new scope arg / own_key() fixture (write_guard/tests.rs:8396,8418,8425,8521,8591; session_init.rs:1227,1264,1275,1336); no assertion weakened in the diff."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-01T11:11:43.008Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a note with no Home: line changed after session start under another project's memory dir causes no PostToolUse block and no Stop block",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "the same note under the session cwd's project key, the main root's key, or a worktree root's key still blocks",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "the PreToolUse Write/Edit/MultiEdit guard still refuses a no-Home: note in any project's memory dir",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "every existing write_guard, activity, session_init and session_close test stays green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T11:13:52.219Z",
+        "recorded_by": "59f05648-fce9-4611-b9d4-f9fb5ff1b783",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 190425,
+    "cached": 2727479,
+    "total": 2917904,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 190425,
+        "cached": 2727479,
+        "total": 2917904
+      }
+    },
+    "jobs": [
+      "job-1796119865663-1462700-1",
+      "job-1796121412365-1708247-1",
+      "job-1796122276496-1957430-1"
+    ]
+  }
+}

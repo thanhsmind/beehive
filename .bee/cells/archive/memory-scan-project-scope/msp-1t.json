@@ -1,0 +1,144 @@
+{
+  "id": "msp-1t",
+  "feature": "memory-scan-project-scope",
+  "title": "Test the project-scoped memory-note scan",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "msp-1"
+  ],
+  "decisions": [
+    "938f3b71-6cad-4d73-b880-2c0261c99294",
+    "8e2998a7-27e5-425e-8c02-d97919f1c319"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+    "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+    "packages/bee-rs/crates/bee/src/hooks/mod.rs"
+  ],
+  "read_first": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independently verify msp-1 against decision 938f3b71 without reading the implementer's reasoning. Add tests for the edges: other project's note changed after start (no block) in both snapshot and no-snapshot (fallback) sessions; own key from cwd, from the main root when cwd is a worktree, and from a worktree root when cwd is main; a symlinked other-project memory dir; a named-note list carried from before the change does not keep naming an other-project note. Report any gap as a failing test and [BLOCKED]. No code comments. One commit with trailer cell: msp-1t. Also check docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md: every line on the changed-since-start rule must say the mtime/ctime rule is only the fallback for a session with no snapshot, and must state the own-project scope; report a wrong line in found (docs are not yours to edit). msp-1 is commit d0ce562ed; it added project-key helpers in packages/bee-rs/crates/bee/src/hooks/mod.rs.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close session_init",
+  "must_haves": {
+    "truths": [
+      "every edge named in the action has a test that passes on msp-1's code"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "no test touches the real home dir",
+      "no product code change"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "product code"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "msp-test",
+    "outcome": "msp-1 verified on every named edge; 4 gap tests added (pre-change snapshot at PostToolUse and Stop, snapshotless first-scan snapshot, `..` hop carried path), mutation-checked, a4fe5eee4",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only change; behavior concept write-guard-request-shapes.md already updated by msp-1"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T11:13:42.008Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast (bee bin 5908 passed 0 failed; cell verify 765 passed 0 failed) — green:unit — test-only change in activity.rs and session_close/tests.rs",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "59f05648-fce9-4611-b9d4-f9fb5ff1b783",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close session_init",
+    "claimed_at": "2026-12-01T10:55:33.423Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": null,
+    "unknowns": null,
+    "found": [
+      "installed pre-msp-1 .bee/bin/bee blocked this session at PostToolUse on another project's note (~/.claude/projects/-mnt-data-Projects-anphabe-HAW-haw-2026-imexpharm/memory/deploy-via-mac-jarvis.md); the live bug msp-1 fixes, clears once the binary is rebuilt; note left untouched",
+      "write-guard-request-shapes.md L543/546/548/549 checked: no wrong line on the changed-since-start rule"
+    ],
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "test-only change; behavior concept write-guard-request-shapes.md already updated by msp-1",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "mutated key_in_scope and the `..` filter to watch each new test fail before trusting green"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "fixed my own snapshotless test after a ctime-driven failure instead of reporting a product gap"
+      }
+    ],
+    "changed_lines": 78,
+    "report": {
+      "outcome": "msp-1 verified on every named edge; 4 gap tests added (pre-change snapshot at PostToolUse and Stop, snapshotless first-scan snapshot, `..` hop carried path), mutation-checked, a4fe5eee4",
+      "commit": "a4fe5eee44aa140218692e2be0862a90ded6227f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close session_init — green:red-first — cargo clippy -- -D warnings && cargo test --release --no-fail-fast (bee bin 5908 passed 0 failed; cell verify 765 passed 0 failed) — green:unit — test-only change in activity.rs and session_close/tests.rs",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — mutated key_in_scope and the `..` filter to watch each new test fail before trusting green",
+        "bee-principle-prove-it-works — fixed my own snapshotless test after a ctime-driven failure instead of reporting a product gap"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "installed pre-msp-1 .bee/bin/bee blocked this session at PostToolUse on another project's note (~/.claude/projects/-mnt-data-Projects-anphabe-HAW-haw-2026-imexpharm/memory/deploy-via-mac-jarvis.md); the live bug msp-1 fixes, clears once the binary is rebuilt; note left untouched",
+        "write-guard-request-shapes.md L543/546/548/549 checked: no wrong line on the changed-since-start rule"
+      ],
+      "patch_id": "48205004d4609b88dea3b63231476e3e31e478f0"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "every edge named in the action has a test that passes on msp-1's code",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/activity.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T11:13:52.232Z",
+        "recorded_by": "59f05648-fce9-4611-b9d4-f9fb5ff1b783",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 185679,
+    "cached": 2374136,
+    "total": 2559815,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 185679,
+        "cached": 2374136,
+        "total": 2559815
+      }
+    },
+    "jobs": [
+      "job-1796120748385-1557091-1",
+      "job-1796121568615-1732172-1",
+      "job-1796122536067-1994077-1"
+    ]
+  }
+}
