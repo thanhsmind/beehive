@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Bước tiếp theo của tôi là đọc kết quả bộ test khi nó chạy xong. Nếu pass, tôi thử trực tiếp hook Stop với dữ liệu đã viết sẵn, rồi merge và",
-    "asked_at": "2026-12-01T03:31:49.334Z",
+    "subject": "[4] `packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs:2553`",
+    "asked_at": "2026-12-01T03:37:42.338Z",
     "session": "61d08c7d-57e4-4b13-9e1a-934418e892d9"
   },
   "route": {

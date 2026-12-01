@@ -1028,6 +1028,8 @@
     "contract:stop-claim-block",
     "contract:feedback-memory-home",
     "contract:shipped-owner-doctrine",
-    "owner-rules-enforced"
+    "owner-rules-enforced",
+    "session-close",
+    "contract:session-close-stdout-capture"
   ]
 }
