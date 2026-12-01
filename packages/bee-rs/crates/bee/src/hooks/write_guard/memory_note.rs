@@ -63,6 +63,9 @@ fn names_the_index_or_elsewhere(path: &str) -> bool {
     if trimmed.ends_with("/memory/MEMORY.md") && !trimmed.contains(['?', '*', '[', '{', '\\']) {
         return true;
     }
+    if trimmed.split('/').any(|s| matches!(s, "." | "..")) {
+        return false;
+    }
     let mut segments = trimmed.split('/');
     let project = segments.next().unwrap_or("");
     let area = segments.next().unwrap_or("");
@@ -84,9 +87,52 @@ fn segment_only_reads(segment: &str) -> bool {
     }
 }
 
+fn without_heredoc_bodies(command: &str) -> String {
+    let mut kept = Vec::new();
+    let mut closing: Option<String> = None;
+    for line in command.lines() {
+        if let Some(delimiter) = &closing {
+            if line.trim() == delimiter {
+                closing = None;
+            }
+            continue;
+        }
+        kept.push(line);
+        if let Some(at) = line.find("<<") {
+            let word = line[at + 2..].trim_start_matches('-').trim_start();
+            let word = word.split_whitespace().next().unwrap_or("");
+            closing = Some(word.trim_matches(['"', '\'']).to_string());
+        }
+    }
+    kept.join("\n")
+}
+
+fn index_command_is_plain(command: &str) -> bool {
+    if command.contains("$(") || command.contains('`') || command.contains("<(") {
+        return false;
+    }
+    let mut stripped = without_heredoc_bodies(command).replace(">|", ">");
+    for token in QUIET_REDIRECTS {
+        stripped = stripped.replace(token, " ");
+    }
+    if stripped.split_whitespace().any(|t| matches!(t, "eval" | "xargs")) {
+        return false;
+    }
+    stripped.split(['\n', ';', '|', '&']).all(|segment| {
+        segment_only_reads(segment)
+            || segment
+                .split_whitespace()
+                .find(|t| !COMMAND_WRAPPERS.contains(t))
+                .is_some_and(|word| matches!(word, "sed" | "tee" | "printf" | "cp" | "mv" | "install"))
+    })
+}
+
 fn command_writes_into_memory(command: &str) -> bool {
     let paths = projects_paths(command);
-    if paths.is_empty() || only_names_the_index(&paths) {
+    if paths.is_empty() {
+        return false;
+    }
+    if only_names_the_index(&paths) && index_command_is_plain(command) {
         return false;
     }
     if paths.iter().any(|path| path.contains(['?', '*', '[', '{', '\\'])) {
