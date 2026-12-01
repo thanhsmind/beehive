@@ -42,7 +42,7 @@ Playbook: skills/bee-planning/playbooks/feature.md
     "id": "ore-1",
     "feature": "owner-rules-enforced",
     "title": "Block the Stop turn once on an uncited checked reply",
-    "lane": "small",
+    "lane": "standard",
     "role": "code",
     "deps": [],
     "decisions": [],
@@ -87,9 +87,11 @@ Playbook: skills/bee-planning/playbooks/feature.md
     "id": "ore-2",
     "feature": "owner-rules-enforced",
     "title": "Test the one-time Stop block for uncited replies",
-    "lane": "small",
+    "lane": "standard",
     "role": "test",
-    "deps": ["ore-1"],
+    "deps": [
+      "ore-1"
+    ],
     "decisions": [],
     "files": [
       "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
@@ -122,7 +124,7 @@ Playbook: skills/bee-planning/playbooks/feature.md
     "id": "ore-3",
     "feature": "owner-rules-enforced",
     "title": "Refuse a feedback memory note with no Home line",
-    "lane": "small",
+    "lane": "standard",
     "role": "code",
     "deps": [],
     "decisions": [],
@@ -165,9 +167,11 @@ Playbook: skills/bee-planning/playbooks/feature.md
     "id": "ore-4",
     "feature": "owner-rules-enforced",
     "title": "Test the feedback memory refusal",
-    "lane": "small",
+    "lane": "standard",
     "role": "test",
-    "deps": ["ore-3"],
+    "deps": [
+      "ore-3"
+    ],
     "decisions": [],
     "files": [
       "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
@@ -210,7 +214,8 @@ Playbook: skills/bee-planning/playbooks/feature.md
       "packages/bee/AGENTS.block.md",
       "LEADER.md",
       "AGENTS.md",
-      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/history/codex-harness-hardening/release-manifest.json"
     ],
     "read_first": [
       "docs/history/owner-rules-enforced/CONTEXT.md",
@@ -218,8 +223,8 @@ Playbook: skills/bee-planning/playbooks/feature.md
     ],
     "affects_skills": [],
     "affects_specs": [],
-    "action": "Apply CONTEXT D3, D4, D5, D7: widen agents-verify-before-agreeing to data and name the one-time Stop block; add rule agents-reply-in-owner-language; make agents-feedback-changes-framework hold in every host with the Home: pointer and the write-guard refusal; add Done means done and the rg/fd line to AGENTS.block.md; scope beehive LEADER.md STE to written artifacts; drop beehive AGENTS.md duplicates; sync leader-detail sections and the knowledge concept; then run bee dev regen so .bee/LEADER.md and AGENTS.md match",
-    "verify": "rg -c agents-reply-in-owner-language packages/bee/LEADER.md .bee/LEADER.md",
+    "action": "Apply CONTEXT D3, D4, D5, D7: widen agents-verify-before-agreeing to data and name the one-time Stop block; add rule agents-reply-in-owner-language; make agents-feedback-changes-framework hold in every host with the Home: pointer and the write-guard refusal; add Done means done and the rg/fd line to AGENTS.block.md; scope beehive LEADER.md STE to written artifacts; drop beehive AGENTS.md duplicates; sync leader-detail sections and the knowledge concept; then run bee dev regen so .bee/LEADER.md and AGENTS.md match; run the full bee dev regen chain (render-skill-trees, onboard --repo-root . --apply, release-manifest --write) inside this cell",
+    "verify": "rg -c agents-reply-in-owner-language packages/bee/LEADER.md .bee/LEADER.md && .bee/bin/bee dev release-manifest --check",
     "must_haves": {
       "truths": [
         "packages/bee/LEADER.md carries D3, D4 and D5 and .bee/LEADER.md matches it after regen",
@@ -246,7 +251,9 @@ Playbook: skills/bee-planning/playbooks/feature.md
     "title": "Check the shipped doctrine reaches a fresh host",
     "lane": "small",
     "role": "test",
-    "deps": ["ore-5"],
+    "deps": [
+      "ore-5"
+    ],
     "decisions": [],
     "files": [
       "packages/bee/LEADER.md"
@@ -273,7 +280,8 @@ Playbook: skills/bee-planning/playbooks/feature.md
         "no edits to the doctrine; report gaps instead"
       ]
     },
-    "behavior_change": false
+    "behavior_change": false,
+    "regen_obligation_ack": "test cell edits no file under packages/bee; ore-5 owns the regen"
   }
 ]
 ```
