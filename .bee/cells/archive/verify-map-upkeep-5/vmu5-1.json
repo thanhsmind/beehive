@@ -1,0 +1,140 @@
+{
+  "id": "vmu5-1",
+  "feature": "verify-map-upkeep-5",
+  "title": "Correct the verify feature map drift",
+  "lane": "small",
+  "role": "docs",
+  "deps": [],
+  "decisions": [],
+  "files": [
+    ".bee/verify/verify-app/features/README.md",
+    ".bee/verify/verify-app/features/codex-runtime.md",
+    ".bee/verify/verify-app/features/comment-guard.md",
+    ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+    ".bee/verify/verify-app/features/pi-hat-wave.md"
+  ],
+  "read_first": [
+    "docs/history/verify-map-upkeep-5/plan.md",
+    "docs/history/verify-map-upkeep-5/CONTEXT.md",
+    ".bee/verify/verify-app/features/README.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Apply M1-M7 from docs/history/verify-map-upkeep-5/plan.md to the feature files; the leader re-renders the runtime copies after the cap",
+  "verify": "rg -c '^## Sub-features' .bee/verify/verify-app/features/pi-harness-dispatch.md",
+  "must_haves": {
+    "truths": [
+      "every M item is reflected in its file",
+      "pi-harness-dispatch.md has the four H2 sections of the feature entry contract in order"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/verify/verify-app/features/README.md",
+        "substantive": "2026-12-01 upkeep log line"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no product code changes",
+      "no hand edits to the rendered copies under .claude, .agents or .opencode"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "vmu5-docs",
+    "outcome": "Applied M1-M7 to the five verify feature files; commit 7f2c46dec",
+    "files_changed": [
+      ".bee/verify/verify-app/features/README.md",
+      ".bee/verify/verify-app/features/codex-runtime.md",
+      ".bee/verify/verify-app/features/comment-guard.md",
+      ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+      ".bee/verify/verify-app/features/pi-hat-wave.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-01T08:45:43.273Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change, printed 1 and H2 order checked",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "69bfe89c-7576-44e3-a86b-1735d264b969",
+    "verify_command": "rg -c '^## Sub-features' .bee/verify/verify-app/features/pi-harness-dispatch.md",
+    "claimed_at": "2026-12-01T08:44:39.120Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "extended the existing sub-feature and Gotcha entries instead of adding duplicates"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "checked the H2 order and the rg count on the real file"
+      }
+    ],
+    "changed_lines": 54,
+    "report": {
+      "outcome": "Applied M1-M7 to the five verify feature files; commit 7f2c46dec",
+      "commit": "7f2c46dec9fc07bcc288e20b7b300df391f8f6c7",
+      "files": [
+        ".bee/verify/verify-app/features/README.md",
+        ".bee/verify/verify-app/features/codex-runtime.md",
+        ".bee/verify/verify-app/features/comment-guard.md",
+        ".bee/verify/verify-app/features/pi-harness-dispatch.md",
+        ".bee/verify/verify-app/features/pi-hat-wave.md"
+      ],
+      "tests": "rg -c '^## Sub-features' .bee/verify/verify-app/features/pi-harness-dispatch.md — green:static — docs-only change, printed 1 and H2 order checked",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — extended the existing sub-feature and Gotcha entries instead of adding duplicates",
+        "bee-principle-prove-it-works — checked the H2 order and the rg count on the real file"
+      ],
+      "skipped": [
+        "cargo clippy and cargo test from the brief's proof command — no Rust file changed"
+      ],
+      "patch_id": "cfe3e7deeee719e0403327a3a390a0004c47e9d1"
+    },
+    "skipped": [
+      "cargo clippy and cargo test from the brief's proof command — no Rust file changed"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "every M item is reflected in its file",
+            "artifact": ".bee/verify/verify-app/features/codex-runtime.md"
+          },
+          {
+            "requirement": "pi-harness-dispatch.md has the four H2 sections of the feature entry contract in order",
+            "artifact": ".bee/verify/verify-app/features/pi-harness-dispatch.md"
+          }
+        ],
+        "recorded_at": "2026-12-01T08:52:24.804Z",
+        "recorded_by": "69bfe89c-7576-44e3-a86b-1735d264b969",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 52544,
+    "cached": 350897,
+    "total": 403441,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 52544,
+        "cached": 350897,
+        "total": 403441
+      }
+    },
+    "jobs": [
+      "job-1796114688454-821953-1"
+    ]
+  }
+}
