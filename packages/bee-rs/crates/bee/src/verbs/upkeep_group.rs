@@ -127,14 +127,14 @@ fn named(paths: &[String]) -> String {
     }
 }
 
-fn release_and_never_run(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<Entry>) {
+fn release_and_never_run(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<Entry>, info: &mut Vec<Entry>) {
     match last {
         None => reasons.push(("never_run", "no audit row of this kind has been logged".to_string())),
         Some(run) => {
             let Some((tag, tag_at)) = newest_release_tag(root) else { return };
             if let (Some(tag_epoch), Some(run_epoch)) = (epoch(&tag_at), epoch(&run.at))
                 && tag_epoch > run_epoch {
-                    reasons.push((
+                    info.push((
                         "release_since_last_run",
                         format!("tag {tag} ({tag_at}) is newer than the last run ({})", run.at),
                     ));
@@ -420,7 +420,7 @@ fn assess(root: &Path, kind: Kind) -> Item {
     } else if present && kind == Kind::FixAt {
         fix_at_signals(ledger.as_ref(), &last, &mut reasons);
     } else if present {
-        release_and_never_run(root, &last, &mut reasons);
+        release_and_never_run(root, &last, &mut reasons, &mut info);
         if kind == Kind::Knowledge {
             knowledge_signals(root, &last, &mut reasons, &mut info);
         }
@@ -619,25 +619,45 @@ mod tests {
         assert_eq!(k["last_run"]["at"], "2026-11-14T01:00:00.000Z");
     }
 
-    #[test]
-    fn a_tag_newer_than_the_last_run_makes_the_run_due_and_a_newer_row_clears_it() {
-        let tmp = store();
-        add_bundle(tmp.path());
+    fn tag_repo(root: &Path) {
         let git = |args: &[&str]| {
-            let out = std::process::Command::new("git").args(args).current_dir(tmp.path()).output().unwrap();
+            let out = std::process::Command::new("git").args(args).current_dir(root).output().unwrap();
             assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
         };
         git(&["init", "-q"]);
         git(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "c"]);
         git(&["-c", "user.name=t", "-c", "user.email=t@t", "tag", "-a", "v1.0.0", "-m", "v1"]);
+    }
+
+    #[test]
+    fn a_tag_newer_than_the_last_run_is_reported_under_info_and_the_item_is_not_due() {
+        let tmp = store();
+        add_bundle(tmp.path());
+        tag_repo(tmp.path());
         log_row(tmp.path(), "knowledge-upkeep", "2020-01-01T00:00:00.000Z", "clean — old");
         let (code, v, text) = due(tmp.path(), &["--kind", "knowledge", "--json"]);
-        assert_eq!(code, Some(10), "{text}");
-        assert_eq!(item(&v, "knowledge")["reasons"][0]["code"], "release_since_last_run");
+        assert_eq!(code, Some(0), "{text}");
+        let k = item(&v, "knowledge");
+        assert_eq!(k["due"], false);
+        assert_eq!(k["reasons"].as_array().unwrap().len(), 0);
+        assert!(reason_codes(k, "info").contains(&"release_since_last_run".to_string()), "{k}");
         log_row(tmp.path(), "knowledge-upkeep", "2999-01-01T00:00:00.000Z", "clean — fresh");
         let (code, v, text) = due(tmp.path(), &["--kind", "knowledge", "--json"]);
         assert_eq!(code, Some(0), "{text}");
-        assert_eq!(item(&v, "knowledge")["reasons"].as_array().unwrap().len(), 0);
+        assert_eq!(item(&v, "knowledge")["info"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn a_tag_newer_than_the_last_verify_run_is_reported_under_info_and_verify_is_not_due() {
+        let tmp = store();
+        add_verify_skill(tmp.path());
+        tag_repo(tmp.path());
+        log_row(tmp.path(), "verify-upkeep", "2020-01-01T00:00:00.000Z", "clean — old");
+        let (code, v, text) = due(tmp.path(), &["--kind", "verify", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        let i = item(&v, "verify");
+        assert_eq!(i["due"], false);
+        assert!(reason_codes(i, "info").contains(&"release_since_last_run".to_string()), "{i}");
     }
 
     #[test]
