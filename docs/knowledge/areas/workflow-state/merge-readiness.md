@@ -12,8 +12,8 @@ bee:
   sources: ["merge-ready-fact cells mrf-1 and mrf-2 (2026-08-22 — the one helper every writer calls, and the four verbs wired through it)", cell-question-park cell cqp-4 (parked counts as outstanding), agent-efficiency cell aef-4 (leader-check gap reopen), slp-dissent-stop-and-ask cell sd-2 (dissent release), docs/history/merge-ready-fact/CONTEXT.md, docs/history/cell-question-park/CONTEXT.md, docs/history/agent-efficiency/CONTEXT.md, docs/history/merge-ready-fact/plan.md, "the user's ask of 2026-08-22 from the waggledance session — a board needs a stored, file-readable 'Ready to merge' fact instead of deriving one"]
   authoritative_for: "workflow-state: the merge_ready fact on a feature record — its meaning, fields, lifecycle, and read rules"
   anchors: [packages/bee-rs/crates/bee/src/verbs/workflow_store/merge_ready.rs, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/verbs/drivers/proof_pointers.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs, packages/bee-rs/crates/bee/src/verbs/cells/dissent.rs, packages/bee-rs/crates/bee/src/verbs/cells/park.rs]
-  verified_at: 2026-11-25
-  verified_commit: 8cb65072c5bac494d6932b551e354041f436b01f
+  verified_at: 2026-12-01
+  verified_commit: baac67dc6abe6811a46f0de2090f4ad4ac7bca02
 ---
 
 # Workflow State — merge-readiness, the stored fact that a feature is waiting for its merge
@@ -259,6 +259,6 @@ should not infer it.
 
 Read when: a `bee close` prints `warning: dead proof pointer: <cell>: <path>` or its JSON carries `dead_proof_pointers`, or you are tempted to make that warning refuse.
 
-Close reads each capped cell's proof line and checks every token that names a repo-relative path (has a slash; not a URL, flag, absolute path, glob, or an expansion/assignment; a trailing `:N` or `:N-M` is stripped first). A path missing under the repo root prints one warning and lands in `dead_proof_pointers [{cell, path}]`, always present and `[]` when clean. It is attached by a wrapper around the close handler, so every outcome carries it and no outcome depends on it (pstack-rust-checks D4, cell psrc-4). Find the tokenizer rules in `verbs/drivers/proof_pointers.rs`.
+Close reads each capped cell's proof line and checks every token that names a repo-relative path (has a slash; not a URL, flag, absolute path, a `*` glob, or an expansion/assignment; a trailing `:N` or `:N-M` is stripped first). A path missing under the repo root prints one warning and lands in `dead_proof_pointers [{cell, path}]`, always present and `[]` when clean. A wrapper around the close handler attaches it to the emitted outcome (`Out::Emit`), so every emitted outcome carries it and no outcome depends on it. A thrown outcome carries neither the warning nor the key (pstack-rust-checks D4, cell psrc-4). Find the tokenizer rules in `verbs/drivers/proof_pointers.rs`.
 
 Why a warning: a proof line may legitimately name a path that moved or was deleted later, so a missing path is a prompt to re-read the evidence, not proof it was fake.
