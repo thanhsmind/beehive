@@ -3358,6 +3358,30 @@ so the next session can resume cleanly, or record a capture stub for what settle
 
     #[cfg(unix)]
     #[test]
+    fn memory_note_msp_1t_stop_drops_another_projects_note_from_a_carried_named_list() {
+        let home = crate::hooks::ScratchHome::new();
+        let foreign_dir = home.projects().join("-mnt-data-Projects-goglbe-jarvis").join("memory");
+        std::fs::create_dir_all(&foreign_dir).unwrap();
+        let foreign = foreign_dir.join("theirs-listed.md");
+        std::fs::write(&foreign, "no pointer\n").unwrap();
+        let own = home.note("mine-listed.md", "no pointer\n");
+        let root = crate::hooks::own_root();
+        write_json_file(
+            &root.join(".bee").join("sessions").join("msp1t-stop-named.json"),
+            &json!({
+                "id": "msp1t-stop-named",
+                "started_at": "2999-01-01T00:00:00.000Z",
+                "state": "working",
+                "memory_notes_named": [foreign.to_string_lossy(), own.to_string_lossy()]
+            }),
+        );
+        let out = run_stop_transcript("msp1t-stop-named", &tool_turn("short"), json!({}), false);
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("mine-listed.md"), "{out}");
+        assert!(!out.contains("theirs-listed.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn memory_note_stop_ignores_an_unhomed_index() {
         let home = crate::hooks::ScratchHome::new();
         home.note("MEMORY.md", "no pointer\n");
