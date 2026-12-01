@@ -8,13 +8,13 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: []
-  decisions: ["codex-runtime-parity D1, D2", "orient-host-playbook D2", "citation-source-check D1, D2", "c2c46488 (a closed feature's approvals never license the next write; the guard's silence is never permission)"]
+  decisions: ["codex-runtime-parity D1, D2", "orient-host-playbook D2", "citation-source-check D1, D2", "owner-rules-enforced D1, D2", "c2c46488 (a closed feature's approvals never license the next write; the guard's silence is never permission)"]
   sources: ["codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", "docs/specs/hook-runtime.md#B1", "docs/specs/hook-runtime.md#R2", "docs/specs/hook-runtime.md#R13", "knowledge-loop cell kl-4 (session-start critical-pattern digest ranked by relevance; trace .bee/cells/archive/knowledge-loop/kl-4.json, commit d74ca11c, 2026-08-05) — cross-referenced, owned by okf-profile/context-and-promote.md"]
   authoritative_for: "hook-runtime: purpose, actors, and the cross-cutting checkpoint frame"
   owns.code: [packages/bee-rs/crates/bee/src/hooks/*]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/hook_contracts.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs, packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs]
-  anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs, packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs, packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs]
   verified_at: 2026-11-07
   verified_commit: a9d2d9d1b7827947d43f8a8c839a81a9dcb5b88c
 ---
@@ -119,6 +119,21 @@ advisory in the same way as B2 and a turn without `bee orient --class` adds
 neither (orient-host-playbook D2). The match is on fixed text, so a
 reworded orient header silently disables the principle line. Pointer:
 `routed_reply_warnings` in the same `claims.rs`.
+
+**B2c — Stop claim findings block once (owner-rules-enforced D1, D2).** A Stop
+`systemMessage` reaches the human only; the model never reads it and its turn
+has ended, so an advisory citation rule leaked in hosts. The agreement check,
+the uncited-checked-reply check (a turn with a tool call, a reply of 400+
+characters, no Sources block matching an inline `[n]`, no `[unverified]`) and
+the cited-source check now emit one `decision: block` with the findings as the
+reason, so the model rewrites in the same turn. The block is skipped when
+`stop_hook_active` is set (the continuation falls back to `systemMessage`), for
+herding workers, and when the GitHub #18 net already blocked. Routed-reply
+warnings stay advisory. The turn-end mark is skipped on a block. Test the
+worker case through `run_inner_as`, never by setting `BEE_HERDING_WORKER`:
+other modules' tests mutate that variable unlocked and race. Pointer:
+`uncited_checked_reply_warning` in `claims.rs`, the Done arm of `run_inner_as`
+in `session_close/mod.rs`.
 
 ## Business Rules
 

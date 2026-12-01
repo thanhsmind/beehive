@@ -2359,6 +2359,68 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert_eq!(unverified_agreement_warning(&events), None);
     }
 
+    fn tool_turn(reply: &str) -> Vec<Value> {
+        let mut events = vec![json!({"type":"user","message":{"content":"count the rows"}})];
+        events.push(json!({"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{}}]}}));
+        events.push(json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"42"}]}}));
+        events.push(json!({"type":"assistant","message":{"content":[{"type":"text","text":reply}]}}));
+        events
+    }
+
+    fn long_reply() -> String {
+        "The table holds 42 rows and the loader skipped none of them. ".repeat(8)
+    }
+
+    #[test]
+    fn a_long_checked_reply_with_no_sources_block_warns() {
+        let warning = uncited_checked_reply_warning(&tool_turn(&long_reply())).expect("warns");
+        assert!(warning.contains("agents-verify-before-agreeing"), "{warning}");
+    }
+
+    #[test]
+    fn a_cited_or_unverified_or_short_or_toolless_reply_is_not_flagged() {
+        let cited = format!("{} See [1].\n\nSources:\n[1] rows.csv", long_reply());
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&cited)), None);
+        let unverified = format!("{} [unverified]", long_reply());
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&unverified)), None);
+        assert_eq!(uncited_checked_reply_warning(&tool_turn("Done, 42 rows.")), None);
+        assert_eq!(uncited_checked_reply_warning(&claude_turn("count", &[&long_reply()])), None);
+    }
+
+    #[test]
+    fn a_marker_without_a_matching_sources_line_still_warns() {
+        let reply = format!("{} See [2].\n\nSources:\n[1] rows.csv", long_reply());
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
+    }
+
+    #[test]
+    fn codex_shaped_uncited_checked_reply_warns() {
+        let events = vec![
+            json!({"type":"event_msg","payload":{"type":"task_started"}}),
+            json!({"type":"response_item","payload":{"type":"function_call","name":"shell","call_id":"c1","arguments":"{}"}}),
+            json!({"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":long_reply()}]}}),
+        ];
+        assert!(uncited_checked_reply_warning(&events).is_some());
+    }
+
+    fn stop_ctx_for(extra: Value) -> HookContext {
+        let mut body = json!({"hook_event_name": "Stop", "cwd": "/tmp"});
+        if let Value::Object(m) = extra {
+            for (k, v) in m {
+                body[k.as_str()] = v;
+            }
+        }
+        read_hook_context(HOOK_NAME, &[], &serde_json::to_string(&body).unwrap())
+    }
+
+    #[test]
+    fn the_claims_block_applies_once_and_never_on_the_continuation() {
+        assert!(claims_block_applies(&stop_ctx_for(json!({})), false));
+        assert!(!claims_block_applies(&stop_ctx_for(json!({})), true));
+        assert!(claims_block_applies(&stop_ctx_for(json!({"stop_hook_active": false})), false));
+        assert!(!claims_block_applies(&stop_ctx_for(json!({"stop_hook_active": true})), false));
+    }
+
     fn orient_turn(reply: &str, reads: &[Value], situation: bool) -> Vec<Value> {
         let mut out = String::from("Route: bugfix\nPrinciples (class=bugfix) — name each one you apply:\n  - `bee-principle-red-before-green` — x\n");
         if situation {
@@ -2567,6 +2629,61 @@ so the next session can resume cleanly, or record a capture stub for what settle
         out
     }
 
+    fn run_stop_transcript(session: &str, events: &[Value], extra: Value, worker: bool) -> String {
+        let _perf_guard = lock_perf_env();
+        let _transcript_guard = lock_transcript_env();
+        let perf = tempfile::tempdir().unwrap();
+        let config = tempfile::tempdir().unwrap();
+        unsafe { std::env::set_var("BEEHIVE_PERF_DIR", perf.path()) };
+        unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", config.path()) };
+        let fx = fixture();
+        let root_canon = dunce::canonicalize(fx.path()).unwrap();
+        let root = root_canon.as_path();
+        write_json_file(&root.join(".bee").join("config.json"), &json!({}));
+        write_json_file(&root.join(".bee").join("state.json"), &json!({"phase": "idle"}));
+        let lines: Vec<String> = events.iter().map(Value::to_string).collect();
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        write_transcript(config.path(), root, session, &lines);
+        let mut body = json!({"hook_event_name": "Stop", "cwd": root.to_string_lossy(), "session_id": session});
+        if let Value::Object(m) = extra {
+            for (k, v) in m {
+                body[k.as_str()] = v;
+            }
+        }
+        let stdin = serde_json::to_string(&body).unwrap();
+        let mut result = Err(());
+        let out = stdout_of(|| result = run_inner_as(&[], &stdin, worker));
+        unsafe { std::env::remove_var("BEEHIVE_PERF_DIR") };
+        unsafe { std::env::remove_var("CLAUDE_CONFIG_DIR") };
+        assert_eq!(result, Ok(()));
+        out
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_uncited_checked_reply_is_blocked_once_with_the_rule_named() {
+        let out = run_stop_transcript("u-1", &tool_turn(&long_reply()), json!({}), false);
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("agents-verify-before-agreeing"), "{out}");
+        assert!(!out.contains("systemMessage"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_continuation_of_an_uncited_checked_reply_gets_a_system_message_never_a_block() {
+        let out = run_stop_transcript("u-2", &tool_turn(&long_reply()), json!({"stop_hook_active": true}), false);
+        assert!(!out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("systemMessage"), "{out}");
+        assert!(out.contains("agents-verify-before-agreeing"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_herding_worker_is_never_blocked_on_an_uncited_checked_reply() {
+        let out = run_stop_transcript("u-3", &tool_turn(&long_reply()), json!({}), true);
+        assert!(!out.contains("\"decision\":\"block\""), "{out}");
+    }
+
     #[cfg(unix)]
     #[test]
     fn stop_hook_carries_routed_reply_warnings_and_never_blocks() {
@@ -2597,7 +2714,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
                 }))
                 .unwrap();
                 let mut result = Err(());
-                let out = stdout_of(|| result = run_inner(&[], &stdin));
+                let out = stdout_of(|| result = run_inner_as(&[], &stdin, false));
                 runs.push((shape, case, result, out));
             }
         }
@@ -2615,7 +2732,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
 
     #[cfg(unix)]
     #[test]
-    fn stop_hook_carries_the_agreement_warning_per_fixture_and_never_blocks() {
+    fn stop_hook_blocks_an_uncited_agreement_once_and_passes_the_rest() {
         let _perf_guard = lock_perf_env();
         let _transcript_guard = lock_transcript_env();
         let perf = tempfile::tempdir().unwrap();
@@ -2643,7 +2760,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
                 }))
                 .unwrap();
                 let mut result = Err(());
-                let out = stdout_of(|| result = run_inner(&[], &stdin));
+                let out = stdout_of(|| result = run_inner_as(&[], &stdin, false));
                 runs.push((shape, case, result, out));
             }
         }
@@ -2655,7 +2772,12 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(runs.iter().any(|(_, case, ..)| case.warns));
         for (shape, case, result, out) in &runs {
             assert_eq!(*result, Ok(()), "{shape:?} / {}", case.name);
-            assert!(!out.contains("\"decision\":\"block\""), "{shape:?} / {}: {out}", case.name);
+            assert_eq!(
+                out.contains("\"decision\":\"block\""),
+                case.warns || out.contains("cited source(s) did not check out"),
+                "{shape:?} / {}: {out}",
+                case.name
+            );
             assert_eq!(out.contains("agrees with a proposal but cites no source"), case.warns, "{shape:?} / {}: {out}", case.name);
         }
     }
