@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-77969415-185f-4903-b143-02d6716527de-mark-mx4uu8qu",
+  "run_id": "run-743e2c013edeab6e",
+  "project_id": "beehive",
+  "session_id": "77969415-185f-4903-b143-02d6716527de",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-01T15:31:31.417Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-77969415-185f-4903-b143-02d6716527de-mark-mx4uu8qu.md",
+  "task_text": "Handoff from previous leader session (context 131k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (2026-12-01, Vietnamese): 'Tách hết ra rồi release' — decouple knowledge and verify upkeep from release so a new release tag never makes them due (owner schedules upkeep runs themselves), then publish a release. Standing orders: reply to the owner in Vietnamese; gate_bypass full is on. State: feature upkeep-release-decoupled, worktree /mnt/data/Projects/goglbe/beehive--wt--upkeep-release-decoupled, PBI p-489e8498 in-flight, decision 47399e3a (D1 in docs/history/upkeep-release-decoupled/CONTEXT.md). Cells urd-1 (code, 738884a86) and urd-2 (docs, 30acad369) are capped; leader regen commit a114dae50 renders the skill trees and release manifest. .bee/onboarding.json in the worktree is dirty from bee dev regen — take main's copy at merge, do not commit it. Next: (1) dispatch tester cell urd-3 via bee dispatch prepare --kind cell --cell urd-3 --claim from main and settle it; (2) bee test in the worktree with a private CARGO_TARGET_DIR; (3) bee worktree merge; (4) close the feature, mark PBI done; (5) release 2.127.0 through scripts/release.sh under an authorized deployment dispatch, following docs/history/release-2-126-0 as the template and .bee/playbooks/verb-shapes.md 'Release lane'; done only on the script's final OK; (6) report to the owner in Vietnamese with sources, and tell them how to schedule upkeep (e.g. cron waggledance dispatch --task '/bee-verify-upkeep').\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/upkeep-release-decoupled"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

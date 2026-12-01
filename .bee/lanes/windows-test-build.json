@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] `bee upkeep due --kind verify --json` → `.items[0].due` = `false`",
-    "asked_at": "2026-12-01T11:38:19.983Z",
-    "session": "2fca5f9e-6ae7-49c3-98ac-30779ca4c61e"
+    "subject": "Tester cell urd-3 đang chạy (worker kiểm tra độc lập phần tách upkeep khỏi release). Tôi sẽ tiếp tục ngay khi nó báo kết quả: chạy full test",
+    "asked_at": "2026-12-01T15:34:23.446Z",
+    "session": "bbbf9861-514c-4e56-b0e1-8921d8c78bc1"
   },
   "route": {
     "class": "bugfix",
