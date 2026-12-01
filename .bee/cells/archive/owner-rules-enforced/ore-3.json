@@ -1,0 +1,136 @@
+{
+  "id": "ore-3",
+  "feature": "owner-rules-enforced",
+  "title": "Refuse a feedback memory note with no Home line",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "81cba974"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/owner-rules-enforced/CONTEXT.md",
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In the harness memory branch of the write guard, for a Write (content) or Edit (file text with old_string replaced by new_string) whose target sits under <home>/.claude/projects/<dir>/memory/, refuse when the resulting text has a 'type: feedback' line and no line starting 'Home:'; the refusal FIX line names CONTEXT D5's two homes and the Home: line (CONTEXT D6)",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard",
+  "must_haves": {
+    "truths": [
+      "a Write of a type: feedback memory note with no Home: line is refused with the FIX line",
+      "the same note with a Home: line, a type: user note, and MEMORY.md are allowed",
+      "an Edit whose result keeps type: feedback and drops Home: is refused"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+        "substantive": "feedback note predicate"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "paths outside the harness memory root are untouched"
+    ],
+    "why": "Owner feedback lands in private memory in 17 projects and never reaches the framework (CONTEXT R5).",
+    "out_of_scope": [
+      "memory files of other tools",
+      "MEMORY.md index lines"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ore-3",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "deviations": [
+      "sync-ack: the new refusal is documented in write-guard-request-shapes.md, the concept that owns write-guard request shapes; the other anchored concepts describe write_guard behaviour this cell does not change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T03:10:29.321Z",
+    "behavior_change": true,
+    "verification_evidence": "395 passed, 0 failed; touched write_guard memory_note.rs and main.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "571a01f3-46ea-4c88-a0d5-1c91c7aa3b20",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard",
+    "claimed_at": "2026-12-01T02:58:52.443Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "sync_ack": "the new refusal is documented in write-guard-request-shapes.md, the concept that owns write-guard request shapes; the other anchored concepts describe write_guard behaviour this cell does not change",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "changed_lines": 169,
+    "report": {
+      "outcome": "Write guard refuses a type: feedback memory note with no Home: line; 4 new tests pass; 3 unrelated session_close tests fail in the full suite; commit 60cf19b70",
+      "commit": "60cf19b7050b6355b37804efbbf4b8743ad29e49",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard — green:unit — 395 passed, 0 failed; touched write_guard memory_note.rs and main.rs",
+      "deviations": [],
+      "knowledge_used": [],
+      "patch_id": "d3ed6237cb510f8a9db4d83b59cc16ad5d163aaa"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a Write of a type: feedback memory note with no Home: line is refused with the FIX line",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+          },
+          {
+            "requirement": "the same note with a Home: line, a type: user note, and MEMORY.md are allowed",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+          },
+          {
+            "requirement": "an Edit whose result keeps type: feedback and drops Home: is refused",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T03:35:31.482Z",
+        "recorded_by": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 66649,
+    "cached": 1141430,
+    "total": 1208079,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 66649,
+        "cached": 1141430,
+        "total": 1208079
+      }
+    },
+    "jobs": [
+      "job-1796093943806-2088792-1"
+    ]
+  }
+}

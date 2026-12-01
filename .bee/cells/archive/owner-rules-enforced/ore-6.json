@@ -1,0 +1,189 @@
+{
+  "id": "ore-6",
+  "feature": "owner-rules-enforced",
+  "title": "Check the shipped doctrine reaches a fresh host",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "ore-5"
+  ],
+  "decisions": [
+    "34560218"
+  ],
+  "files": [
+    "packages/bee/LEADER.md"
+  ],
+  "read_first": [
+    "docs/history/owner-rules-enforced/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independently check ore-5 against CONTEXT D3, D4, D5, D7: run the onboard cargo filter, and confirm .bee/LEADER.md and the AGENTS.md bee block render from the shipped sources with every new rule present",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+  "must_haves": {
+    "truths": [
+      "the onboard filter is green and the rendered doctrine carries D3, D4, D5 and D7"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee/LEADER.md",
+        "substantive": "rule agents-reply-in-owner-language"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no edits to the doctrine; report gaps instead"
+    ]
+  },
+  "behavior_change": false,
+  "regen_obligation_ack": "test cell edits no file under packages/bee; ore-5 owns the regen",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ore-6",
+    "outcome": "ore-5 doctrine checked: onboard filter 381 passed; .bee/LEADER.md, leader-detail and AGENTS bee block are identical to the shipped sources; D3, D4, D5, D7 present; no edits, no commit (HEAD fff791a12)",
+    "files_changed": [
+      ".bee/LEADER.md",
+      ".bee/onboarding.json",
+      ".bee/playbooks/leader-detail.md",
+      "AGENTS.md",
+      "LEADER.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/history/owner-rules-enforced/CONTEXT.md",
+      "docs/history/owner-rules-enforced/plan.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/overview.md",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+      "packages/bee/AGENTS.block.md",
+      "packages/bee/LEADER.md",
+      "packages/bee/playbooks/leader-detail.md"
+    ],
+    "deviations": [
+      "sync-ack: check-only test cell; no file changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T03:30:50.958Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:unit — cell verify; doctrine render checked with diff against packages/bee sources",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+    "claimed_at": "2026-12-01T03:25:31.379Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/overview.md",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "sync_ack": "check-only test cell; no file changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "compared the real rendered files with diff, not only the fixture-based onboard tests"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "reran each red test alone before calling it a parallel-run flake and not a doctrine gap"
+      }
+    ],
+    "commit_pending": "check-only cell changed no file",
+    "changed_lines": 117,
+    "report": {
+      "outcome": "ore-5 doctrine checked: onboard filter 381 passed; .bee/LEADER.md, leader-detail and AGENTS bee block are identical to the shipped sources; D3, D4, D5, D7 present; no edits, no commit (HEAD fff791a12)",
+      "commit": "57cf215e35ba86b19b5c32b506d00b611d141888",
+      "files": [
+        ".bee/LEADER.md",
+        ".bee/onboarding.json",
+        ".bee/playbooks/leader-detail.md",
+        "AGENTS.md",
+        "LEADER.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/history/owner-rules-enforced/CONTEXT.md",
+        "docs/history/owner-rules-enforced/plan.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/hook-runtime/overview.md",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+        "packages/bee/AGENTS.block.md",
+        "packages/bee/LEADER.md",
+        "packages/bee/playbooks/leader-detail.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:unit — cell verify; doctrine render checked with diff against packages/bee sources",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — compared the real rendered files with diff, not only the fixture-based onboard tests",
+        "bee-principle-verify-before-reporting — reran each red test alone before calling it a parallel-run flake and not a doctrine gap"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "commit — the test cell changed no file, so there was nothing to commit"
+      ],
+      "unknowns": [
+        "the onboard tests use a fixture leader text; the real-text proof is a byte diff of the onboarded copy, not a fresh onboard into a temp host (the brief allows no bee command)"
+      ],
+      "found": [
+        "full proof command is RED (rc=101): session_close test the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding fails under the parallel full run (captured stdout carries other tests' output) and passes alone — ore-1 area",
+        "proof_gate tests the_release_gate_runs_each_listed_entry_in_order_and_stops_at_the_first_red and the_release_gate_still_runs_a_string_valued_test_path fail under the parallel full run (getcwd/trace file clash) and pass alone (8 passed)"
+      ],
+      "patch_id": "af220edd400a1930611093eb22347039bae2864d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "commit — the test cell changed no file, so there was nothing to commit"
+    ],
+    "unknowns": [
+      "the onboard tests use a fixture leader text; the real-text proof is a byte diff of the onboarded copy, not a fresh onboard into a temp host (the brief allows no bee command)"
+    ],
+    "found": [
+      "full proof command is RED (rc=101): session_close test the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding fails under the parallel full run (captured stdout carries other tests' output) and passes alone — ore-1 area",
+      "proof_gate tests the_release_gate_runs_each_listed_entry_in_order_and_stops_at_the_first_red and the_release_gate_still_runs_a_string_valued_test_path fail under the parallel full run (getcwd/trace file clash) and pass alone (8 passed)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the onboard filter is green and the rendered doctrine carries D3, D4, D5 and D7",
+            "artifact": ".bee/LEADER.md"
+          }
+        ],
+        "recorded_at": "2026-12-01T03:35:31.511Z",
+        "recorded_by": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 31627,
+    "cached": 314138,
+    "total": 345765,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 31627,
+        "cached": 314138,
+        "total": 345765
+      }
+    },
+    "jobs": [
+      "job-1796095535162-2784455-1"
+    ]
+  }
+}

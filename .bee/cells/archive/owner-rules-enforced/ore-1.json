@@ -1,0 +1,166 @@
+{
+  "id": "ore-1",
+  "feature": "owner-rules-enforced",
+  "title": "Block the Stop turn once on an uncited checked reply",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "4210f887"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/owner-rules-enforced/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs",
+    "packages/bee-rs/crates/bee/src/hooks/adapter.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Add uncited_checked_reply_warning (CONTEXT D2) beside unverified_agreement_warning; on Stop, when any claim finding exists and stop_hook_active is false and the session is not a herding worker, emit encode_block with the joined findings instead of the systemMessage and skip the turn-end mark; otherwise keep the advisory path (CONTEXT D1)",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "must_haves": {
+    "truths": [
+      "a Stop turn with a tool call and a 400+ character reply with no Sources block is blocked once with a reason naming agents-verify-before-agreeing",
+      "the same transcript with stop_hook_active true emits a systemMessage, never a block",
+      "a reply with matching [n] markers and a Sources block, or an [unverified] marker, is not blocked",
+      "an agreement with no citation is blocked once"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "substantive": "uncited_checked_reply_warning"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "herding workers are never blocked",
+      "the GitHub #18 bypass-net block keeps its precedence"
+    ],
+    "why": "A Stop systemMessage never reaches the model, so the citation rule leaked in hosts (CONTEXT R1, R2).",
+    "out_of_scope": [
+      "routed_reply_warnings stay advisory",
+      "no config key"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ore-1",
+    "outcome": "Stop now blocks once on uncited checked replies and uncited agreements; continuation and workers stay advisory — fff791a12",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "deviations": [
+      "sync-ack: the Stop block is documented in hook-runtime/overview.md, which owns Stop-hook output; the other anchored concepts describe session_close behaviour this cell does not change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T03:23:55.467Z",
+    "behavior_change": true,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — touched session_close, full suite for the shared Stop path",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "571a01f3-46ea-4c88-a0d5-1c91c7aa3b20",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-01T02:58:40.281Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "sync_ack": "the Stop block is documented in hook-runtime/overview.md, which owns Stop-hook output; the other anchored concepts describe session_close behaviour this cell does not change",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "drove the block through run_inner stdout instead of asserting internals"
+      },
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "worker flag read once at the edge and passed in"
+      }
+    ],
+    "changed_lines": 217,
+    "report": {
+      "outcome": "Stop now blocks once on uncited checked replies and uncited agreements; continuation and workers stay advisory — fff791a12",
+      "commit": "fff791a12de014d3651ccae3dc99a6c8ac1ba3d0",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "docs/knowledge/areas/hook-runtime/overview.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — touched session_close, full suite for the shared Stop path",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — drove the block through run_inner stdout instead of asserting internals",
+        "bee-principle-boundary-discipline — worker flag read once at the edge and passed in"
+      ],
+      "skipped": [
+        "red-first run of new tests — written with the code"
+      ],
+      "found": [
+        "BEE_HERDING_WORKER is mutated unlocked by tests in other modules, so env-driven session_close tests race"
+      ],
+      "patch_id": "2376afa3d3ef144d9700408fe46c157a1d7e42c2"
+    },
+    "skipped": [
+      "red-first run of new tests — written with the code"
+    ],
+    "found": [
+      "BEE_HERDING_WORKER is mutated unlocked by tests in other modules, so env-driven session_close tests race"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a Stop turn with a tool call and a 400+ character reply with no Sources block is blocked once with a reason naming agents-verify-before-agreeing",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+          },
+          {
+            "requirement": "the same transcript with stop_hook_active true emits a systemMessage, never a block",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+          },
+          {
+            "requirement": "a reply with matching [n] markers and a Sources block, or an [unverified] marker, is not blocked",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+          },
+          {
+            "requirement": "an agreement with no citation is blocked once",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T03:35:31.462Z",
+        "recorded_by": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 91753,
+    "cached": 1808807,
+    "total": 1900560,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 91753,
+        "cached": 1808807,
+        "total": 1900560
+      }
+    },
+    "jobs": [
+      "job-1796093942913-2088694-1"
+    ]
+  }
+}

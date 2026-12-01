@@ -1,0 +1,165 @@
+{
+  "id": "ore-5",
+  "feature": "owner-rules-enforced",
+  "title": "Ship the owner rules in the host doctrine",
+  "lane": "small",
+  "role": "docs",
+  "deps": [],
+  "decisions": [],
+  "files": [
+    "packages/bee/LEADER.md",
+    "packages/bee/playbooks/leader-detail.md",
+    "packages/bee/AGENTS.block.md",
+    "LEADER.md",
+    "AGENTS.md",
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/owner-rules-enforced/CONTEXT.md",
+    "packages/bee/LEADER.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Apply CONTEXT D3, D4, D5, D7: widen agents-verify-before-agreeing to data and name the one-time Stop block; add rule agents-reply-in-owner-language; make agents-feedback-changes-framework hold in every host with the Home: pointer and the write-guard refusal; add Done means done and the rg/fd line to AGENTS.block.md; scope beehive LEADER.md STE to written artifacts; drop beehive AGENTS.md duplicates; sync leader-detail sections and the knowledge concept; then run bee dev regen so .bee/LEADER.md and AGENTS.md match; run the full bee dev regen chain (render-skill-trees, onboard --repo-root . --apply, release-manifest --write) inside this cell",
+  "verify": "rg -c agents-reply-in-owner-language packages/bee/LEADER.md .bee/LEADER.md && .bee/bin/bee dev release-manifest --check",
+  "must_haves": {
+    "truths": [
+      "packages/bee/LEADER.md carries D3, D4 and D5 and .bee/LEADER.md matches it after regen",
+      "packages/bee/AGENTS.block.md carries Done means done and the search tools line",
+      "the onboard filter of cargo test is green"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee/LEADER.md",
+        "substantive": "rule agents-reply-in-owner-language"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no product code changes",
+      "beehive LEADER.md keeps Release, Report back to waggledance and Build notes"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ore-5",
+    "outcome": "Owner rules D3, D4, D5, D7 shipped in host doctrine and regenerated; commit 5d9bbd80c",
+    "files_changed": [
+      ".bee/LEADER.md",
+      ".bee/onboarding.json",
+      ".bee/playbooks/leader-detail.md",
+      "AGENTS.md",
+      "LEADER.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "packages/bee/AGENTS.block.md",
+      "packages/bee/LEADER.md",
+      "packages/bee/playbooks/leader-detail.md"
+    ],
+    "deviations": [
+      "sync-ack: diff only adds rules after the agents-capture-line-at-close block; that rule's text is unchanged, so its applied_at files need no sync"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T03:03:17.764Z",
+    "behavior_change": false,
+    "verification_evidence": "rg -c agents-reply-in-owner-language packages/bee/LEADER.md .bee/LEADER.md && bee dev release-manifest --check; cargo test -p bee --bin bee -- onboard (381 ok) and --test rule_index_parity (13 ok) — green:unit — doctrine-only cell, no product code touched",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "571a01f3-46ea-4c88-a0d5-1c91c7aa3b20",
+    "verify_command": "rg -c agents-reply-in-owner-language packages/bee/LEADER.md .bee/LEADER.md && .bee/bin/bee dev release-manifest --check",
+    "claimed_at": "2026-12-01T02:58:53.438Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "diff only adds rules after the agents-capture-line-at-close block; that rule's text is unchanged, so its applied_at files need no sync",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "changed": "rule index rows need a spoken line and a marker home, so the new rule got a row"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "extended the existing rule rows and the AGENTS block instead of keeping duplicate copies in beehive AGENTS.md"
+      }
+    ],
+    "changed_lines": 202,
+    "report": {
+      "outcome": "Owner rules D3, D4, D5, D7 shipped in host doctrine and regenerated; commit 5d9bbd80c",
+      "commit": "5d9bbd80cae3a146d5ff41327b92a061edd7af56",
+      "files": [
+        ".bee/LEADER.md",
+        ".bee/onboarding.json",
+        ".bee/playbooks/leader-detail.md",
+        "AGENTS.md",
+        "LEADER.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "packages/bee/AGENTS.block.md",
+        "packages/bee/LEADER.md",
+        "packages/bee/playbooks/leader-detail.md"
+      ],
+      "tests": "rg -c agents-reply-in-owner-language packages/bee/LEADER.md .bee/LEADER.md && .bee/bin/bee dev release-manifest --check — green:unit — rg -c agents-reply-in-owner-language packages/bee/LEADER.md .bee/LEADER.md && bee dev release-manifest --check; cargo test -p bee --bin bee -- onboard (381 ok) and --test rule_index_parity (13 ok) — green:unit — doctrine-only cell, no product code touched",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md — rule index rows need a spoken line and a marker home, so the new rule got a row"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — extended the existing rule rows and the AGENTS block instead of keeping duplicate copies in beehive AGENTS.md"
+      ],
+      "skipped": [
+        "full cargo clippy and full cargo test of bee-rs — doctrine-only cell, siblings hold uncommitted Rust edits in the same worktree"
+      ],
+      "patch_id": "6a65f8b6fcf858a727b712563952ff065e19e6f5"
+    },
+    "skipped": [
+      "full cargo clippy and full cargo test of bee-rs — doctrine-only cell, siblings hold uncommitted Rust edits in the same worktree"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 202 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "packages/bee/LEADER.md carries D3, D4 and D5 and .bee/LEADER.md matches it after regen",
+            "artifact": ".bee/LEADER.md"
+          },
+          {
+            "requirement": "packages/bee/AGENTS.block.md carries Done means done and the search tools line",
+            "artifact": ".bee/LEADER.md"
+          },
+          {
+            "requirement": "the onboard filter of cargo test is green",
+            "artifact": ".bee/LEADER.md"
+          }
+        ],
+        "recorded_at": "2026-12-01T03:35:31.502Z",
+        "recorded_by": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 62149,
+    "cached": 792111,
+    "total": 854260,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 62149,
+        "cached": 792111,
+        "total": 854260
+      }
+    },
+    "jobs": [
+      "job-1796093944665-2089023-1"
+    ]
+  }
+}

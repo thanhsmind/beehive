@@ -1,0 +1,139 @@
+{
+  "id": "ore-2",
+  "feature": "owner-rules-enforced",
+  "title": "Test the one-time Stop block for uncited replies",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "ore-1"
+  ],
+  "decisions": [
+    "4210f887"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/owner-rules-enforced/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independently verify ore-1 against CONTEXT D1 and D2 and add the missing edge tests: short reply, no tool call, Vietnamese Nguồn heading, Codex response_item transcript, stop_hook_active continuation, herding worker",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "must_haves": {
+    "truths": [
+      "every edge named in the action has a test and the filter is green"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "substantive": "uncited reply block tests"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no change to production code"
+    ],
+    "why": "The author of a guard cannot certify it; an independent tester covers the edges (CONTEXT D1, D2).",
+    "out_of_scope": [
+      "production code"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ore-2",
+    "outcome": "Added six edge tests for the uncited-reply Stop block (400-char edge, Nguồn, earlier-turn tool, Codex, worker, full-hook pass); ore-1 conforms to D1/D2 — 3f4fb390e",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests-only cell; ore-1 synced hook-runtime docs"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T03:31:35.927Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --bin bee -- session_close (125 passed) and full clippy+cargo test --release exit 0 (5775 passed, 0 failed) — green:unit — touched session_close/tests.rs only",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-01T03:25:00.802Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests-only cell; ore-1 synced hook-runtime docs",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted hook stdout and warning values, not internal calls"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "kept the u-7 failure as evidence and fixed the fixture, not the code"
+      }
+    ],
+    "changed_lines": 64,
+    "report": {
+      "outcome": "Added six edge tests for the uncited-reply Stop block (400-char edge, Nguồn, earlier-turn tool, Codex, worker, full-hook pass); ore-1 conforms to D1/D2 — 3f4fb390e",
+      "commit": "3f4fb390e44e8f2f43ecd6e706ba8e296d4b5dc0",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — cargo test --release --bin bee -- session_close (125 passed) and full clippy+cargo test --release exit 0 (5775 passed, 0 failed) — green:unit — touched session_close/tests.rs only",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — asserted hook stdout and warning values, not internal calls",
+        "bee-principle-red-before-green — kept the u-7 failure as evidence and fixed the fixture, not the code"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "mutation of production code to force red — cell prohibits production changes; the u-7 case went red once for a real reason"
+      ],
+      "found": [
+        "citation_source_warning also blocks once when a Nguồn/Sources line names a missing file, so a cited reply with an unresolvable source is blocked by D1"
+      ],
+      "patch_id": "0ac46b5ab421361759482b24425098815f503948"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "mutation of production code to force red — cell prohibits production changes; the u-7 case went red once for a real reason"
+    ],
+    "found": [
+      "citation_source_warning also blocks once when a Nguồn/Sources line names a missing file, so a cited reply with an unresolvable source is blocked by D1"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "every edge named in the action has a test and the filter is green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T03:35:31.472Z",
+        "recorded_by": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 42619,
+    "cached": 472221,
+    "total": 514840,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 42619,
+        "cached": 472221,
+        "total": 514840
+      }
+    },
+    "jobs": [
+      "job-1796095513286-2782488-1"
+    ]
+  }
+}

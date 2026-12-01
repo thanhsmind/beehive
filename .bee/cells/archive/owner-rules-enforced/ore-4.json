@@ -1,0 +1,127 @@
+{
+  "id": "ore-4",
+  "feature": "owner-rules-enforced",
+  "title": "Test the feedback memory refusal",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "ore-3"
+  ],
+  "decisions": [
+    "81cba974"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/owner-rules-enforced/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independently verify ore-3 against CONTEXT D6 and add edge tests: MultiEdit, frontmatter type nested under metadata, Home line in body, a memory path in another project folder, a non-memory path under .claude/projects",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard",
+  "must_haves": {
+    "truths": [
+      "every edge named in the action has a test and the filter is green"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+        "substantive": "feedback memory refusal tests"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no change to production code"
+    ],
+    "why": "The author of a guard cannot certify it; an independent tester covers the edges (CONTEXT D6).",
+    "out_of_scope": [
+      "production code"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ore-4",
+    "outcome": "Added 6 edge tests for the feedback memory refusal (MultiEdit, nested metadata type, body Home line, other project folder, non-memory paths); write_guard filter 401 passed — 57cf215e35ba86b19b5c32b506d00b611d141888",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests-only cell; ore-3 already synced write-guard-request-shapes.md"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T03:29:34.955Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard — green:unit — touched only write_guard/tests.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard",
+    "claimed_at": "2026-12-01T03:25:01.288Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests-only cell; ore-3 already synced write-guard-request-shapes.md",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "changed_lines": 117,
+    "report": {
+      "outcome": "Added 6 edge tests for the feedback memory refusal (MultiEdit, nested metadata type, body Home line, other project folder, non-memory paths); write_guard filter 401 passed — 57cf215e35ba86b19b5c32b506d00b611d141888",
+      "commit": "57cf215e35ba86b19b5c32b506d00b611d141888",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard — green:unit — touched only write_guard/tests.rs",
+      "deviations": [],
+      "knowledge_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full proof command (clippy && full cargo test) — bee worker-guard refused it: the full suite runs once per feature via bee test",
+        "knowledge delta — tests-only cell, ore-3 already updated write-guard-request-shapes.md"
+      ],
+      "found": [
+        "cargo clippy --all-targets -D warnings fails in crates/fleet (tests/manifest_boundary.rs:65, src/backend/herdr.rs:933,942); pre-existing, outside this cell"
+      ],
+      "patch_id": "af220edd400a1930611093eb22347039bae2864d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full proof command (clippy && full cargo test) — bee worker-guard refused it: the full suite runs once per feature via bee test",
+      "knowledge delta — tests-only cell, ore-3 already updated write-guard-request-shapes.md"
+    ],
+    "found": [
+      "cargo clippy --all-targets -D warnings fails in crates/fleet (tests/manifest_boundary.rs:65, src/backend/herdr.rs:933,942); pre-existing, outside this cell"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "every edge named in the action has a test and the filter is green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T03:35:31.491Z",
+        "recorded_by": "61d08c7d-57e4-4b13-9e1a-934418e892d9",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 37017,
+    "cached": 371489,
+    "total": 408506,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 37017,
+        "cached": 371489,
+        "total": 408506
+      }
+    },
+    "jobs": [
+      "job-1796095514998-2782831-1"
+    ]
+  }
+}
