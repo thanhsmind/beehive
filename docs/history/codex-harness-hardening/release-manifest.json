@@ -141,7 +141,7 @@
     },
     {
       "path": ".claude-plugin/plugin.json",
-      "sha256": "783e4d27008d7366bab15ba25c64b8818e259b4d71c1f46bd443757d44b7eb7e",
+      "sha256": "39a93fc1a508d8a86ece8d24a18456726625cdcb61df89682719fa8b59d86e5b",
       "mode": "644",
       "role": "plugin_manifest",
       "packagePath": ".claude-plugin/plugin.json"
@@ -1898,7 +1898,7 @@
     },
     {
       "path": ".codex-plugin/plugin.json",
-      "sha256": "214f5256356b0fdd3514eccf0ff12f5c4742b70cc4d42c84acf1dc60e618c162",
+      "sha256": "8873256193ce41a54a0047c69b13f8631548ba06b7fd0cbadd00d99b8bfce150",
       "mode": "644",
       "role": "plugin_manifest",
       "packagePath": ".codex-plugin/plugin.json"
