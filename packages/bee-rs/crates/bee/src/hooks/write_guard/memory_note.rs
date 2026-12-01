@@ -173,11 +173,22 @@ pub(crate) fn memory_scope(roots: &[&Path]) -> Vec<String> {
     keys
 }
 
+fn key_in_scope(key: &str, scope: &[String]) -> bool {
+    scope.iter().any(|candidate| candidate == key)
+}
+
+fn path_in_scope(home: &Path, path: &Path, scope: &[String]) -> bool {
+    path.strip_prefix(home.join(".claude").join("projects"))
+        .ok()
+        .and_then(|rest| rest.components().next())
+        .is_some_and(|key| key_in_scope(&key.as_os_str().to_string_lossy(), scope))
+}
+
 fn all_notes(home: &Path, scope: &[String]) -> Vec<(PathBuf, std::fs::Metadata)> {
     let mut found = Vec::new();
     if let Ok(projects) = std::fs::read_dir(home.join(".claude").join("projects")) {
         for project in projects.flatten() {
-            if !scope.iter().any(|key| project.file_name().to_string_lossy() == key.as_str()) {
+            if !key_in_scope(&project.file_name().to_string_lossy(), scope) {
                 continue;
             }
             collect_notes(&project.path().join("memory"), &mut Vec::new(), &mut HashSet::new(), &mut found);
@@ -252,7 +263,7 @@ pub(crate) fn unhomed_memory_notes_listed(
         .collect();
     for note in listed {
         let path = Path::new(note);
-        if path.is_file() && note_is_unhomed(path) {
+        if path_in_scope(home, path, scope) && path.is_file() && note_is_unhomed(path) {
             found.push(note.clone());
         }
     }
