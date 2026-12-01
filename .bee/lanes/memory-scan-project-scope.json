@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "memory-scan-project-scope",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"memory-scan-project-scope\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 3c4f3f1; capture what settled, then bee close --feature memory-scan-project-scope, then write the handoff and continue in a fresh leader session (one leader session per feature).",
+  "next_action": "bee close finished \"memory-scan-project-scope\" — feature is closed.",
   "created_at": "2026-12-01T10:10:15.741Z",
-  "run_state": null,
+  "run_state": "awaiting-approval",
   "waiting_on": null,
   "route": {
     "class": "bugfix",

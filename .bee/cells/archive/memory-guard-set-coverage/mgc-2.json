@@ -1,0 +1,200 @@
+{
+  "id": "mgc-2",
+  "feature": "memory-guard-set-coverage",
+  "title": "Scope the unverified marker to its own line and skip JSON fragments in sources",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "e0b43ca2",
+    "5780ca6e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "REWORK after tester mgc-2t (report .bee/mailbox/job-1796098001433-3288203-1/report-1.md in the main checkout). Commit e4b586546 already scopes [unverified] to its own line and skips a backticked JSON span in find_command_source, but two gaps remain in hooks/session_close/citations.rs find_command_source: (a) when the first backtick span is a JSON fragment, control falls through to the ' — ' split, which returns the backticked JSON itself as the command, so '[1] `{\"phase\":\"idle\"}` — bee status --json output' still fails as command not run; (b) only the first backtick span is read, so '[1] `{\"a\":1}` from `cargo test`' never checks cargo test. Fix: scan every backtick span in order and return the first that is not a JSON fragment; apply the JSON-fragment test (after trimming backticks) to the ' — ' fallback too, and return None when the fallback is a JSON fragment. The tester left four uncommitted tests in session_close/tests.rs, one red (citation_source_json_fragment_before_an_em_dash_is_not_a_command): keep all four, make the red one green, and add one test that '[1] `{\"a\":1}` from `cargo test`' is reported as command not run when cargo test never ran. Commit the tests and the fix together. No full-suite run inside this cell.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "must_haves": {
+    "truths": [
+      "one [unverified] marker no longer exempts the other lines of a long uncited reply that ran tools",
+      "a reply whose claim lines all carry [unverified] still passes",
+      "a backticked JSON fragment in a Sources line is never reported as command not run",
+      "every existing session_close test stays green"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "substantive": "uncited_checked_reply_warning"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "no full cargo test suite run inside this cell"
+    ],
+    "why": "Pattern 20260729: an author-written marker switched the whole check off; the JSON-fragment false block was a recorded mailbox reflect on the same Stop hook.",
+    "out_of_scope": [
+      "write_guard",
+      "unverified_agreement_warning"
+    ]
+  },
+  "behavior_change": true,
+  "tester_rule": true,
+  "status": "capped",
+  "trace": {
+    "worker": "w-mgc-2b",
+    "outcome": "find_command_source scans all backtick spans and skips JSON fragments in the em-dash fallback; 0c2ba6ca5",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: rework job ran in worktree; leader settles from main"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T04:19:09.875Z",
+    "behavior_change": true,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — touched session_close only; 134 passed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "9fd8119c-9145-4a84-8439-17cb5c41dd98",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-01T04:09:31.564Z",
+    "knowledge_delta": [],
+    "sync_ack": "rework job ran in worktree; leader settles from main",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "kept the tester's red test and watched it go green"
+      }
+    ],
+    "changed_lines": 85,
+    "report": {
+      "outcome": "find_command_source scans all backtick spans and skips JSON fragments in the em-dash fallback; 0c2ba6ca5",
+      "commit": "0c2ba6ca5253397cedb46f87dbe98b5ee73d8a6d",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — touched session_close only; 134 passed",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-red-before-green — kept the tester's red test and watched it go green"
+      ],
+      "skipped": [
+        "full cargo test suite — cell prohibits it",
+        "clippy -D warnings — fails only on write_guard/memory_note.rs manual_pattern_char_comparison, outside this cell"
+      ],
+      "patch_id": "f0815540dcee32230ae24c01b73945e8c954a903"
+    },
+    "skipped": [
+      "full cargo test suite — cell prohibits it",
+      "clippy -D warnings — fails only on write_guard/memory_note.rs manual_pattern_char_comparison, outside this cell"
+    ],
+    "found": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-01T04:09:24.228Z",
+    "reopened_reason": "tester mgc-2t: a backticked JSON fragment before an em dash still fails as command not run; only the first backtick span is read",
+    "ownership_overrides": [
+      {
+        "verb": "capCell",
+        "forced_by": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "owner_bypassed": "9fd8119c-9145-4a84-8439-17cb5c41dd98",
+        "at": "2026-12-01T04:19:09.838Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "one [unverified] marker no longer exempts the other lines of a long uncited reply that ran tools",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "a reply whose claim lines all carry [unverified] still passes",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "a backticked JSON fragment in a Sources line is never reported as command not run",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "every existing session_close test stays green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T10:03:53.797Z",
+        "recorded_by": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "session_close/claims.rs:52-58 filters only [unverified lines then applies the 400-char uncited test; tests session_close/tests.rs:2411,2417,3056,3062 green"
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "claims.rs:55 drops every marked line so remaining text < UNCITED_MIN_CHARS; test session_close/tests.rs:2399 green"
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "session_close/citations.rs:236-255 scans all backtick spans skipping is_json_fragment (:232-234), em-dash fallback returns None on JSON; tests session_close/tests.rs:2993,3008,3025,3040,3076,3095,3107 green; bare JSON scalars untested (low)"
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "cargo test --release --bin bee -- session_close: 154 passed; 0 failed"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-01T10:15:12.496Z"
+      }
+    ]
+  },
+  "usage": {
+    "new": 58483,
+    "cached": 564840,
+    "total": 623323,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 58483,
+        "cached": 564840,
+        "total": 623323
+      }
+    },
+    "jobs": [
+      "job-1796097637496-3247002-1",
+      "job-1796098174339-3315846-1"
+    ]
+  }
+}

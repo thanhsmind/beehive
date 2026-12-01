@@ -1,0 +1,250 @@
+{
+  "id": "mgc-1",
+  "feature": "memory-guard-set-coverage",
+  "title": "Judge memory notes after the write instead of parsing shell commands",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "646fe45f-0838-42fd-aa3b-42187d0ad53e",
+    "a8dc0e33-d131-4b6e-8032-96d3c5ffcf81",
+    "5fb3710b-cb73-4e6e-9bf4-cf2d01d2a857"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+    "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+    "packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs"
+  ],
+  "read_first": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Round 6 on top of 8f472df30 and tester commit 547f4ba34. Read the round-12 tester report .bee/mailbox/job-1796118080671-1223300-1/report-1.md first. Keep every test. Make memory_note_t12_two_untouched_non_utf8_notes_whose_lossy_names_match_stay_unnamed green without weakening it: key the memory-note snapshot (memory_note_snapshot, changed_since and every reader or writer of memory_notes_snapshot, including session_init.rs and activity.rs) by a lossless encoding of the path bytes (hex of as_os_str().as_bytes() on unix, encode_wide on Windows, behind cfg), never by to_string_lossy. A reason line shown to the user may stay lossy. Also update the stale line in docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md that still says a note is only seen while its mtime is at or after the start: describe the snapshot rule of decision 5fb3710b. Run the verify 3 times in a row with 0 failures. No code comments. No full-suite run. One commit with trailer cell: mgc-1.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "must_haves": {
+    "truths": [
+      "a Write, Edit or MultiEdit that leaves a memory note with no Home: line is refused whatever its type: frontmatter says",
+      "after a Bash, exec or apply_patch call, the PostToolUse hook returns decision block naming every memory note changed since session start that has no Home: line",
+      "the Stop hook blocks once when such a note exists",
+      "notes with a Home: line, MEMORY.md and notes changed before the session started cause no block",
+      "the write_guard holds no shell-command parser for memory notes",
+      "every existing write_guard, activity and session_close test stays green"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+        "substantive": "memory_note"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "no trigger keyed on the type: frontmatter",
+      "no shell-command denylist for memory notes",
+      "no test touches the real home dir",
+      "no full cargo test suite run inside this cell"
+    ],
+    "why": "Patterns 20260713 and 20260729: a guard that predicts a shell command's effect is always one shape short; the file on disk after the tool ran cannot hide.",
+    "out_of_scope": [
+      "other write_guard refusals",
+      "mgc-2 citation changes"
+    ]
+  },
+  "behavior_change": true,
+  "tester_rule": true,
+  "status": "capped",
+  "trace": {
+    "worker": "w-mgc-1r6",
+    "outcome": "Snapshot keyed losslessly; t12 non-UTF-8 test green, 713 pass x3, f0f7cf024",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "deviations": [
+      "sync-ack: The cell updated its own concept docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md; the other listed concepts cover areas this hook change does not touch."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T09:52:45.961Z",
+    "behavior_change": true,
+    "verification_evidence": "cargo test --release --bin bee -- memory_note write_guard activity session_close && bee dev release-manifest --check && bee onboard — green:unit — 713 passed 0 failed x3",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+    "claimed_at": "2026-12-01T09:49:47.910Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "sync_ack": "The cell updated its own concept docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md; the other listed concepts cover areas this hook change does not touch.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+        "changed": "added directory-time and named-list notes"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-attack-the-premise",
+        "changed": "lossy key was the shared wrong premise"
+      }
+    ],
+    "changed_lines": 30,
+    "report": {
+      "outcome": "Snapshot keyed losslessly; t12 non-UTF-8 test green, 713 pass x3, f0f7cf024",
+      "commit": "f0f7cf024eac7146ba85b0b0526cbe82b42f0b43",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json — green:unit — cargo test --release --bin bee -- memory_note write_guard activity session_close && bee dev release-manifest --check && bee onboard — green:unit — 713 passed 0 failed x3",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-attack-the-premise — lossy key was the shared wrong premise"
+      ],
+      "skipped": [
+        "full cargo suite — cell prohibits it"
+      ],
+      "patch_id": "608818b019e95a38432c7c7711ae96778623b4ba"
+    },
+    "skipped": [
+      "full cargo suite — cell prohibits it"
+    ],
+    "found": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-01T09:49:47.248Z",
+    "reopened_reason": "Tester round 12: lossy snapshot key collision; round 6 uses a lossless key.",
+    "no_knowledge_used": true,
+    "ownership_overrides": [
+      {
+        "verb": "unclaimCell",
+        "forced_by": "f2575ffb-11de-42ea-b291-6468797081c1",
+        "owner_bypassed": null,
+        "at": "2026-12-01T08:04:23.686Z"
+      }
+    ],
+    "no_principles_used": true,
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a Write, Edit or MultiEdit that leaves a memory note with no Home: line is refused whatever its type: frontmatter says",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "after a Bash, exec or apply_patch call, the PostToolUse hook returns decision block naming every memory note changed since session start that has no Home: line",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "the Stop hook blocks once when such a note exists",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "notes with a Home: line, MEMORY.md and notes changed before the session started cause no block",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "the write_guard holds no shell-command parser for memory notes",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "every existing write_guard, activity and session_close test stays green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T10:03:53.759Z",
+        "recorded_by": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "write_guard/memory_note.rs:46-71 refuses on lacks_home_line of reconstructed text; no type: check (is_feedback_note removed); called write_guard/main.rs:711; tests write_guard/tests.rs:8429,8526,8556 green"
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "activity.rs:170-196 PostToolUse|PostToolUseFailure x Bash|exec|apply_patch|ApplyPatch -> encode_block(unhomed_memory_notes_reason); memory_note.rs:199-233 snapshot diff with lossless note_key :168-188"
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "session_close/mod.rs:219 adds note reason to claims_block; :245 blocks only when !stop_hook_active (:290-293); tests session_close/tests.rs:3307,3351,3377 green"
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "memory_note.rs:7-13 excludes MEMORY.md, :15-17 has_home_line, :199-204 unchanged-in-snapshot not named; tests session_close/tests.rs:3320,3342,3545 green"
+          },
+          {
+            "id": "t5",
+            "status": "PASS",
+            "evidence": "memory_note.rs has no command parsing; write_guard/main.rs+mod.rs unchanged 7d111714e~1..55a4fe175; test write_guard/tests.rs:8384 asserts Bash echo > note gets no memory denial"
+          },
+          {
+            "id": "t6",
+            "status": "PASS",
+            "evidence": "cargo test --release --bin bee -- memory_note write_guard activity session_close: 719 passed; 0 failed; release-manifest --check matches"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-01T10:15:12.495Z"
+      }
+    ]
+  },
+  "usage": {
+    "new": 851398,
+    "cached": 12807844,
+    "total": 13659242,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 851398,
+        "cached": 12807844,
+        "total": 13659242
+      }
+    },
+    "jobs": [
+      "job-1796097636181-3246927-1",
+      "job-1796098768546-3415116-1",
+      "job-1796099379564-3479509-1",
+      "job-1796100189804-3576737-1",
+      "job-1796100740031-3662124-1",
+      "job-1796101387361-3716910-1",
+      "job-1796102371323-3884981-1",
+      "job-1796112322653-454717-1",
+      "job-1796113905527-696847-1",
+      "job-1796114826299-839338-1",
+      "job-1796116242424-1034369-1",
+      "job-1796117064997-1125287-1",
+      "job-1796118591696-1281658-1"
+    ]
+  }
+}

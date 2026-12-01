@@ -1,0 +1,355 @@
+{
+  "id": "mgc-1t",
+  "feature": "memory-guard-set-coverage",
+  "title": "Test the judge-after-write memory-note guard",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "mgc-1"
+  ],
+  "decisions": [
+    "646fe45f-0838-42fd-aa3b-42187d0ad53e",
+    "a8dc0e33-d131-4b6e-8032-96d3c5ffcf81",
+    "5fb3710b-cb73-4e6e-9bf4-cf2d01d2a857"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+    "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/mod.rs"
+  ],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You are the tester for mgc-1 round 6, separate from its implementer. Read mgc-1's latest commit diff and the round-12 report .bee/mailbox/job-1796118080671-1223300-1/report-1.md. Keep every earlier test. Check the lossless snapshot key by test: non-UTF-8 names that collide when lossy, a name that is valid UTF-8 but equals the hex form of another, a snapshot written by one session read by the next scan, and a session record from round 5 holding lossy keys (it must not panic; a note it cannot match counts as changed and is named only when unhomed). Use a temp HOME in every test; never touch the real ~/.claude. write_guard/tests.rs and session_close/tests.rs are included bodies: place tests at item level and grep the verify output for each new name. Do not change product code; on a failing truth report BLOCKED with the failing test. No full-suite run. Run the verify 3 times in a row. Every new test name contains memory_note.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "must_haves": {
+    "truths": [
+      "a Write, Edit or MultiEdit that leaves a memory note with no Home: line is refused whatever its type: frontmatter says",
+      "after a Bash, exec or apply_patch call, the PostToolUse hook returns decision block naming every memory note changed since session start that has no Home: line",
+      "the Stop hook blocks once when such a note exists",
+      "notes with a Home: line, MEMORY.md and notes changed before the session started cause no block",
+      "every existing write_guard, activity and session_close test stays green"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "no product code change",
+      "no test touches the real home dir",
+      "no full cargo test suite run inside this cell"
+    ],
+    "why": "rule agents-never-zero-execution-workers: a code cell never certifies itself.",
+    "out_of_scope": [
+      "product code"
+    ]
+  },
+  "behavior_change": false,
+  "tester_rule": true,
+  "status": "capped",
+  "trace": {
+    "worker": "w-mgc-1t13",
+    "outcome": "Round 13 green: 6 memory_note_t13 tests (lossy collisions, hex-spelled name, snapshot handoff, round-5 lossy record, Stop once) pass on f0f7cf024, red under a lossy key; 719 ok x3; 55a4fe1754a3ad1656453f88c90549162d19b667",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: Tester cell adds tests only; the concept docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md was updated by mgc-1 round 6; other listed concepts cover areas this change does not touch."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T10:00:17.867Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close — green:unit — cell-scoped verify, 719 passed x3; clippy -D warnings exit 0",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close",
+    "claimed_at": "2026-12-01T09:52:51.420Z",
+    "attempts": [
+      {
+        "n": 1,
+        "at": "2026-12-01T04:19:10.041Z",
+        "claim_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "claimed_at": "2026-12-01T04:10:56.621Z",
+        "acquired_at": "2026-12-01T04:10:56.621Z",
+        "worker": "w-mgc-1t",
+        "verdict": "blocked",
+        "failure_signature": "ae07a2d49169",
+        "note": "Bash noclobber-override redirect '>|' into a memory note is allowed; failing test mgct_unreadable_shell_writes_are_refused_with_the_write_tool_fix (report .bee/mailbox/job-1796098271841-3345796-1/report-1.md)"
+      },
+      {
+        "n": 2,
+        "at": "2026-12-01T04:29:35.697Z",
+        "claim_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "claimed_at": "2026-12-01T04:28:52.201Z",
+        "acquired_at": "2026-12-01T04:24:33.861Z",
+        "worker": "w-mgc-1t2",
+        "verdict": "blocked",
+        "failure_signature": "b18c65e13a35",
+        "note": "3 more shell shapes pass: 'echo x>note' (no space), 'ln -sf src note', 'cp src <memory dir>'; failing test mgct2_more_unreadable_shell_writes_are_refused_with_the_write_tool_fix (report .bee/mailbox/job-1796099078478-3452177-1/report-1.md)"
+      },
+      {
+        "n": 3,
+        "at": "2026-12-01T04:43:05.550Z",
+        "claim_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "claimed_at": "2026-12-01T04:42:22.939Z",
+        "acquired_at": "2026-12-01T04:37:39.005Z",
+        "worker": "w-mgc-1t3",
+        "verdict": "blocked",
+        "failure_signature": "47c67b292aaf",
+        "note": "round 3: 'ls -d <memdir>/* | xargs sed -i ...' and 'cp src <note> <<EOF > <note>' pass; failing test mgct3_shell_spellings_of_a_memory_path_are_refused_with_the_write_tool_fix (report .bee/mailbox/job-*/ of w-mgc-1t3)"
+      },
+      {
+        "n": 4,
+        "at": "2026-12-01T04:52:15.936Z",
+        "claim_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "claimed_at": "2026-12-01T04:51:20.672Z",
+        "acquired_at": "2026-12-01T04:47:35.243Z",
+        "worker": "w-mgc-1t4",
+        "verdict": "blocked",
+        "failure_signature": "a41e32fa3db6",
+        "note": "round 4: 5 shapes pass (cat FILE <<EOF > note, cat <<EOF FILE > note, EOF>/tmp/x delimiter hiding later lines, quoted '<<X' hiding later lines, mem?ry glob); failing test mgct4_heredoc_and_option_shapes_that_hide_a_note_write_are_refused; report .bee/mailbox/job-1796100458233-3608810-1/report-1.md"
+      },
+      {
+        "n": 5,
+        "at": "2026-12-01T05:03:03.312Z",
+        "claim_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "claimed_at": "2026-12-01T05:02:18.016Z",
+        "acquired_at": "2026-12-01T04:58:20.075Z",
+        "worker": "w-mgc-1t5",
+        "verdict": "blocked",
+        "failure_signature": "52c289e334dd",
+        "note": "round 5: sessions/../memory path and an interpreter handed the MEMORY.md path both pass; failing test mgct5_path_spellings_the_raw_text_judgment_cannot_see_are_refused committed in aef20f035; report .bee/mailbox/job-1796101103067-3696933-1/report-1.md"
+      },
+      {
+        "n": 6,
+        "at": "2026-12-01T05:19:27.345Z",
+        "claim_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "claimed_at": "2026-12-01T05:18:42.146Z",
+        "acquired_at": "2026-12-01T05:12:51.436Z",
+        "worker": "w-mgc-1t6",
+        "verdict": "blocked",
+        "failure_signature": "6f577450e60f",
+        "note": "round 6: quoted rg --pre, VAR=value prefix (RIPGREP_CONFIG_PATH, PATH) on a reader pass; failing test mgct6_a_reader_told_to_run_another_program_on_a_note_is_refused in 637d72672"
+      },
+      {
+        "n": 7,
+        "at": "2026-12-01T05:33:03.469Z",
+        "claim_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "claimed_at": "2026-12-01T05:32:14.509Z",
+        "acquired_at": "2026-12-01T05:26:27.211Z",
+        "worker": "w-mgc-1t7",
+        "verdict": "blocked",
+        "failure_signature": "3501b43e2a3c",
+        "note": "round 7: rg --hostname-bin, sed w / s///w (also via MEMORY.md exemption), quote-split note path, quoted '<<EOF' hiding a later cp; failing test mgct7 in f13fea1f9; report .bee/mailbox/job-1796102790216-3992382-1/report-1.md"
+      },
+      {
+        "n": 8,
+        "at": "2026-12-01T08:31:31.501Z",
+        "claim_session": "f2575ffb-11de-42ea-b291-6468797081c1",
+        "claimed_at": "2026-12-01T08:30:40.745Z",
+        "acquired_at": "2026-12-01T08:22:20.914Z",
+        "worker": "w-mgc-1t8",
+        "verdict": "blocked",
+        "failure_signature": "ed98c3c4c676",
+        "note": "round 8 red at fa3eb9209: PostToolUse scan misses memory/ subdir notes and fresh symlinks to old unhomed files; Stop unit tests race on process HOME"
+      },
+      {
+        "n": 9,
+        "at": "2026-12-01T08:47:01.926Z",
+        "claim_session": "f2575ffb-11de-42ea-b291-6468797081c1",
+        "claimed_at": "2026-12-01T08:46:07.186Z",
+        "acquired_at": "2026-12-01T08:39:15.032Z",
+        "worker": "w-mgc-1t9",
+        "verdict": "blocked",
+        "failure_signature": "9d5172d1766d",
+        "note": "round 9 red at f0c5a43a4: 5 scan gaps (mv/hard link old mtime, non-UTF-8, symlinked subdir, nested MEMORY.md disagreement); pi_plugin_contracts run_harness reads real HOME"
+      },
+      {
+        "n": 10,
+        "at": "2026-12-01T09:09:59.908Z",
+        "claim_session": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "claimed_at": "2026-12-01T09:09:04.440Z",
+        "acquired_at": "2026-12-01T08:56:52.657Z",
+        "worker": "w-mgc-1t10",
+        "verdict": "blocked",
+        "failure_signature": "1362db371ccf",
+        "note": "Round 10 red at 58f38ecd4: dir mv/symlink of old unhomed notes never named (2 memory_note_t10 tests), unknown_session_id test order-dependent; mgc-1 reopened for round 4."
+      },
+      {
+        "n": 11,
+        "at": "2026-12-01T09:23:51.771Z",
+        "claim_session": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "claimed_at": "2026-12-01T09:23:00.277Z",
+        "acquired_at": "2026-12-01T09:16:14.530Z",
+        "worker": "w-mgc-1t11",
+        "verdict": "blocked",
+        "failure_signature": "375e9e70e47f",
+        "note": "Round 11 red at 6f8723994: memory/ or project dir moved in not named; old sibling named after a fresh write in its subdir. Round 5 moves to a start snapshot (decision detail 3)."
+      },
+      {
+        "n": 12,
+        "at": "2026-12-01T09:49:47.129Z",
+        "claim_session": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "claimed_at": "2026-12-01T09:48:57.982Z",
+        "acquired_at": "2026-12-01T09:41:16.692Z",
+        "worker": "w-mgc-1t12",
+        "verdict": "blocked",
+        "failure_signature": "c18b2d4fb495",
+        "note": "Round 12 red at 547f4ba34: snapshot keyed by lossy path collides for two non-UTF-8 names; round 6 keys losslessly."
+      }
+    ],
+    "blocked_reason": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "full cargo test suite (second half of the proof command) — the cell prohibits it; it runs once per feature before merge"
+    ],
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-01T09:52:46.150Z",
+    "reopened_reason": "mgc-1 round 6 capped at f0f7cf024 (lossless snapshot key); round-13 tester verifies it.",
+    "budget_resets": [
+      {
+        "reset_at": "2026-12-01T04:47:34.785Z",
+        "reason": "each tester round found real shell bypasses that mgc-1 then fixed (>|, x>note/ln/cp, xargs/heredoc); 6a59efd0f switched to whole-command judgment, so a fresh test round is progress, not a loop",
+        "by_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "by_actor": "leader"
+      },
+      {
+        "reset_at": "2026-12-01T05:26:26.769Z",
+        "reason": "rounds 4-6 each found real bypasses that mgc-1 then fixed (bda8b74ba closes round 6); one more test round confirms the fix; the open class of interpreter-built paths moves to PBI p-266fb11f",
+        "by_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "by_actor": "leader"
+      },
+      {
+        "reset_at": "2026-12-01T08:56:52.216Z",
+        "reason": "Rounds 8 and 9 found real gaps that mgc-1 round 3 (a54863d79) fixed; the round-10 claim was refused by handoff_due and never ran; a fresh tester must verify round 3 before merge.",
+        "by_session": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "by_actor": "leader"
+      },
+      {
+        "reset_at": "2026-12-01T09:52:50.847Z",
+        "reason": "Rounds 10-12 each found real gaps that mgc-1 rounds 4-6 fixed (last f0f7cf024); round 13 verifies the lossless snapshot key before merge.",
+        "by_session": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "by_actor": "leader"
+      }
+    ],
+    "ownership_overrides": [
+      {
+        "verb": "blockCell",
+        "forced_by": "f2575ffb-11de-42ea-b291-6468797081c1",
+        "owner_bypassed": null,
+        "at": "2026-12-01T08:31:31.501Z"
+      },
+      {
+        "verb": "blockCell",
+        "forced_by": "f2575ffb-11de-42ea-b291-6468797081c1",
+        "owner_bypassed": null,
+        "at": "2026-12-01T08:47:01.926Z"
+      }
+    ],
+    "knowledge_delta": [],
+    "sync_ack": "Tester cell adds tests only; the concept docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md was updated by mgc-1 round 6; other listed concepts cover areas this change does not touch.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "mutated note_key back to lossy to watch all 6 t13 tests fail before trusting the green"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted named paths and block counts from the hook output, not internal calls"
+      }
+    ],
+    "changed_lines": 231,
+    "report": {
+      "outcome": "Round 13 green: 6 memory_note_t13 tests (lossy collisions, hex-spelled name, snapshot handoff, round-5 lossy record, Stop once) pass on f0f7cf024, red under a lossy key; 719 ok x3; 55a4fe1754a3ad1656453f88c90549162d19b667",
+      "commit": "55a4fe1754a3ad1656453f88c90549162d19b667",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- memory_note write_guard activity session_close — green:unit — cell-scoped verify, 719 passed x3; clippy -D warnings exit 0",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — mutated note_key back to lossy to watch all 6 t13 tests fail before trusting the green",
+        "bee-principle-test-behavior-not-structure — asserted named paths and block counts from the hook output, not internal calls"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full cargo test suite (second half of the proof command) — the cell prohibits it; it runs once per feature before merge"
+      ],
+      "patch_id": "dd55919ac7fc2d1db3d9e43631892d9653cb40bf"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a Write, Edit or MultiEdit that leaves a memory note with no Home: line is refused whatever its type: frontmatter says",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/activity.rs"
+          },
+          {
+            "requirement": "after a Bash, exec or apply_patch call, the PostToolUse hook returns decision block naming every memory note changed since session start that has no Home: line",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/activity.rs"
+          },
+          {
+            "requirement": "the Stop hook blocks once when such a note exists",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/activity.rs"
+          },
+          {
+            "requirement": "notes with a Home: line, MEMORY.md and notes changed before the session started cause no block",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/activity.rs"
+          },
+          {
+            "requirement": "every existing write_guard, activity and session_close test stays green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T10:03:53.784Z",
+        "recorded_by": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 1006483,
+    "cached": 11868683,
+    "total": 12875166,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 1006483,
+        "cached": 11868683,
+        "total": 12875166
+      }
+    },
+    "jobs": [
+      "job-1796098271841-3345796-1",
+      "job-1796099078478-3452177-1",
+      "job-1796099862061-3535197-1",
+      "job-1796100458233-3608810-1",
+      "job-1796101103067-3696933-1",
+      "job-1796101974610-3854367-1",
+      "job-1796102790216-3992382-1",
+      "job-1796113343934-652454-1",
+      "job-1796114357887-755229-1",
+      "job-1796115423253-951750-1",
+      "job-1796116577969-1071010-1",
+      "job-1796118080671-1223300-1",
+      "job-1796118774958-1299117-1"
+    ]
+  }
+}

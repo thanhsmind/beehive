@@ -1,0 +1,173 @@
+{
+  "id": "mgc-2t",
+  "feature": "memory-guard-set-coverage",
+  "title": "Test the scoped unverified marker and JSON-fragment sources",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "mgc-2"
+  ],
+  "decisions": [
+    "e0b43ca2",
+    "5780ca6e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You are the tester for mgc-2, separate from its implementer. Read mgc-2's commit diff and its must_haves. Check each truth against the code by test, not by reading: add any test the implementer missed (at least one adversarial case per truth that the implementer did not write), run the verify, and report any truth that fails. Do not change product code; if a truth fails, stop and report it as BLOCKED with the failing test. No full-suite run inside this cell.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "must_haves": {
+    "truths": [
+      "one [unverified] marker no longer exempts the other lines of a long uncited reply that ran tools",
+      "a reply whose claim lines all carry [unverified] still passes",
+      "a backticked JSON fragment in a Sources line is never reported as command not run",
+      "every existing session_close test stays green"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "no code comments",
+      "no product code change",
+      "no full cargo test suite run inside this cell"
+    ],
+    "why": "rule agents-never-zero-execution-workers: a code cell never certifies itself.",
+    "out_of_scope": [
+      "product code"
+    ]
+  },
+  "behavior_change": false,
+  "tester_rule": true,
+  "status": "capped",
+  "trace": {
+    "worker": "w-mgc-2t2",
+    "outcome": "All four mgc-2 truths hold: 6 adversarial session_close tests added, 140/140 green; commit d64a2e4c049ef5d31f2dc2c2f37354f213ade208",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: tester cell; only session_close tests added"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-01T04:24:40.675Z",
+    "behavior_change": false,
+    "verification_evidence": "red first: the earlier mgc-2t run (job-1796098001433-3288203-1) failed on the backticked JSON fragment case before 0c2ba6ca5; green after (140 passed)",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-01T04:19:25.409Z",
+    "ownership_overrides": [
+      {
+        "verb": "unclaimCell",
+        "forced_by": "cae092ee-b1ab-4ea1-8711-af17be2a149c",
+        "owner_bypassed": "9fd8119c-9145-4a84-8439-17cb5c41dd98",
+        "at": "2026-12-01T04:19:19.711Z"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "red check against pre-mgc-2 product code — concurrent-worker guard refused git checkout and product edits are out of scope; reasoned instead",
+      "clippy and full suite — cell forbids full suite; sibling had uncommitted write_guard edits"
+    ],
+    "unknowns": [
+      "the cap may want 'cell: mgc-2t' as the literal last body line; a Co-Authored-By trailer follows it and a sibling commit on top blocked the amend"
+    ],
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "tester cell; only session_close tests added",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "grepped each new test name in the verify output instead of trusting the count"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted only on the warning returned, never on the internals of the line filter or the span scan"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "tried a red run against the pre-fix code; the guard refused it, so it is listed as skipped instead of claimed"
+      }
+    ],
+    "changed_lines": 265,
+    "report": {
+      "outcome": "All four mgc-2 truths hold: 6 adversarial session_close tests added, 140/140 green; commit d64a2e4c049ef5d31f2dc2c2f37354f213ade208",
+      "commit": "d8420cc7a373a0ba59f547e2d9ce9d0fec008ff4",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:red-first — red first: the earlier mgc-2t run (job-1796098001433-3288203-1) failed on the backticked JSON fragment case before 0c2ba6ca5; green after (140 passed)",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — grepped each new test name in the verify output instead of trusting the count"
+      ],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — asserted only on the warning returned, never on the internals of the line filter or the span scan",
+        "bee-principle-red-before-green — tried a red run against the pre-fix code; the guard refused it, so it is listed as skipped instead of claimed"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "red check against pre-mgc-2 product code — concurrent-worker guard refused git checkout and product edits are out of scope; reasoned instead",
+        "clippy and full suite — cell forbids full suite; sibling had uncommitted write_guard edits"
+      ],
+      "unknowns": [
+        "the cap may want 'cell: mgc-2t' as the literal last body line; a Co-Authored-By trailer follows it and a sibling commit on top blocked the amend"
+      ],
+      "patch_id": "d70d0ae19d8608fd8e776e12439297ea91d2bd8d"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "one [unverified] marker no longer exempts the other lines of a long uncited reply that ran tools",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "a reply whose claim lines all carry [unverified] still passes",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "a backticked JSON fragment in a Sources line is never reported as command not run",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "every existing session_close test stays green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-01T10:03:53.808Z",
+        "recorded_by": "166800d8-19e1-4bf2-9c7c-785f4816ca89",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 76480,
+    "cached": 723341,
+    "total": 799821,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 76480,
+        "cached": 723341,
+        "total": 799821
+      }
+    },
+    "jobs": [
+      "job-1796098001433-3288203-1",
+      "job-1796098770212-3416402-1"
+    ]
+  }
+}
