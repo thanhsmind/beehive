@@ -1329,6 +1329,76 @@ use std::time::Instant;
     }
 
     #[test]
+    fn supersede_sweep_still_stubs_a_history_dir_hit() {
+        let tmp = fixture_root();
+        let hist = tmp.path().join("docs").join("history").join("somefeat");
+        std::fs::create_dir_all(&hist).unwrap();
+        std::fs::write(
+            hist.join("CONTEXT.md"),
+            "cites 11111111-2222-3333-4444-555555555555 here\n",
+        )
+        .unwrap();
+        write_events(
+            tmp.path(),
+            &[r#"{"id":"11111111-2222-3333-4444-555555555555","type":"decide","date":"2024-01-01T00:00:00.000Z","decision":"orig","rationale":"r"}"#],
+        );
+
+        let out = do_supersede(
+            tmp.path(),
+            SupersedeParams {
+                id: "11111111-2222-3333-4444-555555555555".into(),
+                decision: "replacement".into(),
+                rationale: "because".into(),
+                tags: None,
+                scope: None,
+            },
+            0,
+        );
+        let Ok(Out::Emit(event, text, 0)) = out else { panic!("expected success") };
+
+        assert_eq!(event["sweep"]["hit_count"], 1.0);
+        let queue = read_jsonl(&capture_queue_path(tmp.path()));
+        assert_eq!(queue.len(), 1);
+        assert_eq!(queue[0]["files"], json!(["docs/history/somefeat/CONTEXT.md"]));
+        assert!(text.contains("Propagation sweep: 1 citation(s)"));
+        assert!(text.contains("docs/history/somefeat/CONTEXT.md"));
+    }
+
+    #[test]
+    fn supersede_sweep_with_only_the_index_reports_no_citations() {
+        let tmp = fixture_root();
+        let decisions_dir = tmp.path().join("docs").join("decisions");
+        std::fs::create_dir_all(&decisions_dir).unwrap();
+        std::fs::write(
+            decisions_dir.join("index.md"),
+            "- 11111111-2222-3333-4444-555555555555 orig\n",
+        )
+        .unwrap();
+        write_events(
+            tmp.path(),
+            &[r#"{"id":"11111111-2222-3333-4444-555555555555","type":"decide","date":"2024-01-01T00:00:00.000Z","decision":"orig","rationale":"r"}"#],
+        );
+
+        let out = do_supersede(
+            tmp.path(),
+            SupersedeParams {
+                id: "11111111-2222-3333-4444-555555555555".into(),
+                decision: "replacement".into(),
+                rationale: "because".into(),
+                tags: None,
+                scope: None,
+            },
+            0,
+        );
+        let Ok(Out::Emit(event, text, 0)) = out else { panic!("expected success") };
+
+        assert_eq!(event["sweep"]["hit_count"], 1.0);
+        assert_eq!(event["sweep"]["files"][0]["file"], "docs/decisions/index.md");
+        assert!(read_jsonl(&capture_queue_path(tmp.path())).is_empty());
+        assert!(text.contains("Propagation sweep: no citations found under docs/**."));
+    }
+
+    #[test]
     fn supersede_refusals_and_fallbacks() {
         let tmp = fixture_root();
         let mk = |id: &str, decision: &str, rationale: &str| SupersedeParams {
