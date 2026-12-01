@@ -151,6 +151,71 @@ pub(crate) fn herding_env_lock() -> std::sync::MutexGuard<'static, ()> {
 }
 
 #[cfg(test)]
+thread_local! {
+    static SCRATCH_HOME_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+pub(crate) struct ScratchHome {
+    _lock: std::sync::MutexGuard<'static, ()>,
+    prior: Option<OsString>,
+    dir: tempfile::TempDir,
+}
+
+#[cfg(test)]
+impl ScratchHome {
+    pub(crate) fn new() -> Self {
+        let lock = herding_env_lock();
+        let dir = tempfile::tempdir().unwrap();
+        let prior = std::env::var_os("HOME");
+        // SAFETY: the guard holds `herding_env_lock` for its life.
+        unsafe { std::env::set_var("HOME", dir.path()) };
+        SCRATCH_HOME_DEPTH.with(|d| d.set(d.get() + 1));
+        Self { _lock: lock, prior, dir }
+    }
+
+    pub(crate) fn ensure() -> Option<Self> {
+        if Self::held() {
+            None
+        } else {
+            Some(Self::new())
+        }
+    }
+
+    pub(crate) fn held() -> bool {
+        SCRATCH_HOME_DEPTH.with(std::cell::Cell::get) > 0
+    }
+
+    pub(crate) fn path(&self) -> &std::path::Path {
+        self.dir.path()
+    }
+
+    pub(crate) fn projects(&self) -> std::path::PathBuf {
+        self.dir.path().join(".claude").join("projects")
+    }
+
+    pub(crate) fn note(&self, name: &str, text: &str) -> std::path::PathBuf {
+        let notes = self.projects().join("p1").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        let path = notes.join(name);
+        std::fs::write(&path, text).unwrap();
+        path
+    }
+}
+
+#[cfg(test)]
+impl Drop for ScratchHome {
+    fn drop(&mut self) {
+        SCRATCH_HOME_DEPTH.with(|d| d.set(d.get() - 1));
+        // SAFETY: see `new`.
+        match &self.prior {
+            Some(v) => unsafe { std::env::set_var("HOME", v) },
+            None => unsafe { std::env::remove_var("HOME") },
+        }
+    }
+}
+
+#[cfg(test)]
 pub(crate) struct UnherdedEnv {
     _lock: std::sync::MutexGuard<'static, ()>,
     prior: Vec<(&'static str, Option<OsString>)>,

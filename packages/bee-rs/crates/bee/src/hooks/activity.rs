@@ -64,6 +64,7 @@ use crate::verbs::workflow_store::{
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const HOOK_NAME: &str = "activity";
 /// D1's "capped log": past this the file is cut down to its last half.
@@ -166,12 +167,153 @@ fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
     if !hook_enabled(&root, HOOK_NAME) {
         return ExitCode::SUCCESS;
     }
+    let shell_call = matches!(
+        field(&ctx.payload, "hook_event_name").as_deref(),
+        Some("PostToolUse" | "PostToolUseFailure")
+    ) && matches!(
+            field(&ctx.payload, "tool_name").as_deref(),
+            Some("Bash" | "exec" | "apply_patch" | "ApplyPatch")
+        );
+    let note_check = if shell_call {
+        harness_home().map(|home| {
+            let ctrl = ctx.control_root.clone().unwrap_or_else(|| root.clone());
+            let session_id = field(&ctx.payload, "session_id");
+            let since = session_start(&ctrl, session_id.as_deref());
+            let listed = named_notes(&ctrl, session_id.as_deref());
+            (since, listed, home, ctrl, session_id)
+        })
+    } else {
+        None
+    };
     if let Err(message) = record_activity(&ctx, &root) {
         log_crash(Some(&root), HOOK_NAME, &message, ctx.source);
         append_activity_log(&root, &message);
     }
+    if let Some((since, listed, home, ctrl, session_id)) = note_check
+        && let Some(reason) = unhomed_note_reason(&home, since, &ctrl, session_id.as_deref(), &listed)
+    {
+        crate::hooks::adapter::write_hook_stdout(&crate::hooks::adapter::encode_block(&reason));
+    }
     ExitCode::SUCCESS
 }
+
+pub(crate) fn harness_home() -> Option<PathBuf> {
+    let home = if cfg!(windows) {
+        std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))
+    } else {
+        std::env::var_os("HOME")
+    };
+    home.map(PathBuf::from).filter(|p| !p.as_os_str().is_empty())
+}
+
+pub(crate) fn snapshot_home() -> Option<PathBuf> {
+    let home = harness_home()?;
+    #[cfg(test)]
+    if !home.starts_with(std::env::temp_dir()) {
+        return None;
+    }
+    Some(home)
+}
+
+pub(crate) fn session_start(ctrl: &Path, session_id: Option<&str>) -> SystemTime {
+    session_id
+        .and_then(|id| read_session_failopen(ctrl, id))
+        .and_then(|record| record.get("started_at").and_then(Value::as_str).and_then(iso_to_ms))
+        .filter(|ms| ms.is_finite() && *ms >= 0.0)
+        .map(|ms| UNIX_EPOCH + Duration::from_millis(ms as u64))
+        .unwrap_or_else(|| SystemTime::now() - Duration::from_secs(600))
+}
+
+pub(crate) fn named_notes(ctrl: &Path, session_id: Option<&str>) -> Vec<String> {
+    session_id
+        .and_then(|id| read_session_failopen(ctrl, id))
+        .and_then(|record| record.get(NAMED_NOTES_KEY).and_then(Value::as_array).cloned())
+        .map(|list| list.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
+fn persist_session_notes(
+    ctrl: &Path,
+    session_id: &str,
+    notes: Option<&[String]>,
+    snapshot: Option<&crate::hooks::write_guard::NoteSnapshot>,
+) {
+    if !well_formed_id(session_id) {
+        return;
+    }
+    let AcquireOnce::Acquired(mut guard) = acquire_store_lock_once(ctrl, "sessions") else {
+        return;
+    };
+    if let Some(mut record) = read_session_failopen(ctrl, session_id) {
+        if let Some(notes) = notes {
+            record.insert(
+                NAMED_NOTES_KEY.into(),
+                Value::Array(notes.iter().cloned().map(Value::String).collect()),
+            );
+        }
+        if let Some(snapshot) = snapshot {
+            record.insert(NOTE_SNAPSHOT_KEY.into(), snapshot_value(snapshot));
+        }
+        let _ = write_json_atomic_retry(&session_file(ctrl, session_id), &Value::Object(record));
+    }
+    guard.release();
+}
+
+pub(crate) fn snapshot_value(snapshot: &crate::hooks::write_guard::NoteSnapshot) -> Value {
+    Value::Object(snapshot.iter().map(|(k, v)| (k.clone(), Value::String(v.clone()))).collect())
+}
+
+fn note_snapshot(ctrl: &Path, session_id: Option<&str>) -> Option<crate::hooks::write_guard::NoteSnapshot> {
+    let record = read_session_failopen(ctrl, session_id?)?;
+    let map = record.get(NOTE_SNAPSHOT_KEY)?.as_object()?;
+    Some(map.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect())
+}
+
+pub(crate) fn unhomed_note_reason(
+    home: &Path,
+    since: SystemTime,
+    ctrl: &Path,
+    session_id: Option<&str>,
+    listed: &[String],
+) -> Option<String> {
+    note_reason(home, since, ctrl, session_id, listed, true)
+}
+
+pub(crate) fn unhomed_note_reason_at_stop(
+    home: &Path,
+    since: SystemTime,
+    ctrl: &Path,
+    session_id: Option<&str>,
+    listed: &[String],
+) -> Option<String> {
+    note_reason(home, since, ctrl, session_id, listed, false)
+}
+
+fn note_reason(
+    home: &Path,
+    since: SystemTime,
+    ctrl: &Path,
+    session_id: Option<&str>,
+    listed: &[String],
+    write_snapshot: bool,
+) -> Option<String> {
+    let snapshot = note_snapshot(ctrl, session_id);
+    let notes = crate::hooks::write_guard::unhomed_memory_notes_listed(home, since, snapshot.as_ref(), listed);
+    if let Some(id) = session_id {
+        let fresh = (write_snapshot && snapshot.is_none()).then(|| crate::hooks::write_guard::memory_note_snapshot(home));
+        let named = (notes.as_slice() != listed).then_some(notes.as_slice());
+        if fresh.is_some() || named.is_some() {
+            persist_session_notes(ctrl, id, named, fresh.as_ref());
+        }
+    }
+    if notes.is_empty() {
+        return None;
+    }
+    Some(crate::hooks::write_guard::unhomed_memory_notes_reason(&notes))
+}
+
+const NOTE_SNAPSHOT_KEY: &str = "memory_notes_snapshot";
+const NAMED_NOTES_KEY: &str = "memory_notes_named";
 
 // ── payload helpers ─────────────────────────────────────────────────────────
 
@@ -1170,7 +1312,7 @@ mod tests {
     /// this record to a mailbox. `fire_herded` is the ONE caller that sets
     /// them, and it takes the same lock — never call it from inside `fire`.
     fn fire(repo: &Repo, payload: Value) -> ExitCode {
-        let _guard = crate::hooks::herding_env_lock();
+        let _home = crate::hooks::ScratchHome::ensure();
         fire_locked(repo, payload)
     }
 
@@ -1184,7 +1326,7 @@ mod tests {
     /// id when one is given. Both variables are restored on the way out, even
     /// through a panic, while the lock is still held.
     fn fire_herded(repo: &Repo, job: Option<&str>, payload: Value) -> ExitCode {
-        let _guard = crate::hooks::herding_env_lock();
+        let _home = crate::hooks::ScratchHome::new();
         let restore = HerdedEnv::set(job);
         let code = fire_locked(repo, payload);
         drop(restore);
@@ -1680,6 +1822,7 @@ mod tests {
     #[test]
     fn empty_garbage_and_huge_stdin_exit_zero_and_leave_a_log_line() {
         let repo = repo();
+        let _home = crate::hooks::ScratchHome::new();
         let cwd = repo.root.to_string_lossy().into_owned();
         let huge = serde_json::json!({ "cwd": cwd, "blob": "a".repeat(64 * 1024) }).to_string();
         for raw in ["", "not json at all {{{", "null", "[]", &huge] {
@@ -2478,5 +2621,1046 @@ mod tests {
 
         fire_herded(&repo, Some("job-none"), event("Stop", "s-none"));
         assert!(mailbox_record(&repo, "job-none").get("transcript_path").is_none());
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_blocks_on_a_fresh_note_without_a_home_line() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let bad = home.note("bad.md", "---\ntype: user\n---\nLikes tea.\n");
+        for tool in ["Bash", "exec", "apply_patch", "ApplyPatch"] {
+            let out = crate::hooks::adapter::capture_hook_stdout(|| {
+                ok(fire_locked(
+                    &repo,
+                    serde_json::json!({
+                        "hook_event_name": "PostToolUse", "session_id": format!("mn1-{tool}"), "tool_name": tool
+                    }),
+                ));
+            });
+            assert!(out.contains("\"decision\":\"block\""), "{tool}: {out}");
+            assert!(out.contains(&bad.to_string_lossy().into_owned()), "{tool}: {out}");
+            assert!(out.contains("FIX:"), "{tool}: {out}");
+        }
+        assert_eq!(state_of(&repo, "mn1-Bash"), "working");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_stays_quiet_for_good_notes_and_other_tools() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("good.md", "Home: beehive LEADER.md\n");
+        home.note("MEMORY.md", "- [x](x.md)\n");
+        let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            ok(fire_locked(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn2", "tool_name": "Bash"}),
+            ));
+        });
+        assert!(out.is_empty(), "{out}");
+        home.note("bad.md", "no pointer\n");
+        let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            ok(fire_locked(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn2", "tool_name": "Read"}),
+            ));
+        });
+        assert!(out.is_empty(), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_ignores_a_note_older_than_the_session() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "no pointer\n");
+        seed_session(&repo, "mn3", serde_json::json!({"id": "mn3", "started_at": iso_ago(-3600), "state": "working"}));
+        let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            ok(fire_locked(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn3", "tool_name": "Bash"}),
+            ));
+        });
+        assert!(out.is_empty(), "{out}");
+    }
+
+    fn memory_note_fire_bash(repo: &Repo, payload: Value) -> String {
+        crate::hooks::adapter::capture_hook_stdout(|| ok(fire_locked(repo, payload)))
+    }
+
+    fn memory_note_age(path: &Path, seconds: u64) {
+        let old = SystemTime::now() - Duration::from_secs(seconds);
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(old).unwrap();
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_names_every_unhomed_note_in_every_project_and_skips_the_rest() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let a = home.note("a.md", "---\ntype: feedback\n---\nAlways y.\n");
+        let projects = home.path().join(".claude").join("projects");
+        let other = projects.join("-home-u-other").join("memory");
+        std::fs::create_dir_all(&other).unwrap();
+        let b = other.join("b.md");
+        std::fs::write(&b, "---\ntype: project\n---\nUse z.\n").unwrap();
+        let good = home.note("good.md", "---\ntype: feedback\n---\nHome: beehive LEADER.md\n");
+        let index = home.note("MEMORY.md", "no home here\n");
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn4", "tool_name": "Bash",
+                "tool_input": {"command": "python3 build.py"}}),
+        );
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains(&a.to_string_lossy().into_owned()), "{out}");
+        assert!(out.contains(&b.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&good.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&index.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_accepts_an_indented_or_fenced_home_line_like_the_write_guard() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("indented.md", "---\ntype: user\n---\n   Home: beehive LEADER.md\n");
+        home.note("fenced.md", "```\nHome: beehive LEADER.md\n```\n");
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn5", "tool_name": "Bash"}),
+        );
+        assert!(out.is_empty(), "{out}");
+        home.note("lookalike.md", "# Home: beehive\nhome: x\nHOME: y\n");
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn5", "tool_name": "Bash"}),
+        );
+        assert!(out.contains("lookalike.md"), "{out}");
+        assert!(!out.contains("indented.md") && !out.contains("fenced.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_without_a_session_record_or_id_still_blocks_a_fresh_note() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("fresh.md", "no pointer\n");
+        assert!(sessions_is_empty(&repo));
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn6", "tool_name": "exec"}),
+        );
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("fresh.md"), "{out}");
+        let out = memory_note_fire_bash(&repo, serde_json::json!({"hook_event_name": "PostToolUse", "tool_name": "Bash"}));
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("fresh.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_judges_by_the_recorded_session_start() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("before.md", "no pointer\n");
+        seed_session(&repo, "mn7", serde_json::json!({"id": "mn7", "started_at": iso_ago(-3600), "state": "working"}));
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn7", "tool_name": "Bash"}),
+        );
+        assert!(out.is_empty(), "{out}");
+        home.note("long_ago.md", "no pointer\n");
+        seed_session(&repo, "mn8", serde_json::json!({"id": "mn8", "started_at": iso_ago(7200), "state": "working"}));
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn8", "tool_name": "Bash"}),
+        );
+        assert!(out.contains("long_ago.md") && out.contains("before.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_catches_a_note_written_into_a_subdir_of_memory() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let sub = home.path().join(".claude").join("projects").join("p1").join("memory").join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(sub.join("nested.md"), "no pointer\n").unwrap();
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn9", "tool_name": "Bash"}),
+        );
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("nested.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_post_tool_use_catches_a_fresh_symlink_to_an_old_unhomed_file() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let outside = home.path().join("old.md");
+        std::fs::write(&outside, "no pointer\n").unwrap();
+        memory_note_age(&outside, 7200);
+        let notes = home.path().join(".claude").join("projects").join("p1").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        std::os::unix::fs::symlink(&outside, notes.join("linked.md")).unwrap();
+        let out = memory_note_fire_bash(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mn10", "tool_name": "Bash",
+                "tool_input": {"command": "ln -s ~/old.md here.md"}}),
+        );
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("linked.md"), "{out}");
+    }
+
+    fn memory_note_p1(home: &crate::hooks::ScratchHome) -> PathBuf {
+        let notes = home.projects().join("p1").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        notes
+    }
+
+    fn memory_note_bash(repo: &Repo, session: &str) -> String {
+        memory_note_fire_bash(
+            repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": session, "tool_name": "Bash",
+                "tool_input": {"command": "true"}}),
+        )
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_catches_an_old_unhomed_file_moved_into_memory() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let outside = home.path().join("draft.md");
+        std::fs::write(&outside, "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        memory_note_age(&outside, 7200);
+        let dest = memory_note_p1(&home).join("moved.md");
+        std::fs::rename(&outside, &dest).unwrap();
+        let out = memory_note_bash(&repo, "mnt9-mv");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("moved.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_post_tool_use_catches_a_hard_link_to_an_old_unhomed_file() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let outside = home.path().join("old.md");
+        std::fs::write(&outside, "no pointer\n").unwrap();
+        memory_note_age(&outside, 7200);
+        std::fs::hard_link(&outside, memory_note_p1(&home).join("hard.md")).unwrap();
+        let out = memory_note_bash(&repo, "mnt9-ln");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("hard.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_catches_a_fresh_note_that_is_not_utf8() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        std::fs::write(memory_note_p1(&home).join("latin1.md"), b"Caf\xe9 rule: always y.\n").unwrap();
+        let out = memory_note_bash(&repo, "mnt9-bytes");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("latin1.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_post_tool_use_catches_a_fresh_note_under_a_symlinked_subdir_of_memory() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let outside = home.path().join("shared-notes");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("via-link.md"), "no pointer\n").unwrap();
+        std::os::unix::fs::symlink(&outside, memory_note_p1(&home).join("shared")).unwrap();
+        let out = memory_note_bash(&repo, "mnt9-dirlink");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("via-link.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_post_tool_use_scans_a_memory_dir_and_a_project_dir_that_are_symlinks() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let mem_target = home.path().join("dotfiles-memory");
+        std::fs::create_dir_all(&mem_target).unwrap();
+        std::fs::write(mem_target.join("a.md"), "no pointer\n").unwrap();
+        let p2 = home.projects().join("p2");
+        std::fs::create_dir_all(&p2).unwrap();
+        std::os::unix::fs::symlink(&mem_target, p2.join("memory")).unwrap();
+        let proj_target = home.path().join("elsewhere-proj");
+        std::fs::create_dir_all(proj_target.join("memory")).unwrap();
+        std::fs::write(proj_target.join("memory").join("b.md"), "no pointer\n").unwrap();
+        std::os::unix::fs::symlink(&proj_target, home.projects().join("p3")).unwrap();
+        let out = memory_note_bash(&repo, "mnt9-linkedmem");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("a.md") && out.contains("b.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_with_home_unset_writes_nothing_and_exits_zero() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "no pointer\n");
+        unsafe { std::env::remove_var("HOME") };
+        let mut code = None;
+        let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            code = Some(fire_locked(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mnt9-nohome", "tool_name": "Bash"}),
+            ));
+        });
+        assert_eq!(code, Some(ExitCode::SUCCESS));
+        assert!(out.is_empty(), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_unknown_session_id_falls_back_and_still_blocks_once_per_call() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("fresh.md", "no pointer\n");
+        assert!(sessions_is_empty(&repo));
+        for _ in 0..2 {
+            let out = memory_note_bash(&repo, "mnt9-unseen");
+            assert_eq!(out.matches("fresh.md").count(), 1, "{out}");
+        }
+    }
+
+    fn memory_note_tool(repo: &Repo, session: &str, event: &str) -> String {
+        memory_note_fire_bash(
+            repo,
+            serde_json::json!({"hook_event_name": event, "session_id": session, "tool_name": "Bash"}),
+        )
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_failure_scans_like_post_tool_use() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let bad = home.note("failed.md", "no pointer\n");
+        let out = memory_note_tool(&repo, "mnf-1", "PostToolUseFailure");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains(&bad.to_string_lossy().into_owned()), "{out}");
+        let quiet = memory_note_tool(&repo, "mnf-2", "PreToolUse");
+        assert!(quiet.is_empty(), "{quiet}");
+    }
+
+    #[test]
+    fn memory_note_named_note_stays_named_until_it_gains_a_home_line_or_is_deleted() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let bad = home.note("kept.md", "no pointer\n");
+        let gone = home.note("gone.md", "no pointer\n");
+        let first = memory_note_tool(&repo, "mnk-1", "PostToolUse");
+        assert!(first.contains("kept.md") && first.contains("gone.md"), "{first}");
+        let ctrl = &repo.root;
+        assert_eq!(named_notes(ctrl, Some("mnk-1")).len(), 2);
+        std::thread::sleep(Duration::from_millis(30));
+        seed_session(
+            &repo,
+            "mnk-1",
+            serde_json::json!({
+                "id": "mnk-1",
+                "started_at": iso_ago(-3600),
+                "state": "working",
+                "memory_notes_named": [bad.to_string_lossy(), gone.to_string_lossy()]
+            }),
+        );
+        let again = memory_note_tool(&repo, "mnk-1", "PostToolUse");
+        assert!(again.contains("kept.md") && again.contains("gone.md"), "{again}");
+        std::fs::remove_file(&gone).unwrap();
+        let after_delete = memory_note_tool(&repo, "mnk-1", "PostToolUse");
+        assert!(after_delete.contains("kept.md") && !after_delete.contains("gone.md"), "{after_delete}");
+        assert_eq!(named_notes(ctrl, Some("mnk-1")), vec![bad.to_string_lossy().into_owned()]);
+        std::fs::write(&bad, "Home: beehive LEADER.md\n").unwrap();
+        let after_home = memory_note_tool(&repo, "mnk-1", "PostToolUse");
+        assert!(after_home.is_empty(), "{after_home}");
+        assert!(named_notes(ctrl, Some("mnk-1")).is_empty());
+    }
+
+    #[test]
+    fn memory_note_a_fallback_session_record_keeps_the_note_the_first_call_named_for_stop() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let bad = home.note("first.md", "no pointer\n");
+        let first = memory_note_tool(&repo, "mnk-2", "PostToolUse");
+        assert!(first.contains("first.md"), "{first}");
+        std::thread::sleep(Duration::from_millis(30));
+        let since = session_start(&repo.root, Some("mnk-2"));
+        let listed = named_notes(&repo.root, Some("mnk-2"));
+        let reason = unhomed_note_reason(home.path(), since, &repo.root, Some("mnk-2"), &listed).unwrap();
+        assert!(reason.contains(&bad.to_string_lossy().into_owned()), "{reason}");
+    }
+
+    fn memory_note_t10_start_now(repo: &Repo, session: &str) {
+        std::thread::sleep(Duration::from_millis(30));
+        let snapshot = crate::hooks::write_guard::memory_note_snapshot(&harness_home().unwrap());
+        seed_session(
+            repo,
+            session,
+            serde_json::json!({"id": session, "started_at": iso_ago(0), "state": "working",
+                "memory_notes_snapshot": snapshot_value(&snapshot)}),
+        );
+        std::thread::sleep(Duration::from_millis(30));
+    }
+
+    #[test]
+    fn memory_note_t10_a_note_truly_older_than_the_session_start_is_not_named_but_a_later_edit_is() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let old = home.note("old.md", "---\ntype: feedback\n---\nAlways y.\n");
+        let kept = home.note("kept.md", "Home: beehive LEADER.md\n");
+        memory_note_t10_start_now(&repo, "t10-old");
+        let out = memory_note_bash(&repo, "t10-old");
+        assert!(out.is_empty(), "{out}");
+        std::fs::write(&kept, "---\ntype: feedback\n---\nAlways z.\n").unwrap();
+        let out = memory_note_bash(&repo, "t10-old");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("kept.md"), "{out}");
+        assert!(!out.contains(&old.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t10_an_old_dir_of_unhomed_notes_moved_into_memory_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let drafts = home.path().join("drafts");
+        std::fs::create_dir_all(&drafts).unwrap();
+        std::fs::write(drafts.join("moved-in.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        let notes = memory_note_p1(&home);
+        memory_note_t10_start_now(&repo, "t10-mvdir");
+        std::fs::rename(&drafts, notes.join("drafts")).unwrap();
+        let out = memory_note_bash(&repo, "t10-mvdir");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("moved-in.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t10_a_fresh_symlink_to_an_old_dir_of_unhomed_notes_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let shared = home.path().join("old-shared");
+        std::fs::create_dir_all(&shared).unwrap();
+        std::fs::write(shared.join("linked-in.md"), "no pointer\n").unwrap();
+        let notes = memory_note_p1(&home);
+        memory_note_t10_start_now(&repo, "t10-lndir");
+        std::os::unix::fs::symlink(&shared, notes.join("shared")).unwrap();
+        let out = memory_note_bash(&repo, "t10-lndir");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("linked-in.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t10_a_symlinked_dot_claude_and_a_symlink_loop_still_name_the_note() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let real = home.path().join("dotfiles-claude");
+        let notes = real.join("projects").join("p1").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        std::os::unix::fs::symlink(&real, home.path().join(".claude")).unwrap();
+        std::os::unix::fs::symlink(&notes, notes.join("loop")).unwrap();
+        std::os::unix::fs::symlink(home.path().join("missing.md"), notes.join("dangling.md")).unwrap();
+        std::fs::write(notes.join("via-dotfiles.md"), "no pointer\n").unwrap();
+        let out = memory_note_bash(&repo, "t10-dotlink");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert_eq!(out.matches("via-dotfiles.md").count(), 1, "{out}");
+        assert!(!out.contains("dangling.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t10_extensionless_and_dot_notes_are_named_and_a_crlf_home_line_counts() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("rule", "Always y.\n");
+        home.note(".hidden.md", "Always z.\n");
+        home.note("crlf.md", "---\r\ntype: feedback\r\n---\r\n  Home: beehive LEADER.md\r\n");
+        home.note("empty.md", "");
+        let out = memory_note_bash(&repo, "t10-shapes");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("/rule") && out.contains(".hidden.md") && out.contains("empty.md"), "{out}");
+        assert!(!out.contains("crlf.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t10_apply_patch_and_exec_payloads_naming_no_path_still_block() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("silent.md", "no pointer\n");
+        for (tool, input) in [
+            ("exec", serde_json::json!({"cmd": ["python3", "-c", "pass"]})),
+            ("apply_patch", serde_json::json!({"input": "*** Begin Patch\n*** End Patch\n"})),
+            ("ApplyPatch", serde_json::json!({})),
+        ] {
+            let out = memory_note_fire_bash(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": format!("t10-{tool}"), "tool_name": tool, "tool_input": input}),
+            );
+            assert!(out.contains("\"decision\":\"block\"") && out.contains("silent.md"), "{tool}: {out}");
+        }
+    }
+
+    fn memory_note_t11_old_dir(home: &crate::hooks::ScratchHome, name: &str) -> PathBuf {
+        let dir = home.path().join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("carried.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        std::fs::write(dir.join("MEMORY.md"), "- [carried](carried.md)\n").unwrap();
+        std::fs::write(dir.join("homed.md"), "Home: beehive LEADER.md\n").unwrap();
+        dir
+    }
+
+    fn memory_note_t11_only_carried(out: &str, index_is_root: bool) {
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("carried.md"), "{out}");
+        assert!(!out.contains("homed.md"), "{out}");
+        assert_eq!(out.contains("MEMORY.md"), !index_is_root, "{out}");
+    }
+
+    #[test]
+    fn memory_note_t11_an_old_dir_moved_two_levels_deep_into_memory_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let drafts = memory_note_t11_old_dir(&home, "drafts");
+        let deep = memory_note_p1(&home).join("a").join("b");
+        std::fs::create_dir_all(&deep).unwrap();
+        memory_note_t10_start_now(&repo, "t11-deep");
+        std::fs::rename(&drafts, deep.join("drafts")).unwrap();
+        memory_note_t11_only_carried(&memory_note_bash(&repo, "t11-deep"), false);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t11_a_dir_symlink_replaced_by_a_regular_dir_of_old_notes_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let good = home.path().join("good-shared");
+        std::fs::create_dir_all(&good).unwrap();
+        std::fs::write(good.join("fine.md"), "Home: beehive LEADER.md\n").unwrap();
+        let drafts = memory_note_t11_old_dir(&home, "drafts");
+        let link = memory_note_p1(&home).join("shared");
+        std::os::unix::fs::symlink(&good, &link).unwrap();
+        memory_note_t10_start_now(&repo, "t11-relink");
+        assert!(memory_note_bash(&repo, "t11-relink").is_empty());
+        std::fs::remove_file(&link).unwrap();
+        std::fs::rename(&drafts, &link).unwrap();
+        memory_note_t11_only_carried(&memory_note_bash(&repo, "t11-relink"), false);
+    }
+
+    #[test]
+    fn memory_note_t11_an_old_dir_moved_in_as_the_memory_dir_itself_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let drafts = memory_note_t11_old_dir(&home, "drafts");
+        let p1 = home.projects().join("p1");
+        std::fs::create_dir_all(&p1).unwrap();
+        memory_note_t10_start_now(&repo, "t11-asmem");
+        std::fs::rename(&drafts, p1.join("memory")).unwrap();
+        memory_note_t11_only_carried(&memory_note_bash(&repo, "t11-asmem"), true);
+    }
+
+    #[test]
+    fn memory_note_t11_an_old_project_dir_moved_into_projects_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let proj = home.path().join("old-proj");
+        std::fs::create_dir_all(&proj).unwrap();
+        std::fs::rename(memory_note_t11_old_dir(&home, "drafts"), proj.join("memory")).unwrap();
+        std::fs::create_dir_all(home.projects()).unwrap();
+        memory_note_t10_start_now(&repo, "t11-asproj");
+        std::fs::rename(&proj, home.projects().join("p9")).unwrap();
+        memory_note_t11_only_carried(&memory_note_bash(&repo, "t11-asproj"), true);
+    }
+
+    #[test]
+    fn memory_note_t11_an_old_unhomed_note_is_not_named_when_a_sibling_lands_in_its_subdir() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let topic = memory_note_p1(&home).join("topic");
+        std::fs::create_dir_all(&topic).unwrap();
+        let old = topic.join("old.md");
+        std::fs::write(&old, "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        memory_note_t10_start_now(&repo, "t11-sib");
+        std::fs::write(topic.join("new.md"), "Home: beehive LEADER.md\n").unwrap();
+        let out = memory_note_bash(&repo, "t11-sib");
+        assert!(!out.contains(&old.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t11_a_named_note_fixed_then_broken_again_is_named_again() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let note = home.note("flip.md", "no pointer\n");
+        assert!(memory_note_bash(&repo, "t11-flip").contains("flip.md"));
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        assert!(memory_note_bash(&repo, "t11-flip").is_empty());
+        assert!(named_notes(&repo.root, Some("t11-flip")).is_empty());
+        std::fs::write(&note, "---\ntype: feedback\n---\nHome lost.\n").unwrap();
+        memory_note_age(&note, 7200);
+        let out = memory_note_bash(&repo, "t11-flip");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("flip.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t11_a_named_note_renamed_within_memory_is_named_at_its_new_path_only() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let before = home.note("before.md", "no pointer\n");
+        assert!(memory_note_bash(&repo, "t11-ren").contains("before.md"));
+        let sub = memory_note_p1(&home).join("moved");
+        std::fs::create_dir_all(&sub).unwrap();
+        let after = sub.join("after.md");
+        std::fs::rename(&before, &after).unwrap();
+        let out = memory_note_bash(&repo, "t11-ren");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("after.md"), "{out}");
+        assert!(!out.contains("before.md"), "{out}");
+        assert_eq!(named_notes(&repo.root, Some("t11-ren")), vec![after.to_string_lossy().into_owned()]);
+    }
+
+    #[test]
+    fn memory_note_t11_a_named_note_deleted_leaves_the_session_quiet() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let note = home.note("doomed.md", "no pointer\n");
+        assert!(memory_note_bash(&repo, "t11-del").contains("doomed.md"));
+        std::fs::remove_file(&note).unwrap();
+        assert!(memory_note_bash(&repo, "t11-del").is_empty());
+        assert!(named_notes(&repo.root, Some("t11-del")).is_empty());
+    }
+
+    #[test]
+    fn memory_note_t11_a_note_named_in_one_session_is_not_named_in_a_later_session() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("earlier.md", "no pointer\n");
+        assert!(memory_note_bash(&repo, "t11-a").contains("earlier.md"));
+        memory_note_t10_start_now(&repo, "t11-b");
+        assert!(memory_note_bash(&repo, "t11-b").is_empty());
+        assert!(memory_note_bash(&repo, "t11-a").contains("earlier.md"));
+    }
+
+    #[test]
+    fn memory_note_t11_post_tool_use_failure_names_the_note_for_every_shell_tool_and_no_other() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("failed.md", "no pointer\n");
+        for tool in ["Bash", "exec", "apply_patch", "ApplyPatch"] {
+            let out = memory_note_fire_bash(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUseFailure", "session_id": format!("t11-f-{tool}"),
+                    "tool_name": tool, "tool_input": {"command": "printf x > note; exit 3"}, "error": "exit 3"}),
+            );
+            assert!(out.contains("\"decision\":\"block\"") && out.contains("failed.md"), "{tool}: {out}");
+        }
+        for tool in ["Read", "Write", "Grep"] {
+            let out = memory_note_fire_bash(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUseFailure", "session_id": "t11-f-other", "tool_name": tool}),
+            );
+            assert!(out.is_empty(), "{tool}: {out}");
+        }
+    }
+
+    fn memory_note_snapshot_of(repo: &Repo, session: &str) -> Option<Map<String, Value>> {
+        read_session_failopen(&repo.root, session)?
+            .get("memory_notes_snapshot")?
+            .as_object()
+            .cloned()
+    }
+
+    #[test]
+    fn memory_note_snapshot_flags_an_old_note_rewritten_in_place_and_spares_an_untouched_one() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let kept = home.note("kept.md", "no pointer\n");
+        let edited = home.note("edited.md", "Home: beehive LEADER.md\n");
+        memory_note_t10_start_now(&repo, "mns-1");
+        assert!(memory_note_bash(&repo, "mns-1").is_empty());
+        std::fs::write(&edited, "---\ntype: feedback\n---\nHome dropped.\n").unwrap();
+        memory_note_age(&edited, 7200);
+        let out = memory_note_bash(&repo, "mns-1");
+        assert!(out.contains(&edited.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&kept.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_snapshot_names_a_note_whose_path_is_not_in_it_even_when_its_times_are_old() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("a.md", "Home: beehive LEADER.md\n");
+        memory_note_t10_start_now(&repo, "mns-2");
+        let fresh = memory_note_p1(&home).join("fresh.md");
+        std::fs::write(&fresh, "no pointer\n").unwrap();
+        memory_note_age(&fresh, 86_400);
+        let out = memory_note_bash(&repo, "mns-2");
+        assert!(out.contains(&fresh.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_snapshot_does_not_name_an_old_note_when_a_sibling_dir_entry_changes() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let old = home.note("old.md", "no pointer\n");
+        memory_note_t10_start_now(&repo, "mns-3");
+        std::fs::write(memory_note_p1(&home).join("sib.md"), "Home: beehive LEADER.md\n").unwrap();
+        let out = memory_note_bash(&repo, "mns-3");
+        assert!(!out.contains(&old.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_no_snapshot_fallback_judges_by_own_time_then_writes_the_snapshot() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let old = home.note("old.md", "no pointer\n");
+        std::thread::sleep(Duration::from_millis(30));
+        seed_session(&repo, "mnf-9", serde_json::json!({"id": "mnf-9", "started_at": iso_ago(0), "state": "working"}));
+        std::thread::sleep(Duration::from_millis(30));
+        assert!(memory_note_snapshot_of(&repo, "mnf-9").is_none());
+        let fresh = memory_note_p1(&home).join("fresh.md");
+        std::fs::write(&fresh, "no pointer\n").unwrap();
+        let out = memory_note_bash(&repo, "mnf-9");
+        assert!(out.contains(&fresh.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&old.to_string_lossy().into_owned()), "{out}");
+        let snap = memory_note_snapshot_of(&repo, "mnf-9").unwrap();
+        assert!(snap.contains_key(old.to_string_lossy().as_ref()));
+        assert!(snap.contains_key(fresh.to_string_lossy().as_ref()));
+    }
+
+    #[test]
+    fn memory_note_no_snapshot_fallback_snapshot_then_catches_an_old_note_that_arrives_later() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("a.md", "Home: beehive LEADER.md\n");
+        seed_session(&repo, "mnf-8", serde_json::json!({"id": "mnf-8", "started_at": iso_ago(-3600), "state": "working"}));
+        assert!(memory_note_bash(&repo, "mnf-8").is_empty());
+        let late = memory_note_p1(&home).join("late.md");
+        std::fs::write(&late, "no pointer\n").unwrap();
+        memory_note_age(&late, 86_400);
+        let out = memory_note_bash(&repo, "mnf-8");
+        assert!(out.contains(&late.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_snapshot_is_not_written_by_a_stop_scan() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        seed_session(&repo, "mns-5", serde_json::json!({"id": "mns-5", "started_at": iso_ago(60), "state": "working"}));
+        home.note("a.md", "no pointer\n");
+        let since = session_start(&repo.root, Some("mns-5"));
+        let reason = unhomed_note_reason_at_stop(home.path(), since, &repo.root, Some("mns-5"), &[]);
+        assert!(reason.is_some());
+        assert!(memory_note_snapshot_of(&repo, "mns-5").is_none());
+    }
+
+    fn memory_note_t12_named(out: &str, path: &Path) -> bool {
+        out.contains("\"decision\":\"block\"") && out.contains(&path.to_string_lossy().into_owned())
+    }
+
+    fn memory_note_t12_old(path: &Path, text: &str) -> PathBuf {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).unwrap();
+        }
+        std::fs::write(path, text).unwrap();
+        memory_note_age(path, 86_400);
+        path.to_path_buf()
+    }
+
+    #[test]
+    fn memory_note_t12_an_old_file_moved_onto_a_snapshotted_note_path_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let target = memory_note_t12_old(&p1.join("target.md"), "Home: beehive LEADER.md\n");
+        let outside = memory_note_t12_old(&home.path().join("outside.md"), "no pointer\n");
+        let inner = memory_note_t12_old(&p1.join("inner.md"), "also no pointer\n");
+        let other = memory_note_t12_old(&p1.join("other.md"), "Home: beehive LEADER.md\n");
+        memory_note_t10_start_now(&repo, "t12-mv");
+        assert!(memory_note_bash(&repo, "t12-mv").is_empty());
+        std::fs::rename(&outside, &target).unwrap();
+        std::fs::rename(&inner, &other).unwrap();
+        let out = memory_note_bash(&repo, "t12-mv");
+        assert!(memory_note_t12_named(&out, &target), "{out}");
+        assert!(memory_note_t12_named(&out, &other), "{out}");
+        assert!(!out.contains("inner.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_a_note_edited_then_touched_back_to_its_exact_old_mtime_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let note = memory_note_t12_old(&memory_note_p1(&home).join("same-size.md"), "Home: beehive LEADER.md\n");
+        let mtime = std::fs::metadata(&note).unwrap().modified().unwrap();
+        memory_note_t10_start_now(&repo, "t12-touch");
+        assert!(memory_note_bash(&repo, "t12-touch").is_empty());
+        std::fs::write(&note, "Xome: beehive LEADER.md\n").unwrap();
+        std::fs::File::options().write(true).open(&note).unwrap().set_modified(mtime).unwrap();
+        assert_eq!(std::fs::metadata(&note).unwrap().len(), 24);
+        assert_eq!(std::fs::metadata(&note).unwrap().modified().unwrap(), mtime);
+        let out = memory_note_bash(&repo, "t12-touch");
+        assert!(memory_note_t12_named(&out, &note), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_a_snapshotted_note_deleted_then_recreated_unhomed_with_old_times_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let note = memory_note_t12_old(&memory_note_p1(&home).join("reborn.md"), "Home: beehive LEADER.md\n");
+        let mtime = std::fs::metadata(&note).unwrap().modified().unwrap();
+        memory_note_t10_start_now(&repo, "t12-reborn");
+        std::fs::remove_file(&note).unwrap();
+        assert!(memory_note_bash(&repo, "t12-reborn").is_empty());
+        std::fs::write(&note, "Xome: beehive LEADER.md\n").unwrap();
+        std::fs::File::options().write(true).open(&note).unwrap().set_modified(mtime).unwrap();
+        let out = memory_note_bash(&repo, "t12-reborn");
+        assert!(memory_note_t12_named(&out, &note), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_an_old_unhomed_note_stays_unnamed_through_sibling_churn_in_its_subdir() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let topic = memory_note_p1(&home).join("topic");
+        let old = memory_note_t12_old(&topic.join("old.md"), "no pointer\n");
+        let doomed = memory_note_t12_old(&topic.join("doomed.md"), "Home: beehive LEADER.md\n");
+        let renamed = memory_note_t12_old(&topic.join("renamed.md"), "Home: beehive LEADER.md\n");
+        memory_note_t10_start_now(&repo, "t12-churn");
+        std::fs::write(topic.join("fresh.md"), "Home: beehive LEADER.md\n").unwrap();
+        std::fs::remove_file(&doomed).unwrap();
+        std::fs::rename(&renamed, topic.join("renamed2.md")).unwrap();
+        std::fs::create_dir_all(topic.join("deeper")).unwrap();
+        std::fs::write(topic.join("deeper").join("x.md"), "Home: beehive LEADER.md\n").unwrap();
+        std::fs::write(memory_note_p1(&home).join("MEMORY.md"), "- [old](topic/old.md)\n").unwrap();
+        let out = memory_note_bash(&repo, "t12-churn");
+        assert!(out.is_empty(), "{out}");
+        assert!(!out.contains(&old.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_a_second_project_and_a_memory_dir_moved_in_are_named_and_snapshotted_ones_are_not() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let mut kept = Vec::new();
+        for n in 0..6 {
+            let memory = home.projects().join(format!("proj-{n}")).join("memory");
+            kept.push(memory_note_t12_old(&memory.join("old.md"), "no pointer\n"));
+        }
+        let bare = home.projects().join("bare");
+        std::fs::create_dir_all(&bare).unwrap();
+        let proj_src = home.path().join("stash-proj");
+        let proj_note = memory_note_t12_old(&proj_src.join("memory").join("p.md"), "no pointer\n");
+        let mem_src = home.path().join("stash-mem");
+        let mem_note = memory_note_t12_old(&mem_src.join("m.md"), "no pointer\n");
+        memory_note_t10_start_now(&repo, "t12-many");
+        assert!(memory_note_bash(&repo, "t12-many").is_empty());
+        std::fs::rename(&proj_src, home.projects().join("moved-proj")).unwrap();
+        std::fs::rename(&mem_src, bare.join("memory")).unwrap();
+        let out = memory_note_bash(&repo, "t12-many");
+        let proj_dest = home.projects().join("moved-proj").join("memory").join("p.md");
+        let mem_dest = bare.join("memory").join("m.md");
+        assert!(memory_note_t12_named(&out, &proj_dest), "{out}");
+        assert!(memory_note_t12_named(&out, &mem_dest), "{out}");
+        assert!(!out.contains(&proj_note.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&mem_note.to_string_lossy().into_owned()), "{out}");
+        for k in &kept {
+            assert!(!out.contains(&k.to_string_lossy().into_owned()), "{out}");
+        }
+    }
+
+    #[test]
+    fn memory_note_t12_fallback_session_keeps_naming_its_note_on_later_scans_and_catches_a_later_edit() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let old = memory_note_t12_old(&memory_note_p1(&home).join("old.md"), "Home: beehive LEADER.md\n");
+        let untouched = memory_note_t12_old(&memory_note_p1(&home).join("untouched.md"), "no pointer\n");
+        std::thread::sleep(Duration::from_millis(30));
+        seed_session(&repo, "t12-fb", serde_json::json!({"id": "t12-fb", "started_at": iso_ago(0), "state": "working"}));
+        std::thread::sleep(Duration::from_millis(30));
+        let fresh = memory_note_p1(&home).join("fresh.md");
+        std::fs::write(&fresh, "no pointer\n").unwrap();
+        let first = memory_note_bash(&repo, "t12-fb");
+        assert!(memory_note_t12_named(&first, &fresh), "{first}");
+        assert!(memory_note_snapshot_of(&repo, "t12-fb").is_some());
+        let second = memory_note_bash(&repo, "t12-fb");
+        assert!(memory_note_t12_named(&second, &fresh), "{second}");
+        assert!(!second.contains(&old.to_string_lossy().into_owned()), "{second}");
+        std::fs::write(&old, "no pointer any more\n").unwrap();
+        memory_note_age(&old, 86_400);
+        let third = memory_note_bash(&repo, "t12-fb");
+        assert!(memory_note_t12_named(&third, &fresh), "{third}");
+        assert!(memory_note_t12_named(&third, &old), "{third}");
+        assert!(!third.contains(&untouched.to_string_lossy().into_owned()), "{third}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t12_a_symlink_note_retargeted_to_another_old_unhomed_file_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let good = memory_note_t12_old(&home.path().join("good.md"), "Home: beehive LEADER.md\n");
+        let bad = memory_note_t12_old(&home.path().join("bad.md"), "no pointer\n");
+        let link = memory_note_p1(&home).join("linked.md");
+        std::os::unix::fs::symlink(&good, &link).unwrap();
+        memory_note_t10_start_now(&repo, "t12-relink");
+        assert!(memory_note_bash(&repo, "t12-relink").is_empty());
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(&bad, &link).unwrap();
+        let out = memory_note_bash(&repo, "t12-relink");
+        assert!(memory_note_t12_named(&out, &link), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t12_one_untouched_non_utf8_named_note_stays_unnamed() {
+        use std::os::unix::ffi::OsStrExt;
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        memory_note_t12_old(&p1.join(std::ffi::OsStr::from_bytes(b"\xff.md")), "no pointer\n");
+        memory_note_t10_start_now(&repo, "t12-lossy1");
+        let out = memory_note_bash(&repo, "t12-lossy1");
+        assert!(out.is_empty(), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t12_two_untouched_non_utf8_notes_whose_lossy_names_match_stay_unnamed() {
+        use std::os::unix::ffi::OsStrExt;
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        for raw in [&b"\xff.md"[..], &b"\xfe.md"[..]] {
+            memory_note_t12_old(&p1.join(std::ffi::OsStr::from_bytes(raw)), "no pointer\n");
+        }
+        memory_note_t10_start_now(&repo, "t12-lossy");
+        let out = memory_note_bash(&repo, "t12-lossy");
+        assert!(out.is_empty(), "{out}");
+    }
+
+    #[cfg(unix)]
+    fn memory_note_t13_raw(dir: &Path, raw: &[u8]) -> PathBuf {
+        use std::os::unix::ffi::OsStrExt;
+        dir.join(std::ffi::OsStr::from_bytes(raw))
+    }
+
+    #[cfg(unix)]
+    fn memory_note_t13_hex_key(path: &Path) -> String {
+        use std::os::unix::ffi::OsStrExt;
+        let mut key = String::from("hex:");
+        for byte in path.as_os_str().as_bytes() {
+            key.push_str(&format!("{byte:02x}"));
+        }
+        key
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_non_utf8_notes_that_collide_when_lossy_keep_their_own_stamps() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let ff = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xff.md"), "no pointer\n");
+        let fe = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfe.md"), "no pointer\n");
+        let fd = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfd.md"), "Home: beehive LEADER.md\n");
+        let real = memory_note_t12_old(&p1.join("\u{FFFD}.md"), "no pointer\n");
+        let sub_a = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xc0").join("a.md"), "no pointer\n");
+        let sub_b = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xc1").join("a.md"), "no pointer\n");
+        memory_note_t10_start_now(&repo, "t13-collide");
+        let snap = memory_note_snapshot_of(&repo, "t13-collide").unwrap();
+        assert_eq!(snap.len(), 6, "{snap:?}");
+        for p in [&ff, &fe, &fd, &sub_a, &sub_b] {
+            assert!(snap.contains_key(&memory_note_t13_hex_key(p)), "{snap:?}");
+        }
+        assert!(snap.contains_key(real.to_str().unwrap()), "{snap:?}");
+        let quiet = memory_note_bash(&repo, "t13-collide");
+        assert!(quiet.is_empty(), "{quiet}");
+        std::fs::write(&fe, "still no pointer\n").unwrap();
+        memory_note_age(&fe, 86_400);
+        std::fs::write(&sub_b, "still no pointer\n").unwrap();
+        memory_note_age(&sub_b, 86_400);
+        std::fs::write(&fd, "Home: beehive LEADER.md again\n").unwrap();
+        let out = memory_note_bash(&repo, "t13-collide");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains(&fe.to_string_lossy().into_owned()), "{out}");
+        assert!(out.contains(&sub_b.to_string_lossy().into_owned()), "{out}");
+        assert_eq!(out.matches("/memory/").count(), 2, "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_a_utf8_name_spelling_another_notes_hex_key_does_not_share_its_stamp() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let raw = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xff.md"), "no pointer\n");
+        let key = memory_note_t13_hex_key(&raw);
+        let spelled = memory_note_t12_old(&p1.join(&key), "no pointer\n");
+        let rel = memory_note_t12_old(&p1.join(format!("hex:{}", "ff2e6d64")), "no pointer\n");
+        memory_note_t10_start_now(&repo, "t13-hex");
+        let snap = memory_note_snapshot_of(&repo, "t13-hex").unwrap();
+        assert_eq!(snap.len(), 3, "{snap:?}");
+        assert!(snap.contains_key(&key), "{snap:?}");
+        assert!(snap.contains_key(spelled.to_str().unwrap()), "{snap:?}");
+        assert!(snap.contains_key(rel.to_str().unwrap()), "{snap:?}");
+        assert!(memory_note_bash(&repo, "t13-hex").is_empty());
+        std::fs::write(&spelled, "edited, no pointer\n").unwrap();
+        memory_note_age(&spelled, 86_400);
+        let out = memory_note_bash(&repo, "t13-hex");
+        assert!(memory_note_t12_named(&out, &spelled), "{out}");
+        assert!(!out.contains(&raw.to_string_lossy().into_owned()), "{out}");
+        assert_eq!(out.matches("/memory/").count(), 1, "{out}");
+        std::fs::write(&raw, "edited, no pointer\n").unwrap();
+        memory_note_age(&raw, 86_400);
+        let both = memory_note_bash(&repo, "t13-hex");
+        assert!(memory_note_t12_named(&both, &raw), "{both}");
+        assert!(memory_note_t12_named(&both, &spelled), "{both}");
+        assert!(!both.contains(&rel.to_string_lossy().into_owned()), "{both}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_a_snapshot_written_by_the_first_scan_is_read_losslessly_by_the_next() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let ff = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xff.md"), "no pointer\n");
+        let fe = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfe.md"), "no pointer\n");
+        std::thread::sleep(Duration::from_millis(30));
+        seed_session(&repo, "t13-hand", serde_json::json!({"id": "t13-hand", "started_at": iso_ago(0), "state": "working"}));
+        std::thread::sleep(Duration::from_millis(30));
+        assert!(memory_note_snapshot_of(&repo, "t13-hand").is_none());
+        let first = memory_note_bash(&repo, "t13-hand");
+        assert!(first.is_empty(), "{first}");
+        let snap = memory_note_snapshot_of(&repo, "t13-hand").unwrap();
+        assert!(snap.contains_key(&memory_note_t13_hex_key(&ff)), "{snap:?}");
+        assert!(snap.contains_key(&memory_note_t13_hex_key(&fe)), "{snap:?}");
+        let second = memory_note_bash(&repo, "t13-hand");
+        assert!(second.is_empty(), "{second}");
+        assert_eq!(memory_note_snapshot_of(&repo, "t13-hand").unwrap(), snap);
+        std::fs::write(&ff, "edited, no pointer\n").unwrap();
+        memory_note_age(&ff, 86_400);
+        let third = memory_note_bash(&repo, "t13-hand");
+        assert!(memory_note_t12_named(&third, &ff), "{third}");
+        assert_eq!(third.matches("/memory/").count(), 1, "{third}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_a_round5_record_with_lossy_keys_names_only_its_unhomed_unmatched_notes() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let bad = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xff.md"), "no pointer\n");
+        let good = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfe.md"), "Home: beehive LEADER.md\n");
+        let plain = memory_note_t12_old(&p1.join("plain.md"), "no pointer\n");
+        std::thread::sleep(Duration::from_millis(30));
+        let snapshot = crate::hooks::write_guard::memory_note_snapshot(home.path());
+        let mut lossy = Map::new();
+        for path in [&bad, &good, &plain] {
+            let stamp = snapshot.get(&memory_note_t13_hex_key(path)).or_else(|| snapshot.get(path.to_str()?)).unwrap();
+            lossy.insert(path.to_string_lossy().into_owned(), Value::String(stamp.clone()));
+        }
+        lossy.insert("/nowhere/\u{FFFD}\u{FFFD}.md".into(), Value::from(7));
+        assert_eq!(lossy.len(), 3);
+        seed_session(
+            &repo,
+            "t13-r5",
+            serde_json::json!({"id": "t13-r5", "started_at": iso_ago(0), "state": "working",
+                "memory_notes_snapshot": Value::Object(lossy)}),
+        );
+        std::thread::sleep(Duration::from_millis(30));
+        let out = memory_note_bash(&repo, "t13-r5");
+        assert!(memory_note_t12_named(&out, &bad), "{out}");
+        assert!(!out.contains(&plain.to_string_lossy().into_owned()), "{out}");
+        assert_eq!(out.matches("/memory/").count(), 1, "{out}");
+        let again = memory_note_bash(&repo, "t13-r5");
+        assert!(memory_note_t12_named(&again, &bad), "{again}");
+        assert_eq!(again.matches("/memory/").count(), 1, "{again}");
+        let since = session_start(&repo.root, Some("t13-r5"));
+        let stop = unhomed_note_reason_at_stop(home.path(), since, &repo.root, Some("t13-r5"), &[]).unwrap();
+        assert_eq!(stop.matches("/memory/").count(), 1, "{stop}");
     }
 }

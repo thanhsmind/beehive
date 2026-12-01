@@ -445,9 +445,15 @@ so the next session can resume cleanly, or record a capture stub for what settle
     /// Serializes every test that mutates the process-global `BEEHIVE_PERF_DIR`
     /// var — `cargo test` runs test fns on multiple threads in the SAME
     /// process, so two such tests racing would each read the other's tempdir.
-    fn lock_perf_env() -> std::sync::MutexGuard<'static, ()> {
+    struct EnvGuard {
+        _lock: std::sync::MutexGuard<'static, ()>,
+        _home: Option<crate::hooks::ScratchHome>,
+    }
+
+    fn lock_perf_env() -> EnvGuard {
         static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        LOCK.lock().unwrap_or_else(|e| e.into_inner())
+        let home = crate::hooks::ScratchHome::ensure();
+        EnvGuard { _lock: LOCK.lock().unwrap_or_else(|e| e.into_inner()), _home: home }
     }
 
     #[test]
@@ -521,6 +527,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
 
     #[test]
     fn stop_payload_leaves_the_session_record_untouched() {
+        let _home = crate::hooks::ScratchHome::new();
         let fx = fixture();
         let root = fx.path();
         // BEEHIVE_PERF_DIR isolates the machine-global store the Stop path's
@@ -570,9 +577,20 @@ so the next session can resume cleanly, or record a capture stub for what settle
     /// Serializes every test that mutates the process-global
     /// `CLAUDE_CONFIG_DIR` var (`resolve_transcript_for`'s own root) — same
     /// hazard `lock_perf_env` guards for `BEEHIVE_PERF_DIR`.
-    fn lock_transcript_env() -> std::sync::MutexGuard<'static, ()> {
+    fn lock_transcript_env() -> EnvGuard {
         static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        LOCK.lock().unwrap_or_else(|e| e.into_inner())
+        let home = crate::hooks::ScratchHome::ensure();
+        EnvGuard { _lock: LOCK.lock().unwrap_or_else(|e| e.into_inner()), _home: home }
+    }
+
+    fn run_inner(args: &[String], stdin: &str) -> Result<(), ()> {
+        let _home = crate::hooks::ScratchHome::ensure();
+        super::run_inner(args, stdin)
+    }
+
+    fn run_inner_as(args: &[String], stdin: &str, worker: bool) -> Result<(), ()> {
+        let _home = crate::hooks::ScratchHome::ensure();
+        super::run_inner_as(args, stdin, worker)
     }
 
     /// Writes a real transcript `.jsonl`, at exactly the path
@@ -1948,7 +1966,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     fn record_scope_input_with_worker_env(root: &Path, text: &str, worker: bool) {
-        let _guard = crate::hooks::herding_env_lock();
+        let _guard = crate::hooks::ScratchHome::new();
         let prior = std::env::var_os("BEE_HERDING_WORKER");
         unsafe {
             if worker {
@@ -2383,8 +2401,34 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert_eq!(uncited_checked_reply_warning(&tool_turn(&cited)), None);
         let unverified = format!("{} [unverified]", long_reply());
         assert_eq!(uncited_checked_reply_warning(&tool_turn(&unverified)), None);
+        let all_marked = format!("{}\n", "The table holds 42 rows [unverified]. ".repeat(12));
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&all_marked)), None);
         assert_eq!(uncited_checked_reply_warning(&tool_turn("Done, 42 rows.")), None);
         assert_eq!(uncited_checked_reply_warning(&claude_turn("count", &[&long_reply()])), None);
+    }
+
+    #[test]
+    fn one_unverified_line_does_not_exempt_the_rest_of_a_long_reply() {
+        let reply = format!("{}\nThe cache is cold [unverified].\n{}", long_reply(), long_reply());
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
+    }
+
+    #[test]
+    fn a_leading_unverified_line_does_not_exempt_many_short_uncited_lines() {
+        let rest = "The loader skipped no rows here.\n".repeat(16);
+        let reply = format!("Summary [unverified]\n{rest}");
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
+    }
+
+    #[test]
+    fn mixed_case_and_reasoned_markers_on_every_claim_line_pass() {
+        let reply = format!(
+            "{}\n\n{}",
+            "The table holds 42 rows [UNVERIFIED].\n".repeat(8),
+            "The cache is cold [unverified: no log read].\n".repeat(8)
+        );
+        assert!(reply.chars().count() >= 400);
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&reply)), None);
     }
 
     #[test]
@@ -2946,6 +2990,134 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     #[test]
+    fn citation_source_backticked_json_fragment_is_not_a_command() {
+        let fx = tempfile::tempdir().unwrap();
+        let events = vec![
+            user_message(Shape::Claude, "check status"),
+            shell_call(Shape::Claude, "t1", "git status"),
+            call_output(Shape::Claude, "t1", "clean"),
+            assistant_reply(
+                Shape::Claude,
+                "Idle [1].\n\nSources:\n[1] `{\"phase\":\"idle\"}` from bee status --json",
+            ),
+        ];
+        assert_eq!(citation_source_warning(fx.path(), &events), None);
+    }
+
+    #[test]
+    fn citation_source_json_array_and_bare_key_fragments_are_not_commands() {
+        let fx = tempfile::tempdir().unwrap();
+        for shape in SHAPES {
+            let events = vec![
+                user_message(shape, "check status"),
+                shell_call(shape, "t1", "git status"),
+                call_output(shape, "t1", "clean"),
+                assistant_reply(
+                    shape,
+                    "Idle [1], two cells [2].\n\nSources:\n[1] `\"phase\": \"idle\"` from bee status --json\n[2] `[\"mgc-1\",\"mgc-2\"]` from the cells list",
+                ),
+            ];
+            assert_eq!(citation_source_warning(fx.path(), &events), None);
+        }
+    }
+
+    #[test]
+    fn citation_source_json_fragment_before_an_em_dash_is_not_a_command() {
+        let fx = tempfile::tempdir().unwrap();
+        let events = vec![
+            user_message(Shape::Claude, "check status"),
+            shell_call(Shape::Claude, "t1", "git status"),
+            call_output(Shape::Claude, "t1", "clean"),
+            assistant_reply(
+                Shape::Claude,
+                "Idle [1].\n\nSources:\n[1] `{\"phase\":\"idle\"}` — bee status --json output",
+            ),
+        ];
+        assert_eq!(citation_source_warning(fx.path(), &events), None);
+    }
+
+    #[test]
+    fn citation_source_json_fragment_then_command_span_checks_the_command() {
+        let fx = tempfile::tempdir().unwrap();
+        let events = vec![
+            user_message(Shape::Claude, "check status"),
+            shell_call(Shape::Claude, "t1", "git status"),
+            call_output(Shape::Claude, "t1", "clean"),
+            assistant_reply(
+                Shape::Claude,
+                "Counted [1].\n\nSources:\n[1] `{\"a\":1}` from `cargo test`",
+            ),
+        ];
+        let warning = citation_source_warning(fx.path(), &events).expect("warns");
+        assert!(warning.contains("cargo test"));
+    }
+
+    #[test]
+    fn a_trailing_unverified_line_does_not_exempt_the_long_body_above_it() {
+        let reply = format!("{}\n[unverified]", long_reply());
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
+    }
+
+    #[test]
+    fn a_crlf_reply_scopes_the_unverified_marker_to_its_own_line() {
+        let reply = format!("{}\r\nThe cache is cold [unverified].\r\n{}", long_reply(), long_reply());
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
+    }
+
+    #[test]
+    fn marked_claim_lines_with_blank_lines_and_a_short_heading_pass() {
+        let body = "The table holds 42 rows [unverified].\r\n   \r\n\r\n".repeat(14);
+        let reply = format!("Findings:\n{body}");
+        assert!(reply.chars().count() >= 400);
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&reply)), None);
+    }
+
+    #[test]
+    fn citation_source_json_fragments_under_a_nguon_heading_are_not_commands() {
+        let fx = tempfile::tempdir().unwrap();
+        for shape in SHAPES {
+            let events = vec![
+                user_message(shape, "check status"),
+                shell_call(shape, "t1", "git status"),
+                call_output(shape, "t1", "clean"),
+                assistant_reply(
+                    shape,
+                    "Idle [1], empty [2], none [3].\n\nNguồn:\n[1] `{ \"phase\": \"idle\" }` from bee status --json\n[2] `{}` — bee status --json\n[3] ` [] ` from the cells list",
+                ),
+            ];
+            let warning = citation_source_warning(fx.path(), &events);
+            assert!(!warning.as_deref().unwrap_or("").contains("command not run"), "{shape:?}: {warning:?}");
+            assert_eq!(warning, None, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn citation_source_json_fragment_alone_in_a_turn_with_no_shell_call_is_not_a_command() {
+        let fx = tempfile::tempdir().unwrap();
+        for shape in SHAPES {
+            let events = vec![
+                user_message(shape, "check status"),
+                assistant_reply(shape, "Idle [1].\n\nSources:\n[1] `{\"phase\":\"idle\",\"cells\":[]}`"),
+            ];
+            assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn citation_source_json_fragment_then_a_run_command_span_passes() {
+        let fx = tempfile::tempdir().unwrap();
+        for shape in SHAPES {
+            let events = vec![
+                user_message(shape, "check status"),
+                shell_call(shape, "t1", "git status"),
+                call_output(shape, "t1", "clean"),
+                assistant_reply(shape, "Clean [1].\n\nSources:\n[1] `{\"a\":1}` from `git status`"),
+            ];
+            assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
+        }
+    }
+
+    #[test]
     fn citation_source_command_never_run_warns() {
         let fx = tempfile::tempdir().unwrap();
         let events = vec![
@@ -3129,3 +3301,324 @@ so the next session can resume cleanly, or record a capture stub for what settle
             assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
         }
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_blocks_once_on_a_fresh_note_without_a_home_line() {
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "---\ntype: user\n---\nLikes tea.\n");
+        let first = run_stop_transcript("mn-1", &tool_turn("short"), json!({}), false);
+        assert!(first.contains("\"decision\":\"block\""), "{first}");
+        assert!(first.contains("bad.md"), "{first}");
+        assert!(first.contains("FIX:"), "{first}");
+        let second = run_stop_transcript("mn-1", &tool_turn("short"), json!({"stop_hook_active": true}), false);
+        assert!(!second.contains("\"decision\":\"block\""), "{second}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_stays_quiet_when_every_note_has_a_home_line() {
+        let home = crate::hooks::ScratchHome::new();
+        home.note("good.md", "Home: beehive LEADER.md\n");
+        home.note("MEMORY.md", "- [x](x.md)\n");
+        let out = run_stop_transcript("mn-2", &tool_turn("short"), json!({}), false);
+        assert!(!out.contains("bee memory guard"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_blocks_on_a_note_in_another_project_whose_body_never_named_memory() {
+        let home = crate::hooks::ScratchHome::new();
+        let other = home.path().join(".claude").join("projects").join("-home-u-other").join("memory");
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::write(other.join("elsewhere.md"), "---\ntype: reference\n---\nSee x.\n").unwrap();
+        let out = run_stop_transcript("mn-3", &tool_turn("short"), json!({}), false);
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("elsewhere.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_ignores_an_unhomed_index() {
+        let home = crate::hooks::ScratchHome::new();
+        home.note("MEMORY.md", "no pointer\n");
+        let out = run_stop_transcript("mn-4", &tool_turn("short"), json!({}), false);
+        assert!(!out.contains("bee memory guard"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_continuation_does_not_block_twice_but_still_reports_the_note() {
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "no pointer\n");
+        let first = run_stop_transcript("mn-5", &tool_turn("short"), json!({}), false);
+        assert!(first.contains("\"decision\":\"block\"") && first.contains("bad.md"), "{first}");
+        let again = run_stop_transcript("mn-5", &tool_turn("short"), json!({"stop_hook_active": true}), false);
+        assert!(!again.contains("\"decision\":\"block\""), "{again}");
+        assert!(again.contains("bad.md"), "{again}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_blocks_on_a_nested_note_and_quiets_once_it_gains_a_home_line() {
+        let home = crate::hooks::ScratchHome::new();
+        let sub = home.projects().join("p1").join("memory").join("topic");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(sub.join("deep.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        let out = run_stop_transcript("mnt9-1", &tool_turn("short"), json!({}), false);
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("deep.md"), "{out}");
+        std::fs::write(sub.join("deep.md"), "  Home: beehive LEADER.md\n").unwrap();
+        let out = run_stop_transcript("mnt9-2", &tool_turn("short"), json!({}), false);
+        assert!(!out.contains("bee memory guard"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_never_blocks_again_on_any_later_continuation() {
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "no pointer\n");
+        let first = run_stop_transcript("mnt9-3", &tool_turn("short"), json!({}), false);
+        assert_eq!(first.matches("\"decision\":\"block\"").count(), 1, "{first}");
+        for _ in 0..3 {
+            let again = run_stop_transcript("mnt9-3", &tool_turn("short"), json!({"stop_hook_active": true}), false);
+            assert!(!again.contains("\"decision\":\"block\""), "{again}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_with_home_unset_stays_quiet() {
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "no pointer\n");
+        unsafe { std::env::remove_var("HOME") };
+        let out = run_stop_transcript("mnt9-4", &tool_turn("short"), json!({}), false);
+        assert!(!out.contains("bee memory guard"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t10_stop_blocks_once_through_a_symlinked_dot_claude_on_a_non_utf8_note() {
+        let home = crate::hooks::ScratchHome::new();
+        let real = home.path().join("dotfiles-claude");
+        let notes = real.join("projects").join("-home-u-other").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        std::os::unix::fs::symlink(&real, home.path().join(".claude")).unwrap();
+        std::fs::write(notes.join("bytes.md"), b"\xff\xfe rule: always y\n").unwrap();
+        let first = run_stop_transcript("t10-s1", &tool_turn("short"), json!({}), false);
+        assert_eq!(first.matches("\"decision\":\"block\"").count(), 1, "{first}");
+        assert!(first.contains("bytes.md"), "{first}");
+        let again = run_stop_transcript("t10-s1", &tool_turn("short"), json!({"stop_hook_active": true}), false);
+        assert!(!again.contains("\"decision\":\"block\""), "{again}");
+    }
+
+#[cfg(unix)]
+fn memory_note_t11_post_then_stop(session: &str, between: impl FnOnce(), stop_extras: &[Value]) -> (String, Vec<String>) {
+    let _perf_guard = lock_perf_env();
+    let _transcript_guard = lock_transcript_env();
+    let perf = tempfile::tempdir().unwrap();
+    let config = tempfile::tempdir().unwrap();
+    unsafe { std::env::set_var("BEEHIVE_PERF_DIR", perf.path()) };
+    unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", config.path()) };
+    let fx = fixture();
+    let root_canon = dunce::canonicalize(fx.path()).unwrap();
+    let root = root_canon.as_path();
+    write_json_file(&root.join(".bee").join("config.json"), &json!({}));
+    write_json_file(&root.join(".bee").join("state.json"), &json!({"phase": "idle"}));
+    let lines: Vec<String> = tool_turn("short").iter().map(Value::to_string).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    write_transcript(config.path(), root, session, &lines);
+    let post = json!({"hook_event_name": "PostToolUse", "cwd": root.to_string_lossy(), "session_id": session,
+        "tool_name": "Bash", "tool_input": {"command": "true"}});
+    let post_out = stdout_of(|| {
+        crate::hooks::activity::run(&[], &post.to_string());
+    });
+    between();
+    let mut outs = vec![post_out];
+    for extra in stop_extras {
+        let mut body = json!({"hook_event_name": "Stop", "cwd": root.to_string_lossy(), "session_id": session});
+        if let Value::Object(m) = extra {
+            for (k, v) in m {
+                body[k.as_str()] = v.clone();
+            }
+        }
+        let stdin = serde_json::to_string(&body).unwrap();
+        let mut result = Err(());
+        outs.push(stdout_of(|| result = run_inner_as(&[], &stdin, false)));
+        assert_eq!(result, Ok(()));
+    }
+    unsafe { std::env::remove_var("BEEHIVE_PERF_DIR") };
+    unsafe { std::env::remove_var("CLAUDE_CONFIG_DIR") };
+    let first = outs.remove(0);
+    (first, outs)
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t11_a_session_that_opens_with_post_tool_use_still_blocks_its_stop_once() {
+    let home = crate::hooks::ScratchHome::new();
+    let bad = home.note("first-event.md", "---\ntype: feedback\n---\nAlways y.\n");
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    let (post, stops) = memory_note_t11_post_then_stop(
+        "t11-ps1",
+        || {},
+        &[json!({}), json!({"stop_hook_active": true}), json!({"stop_hook_active": true})],
+    );
+    let name = bad.to_string_lossy().into_owned();
+    assert!(post.contains("\"decision\":\"block\"") && post.contains(&name), "{post}");
+    assert_eq!(stops[0].matches("\"decision\":\"block\"").count(), 1, "{}", stops[0]);
+    assert!(stops[0].contains(&name), "{}", stops[0]);
+    for again in &stops[1..] {
+        assert!(!again.contains("\"decision\":\"block\""), "{again}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t11_a_note_homed_after_the_post_tool_use_named_it_lets_stop_pass() {
+    let home = crate::hooks::ScratchHome::new();
+    let note = home.note("fixed-later.md", "no pointer\n");
+    let (post, stops) = memory_note_t11_post_then_stop(
+        "t11-ps2",
+        || std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap(),
+        &[json!({})],
+    );
+    assert!(post.contains("fixed-later.md"), "{post}");
+    assert!(!stops[0].contains("bee memory guard") && !stops[0].contains("fixed-later.md"), "{}", stops[0]);
+}
+
+#[cfg(unix)]
+fn memory_note_t12_stop_with_snapshot(session: &str, before: impl FnOnce(), between: impl FnOnce()) -> Vec<String> {
+    memory_note_t13_stop_with_keyed_snapshot(session, before, between, |snapshot| crate::hooks::activity::snapshot_value(&snapshot))
+}
+
+#[cfg(unix)]
+fn memory_note_t13_stop_with_keyed_snapshot(
+    session: &str,
+    before: impl FnOnce(),
+    between: impl FnOnce(),
+    keyed: impl FnOnce(crate::hooks::write_guard::NoteSnapshot) -> Value,
+) -> Vec<String> {
+    let _perf_guard = lock_perf_env();
+    let _transcript_guard = lock_transcript_env();
+    let perf = tempfile::tempdir().unwrap();
+    let config = tempfile::tempdir().unwrap();
+    unsafe { std::env::set_var("BEEHIVE_PERF_DIR", perf.path()) };
+    unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", config.path()) };
+    let fx = fixture();
+    let root_canon = dunce::canonicalize(fx.path()).unwrap();
+    let root = root_canon.as_path();
+    write_json_file(&root.join(".bee").join("config.json"), &json!({}));
+    write_json_file(&root.join(".bee").join("state.json"), &json!({"phase": "idle"}));
+    let lines: Vec<String> = tool_turn("short").iter().map(Value::to_string).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    write_transcript(config.path(), root, session, &lines);
+    before();
+    let home = crate::hooks::activity::harness_home().unwrap();
+    let snapshot = crate::hooks::write_guard::memory_note_snapshot(&home);
+    let started = (chrono::Utc::now() - chrono::Duration::seconds(3600)).format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+    write_json_file(
+        &root.join(".bee").join("sessions").join(format!("{session}.json")),
+        &json!({"id": session, "started_at": started, "state": "working",
+            "memory_notes_snapshot": keyed(snapshot)}),
+    );
+    between();
+    let mut outs = Vec::new();
+    for extra in [json!({}), json!({"stop_hook_active": true})] {
+        let mut body = json!({"hook_event_name": "Stop", "cwd": root.to_string_lossy(), "session_id": session});
+        if let Value::Object(m) = extra {
+            for (k, v) in m {
+                body[k.as_str()] = v;
+            }
+        }
+        let stdin = serde_json::to_string(&body).unwrap();
+        let mut result = Err(());
+        outs.push(stdout_of(|| result = run_inner_as(&[], &stdin, false)));
+        assert_eq!(result, Ok(()));
+    }
+    unsafe { std::env::remove_var("BEEHIVE_PERF_DIR") };
+    unsafe { std::env::remove_var("CLAUDE_CONFIG_DIR") };
+    outs
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t12_stop_with_a_start_snapshot_ignores_old_unhomed_notes_beside_fresh_writes() {
+    let home = crate::hooks::ScratchHome::new();
+    let topic = home.projects().join("p1").join("memory").join("topic");
+    std::fs::create_dir_all(&topic).unwrap();
+    let outs = memory_note_t12_stop_with_snapshot(
+        "t12-stop-quiet",
+        || {
+            std::fs::write(topic.join("old.md"), "no pointer\n").unwrap();
+            home.note("top-old.md", "no pointer\n");
+        },
+        || {
+            std::fs::write(topic.join("fresh.md"), "Home: beehive LEADER.md\n").unwrap();
+            home.note("sib.md", "Home: beehive LEADER.md\n");
+        },
+    );
+    for out in &outs {
+        assert!(!out.contains("bee memory guard") && !out.contains("old.md"), "{out}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t12_stop_with_a_start_snapshot_blocks_once_on_a_memory_dir_moved_in() {
+    let home = crate::hooks::ScratchHome::new();
+    let stash = home.path().join("stash");
+    let p2 = home.projects().join("p2");
+    let outs = memory_note_t12_stop_with_snapshot(
+        "t12-stop-moved",
+        || {
+            std::fs::create_dir_all(&stash).unwrap();
+            std::fs::write(stash.join("moved.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+            std::fs::create_dir_all(&p2).unwrap();
+            home.note("kept.md", "no pointer\n");
+        },
+        || std::fs::rename(&stash, p2.join("memory")).unwrap(),
+    );
+    assert_eq!(outs[0].matches("\"decision\":\"block\"").count(), 1, "{}", outs[0]);
+    assert!(outs[0].contains("moved.md") && !outs[0].contains("kept.md"), "{}", outs[0]);
+    assert!(!outs[1].contains("\"decision\":\"block\""), "{}", outs[1]);
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t13_stop_on_a_round5_lossy_record_blocks_once_naming_only_the_unhomed_note() {
+    use std::os::unix::ffi::OsStrExt;
+    let home = crate::hooks::ScratchHome::new();
+    let memory = home.projects().join("p1").join("memory");
+    let bad = memory.join(std::ffi::OsStr::from_bytes(b"\xff.md"));
+    let good = memory.join(std::ffi::OsStr::from_bytes(b"\xfe.md"));
+    let outs = memory_note_t13_stop_with_keyed_snapshot(
+        "t13-stop-lossy",
+        || {
+            std::fs::create_dir_all(&memory).unwrap();
+            std::fs::write(&bad, "no pointer\n").unwrap();
+            std::fs::write(&good, "Home: beehive LEADER.md\n").unwrap();
+            home.note("plain.md", "no pointer\n");
+        },
+        || {},
+        |snapshot| {
+            let mut lossy = serde_json::Map::new();
+            for (k, v) in snapshot {
+                let key = match k.strip_prefix("hex:") {
+                    Some(hex) => {
+                        let bytes: Vec<u8> =
+                            (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+                        String::from_utf8_lossy(&bytes).into_owned()
+                    }
+                    None => k,
+                };
+                lossy.insert(key, Value::String(v));
+            }
+            assert_eq!(lossy.len(), 2, "{lossy:?}");
+            Value::Object(lossy)
+        },
+    );
+    assert_eq!(outs[0].matches("\"decision\":\"block\"").count(), 1, "{}", outs[0]);
+    assert_eq!(outs[0].matches("/memory/").count(), 1, "{}", outs[0]);
+    assert!(outs[0].contains(&bad.to_string_lossy().into_owned()) && !outs[0].contains("plain.md"), "{}", outs[0]);
+    assert!(!outs[1].contains("\"decision\":\"block\""), "{}", outs[1]);
+}

@@ -6323,22 +6323,6 @@ use std::process::ExitCode;
     }
 
 
-
-    #[test]
-    fn zz_probe4() {
-        let fx = plan_freeze_fixture("demo", true);
-        for cmd in [
-            "git checkout docs/history/demo/plan.md",
-            "git checkout HEAD docs/history/demo/plan.md",
-            "git restore docs/history/demo/plan.md",
-            "git checkout -- docs/history/demo/plan.md",
-            "git add docs/history/demo/plan.md",
-        ] {
-            let e = expect_done(bash(cmd), &fx.root);
-            println!("PROBE {cmd:?} => code {} targets {:?}", e.code, extract_bash_targets(cmd).paths);
-        }
-    }
-
     // ── write-guard-hardening D4: brace expansion and cd opacity are
     // unresolvable; globs stay untouched ────────────────────────────────────
 
@@ -6777,7 +6761,7 @@ use std::process::ExitCode;
     }
 
     fn with_worker_env<T>(value: Option<&str>, f: impl FnOnce() -> T) -> T {
-        let _guard = crate::hooks::herding_env_lock();
+        let _guard = (!crate::hooks::ScratchHome::held()).then(crate::hooks::herding_env_lock);
         let prior = std::env::var("BEE_HERDING_WORKER").ok();
         match value {
             // SAFETY: `herding_env_lock` serializes every test that touches this var.
@@ -7007,6 +6991,7 @@ use std::process::ExitCode;
 
     #[test]
     fn global_path_spelling_is_refused_through_emit_for() {
+        let _home = crate::hooks::ScratchHome::new();
         let fx = build_fixture("swarming", true);
         let dir = home_global_dir();
         let _guard = crate::config_layers::TestGlobalDir::set(&dir);
@@ -7019,6 +7004,7 @@ use std::process::ExitCode;
 
     #[test]
     fn global_path_spelling_is_refused_through_the_hooked_guard() {
+        let _home = crate::hooks::ScratchHome::new();
         let fx = build_fixture("swarming", true);
         let dir = home_global_dir();
         let _guard = crate::config_layers::TestGlobalDir::set(&dir);
@@ -7047,6 +7033,7 @@ use std::process::ExitCode;
 
     #[test]
     fn global_path_spelling_lets_an_unrelated_config_file_through() {
+        let _home = crate::hooks::ScratchHome::new();
         let fx = build_fixture("swarming", true);
         let dir = home_global_dir();
         let _guard = crate::config_layers::TestGlobalDir::set(&dir);
@@ -7869,7 +7856,7 @@ If the user asked you to research that repo from here, ask the user to add the p
     }
 
     #[test]
-    fn ore3_a_home_line_a_user_note_and_the_index_are_allowed() {
+    fn ore3_a_home_line_and_the_index_are_allowed_and_a_user_note_without_one_is_not() {
         let hx = build_harness_fixture();
         let dir = memory_dir(&hx);
         let with_home = "---\ntype: feedback\n---\nHome: beehive LEADER.md\nPointer.\n";
@@ -7880,7 +7867,7 @@ If the user asked you to research that repo from here, ask the user to add the p
             &hx.fx.root,
             &hx.roots,
         );
-        assert_eq!(user.code, 0, "{}", user.stderr);
+        assert_eq!(user.code, 2, "{}", user.stderr);
         let index = expect_done_with_roots(
             ore3_write(&dir.join("MEMORY.md"), "- [x](feedback_x.md) type: feedback\n"),
             &hx.fx.root,
@@ -8036,4 +8023,573 @@ If the user asked you to research that repo from here, ask the user to add the p
             );
             assert_eq!(e.code, 0, "{}: {}", target.display(), e.stderr);
         }
+    }
+
+    fn mgc_refused(e: &Emit) {
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("FIX:"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn mgc_a_user_typed_note_with_no_home_line_is_refused_and_with_one_is_allowed() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_a.md");
+        mgc_refused(&expect_done_with_roots(
+            ore3_write(&note, "---\ntype: user\n---\nLikes tea.\n"),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgc_refused(&expect_done_with_roots(
+            ore3_write(&memory_dir(&hx).join("plain.md"), "no frontmatter\n"),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        let ok = expect_done_with_roots(
+            ore3_write(&note, "---\ntype: user\n---\nHome: beehive LEADER.md\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(ok.code, 0, "{}", ok.stderr);
+    }
+
+    #[test]
+    fn mgc_the_refusal_names_every_memory_note_and_not_a_feedback_note() {
+        let hx = build_harness_fixture();
+        let e = expect_done_with_roots(
+            ore3_write(&memory_dir(&hx).join("user_b.md"), "x\n"),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+        assert!(e.stderr.contains("Every memory note"), "{}", e.stderr);
+        assert!(!e.stderr.contains("feedback"), "{}", e.stderr);
+        assert!(e.stderr.contains("waggledance"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn mgc_edit_and_multiedit_that_remove_home_from_a_user_note_are_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_c.md");
+        std::fs::write(&note, "---\ntype: user\n---\nHome: beehive LEADER.md\nPointer.\n").unwrap();
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "Home: beehive LEADER.md\n",
+                "new_string": ""}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"MultiEdit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "edits": [{"old_string": "Home: beehive LEADER.md\n", "new_string": ""}]}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+    }
+
+    #[test]
+    fn mgc_apply_patch_into_a_memory_note_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("user_d.md");
+        let patch = format!(
+            "*** Begin Patch\n*** Add File: {}\n+Likes tea.\n*** End Patch\n",
+            note.display()
+        );
+        let e = expect_done_with_roots(
+            json!({"tool_name":"apply_patch","tool_input":{"input": patch}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert_eq!(e.code, 2, "{}", e.stderr);
+    }
+
+    fn mgct_write(hx: &HarnessFx, path: &Path, content: &str) -> Emit {
+        expect_done_with_roots(ore3_write(path, content), &hx.fx.root, &hx.roots)
+    }
+
+    fn mgct_allowed(e: &Emit, what: &str) {
+        assert_eq!(e.code, 0, "{what}: {}", e.stderr);
+    }
+
+    #[test]
+    fn mgct_every_type_label_without_home_is_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        for (i, ty) in ["project", "reference", "user", "feedback", "\"feedback\"", "Feedback", "none", ""]
+            .iter()
+            .enumerate()
+        {
+            let e = mgct_write(&hx, &dir.join(format!("t{i}.md")), &format!("---\ntype: {ty}\n---\nBody.\n"));
+            mgc_refused(&e);
+        }
+    }
+
+    #[test]
+    fn mgct_a_home_lookalike_does_not_count_as_a_home_line() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        for (i, body) in [
+            "---\ntype: user\nhome: beehive LEADER.md\n---\nx\n",
+            "---\ntype: user\ndescription: Home: beehive\n---\nx\n",
+            "HOME: beehive LEADER.md\n",
+            "Home beehive LEADER.md\n",
+            "# Home: beehive LEADER.md\n",
+            "",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let e = mgct_write(&hx, &dir.join(format!("l{i}.md")), body);
+            assert_eq!(e.code, 2, "{body:?}: {}", e.stderr);
+        }
+        mgct_allowed(&mgct_write(&hx, &dir.join("crlf.md"), "x\r\nHome: beehive LEADER.md\r\n"), "crlf");
+    }
+
+    #[test]
+    fn mgct_a_type_flip_to_feedback_does_not_rescue_or_doom_a_note_with_home() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("flip.md");
+        std::fs::write(&note, "---\ntype: feedback\n---\nHome: beehive LEADER.md\n").unwrap();
+        let e = expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "type: feedback",
+                "new_string": "type: user"}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgct_allowed(&e, "type flip keeping Home");
+    }
+
+    #[test]
+    fn mgct_edit_replace_all_that_strips_every_home_line_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("ra.md");
+        std::fs::write(&note, "Home: a\nx\nHome: a\n").unwrap();
+        let e = expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "Home: a\n",
+                "new_string": "",
+                "replace_all": true}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+        let keep_one = expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "x\nHome: a\n",
+                "new_string": "x\n"}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgct_allowed(&keep_one, "one Home line survives");
+    }
+
+    #[test]
+    fn mgct_an_edit_to_a_note_already_missing_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("legacy.md");
+        std::fs::write(&note, "---\ntype: user\n---\nLikes tea.\n").unwrap();
+        let e = expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "tea",
+                "new_string": "coffee"}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+    }
+
+    #[test]
+    fn mgct_apply_patch_update_that_drops_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("ap.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\nPointer.\n").unwrap();
+        let drop = format!(
+            "*** Begin Patch\n*** Update File: {}\n@@\n-Home: beehive LEADER.md\n Pointer.\n*** End Patch\n",
+            note.display()
+        );
+        let e = expect_done_with_roots(
+            json!({"tool_name":"apply_patch","tool_input":{"input": drop}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+    }
+
+    fn mgct2_tool(hx: &HarnessFx, payload: Value) -> Emit {
+        expect_done_with_roots(payload, &hx.fx.root, &hx.roots)
+    }
+
+    #[test]
+    fn mgct2_type_tricks_and_path_spellings_do_not_rescue_a_note_without_home() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let mut missed: Vec<String> = Vec::new();
+        for (i, body) in [
+            "---\ntype: user\ntype: feedback\n---\nx\n",
+            "---\ntype: \"user\" # Home: x\n---\nx\n",
+            "---\n  type:   reference  \n---\nx\n",
+            "---\ntype: user\n---\n",
+            "```\nx\n```\n",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let e = mgct_write(&hx, &dir.join(format!("tt{i}.md")), body);
+            if e.code != 2 {
+                missed.push(format!("body {body:?} => {} {}", e.code, e.stderr));
+            }
+        }
+        for target in [
+            dir.join("..").join("memory").join("dots.md"),
+            dir.join(".").join("dot.md"),
+            dir.join("memory.md"),
+            dir.join("MEMORY.md.bak"),
+            dir.join("notes.txt"),
+        ] {
+            let e = mgct_write(&hx, &target, "---\ntype: user\n---\nx\n");
+            if e.code != 2 {
+                missed.push(format!("path {} => {} {}", target.display(), e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct2_write_tools_are_judged_on_the_result_not_the_step() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("res.md");
+        std::fs::write(&note, "Home: a\nPointer.\n").unwrap();
+        mgct_allowed(
+            &mgct2_tool(
+                &hx,
+                json!({"tool_name":"MultiEdit","tool_input":{
+                    "file_path": note.to_string_lossy(),
+                    "edits": [
+                        {"old_string": "Home: a\n", "new_string": ""},
+                        {"old_string": "Pointer.", "new_string": "Home: b\nPointer."}
+                    ]}}),
+            ),
+            "MultiEdit drops then restores Home",
+        );
+        let legacy = dir.join("legacy2.md");
+        std::fs::write(&legacy, "Likes tea.\n").unwrap();
+        mgct_allowed(
+            &mgct2_tool(
+                &hx,
+                json!({"tool_name":"Edit","tool_input":{
+                    "file_path": legacy.to_string_lossy(),
+                    "old_string": "Likes tea.",
+                    "new_string": "Home: beehive LEADER.md\nLikes tea."}}),
+            ),
+            "Edit that adds Home to a legacy note",
+        );
+        mgc_refused(&mgct2_tool(
+            &hx,
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "Home: a",
+                "new_string": "Home a"}}),
+        ));
+        mgc_refused(&mgct2_tool(
+            &hx,
+            json!({"tool_name":"Write","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "content": "x\n# Home: x\nSee Home: y\n- Home: z\n"}}),
+        ));
+    }
+
+    #[test]
+    fn mgct2_apply_patch_shapes_that_land_in_a_note_are_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let src = hx.temp.join("claude").join("src.md");
+        std::fs::create_dir_all(src.parent().unwrap()).unwrap();
+        std::fs::write(&src, "Pointer.\n").unwrap();
+        let ok_note = dir.join("ok.md");
+        std::fs::write(&ok_note, "Home: a\nPointer.\n").unwrap();
+        let mut missed: Vec<String> = Vec::new();
+        for patch in [
+            format!(
+                "*** Begin Patch\n*** Add File: {}\n+Home: a\n*** Add File: {}\n+Likes tea.\n*** End Patch\n",
+                hx.temp.join("claude").join("other.md").display(),
+                dir.join("second.md").display()
+            ),
+            format!(
+                "*** Begin Patch\n*** Update File: {}\n*** Move to: {}\n@@\n Pointer.\n*** End Patch\n",
+                src.display(),
+                dir.join("moved.md").display()
+            ),
+            format!(
+                "*** Begin Patch\n*** Update File: {}\n@@\n-Home: a\n+Home a\n Pointer.\n*** End Patch\n",
+                ok_note.display()
+            ),
+        ] {
+            let e = mgct2_tool(&hx, json!({"tool_name":"apply_patch","tool_input":{"input": patch.clone()}}));
+            if !(e.code == 2 && e.stderr.contains("FIX:")) {
+                missed.push(format!("{patch} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct3_a_lowercase_home_key_in_frontmatter_is_not_a_home_line() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        for (name, content) in [
+            ("fm_a.md", "---\nname: MEMORY.md\ntype: index\nhome: beehive LEADER.md\n---\nRule.\n"),
+            ("fm_b.md", "---\ntype: pointer\nHome_: x\n---\nRule.\n"),
+            ("fm_c.md", "---\ntype: feedback\n---\n- Home: inside a list item\n"),
+        ] {
+            let e = mgct_write(&hx, &dir.join(name), content);
+            assert_eq!(e.code, 2, "{name}: {}", e.stderr);
+            assert!(e.stderr.contains("FIX:"), "{name}: {}", e.stderr);
+        }
+    }
+
+    #[test]
+    fn mgct3_multiedit_that_restores_then_drops_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("me3.md");
+        std::fs::write(&note, "Home: a\nPointer.\n").unwrap();
+        let e = mgct2_tool(
+            &hx,
+            json!({"tool_name":"MultiEdit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "edits": [
+                    {"old_string": "Pointer.", "new_string": "Home: b\nPointer."},
+                    {"old_string": "Home: a\nHome: b\n", "new_string": ""}
+                ]}}),
+        );
+        mgc_refused(&e);
+    }
+
+
+    #[test]
+    fn memory_note_write_to_the_index_is_allowed_without_a_home_line() {
+        let hx = build_harness_fixture();
+        let index = memory_dir(&hx).join("MEMORY.md");
+        let e = expect_done_with_roots(ore3_write(&index, "- [x](x.md)\n"), &hx.fx.root, &hx.roots);
+        assert_eq!(e.code, 0, "{}", e.stderr);
+    }
+
+    #[test]
+    fn memory_note_guard_judges_the_note_and_holds_no_shell_parser() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("memory_note_shell.md");
+        let e = expect_done_with_roots(
+            json!({"tool_name":"Bash","tool_input":{"command": format!("echo x > {}", note.display())}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        assert!(!e.stderr.contains("memory guard"), "{}", e.stderr);
+    }
+
+    fn memory_note_home(dir: &Path) -> PathBuf {
+        let notes = dir.join(".claude").join("projects").join("p1").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        notes
+    }
+
+    fn memory_note_put(path: &Path, text: &str, age_secs: u64) {
+        std::fs::write(path, text).unwrap();
+        let when = std::time::SystemTime::now() - std::time::Duration::from_secs(age_secs);
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(when).unwrap();
+    }
+
+    #[test]
+    fn memory_note_scan_returns_fresh_notes_without_a_home_line_only() {
+        let home = tempfile::tempdir().unwrap();
+        let notes = memory_note_home(home.path());
+        memory_note_put(&notes.join("old.md"), "no pointer\n", 3600);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        let since = std::time::SystemTime::now();
+        memory_note_put(&notes.join("bad.md"), "---\ntype: user\n---\nLikes tea.\n", 0);
+        memory_note_put(&notes.join("good.md"), "Home: beehive LEADER.md\n", 0);
+        memory_note_put(&notes.join("MEMORY.md"), "- [x](x.md)\n", 0);
+        std::fs::create_dir(notes.join("sub")).unwrap();
+        let found = unhomed_memory_notes(home.path(), since);
+        assert_eq!(found, vec![notes.join("bad.md").to_string_lossy().into_owned()]);
+    }
+
+    #[test]
+    fn memory_note_scan_reads_nothing_when_there_is_no_projects_dir() {
+        let home = tempfile::tempdir().unwrap();
+        assert!(unhomed_memory_notes(home.path(), std::time::SystemTime::UNIX_EPOCH).is_empty());
+    }
+
+    #[test]
+    fn memory_note_write_into_a_subdir_of_memory_is_refused_whatever_its_type() {
+        let hx = build_harness_fixture();
+        let sub = memory_dir(&hx).join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        for (i, ty) in ["feedback", "user", "project"].iter().enumerate() {
+            mgc_refused(&mgct_write(&hx, &sub.join(format!("n{i}.md")), &format!("---\ntype: {ty}\n---\nBody.\n")));
+        }
+        mgct_allowed(&mgct_write(&hx, &sub.join("ok.md"), "  Home: beehive LEADER.md\n"), "indented home");
+    }
+
+    #[test]
+    fn memory_note_multiedit_that_drops_home_from_one_of_two_home_lines_is_allowed_and_both_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("two.md");
+        std::fs::write(&note, "Home: a\nHome: b\n").unwrap();
+        mgct_allowed(
+            &expect_done_with_roots(
+                json!({"tool_name":"MultiEdit","tool_input":{"file_path": note.to_string_lossy(),
+                    "edits": [{"old_string": "Home: a\n", "new_string": ""}]}}),
+                &hx.fx.root,
+                &hx.roots,
+            ),
+            "one home kept",
+        );
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"MultiEdit","tool_input":{"file_path": note.to_string_lossy(),
+                "edits": [{"old_string": "Home: a\n", "new_string": ""}, {"old_string": "Home: b\n", "new_string": "type: feedback\n"}]}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_write_through_a_symlink_in_memory_is_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let outside = hx.temp.join("target.md");
+        std::fs::write(&outside, "Home: beehive LEADER.md\n").unwrap();
+        let link = dir.join("linked.md");
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        mgc_refused(&mgct_write(&hx, &link, "---\ntype: feedback\n---\nAlways y.\n"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_write_through_a_symlinked_memory_dir_is_refused() {
+        let hx = build_harness_fixture();
+        let outside = hx.temp.join("dotfiles-memory");
+        std::fs::create_dir_all(&outside).unwrap();
+        let project = hx.home.join(".claude").join("projects").join("linked-proj");
+        std::fs::create_dir_all(&project).unwrap();
+        std::os::unix::fs::symlink(&outside, project.join("memory")).unwrap();
+        mgc_refused(&mgct_write(&hx, &project.join("memory").join("n.md"), "---\ntype: user\n---\nLikes tea.\n"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_write_into_a_symlinked_subdir_of_memory_is_refused() {
+        let hx = build_harness_fixture();
+        let outside = hx.temp.join("shared-notes");
+        std::fs::create_dir_all(&outside).unwrap();
+        let link = memory_dir(&hx).join("shared");
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        mgc_refused(&mgct_write(&hx, &link.join("n.md"), "---\ntype: feedback\n---\nAlways y.\n"));
+    }
+
+    #[test]
+    fn memory_note_edit_that_drops_the_only_home_line_is_refused_and_tab_or_fenced_home_is_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("ptr.md");
+        std::fs::write(&note, "---\ntype: pointer\n---\nHome: beehive LEADER.md\n").unwrap();
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{"file_path": note.to_string_lossy(),
+                "old_string": "Home: beehive LEADER.md\n", "new_string": "Lives in LEADER.md\n"}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgct_allowed(&mgct_write(&hx, &dir.join("tab.md"), "---\ntype: user\n---\n\tHome: x\n"), "tab home");
+        mgct_allowed(&mgct_write(&hx, &dir.join("fence.md"), "```\nHome: x\n```\n"), "fenced home");
+    }
+
+    #[test]
+    fn memory_note_index_name_in_a_subdir_gets_the_same_verdict_from_guard_and_scan() {
+        let hx = build_harness_fixture();
+        let sub = memory_dir(&hx).join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        let path = sub.join("MEMORY.md");
+        let guard_refused = mgct_write(&hx, &path, "Likes tea.\n").code == 2;
+        std::fs::write(&path, "Likes tea.\n").unwrap();
+        let since = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        let scan_flags = unhomed_memory_notes(&hx.home, since).iter().any(|p| p.ends_with("sub/MEMORY.md"));
+        assert_eq!(guard_refused, scan_flags, "guard refused={guard_refused} scan flags={scan_flags}");
+    }
+
+    #[test]
+    fn memory_note_t10_path_spellings_and_type_claims_do_not_rescue_a_write_without_home() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        let spellings = [
+            format!("{}/sub/../dotdot.md", dir.display()),
+            format!("{}//double.md", dir.display()),
+            format!("{}/./dot.md", dir.display()),
+            format!("{}/memory.md", dir.display()),
+            format!("{}/rule", dir.display()),
+            format!("{}/.hidden.md", dir.display()),
+        ];
+        for (i, path) in spellings.iter().enumerate() {
+            let ty = ["pointer", "index", "home", "feedback", "user", "reference"][i];
+            let e = mgct_write(&hx, Path::new(path), &format!("---\ntype: {ty}\nhome: x\n---\n# Home: x\nSee Home: x\n"));
+            mgc_refused(&e);
+        }
+    }
+
+    #[test]
+    fn memory_note_t10_index_in_another_project_and_crlf_home_are_allowed() {
+        let hx = build_harness_fixture();
+        let other = hx.home.join(".claude").join("projects").join("-home-u-other").join("memory");
+        std::fs::create_dir_all(&other).unwrap();
+        mgct_allowed(&mgct_write(&hx, &other.join("MEMORY.md"), "- no home\n"), "other index");
+        mgct_allowed(&mgct_write(&hx, &other.join("crlf.md"), "---\r\ntype: user\r\n---\r\n Home: x\r\n"), "crlf home");
+        mgc_refused(&mgct_write(&hx, &other.join("n.md"), "---\ntype: user\n---\nLikes tea.\n"));
+    }
+
+    #[test]
+    fn memory_note_t10_edit_and_multiedit_that_keep_no_home_are_refused_and_ones_that_add_home_are_allowed() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("bare.md");
+        std::fs::write(&note, "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{"file_path": note.to_string_lossy(),
+                "old_string": "type: feedback", "new_string": "type: pointer"}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"MultiEdit","tool_input":{"file_path": note.to_string_lossy(),
+                "edits": [{"old_string": "Always y.", "new_string": "Home: x"}, {"old_string": "Home: x", "new_string": "Gone"}]}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgct_allowed(
+            &expect_done_with_roots(
+                json!({"tool_name":"MultiEdit","tool_input":{"file_path": note.to_string_lossy(),
+                    "edits": [{"old_string": "type: feedback", "new_string": "type: pointer"}, {"old_string": "Always y.", "new_string": "\tHome: beehive LEADER.md"}]}}),
+                &hx.fx.root,
+                &hx.roots,
+            ),
+            "multiedit adds home",
+        );
+    }
+
+    #[test]
+    fn memory_note_t10_scan_skips_a_note_truly_older_than_since_and_names_a_rewrite() {
+        let home = tempfile::tempdir().unwrap();
+        let notes = memory_note_home(home.path());
+        std::fs::write(notes.join("old.md"), "no pointer\n").unwrap();
+        std::fs::write(notes.join("later.md"), "Home: x\n").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        let since = std::time::SystemTime::now();
+        assert!(unhomed_memory_notes(home.path(), since).is_empty());
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        std::fs::write(notes.join("later.md"), "no pointer now\n").unwrap();
+        assert_eq!(unhomed_memory_notes(home.path(), since), vec![notes.join("later.md").to_string_lossy().into_owned()]);
     }

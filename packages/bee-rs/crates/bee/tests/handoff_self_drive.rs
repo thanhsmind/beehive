@@ -110,6 +110,7 @@ impl Fixture {
             )
             .env("BEEHIVE_PERF_DIR", self.scratch.join("perf"))
             .env("CLAUDE_CONFIG_DIR", self.scratch.join("claude"))
+            .env("HOME", self.scratch.join("home"))
             .env("BEE_HOOK_NO_DELEGATE", "1")
             .env_remove("BEE_HERDING_WORKER")
             .env_remove("BEE_HERDING_JOB_ID")
