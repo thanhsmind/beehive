@@ -2394,6 +2394,49 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     #[test]
+    fn the_uncited_check_counts_characters_and_starts_at_four_hundred() {
+        let at = "ồ".repeat(400);
+        let under = "ồ".repeat(399);
+        assert!(under.len() >= 400);
+        assert!(uncited_checked_reply_warning(&tool_turn(&at)).is_some());
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&under)), None);
+    }
+
+    #[test]
+    fn a_vietnamese_nguon_sources_block_cites_a_checked_reply() {
+        for heading in ["Nguồn:", "**Nguồn**", "## Nguồn", "NGUỒN:"] {
+            let reply = format!("{} Xem [1].\n\n{heading}\n[1] rows.csv", long_reply());
+            assert_eq!(uncited_checked_reply_warning(&tool_turn(&reply)), None, "{heading}");
+        }
+        let unmatched = format!("{} Xem [2].\n\nNguồn:\n[1] rows.csv", long_reply());
+        assert!(uncited_checked_reply_warning(&tool_turn(&unmatched)).is_some());
+    }
+
+    #[test]
+    fn a_tool_call_in_an_earlier_turn_does_not_make_this_reply_checked() {
+        let mut events = tool_turn("Done, 42 rows.");
+        events.extend(claude_turn("explain the loader", &[&long_reply()]));
+        assert_eq!(uncited_checked_reply_warning(&events), None);
+    }
+
+    #[test]
+    fn codex_shaped_cited_or_toolless_replies_are_not_flagged() {
+        let codex = |call: bool, text: String| {
+            let mut events = vec![json!({"type":"event_msg","payload":{"type":"task_started"}})];
+            if call {
+                events.push(json!({"type":"response_item","payload":{"type":"function_call","name":"shell","call_id":"c1","arguments":"{}"}}));
+                events.push(json!({"type":"response_item","payload":{"type":"function_call_output","call_id":"c1","output":"42"}}));
+            }
+            events.push(json!({"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":text}]}}));
+            events
+        };
+        assert!(uncited_checked_reply_warning(&codex(true, long_reply())).is_some());
+        assert_eq!(uncited_checked_reply_warning(&codex(false, long_reply())), None);
+        let cited = format!("{} Xem [1].\n\nNguồn:\n[1] rows.csv", long_reply());
+        assert_eq!(uncited_checked_reply_warning(&codex(true, cited)), None);
+    }
+
+    #[test]
     fn codex_shaped_uncited_checked_reply_warns() {
         let events = vec![
             json!({"type":"event_msg","payload":{"type":"task_started"}}),
@@ -2682,6 +2725,27 @@ so the next session can resume cleanly, or record a capture stub for what settle
     fn a_herding_worker_is_never_blocked_on_an_uncited_checked_reply() {
         let out = run_stop_transcript("u-3", &tool_turn(&long_reply()), json!({}), true);
         assert!(!out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("systemMessage"), "{out}");
+        assert!(out.contains("agents-verify-before-agreeing"), "{out}");
+        let out = run_stop_transcript("u-4", &tool_turn(&long_reply()), json!({"stop_hook_active": true}), true);
+        assert!(!out.contains("\"decision\":\"block\""), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding() {
+        let short = "ồ".repeat(399);
+        let cited = format!("{} Xem [1].\n\nNguồn:\n[1] `.bee/config.json`", long_reply());
+        let cases = [
+            ("u-5", tool_turn(&short)),
+            ("u-6", claude_turn("count the rows", &[&long_reply()])),
+            ("u-7", tool_turn(&cited)),
+        ];
+        for (session, events) in cases {
+            let out = run_stop_transcript(session, &events, json!({}), false);
+            assert!(!out.contains("\"decision\":\"block\""), "{session}: {out}");
+            assert!(!out.contains("cites no source"), "{session}: {out}");
+        }
     }
 
     #[cfg(unix)]
