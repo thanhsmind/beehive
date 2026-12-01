@@ -1275,6 +1275,60 @@ use std::time::Instant;
     }
 
     #[test]
+    fn supersede_sweep_skips_the_generated_decisions_index() {
+        let tmp = fixture_root();
+        let decisions_dir = tmp.path().join("docs").join("decisions");
+        std::fs::create_dir_all(&decisions_dir).unwrap();
+        std::fs::write(
+            decisions_dir.join("index.md"),
+            "- 11111111-2222-3333-4444-555555555555 orig\n",
+        )
+        .unwrap();
+        std::fs::write(
+            tmp.path().join("docs").join("a.md"),
+            "cites 11111111-2222-3333-4444-555555555555 here\n",
+        )
+        .unwrap();
+        write_events(
+            tmp.path(),
+            &[r#"{"id":"11111111-2222-3333-4444-555555555555","type":"decide","date":"2024-01-01T00:00:00.000Z","decision":"orig","rationale":"r"}"#],
+        );
+
+        let out = do_supersede(
+            tmp.path(),
+            SupersedeParams {
+                id: "11111111-2222-3333-4444-555555555555".into(),
+                decision: "replacement".into(),
+                rationale: "because".into(),
+                tags: None,
+                scope: None,
+            },
+            0,
+        );
+        let Ok(Out::Emit(event, text, 0)) = out else { panic!("expected success") };
+
+        assert_eq!(event["sweep"]["hit_count"], 2.0);
+        let mut swept: Vec<String> = event["sweep"]["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["file"].as_str().unwrap().to_string())
+            .collect();
+        swept.sort();
+        assert_eq!(
+            swept,
+            vec!["docs/a.md".to_string(), "docs/decisions/index.md".to_string()]
+        );
+
+        let queue = read_jsonl(&capture_queue_path(tmp.path()));
+        assert_eq!(queue.len(), 1);
+        assert_eq!(queue[0]["files"], json!(["docs/a.md"]));
+
+        assert!(text.contains("Propagation sweep: 1 citation(s)"));
+        assert!(!text.contains("docs/decisions/index.md"));
+    }
+
+    #[test]
     fn supersede_refusals_and_fallbacks() {
         let tmp = fixture_root();
         let mk = |id: &str, decision: &str, rationale: &str| SupersedeParams {
