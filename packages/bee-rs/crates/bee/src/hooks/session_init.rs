@@ -1313,4 +1313,39 @@ mod tests {
         let out = memory_note_t12_scan(tmp.path(), "t12-empty");
         assert!(out.contains("old.md") && !out.contains("good.md"), "{out}");
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_a_session_start_snapshot_keeps_lossy_colliding_notes_apart_for_the_next_scan() {
+        use std::os::unix::ffi::OsStrExt;
+        let _env = crate::hooks::UnherdedEnv::new();
+        let home = tempfile::tempdir().unwrap();
+        let prior_home = std::env::var_os("HOME");
+        unsafe { std::env::set_var("HOME", home.path()) };
+        let _restore = HomeRestore(prior_home);
+        let memory = home.path().join(".claude").join("projects").join("p1").join("memory");
+        let ff = memory.join(std::ffi::OsStr::from_bytes(b"\xff.md"));
+        let fe = memory.join(std::ffi::OsStr::from_bytes(b"\xfe.md"));
+        memory_note_t12_old(&ff, "no pointer\n");
+        memory_note_t12_old(&fe, "no pointer\n");
+        memory_note_t12_old(&memory.join("\u{FFFD}.md"), "no pointer\n");
+        let tmp = tempfile::tempdir().unwrap();
+        vendored_repo(tmp.path());
+        run(&[], &payload_with(tmp.path(), "startup", Some("t13-one")));
+        let record = tmp.path().join(".bee").join("sessions").join("t13-one.json");
+        let stored: Value = serde_json::from_str(&std::fs::read_to_string(&record).unwrap()).unwrap();
+        let snap = stored["memory_notes_snapshot"].as_object().unwrap();
+        assert_eq!(snap.len(), 3, "{snap:?}");
+        assert_eq!(snap.keys().filter(|k| k.starts_with("hex:")).count(), 2, "{snap:?}");
+        assert_eq!(memory_note_t12_scan(tmp.path(), "t13-one"), "");
+        memory_note_t12_old(&fe, "edited, no pointer\n");
+        let out = memory_note_t12_scan(tmp.path(), "t13-one");
+        assert_eq!(out.matches("/memory/").count(), 1, "{out}");
+        assert!(out.contains(&fe.to_string_lossy().into_owned()), "{out}");
+        run(&[], &payload_with(tmp.path(), "startup", Some("t13-two")));
+        assert_eq!(memory_note_t12_scan(tmp.path(), "t13-two"), "");
+        memory_note_t12_old(&ff, "edited too, no pointer\n");
+        let next = memory_note_t12_scan(tmp.path(), "t13-two");
+        assert_eq!(next.matches("/memory/").count(), 1, "{next}");
+    }
 }

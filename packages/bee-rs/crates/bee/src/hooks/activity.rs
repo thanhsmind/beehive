@@ -3519,4 +3519,148 @@ mod tests {
         let out = memory_note_bash(&repo, "t12-lossy");
         assert!(out.is_empty(), "{out}");
     }
+
+    #[cfg(unix)]
+    fn memory_note_t13_raw(dir: &Path, raw: &[u8]) -> PathBuf {
+        use std::os::unix::ffi::OsStrExt;
+        dir.join(std::ffi::OsStr::from_bytes(raw))
+    }
+
+    #[cfg(unix)]
+    fn memory_note_t13_hex_key(path: &Path) -> String {
+        use std::os::unix::ffi::OsStrExt;
+        let mut key = String::from("hex:");
+        for byte in path.as_os_str().as_bytes() {
+            key.push_str(&format!("{byte:02x}"));
+        }
+        key
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_non_utf8_notes_that_collide_when_lossy_keep_their_own_stamps() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let ff = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xff.md"), "no pointer\n");
+        let fe = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfe.md"), "no pointer\n");
+        let fd = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfd.md"), "Home: beehive LEADER.md\n");
+        let real = memory_note_t12_old(&p1.join("\u{FFFD}.md"), "no pointer\n");
+        let sub_a = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xc0").join("a.md"), "no pointer\n");
+        let sub_b = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xc1").join("a.md"), "no pointer\n");
+        memory_note_t10_start_now(&repo, "t13-collide");
+        let snap = memory_note_snapshot_of(&repo, "t13-collide").unwrap();
+        assert_eq!(snap.len(), 6, "{snap:?}");
+        for p in [&ff, &fe, &fd, &sub_a, &sub_b] {
+            assert!(snap.contains_key(&memory_note_t13_hex_key(p)), "{snap:?}");
+        }
+        assert!(snap.contains_key(real.to_str().unwrap()), "{snap:?}");
+        let quiet = memory_note_bash(&repo, "t13-collide");
+        assert!(quiet.is_empty(), "{quiet}");
+        std::fs::write(&fe, "still no pointer\n").unwrap();
+        memory_note_age(&fe, 86_400);
+        std::fs::write(&sub_b, "still no pointer\n").unwrap();
+        memory_note_age(&sub_b, 86_400);
+        std::fs::write(&fd, "Home: beehive LEADER.md again\n").unwrap();
+        let out = memory_note_bash(&repo, "t13-collide");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains(&fe.to_string_lossy().into_owned()), "{out}");
+        assert!(out.contains(&sub_b.to_string_lossy().into_owned()), "{out}");
+        assert_eq!(out.matches("/memory/").count(), 2, "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_a_utf8_name_spelling_another_notes_hex_key_does_not_share_its_stamp() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let raw = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xff.md"), "no pointer\n");
+        let key = memory_note_t13_hex_key(&raw);
+        let spelled = memory_note_t12_old(&p1.join(&key), "no pointer\n");
+        let rel = memory_note_t12_old(&p1.join(format!("hex:{}", "ff2e6d64")), "no pointer\n");
+        memory_note_t10_start_now(&repo, "t13-hex");
+        let snap = memory_note_snapshot_of(&repo, "t13-hex").unwrap();
+        assert_eq!(snap.len(), 3, "{snap:?}");
+        assert!(snap.contains_key(&key), "{snap:?}");
+        assert!(snap.contains_key(spelled.to_str().unwrap()), "{snap:?}");
+        assert!(snap.contains_key(rel.to_str().unwrap()), "{snap:?}");
+        assert!(memory_note_bash(&repo, "t13-hex").is_empty());
+        std::fs::write(&spelled, "edited, no pointer\n").unwrap();
+        memory_note_age(&spelled, 86_400);
+        let out = memory_note_bash(&repo, "t13-hex");
+        assert!(memory_note_t12_named(&out, &spelled), "{out}");
+        assert!(!out.contains(&raw.to_string_lossy().into_owned()), "{out}");
+        assert_eq!(out.matches("/memory/").count(), 1, "{out}");
+        std::fs::write(&raw, "edited, no pointer\n").unwrap();
+        memory_note_age(&raw, 86_400);
+        let both = memory_note_bash(&repo, "t13-hex");
+        assert!(memory_note_t12_named(&both, &raw), "{both}");
+        assert!(memory_note_t12_named(&both, &spelled), "{both}");
+        assert!(!both.contains(&rel.to_string_lossy().into_owned()), "{both}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_a_snapshot_written_by_the_first_scan_is_read_losslessly_by_the_next() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let ff = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xff.md"), "no pointer\n");
+        let fe = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfe.md"), "no pointer\n");
+        std::thread::sleep(Duration::from_millis(30));
+        seed_session(&repo, "t13-hand", serde_json::json!({"id": "t13-hand", "started_at": iso_ago(0), "state": "working"}));
+        std::thread::sleep(Duration::from_millis(30));
+        assert!(memory_note_snapshot_of(&repo, "t13-hand").is_none());
+        let first = memory_note_bash(&repo, "t13-hand");
+        assert!(first.is_empty(), "{first}");
+        let snap = memory_note_snapshot_of(&repo, "t13-hand").unwrap();
+        assert!(snap.contains_key(&memory_note_t13_hex_key(&ff)), "{snap:?}");
+        assert!(snap.contains_key(&memory_note_t13_hex_key(&fe)), "{snap:?}");
+        let second = memory_note_bash(&repo, "t13-hand");
+        assert!(second.is_empty(), "{second}");
+        assert_eq!(memory_note_snapshot_of(&repo, "t13-hand").unwrap(), snap);
+        std::fs::write(&ff, "edited, no pointer\n").unwrap();
+        memory_note_age(&ff, 86_400);
+        let third = memory_note_bash(&repo, "t13-hand");
+        assert!(memory_note_t12_named(&third, &ff), "{third}");
+        assert_eq!(third.matches("/memory/").count(), 1, "{third}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t13_a_round5_record_with_lossy_keys_names_only_its_unhomed_unmatched_notes() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let bad = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xff.md"), "no pointer\n");
+        let good = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfe.md"), "Home: beehive LEADER.md\n");
+        let plain = memory_note_t12_old(&p1.join("plain.md"), "no pointer\n");
+        std::thread::sleep(Duration::from_millis(30));
+        let snapshot = crate::hooks::write_guard::memory_note_snapshot(home.path());
+        let mut lossy = Map::new();
+        for path in [&bad, &good, &plain] {
+            let stamp = snapshot.get(&memory_note_t13_hex_key(path)).or_else(|| snapshot.get(path.to_str()?)).unwrap();
+            lossy.insert(path.to_string_lossy().into_owned(), Value::String(stamp.clone()));
+        }
+        lossy.insert("/nowhere/\u{FFFD}\u{FFFD}.md".into(), Value::from(7));
+        assert_eq!(lossy.len(), 3);
+        seed_session(
+            &repo,
+            "t13-r5",
+            serde_json::json!({"id": "t13-r5", "started_at": iso_ago(0), "state": "working",
+                "memory_notes_snapshot": Value::Object(lossy)}),
+        );
+        std::thread::sleep(Duration::from_millis(30));
+        let out = memory_note_bash(&repo, "t13-r5");
+        assert!(memory_note_t12_named(&out, &bad), "{out}");
+        assert!(!out.contains(&plain.to_string_lossy().into_owned()), "{out}");
+        assert_eq!(out.matches("/memory/").count(), 1, "{out}");
+        let again = memory_note_bash(&repo, "t13-r5");
+        assert!(memory_note_t12_named(&again, &bad), "{again}");
+        assert_eq!(again.matches("/memory/").count(), 1, "{again}");
+        let since = session_start(&repo.root, Some("t13-r5"));
+        let stop = unhomed_note_reason_at_stop(home.path(), since, &repo.root, Some("t13-r5"), &[]).unwrap();
+        assert_eq!(stop.matches("/memory/").count(), 1, "{stop}");
+    }
 }

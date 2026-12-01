@@ -3488,6 +3488,16 @@ fn memory_note_t11_a_note_homed_after_the_post_tool_use_named_it_lets_stop_pass(
 
 #[cfg(unix)]
 fn memory_note_t12_stop_with_snapshot(session: &str, before: impl FnOnce(), between: impl FnOnce()) -> Vec<String> {
+    memory_note_t13_stop_with_keyed_snapshot(session, before, between, |snapshot| crate::hooks::activity::snapshot_value(&snapshot))
+}
+
+#[cfg(unix)]
+fn memory_note_t13_stop_with_keyed_snapshot(
+    session: &str,
+    before: impl FnOnce(),
+    between: impl FnOnce(),
+    keyed: impl FnOnce(crate::hooks::write_guard::NoteSnapshot) -> Value,
+) -> Vec<String> {
     let _perf_guard = lock_perf_env();
     let _transcript_guard = lock_transcript_env();
     let perf = tempfile::tempdir().unwrap();
@@ -3509,7 +3519,7 @@ fn memory_note_t12_stop_with_snapshot(session: &str, before: impl FnOnce(), betw
     write_json_file(
         &root.join(".bee").join("sessions").join(format!("{session}.json")),
         &json!({"id": session, "started_at": started, "state": "working",
-            "memory_notes_snapshot": crate::hooks::activity::snapshot_value(&snapshot)}),
+            "memory_notes_snapshot": keyed(snapshot)}),
     );
     between();
     let mut outs = Vec::new();
@@ -3570,5 +3580,45 @@ fn memory_note_t12_stop_with_a_start_snapshot_blocks_once_on_a_memory_dir_moved_
     );
     assert_eq!(outs[0].matches("\"decision\":\"block\"").count(), 1, "{}", outs[0]);
     assert!(outs[0].contains("moved.md") && !outs[0].contains("kept.md"), "{}", outs[0]);
+    assert!(!outs[1].contains("\"decision\":\"block\""), "{}", outs[1]);
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t13_stop_on_a_round5_lossy_record_blocks_once_naming_only_the_unhomed_note() {
+    use std::os::unix::ffi::OsStrExt;
+    let home = crate::hooks::ScratchHome::new();
+    let memory = home.projects().join("p1").join("memory");
+    let bad = memory.join(std::ffi::OsStr::from_bytes(b"\xff.md"));
+    let good = memory.join(std::ffi::OsStr::from_bytes(b"\xfe.md"));
+    let outs = memory_note_t13_stop_with_keyed_snapshot(
+        "t13-stop-lossy",
+        || {
+            std::fs::create_dir_all(&memory).unwrap();
+            std::fs::write(&bad, "no pointer\n").unwrap();
+            std::fs::write(&good, "Home: beehive LEADER.md\n").unwrap();
+            home.note("plain.md", "no pointer\n");
+        },
+        || {},
+        |snapshot| {
+            let mut lossy = serde_json::Map::new();
+            for (k, v) in snapshot {
+                let key = match k.strip_prefix("hex:") {
+                    Some(hex) => {
+                        let bytes: Vec<u8> =
+                            (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+                        String::from_utf8_lossy(&bytes).into_owned()
+                    }
+                    None => k,
+                };
+                lossy.insert(key, Value::String(v));
+            }
+            assert_eq!(lossy.len(), 2, "{lossy:?}");
+            Value::Object(lossy)
+        },
+    );
+    assert_eq!(outs[0].matches("\"decision\":\"block\"").count(), 1, "{}", outs[0]);
+    assert_eq!(outs[0].matches("/memory/").count(), 1, "{}", outs[0]);
+    assert!(outs[0].contains(&bad.to_string_lossy().into_owned()) && !outs[0].contains("plain.md"), "{}", outs[0]);
     assert!(!outs[1].contains("\"decision\":\"block\""), "{}", outs[1]);
 }
