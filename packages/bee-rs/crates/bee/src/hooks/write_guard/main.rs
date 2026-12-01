@@ -468,6 +468,11 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
         } else if is_shell {
             let command = match first_truthy(&tool_input, &["command", "cmd"]) {
                 Some(Value::String(s)) => s.clone(),
+                Some(Value::Array(items)) => items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(" "),
                 _ => String::new(),
             };
             if !command.is_empty() {

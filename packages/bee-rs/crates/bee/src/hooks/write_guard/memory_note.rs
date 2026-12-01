@@ -76,14 +76,37 @@ fn only_names_the_index(paths: &[&str]) -> bool {
     paths.iter().all(|path| names_the_index_or_elsewhere(path))
 }
 
+fn unquoted(token: &str) -> String {
+    token.chars().filter(|c| !matches!(c, '\'' | '"' | '\\')).collect()
+}
+
+fn is_assignment(token: &str) -> bool {
+    token.split_once('=').is_some_and(|(name, _)| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+fn reader_option_runs_a_program(token: &str) -> bool {
+    token.starts_with('-')
+        && (token.starts_with("--pre")
+            || token.contains("config")
+            || token == "--search-zip"
+            || (!token.starts_with("--") && token[1..].contains('z')))
+}
+
 fn segment_only_reads(segment: &str) -> bool {
-    let tokens: Vec<&str> = segment.split_whitespace().collect();
-    let command_word = tokens.iter().find(|t| {
-        !COMMAND_WRAPPERS.contains(t) && !(t.contains('=') && !t.starts_with('-') && !t.contains('/'))
-    });
+    let tokens: Vec<String> = segment.split_whitespace().map(unquoted).collect();
+    if tokens.iter().any(|t| is_assignment(t)) {
+        return false;
+    }
+    let command_word = tokens.iter().find(|t| !COMMAND_WRAPPERS.contains(&t.as_str()));
     match command_word {
         None => true,
-        Some(word) => SHELL_READERS.contains(word) && !tokens.iter().any(|t| t.starts_with("--pre")),
+        Some(word) => {
+            SHELL_READERS.contains(&word.as_str())
+                && !tokens.iter().any(|t| reader_option_runs_a_program(t))
+        }
     }
 }
 

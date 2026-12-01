@@ -8918,6 +8918,33 @@ If the user asked you to research that repo from here, ask the user to add the p
     }
 
     #[test]
+    fn mgct6_an_array_shaped_command_is_judged_like_a_string() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("sh6a.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let n = note.to_string_lossy().to_string();
+        let mut missed: Vec<String> = Vec::new();
+        for (command, refused) in [
+            (json!(["sed", "-i", "s/^Home:/Gone:/", n]), true),
+            (json!(["cp", "/tmp/src.md", n]), true),
+            (json!(["rg", "--pre=/tmp/s.sh", "Home", n]), true),
+            (json!(["cat", n]), false),
+        ] {
+            let e = expect_done_with_roots(
+                json!({"tool_name":"Bash","tool_input":{"command":command}}),
+                &hx.fx.root,
+                &hx.roots,
+            );
+            let ok = if refused { e.code == 2 && e.stderr.contains("FIX:") } else { e.code == 0 };
+            if !ok {
+                missed.push(format!("{command} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
     fn mgct6_plain_rg_and_cat_reads_of_notes_stay_allowed() {
         let hx = build_harness_fixture();
         let dir = memory_dir(&hx);
