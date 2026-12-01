@@ -1127,9 +1127,7 @@ pub(crate) fn match_redirect(token: &str) -> Option<String> {
         return None;
     }
     idx += 1;
-    if chars.get(idx) == Some(&'>') {
-        idx += 1;
-    } else if chars.get(idx) == Some(&'|') {
+    if matches!(chars.get(idx), Some(&'>') | Some(&'|')) {
         idx += 1;
     }
     Some(chars[idx..].iter().collect())

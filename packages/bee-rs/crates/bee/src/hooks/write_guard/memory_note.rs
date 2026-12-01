@@ -30,26 +30,56 @@ FIX: use the Write tool to save the whole note, with a line starting Home: that 
     )
 }
 
-const SHELL_WRITERS: [&str; 18] = [
-    "python", "python2", "python3", "node", "nodejs", "perl", "ruby", "php", "dd", "install", "awk",
-    "gawk", "bun", "deno", "truncate", "ed", "patch", "rsync",
+const SHELL_READERS: [&str; 14] = [
+    "cat", "rg", "head", "tail", "wc", "sha256sum", "sha1sum", "md5sum", "test", "ls", "grep", "stat", "diff",
+    "cmp",
 ];
 
-fn names_a_shell_writer(command: &str) -> bool {
-    command
-        .split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-')))
-        .any(|word| {
-            SHELL_WRITERS.contains(&word)
-                || (word.starts_with("python") && word[6..].chars().all(|c| c.is_ascii_digit() || c == '.'))
-        })
+const COMMAND_WRAPPERS: [&str; 4] = ["sudo", "env", "time", "nice"];
+
+fn names_a_memory_path(token: &str) -> bool {
+    let trimmed = token.trim_end_matches(['"', '\'', ')', ';', '/']);
+    token.contains(".claude/projects/")
+        && (token.contains("/memory/") || trimmed.ends_with("/memory"))
+        && !trimmed.ends_with("/MEMORY.md")
 }
 
-fn mentions_a_memory_note(command: &str) -> bool {
-    command.split(char::is_whitespace).any(|token| {
-        token.contains(".claude/projects/")
-            && token.contains("/memory/")
-            && !token.trim_end_matches(|c| matches!(c, '"' | '\'' | ')' | ';')).ends_with("/MEMORY.md")
-    })
+fn segment_only_reads_memory(segment: &str, heredoc_targets: &[String]) -> bool {
+    if segment.contains("$(") || segment.contains('`') {
+        return false;
+    }
+    let tokens: Vec<&str> = segment.split_whitespace().collect();
+    let command_word = tokens.iter().find(|t| {
+        !COMMAND_WRAPPERS.contains(t) && !(t.contains('=') && !t.starts_with('-') && !t.contains('/'))
+    });
+    let reads = command_word.is_some_and(|w| SHELL_READERS.contains(w));
+    let copies = command_word.is_some_and(|w| *w == "cp")
+        && !tokens.iter().any(|t| *t == "-t" || t.starts_with("--target-directory"));
+    let last_positional = tokens.iter().rposition(|t| !t.starts_with('-'));
+    for (i, token) in tokens.iter().enumerate() {
+        if !names_a_memory_path(token) {
+            continue;
+        }
+        let bare = token.trim_matches(|c| matches!(c, '"' | '\''));
+        if segment.contains("<<") && heredoc_targets.iter().any(|t| t == bare) {
+            continue;
+        }
+        let redirected = token.contains('>') || (i > 0 && tokens[i - 1].ends_with(['>', '|']));
+        let copy_source = copies && Some(i) != last_positional;
+        if !(reads || copy_source) || redirected {
+            return false;
+        }
+    }
+    true
+}
+
+fn command_writes_into_memory(command: &str, heredoc_targets: &[String]) -> bool {
+    command
+        .split(['\n', ';', '|', '&'])
+        .any(|segment| {
+            segment.split_whitespace().any(names_a_memory_path)
+                && !segment_only_reads_memory(segment, heredoc_targets)
+        })
 }
 
 fn is_memory_note_path(home_root: &str, resolved: &str) -> R<bool> {
@@ -143,7 +173,8 @@ pub(crate) fn memory_note_shell_denial(
             return Ok(Some(memory_note_shell_refusal(resolved)));
         }
     }
-    if mentions_a_memory_note(command) && names_a_shell_writer(command) {
+    let heredoc_targets: Vec<String> = heredoc_writes(command).into_iter().map(|w| w.target).collect();
+    if command_writes_into_memory(command, &heredoc_targets) {
         return Ok(Some(memory_note_shell_refusal("a memory note named in this command")));
     }
     Ok(None)

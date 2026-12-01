@@ -8466,3 +8466,195 @@ If the user asked you to research that repo from here, ask the user to add the p
             mgct_allowed(&mgc_bash(&hx, &cmd), &cmd);
         }
     }
+
+    fn mgct2_tool(hx: &HarnessFx, payload: Value) -> Emit {
+        expect_done_with_roots(payload, &hx.fx.root, &hx.roots)
+    }
+
+    #[test]
+    fn mgct2_type_tricks_and_path_spellings_do_not_rescue_a_note_without_home() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let mut missed: Vec<String> = Vec::new();
+        for (i, body) in [
+            "---\ntype: user\ntype: feedback\n---\nx\n",
+            "---\ntype: \"user\" # Home: x\n---\nx\n",
+            "---\n  type:   reference  \n---\nx\n",
+            "---\ntype: user\n---\n",
+            "```\nx\n```\n",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let e = mgct_write(&hx, &dir.join(format!("tt{i}.md")), body);
+            if e.code != 2 {
+                missed.push(format!("body {body:?} => {} {}", e.code, e.stderr));
+            }
+        }
+        for target in [
+            dir.join("..").join("memory").join("dots.md"),
+            dir.join(".").join("dot.md"),
+            dir.join("memory.md"),
+            dir.join("MEMORY.md.bak"),
+            dir.join("notes.txt"),
+        ] {
+            let e = mgct_write(&hx, &target, "---\ntype: user\n---\nx\n");
+            if e.code != 2 {
+                missed.push(format!("path {} => {} {}", target.display(), e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct2_write_tools_are_judged_on_the_result_not_the_step() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("res.md");
+        std::fs::write(&note, "Home: a\nPointer.\n").unwrap();
+        mgct_allowed(
+            &mgct2_tool(
+                &hx,
+                json!({"tool_name":"MultiEdit","tool_input":{
+                    "file_path": note.to_string_lossy(),
+                    "edits": [
+                        {"old_string": "Home: a\n", "new_string": ""},
+                        {"old_string": "Pointer.", "new_string": "Home: b\nPointer."}
+                    ]}}),
+            ),
+            "MultiEdit drops then restores Home",
+        );
+        let legacy = dir.join("legacy2.md");
+        std::fs::write(&legacy, "Likes tea.\n").unwrap();
+        mgct_allowed(
+            &mgct2_tool(
+                &hx,
+                json!({"tool_name":"Edit","tool_input":{
+                    "file_path": legacy.to_string_lossy(),
+                    "old_string": "Likes tea.",
+                    "new_string": "Home: beehive LEADER.md\nLikes tea."}}),
+            ),
+            "Edit that adds Home to a legacy note",
+        );
+        mgc_refused(&mgct2_tool(
+            &hx,
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "Home: a",
+                "new_string": "Home a"}}),
+        ));
+        mgc_refused(&mgct2_tool(
+            &hx,
+            json!({"tool_name":"Write","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "content": "x\n# Home: x\nSee Home: y\n- Home: z\n"}}),
+        ));
+    }
+
+    #[test]
+    fn mgct2_apply_patch_shapes_that_land_in_a_note_are_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let src = hx.temp.join("claude").join("src.md");
+        std::fs::create_dir_all(src.parent().unwrap()).unwrap();
+        std::fs::write(&src, "Pointer.\n").unwrap();
+        let ok_note = dir.join("ok.md");
+        std::fs::write(&ok_note, "Home: a\nPointer.\n").unwrap();
+        let mut missed: Vec<String> = Vec::new();
+        for patch in [
+            format!(
+                "*** Begin Patch\n*** Add File: {}\n+Home: a\n*** Add File: {}\n+Likes tea.\n*** End Patch\n",
+                hx.temp.join("claude").join("other.md").display(),
+                dir.join("second.md").display()
+            ),
+            format!(
+                "*** Begin Patch\n*** Update File: {}\n*** Move to: {}\n@@\n Pointer.\n*** End Patch\n",
+                src.display(),
+                dir.join("moved.md").display()
+            ),
+            format!(
+                "*** Begin Patch\n*** Update File: {}\n@@\n-Home: a\n+Home a\n Pointer.\n*** End Patch\n",
+                ok_note.display()
+            ),
+        ] {
+            let e = mgct2_tool(&hx, json!({"tool_name":"apply_patch","tool_input":{"input": patch.clone()}}));
+            if !(e.code == 2 && e.stderr.contains("FIX:")) {
+                missed.push(format!("{patch} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct2_more_unreadable_shell_writes_are_refused_with_the_write_tool_fix() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("sh2.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let n = note.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("echo x>{n}"),
+            format!("echo x 2> {n}"),
+            format!("echo x &> {n}"),
+            format!("echo x >>{n}"),
+            format!("echo x | tee /tmp/a.md {n}"),
+            format!("ln -sf /tmp/src.md {n}"),
+            format!("sh -c 'echo x > {n}'"),
+            format!("bash -c \"printf x > {n}\""),
+            format!("echo x | sudo tee {n}"),
+            format!("cp /tmp/src.md {}", dir.display()),
+            format!("echo x > {}", dir.join("..").join("memory").join("dd.md").display()),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if !(e.code == 2 && e.stderr.contains("FIX:") && e.stderr.contains("Write tool")) {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        let exec_cmd = format!("echo x >| {n}");
+        let e = mgct2_tool(&hx, json!({"tool_name":"exec","tool_input":{"cmd": exec_cmd}}));
+        if !(e.code == 2 && e.stderr.contains("Write tool")) {
+            missed.push(format!("exec {exec_cmd} => {} {}", e.code, e.stderr));
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct2_reads_and_index_writes_that_look_like_writes_stay_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("rd2.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let n = note.display();
+        let i = index.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("cat {n} > /dev/null"),
+            format!("rg -c x {n} 2>/dev/null"),
+            format!("test -f {n} && echo yes"),
+            format!("sha256sum {n}"),
+            format!("rg -n Home {}", dir.display()),
+            format!("echo '- [c](c.md)' >| {i}"),
+            format!("echo '- [d](d.md)'>>{i}"),
+            format!("cp /tmp/src.md {i}"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if e.code != 0 {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        for payload in [
+            json!({"tool_name":"MultiEdit","tool_input":{
+                "file_path": index.to_string_lossy(),
+                "edits": [{"old_string": "- [a](a.md)", "new_string": "- [e](e.md)"}]}}),
+            json!({"tool_name":"Write","tool_input":{"file_path": index.to_string_lossy(), "content": ""}}),
+        ] {
+            let e = mgct2_tool(&hx, payload.clone());
+            if e.code != 0 {
+                missed.push(format!("{payload} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
