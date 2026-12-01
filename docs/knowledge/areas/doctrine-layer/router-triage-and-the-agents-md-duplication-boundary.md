@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Doctrine Layer — router triage and the duplication boundary
-description: "How the router lets an obviously-small request pick its lane before a second instruction set loads, why uncertainty resolves toward loading more, and the rule deciding what the router may drop because the always-loaded operating block already carries it."
+description: "How the router picks the flow and bee-planning's Route picks the lane from the request alone, why uncertainty resolves upward toward the heavier lane, and the rule deciding what the router may drop because the always-loaded operating block already carries it."
 tags: [doctrine-layer, routing, context-budget]
 timestamp: 2026-07-23
 bee:
@@ -13,8 +13,8 @@ bee:
   sources: [docs/history/router-cost/CONTEXT.md, "docs/history/router-cost/ (cells rc-3, rc-4, capped)"]
   authoritative_for: "doctrine-layer: router triage and the duplication boundary"
   anchors: [packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/tests/rule_index_parity.rs, packages/bee/AGENTS.block.md, plans/cutover-readiness.md, packages/bee/LEADER.md, packages/bee/playbooks/, skills/bee-hive/references/gates-and-delegation.md, skills/bee-planning/SKILL.md, skills/bee-planning/references/cells.md, skills/bee-shaping/references/mini-brief-template.md, skills/bee-shaping/references/implement-plan-template.md, skills/bee-swarming/references/swarming-reference.md, skills/bee-hive/SKILL.md, skills/bee-swarming/SKILL.md, skills/bee-hive/references/routing-and-contracts.md, skills/bee-hive/references/scout-and-ticks.md, skills/bee-capturing/SKILL.md, skills/bee-hive/references/go-mode.md, skills/bee-swarming/references/worker-details.md, skills/bee-herding/README.md, skills/bee-herding/references/role-dispatch.md, packages/bee/prompts/worker-cell.md, skills/bee-evolving/SKILL.md, expertise/, skills/, skills/bee-principle-red-before-green/SKILL.md, skills/bee-principle-chestertons-fence/SKILL.md, skills/bee-principle-smallest-honest-shape/SKILL.md, skills/bee-principle-split-never-shrink/SKILL.md, skills/bee-principle-the-deletion-test/SKILL.md, skills/bee-principle-single-source-of-truth/SKILL.md, skills/bee-principle-record-at-the-moment-of-settlement/SKILL.md, skills/bee-principle-test-behavior-not-structure/SKILL.md, skills/bee-principle-verify-before-reporting/SKILL.md, skills/bee-principle-the-rebuild-test/SKILL.md, skills/bee-principle-one-fact-one-home/SKILL.md, skills/bee-principle-reproduce-first/SKILL.md, skills/bee-principle-crash-site-versus-fault-site/SKILL.md, skills/bee-principle-never-invent-behavior-neither-side-has/SKILL.md, skills/bee-principle-attack-the-premise/SKILL.md, skills/bee-principle-build-the-lever/SKILL.md, skills/bee-principle-lock-the-contract/SKILL.md, skills/bee-principle-split-on-a-real-dependency/SKILL.md, skills/bee-principle-encode-lessons-in-structure/SKILL.md, skills/bee-principle-subtract-before-you-add/SKILL.md, skills/bee-principle-migrate-callers-then-delete/SKILL.md, skills/bee-principle-boundary-discipline/SKILL.md, skills/bee-principle-make-illegal-states-unrepresentable/SKILL.md, skills/bee-principle-separate-before-serializing-shared-state/SKILL.md, skills/bee-principle-foundational-thinking/SKILL.md, skills/bee-principle-redesign-from-first-principles/SKILL.md, skills/bee-principle-outcome-oriented-execution/SKILL.md, skills/bee-principle-laziness-protocol/SKILL.md, skills/bee-principle-minimize-reader-load/SKILL.md, skills/bee-principle-model-the-domain/SKILL.md, skills/bee-principle-explain-the-number/SKILL.md, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
-  verified_at: 2026-11-19
-  verified_commit: 361ed678d884e4d94cd8449352ae48b1a62210b1
+  verified_at: 2026-12-01
+  verified_commit: edb2d194a3bfb1e53c04bef2a2e8cce0774d7a78
 ---
 
 ## Purpose
@@ -45,27 +45,24 @@ it teaches:
 | **the operating block** | The instruction document loaded automatically into every session. Its presence is guaranteed; nothing needs to load it. |
 | **the router** | The first instruction set loaded on entry. Chooses the lane, the gates, and what to load next. |
 | **lane** | The ceremony level a piece of work carries. Decided by two counts: risk flags tripped, and product files touched. |
-| **the second load** | The planning instruction set — roughly 21 KB — opened only when the lane genuinely needs shaping. |
+| **the second load** | The planning instruction set (`skills/bee-planning/SKILL.md`, 12896 bytes on 2026-12-01) — opened only when the lane genuinely needs shaping. |
 | **hard-gate flag** | A risk flag that forces the highest lane regardless of size: authentication, authorization, data loss, audit or security, an external provider, or the removal of existing validation. |
-| **pinned wording** | Wording in the router that automated checks require verbatim, in some cases identically across several documents. Ten such strings exist. |
+| **pinned wording** | Wording in the router that automated checks require verbatim, in some cases identically across several documents. |
 
 ## Behaviors & Operations
 
-**Triaging from the request alone.** The router opens with a compact triage block. A reader counts
-risk flags and product files, and lands in one of four rows. Knowledge-only changes, and work with
-0–1 flags within the small file caps, route straight to the merged shape-and-execution gate and the
-single dispatched worker — **without opening the second load**. Everything else falls through to the
-full chain, which does open it.
+**Triaging from the request alone.** The router (`skills/bee-hive/SKILL.md` `## Route`) picks only
+the flow: a nameable outcome goes to Main flow, fog goes to Discovery flow. The lane comes from
+`skills/bee-planning/SKILL.md` `## Route`: classify from the request text plus at most two targeted
+reads, count risk flags and product files, and land in one row of the lane table (`docs`, `tiny`,
+`small`, `standard`, `high-risk`, `spike`). A `docs` row writes, format-checks and captures, with no
+plan, cells or gates; `tiny` and `small` fold Gate 1 into the merged shape-and-execution gate.
 
-**Resolving uncertainty downward.** A reader who cannot tell which row they are in takes the *fuller*
-path. The block states this explicitly and closes the two evasions a reader under pressure reaches
-for: one hard-gate flag is the highest lane even at a single file, and re-counting flags to land
-under a threshold is itself the signal that the higher lane already applies.
-
-**Stating its own limit.** The triage block says, in its own text, that it saves nothing on the
-router itself — instruction sets load whole, so the router is already fully in context by the time
-the block is read. The only saving available is the second load. Writing this down is deliberate: a
-later reader cannot mistake the block for permission to stop reading the router.
+**Resolving uncertainty upward.** Triage lanes the work from the request text alone, and uncertainty
+resolves *upward* — toward the heavier lane (`skills/bee-hive/references/scout-and-ticks.md:61`).
+One hard-gate flag is the `high-risk` lane at any file count, and a lane with a hard-gate flag never
+demotes (`scout-and-ticks.md:82`). Re-route upward with `bee route --set` on new evidence at any time;
+de-escalate only on cited evidence.
 
 **Deferring what the operating block already carries.** Where the operating block genuinely states a
 rule, the router keeps a one-line statement of the rule and points at where it lives in full. The
@@ -84,7 +81,7 @@ rule never disappears — only its elaboration moves.
 
 - **R1.** Triage decides the lane from the request alone, before a second instruction set loads
   (router-cost D7).
-- **R2.** **Uncertainty resolves downward, into loading more — never upward into skipping.** Triage
+- **R2.** **Uncertainty resolves upward, toward the heavier lane — never toward skipping.** Triage
   is an early exit for the obviously-small and is never a licence to shortcut.
 - **R3.** One hard-gate flag forces the highest lane at any file count.
 - **R4.** The router may drop only what the operating block genuinely carries — verified against the
@@ -118,8 +115,9 @@ rule never disappears — only its elaboration moves.
   verb were added — this registry already existed and `bee knowledge check` already validated it;
   what was missing was one sentence per rule. The spoken line MUST stay indented: `parse_agents_rule_homes`
   reads any line opening with a dash as a new rule row, so a sibling bullet would report one rule
-  as two. `packages/bee-rs/crates/bee/tests/rule_index_parity.rs` pins the three copies — the markers in `AGENTS.md`,
-  the markers in `packages/bee/AGENTS.block.md`, and the rows here — plus the spoken line's presence.
+  as two. `packages/bee-rs/crates/bee/tests/rule_index_parity.rs` pins the markers in `packages/bee/LEADER.md`
+  and `packages/bee/playbooks/` against the rows here, both ways, plus the spoken line's presence; the
+  thin `packages/bee/AGENTS.block.md` and its render in `AGENTS.md` carry no marker.
   Both the parser and that test find the `## AGENTS.md rule homes` section through one helper,
   `packages/bee-rs/crates/bee/src/verbs/knowledge/heading_section.rs`, which matches only a line
   equal to the heading (trailing CR or spaces trimmed). A paragraph that quotes the heading text, or
@@ -672,8 +670,11 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
 
 ## Pointers (implementation)
 
-- `skills/bee-hive/SKILL.md` — the router; `## Triage first` sits before onboarding, and the
-  pinned region is `## Modes and Lanes`.
+- `skills/bee-hive/SKILL.md` — the router; `## Route` picks Main or Discovery flow only.
+- `skills/bee-planning/SKILL.md` `## Route` — the risk-flag count and the lane table (`docs`, `tiny`,
+  `small`, `standard`, `high-risk`, `spike`).
+- `skills/bee-hive/references/scout-and-ticks.md` — "uncertainty resolves upward" (:61) and the
+  evidence checkpoint that demotes a lane only downward along the triage ladder (:82).
 - `AGENTS.md` — the operating block; its critical rules are what R4 is checked against.
 - `packages/bee/AGENTS.block.md` — the thin block every agent loads, rendered into `AGENTS.md` (thin-worker-boot D2). It also carries "Done means done" and the rg/fd search line, so every host receives them and a project `AGENTS.md` keeps nothing outside the markers that the block already says (owner-rules-enforced D7).
   `packages/bee/LEADER.md` and `packages/bee/playbooks/*.md` hold the leader doctrine and every rule marker;
