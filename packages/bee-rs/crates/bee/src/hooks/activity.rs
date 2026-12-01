@@ -180,7 +180,8 @@ fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
             let session_id = field(&ctx.payload, "session_id");
             let since = session_start(&ctrl, session_id.as_deref());
             let listed = named_notes(&ctrl, session_id.as_deref());
-            (since, listed, home, ctrl, session_id)
+            let scope = crate::hooks::write_guard::memory_scope(&[ctx.cwd.as_path(), root.as_path(), ctrl.as_path()]);
+            (since, listed, home, ctrl, session_id, scope)
         })
     } else {
         None
@@ -189,8 +190,8 @@ fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
         log_crash(Some(&root), HOOK_NAME, &message, ctx.source);
         append_activity_log(&root, &message);
     }
-    if let Some((since, listed, home, ctrl, session_id)) = note_check
-        && let Some(reason) = unhomed_note_reason(&home, since, &ctrl, session_id.as_deref(), &listed)
+    if let Some((since, listed, home, ctrl, session_id, scope)) = note_check
+        && let Some(reason) = unhomed_note_reason(&home, since, &ctrl, session_id.as_deref(), &listed, &scope)
     {
         crate::hooks::adapter::write_hook_stdout(&crate::hooks::adapter::encode_block(&reason));
     }
@@ -275,8 +276,9 @@ pub(crate) fn unhomed_note_reason(
     ctrl: &Path,
     session_id: Option<&str>,
     listed: &[String],
+    scope: &[String],
 ) -> Option<String> {
-    note_reason(home, since, ctrl, session_id, listed, true)
+    note_reason(home, since, ctrl, session_id, listed, scope, true)
 }
 
 pub(crate) fn unhomed_note_reason_at_stop(
@@ -285,8 +287,9 @@ pub(crate) fn unhomed_note_reason_at_stop(
     ctrl: &Path,
     session_id: Option<&str>,
     listed: &[String],
+    scope: &[String],
 ) -> Option<String> {
-    note_reason(home, since, ctrl, session_id, listed, false)
+    note_reason(home, since, ctrl, session_id, listed, scope, false)
 }
 
 fn note_reason(
@@ -295,12 +298,13 @@ fn note_reason(
     ctrl: &Path,
     session_id: Option<&str>,
     listed: &[String],
+    scope: &[String],
     write_snapshot: bool,
 ) -> Option<String> {
     let snapshot = note_snapshot(ctrl, session_id);
-    let notes = crate::hooks::write_guard::unhomed_memory_notes_listed(home, since, snapshot.as_ref(), listed);
+    let notes = crate::hooks::write_guard::unhomed_memory_notes_listed(home, since, snapshot.as_ref(), listed, scope);
     if let Some(id) = session_id {
-        let fresh = (write_snapshot && snapshot.is_none()).then(|| crate::hooks::write_guard::memory_note_snapshot(home));
+        let fresh = (write_snapshot && snapshot.is_none()).then(|| crate::hooks::write_guard::memory_note_snapshot(home, scope));
         let named = (notes.as_slice() != listed).then_some(notes.as_slice());
         if fresh.is_some() || named.is_some() {
             persist_session_notes(ctrl, id, named, fresh.as_ref());
@@ -1301,6 +1305,7 @@ mod tests {
         let root = dunce::canonicalize(dir.path()).unwrap();
         std::fs::create_dir_all(root.join(".bee")).unwrap();
         std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        crate::hooks::adopt_root(&root);
         Repo { _dir: dir, root }
     }
 
@@ -2694,6 +2699,7 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_names_every_unhomed_note_in_every_project_and_skips_the_rest() {
         let repo = repo();
+        crate::hooks::scope_also(&["-home-u-other"]);
         let home = crate::hooks::ScratchHome::new();
         let a = home.note("a.md", "---\ntype: feedback\n---\nAlways y.\n");
         let projects = home.path().join(".claude").join("projects");
@@ -2713,6 +2719,67 @@ mod tests {
         assert!(out.contains(&b.to_string_lossy().into_owned()), "{out}");
         assert!(!out.contains(&good.to_string_lossy().into_owned()), "{out}");
         assert!(!out.contains(&index.to_string_lossy().into_owned()), "{out}");
+    }
+
+    fn scoped_note(home: &crate::hooks::ScratchHome, dir: &Path, name: &str) -> PathBuf {
+        let key = crate::hooks::session_close::encode_project_dir(&dir.to_string_lossy());
+        let notes = home.projects().join(key).join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        let path = notes.join(name);
+        std::fs::write(&path, "no pointer\n").unwrap();
+        path
+    }
+
+    fn scoped_bash(repo: &Repo, session: &str) -> String {
+        memory_note_fire_bash(
+            repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": session, "tool_name": "Bash",
+                "cwd": repo.root.to_string_lossy()}),
+        )
+    }
+
+    #[test]
+    fn memory_note_scope_spares_another_projects_note_and_names_the_sessions_own() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let foreign = scoped_note(&home, Path::new("/mnt/data/Projects/goglbe/jarvis"), "theirs.md");
+        let own = scoped_note(&home, &repo.root, "mine.md");
+        let out = scoped_bash(&repo, "msp-own");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains(&own.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&foreign.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_scope_is_quiet_when_only_another_project_wrote_a_note() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        scoped_note(&home, Path::new("/mnt/data/Projects/goglbe/jarvis"), "theirs.md");
+        assert!(scoped_bash(&repo, "msp-quiet").is_empty());
+    }
+
+    #[test]
+    fn memory_note_scope_covers_a_git_worktree_root_of_the_repo() {
+        let repo = repo();
+        let git = |dir: &Path, args: &[&str]| {
+            let out = std::process::Command::new("git")
+                .args(["-c", "user.email=t@example.com", "-c", "user.name=t", "-c", "commit.gpgsign=false"])
+                .args(args)
+                .current_dir(dir)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        };
+        git(&repo.root, &["init", "-q"]);
+        git(&repo.root, &["commit", "-q", "--allow-empty", "-m", "base"]);
+        let sibling = tempfile::tempdir().unwrap();
+        let wt = dunce::canonicalize(sibling.path()).unwrap().join("wt");
+        git(&repo.root, &["worktree", "add", "-q", &wt.to_string_lossy(), "-b", "wt-scope"]);
+        let home = crate::hooks::ScratchHome::new();
+        let in_wt = scoped_note(&home, &wt, "wt.md");
+        let out = scoped_bash(&repo, "msp-wt");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains(&in_wt.to_string_lossy().into_owned()), "{out}");
     }
 
     #[test]
@@ -2774,7 +2841,7 @@ mod tests {
     fn memory_note_post_tool_use_catches_a_note_written_into_a_subdir_of_memory() {
         let repo = repo();
         let home = crate::hooks::ScratchHome::new();
-        let sub = home.path().join(".claude").join("projects").join("p1").join("memory").join("sub");
+        let sub = home.path().join(".claude").join("projects").join(crate::hooks::own_key()).join("memory").join("sub");
         std::fs::create_dir_all(&sub).unwrap();
         std::fs::write(sub.join("nested.md"), "no pointer\n").unwrap();
         let out = memory_note_fire_bash(
@@ -2792,7 +2859,7 @@ mod tests {
         let outside = home.path().join("old.md");
         std::fs::write(&outside, "no pointer\n").unwrap();
         memory_note_age(&outside, 7200);
-        let notes = home.path().join(".claude").join("projects").join("p1").join("memory");
+        let notes = home.path().join(".claude").join("projects").join(crate::hooks::own_key()).join("memory");
         std::fs::create_dir_all(&notes).unwrap();
         std::os::unix::fs::symlink(&outside, notes.join("linked.md")).unwrap();
         let out = memory_note_fire_bash(
@@ -2804,7 +2871,7 @@ mod tests {
     }
 
     fn memory_note_p1(home: &crate::hooks::ScratchHome) -> PathBuf {
-        let notes = home.projects().join("p1").join("memory");
+        let notes = home.projects().join(crate::hooks::own_key()).join("memory");
         std::fs::create_dir_all(&notes).unwrap();
         notes
     }
@@ -2869,6 +2936,7 @@ mod tests {
     #[test]
     fn memory_note_post_tool_use_scans_a_memory_dir_and_a_project_dir_that_are_symlinks() {
         let repo = repo();
+        crate::hooks::scope_also(&["p2", "p3"]);
         let home = crate::hooks::ScratchHome::new();
         let mem_target = home.path().join("dotfiles-memory");
         std::fs::create_dir_all(&mem_target).unwrap();
@@ -2976,13 +3044,13 @@ mod tests {
         std::thread::sleep(Duration::from_millis(30));
         let since = session_start(&repo.root, Some("mnk-2"));
         let listed = named_notes(&repo.root, Some("mnk-2"));
-        let reason = unhomed_note_reason(home.path(), since, &repo.root, Some("mnk-2"), &listed).unwrap();
+        let reason = unhomed_note_reason(home.path(), since, &repo.root, Some("mnk-2"), &listed, &crate::hooks::every_project_key(home.path())).unwrap();
         assert!(reason.contains(&bad.to_string_lossy().into_owned()), "{reason}");
     }
 
     fn memory_note_t10_start_now(repo: &Repo, session: &str) {
         std::thread::sleep(Duration::from_millis(30));
-        let snapshot = crate::hooks::write_guard::memory_note_snapshot(&harness_home().unwrap());
+        let snapshot = crate::hooks::write_guard::memory_note_snapshot(&harness_home().unwrap(), &crate::hooks::every_project_key(&harness_home().unwrap()));
         seed_session(
             repo,
             session,
@@ -3042,7 +3110,7 @@ mod tests {
         let repo = repo();
         let home = crate::hooks::ScratchHome::new();
         let real = home.path().join("dotfiles-claude");
-        let notes = real.join("projects").join("p1").join("memory");
+        let notes = real.join("projects").join(crate::hooks::own_key()).join("memory");
         std::fs::create_dir_all(&notes).unwrap();
         std::os::unix::fs::symlink(&real, home.path().join(".claude")).unwrap();
         std::os::unix::fs::symlink(&notes, notes.join("loop")).unwrap();
@@ -3136,7 +3204,7 @@ mod tests {
         let repo = repo();
         let home = crate::hooks::ScratchHome::new();
         let drafts = memory_note_t11_old_dir(&home, "drafts");
-        let p1 = home.projects().join("p1");
+        let p1 = home.projects().join(crate::hooks::own_key());
         std::fs::create_dir_all(&p1).unwrap();
         memory_note_t10_start_now(&repo, "t11-asmem");
         std::fs::rename(&drafts, p1.join("memory")).unwrap();
@@ -3146,6 +3214,7 @@ mod tests {
     #[test]
     fn memory_note_t11_an_old_project_dir_moved_into_projects_is_named() {
         let repo = repo();
+        crate::hooks::scope_also(&["p9"]);
         let home = crate::hooks::ScratchHome::new();
         let proj = home.path().join("old-proj");
         std::fs::create_dir_all(&proj).unwrap();
@@ -3331,7 +3400,7 @@ mod tests {
         seed_session(&repo, "mns-5", serde_json::json!({"id": "mns-5", "started_at": iso_ago(60), "state": "working"}));
         home.note("a.md", "no pointer\n");
         let since = session_start(&repo.root, Some("mns-5"));
-        let reason = unhomed_note_reason_at_stop(home.path(), since, &repo.root, Some("mns-5"), &[]);
+        let reason = unhomed_note_reason_at_stop(home.path(), since, &repo.root, Some("mns-5"), &[], &crate::hooks::every_project_key(home.path()));
         assert!(reason.is_some());
         assert!(memory_note_snapshot_of(&repo, "mns-5").is_none());
     }
@@ -3422,6 +3491,7 @@ mod tests {
     #[test]
     fn memory_note_t12_a_second_project_and_a_memory_dir_moved_in_are_named_and_snapshotted_ones_are_not() {
         let repo = repo();
+        crate::hooks::scope_also(&["proj-0", "proj-1", "proj-2", "proj-3", "proj-4", "proj-5", "bare", "moved-proj"]);
         let home = crate::hooks::ScratchHome::new();
         let mut kept = Vec::new();
         for n in 0..6 {
@@ -3637,7 +3707,7 @@ mod tests {
         let good = memory_note_t12_old(&memory_note_t13_raw(&p1, b"\xfe.md"), "Home: beehive LEADER.md\n");
         let plain = memory_note_t12_old(&p1.join("plain.md"), "no pointer\n");
         std::thread::sleep(Duration::from_millis(30));
-        let snapshot = crate::hooks::write_guard::memory_note_snapshot(home.path());
+        let snapshot = crate::hooks::write_guard::memory_note_snapshot(home.path(), &crate::hooks::every_project_key(home.path()));
         let mut lossy = Map::new();
         for path in [&bad, &good, &plain] {
             let stamp = snapshot.get(&memory_note_t13_hex_key(path)).or_else(|| snapshot.get(path.to_str()?)).unwrap();
@@ -3660,7 +3730,7 @@ mod tests {
         assert!(memory_note_t12_named(&again, &bad), "{again}");
         assert_eq!(again.matches("/memory/").count(), 1, "{again}");
         let since = session_start(&repo.root, Some("t13-r5"));
-        let stop = unhomed_note_reason_at_stop(home.path(), since, &repo.root, Some("t13-r5"), &[]).unwrap();
+        let stop = unhomed_note_reason_at_stop(home.path(), since, &repo.root, Some("t13-r5"), &[], &crate::hooks::every_project_key(home.path())).unwrap();
         assert_eq!(stop.matches("/memory/").count(), 1, "{stop}");
     }
 }

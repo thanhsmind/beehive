@@ -148,18 +148,46 @@ fn collect_notes(
     }
 }
 
-fn all_notes(home: &Path) -> Vec<(PathBuf, std::fs::Metadata)> {
+pub(crate) fn memory_scope(roots: &[&Path]) -> Vec<String> {
+    let mut keys: Vec<String> = Vec::new();
+    let mut add = |path: &Path| {
+        let key = crate::hooks::session_close::encode_project_dir(&path.to_string_lossy());
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    };
+    for root in roots {
+        add(root);
+        if let Ok(real) = dunce::canonicalize(root) {
+            add(&real);
+        }
+        let listing = crate::verbs::worktree::run_git(root, &["worktree", "list", "--porcelain"]);
+        for line in listing.stdout.as_deref().unwrap_or_default().lines() {
+            if let Some(path) = line.strip_prefix("worktree ") {
+                add(Path::new(path));
+            }
+        }
+    }
+    #[cfg(test)]
+    keys.extend(crate::hooks::extra_scope_keys());
+    keys
+}
+
+fn all_notes(home: &Path, scope: &[String]) -> Vec<(PathBuf, std::fs::Metadata)> {
     let mut found = Vec::new();
     if let Ok(projects) = std::fs::read_dir(home.join(".claude").join("projects")) {
         for project in projects.flatten() {
+            if !scope.iter().any(|key| project.file_name().to_string_lossy() == key.as_str()) {
+                continue;
+            }
             collect_notes(&project.path().join("memory"), &mut Vec::new(), &mut HashSet::new(), &mut found);
         }
     }
     found
 }
 
-pub(crate) fn memory_note_snapshot(home: &Path) -> NoteSnapshot {
-    all_notes(home)
+pub(crate) fn memory_note_snapshot(home: &Path, scope: &[String]) -> NoteSnapshot {
+    all_notes(home, scope)
         .into_iter()
         .map(|(path, meta)| (note_key(&path), note_stamp(&meta)))
         .collect()
@@ -204,8 +232,8 @@ fn changed_since(path: &Path, meta: &std::fs::Metadata, since: SystemTime, snaps
 }
 
 #[cfg(test)]
-pub(crate) fn unhomed_memory_notes(home: &Path, since: SystemTime) -> Vec<String> {
-    unhomed_memory_notes_listed(home, since, None, &[])
+pub(crate) fn unhomed_memory_notes(home: &Path, since: SystemTime, scope: &[String]) -> Vec<String> {
+    unhomed_memory_notes_listed(home, since, None, &[], scope)
 }
 
 pub(crate) fn unhomed_memory_notes_listed(
@@ -213,8 +241,9 @@ pub(crate) fn unhomed_memory_notes_listed(
     since: SystemTime,
     snapshot: Option<&NoteSnapshot>,
     listed: &[String],
+    scope: &[String],
 ) -> Vec<String> {
-    let mut found: Vec<String> = all_notes(home)
+    let mut found: Vec<String> = all_notes(home, scope)
         .into_iter()
         .filter_map(|(path, meta)| {
             let name = path.to_string_lossy().into_owned();
