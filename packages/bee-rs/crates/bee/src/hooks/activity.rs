@@ -3335,4 +3335,188 @@ mod tests {
         assert!(reason.is_some());
         assert!(memory_note_snapshot_of(&repo, "mns-5").is_none());
     }
+
+    fn memory_note_t12_named(out: &str, path: &Path) -> bool {
+        out.contains("\"decision\":\"block\"") && out.contains(&path.to_string_lossy().into_owned())
+    }
+
+    fn memory_note_t12_old(path: &Path, text: &str) -> PathBuf {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).unwrap();
+        }
+        std::fs::write(path, text).unwrap();
+        memory_note_age(path, 86_400);
+        path.to_path_buf()
+    }
+
+    #[test]
+    fn memory_note_t12_an_old_file_moved_onto_a_snapshotted_note_path_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        let target = memory_note_t12_old(&p1.join("target.md"), "Home: beehive LEADER.md\n");
+        let outside = memory_note_t12_old(&home.path().join("outside.md"), "no pointer\n");
+        let inner = memory_note_t12_old(&p1.join("inner.md"), "also no pointer\n");
+        let other = memory_note_t12_old(&p1.join("other.md"), "Home: beehive LEADER.md\n");
+        memory_note_t10_start_now(&repo, "t12-mv");
+        assert!(memory_note_bash(&repo, "t12-mv").is_empty());
+        std::fs::rename(&outside, &target).unwrap();
+        std::fs::rename(&inner, &other).unwrap();
+        let out = memory_note_bash(&repo, "t12-mv");
+        assert!(memory_note_t12_named(&out, &target), "{out}");
+        assert!(memory_note_t12_named(&out, &other), "{out}");
+        assert!(!out.contains("inner.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_a_note_edited_then_touched_back_to_its_exact_old_mtime_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let note = memory_note_t12_old(&memory_note_p1(&home).join("same-size.md"), "Home: beehive LEADER.md\n");
+        let mtime = std::fs::metadata(&note).unwrap().modified().unwrap();
+        memory_note_t10_start_now(&repo, "t12-touch");
+        assert!(memory_note_bash(&repo, "t12-touch").is_empty());
+        std::fs::write(&note, "Xome: beehive LEADER.md\n").unwrap();
+        std::fs::File::options().write(true).open(&note).unwrap().set_modified(mtime).unwrap();
+        assert_eq!(std::fs::metadata(&note).unwrap().len(), 24);
+        assert_eq!(std::fs::metadata(&note).unwrap().modified().unwrap(), mtime);
+        let out = memory_note_bash(&repo, "t12-touch");
+        assert!(memory_note_t12_named(&out, &note), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_a_snapshotted_note_deleted_then_recreated_unhomed_with_old_times_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let note = memory_note_t12_old(&memory_note_p1(&home).join("reborn.md"), "Home: beehive LEADER.md\n");
+        let mtime = std::fs::metadata(&note).unwrap().modified().unwrap();
+        memory_note_t10_start_now(&repo, "t12-reborn");
+        std::fs::remove_file(&note).unwrap();
+        assert!(memory_note_bash(&repo, "t12-reborn").is_empty());
+        std::fs::write(&note, "Xome: beehive LEADER.md\n").unwrap();
+        std::fs::File::options().write(true).open(&note).unwrap().set_modified(mtime).unwrap();
+        let out = memory_note_bash(&repo, "t12-reborn");
+        assert!(memory_note_t12_named(&out, &note), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_an_old_unhomed_note_stays_unnamed_through_sibling_churn_in_its_subdir() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let topic = memory_note_p1(&home).join("topic");
+        let old = memory_note_t12_old(&topic.join("old.md"), "no pointer\n");
+        let doomed = memory_note_t12_old(&topic.join("doomed.md"), "Home: beehive LEADER.md\n");
+        let renamed = memory_note_t12_old(&topic.join("renamed.md"), "Home: beehive LEADER.md\n");
+        memory_note_t10_start_now(&repo, "t12-churn");
+        std::fs::write(topic.join("fresh.md"), "Home: beehive LEADER.md\n").unwrap();
+        std::fs::remove_file(&doomed).unwrap();
+        std::fs::rename(&renamed, topic.join("renamed2.md")).unwrap();
+        std::fs::create_dir_all(topic.join("deeper")).unwrap();
+        std::fs::write(topic.join("deeper").join("x.md"), "Home: beehive LEADER.md\n").unwrap();
+        std::fs::write(memory_note_p1(&home).join("MEMORY.md"), "- [old](topic/old.md)\n").unwrap();
+        let out = memory_note_bash(&repo, "t12-churn");
+        assert!(out.is_empty(), "{out}");
+        assert!(!out.contains(&old.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_a_second_project_and_a_memory_dir_moved_in_are_named_and_snapshotted_ones_are_not() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let mut kept = Vec::new();
+        for n in 0..6 {
+            let memory = home.projects().join(format!("proj-{n}")).join("memory");
+            kept.push(memory_note_t12_old(&memory.join("old.md"), "no pointer\n"));
+        }
+        let bare = home.projects().join("bare");
+        std::fs::create_dir_all(&bare).unwrap();
+        let proj_src = home.path().join("stash-proj");
+        let proj_note = memory_note_t12_old(&proj_src.join("memory").join("p.md"), "no pointer\n");
+        let mem_src = home.path().join("stash-mem");
+        let mem_note = memory_note_t12_old(&mem_src.join("m.md"), "no pointer\n");
+        memory_note_t10_start_now(&repo, "t12-many");
+        assert!(memory_note_bash(&repo, "t12-many").is_empty());
+        std::fs::rename(&proj_src, home.projects().join("moved-proj")).unwrap();
+        std::fs::rename(&mem_src, bare.join("memory")).unwrap();
+        let out = memory_note_bash(&repo, "t12-many");
+        let proj_dest = home.projects().join("moved-proj").join("memory").join("p.md");
+        let mem_dest = bare.join("memory").join("m.md");
+        assert!(memory_note_t12_named(&out, &proj_dest), "{out}");
+        assert!(memory_note_t12_named(&out, &mem_dest), "{out}");
+        assert!(!out.contains(&proj_note.to_string_lossy().into_owned()), "{out}");
+        assert!(!out.contains(&mem_note.to_string_lossy().into_owned()), "{out}");
+        for k in &kept {
+            assert!(!out.contains(&k.to_string_lossy().into_owned()), "{out}");
+        }
+    }
+
+    #[test]
+    fn memory_note_t12_fallback_session_keeps_naming_its_note_on_later_scans_and_catches_a_later_edit() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let old = memory_note_t12_old(&memory_note_p1(&home).join("old.md"), "Home: beehive LEADER.md\n");
+        let untouched = memory_note_t12_old(&memory_note_p1(&home).join("untouched.md"), "no pointer\n");
+        std::thread::sleep(Duration::from_millis(30));
+        seed_session(&repo, "t12-fb", serde_json::json!({"id": "t12-fb", "started_at": iso_ago(0), "state": "working"}));
+        std::thread::sleep(Duration::from_millis(30));
+        let fresh = memory_note_p1(&home).join("fresh.md");
+        std::fs::write(&fresh, "no pointer\n").unwrap();
+        let first = memory_note_bash(&repo, "t12-fb");
+        assert!(memory_note_t12_named(&first, &fresh), "{first}");
+        assert!(memory_note_snapshot_of(&repo, "t12-fb").is_some());
+        let second = memory_note_bash(&repo, "t12-fb");
+        assert!(memory_note_t12_named(&second, &fresh), "{second}");
+        assert!(!second.contains(&old.to_string_lossy().into_owned()), "{second}");
+        std::fs::write(&old, "no pointer any more\n").unwrap();
+        memory_note_age(&old, 86_400);
+        let third = memory_note_bash(&repo, "t12-fb");
+        assert!(memory_note_t12_named(&third, &fresh), "{third}");
+        assert!(memory_note_t12_named(&third, &old), "{third}");
+        assert!(!third.contains(&untouched.to_string_lossy().into_owned()), "{third}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t12_a_symlink_note_retargeted_to_another_old_unhomed_file_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let good = memory_note_t12_old(&home.path().join("good.md"), "Home: beehive LEADER.md\n");
+        let bad = memory_note_t12_old(&home.path().join("bad.md"), "no pointer\n");
+        let link = memory_note_p1(&home).join("linked.md");
+        std::os::unix::fs::symlink(&good, &link).unwrap();
+        memory_note_t10_start_now(&repo, "t12-relink");
+        assert!(memory_note_bash(&repo, "t12-relink").is_empty());
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(&bad, &link).unwrap();
+        let out = memory_note_bash(&repo, "t12-relink");
+        assert!(memory_note_t12_named(&out, &link), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t12_one_untouched_non_utf8_named_note_stays_unnamed() {
+        use std::os::unix::ffi::OsStrExt;
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        memory_note_t12_old(&p1.join(std::ffi::OsStr::from_bytes(b"\xff.md")), "no pointer\n");
+        memory_note_t10_start_now(&repo, "t12-lossy1");
+        let out = memory_note_bash(&repo, "t12-lossy1");
+        assert!(out.is_empty(), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t12_two_untouched_non_utf8_notes_whose_lossy_names_match_stay_unnamed() {
+        use std::os::unix::ffi::OsStrExt;
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let p1 = memory_note_p1(&home);
+        for raw in [&b"\xff.md"[..], &b"\xfe.md"[..]] {
+            memory_note_t12_old(&p1.join(std::ffi::OsStr::from_bytes(raw)), "no pointer\n");
+        }
+        memory_note_t10_start_now(&repo, "t12-lossy");
+        let out = memory_note_bash(&repo, "t12-lossy");
+        assert!(out.is_empty(), "{out}");
+    }
 }

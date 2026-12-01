@@ -3485,3 +3485,90 @@ fn memory_note_t11_a_note_homed_after_the_post_tool_use_named_it_lets_stop_pass(
     assert!(post.contains("fixed-later.md"), "{post}");
     assert!(!stops[0].contains("bee memory guard") && !stops[0].contains("fixed-later.md"), "{}", stops[0]);
 }
+
+#[cfg(unix)]
+fn memory_note_t12_stop_with_snapshot(session: &str, before: impl FnOnce(), between: impl FnOnce()) -> Vec<String> {
+    let _perf_guard = lock_perf_env();
+    let _transcript_guard = lock_transcript_env();
+    let perf = tempfile::tempdir().unwrap();
+    let config = tempfile::tempdir().unwrap();
+    unsafe { std::env::set_var("BEEHIVE_PERF_DIR", perf.path()) };
+    unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", config.path()) };
+    let fx = fixture();
+    let root_canon = dunce::canonicalize(fx.path()).unwrap();
+    let root = root_canon.as_path();
+    write_json_file(&root.join(".bee").join("config.json"), &json!({}));
+    write_json_file(&root.join(".bee").join("state.json"), &json!({"phase": "idle"}));
+    let lines: Vec<String> = tool_turn("short").iter().map(Value::to_string).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    write_transcript(config.path(), root, session, &lines);
+    before();
+    let home = crate::hooks::activity::harness_home().unwrap();
+    let snapshot = crate::hooks::write_guard::memory_note_snapshot(&home);
+    let started = (chrono::Utc::now() - chrono::Duration::seconds(3600)).format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+    write_json_file(
+        &root.join(".bee").join("sessions").join(format!("{session}.json")),
+        &json!({"id": session, "started_at": started, "state": "working",
+            "memory_notes_snapshot": crate::hooks::activity::snapshot_value(&snapshot)}),
+    );
+    between();
+    let mut outs = Vec::new();
+    for extra in [json!({}), json!({"stop_hook_active": true})] {
+        let mut body = json!({"hook_event_name": "Stop", "cwd": root.to_string_lossy(), "session_id": session});
+        if let Value::Object(m) = extra {
+            for (k, v) in m {
+                body[k.as_str()] = v;
+            }
+        }
+        let stdin = serde_json::to_string(&body).unwrap();
+        let mut result = Err(());
+        outs.push(stdout_of(|| result = run_inner_as(&[], &stdin, false)));
+        assert_eq!(result, Ok(()));
+    }
+    unsafe { std::env::remove_var("BEEHIVE_PERF_DIR") };
+    unsafe { std::env::remove_var("CLAUDE_CONFIG_DIR") };
+    outs
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t12_stop_with_a_start_snapshot_ignores_old_unhomed_notes_beside_fresh_writes() {
+    let home = crate::hooks::ScratchHome::new();
+    let topic = home.projects().join("p1").join("memory").join("topic");
+    std::fs::create_dir_all(&topic).unwrap();
+    let outs = memory_note_t12_stop_with_snapshot(
+        "t12-stop-quiet",
+        || {
+            std::fs::write(topic.join("old.md"), "no pointer\n").unwrap();
+            home.note("top-old.md", "no pointer\n");
+        },
+        || {
+            std::fs::write(topic.join("fresh.md"), "Home: beehive LEADER.md\n").unwrap();
+            home.note("sib.md", "Home: beehive LEADER.md\n");
+        },
+    );
+    for out in &outs {
+        assert!(!out.contains("bee memory guard") && !out.contains("old.md"), "{out}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t12_stop_with_a_start_snapshot_blocks_once_on_a_memory_dir_moved_in() {
+    let home = crate::hooks::ScratchHome::new();
+    let stash = home.path().join("stash");
+    let p2 = home.projects().join("p2");
+    let outs = memory_note_t12_stop_with_snapshot(
+        "t12-stop-moved",
+        || {
+            std::fs::create_dir_all(&stash).unwrap();
+            std::fs::write(stash.join("moved.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+            std::fs::create_dir_all(&p2).unwrap();
+            home.note("kept.md", "no pointer\n");
+        },
+        || std::fs::rename(&stash, p2.join("memory")).unwrap(),
+    );
+    assert_eq!(outs[0].matches("\"decision\":\"block\"").count(), 1, "{}", outs[0]);
+    assert!(outs[0].contains("moved.md") && !outs[0].contains("kept.md"), "{}", outs[0]);
+    assert!(!outs[1].contains("\"decision\":\"block\""), "{}", outs[1]);
+}

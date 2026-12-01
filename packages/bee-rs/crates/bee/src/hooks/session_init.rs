@@ -1244,4 +1244,73 @@ mod tests {
         let after: Value = serde_json::from_str(&std::fs::read_to_string(&record).unwrap()).unwrap();
         assert_eq!(after["memory_notes_snapshot"], stored["memory_notes_snapshot"]);
     }
+
+    fn memory_note_t12_old(path: &Path, text: &str) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(86_400);
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(old).unwrap();
+    }
+
+    fn memory_note_t12_scan(repo: &Path, session: &str) -> String {
+        let home = crate::hooks::activity::harness_home().unwrap();
+        let since = crate::hooks::activity::session_start(repo, Some(session));
+        let listed = crate::hooks::activity::named_notes(repo, Some(session));
+        crate::hooks::activity::unhomed_note_reason(&home, since, repo, Some(session), &listed).unwrap_or_default()
+    }
+
+    #[test]
+    fn memory_note_t12_session_start_snapshot_over_many_projects_lets_the_scan_name_only_what_changed() {
+        let _env = crate::hooks::UnherdedEnv::new();
+        let home = tempfile::tempdir().unwrap();
+        let prior_home = std::env::var_os("HOME");
+        unsafe { std::env::set_var("HOME", home.path()) };
+        let _restore = HomeRestore(prior_home);
+        let projects = home.path().join(".claude").join("projects");
+        for n in 0..12 {
+            let memory = projects.join(format!("-home-u-proj{n}")).join("memory");
+            memory_note_t12_old(&memory.join("old.md"), "no pointer\n");
+            memory_note_t12_old(&memory.join("topic").join("deep.md"), "no pointer\n");
+        }
+        memory_note_t12_old(&home.path().join("stash").join("memory").join("late.md"), "no pointer\n");
+        let tmp = tempfile::tempdir().unwrap();
+        vendored_repo(tmp.path());
+        run(&[], &payload_with(tmp.path(), "startup", Some("t12-many")));
+        let record = tmp.path().join(".bee").join("sessions").join("t12-many.json");
+        let stored: Value = serde_json::from_str(&std::fs::read_to_string(&record).unwrap()).unwrap();
+        assert_eq!(stored["memory_notes_snapshot"].as_object().unwrap().len(), 24);
+
+        assert_eq!(memory_note_t12_scan(tmp.path(), "t12-many"), "");
+        let edited = projects.join("-home-u-proj7").join("memory").join("topic").join("deep.md");
+        std::fs::write(&edited, "still no pointer\n").unwrap();
+        memory_note_t12_old(&edited, "still no pointer\n");
+        std::fs::rename(home.path().join("stash"), projects.join("-home-u-late")).unwrap();
+        let out = memory_note_t12_scan(tmp.path(), "t12-many");
+        let late = projects.join("-home-u-late").join("memory").join("late.md");
+        assert!(out.contains(&edited.to_string_lossy().into_owned()), "{out}");
+        assert!(out.contains(&late.to_string_lossy().into_owned()), "{out}");
+        assert_eq!(out.matches("/memory/").count(), 2, "{out}");
+    }
+
+    #[test]
+    fn memory_note_t12_a_session_started_before_any_projects_dir_names_notes_that_arrive_later() {
+        let _env = crate::hooks::UnherdedEnv::new();
+        let home = tempfile::tempdir().unwrap();
+        let prior_home = std::env::var_os("HOME");
+        unsafe { std::env::set_var("HOME", home.path()) };
+        let _restore = HomeRestore(prior_home);
+        let tmp = tempfile::tempdir().unwrap();
+        vendored_repo(tmp.path());
+        run(&[], &payload_with(tmp.path(), "startup", Some("t12-empty")));
+        let record = tmp.path().join(".bee").join("sessions").join("t12-empty.json");
+        let stored: Value = serde_json::from_str(&std::fs::read_to_string(&record).unwrap()).unwrap();
+        assert_eq!(stored["memory_notes_snapshot"], serde_json::json!({}));
+        let staged = home.path().join("staged");
+        memory_note_t12_old(&staged.join("p").join("memory").join("old.md"), "no pointer\n");
+        memory_note_t12_old(&staged.join("p").join("memory").join("good.md"), "Home: beehive LEADER.md\n");
+        std::fs::create_dir_all(home.path().join(".claude")).unwrap();
+        std::fs::rename(&staged, home.path().join(".claude").join("projects")).unwrap();
+        let out = memory_note_t12_scan(tmp.path(), "t12-empty");
+        assert!(out.contains("old.md") && !out.contains("good.md"), "{out}");
+    }
 }
