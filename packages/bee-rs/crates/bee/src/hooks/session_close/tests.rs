@@ -3409,3 +3409,78 @@ so the next session can resume cleanly, or record a capture stub for what settle
         let again = run_stop_transcript("t10-s1", &tool_turn("short"), json!({"stop_hook_active": true}), false);
         assert!(!again.contains("\"decision\":\"block\""), "{again}");
     }
+
+#[cfg(unix)]
+fn memory_note_t11_post_then_stop(session: &str, between: impl FnOnce(), stop_extras: &[Value]) -> (String, Vec<String>) {
+    let _perf_guard = lock_perf_env();
+    let _transcript_guard = lock_transcript_env();
+    let perf = tempfile::tempdir().unwrap();
+    let config = tempfile::tempdir().unwrap();
+    unsafe { std::env::set_var("BEEHIVE_PERF_DIR", perf.path()) };
+    unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", config.path()) };
+    let fx = fixture();
+    let root_canon = dunce::canonicalize(fx.path()).unwrap();
+    let root = root_canon.as_path();
+    write_json_file(&root.join(".bee").join("config.json"), &json!({}));
+    write_json_file(&root.join(".bee").join("state.json"), &json!({"phase": "idle"}));
+    let lines: Vec<String> = tool_turn("short").iter().map(Value::to_string).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    write_transcript(config.path(), root, session, &lines);
+    let post = json!({"hook_event_name": "PostToolUse", "cwd": root.to_string_lossy(), "session_id": session,
+        "tool_name": "Bash", "tool_input": {"command": "true"}});
+    let post_out = stdout_of(|| {
+        crate::hooks::activity::run(&[], &post.to_string());
+    });
+    between();
+    let mut outs = vec![post_out];
+    for extra in stop_extras {
+        let mut body = json!({"hook_event_name": "Stop", "cwd": root.to_string_lossy(), "session_id": session});
+        if let Value::Object(m) = extra {
+            for (k, v) in m {
+                body[k.as_str()] = v.clone();
+            }
+        }
+        let stdin = serde_json::to_string(&body).unwrap();
+        let mut result = Err(());
+        outs.push(stdout_of(|| result = run_inner_as(&[], &stdin, false)));
+        assert_eq!(result, Ok(()));
+    }
+    unsafe { std::env::remove_var("BEEHIVE_PERF_DIR") };
+    unsafe { std::env::remove_var("CLAUDE_CONFIG_DIR") };
+    let first = outs.remove(0);
+    (first, outs)
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t11_a_session_that_opens_with_post_tool_use_still_blocks_its_stop_once() {
+    let home = crate::hooks::ScratchHome::new();
+    let bad = home.note("first-event.md", "---\ntype: feedback\n---\nAlways y.\n");
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    let (post, stops) = memory_note_t11_post_then_stop(
+        "t11-ps1",
+        || {},
+        &[json!({}), json!({"stop_hook_active": true}), json!({"stop_hook_active": true})],
+    );
+    let name = bad.to_string_lossy().into_owned();
+    assert!(post.contains("\"decision\":\"block\"") && post.contains(&name), "{post}");
+    assert_eq!(stops[0].matches("\"decision\":\"block\"").count(), 1, "{}", stops[0]);
+    assert!(stops[0].contains(&name), "{}", stops[0]);
+    for again in &stops[1..] {
+        assert!(!again.contains("\"decision\":\"block\""), "{again}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn memory_note_t11_a_note_homed_after_the_post_tool_use_named_it_lets_stop_pass() {
+    let home = crate::hooks::ScratchHome::new();
+    let note = home.note("fixed-later.md", "no pointer\n");
+    let (post, stops) = memory_note_t11_post_then_stop(
+        "t11-ps2",
+        || std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap(),
+        &[json!({})],
+    );
+    assert!(post.contains("fixed-later.md"), "{post}");
+    assert!(!stops[0].contains("bee memory guard") && !stops[0].contains("fixed-later.md"), "{}", stops[0]);
+}

@@ -3025,4 +3025,163 @@ mod tests {
             assert!(out.contains("\"decision\":\"block\"") && out.contains("silent.md"), "{tool}: {out}");
         }
     }
+
+    fn memory_note_t11_old_dir(home: &crate::hooks::ScratchHome, name: &str) -> PathBuf {
+        let dir = home.path().join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("carried.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        std::fs::write(dir.join("MEMORY.md"), "- [carried](carried.md)\n").unwrap();
+        std::fs::write(dir.join("homed.md"), "Home: beehive LEADER.md\n").unwrap();
+        dir
+    }
+
+    fn memory_note_t11_only_carried(out: &str, index_is_root: bool) {
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("carried.md"), "{out}");
+        assert!(!out.contains("homed.md"), "{out}");
+        assert_eq!(out.contains("MEMORY.md"), !index_is_root, "{out}");
+    }
+
+    #[test]
+    fn memory_note_t11_an_old_dir_moved_two_levels_deep_into_memory_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let drafts = memory_note_t11_old_dir(&home, "drafts");
+        let deep = memory_note_p1(&home).join("a").join("b");
+        std::fs::create_dir_all(&deep).unwrap();
+        memory_note_t10_start_now(&repo, "t11-deep");
+        std::fs::rename(&drafts, deep.join("drafts")).unwrap();
+        memory_note_t11_only_carried(&memory_note_bash(&repo, "t11-deep"), false);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t11_a_dir_symlink_replaced_by_a_regular_dir_of_old_notes_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let good = home.path().join("good-shared");
+        std::fs::create_dir_all(&good).unwrap();
+        std::fs::write(good.join("fine.md"), "Home: beehive LEADER.md\n").unwrap();
+        let drafts = memory_note_t11_old_dir(&home, "drafts");
+        let link = memory_note_p1(&home).join("shared");
+        std::os::unix::fs::symlink(&good, &link).unwrap();
+        memory_note_t10_start_now(&repo, "t11-relink");
+        assert!(memory_note_bash(&repo, "t11-relink").is_empty());
+        std::fs::remove_file(&link).unwrap();
+        std::fs::rename(&drafts, &link).unwrap();
+        memory_note_t11_only_carried(&memory_note_bash(&repo, "t11-relink"), false);
+    }
+
+    #[test]
+    fn memory_note_t11_an_old_dir_moved_in_as_the_memory_dir_itself_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let drafts = memory_note_t11_old_dir(&home, "drafts");
+        let p1 = home.projects().join("p1");
+        std::fs::create_dir_all(&p1).unwrap();
+        memory_note_t10_start_now(&repo, "t11-asmem");
+        std::fs::rename(&drafts, p1.join("memory")).unwrap();
+        memory_note_t11_only_carried(&memory_note_bash(&repo, "t11-asmem"), true);
+    }
+
+    #[test]
+    fn memory_note_t11_an_old_project_dir_moved_into_projects_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let proj = home.path().join("old-proj");
+        std::fs::create_dir_all(&proj).unwrap();
+        std::fs::rename(memory_note_t11_old_dir(&home, "drafts"), proj.join("memory")).unwrap();
+        std::fs::create_dir_all(home.projects()).unwrap();
+        memory_note_t10_start_now(&repo, "t11-asproj");
+        std::fs::rename(&proj, home.projects().join("p9")).unwrap();
+        memory_note_t11_only_carried(&memory_note_bash(&repo, "t11-asproj"), true);
+    }
+
+    #[test]
+    fn memory_note_t11_an_old_unhomed_note_is_not_named_when_a_sibling_lands_in_its_subdir() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let topic = memory_note_p1(&home).join("topic");
+        std::fs::create_dir_all(&topic).unwrap();
+        let old = topic.join("old.md");
+        std::fs::write(&old, "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        memory_note_t10_start_now(&repo, "t11-sib");
+        std::fs::write(topic.join("new.md"), "Home: beehive LEADER.md\n").unwrap();
+        let out = memory_note_bash(&repo, "t11-sib");
+        assert!(!out.contains(&old.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t11_a_named_note_fixed_then_broken_again_is_named_again() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let note = home.note("flip.md", "no pointer\n");
+        assert!(memory_note_bash(&repo, "t11-flip").contains("flip.md"));
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        assert!(memory_note_bash(&repo, "t11-flip").is_empty());
+        assert!(named_notes(&repo.root, Some("t11-flip")).is_empty());
+        std::fs::write(&note, "---\ntype: feedback\n---\nHome lost.\n").unwrap();
+        memory_note_age(&note, 7200);
+        let out = memory_note_bash(&repo, "t11-flip");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("flip.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t11_a_named_note_renamed_within_memory_is_named_at_its_new_path_only() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let before = home.note("before.md", "no pointer\n");
+        assert!(memory_note_bash(&repo, "t11-ren").contains("before.md"));
+        let sub = memory_note_p1(&home).join("moved");
+        std::fs::create_dir_all(&sub).unwrap();
+        let after = sub.join("after.md");
+        std::fs::rename(&before, &after).unwrap();
+        let out = memory_note_bash(&repo, "t11-ren");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("after.md"), "{out}");
+        assert!(!out.contains("before.md"), "{out}");
+        assert_eq!(named_notes(&repo.root, Some("t11-ren")), vec![after.to_string_lossy().into_owned()]);
+    }
+
+    #[test]
+    fn memory_note_t11_a_named_note_deleted_leaves_the_session_quiet() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let note = home.note("doomed.md", "no pointer\n");
+        assert!(memory_note_bash(&repo, "t11-del").contains("doomed.md"));
+        std::fs::remove_file(&note).unwrap();
+        assert!(memory_note_bash(&repo, "t11-del").is_empty());
+        assert!(named_notes(&repo.root, Some("t11-del")).is_empty());
+    }
+
+    #[test]
+    fn memory_note_t11_a_note_named_in_one_session_is_not_named_in_a_later_session() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("earlier.md", "no pointer\n");
+        assert!(memory_note_bash(&repo, "t11-a").contains("earlier.md"));
+        memory_note_t10_start_now(&repo, "t11-b");
+        assert!(memory_note_bash(&repo, "t11-b").is_empty());
+        assert!(memory_note_bash(&repo, "t11-a").contains("earlier.md"));
+    }
+
+    #[test]
+    fn memory_note_t11_post_tool_use_failure_names_the_note_for_every_shell_tool_and_no_other() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("failed.md", "no pointer\n");
+        for tool in ["Bash", "exec", "apply_patch", "ApplyPatch"] {
+            let out = memory_note_fire_bash(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUseFailure", "session_id": format!("t11-f-{tool}"),
+                    "tool_name": tool, "tool_input": {"command": "printf x > note; exit 3"}, "error": "exit 3"}),
+            );
+            assert!(out.contains("\"decision\":\"block\"") && out.contains("failed.md"), "{tool}: {out}");
+        }
+        for tool in ["Read", "Write", "Grep"] {
+            let out = memory_note_fire_bash(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUseFailure", "session_id": "t11-f-other", "tool_name": tool}),
+            );
+            assert!(out.is_empty(), "{tool}: {out}");
+        }
+    }
 }
