@@ -236,6 +236,10 @@ pub(crate) fn do_supersede(root: &Path, p: SupersedeParams, lock_retries: u32) -
         Some(Value::Array(a)) => a.clone(),
         _ => Vec::new(),
     };
+    let hits: Vec<Value> = hits
+        .into_iter()
+        .filter(|hit| !touches_sweep_excluded(&js_disp_opt(jget(hit, "file")), None))
+        .collect();
     for hit in &hits {
         let file = js_disp_opt(jget(hit, "file"));
         let line = js_disp_opt(jget(hit, "line"));
