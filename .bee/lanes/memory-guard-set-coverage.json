@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"memory-guard-set-coverage\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"memory-guard-set-coverage\" (lane).",
+  "next_action": "Merged into main at c4e26d8; reload the product and test \"memory-guard-set-coverage\", then either approve uat (\"bee gate --name uat --approved true --lane memory-guard-set-coverage\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-01T03:56:09.003Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: memory-guard-set-coverage",
+    "asked_at": "2026-12-01T10:08:49.638Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "bugfix",
     "lane": "standard",
@@ -417,12 +422,5 @@
         "tester_rule": true
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-01T10:00:17.966Z",
-    "branch": "wt/memory-guard-set-coverage",
-    "worktree_id": "beehive--wt--memory-guard-set-coverage",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
