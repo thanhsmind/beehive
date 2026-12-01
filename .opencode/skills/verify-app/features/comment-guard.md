@@ -22,11 +22,15 @@ opts in.
 - `comment-guard-off` stays silent with the key absent or `false`.
 - `comment-guard-move` allows a comment that was only moved, reindented or
   deleted — the comparison is old versus new, not "the file has comments".
-- `comment-guard-exceptions` allows a `#!` line, a `SAFETY:` line anywhere (not
-  only on an unsafe block), and a license header at file top (for `Write`/`Edit`;
-  an `apply_patch` license header is not exempt).
+- `comment-guard-exceptions` allows a `#!` line, a `SAFETY:` line only in a Rust
+  file (anywhere in the file, not only on an unsafe block), and a license header
+  at file top (for `Write`/`Edit`; an `apply_patch` license header is not exempt).
+  A license header is a run of comment lines at the file top that holds
+  `Copyright`, `SPDX-License-Identifier` or `Licensed under`.
 - `comment-guard-scope` never touches a `.md`, `.json` or `.toml`, and never
-  touches a path outside the code roots.
+  touches a path outside the code roots: `packages/bee/hooks/`,
+  `packages/bee/lib/`, `scripts/`, `.bee/verify/` and
+  `packages/bee-rs/crates/<crate>/src/`.
 - `comment-baseline-check` reports every file above its baseline and exits 1.
 - `comment-baseline-write` lowers and drops entries and REFUSES to raise one;
   when any file rises it refuses the whole write.
@@ -113,6 +117,7 @@ Preconditions:
   way every other check does: a GRANTED feature worktree reads its own
   `.bee/config.json` (so an in-flight branch that predates the key is not
   refused), while an ungranted one reads main's — where the key is `true`.
+- **`SAFETY:` is exempt only in Rust.** A `SAFETY:` comment in a script or any other code language is refused like any comment; only a `.rs` file may carry one.
 - **A Bash write with no readable body is never refused.** A `sed -i`, a `cp`, a
   redirect from a command's output carries no text the guard can read. That shape
   passes, by design; the ratchet catches whatever reaches the tree.
