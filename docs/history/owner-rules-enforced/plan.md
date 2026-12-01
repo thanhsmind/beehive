@@ -79,6 +79,11 @@ Playbook: skills/bee-planning/playbooks/feature.md
         "no code comments",
         "herding workers are never blocked",
         "the GitHub #18 bypass-net block keeps its precedence"
+      ],
+      "why": "A Stop systemMessage never reaches the model, so the citation rule leaked in hosts (CONTEXT R1, R2).",
+      "out_of_scope": [
+        "routed_reply_warnings stay advisory",
+        "no config key"
       ]
     },
     "behavior_change": true
@@ -116,6 +121,10 @@ Playbook: skills/bee-planning/playbooks/feature.md
       "key_links": [],
       "prohibitions": [
         "no change to production code"
+      ],
+      "why": "The author of a guard cannot certify it; an independent tester covers the edges (CONTEXT D1, D2).",
+      "out_of_scope": [
+        "production code"
       ]
     },
     "behavior_change": false
@@ -159,6 +168,11 @@ Playbook: skills/bee-planning/playbooks/feature.md
       "prohibitions": [
         "no code comments",
         "paths outside the harness memory root are untouched"
+      ],
+      "why": "Owner feedback lands in private memory in 17 projects and never reaches the framework (CONTEXT R5).",
+      "out_of_scope": [
+        "memory files of other tools",
+        "MEMORY.md index lines"
       ]
     },
     "behavior_change": true
@@ -196,6 +210,10 @@ Playbook: skills/bee-planning/playbooks/feature.md
       "key_links": [],
       "prohibitions": [
         "no change to production code"
+      ],
+      "why": "The author of a guard cannot certify it; an independent tester covers the edges (CONTEXT D6).",
+      "out_of_scope": [
+        "production code"
       ]
     },
     "behavior_change": false
