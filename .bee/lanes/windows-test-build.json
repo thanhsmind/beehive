@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] bee dispatch prepare --cell mgc-1t --worker w-mgc-1t9 --claim — rc=0, tool Bash, model opus",
-    "asked_at": "2026-12-01T08:39:30.816Z",
+    "subject": "[3] bee decisions log --relation touches:a8dc0e33 — quyết định dùng mốc mới hơn giữa mtime và ctime",
+    "asked_at": "2026-12-01T08:47:15.113Z",
     "session": "f2575ffb-11de-42ea-b291-6468797081c1"
   },
   "route": {

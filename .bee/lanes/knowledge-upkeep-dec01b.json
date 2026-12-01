@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "knowledge-upkeep-dec01b",
   "mode": "docs",
-  "phase": "swarming",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,8 +11,8 @@
     "uat": false
   },
   "summary": "Feature \"knowledge-upkeep-dec01b\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 16728c3; capture what settled, then bee close --feature knowledge-upkeep-dec01b, then write the handoff and continue in a fresh leader session (one leader session per feature).",
+  "next_action": "bee close finished \"knowledge-upkeep-dec01b\" — feature is closed.",
   "created_at": "2026-12-01T08:39:21.247Z",
-  "run_state": null,
+  "run_state": "awaiting-approval",
   "waiting_on": null
 }
