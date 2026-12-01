@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: [areas/hook-runtime/overview.md]
-  decisions: ["herding-activity-hook D1 (09f16084): under BEE_HERDING_WORKER=1 every hook but activity exits 0 before reading stdin"]
+  decisions: ["herding-activity-hook D1 (09f16084): under BEE_HERDING_WORKER=1 a hook exits 0 before it reads stdin, except activity, worker-guard, write-guard and agy-belt (marker_short_circuits), and session-init when thin peer boot is on; write-guard reads stdin first, then runs run_herded"]
   sources: [packages/bee-rs/crates/bee/src/hooks/mod.rs — try_native dispatch order]
   authoritative_for: "hook-runtime: the fixed order between argv-decidable refusals and the stdin read"
   anchors: [packages/bee-rs/crates/bee/src/hooks/mod.rs]
@@ -18,14 +18,16 @@ bee:
 
 # Hook Runtime — argv-decidable refusals run before the blocking stdin read
 
+Read when: a change to `try_native` adds a hook check, or a hook hangs on
+stdin, or a hook under `BEE_HERDING_WORKER=1` behaves differently from one
+outside it.
+
 `try_native`'s dispatch order is fixed on purpose: any refusal decidable from
 argv alone — an unknown hook name, for instance — runs **before** the
-blocking stdin read. `read_stdin_once` has no timeout by design (a hook's
-stdin payload can legitimately be large or slow to arrive), so nothing that
-could be decided without reading stdin may be placed behind that read —
-doing so would make an argv-decidable refusal (fast, cheap, no dependency on
-the caller ever writing to stdin) wait on a blocking call that can hang
-indefinitely on a caller that never sends one.
+blocking stdin read. `read_stdin_once` has no timeout: it reads stdin until
+EOF. A caller that keeps stdin open and sends nothing (an in-process test
+under a live pane socket, or a miswired hook entry) makes that read wait
+forever. Thus no check that argv alone can decide may sit behind that read.
 
 ## Business Rules
 
