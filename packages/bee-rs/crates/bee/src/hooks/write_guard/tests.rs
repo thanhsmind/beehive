@@ -8521,3 +8521,75 @@ If the user asked you to research that repo from here, ask the user to add the p
         let scan_flags = unhomed_memory_notes(&hx.home, since).iter().any(|p| p.ends_with("sub/MEMORY.md"));
         assert_eq!(guard_refused, scan_flags, "guard refused={guard_refused} scan flags={scan_flags}");
     }
+
+    #[test]
+    fn memory_note_t10_path_spellings_and_type_claims_do_not_rescue_a_write_without_home() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        let spellings = [
+            format!("{}/sub/../dotdot.md", dir.display()),
+            format!("{}//double.md", dir.display()),
+            format!("{}/./dot.md", dir.display()),
+            format!("{}/memory.md", dir.display()),
+            format!("{}/rule", dir.display()),
+            format!("{}/.hidden.md", dir.display()),
+        ];
+        for (i, path) in spellings.iter().enumerate() {
+            let ty = ["pointer", "index", "home", "feedback", "user", "reference"][i];
+            let e = mgct_write(&hx, Path::new(path), &format!("---\ntype: {ty}\nhome: x\n---\n# Home: x\nSee Home: x\n"));
+            mgc_refused(&e);
+        }
+    }
+
+    #[test]
+    fn memory_note_t10_index_in_another_project_and_crlf_home_are_allowed() {
+        let hx = build_harness_fixture();
+        let other = hx.home.join(".claude").join("projects").join("-home-u-other").join("memory");
+        std::fs::create_dir_all(&other).unwrap();
+        mgct_allowed(&mgct_write(&hx, &other.join("MEMORY.md"), "- no home\n"), "other index");
+        mgct_allowed(&mgct_write(&hx, &other.join("crlf.md"), "---\r\ntype: user\r\n---\r\n Home: x\r\n"), "crlf home");
+        mgc_refused(&mgct_write(&hx, &other.join("n.md"), "---\ntype: user\n---\nLikes tea.\n"));
+    }
+
+    #[test]
+    fn memory_note_t10_edit_and_multiedit_that_keep_no_home_are_refused_and_ones_that_add_home_are_allowed() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("bare.md");
+        std::fs::write(&note, "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{"file_path": note.to_string_lossy(),
+                "old_string": "type: feedback", "new_string": "type: pointer"}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"MultiEdit","tool_input":{"file_path": note.to_string_lossy(),
+                "edits": [{"old_string": "Always y.", "new_string": "Home: x"}, {"old_string": "Home: x", "new_string": "Gone"}]}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgct_allowed(
+            &expect_done_with_roots(
+                json!({"tool_name":"MultiEdit","tool_input":{"file_path": note.to_string_lossy(),
+                    "edits": [{"old_string": "type: feedback", "new_string": "type: pointer"}, {"old_string": "Always y.", "new_string": "\tHome: beehive LEADER.md"}]}}),
+                &hx.fx.root,
+                &hx.roots,
+            ),
+            "multiedit adds home",
+        );
+    }
+
+    #[test]
+    fn memory_note_t10_scan_skips_a_note_truly_older_than_since_and_names_a_rewrite() {
+        let home = tempfile::tempdir().unwrap();
+        let notes = memory_note_home(home.path());
+        std::fs::write(notes.join("old.md"), "no pointer\n").unwrap();
+        std::fs::write(notes.join("later.md"), "Home: x\n").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        let since = std::time::SystemTime::now();
+        assert!(unhomed_memory_notes(home.path(), since).is_empty());
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        std::fs::write(notes.join("later.md"), "no pointer now\n").unwrap();
+        assert_eq!(unhomed_memory_notes(home.path(), since), vec![notes.join("later.md").to_string_lossy().into_owned()]);
+    }

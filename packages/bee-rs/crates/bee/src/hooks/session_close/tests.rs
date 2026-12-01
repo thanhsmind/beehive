@@ -3393,3 +3393,19 @@ so the next session can resume cleanly, or record a capture stub for what settle
         let out = run_stop_transcript("mnt9-4", &tool_turn("short"), json!({}), false);
         assert!(!out.contains("bee memory guard"), "{out}");
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t10_stop_blocks_once_through_a_symlinked_dot_claude_on_a_non_utf8_note() {
+        let home = crate::hooks::ScratchHome::new();
+        let real = home.path().join("dotfiles-claude");
+        let notes = real.join("projects").join("-home-u-other").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        std::os::unix::fs::symlink(&real, home.path().join(".claude")).unwrap();
+        std::fs::write(notes.join("bytes.md"), b"\xff\xfe rule: always y\n").unwrap();
+        let first = run_stop_transcript("t10-s1", &tool_turn("short"), json!({}), false);
+        assert_eq!(first.matches("\"decision\":\"block\"").count(), 1, "{first}");
+        assert!(first.contains("bytes.md"), "{first}");
+        let again = run_stop_transcript("t10-s1", &tool_turn("short"), json!({"stop_hook_active": true}), false);
+        assert!(!again.contains("\"decision\":\"block\""), "{again}");
+    }

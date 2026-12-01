@@ -2815,4 +2815,104 @@ mod tests {
             assert_eq!(out.matches("fresh.md").count(), 1, "{out}");
         }
     }
+
+    fn memory_note_t10_start_now(repo: &Repo, session: &str) {
+        std::thread::sleep(Duration::from_millis(30));
+        seed_session(repo, session, serde_json::json!({"id": session, "started_at": iso_ago(0), "state": "working"}));
+        std::thread::sleep(Duration::from_millis(30));
+    }
+
+    #[test]
+    fn memory_note_t10_a_note_truly_older_than_the_session_start_is_not_named_but_a_later_edit_is() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let old = home.note("old.md", "---\ntype: feedback\n---\nAlways y.\n");
+        let kept = home.note("kept.md", "Home: beehive LEADER.md\n");
+        memory_note_t10_start_now(&repo, "t10-old");
+        let out = memory_note_bash(&repo, "t10-old");
+        assert!(out.is_empty(), "{out}");
+        std::fs::write(&kept, "---\ntype: feedback\n---\nAlways z.\n").unwrap();
+        let out = memory_note_bash(&repo, "t10-old");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("kept.md"), "{out}");
+        assert!(!out.contains(&old.to_string_lossy().into_owned()), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t10_an_old_dir_of_unhomed_notes_moved_into_memory_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let drafts = home.path().join("drafts");
+        std::fs::create_dir_all(&drafts).unwrap();
+        std::fs::write(drafts.join("moved-in.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        let notes = memory_note_p1(&home);
+        memory_note_t10_start_now(&repo, "t10-mvdir");
+        std::fs::rename(&drafts, notes.join("drafts")).unwrap();
+        let out = memory_note_bash(&repo, "t10-mvdir");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("moved-in.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t10_a_fresh_symlink_to_an_old_dir_of_unhomed_notes_is_named() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let shared = home.path().join("old-shared");
+        std::fs::create_dir_all(&shared).unwrap();
+        std::fs::write(shared.join("linked-in.md"), "no pointer\n").unwrap();
+        let notes = memory_note_p1(&home);
+        memory_note_t10_start_now(&repo, "t10-lndir");
+        std::os::unix::fs::symlink(&shared, notes.join("shared")).unwrap();
+        let out = memory_note_bash(&repo, "t10-lndir");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("linked-in.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_t10_a_symlinked_dot_claude_and_a_symlink_loop_still_name_the_note() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let real = home.path().join("dotfiles-claude");
+        let notes = real.join("projects").join("p1").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        std::os::unix::fs::symlink(&real, home.path().join(".claude")).unwrap();
+        std::os::unix::fs::symlink(&notes, notes.join("loop")).unwrap();
+        std::os::unix::fs::symlink(home.path().join("missing.md"), notes.join("dangling.md")).unwrap();
+        std::fs::write(notes.join("via-dotfiles.md"), "no pointer\n").unwrap();
+        let out = memory_note_bash(&repo, "t10-dotlink");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert_eq!(out.matches("via-dotfiles.md").count(), 1, "{out}");
+        assert!(!out.contains("dangling.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t10_extensionless_and_dot_notes_are_named_and_a_crlf_home_line_counts() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("rule", "Always y.\n");
+        home.note(".hidden.md", "Always z.\n");
+        home.note("crlf.md", "---\r\ntype: feedback\r\n---\r\n  Home: beehive LEADER.md\r\n");
+        home.note("empty.md", "");
+        let out = memory_note_bash(&repo, "t10-shapes");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("/rule") && out.contains(".hidden.md") && out.contains("empty.md"), "{out}");
+        assert!(!out.contains("crlf.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_t10_apply_patch_and_exec_payloads_naming_no_path_still_block() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("silent.md", "no pointer\n");
+        for (tool, input) in [
+            ("exec", serde_json::json!({"cmd": ["python3", "-c", "pass"]})),
+            ("apply_patch", serde_json::json!({"input": "*** Begin Patch\n*** End Patch\n"})),
+            ("ApplyPatch", serde_json::json!({})),
+        ] {
+            let out = memory_note_fire_bash(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": format!("t10-{tool}"), "tool_name": tool, "tool_input": input}),
+            );
+            assert!(out.contains("\"decision\":\"block\"") && out.contains("silent.md"), "{tool}: {out}");
+        }
+    }
 }
