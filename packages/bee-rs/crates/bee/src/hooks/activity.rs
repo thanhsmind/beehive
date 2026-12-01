@@ -167,8 +167,10 @@ fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
     if !hook_enabled(&root, HOOK_NAME) {
         return ExitCode::SUCCESS;
     }
-    let shell_call = field(&ctx.payload, "hook_event_name").as_deref() == Some("PostToolUse")
-        && matches!(
+    let shell_call = matches!(
+        field(&ctx.payload, "hook_event_name").as_deref(),
+        Some("PostToolUse" | "PostToolUseFailure")
+    ) && matches!(
             field(&ctx.payload, "tool_name").as_deref(),
             Some("Bash" | "exec" | "apply_patch" | "ApplyPatch")
         );
@@ -176,7 +178,9 @@ fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
         harness_home().map(|home| {
             let ctrl = ctx.control_root.clone().unwrap_or_else(|| root.clone());
             let session_id = field(&ctx.payload, "session_id");
-            (session_start(&ctrl, session_id.as_deref()), home)
+            let since = session_start(&ctrl, session_id.as_deref());
+            let listed = named_notes(&ctrl, session_id.as_deref());
+            (since, listed, home, ctrl, session_id)
         })
     } else {
         None
@@ -185,7 +189,9 @@ fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
         log_crash(Some(&root), HOOK_NAME, &message, ctx.source);
         append_activity_log(&root, &message);
     }
-    if let Some(reason) = note_check.and_then(|(since, home)| unhomed_note_reason(&home, since)) {
+    if let Some((since, listed, home, ctrl, session_id)) = note_check
+        && let Some(reason) = unhomed_note_reason(&home, since, &ctrl, session_id.as_deref(), &listed)
+    {
         crate::hooks::adapter::write_hook_stdout(&crate::hooks::adapter::encode_block(&reason));
     }
     ExitCode::SUCCESS
@@ -209,13 +215,51 @@ pub(crate) fn session_start(ctrl: &Path, session_id: Option<&str>) -> SystemTime
         .unwrap_or_else(|| SystemTime::now() - Duration::from_secs(600))
 }
 
-pub(crate) fn unhomed_note_reason(home: &Path, since: SystemTime) -> Option<String> {
-    let notes = crate::hooks::write_guard::unhomed_memory_notes(home, since);
+pub(crate) fn named_notes(ctrl: &Path, session_id: Option<&str>) -> Vec<String> {
+    session_id
+        .and_then(|id| read_session_failopen(ctrl, id))
+        .and_then(|record| record.get(NAMED_NOTES_KEY).and_then(Value::as_array).cloned())
+        .map(|list| list.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
+fn persist_named_notes(ctrl: &Path, session_id: &str, notes: &[String]) {
+    if !well_formed_id(session_id) {
+        return;
+    }
+    let AcquireOnce::Acquired(mut guard) = acquire_store_lock_once(ctrl, "sessions") else {
+        return;
+    };
+    if let Some(mut record) = read_session_failopen(ctrl, session_id) {
+        record.insert(
+            NAMED_NOTES_KEY.into(),
+            Value::Array(notes.iter().cloned().map(Value::String).collect()),
+        );
+        let _ = write_json_atomic_retry(&session_file(ctrl, session_id), &Value::Object(record));
+    }
+    guard.release();
+}
+
+pub(crate) fn unhomed_note_reason(
+    home: &Path,
+    since: SystemTime,
+    ctrl: &Path,
+    session_id: Option<&str>,
+    listed: &[String],
+) -> Option<String> {
+    let notes = crate::hooks::write_guard::unhomed_memory_notes_listed(home, since, listed);
+    if let Some(id) = session_id
+        && notes.as_slice() != listed
+    {
+        persist_named_notes(ctrl, id, &notes);
+    }
     if notes.is_empty() {
         return None;
     }
     Some(crate::hooks::write_guard::unhomed_memory_notes_reason(&notes))
 }
+
+const NAMED_NOTES_KEY: &str = "memory_notes_named";
 
 // ── payload helpers ─────────────────────────────────────────────────────────
 
@@ -2814,6 +2858,72 @@ mod tests {
             let out = memory_note_bash(&repo, "mnt9-unseen");
             assert_eq!(out.matches("fresh.md").count(), 1, "{out}");
         }
+    }
+
+    fn memory_note_tool(repo: &Repo, session: &str, event: &str) -> String {
+        memory_note_fire_bash(
+            repo,
+            serde_json::json!({"hook_event_name": event, "session_id": session, "tool_name": "Bash"}),
+        )
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_failure_scans_like_post_tool_use() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let bad = home.note("failed.md", "no pointer\n");
+        let out = memory_note_tool(&repo, "mnf-1", "PostToolUseFailure");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains(&bad.to_string_lossy().into_owned()), "{out}");
+        let quiet = memory_note_tool(&repo, "mnf-2", "PreToolUse");
+        assert!(quiet.is_empty(), "{quiet}");
+    }
+
+    #[test]
+    fn memory_note_named_note_stays_named_until_it_gains_a_home_line_or_is_deleted() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let bad = home.note("kept.md", "no pointer\n");
+        let gone = home.note("gone.md", "no pointer\n");
+        let first = memory_note_tool(&repo, "mnk-1", "PostToolUse");
+        assert!(first.contains("kept.md") && first.contains("gone.md"), "{first}");
+        let ctrl = &repo.root;
+        assert_eq!(named_notes(ctrl, Some("mnk-1")).len(), 2);
+        std::thread::sleep(Duration::from_millis(30));
+        seed_session(
+            &repo,
+            "mnk-1",
+            serde_json::json!({
+                "id": "mnk-1",
+                "started_at": iso_ago(-3600),
+                "state": "working",
+                "memory_notes_named": [bad.to_string_lossy(), gone.to_string_lossy()]
+            }),
+        );
+        let again = memory_note_tool(&repo, "mnk-1", "PostToolUse");
+        assert!(again.contains("kept.md") && again.contains("gone.md"), "{again}");
+        std::fs::remove_file(&gone).unwrap();
+        let after_delete = memory_note_tool(&repo, "mnk-1", "PostToolUse");
+        assert!(after_delete.contains("kept.md") && !after_delete.contains("gone.md"), "{after_delete}");
+        assert_eq!(named_notes(ctrl, Some("mnk-1")), vec![bad.to_string_lossy().into_owned()]);
+        std::fs::write(&bad, "Home: beehive LEADER.md\n").unwrap();
+        let after_home = memory_note_tool(&repo, "mnk-1", "PostToolUse");
+        assert!(after_home.is_empty(), "{after_home}");
+        assert!(named_notes(ctrl, Some("mnk-1")).is_empty());
+    }
+
+    #[test]
+    fn memory_note_a_fallback_session_record_keeps_the_note_the_first_call_named_for_stop() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let bad = home.note("first.md", "no pointer\n");
+        let first = memory_note_tool(&repo, "mnk-2", "PostToolUse");
+        assert!(first.contains("first.md"), "{first}");
+        std::thread::sleep(Duration::from_millis(30));
+        let since = session_start(&repo.root, Some("mnk-2"));
+        let listed = named_notes(&repo.root, Some("mnk-2"));
+        let reason = unhomed_note_reason(home.path(), since, &repo.root, Some("mnk-2"), &listed).unwrap();
+        assert!(reason.contains(&bad.to_string_lossy().into_owned()), "{reason}");
     }
 
     fn memory_note_t10_start_now(repo: &Repo, session: &str) {

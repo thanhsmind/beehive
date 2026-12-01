@@ -91,16 +91,17 @@ fn latest_touch(meta: &std::fs::Metadata) -> Option<SystemTime> {
     [meta.modified().ok(), status_change_time(meta)].into_iter().flatten().max()
 }
 
-fn changed_since(path: &Path, since: SystemTime) -> bool {
+fn touch_of(path: &Path) -> Option<SystemTime> {
     let link = std::fs::symlink_metadata(path).ok().and_then(|m| latest_touch(&m));
     let target = std::fs::metadata(path).ok().and_then(|m| latest_touch(&m));
-    link.is_some_and(|m| m >= since) || target.is_some_and(|m| m >= since)
+    link.max(target)
 }
 
 fn collect_unhomed(
     dir: &Path,
     relative: &mut Vec<String>,
     since: SystemTime,
+    carried: Option<SystemTime>,
     visited: &mut HashSet<PathBuf>,
     found: &mut Vec<String>,
 ) {
@@ -120,13 +121,13 @@ fn collect_unhomed(
         };
         relative.push(entry.file_name().to_string_lossy().into_owned());
         if meta.is_dir() {
-            collect_unhomed(&path, relative, since, visited, found);
+            let below = carried.max(touch_of(&path));
+            collect_unhomed(&path, relative, since, below, visited, found);
         } else if meta.is_file() {
             let segments: Vec<&str> = relative.iter().map(String::as_str).collect();
             if is_note_relative(&segments)
-                && changed_since(&path, since)
-                && let Ok(bytes) = std::fs::read(&path)
-                && lacks_home_line(&String::from_utf8_lossy(&bytes))
+                && carried.max(touch_of(&path)).is_some_and(|t| t >= since)
+                && note_is_unhomed(&path)
             {
                 found.push(path.to_string_lossy().into_owned());
             }
@@ -135,15 +136,37 @@ fn collect_unhomed(
     }
 }
 
+fn note_is_unhomed(path: &Path) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| lacks_home_line(&String::from_utf8_lossy(&bytes)))
+}
+
+#[cfg(test)]
 pub(crate) fn unhomed_memory_notes(home: &Path, since: SystemTime) -> Vec<String> {
+    unhomed_memory_notes_listed(home, since, &[])
+}
+
+pub(crate) fn unhomed_memory_notes_listed(home: &Path, since: SystemTime, listed: &[String]) -> Vec<String> {
     let mut found = Vec::new();
-    let Ok(projects) = std::fs::read_dir(home.join(".claude").join("projects")) else {
-        return found;
-    };
-    for project in projects.flatten() {
-        collect_unhomed(&project.path().join("memory"), &mut Vec::new(), since, &mut HashSet::new(), &mut found);
+    if let Ok(projects) = std::fs::read_dir(home.join(".claude").join("projects")) {
+        for project in projects.flatten() {
+            collect_unhomed(
+                &project.path().join("memory"),
+                &mut Vec::new(),
+                since,
+                None,
+                &mut HashSet::new(),
+                &mut found,
+            );
+        }
+    }
+    for note in listed {
+        let path = Path::new(note);
+        if path.is_file() && note_is_unhomed(path) {
+            found.push(note.clone());
+        }
     }
     found.sort();
+    found.dedup();
     found
 }
 
