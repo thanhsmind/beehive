@@ -8468,3 +8468,55 @@ If the user asked you to research that repo from here, ask the user to add the p
         std::os::unix::fs::symlink(&outside, &link).unwrap();
         mgc_refused(&mgct_write(&hx, &link, "---\ntype: feedback\n---\nAlways y.\n"));
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_write_through_a_symlinked_memory_dir_is_refused() {
+        let hx = build_harness_fixture();
+        let outside = hx.temp.join("dotfiles-memory");
+        std::fs::create_dir_all(&outside).unwrap();
+        let project = hx.home.join(".claude").join("projects").join("linked-proj");
+        std::fs::create_dir_all(&project).unwrap();
+        std::os::unix::fs::symlink(&outside, project.join("memory")).unwrap();
+        mgc_refused(&mgct_write(&hx, &project.join("memory").join("n.md"), "---\ntype: user\n---\nLikes tea.\n"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_write_into_a_symlinked_subdir_of_memory_is_refused() {
+        let hx = build_harness_fixture();
+        let outside = hx.temp.join("shared-notes");
+        std::fs::create_dir_all(&outside).unwrap();
+        let link = memory_dir(&hx).join("shared");
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        mgc_refused(&mgct_write(&hx, &link.join("n.md"), "---\ntype: feedback\n---\nAlways y.\n"));
+    }
+
+    #[test]
+    fn memory_note_edit_that_drops_the_only_home_line_is_refused_and_tab_or_fenced_home_is_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("ptr.md");
+        std::fs::write(&note, "---\ntype: pointer\n---\nHome: beehive LEADER.md\n").unwrap();
+        mgc_refused(&expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{"file_path": note.to_string_lossy(),
+                "old_string": "Home: beehive LEADER.md\n", "new_string": "Lives in LEADER.md\n"}}),
+            &hx.fx.root,
+            &hx.roots,
+        ));
+        mgct_allowed(&mgct_write(&hx, &dir.join("tab.md"), "---\ntype: user\n---\n\tHome: x\n"), "tab home");
+        mgct_allowed(&mgct_write(&hx, &dir.join("fence.md"), "```\nHome: x\n```\n"), "fenced home");
+    }
+
+    #[test]
+    fn memory_note_index_name_in_a_subdir_gets_the_same_verdict_from_guard_and_scan() {
+        let hx = build_harness_fixture();
+        let sub = memory_dir(&hx).join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        let path = sub.join("MEMORY.md");
+        let guard_refused = mgct_write(&hx, &path, "Likes tea.\n").code == 2;
+        std::fs::write(&path, "Likes tea.\n").unwrap();
+        let since = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        let scan_flags = unhomed_memory_notes(&hx.home, since).iter().any(|p| p.ends_with("sub/MEMORY.md"));
+        assert_eq!(guard_refused, scan_flags, "guard refused={guard_refused} scan flags={scan_flags}");
+    }

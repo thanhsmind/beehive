@@ -2707,4 +2707,115 @@ mod tests {
         );
         assert!(out.contains("\"decision\":\"block\"") && out.contains("linked.md"), "{out}");
     }
+
+    fn memory_note_p1(home: &crate::hooks::ScratchHome) -> PathBuf {
+        let notes = home.projects().join("p1").join("memory");
+        std::fs::create_dir_all(&notes).unwrap();
+        notes
+    }
+
+    fn memory_note_bash(repo: &Repo, session: &str) -> String {
+        memory_note_fire_bash(
+            repo,
+            serde_json::json!({"hook_event_name": "PostToolUse", "session_id": session, "tool_name": "Bash",
+                "tool_input": {"command": "true"}}),
+        )
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_catches_an_old_unhomed_file_moved_into_memory() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let outside = home.path().join("draft.md");
+        std::fs::write(&outside, "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        memory_note_age(&outside, 7200);
+        let dest = memory_note_p1(&home).join("moved.md");
+        std::fs::rename(&outside, &dest).unwrap();
+        let out = memory_note_bash(&repo, "mnt9-mv");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("moved.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_post_tool_use_catches_a_hard_link_to_an_old_unhomed_file() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let outside = home.path().join("old.md");
+        std::fs::write(&outside, "no pointer\n").unwrap();
+        memory_note_age(&outside, 7200);
+        std::fs::hard_link(&outside, memory_note_p1(&home).join("hard.md")).unwrap();
+        let out = memory_note_bash(&repo, "mnt9-ln");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("hard.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_catches_a_fresh_note_that_is_not_utf8() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        std::fs::write(memory_note_p1(&home).join("latin1.md"), b"Caf\xe9 rule: always y.\n").unwrap();
+        let out = memory_note_bash(&repo, "mnt9-bytes");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("latin1.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_post_tool_use_catches_a_fresh_note_under_a_symlinked_subdir_of_memory() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let outside = home.path().join("shared-notes");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("via-link.md"), "no pointer\n").unwrap();
+        std::os::unix::fs::symlink(&outside, memory_note_p1(&home).join("shared")).unwrap();
+        let out = memory_note_bash(&repo, "mnt9-dirlink");
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("via-link.md"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_post_tool_use_scans_a_memory_dir_and_a_project_dir_that_are_symlinks() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        let mem_target = home.path().join("dotfiles-memory");
+        std::fs::create_dir_all(&mem_target).unwrap();
+        std::fs::write(mem_target.join("a.md"), "no pointer\n").unwrap();
+        let p2 = home.projects().join("p2");
+        std::fs::create_dir_all(&p2).unwrap();
+        std::os::unix::fs::symlink(&mem_target, p2.join("memory")).unwrap();
+        let proj_target = home.path().join("elsewhere-proj");
+        std::fs::create_dir_all(proj_target.join("memory")).unwrap();
+        std::fs::write(proj_target.join("memory").join("b.md"), "no pointer\n").unwrap();
+        std::os::unix::fs::symlink(&proj_target, home.projects().join("p3")).unwrap();
+        let out = memory_note_bash(&repo, "mnt9-linkedmem");
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("a.md") && out.contains("b.md"), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_with_home_unset_writes_nothing_and_exits_zero() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "no pointer\n");
+        unsafe { std::env::remove_var("HOME") };
+        let mut code = None;
+        let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            code = Some(fire_locked(
+                &repo,
+                serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "mnt9-nohome", "tool_name": "Bash"}),
+            ));
+        });
+        assert_eq!(code, Some(ExitCode::SUCCESS));
+        assert!(out.is_empty(), "{out}");
+    }
+
+    #[test]
+    fn memory_note_post_tool_use_unknown_session_id_falls_back_and_still_blocks_once_per_call() {
+        let repo = repo();
+        let home = crate::hooks::ScratchHome::new();
+        home.note("fresh.md", "no pointer\n");
+        assert!(sessions_is_empty(&repo));
+        for _ in 0..2 {
+            let out = memory_note_bash(&repo, "mnt9-unseen");
+            assert_eq!(out.matches("fresh.md").count(), 1, "{out}");
+        }
+    }
 }

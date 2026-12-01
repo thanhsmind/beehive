@@ -3360,3 +3360,40 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(!again.contains("\"decision\":\"block\""), "{again}");
         assert!(again.contains("bad.md"), "{again}");
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_blocks_on_a_nested_note_and_quiets_once_it_gains_a_home_line() {
+        let home = crate::hooks::ScratchHome::new();
+        let sub = home.projects().join("p1").join("memory").join("topic");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(sub.join("deep.md"), "---\ntype: feedback\n---\nAlways y.\n").unwrap();
+        let out = run_stop_transcript("mnt9-1", &tool_turn("short"), json!({}), false);
+        assert!(out.contains("\"decision\":\"block\"") && out.contains("deep.md"), "{out}");
+        std::fs::write(sub.join("deep.md"), "  Home: beehive LEADER.md\n").unwrap();
+        let out = run_stop_transcript("mnt9-2", &tool_turn("short"), json!({}), false);
+        assert!(!out.contains("bee memory guard"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_never_blocks_again_on_any_later_continuation() {
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "no pointer\n");
+        let first = run_stop_transcript("mnt9-3", &tool_turn("short"), json!({}), false);
+        assert_eq!(first.matches("\"decision\":\"block\"").count(), 1, "{first}");
+        for _ in 0..3 {
+            let again = run_stop_transcript("mnt9-3", &tool_turn("short"), json!({"stop_hook_active": true}), false);
+            assert!(!again.contains("\"decision\":\"block\""), "{again}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn memory_note_stop_with_home_unset_stays_quiet() {
+        let home = crate::hooks::ScratchHome::new();
+        home.note("bad.md", "no pointer\n");
+        unsafe { std::env::remove_var("HOME") };
+        let out = run_stop_transcript("mnt9-4", &tool_turn("short"), json!({}), false);
+        assert!(!out.contains("bee memory guard"), "{out}");
+    }
