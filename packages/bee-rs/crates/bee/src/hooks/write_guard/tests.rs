@@ -8964,3 +8964,68 @@ If the user asked you to research that repo from here, ask the user to add the p
         }
         assert!(missed.is_empty(), "{missed:#?}");
     }
+
+    #[test]
+    fn mgct7_shell_writes_the_raw_text_and_targets_both_miss_are_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("sh7.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let home = hx.home.display();
+        let n = note.display();
+        let i = index.display();
+        let split = format!("{home}/.claude/proj''ects/proj/memory/sh7.md");
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("rg --hostname-bin=/tmp/s.sh Home {n}"),
+            format!("rg --hostname-bin /tmp/s.sh Home {n}"),
+            format!("tee {split} < /tmp/src.md"),
+            format!("sed -n 'w {split}' /tmp/src.md"),
+            format!("tee {i} {split} < /tmp/src.md"),
+            format!("sed -i 's/a.md/b.md/w {split}' {i}"),
+            format!("echo '<<EOF' >> {i}\ncp /tmp/src.md {split}"),
+            format!("cat >> {i} <<'E O F'\n- [b](b.md)\nE O F\ncp /tmp/src.md {split}"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if !(e.code == 2 && e.stderr.contains("FIX:")) {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct7_index_lookalikes_are_notes_and_reads_stay_allowed() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("rd7.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let mut missed: Vec<String> = Vec::new();
+        for (path, refused) in [
+            (dir.join("memory.md"), true),
+            (dir.join("MEMORY.md.bak"), true),
+            (index.clone(), false),
+        ] {
+            let e = mgct_write(&hx, &path, "---\ntype: user\n---\nAlways do y.\n");
+            let ok = if refused { e.code == 2 && e.stderr.contains("FIX:") } else { e.code == 0 };
+            if !ok {
+                missed.push(format!("Write {} => {} {}", path.display(), e.code, e.stderr));
+            }
+        }
+        let n = note.display();
+        for cmd in [
+            format!("rg -n --hidden Home {n}"),
+            format!("head -n 3 {n} 2>/dev/null"),
+            format!("printf '%s\\n' '- [c](c.md)' >> {}", index.display()),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if e.code != 0 {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
