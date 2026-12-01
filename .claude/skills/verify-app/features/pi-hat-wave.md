@@ -11,7 +11,7 @@ per seat, named by its `seat:` row, and the leader reads each full answer at
 
 - `pi-hat-prepare-in-worktree` returns a `bee herding run` payload for each hat seat when run inside a granted feature worktree, with `--cwd` set to that worktree, `--seat "<seat>"`, `--ceiling 600` (`min(configured, 600)`), and `--no-pane` for Pi-binary agents.
 - `pi-hat-detached-launch` launches every seat in the background with `--inbox-session "$PI_SESSION_ID"`.
-- `pi-hat-seat-injection` injects one `bee-result` block per seat into the Pi session, with `job_id`, `seat`, `status`, `summary`, `proof`, and `report_path` rows.
+- `pi-hat-seat-injection` injects one `bee-result` block per seat into the Pi session, with `job_id`, `round`, `seat`, `status`, `summary`, `proof`, and `report_path` rows, plus `cell_id` and `undelivered_steer` when present.
 - `pi-hat-full-answer` gives the leader the full hat answer in the file at `report_path`. The injection carries only a one-line summary.
 - `pi-hat-advisor-record` records the synthesis from the bound Pi leader inside the worktree.
 - `pi-hat-no-pane-wave` runs a five-seat parallel hat wave as child processes without tmux panes. It verifies seat naming, budget limits, and drop-and-name ceiling enforcement.
@@ -163,6 +163,7 @@ The sandbox `team.pi` slots and the leader all named `pi-gpt-5.6-luna` = `["pi",
 
 ## Gotchas
 
+- **A `question` seat result is not injected.** A seat result with status `question` never reaches the session; its inbox marker stays pending. Read it from the job's mailbox, not from the session log.
 - **A launcher timeout no longer leaves a hat pane open (second run).** In the first run the leader put `& wait` after the backgrounded launches, and its 30-second bash timeout ended the launcher. Pi kills the whole process group on a timeout, so the runner died before its pane close. Now an `--inbox-session` run detaches into its own process group and prints `outcome detached` at once. In the second run no shell timed out, and every hat pane closed after its result (see the second-run evidence). A leader must still not `wait` on the detached jobs.
 - **Stacked worker panes can get too small.** Each hat splits the caller's pane downward, and nothing sets a minimum pane height. In `evidence2/layout/07-115101.txt` the leader `w1:p9Z` and the hat `w1:pA2` have a height of 3 rows. Tracked in the backlog.
 - **A native Claude subagent cannot drive this.** Under worktree isolation, a Claude subagent cannot type into a Pi pane in a `/tmp` sandbox. The isolation guard refuses `herdr agent prompt` with task text and `control-bee sh` scripts that aim outside the worktree. Start the leader with `bee herding run --cwd <sandbox worktree>`, or drive from a session rooted in the sandbox.

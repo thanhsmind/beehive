@@ -9,7 +9,7 @@ completion.
 ## Sub-features
 
 - `codex-write-deny` denies forbidden native `apply_patch` and `Bash` writes before Gate 2 approval.
-- `codex-write-allow` allows approved edits when the write targets history/docs.
+- `codex-write-allow` allows a write while the feature is exploring or planning only when its target is under `.bee/`, `docs/history/`, `plans/` or `AGENTS.md` (not all of `docs/`).
 - `codex-model-guard` inspects native spawn requests, denies unmarked input with exit 2 and `every Codex spawn_agent needs an explicit role`, and prevents child launch.
 - `codex-readonly-sandbox` dispatches every non-cell, non-deployment Codex dispatch via an explicit read-only CLI sandbox.
 - `codex-turn-completion` records parent turn completion as `turn-end` in the workflow record the waiting-on resolver picks (the session's own record first, then the live feature's; only when neither resolves does it land in `.bee/state.json`) when a persisted transcript is present and preserves child isolation.
@@ -18,7 +18,7 @@ completion.
 
 Set `CODEX_BIN` to the absolute path of the direct Codex executable before these commands. Do not use a PATH wrapper.
 
-- Run `bash .bee/verify/verify-app/control-bee host -- bee onboard --repo-root <target> --apply --repo-hooks --runtime codex --json`. Without `--repo-hooks` no `.codex/hooks.json` is written and every check below refuses.
+- Run `bash .bee/verify/verify-app/control-bee host -- bee onboard --repo-root <target> --apply --repo-hooks --runtime codex --json`. On a first onboard `--repo-hooks` is required: without it no `.codex/hooks.json` is written and every check below refuses. Once the repo has recorded repo hooks, a re-run without the flag keeps them. `--plugin-source` turns repo hooks off.
 - Run `BEE_CODEX_PROBE_BIN="${CODEX_BIN:?Set the absolute path to the direct Codex executable}" bash .bee/verify/verify-app/control-bee cli -- dispatch prepare --runtime codex --kind gather --role extraction --json`.
 - Execute the isolated canary script via `BEE_BIN="$(bash .bee/verify/verify-app/control-bee bin)" CANARY_CODEX_HOME="<private-codex-home>" CODEX_BIN="${CODEX_BIN:?Set the absolute path to the direct Codex executable}" TMPDIR=/var/tmp bash scripts/codex-parity-canary.sh`.
 - Inspect retained evidence in `$TMPDIR/bee-codex-canary-*/evidence/`: installed commands, raw guard exit codes, and byte checks.
