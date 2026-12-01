@@ -417,5 +417,12 @@
         "tester_rule": true
       }
     ]
+  },
+  "merge_ready": {
+    "since": "2026-12-01T10:00:17.966Z",
+    "branch": "wt/memory-guard-set-coverage",
+    "worktree_id": "beehive--wt--memory-guard-set-coverage",
+    "uat": "pending",
+    "blocked_by": []
   }
 }

@@ -1033,6 +1033,7 @@
     "contract:session-close-stdout-capture",
     "memory-guard",
     "stop-hook",
-    "contract:stop-uncited-scope"
+    "contract:stop-uncited-scope",
+    "contract-detail"
   ]
 }
