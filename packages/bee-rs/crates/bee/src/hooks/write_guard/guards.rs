@@ -327,6 +327,11 @@ pub(crate) fn tokenize(command: &str) -> Vec<String> {
             i += 2;
             continue;
         }
+        if ch == '|' && current.ends_with('>') && !current.ends_with(">>") {
+            current.push(ch);
+            i += 1;
+            continue;
+        }
         if ch == ';' || ch == '&' || ch == '|' {
             flush!();
             tokens.push(ch.to_string());
@@ -1123,6 +1128,8 @@ pub(crate) fn match_redirect(token: &str) -> Option<String> {
     }
     idx += 1;
     if chars.get(idx) == Some(&'>') {
+        idx += 1;
+    } else if chars.get(idx) == Some(&'|') {
         idx += 1;
     }
     Some(chars[idx..].iter().collect())

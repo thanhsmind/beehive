@@ -8209,3 +8209,260 @@ If the user asked you to research that repo from here, ask the user to add the p
         let e = mgc_bash(&hx, &format!("echo x > {}", session.join("s.md").display()));
         assert_eq!(e.code, 0, "{}", e.stderr);
     }
+
+    fn mgct_write(hx: &HarnessFx, path: &Path, content: &str) -> Emit {
+        expect_done_with_roots(ore3_write(path, content), &hx.fx.root, &hx.roots)
+    }
+
+    fn mgct_allowed(e: &Emit, what: &str) {
+        assert_eq!(e.code, 0, "{what}: {}", e.stderr);
+    }
+
+    #[test]
+    fn mgct_every_type_label_without_home_is_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        for (i, ty) in ["project", "reference", "user", "feedback", "\"feedback\"", "Feedback", "none", ""]
+            .iter()
+            .enumerate()
+        {
+            let e = mgct_write(&hx, &dir.join(format!("t{i}.md")), &format!("---\ntype: {ty}\n---\nBody.\n"));
+            mgc_refused(&e);
+        }
+    }
+
+    #[test]
+    fn mgct_a_home_lookalike_does_not_count_as_a_home_line() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        for (i, body) in [
+            "---\ntype: user\nhome: beehive LEADER.md\n---\nx\n",
+            "---\ntype: user\ndescription: Home: beehive\n---\nx\n",
+            "HOME: beehive LEADER.md\n",
+            "Home beehive LEADER.md\n",
+            "# Home: beehive LEADER.md\n",
+            "",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let e = mgct_write(&hx, &dir.join(format!("l{i}.md")), body);
+            assert_eq!(e.code, 2, "{body:?}: {}", e.stderr);
+        }
+        mgct_allowed(&mgct_write(&hx, &dir.join("crlf.md"), "x\r\nHome: beehive LEADER.md\r\n"), "crlf");
+    }
+
+    #[test]
+    fn mgct_a_type_flip_to_feedback_does_not_rescue_or_doom_a_note_with_home() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("flip.md");
+        std::fs::write(&note, "---\ntype: feedback\n---\nHome: beehive LEADER.md\n").unwrap();
+        let e = expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "type: feedback",
+                "new_string": "type: user"}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgct_allowed(&e, "type flip keeping Home");
+    }
+
+    #[test]
+    fn mgct_edit_replace_all_that_strips_every_home_line_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("ra.md");
+        std::fs::write(&note, "Home: a\nx\nHome: a\n").unwrap();
+        let e = expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "Home: a\n",
+                "new_string": "",
+                "replace_all": true}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+        let keep_one = expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "x\nHome: a\n",
+                "new_string": "x\n"}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgct_allowed(&keep_one, "one Home line survives");
+    }
+
+    #[test]
+    fn mgct_an_edit_to_a_note_already_missing_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("legacy.md");
+        std::fs::write(&note, "---\ntype: user\n---\nLikes tea.\n").unwrap();
+        let e = expect_done_with_roots(
+            json!({"tool_name":"Edit","tool_input":{
+                "file_path": note.to_string_lossy(),
+                "old_string": "tea",
+                "new_string": "coffee"}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+    }
+
+    #[test]
+    fn mgct_apply_patch_update_that_drops_home_is_refused() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("ap.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\nPointer.\n").unwrap();
+        let drop = format!(
+            "*** Begin Patch\n*** Update File: {}\n@@\n-Home: beehive LEADER.md\n Pointer.\n*** End Patch\n",
+            note.display()
+        );
+        let e = expect_done_with_roots(
+            json!({"tool_name":"apply_patch","tool_input":{"input": drop}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+    }
+
+    #[test]
+    fn mgct_the_exec_tool_name_is_guarded_like_bash() {
+        let hx = build_harness_fixture();
+        let note = memory_dir(&hx).join("ex.md");
+        let cmd = format!("cat > {} <<EOF\nLikes tea.\nEOF", note.display());
+        let e = expect_done_with_roots(
+            json!({"tool_name":"exec","tool_input":{"cmd": cmd}}),
+            &hx.fx.root,
+            &hx.roots,
+        );
+        mgc_refused(&e);
+    }
+
+    #[test]
+    fn mgct_heredoc_shapes_are_checked_on_their_result() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let n = dir.join("hd.md");
+        let n = n.display();
+        for cmd in [
+            format!("cat <<EOF > {n}\nLikes tea.\nEOF"),
+            format!("cat > {n} <<'EOF'\nLikes tea.\nEOF"),
+            format!("cat > \"{n}\" <<EOF\nLikes tea.\nEOF"),
+            format!("cat > {n} <<-EOF\n\tLikes tea.\n\tEOF"),
+            format!("cat > {n} <<EOF\n$(echo Home: x)\nEOF"),
+            format!("cat > {n} <<EOF\nHome: beehive LEADER.md\nEOF\necho x >> {n}"),
+            format!("cat > /tmp/ok.md <<EOF\nHome: x\nEOF\ncat > {n} <<EOF\nLikes tea.\nEOF"),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            assert_eq!(e.code, 2, "{cmd}: {}", e.stderr);
+            assert!(e.stderr.contains("FIX:"), "{cmd}: {}", e.stderr);
+        }
+        for cmd in [
+            format!("cat <<EOF > {n}\nHome: beehive LEADER.md\nEOF"),
+            format!("cat > {n} <<-EOF\n\tHome: beehive LEADER.md\n\tEOF"),
+        ] {
+            mgct_allowed(&mgc_bash(&hx, &cmd), &cmd);
+        }
+    }
+
+    #[test]
+    fn mgct_unreadable_shell_writes_are_refused_with_the_write_tool_fix() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("sh.md");
+        std::fs::write(&note, "Home: beehive LEADER.md\n").unwrap();
+        let n = note.display();
+        let mut missed: Vec<String> = Vec::new();
+        for cmd in [
+            format!("echo 'Home: x' > {n}"),
+            format!("printf 'x\\n' > {n}"),
+            format!("echo x >| {n}"),
+            format!("echo x 1> {n}"),
+            format!("echo x | tee -a {n}"),
+            format!("cp -f /tmp/src.md \"{n}\""),
+            format!("perl -pi -e 's/Home/Gone/' {n}"),
+            format!("node -e \"require('fs').writeFileSync('{n}','x')\""),
+            format!("ruby -e \"File.write('{n}','x')\""),
+            format!("truncate -s 0 {n}"),
+            format!("install -m 644 /tmp/src.md {n}"),
+            format!("rsync /tmp/src.md {n}"),
+            format!("awk '{{print}}' /tmp/src.md > {n}"),
+            format!("python3.12 -c \"open('{n}','w')\""),
+            format!("true && echo x > {n}"),
+            format!("echo x > {}", dir.join("brand_new.md").display()),
+        ] {
+            let e = mgc_bash(&hx, &cmd);
+            if !(e.code == 2 && e.stderr.contains("FIX:") && e.stderr.contains("Write tool")) {
+                missed.push(format!("{cmd} => {} {}", e.code, e.stderr));
+            }
+        }
+        assert!(missed.is_empty(), "{missed:#?}");
+    }
+
+    #[test]
+    fn mgct_a_cd_into_the_memory_dir_then_a_relative_write_is_refused() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let e = mgc_bash(&hx, &format!("cd {} && echo x > rel.md", dir.display()));
+        assert_eq!(e.code, 2, "{}", e.stderr);
+    }
+
+    #[test]
+    fn mgct_reads_of_notes_stay_allowed_across_tools() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let note = dir.join("rd.md");
+        std::fs::write(&note, "no pointer\n").unwrap();
+        let scratch = hx.temp.join("claude").join("sess");
+        std::fs::create_dir_all(&scratch).unwrap();
+        let copy = scratch.join("copy.md");
+        let n = note.display();
+        for payload in [
+            json!({"tool_name":"Read","tool_input":{"file_path": note.to_string_lossy()}}),
+            json!({"tool_name":"Grep","tool_input":{"pattern":"x","path": dir.to_string_lossy()}}),
+            json!({"tool_name":"Glob","tool_input":{"pattern": format!("{}/*.md", dir.display())}}),
+        ] {
+            let e = expect_done_with_roots(payload.clone(), &hx.fx.root, &hx.roots);
+            mgct_allowed(&e, &payload.to_string());
+        }
+        for cmd in [
+            format!("wc -l {n}"),
+            format!("ls {}", dir.display()),
+            format!("cat {n} > {}", copy.display()),
+            format!("cp {n} {}", copy.display()),
+            format!("diff {n} {}", copy.display()),
+            format!("cat {n} | rg Home"),
+        ] {
+            mgct_allowed(&mgc_bash(&hx, &cmd), &cmd);
+        }
+    }
+
+    #[test]
+    fn mgct_the_index_stays_writable_by_every_tool() {
+        let hx = build_harness_fixture();
+        let dir = memory_dir(&hx);
+        let index = dir.join("MEMORY.md");
+        std::fs::write(&index, "- [a](a.md)\n").unwrap();
+        let i = index.display();
+        mgct_allowed(
+            &expect_done_with_roots(
+                json!({"tool_name":"Edit","tool_input":{
+                    "file_path": index.to_string_lossy(),
+                    "old_string": "- [a](a.md)",
+                    "new_string": "- [b](b.md)"}}),
+                &hx.fx.root,
+                &hx.roots,
+            ),
+            "Edit MEMORY.md",
+        );
+        for cmd in [
+            format!("cat > {i} <<EOF\n- [x](x.md)\nEOF"),
+            format!("echo '- [y](y.md)' | tee -a {i}"),
+            format!("sed -i 's/a/b/' {i}"),
+            format!("printf -- '- [z](z.md)\\n' >> \"{i}\""),
+        ] {
+            mgct_allowed(&mgc_bash(&hx, &cmd), &cmd);
+        }
+    }
