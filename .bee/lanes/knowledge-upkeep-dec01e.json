@@ -1,0 +1,185 @@
+{
+  "schema_version": "1.0",
+  "feature": "knowledge-upkeep-dec01e",
+  "mode": null,
+  "phase": "exploring",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"knowledge-upkeep-dec01e\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"knowledge-upkeep-dec01e\" (lane).",
+  "created_at": "2026-12-01T16:38:54.285Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "[5] Kết quả `waggledance hold`: `until 2026-12-01T18:45:31Z`",
+    "asked_at": "2026-12-01T16:45:40.293Z",
+    "session": "e66eaaed-8975-41ba-877e-56197b8de398"
+  },
+  "gate_preview": {
+    "feature": "knowledge-upkeep-dec01e",
+    "plan_sha256": "adaac3cab83c278dadd45fd51ac80e760cde6c756019821154a1f703d083f132",
+    "previewed_at": "2026-12-01T16:41:24.761Z",
+    "cells": [
+      {
+        "id": "ku1e-1",
+        "feature": "knowledge-upkeep-dec01e",
+        "title": "Correct two hook-runtime concepts against their sources",
+        "lane": "small",
+        "role": "docs",
+        "deps": [],
+        "decisions": [],
+        "files": [
+          "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+          "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+        ],
+        "read_first": [
+          "docs/history/knowledge-upkeep-dec01e/CONTEXT.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+          "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+        ],
+        "action": "Revise both concepts in place as CONTEXT.md Will write says: the argv concept decisions line names the four marker exemptions and the thin peer session-init case, the no-timeout reason is the silent caller, and a Read when line is added; the token-economy concept says five droppable sections and points the thin pane flags at herding/run.rs, with the wave.rs anchor dropped. Edit docs/knowledge only.",
+        "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+        "must_haves": {
+          "truths": [
+            "the argv concept names activity, worker-guard, write-guard and agy-belt as marker exemptions",
+            "the token-economy concept says five droppable sections"
+          ],
+          "artifacts": [],
+          "key_links": [],
+          "prohibitions": [
+            "No edit outside docs/knowledge"
+          ]
+        }
+      },
+      {
+        "id": "ku1e-2",
+        "feature": "knowledge-upkeep-dec01e",
+        "title": "Check the two revised concepts against their sources",
+        "lane": "small",
+        "role": "test",
+        "deps": [
+          "ku1e-1"
+        ],
+        "decisions": [],
+        "files": [
+          "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+          "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+        ],
+        "read_first": [
+          "docs/history/knowledge-upkeep-dec01e/CONTEXT.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Read-only check: open each revised line in the two concepts and the source line it cites (hooks/mod.rs, session_preamble/budget.rs, herding/run.rs, herding/claude_session.rs); report any claim the source does not support. Run the verify.",
+        "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+        "must_haves": {
+          "truths": [
+            "each revised claim matches the source line it cites"
+          ],
+          "artifacts": [],
+          "key_links": [],
+          "prohibitions": [
+            "No edits"
+          ]
+        }
+      }
+    ]
+  },
+  "approved_cell_packet": {
+    "feature": "knowledge-upkeep-dec01e",
+    "plan_sha256": "adaac3cab83c278dadd45fd51ac80e760cde6c756019821154a1f703d083f132",
+    "previewed_at": "2026-12-01T16:41:24.761Z",
+    "cells": [
+      {
+        "id": "ku1e-1",
+        "feature": "knowledge-upkeep-dec01e",
+        "title": "Correct two hook-runtime concepts against their sources",
+        "lane": "small",
+        "role": "docs",
+        "deps": [],
+        "decisions": [],
+        "files": [
+          "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+          "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+        ],
+        "read_first": [
+          "docs/history/knowledge-upkeep-dec01e/CONTEXT.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+          "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+        ],
+        "action": "Revise both concepts in place as CONTEXT.md Will write says: the argv concept decisions line names the four marker exemptions and the thin peer session-init case, the no-timeout reason is the silent caller, and a Read when line is added; the token-economy concept says five droppable sections and points the thin pane flags at herding/run.rs, with the wave.rs anchor dropped. Edit docs/knowledge only.",
+        "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+        "must_haves": {
+          "truths": [
+            "the argv concept names activity, worker-guard, write-guard and agy-belt as marker exemptions",
+            "the token-economy concept says five droppable sections"
+          ],
+          "artifacts": [],
+          "key_links": [],
+          "prohibitions": [
+            "No edit outside docs/knowledge"
+          ]
+        }
+      },
+      {
+        "id": "ku1e-2",
+        "feature": "knowledge-upkeep-dec01e",
+        "title": "Check the two revised concepts against their sources",
+        "lane": "small",
+        "role": "test",
+        "deps": [
+          "ku1e-1"
+        ],
+        "decisions": [],
+        "files": [
+          "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+          "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+        ],
+        "read_first": [
+          "docs/history/knowledge-upkeep-dec01e/CONTEXT.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Read-only check: open each revised line in the two concepts and the source line it cites (hooks/mod.rs, session_preamble/budget.rs, herding/run.rs, herding/claude_session.rs); report any claim the source does not support. Run the verify.",
+        "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+        "must_haves": {
+          "truths": [
+            "each revised claim matches the source line it cites"
+          ],
+          "artifacts": [],
+          "key_links": [],
+          "prohibitions": [
+            "No edits"
+          ]
+        }
+      }
+    ]
+  },
+  "route": {
+    "class": "docs",
+    "lane": "docs",
+    "flags": [],
+    "product_files": 7,
+    "rationale": null,
+    "updated_at": "2026-12-01T16:45:28.237Z",
+    "feature": "knowledge-upkeep-dec01e"
+  },
+  "merge_ready": {
+    "since": "2026-12-01T16:46:55.668Z",
+    "branch": "wt/knowledge-upkeep-dec01e",
+    "worktree_id": "beehive--wt--knowledge-upkeep-dec01e",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}

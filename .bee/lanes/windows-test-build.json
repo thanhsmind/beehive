@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[1] `gh release view v2.127.0` → 5 binary + SHA256SUMS; `.claude-plugin/plugin.json:3` → `\"version\": \"2.127.0\"`",
-    "asked_at": "2026-12-01T16:11:02.738Z",
-    "session": "bbbf9861-514c-4e56-b0e1-8921d8c78bc1"
+    "subject": "[1] `waggledance hold` → `set_at 2026-12-01T16:36:46Z`, `until 18:36:46Z`",
+    "asked_at": "2026-12-01T16:36:49.265Z",
+    "session": "f2aed38b-6929-4c54-8b5c-71e429ddf1f1"
   },
   "route": {
     "class": "bugfix",

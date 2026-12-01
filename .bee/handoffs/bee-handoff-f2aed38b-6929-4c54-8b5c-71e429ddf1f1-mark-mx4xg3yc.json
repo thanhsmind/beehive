@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-f2aed38b-6929-4c54-8b5c-71e429ddf1f1-mark-mx4xg3yc",
+  "run_id": "run-515b9e40ab06a17e",
+  "project_id": "beehive",
+  "session_id": "f2aed38b-6929-4c54-8b5c-71e429ddf1f1",
+  "feature": "knowledge-upkeep-dec01e",
+  "sent_at": "2026-12-01T16:44:30.872Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-f2aed38b-6929-4c54-8b5c-71e429ddf1f1-mark-mx4xg3yc.md",
+  "task_text": "Handoff from previous leader session (context 138k tokens past 120k mark).\nCurrent feature: knowledge-upkeep-dec01e\nOpen or claimed cells: ku1e-2\n\nOwner request: /bee-knowledge-upkeep (args: Before ending a turn while work you handed out is still running, run waggledance hold --why ...; when that work reports, mail your result or run waggledance hold --release). Standing orders: reply to the owner in Vietnamese; full gate bypass is on. State: lane knowledge-upkeep-dec01e, worktree /mnt/data/Projects/goglbe/beehive--wt--knowledge-upkeep-dec01e, gates shape+execution approved (auto). Five concepts audited: audit-log, consult-loop, pinned-readonly held; argv-decidable-refusals and token-economy drifted and were fixed by cell ku1e-1 (capped, commit 64fae3a). Uncommitted in the worktree: bee knowledge confirm stamps on audit-log, consult-loop, argv-decidable, token-economy, plus docs/history/knowledge-upkeep-dec01e/CONTEXT.md and plan.md; the write guard refused the commit because this session was not bound to the lane (it read main's windows-test-build record) — bind the session to the lane first, then commit them path-scoped. Next: 1) dispatch tester cell ku1e-2 (bee dispatch prepare --kind cell --cell ku1e-2 --claim from main); 2) bee knowledge check --strict (0 errors, 575 pre-existing warnings, exit 1 is expected) and bee knowledge index --check; 3) bee worktree merge; 4) bee audit log --kind knowledge-upkeep --feature knowledge-upkeep-dec01e --note 'changed — ...' (picked 5, 3 held, 2 drift fixed; left over: token-economy split at 314 lines, 42 loaded-never-used); 5) waggledance hold --release. Reflected mistakes already recorded: worker-guard over-matches gate-bypass/--role/gather in rg patterns; plan check demands a test cell for a docs cell; a pre-gate python write escaped the write guard. Skill note: bee-knowledge-upkeep says a release makes a run due, but commit 738884a86 made release_since_last_run info-only.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/knowledge-upkeep-dec01e"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
