@@ -36,9 +36,11 @@ Pick one, and say which:
 ## When a run is due
 
 `bee upkeep due --kind verify --json` says whether a run is due and exits 10 when
-it is. It gives two reasons: `never_run` (the verification skill exists and no
-run was ever recorded) and `release_since_last_run` (a release tag is newer than
-the last recorded run).
+it is. The run is due only on `never_run` (the verification skill exists and no
+run was ever recorded).
+
+A newer release tag shows as `release_since_last_run` under `info`. It does not
+make the run due. The owner schedules runs.
 
 ## Edit scope
 
