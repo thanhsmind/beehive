@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "feature": "supersede-sweep-index-excl",
+  "mode": null,
+  "phase": "exploring",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"supersede-sweep-index-excl\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"supersede-sweep-index-excl\" (lane).",
+  "created_at": "2026-12-01T16:53:24.512Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "bugfix",
+    "lane": "small",
+    "flags": [],
+    "product_files": 2,
+    "rationale": null,
+    "updated_at": "2026-12-01T16:53:20.259Z",
+    "feature": "supersede-sweep-index-excl"
+  },
+  "merge_ready": {
+    "since": "2026-12-01T17:12:39.892Z",
+    "branch": "wt/supersede-sweep-index-excl",
+    "worktree_id": "beehive--wt--supersede-sweep-index-excl",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}
