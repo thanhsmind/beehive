@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[1] Lệnh `waggledance await run-3433a862c56c4f6c`, phần late reply: `mgc-1 capped`, `mgc-1t open`, tag mới nhất `v2.125.0`",
-    "asked_at": "2026-12-01T08:59:27.527Z",
-    "session": "571a01f3-46ea-4c88-a0d5-1c91c7aa3b20"
+    "subject": "[3] bee worktree merge — \"[WORKTREE_MERGE_FULL_SUITE_STALE] … has a bee test record older than a later code change\"",
+    "asked_at": "2026-12-01T10:06:08.364Z",
+    "session": "166800d8-19e1-4bf2-9c7c-785f4816ca89"
   },
   "route": {
     "class": "bugfix",
