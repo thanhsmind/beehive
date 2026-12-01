@@ -1030,6 +1030,9 @@
     "contract:shipped-owner-doctrine",
     "owner-rules-enforced",
     "session-close",
-    "contract:session-close-stdout-capture"
+    "contract:session-close-stdout-capture",
+    "memory-guard",
+    "stop-hook",
+    "contract:stop-uncited-scope"
   ]
 }

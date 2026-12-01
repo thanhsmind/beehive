@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] `packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs:2553`",
-    "asked_at": "2026-12-01T03:37:42.338Z",
-    "session": "61d08c7d-57e4-4b13-9e1a-934418e892d9"
+    "subject": "[5] `waggledance hold` output: until 2026-12-01T06:36:58Z",
+    "asked_at": "2026-12-01T04:37:04.689Z",
+    "session": "43109024-56a9-48d5-8f93-c3ed5a0a604a"
   },
   "route": {
     "class": "bugfix",
