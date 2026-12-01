@@ -2396,6 +2396,24 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     #[test]
+    fn a_leading_unverified_line_does_not_exempt_many_short_uncited_lines() {
+        let rest = "The loader skipped no rows here.\n".repeat(16);
+        let reply = format!("Summary [unverified]\n{rest}");
+        assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
+    }
+
+    #[test]
+    fn mixed_case_and_reasoned_markers_on_every_claim_line_pass() {
+        let reply = format!(
+            "{}\n\n{}",
+            "The table holds 42 rows [UNVERIFIED].\n".repeat(8),
+            "The cache is cold [unverified: no log read].\n".repeat(8)
+        );
+        assert!(reply.chars().count() >= 400);
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&reply)), None);
+    }
+
+    #[test]
     fn a_marker_without_a_matching_sources_line_still_warns() {
         let reply = format!("{} See [2].\n\nSources:\n[1] rows.csv", long_reply());
         assert!(uncited_checked_reply_warning(&tool_turn(&reply)).is_some());
@@ -2966,6 +2984,54 @@ so the next session can resume cleanly, or record a capture stub for what settle
             ),
         ];
         assert_eq!(citation_source_warning(fx.path(), &events), None);
+    }
+
+    #[test]
+    fn citation_source_json_array_and_bare_key_fragments_are_not_commands() {
+        let fx = tempfile::tempdir().unwrap();
+        for shape in SHAPES {
+            let events = vec![
+                user_message(shape, "check status"),
+                shell_call(shape, "t1", "git status"),
+                call_output(shape, "t1", "clean"),
+                assistant_reply(
+                    shape,
+                    "Idle [1], two cells [2].\n\nSources:\n[1] `\"phase\": \"idle\"` from bee status --json\n[2] `[\"mgc-1\",\"mgc-2\"]` from the cells list",
+                ),
+            ];
+            assert_eq!(citation_source_warning(fx.path(), &events), None);
+        }
+    }
+
+    #[test]
+    fn citation_source_json_fragment_before_an_em_dash_is_not_a_command() {
+        let fx = tempfile::tempdir().unwrap();
+        let events = vec![
+            user_message(Shape::Claude, "check status"),
+            shell_call(Shape::Claude, "t1", "git status"),
+            call_output(Shape::Claude, "t1", "clean"),
+            assistant_reply(
+                Shape::Claude,
+                "Idle [1].\n\nSources:\n[1] `{\"phase\":\"idle\"}` — bee status --json output",
+            ),
+        ];
+        assert_eq!(citation_source_warning(fx.path(), &events), None);
+    }
+
+    #[test]
+    fn citation_source_json_fragment_then_command_span_checks_the_command() {
+        let fx = tempfile::tempdir().unwrap();
+        let events = vec![
+            user_message(Shape::Claude, "check status"),
+            shell_call(Shape::Claude, "t1", "git status"),
+            call_output(Shape::Claude, "t1", "clean"),
+            assistant_reply(
+                Shape::Claude,
+                "Counted [1].\n\nSources:\n[1] `{\"a\":1}` from `cargo test`",
+            ),
+        ];
+        let warning = citation_source_warning(fx.path(), &events).expect("warns");
+        assert!(warning.contains("cargo test"));
     }
 
     #[test]

@@ -234,18 +234,21 @@ fn is_json_fragment(span: &str) -> bool {
 }
 
 fn find_command_source(rest: &str) -> Option<String> {
-    if let Some(start) = rest.find('`') {
-        let after_start = &rest[start + 1..];
-        if let Some(end) = after_start.find('`') {
-            let span = after_start[..end].trim();
-            if !span.is_empty() && !is_json_fragment(span) {
-                return Some(span.to_string());
-            }
+    let mut remaining = rest;
+    while let Some(start) = remaining.find('`') {
+        let after_start = &remaining[start + 1..];
+        let Some(end) = after_start.find('`') else {
+            break;
+        };
+        let span = after_start[..end].trim();
+        if !span.is_empty() && !is_json_fragment(span) {
+            return Some(span.to_string());
         }
+        remaining = &after_start[end + 1..];
     }
     if let Some((before, _)) = rest.split_once(" — ") {
         let cmd = before.trim();
-        if !cmd.is_empty() {
+        if !cmd.is_empty() && !is_json_fragment(cmd.trim_matches('`').trim()) {
             return Some(cmd.to_string());
         }
     }
