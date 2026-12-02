@@ -796,6 +796,21 @@ mod tests {
     }
 
     #[test]
+    fn report_line_names_the_follow_up_limit_for_a_lost_run_whose_parent_was_not_lost() {
+        let mut row = sample_row(3);
+        row.follow_ups[2].parent_status = Some("done".to_string());
+        let verdict = decide(&row, "lost", &|_| Some(false), false);
+        let unmet = match verdict {
+            CheckVerdict::NeedsOwner { unmet, .. } => unmet,
+            other => panic!("expected needs-owner, got {other:?}"),
+        };
+        let line = format_report_line(&report("lost", CheckOutcome::NeedsOwner { unmet }));
+        assert!(!line.contains("of a lost run"), "{line}");
+        assert!(line.contains("3 follow-ups did not merge"), "{line}");
+        assert!(line.contains("wt/demo"), "{line}");
+    }
+
+    #[test]
     fn task_that_mentions_merge_without_owner_approval_still_gets_a_follow_up() {
         for text in [
             "Finish demo and merge the worktree into main.",
