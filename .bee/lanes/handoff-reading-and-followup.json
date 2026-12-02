@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"handoff-reading-and-followup\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"handoff-reading-and-followup\" (lane).",
+  "next_action": "Merged into main at ad06d84; reload the product and test \"handoff-reading-and-followup\", then either approve uat (\"bee gate --name uat --approved true --lane handoff-reading-and-followup\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-02T04:39:36.687Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: handoff-reading-and-followup",
+    "asked_at": "2026-12-02T05:35:28.234Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "gate_preview": {
     "feature": "handoff-reading-and-followup",
     "plan_sha256": "040c6116eaf39e141c67780d9999f2e89b5e5ec5e4b688868deac25b3d19aa6a",
