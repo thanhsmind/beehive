@@ -694,11 +694,15 @@ mod tests {
     }
 
     fn fake_waggledance(dir: &Path) -> (PathBuf, PathBuf) {
+        fake_waggledance_with_status(dir, "done")
+    }
+
+    fn fake_waggledance_with_status(dir: &Path, status: &str) -> (PathBuf, PathBuf) {
         use std::os::unix::fs::PermissionsExt;
         let log = dir.join("calls.log");
         let script = dir.join("waggledance");
         let body = format!(
-            "#!/bin/sh\necho \"$@\" >> '{}'\nif [ \"$1\" = runs ]; then echo '{{\"runs\":[{{\"status\":\"done\",\"task\":\"Finish demo\"}}]}}'; exit 0; fi\nif [ \"$1\" = dispatch ]; then echo '{{\"run_id\":\"run-new\"}}'; exit 0; fi\nexit 1\n",
+            "#!/bin/sh\necho \"$@\" >> '{}'\nif [ \"$1\" = runs ]; then echo '{{\"runs\":[{{\"status\":\"{status}\",\"task\":\"Finish demo\"}}]}}'; exit 0; fi\nif [ \"$1\" = dispatch ]; then echo '{{\"run_id\":\"run-new\"}}'; exit 0; fi\nexit 1\n",
             log.display()
         );
         std::fs::write(&script, body).unwrap();
@@ -819,6 +823,61 @@ mod tests {
         assert!(!line.contains("of a lost run"), "{line}");
         assert!(line.contains("3 follow-ups did not merge"), "{line}");
         assert!(line.contains("wt/demo"), "{line}");
+    }
+
+    fn check_lost_run(row: HandoffLedgerRow) -> (CheckReport, usize, HandoffLedgerRow) {
+        let tmp = repo_with_config(r#"{"uat_stop":"off"}"#);
+        let repo = tmp.path();
+        let bin_dir = tempfile::tempdir().unwrap();
+        let (binary, log) = fake_waggledance_with_status(bin_dir.path(), "lost");
+        let door = HandoffDoor::Present {
+            binary,
+            project_id: "proj-1".to_string(),
+        };
+        let request_id = row.request_id.clone();
+        write_row(repo, &row).unwrap();
+        let mut reports = check_all(repo, &door, true);
+        assert_eq!(reports.len(), 1);
+        assert!(read_open_rows(repo).is_empty());
+        let raw = std::fs::read_to_string(ledger_dir(repo).join(format!("{request_id}.json"))).unwrap();
+        let stored: HandoffLedgerRow = serde_json::from_str(&raw).unwrap();
+        (reports.remove(0), dispatch_calls(&log), stored)
+    }
+
+    #[test]
+    fn check_all_reports_the_follow_up_limit_for_a_lost_run_whose_parent_was_done() {
+        let mut row = sample_row(3);
+        row.run_id = "run-3".to_string();
+        row.follow_ups[2].parent_status = Some("done".to_string());
+
+        let (report, dispatched, stored) = check_lost_run(row);
+
+        assert_eq!(dispatched, 0);
+        assert_eq!(stored.status, LedgerStatus::NeedsOwner);
+        assert_eq!(stored.follow_ups.len(), 3);
+        assert_eq!(stored.run_id, "run-3");
+        assert_eq!(report.status, "lost");
+        assert_eq!(
+            format_report_line(&report),
+            "[handoff_check] bee-handoff-s-mark-1 run run-3: needs-owner: 3 follow-ups did not merge; unmet: wt/demo"
+        );
+    }
+
+    #[test]
+    fn check_all_names_the_lost_chain_for_a_lost_follow_up_of_a_lost_run() {
+        let mut row = sample_row(1);
+        row.run_id = "run-1".to_string();
+        row.follow_ups[0].parent_status = Some("lost".to_string());
+
+        let (report, dispatched, stored) = check_lost_run(row);
+
+        assert_eq!(dispatched, 0);
+        assert_eq!(stored.status, LedgerStatus::NeedsOwner);
+        assert_eq!(stored.follow_ups.len(), 1);
+        assert_eq!(
+            format_report_line(&report),
+            "[handoff_check] bee-handoff-s-mark-1 run run-1: needs-owner: follow-up run run-1 of a lost run also ended lost; unmet: wt/demo"
+        );
     }
 
     #[test]
