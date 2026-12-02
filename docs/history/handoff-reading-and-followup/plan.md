@@ -32,6 +32,7 @@ and a lost follow-up of a lost run stops the chain and goes to the owner.
 | hrf-1c | test | handoff_door.rs, feature_group.rs (tests), write_guard/main.rs (tests) | hrf-1 |
 | hrf-2 | code | handoff_ledger.rs | - |
 | hrf-2c | test | handoff_ledger.rs (tests) | hrf-2 |
+| hrf-1d | test | tests/handoff_self_drive.rs | hrf-1 |
 
 hrf-1 and hrf-2 touch different files and run in parallel. Each code cell
 commits its failing tests first, then the fix. A separate tester checks
@@ -201,6 +202,46 @@ each code cell.
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "hrf-1d",
+  "feature": "handoff-reading-and-followup",
+  "title": "Test the handoff send reason end to end for zero, missing, below-mark and past-mark readings",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "hrf-1"
+  ],
+  "decisions": [
+   "d7dd4043-d1df-48ad-ba08-73d5c91be63a",
+   "63211c56-a32b-40b3-a5de-5db10a9f317d"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/tests/handoff_self_drive.rs"
+  ],
+  "read_first": [
+   "docs/history/handoff-reading-and-followup/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Add integration tests in packages/bee-rs/crates/bee/tests/handoff_self_drive.rs that drive the real bee state handoff send through the existing fixture and read the task text it dispatches. Cases: (a) the session record has context.tokens 0: the first line has no word 'past' and reads 'requested; no context reading'; (b) no context reading at all: same; (c) 45000 tokens with mark 120000: the first line reads 'requested below the 120k mark; context 45k'; (d) 130000 tokens: the first line reads 'context 130k tokens past 120k mark'; (e) this session merged a feature (use the fixture merge helper) and the reading is below the mark: the first line reads 'after merging feature <x>'. Prove each new test checks the claim: revert the reason selection in src/verbs/state_group/sessions.rs to the base 95cc1b147 behavior locally, see (a) and (c) fail, then restore the file from HEAD and confirm git status shows only the test file. No code comments. Commit with an imperative subject and trailer 'cell: hrf-1d'. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test handoff_self_drive",
+  "must_haves": {
+   "truths": [
+    "a send with a 0 or missing reading never writes 'past' in its first line",
+    "a send after a merge names the merged feature"
+   ],
+   "prohibitions": [
+    "No edit outside the listed file",
+    "No code comments"
+   ],
+   "why": "hrf-1c found no end-to-end test of the reason selection in run_handoff_send.",
+   "out_of_scope": [
+    "The 120000 mark value",
+    "handoff_ledger follow-up behavior"
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
@@ -212,6 +253,10 @@ each code cell.
   `CARGO_TARGET_DIR`.
 
 ## Deviation
+
+Revision 2 adds hrf-1d. The hrf-1c tester found no end-to-end test of
+the reason that handoff send selects.
+
 
 No hat wave. The spec gives the expected behavior, the four decisions
 have no open question, and the change stays in three handoff files.
