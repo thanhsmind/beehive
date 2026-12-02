@@ -217,7 +217,7 @@ fn two_sends_dispatch_two_different_request_ids() {
     assert_eq!(ids.len(), 2, "{:?}", fx.argv_log());
     assert_ne!(ids[0], ids[1], "two sends reused one request id");
     for id in &ids {
-        assert!(id.starts_with("bee-handoff-sess-a-mark-"), "{id}");
+        assert!(id.starts_with("bee-handoff-sess-a-requested-"), "{id}");
     }
 }
 
@@ -408,4 +408,94 @@ fn stop_net_adds_an_advisory_line_and_never_blocks_without_a_door() {
     let message = out["systemMessage"].as_str().unwrap_or_default();
     assert!(message.contains("no waggledance door exists"), "{out}");
     assert!(message.contains("open a new session"), "{out}");
+}
+
+fn write_session_reading(fx: &Fixture, context: Option<Value>) {
+    let dir = fx.repo.join(".bee").join("sessions");
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut record = json!({"id": "sess-a"});
+    if let Some(c) = context {
+        record["context"] = c;
+    }
+    std::fs::write(dir.join("sess-a.json"), record.to_string()).unwrap();
+}
+
+fn record_this_session_merged(fx: &Fixture, feature: &str) {
+    fx.merge_feature_branch();
+    let dir = fx.repo.join(".bee").join("runtime").join("merged-by");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("sess-a.json"),
+        json!({"session_id": "sess-a", "feature": feature}).to_string(),
+    )
+    .unwrap();
+}
+
+fn sent_first_line(fx: &Fixture) -> String {
+    let out = fx.send();
+    assert!(out.contains("[handoff_sent]"), "{out}");
+    let dispatch = fx.dispatches().pop().expect("one dispatch");
+    let task_file = flag_after(&dispatch, "--task-file").expect("dispatch carries --task-file");
+    let task = std::fs::read_to_string(&task_file).unwrap();
+    task.lines().next().unwrap_or_default().to_string()
+}
+
+#[test]
+fn a_send_with_a_zero_reading_says_no_context_reading_and_never_past() {
+    let fx = fixture();
+    write_session_reading(&fx, Some(json!({"tokens": 0})));
+    let line = sent_first_line(&fx);
+    assert!(!line.contains("past"), "{line}");
+    assert_eq!(
+        line,
+        "Handoff from previous leader session (requested; no context reading)."
+    );
+}
+
+#[test]
+fn a_send_with_no_reading_says_no_context_reading_and_never_past() {
+    let fx = fixture();
+    write_session_reading(&fx, None);
+    let line = sent_first_line(&fx);
+    assert!(!line.contains("past"), "{line}");
+    assert_eq!(
+        line,
+        "Handoff from previous leader session (requested; no context reading)."
+    );
+}
+
+#[test]
+fn a_send_below_the_mark_says_requested_below_the_mark_with_the_reading() {
+    let fx = fixture();
+    write_session_reading(&fx, Some(json!({"tokens": 45000})));
+    let line = sent_first_line(&fx);
+    assert!(!line.contains("past"), "{line}");
+    assert_eq!(
+        line,
+        "Handoff from previous leader session (requested below the 120k mark; context 45k)."
+    );
+}
+
+#[test]
+fn a_send_past_the_mark_says_context_past_the_mark() {
+    let fx = fixture();
+    write_session_reading(&fx, Some(json!({"tokens": 130000})));
+    let line = sent_first_line(&fx);
+    assert_eq!(
+        line,
+        "Handoff from previous leader session (context 130k tokens past 120k mark)."
+    );
+}
+
+#[test]
+fn a_send_after_this_session_merged_below_the_mark_names_the_merged_feature() {
+    let fx = fixture();
+    write_session_reading(&fx, Some(json!({"tokens": 45000})));
+    record_this_session_merged(&fx, "feat-x");
+    let line = sent_first_line(&fx);
+    assert!(!line.contains("past"), "{line}");
+    assert_eq!(
+        line,
+        "Handoff from previous leader session (after merging feature feat-x)."
+    );
 }
