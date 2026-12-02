@@ -16,6 +16,8 @@ pub struct FollowUp {
     pub request_id: String,
     pub sent_at: String,
     pub reason: String,
+    #[serde(default)]
+    pub parent_status: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,6 +118,7 @@ pub enum CheckVerdict {
     Met,
     FollowUp { unmet: Vec<String> },
     NeedsOwner { unmet: Vec<String> },
+    WaitingOnOwner { unmet: Vec<String> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -125,6 +128,7 @@ pub enum CheckOutcome {
     Met,
     FollowUpSent { new_run_id: String, unmet: Vec<String> },
     NeedsOwner { unmet: Vec<String> },
+    WaitingOnOwner { unmet: Vec<String> },
     NoDoor { unmet: Vec<String> },
     ReportOnly { unmet: Vec<String> },
     DispatchFailed { error: String, unmet: Vec<String> },
@@ -143,7 +147,9 @@ pub fn decide(
     row: &HandoffLedgerRow,
     run_status: &str,
     merged: &dyn Fn(&str) -> Option<bool>,
+    uat_merge_stop: bool,
 ) -> CheckVerdict {
+    let _ = uat_merge_stop;
     let norm = run_status.trim().to_ascii_lowercase();
     if norm != "done" && norm != "lost" {
         return CheckVerdict::Pending;
@@ -211,6 +217,7 @@ pub fn format_report_line(r: &CheckReport) -> String {
             format!("follow-up sent run {new_run_id}")
         }
         CheckOutcome::NeedsOwner { unmet } => format!("needs-owner: {}", unmet.join(", ")),
+        CheckOutcome::WaitingOnOwner { unmet } => format!("waiting on owner: {}", unmet.join(", ")),
         CheckOutcome::NoDoor { unmet } => format!("no door: {}", unmet.join(", ")),
         CheckOutcome::ReportOnly { unmet } => {
             format!("unmet (no-dispatch): {}", unmet.join(", "))
@@ -259,7 +266,7 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
         } else {
             run_info.status.clone()
         };
-        let verdict = decide(&row, &run_status, &|b| branch_merged(main_root, b));
+        let verdict = decide(&row, &run_status, &|b| branch_merged(main_root, b), false);
         let outcome = match verdict {
             CheckVerdict::Pending => CheckOutcome::Pending,
             CheckVerdict::Met => {
@@ -272,6 +279,7 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
                 let _ = write_row(main_root, &row);
                 CheckOutcome::NeedsOwner { unmet }
             }
+            CheckVerdict::WaitingOnOwner { unmet } => CheckOutcome::WaitingOnOwner { unmet },
             CheckVerdict::FollowUp { unmet } => {
                 if !dispatch {
                     CheckOutcome::ReportOnly { unmet }
@@ -373,6 +381,7 @@ fn dispatch_followup(
         request_id: req_id,
         sent_at: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
         reason: deliverables,
+        parent_status: Some(run_status.to_string()),
     });
     row.run_id = new_run_id.clone();
     if let Err(e) = write_row(main_root, row) {
@@ -422,6 +431,7 @@ mod tests {
                 request_id: "bee-handoff-followup-run-42-1".to_string(),
                 sent_at: "2026-11-24T10:05:00.000Z".to_string(),
                 reason: "branch wt/demo not merged".to_string(),
+                parent_status: None,
             }],
             status: LedgerStatus::Open,
         };
@@ -474,6 +484,7 @@ mod tests {
                 request_id: format!("bee-handoff-followup-run-0-{i}"),
                 sent_at: "2026-11-24T10:00:00.000Z".to_string(),
                 reason: "branch wt/demo is not merged into main".to_string(),
+                parent_status: None,
             })
             .collect();
         HandoffLedgerRow {
@@ -496,28 +507,81 @@ mod tests {
     #[test]
     fn decide_covers_pending_met_followup_and_needs_owner() {
         let row0 = sample_row(0);
-        assert_eq!(decide(&row0, "working", &|_| Some(false)), CheckVerdict::Pending);
-        assert_eq!(decide(&row0, "queued", &|_| None), CheckVerdict::Pending);
-        assert_eq!(decide(&row0, "done", &|_| Some(true)), CheckVerdict::Met);
+        assert_eq!(decide(&row0, "working", &|_| Some(false), false), CheckVerdict::Pending);
+        assert_eq!(decide(&row0, "queued", &|_| None, false), CheckVerdict::Pending);
+        assert_eq!(decide(&row0, "done", &|_| Some(true), false), CheckVerdict::Met);
         assert_eq!(
-            decide(&row0, "done", &|_| Some(false)),
+            decide(&row0, "done", &|_| Some(false), false),
             CheckVerdict::FollowUp {
                 unmet: vec!["wt/demo".to_string()]
             }
         );
         assert_eq!(
-            decide(&row0, "lost", &|_| None),
+            decide(&row0, "lost", &|_| None, false),
             CheckVerdict::FollowUp {
                 unmet: vec!["wt/demo".to_string()]
             }
         );
         let row3 = sample_row(3);
         assert_eq!(
-            decide(&row3, "done", &|_| Some(false)),
+            decide(&row3, "done", &|_| Some(false), false),
             CheckVerdict::NeedsOwner {
                 unmet: vec!["wt/demo".to_string()]
             }
         );
+    }
+
+    fn held_task_row(text: &str) -> HandoffLedgerRow {
+        let mut row = sample_row(0);
+        row.task_text = text.to_string();
+        row
+    }
+
+    #[test]
+    fn decide_waits_on_owner_when_task_text_holds_the_merge() {
+        let row = held_task_row("Standing orders: merge the worktree on the owner's ok.");
+        assert_eq!(
+            decide(&row, "done", &|_| Some(false), false),
+            CheckVerdict::WaitingOnOwner {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+    }
+
+    #[test]
+    fn decide_waits_on_owner_when_uat_stop_is_merge() {
+        let row = sample_row(0);
+        assert_eq!(
+            decide(&row, "done", &|_| Some(false), true),
+            CheckVerdict::WaitingOnOwner {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+    }
+
+    #[test]
+    fn decide_stops_after_a_lost_follow_up_of_a_lost_run() {
+        let mut row = sample_row(1);
+        row.follow_ups[0].parent_status = Some("lost".to_string());
+        assert_eq!(
+            decide(&row, "lost", &|_| Some(false), false),
+            CheckVerdict::NeedsOwner {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+        assert_eq!(
+            decide(&sample_row(0), "lost", &|_| Some(false), false),
+            CheckVerdict::FollowUp {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+    }
+
+    #[test]
+    fn old_ledger_json_without_parent_status_still_parses() {
+        let raw = r#"{"run_id":"run-1","request_id":"r-1","sent_at":"2026-11-24T10:00:00.000Z","reason":"x"}"#;
+        let f: FollowUp = serde_json::from_str(raw).unwrap();
+        assert_eq!(f.parent_status, None);
     }
 
     #[test]
