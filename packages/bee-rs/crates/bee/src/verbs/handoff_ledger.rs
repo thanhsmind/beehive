@@ -149,7 +149,6 @@ pub fn decide(
     merged: &dyn Fn(&str) -> Option<bool>,
     uat_merge_stop: bool,
 ) -> CheckVerdict {
-    let _ = uat_merge_stop;
     let norm = run_status.trim().to_ascii_lowercase();
     if norm != "done" && norm != "lost" {
         return CheckVerdict::Pending;
@@ -164,13 +163,39 @@ pub fn decide(
             }
         }
     }
+    let lost_chain = norm == "lost"
+        && row
+            .follow_ups
+            .last()
+            .is_some_and(|f| f.parent_status.as_deref() == Some("lost"));
     if unmet.is_empty() {
         CheckVerdict::Met
-    } else if row.follow_ups.len() >= 3 {
+    } else if uat_merge_stop || task_holds_merge_for_owner(&row.task_text) {
+        CheckVerdict::WaitingOnOwner { unmet }
+    } else if lost_chain || row.follow_ups.len() >= 3 {
         CheckVerdict::NeedsOwner { unmet }
     } else {
         CheckVerdict::FollowUp { unmet }
     }
+}
+
+const OWNER_APPROVAL_PHRASES: [&str; 8] = [
+    "owner's ok",
+    "owner's okay",
+    "owner's approval",
+    "owner's go",
+    "owner's say-so",
+    "owner approves",
+    "owner approval",
+    "owner ok",
+];
+
+fn task_holds_merge_for_owner(task_text: &str) -> bool {
+    let text = task_text.to_lowercase().replace(['\u{2019}', '\u{2018}'], "'");
+    text.split(['.', ';', '\n']).any(|sentence| {
+        sentence.contains("merge")
+            && OWNER_APPROVAL_PHRASES.iter().any(|p| sentence.contains(p))
+    })
 }
 
 #[derive(Debug, Clone, Default)]
@@ -216,8 +241,22 @@ pub fn format_report_line(r: &CheckReport) -> String {
         CheckOutcome::FollowUpSent { new_run_id, .. } => {
             format!("follow-up sent run {new_run_id}")
         }
-        CheckOutcome::NeedsOwner { unmet } => format!("needs-owner: {}", unmet.join(", ")),
-        CheckOutcome::WaitingOnOwner { unmet } => format!("waiting on owner: {}", unmet.join(", ")),
+        CheckOutcome::NeedsOwner { unmet } => {
+            if r.status.trim().eq_ignore_ascii_case("lost") {
+                format!(
+                    "needs-owner: follow-up run {} of a lost run also ended lost; unmet: {}",
+                    r.run_id,
+                    unmet.join(", ")
+                )
+            } else {
+                format!("needs-owner: {}", unmet.join(", "))
+            }
+        }
+        CheckOutcome::WaitingOnOwner { unmet } => unmet
+            .iter()
+            .map(|b| format!("waiting on owner: branch {b} waits for the owner's merge approval"))
+            .collect::<Vec<_>>()
+            .join("; "),
         CheckOutcome::NoDoor { unmet } => format!("no door: {}", unmet.join(", ")),
         CheckOutcome::ReportOnly { unmet } => {
             format!("unmet (no-dispatch): {}", unmet.join(", "))
@@ -266,7 +305,14 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
         } else {
             run_info.status.clone()
         };
-        let verdict = decide(&row, &run_status, &|b| branch_merged(main_root, b), false);
+        let uat_merge_stop =
+            crate::uat::uat_stop_config(main_root) == Some(crate::uat::UatStop::Merge);
+        let verdict = decide(
+            &row,
+            &run_status,
+            &|b| branch_merged(main_root, b),
+            uat_merge_stop,
+        );
         let outcome = match verdict {
             CheckVerdict::Pending => CheckOutcome::Pending,
             CheckVerdict::Met => {
@@ -279,7 +325,11 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
                 let _ = write_row(main_root, &row);
                 CheckOutcome::NeedsOwner { unmet }
             }
-            CheckVerdict::WaitingOnOwner { unmet } => CheckOutcome::WaitingOnOwner { unmet },
+            CheckVerdict::WaitingOnOwner { unmet } => {
+                row.status = LedgerStatus::NeedsOwner;
+                let _ = write_row(main_root, &row);
+                CheckOutcome::WaitingOnOwner { unmet }
+            }
             CheckVerdict::FollowUp { unmet } => {
                 if !dispatch {
                     CheckOutcome::ReportOnly { unmet }
