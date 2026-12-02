@@ -33,6 +33,8 @@ and a lost follow-up of a lost run stops the chain and goes to the owner.
 | hrf-2 | code | handoff_ledger.rs | - |
 | hrf-2c | test | handoff_ledger.rs (tests) | hrf-2 |
 | hrf-1d | test | tests/handoff_self_drive.rs | hrf-1 |
+| hrf-3 | code | handoff_ledger.rs | hrf-2c |
+| hrf-3c | test | handoff_ledger.rs (tests) | hrf-3 |
 
 hrf-1 and hrf-2 touch different files and run in parallel. Each code cell
 commits its failing tests first, then the fix. A separate tester checks
@@ -242,6 +244,82 @@ each code cell.
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "hrf-3",
+  "feature": "handoff-reading-and-followup",
+  "title": "Name the lost chain in the needs-owner report line only when the parent run was lost",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+   "hrf-2c"
+  ],
+  "decisions": [
+   "c3e67d31-500f-4890-b409-8db56d1c1841"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs"
+  ],
+  "read_first": [
+   "docs/history/handoff-reading-and-followup/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Fix a wrong label in packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs, test first. Today decide returns CheckVerdict::NeedsOwner for two causes: a lost follow-up of a lost run (lost_chain), and the 3-follow-up limit. format_report_line picks the lost-chain wording from the run status only, so a lost run at the 3-follow-up limit whose parent was not lost reads 'follow-up run <id> of a lost run also ended lost'. Step 1: add a failing unit test: a CheckReport for a lost run that hit the 3-follow-up limit with a parent that was not lost gets a line that does not contain 'of a lost run' and names the limit (for example 'needs-owner: 3 follow-ups did not merge; unmet: <branches>'). Keep the existing lost-chain test green. Commit the failing test alone (subject 'Add a failing test for the follow-up limit report line'). Step 2: carry the cause in the verdict and outcome (for example NeedsOwner { unmet, lost_chain: bool }) and pick the wording from it. No code comments. Commit the fix with an imperative subject and trailer 'cell: hrf-3'. Bee commands you may run: bee cells cap, bee herding notify; never bee dispatch.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff_ledger",
+  "must_haves": {
+   "truths": [
+    "the lost-chain wording appears only when the follow-up's parent run was lost",
+    "the failing test commit lands before the fix commit"
+   ],
+   "prohibitions": [
+    "No edit outside the listed file",
+    "No code comments",
+    "No change to when a row goes to needs-owner"
+   ],
+   "why": "The hrf-2c tester found that format_report_line says 'of a lost run' for any lost needs-owner row, including the 3-follow-up limit.",
+   "out_of_scope": [
+    "The 3-follow-up limit value",
+    "The waggledance daemon"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "hrf-3c",
+  "feature": "handoff-reading-and-followup",
+  "title": "Check the needs-owner report wording fix independently",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "hrf-3"
+  ],
+  "decisions": [
+   "c3e67d31-500f-4890-b409-8db56d1c1841"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs"
+  ],
+  "read_first": [
+   "docs/history/handoff-reading-and-followup/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independently verify hrf-3 against D4 of docs/history/handoff-reading-and-followup/CONTEXT.md. Read the hrf-3 diff. Add any missing test: drive check_all end to end for a row with 3 follow-ups whose last run ends lost and whose parent was done, and assert the ledger row is needs-owner, nothing is dispatched, and the report line has no 'of a lost run'; and a lost follow-up of a lost run still gets the lost-chain wording. Run the scoped tests and record the output. Commit new tests with trailer 'cell: hrf-3c'. No code comments. Bee commands you may run: bee cells cap, bee herding notify; never bee dispatch.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff_ledger",
+  "must_haves": {
+   "truths": [
+    "a test drives check_all for the 3-follow-up limit case and checks the report wording"
+   ],
+   "prohibitions": [
+    "No change to production code; when a test proves a defect, report BLOCKED instead"
+   ],
+   "why": "A code cell never certifies itself.",
+   "out_of_scope": [
+    "The waggledance daemon"
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
@@ -256,6 +334,9 @@ each code cell.
 
 Revision 2 adds hrf-1d. The hrf-1c tester found no end-to-end test of
 the reason that handoff send selects.
+
+Revision 3 adds hrf-3 and hrf-3c. The hrf-2c tester found that the
+needs-owner report line names a lost chain for the 3-follow-up limit too.
 
 
 No hat wave. The spec gives the expected behavior, the four decisions
