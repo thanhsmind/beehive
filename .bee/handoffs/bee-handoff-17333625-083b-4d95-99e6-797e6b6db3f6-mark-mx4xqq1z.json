@@ -9,5 +9,5 @@
   "task_text": "Handoff from previous leader session (context 77k tokens past 120k mark).\nCurrent feature: capture-flush-dec01\nOpen or claimed cells: none\n\nOwner (Vietnamese replies; full gate bypass on): fix backlog P3 'Supersede sweep queues a capture stub for the generated decisions index' — apply touches_sweep_excluded to the supersede sweep in packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs:239-251, with a test. Standing orders: reply to the owner in Vietnamese; before ending a turn while handed-out work runs, waggledance hold --why; when it reports, mail result or waggledance hold --release.\n",
   "expects": [],
   "follow_ups": [],
-  "status": "open"
+  "status": "met"
 }

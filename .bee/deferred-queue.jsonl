@@ -1561,3 +1561,14 @@
 {"ts":"2026-12-01T16:52:11.479Z","event":"add","id":"b3e61ca1-670c-4967-97f5-8016fabb5e8a","kind":"worktree-cleanup","feature":"capture-flush-dec01","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--capture-flush-dec01"],"reason":"Worktree beehive--wt--capture-flush-dec01 (branch wt/capture-flush-dec01) merged into main at 54db421eab724b95cfb4851ca3dbfa9304755fa8 and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-01T17:16:25.019Z","event":"add","id":"47f041af-c739-4f09-bb82-c3e55a662701","kind":"worktree-cleanup","feature":"supersede-sweep-index-excl","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--supersede-sweep-index-excl"],"reason":"Worktree beehive--wt--supersede-sweep-index-excl (branch wt/supersede-sweep-index-excl) merged into main at 0dff6e40d988327faa3cf069ad1cd3ff02ab8b36 and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-01T17:16:28.469Z","event":"add","id":"b39e4bcd-b0aa-4471-8516-5dc035a31ed5","kind":"scribe","feature":"supersede-sweep-index-excl","cells":["sse-2"],"areas":[],"files":["packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs","packages/bee-rs/crates/bee/src/verbs/decisions/verbs_read.rs"],"reason":"Scribing debt: 1 capped behavior_change cell(s) for \"supersede-sweep-index-excl\" with no scribing/compounding record since capping."}
+{"ts":"2026-12-02T01:40:31.957Z","event":"complete","id":"b3e61ca1-670c-4967-97f5-8016fabb5e8a"}
+{"ts":"2026-12-02T01:40:37.260Z","event":"complete","id":"3d7f55fb-6794-4e00-b820-c267b4275013"}
+{"ts":"2026-12-02T01:40:42.744Z","event":"complete","id":"9353fdcf-ec53-4e46-a9a6-2f8e3d418e88"}
+{"ts":"2026-12-02T01:40:47.461Z","event":"complete","id":"f99870d9-623f-4d9f-9c8f-a22978070fee"}
+{"ts":"2026-12-02T01:40:52.139Z","event":"complete","id":"353e7a6b-ae33-403d-a1c4-bfce9d752b5c"}
+{"ts":"2026-12-02T01:41:00.591Z","event":"complete","id":"9a19767d-717e-4c13-a3dd-dfe71f1afbc5"}
+{"ts":"2026-12-02T01:41:07.932Z","event":"complete","id":"501c64d7-529b-4ad1-bc72-d8224fcc571a"}
+{"ts":"2026-12-02T01:41:13.578Z","event":"complete","id":"392a1e87-1dfa-4ec1-977c-7d23f7ec1037"}
+{"ts":"2026-12-02T01:41:18.383Z","event":"complete","id":"47f041af-c739-4f09-bb82-c3e55a662701"}
+{"ts":"2026-12-02T01:41:23.373Z","event":"complete","id":"1f6a84a6-1ea5-4c7f-b0b0-fbf60d18f0ca"}
+{"ts":"2026-12-02T05:27:48.147Z","event":"add","id":"1b0a0384-71ff-4114-8ea8-8ccdd71c6787","kind":"scribe","feature":"handoff-reading-and-followup","cells":["hrf-1","hrf-2","hrf-3"],"areas":[],"files":["packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs","packages/bee-rs/crates/bee/src/verbs/handoff_door.rs","packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs","packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs"],"reason":"Scribing debt: 3 capped behavior_change cell(s) for \"handoff-reading-and-followup\" with no scribing/compounding record since capping."}

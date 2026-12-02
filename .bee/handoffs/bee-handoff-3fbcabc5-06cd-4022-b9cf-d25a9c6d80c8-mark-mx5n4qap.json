@@ -1,0 +1,25 @@
+{
+  "request_id": "bee-handoff-3fbcabc5-06cd-4022-b9cf-d25a9c6d80c8-mark-mx5n4qap",
+  "run_id": "run-674a995bf8579d2a",
+  "project_id": "beehive",
+  "session_id": "3fbcabc5-06cd-4022-b9cf-d25a9c6d80c8",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-02T04:43:29.962Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-3fbcabc5-06cd-4022-b9cf-d25a9c6d80c8-mark-mx5n4qap.md",
+  "task_text": "Handoff from previous leader session (context 130k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nContinue spec-drop sup-20261202-c3a0 from waggledance@bc081cc (owner, Vietnamese: 'Ok gửi leader beehive làm đi'). Reply to the owner in Vietnamese. Run this repo's full chain to the end; merge only through this repo's uat_stop (close) and this repo's gate approvals; never self-approve beyond the recorded gate_bypass=full; a done claim needs fresh command output. Report progress and the final result or blocker; close with a waggledance --kind result completion report (read docs/handbook/waggledance-completion-report.md first). Before ending a turn while handed-out work still runs, run waggledance hold --why '<what it waits for>'; release it when the work reports.\n\nSPEC. The mark is handoff_context_tokens = 120000 (user-global). Do not change 120k; do not make the advisory mark a hard stop. Defect A: 9 of 96 handoff tasks read 'context 0k tokens past 120k mark' (jarvis burst 2026-11-28T04:42-06:11, anphabe-goglbe burst 2026-11-29T09:58-10:14); 11 more fired below 120k with the same label. Expected: a zero or unreadable reading never counts as past the mark and never triggers a context handoff; a handoff made for another reason (merge or close) is labeled with that reason. Fix at the origin; add regression tests that fail first. Defect B: the 'deliverables unmet' follow-up (1) ordered a merge the owner held (haw-2026-imexpharm run-4fb5992f1ae76206, standing orders 'merge the worktree on the owner's ok', or uat_stop merge) and (2) chained after lost runs (beehive run-0c0414f539ee45de -> 7d8ada8a9a2d4e97 -> 34ece0cfea7e4dff -> 465d97972df5f8e0, all lost). Expected: no merge order when the task or config holds the merge for the owner, report the branch as waiting on the owner; a follow-up of a lost run that also ends lost spawns no further follow-up and surfaces to the owner.\n\nDONE SO FAR (previous leader, run-44a85ce244057fc9). Located: both defects are in bee, not the waggledance daemon: handoff send uses unwrap_or(0) and always labels ContextMark (verbs/state_group/sessions.rs:898-925); the line is composed in verbs/handoff_door.rs:227; the follow-up is written by verbs/handoff_ledger.rs:317 dispatch_followup, triggered from hooks/session_init.rs:164, hooks/session_close/mod.rs:198 and bee state handoff check. Feature worktree: /mnt/data/Projects/goglbe/beehive--wt--handoff-reading-and-followup (branch wt/handoff-reading-and-followup), lane record handoff-reading-and-followup, phase swarming. Decisions D1-D4 logged; CONTEXT.md and plan.md committed in the worktree at 37e8ce094 (docs/history/handoff-reading-and-followup/). Gates context, shape, execution approved (actor auto, bypass full). Cells added, all open: hrf-1 (code, D1+D2), hrf-1c (test, deps hrf-1), hrf-2 (code, D3+D4), hrf-2c (test, deps hrf-2). Nothing claimed, nothing reserved.\n\nNEXT. From the main checkout run bee dispatch prepare --runtime claude --kind cell --cell hrf-1 --worker hrf-1-impl --claim --json and the same for hrf-2 (worker hrf-2-impl); run the returned Agent payloads in parallel (worker cwd is the worktree). Then the testers hrf-1c and hrf-2c. Then bee test once in the worktree with a private CARGO_TARGET_DIR (e.g. ~/.cache/cargo-target-hrf), discard packages/bee-rs/crates/bee/.bee/logs/timings.jsonl, bee close, bee worktree merge --id beehive--wt--handoff-reading-and-followup, reinstall .bee/bin/bee from the cargo target, capture (bee-capturing), then mail the result to waggledance.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/handoff-reading-and-followup"
+    }
+  ],
+  "follow_ups": [
+    {
+      "run_id": "run-674a995bf8579d2a",
+      "request_id": "bee-handoff-followup-run-6c8eb45a29886503-1",
+      "sent_at": "2026-12-02T05:30:11.146Z",
+      "reason": "branch wt/handoff-reading-and-followup is not merged into main"
+    }
+  ],
+  "status": "open"
+}
