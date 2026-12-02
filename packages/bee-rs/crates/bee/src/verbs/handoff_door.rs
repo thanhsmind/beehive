@@ -719,6 +719,74 @@ mod tests {
     }
 
     #[test]
+    fn zero_context_reading_is_no_reading() {
+        let mut sess = serde_json::Map::new();
+        sess.insert(
+            "context".into(),
+            serde_json::json!({"tokens": 0, "measured_at": "2026-12-02T00:00:00Z"}),
+        );
+        assert_eq!(session_context_tokens(&sess), None);
+        let mut cfg = serde_json::Map::new();
+        cfg.insert("handoff_context_tokens".into(), serde_json::json!(120_000));
+        assert_eq!(context_mark_due(&cfg, &sess), None);
+    }
+
+    #[test]
+    fn compose_task_text_non_mark_reasons_name_the_reason_not_past() {
+        let after_merge = compose_task_text(
+            &HandoffReason::AfterMerge {
+                merged: "feat-x".to_string(),
+            },
+            "feat-y",
+            None,
+            None,
+            None,
+            None,
+            &[],
+            "Go on.",
+        );
+        let first = after_merge.lines().next().unwrap();
+        assert!(first.contains("after merging feature feat-x"));
+        assert!(!first.contains("past"));
+
+        let below = compose_task_text(
+            &HandoffReason::Requested {
+                tokens: Some(45_000),
+                mark: 120_000,
+            },
+            "feat-y",
+            None,
+            None,
+            None,
+            None,
+            &[],
+            "Go on.",
+        );
+        let first = below.lines().next().unwrap();
+        assert!(first.contains("requested below the 120k mark; context 45k"));
+        assert!(!first.contains("past"));
+
+        let none = compose_task_text(
+            &HandoffReason::Requested {
+                tokens: None,
+                mark: 120_000,
+            },
+            "feat-y",
+            None,
+            None,
+            None,
+            None,
+            &["c-1".to_string()],
+            "Go on.",
+        );
+        let first = none.lines().next().unwrap();
+        assert!(first.contains("requested; no context reading"));
+        assert!(!first.contains("past"));
+        assert!(none.contains("Current feature: feat-y"));
+        assert!(none.contains("c-1"));
+    }
+
+    #[test]
     fn parse_dispatch_run_id_extracts_id_and_rejects_missing() {
         assert_eq!(
             parse_dispatch_run_id(r#"{"run_id":"run-abc","status":"queued"}"#).as_deref(),
