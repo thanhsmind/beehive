@@ -13,6 +13,8 @@ pub struct MarkDue {
 pub enum HandoffReason {
     MergedFeature { merged: String },
     ContextMark { tokens: u64, mark: u64 },
+    AfterMerge { merged: String },
+    Requested { tokens: Option<u64>, mark: u64 },
 }
 
 pub fn handoff_mark(config: &serde_json::Map<String, Value>) -> u64 {
@@ -29,12 +31,15 @@ pub fn session_context_tokens(session_record: &serde_json::Map<String, Value>) -
         .get("context")
         .and_then(Value::as_object)
         .and_then(|c| c.get("tokens"))?;
-    tokens.as_u64().or_else(|| {
-        tokens
-            .as_f64()
-            .filter(|f| f.is_finite() && *f >= 0.0)
-            .map(|f| f as u64)
-    })
+    tokens
+        .as_u64()
+        .or_else(|| {
+            tokens
+                .as_f64()
+                .filter(|f| f.is_finite() && *f >= 0.0)
+                .map(|f| f as u64)
+        })
+        .filter(|n| *n > 0)
 }
 
 pub fn context_mark_due(
@@ -220,12 +225,29 @@ pub fn compose_task_text(
                 owner_text.trim()
             )
         }
-        HandoffReason::ContextMark { tokens, mark } => {
-            let n_k = tokens / 1000;
-            let m_k = mark / 1000;
-            let mut out = format!(
-                "Handoff from previous leader session (context {n_k}k tokens past {m_k}k mark).\n"
-            );
+        HandoffReason::ContextMark { .. }
+        | HandoffReason::AfterMerge { .. }
+        | HandoffReason::Requested { .. } => {
+            let mut out = match reason {
+                HandoffReason::ContextMark { tokens, mark } => format!(
+                    "Handoff from previous leader session (context {}k tokens past {}k mark).\n",
+                    tokens / 1000,
+                    mark / 1000
+                ),
+                HandoffReason::AfterMerge { merged } => format!(
+                    "Handoff from previous leader session (after merging feature {merged}).\n"
+                ),
+                HandoffReason::Requested {
+                    tokens: Some(tokens),
+                    mark,
+                } => format!(
+                    "Handoff from previous leader session (requested below the {}k mark; context {}k).\n",
+                    mark / 1000,
+                    tokens / 1000
+                ),
+                _ => "Handoff from previous leader session (requested; no context reading).\n"
+                    .to_string(),
+            };
             if class.is_some() || lane.is_some() || files.is_some() || flags.is_some() {
                 let mut cmd = format!("bee feature start --feature {feature}");
                 if let Some(c) = class {
@@ -395,6 +417,8 @@ pub fn execute_handoff(
     let req_suffix = match reason {
         HandoffReason::MergedFeature { .. } => feature,
         HandoffReason::ContextMark { .. } => "mark",
+        HandoffReason::AfterMerge { .. } => "merge",
+        HandoffReason::Requested { .. } => "requested",
     };
     let safe_sid = sanitize_path_segment(session_id);
     let safe_suffix = sanitize_path_segment(req_suffix);
@@ -716,6 +740,74 @@ mod tests {
                 mark: 80_000
             })
         );
+    }
+
+    #[test]
+    fn zero_context_reading_is_no_reading() {
+        let mut sess = serde_json::Map::new();
+        sess.insert(
+            "context".into(),
+            serde_json::json!({"tokens": 0, "measured_at": "2026-12-02T00:00:00Z"}),
+        );
+        assert_eq!(session_context_tokens(&sess), None);
+        let mut cfg = serde_json::Map::new();
+        cfg.insert("handoff_context_tokens".into(), serde_json::json!(120_000));
+        assert_eq!(context_mark_due(&cfg, &sess), None);
+    }
+
+    #[test]
+    fn compose_task_text_non_mark_reasons_name_the_reason_not_past() {
+        let after_merge = compose_task_text(
+            &HandoffReason::AfterMerge {
+                merged: "feat-x".to_string(),
+            },
+            "feat-y",
+            None,
+            None,
+            None,
+            None,
+            &[],
+            "Go on.",
+        );
+        let first = after_merge.lines().next().unwrap();
+        assert!(first.contains("after merging feature feat-x"));
+        assert!(!first.contains("past"));
+
+        let below = compose_task_text(
+            &HandoffReason::Requested {
+                tokens: Some(45_000),
+                mark: 120_000,
+            },
+            "feat-y",
+            None,
+            None,
+            None,
+            None,
+            &[],
+            "Go on.",
+        );
+        let first = below.lines().next().unwrap();
+        assert!(first.contains("requested below the 120k mark; context 45k"));
+        assert!(!first.contains("past"));
+
+        let none = compose_task_text(
+            &HandoffReason::Requested {
+                tokens: None,
+                mark: 120_000,
+            },
+            "feat-y",
+            None,
+            None,
+            None,
+            None,
+            &["c-1".to_string()],
+            "Go on.",
+        );
+        let first = none.lines().next().unwrap();
+        assert!(first.contains("requested; no context reading"));
+        assert!(!first.contains("past"));
+        assert!(none.contains("Current feature: feat-y"));
+        assert!(none.contains("c-1"));
     }
 
     #[test]

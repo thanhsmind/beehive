@@ -16,6 +16,8 @@ pub struct FollowUp {
     pub request_id: String,
     pub sent_at: String,
     pub reason: String,
+    #[serde(default)]
+    pub parent_status: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,7 +117,8 @@ pub enum CheckVerdict {
     Pending,
     Met,
     FollowUp { unmet: Vec<String> },
-    NeedsOwner { unmet: Vec<String> },
+    NeedsOwner { unmet: Vec<String>, lost_chain: bool },
+    WaitingOnOwner { unmet: Vec<String> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -124,7 +127,8 @@ pub enum CheckOutcome {
     Pending,
     Met,
     FollowUpSent { new_run_id: String, unmet: Vec<String> },
-    NeedsOwner { unmet: Vec<String> },
+    NeedsOwner { unmet: Vec<String>, lost_chain: bool },
+    WaitingOnOwner { unmet: Vec<String> },
     NoDoor { unmet: Vec<String> },
     ReportOnly { unmet: Vec<String> },
     DispatchFailed { error: String, unmet: Vec<String> },
@@ -143,6 +147,7 @@ pub fn decide(
     row: &HandoffLedgerRow,
     run_status: &str,
     merged: &dyn Fn(&str) -> Option<bool>,
+    uat_merge_stop: bool,
 ) -> CheckVerdict {
     let norm = run_status.trim().to_ascii_lowercase();
     if norm != "done" && norm != "lost" {
@@ -158,13 +163,39 @@ pub fn decide(
             }
         }
     }
+    let lost_chain = norm == "lost"
+        && row
+            .follow_ups
+            .last()
+            .is_some_and(|f| f.parent_status.as_deref() == Some("lost"));
     if unmet.is_empty() {
         CheckVerdict::Met
-    } else if row.follow_ups.len() >= 3 {
-        CheckVerdict::NeedsOwner { unmet }
+    } else if uat_merge_stop || task_holds_merge_for_owner(&row.task_text) {
+        CheckVerdict::WaitingOnOwner { unmet }
+    } else if lost_chain || row.follow_ups.len() >= 3 {
+        CheckVerdict::NeedsOwner { unmet, lost_chain }
     } else {
         CheckVerdict::FollowUp { unmet }
     }
+}
+
+const OWNER_APPROVAL_PHRASES: [&str; 8] = [
+    "owner's ok",
+    "owner's okay",
+    "owner's approval",
+    "owner's go",
+    "owner's say-so",
+    "owner approves",
+    "owner approval",
+    "owner ok",
+];
+
+fn task_holds_merge_for_owner(task_text: &str) -> bool {
+    let text = task_text.to_lowercase().replace(['\u{2019}', '\u{2018}'], "'");
+    text.split(['.', ';', '\n']).any(|sentence| {
+        sentence.contains("merge")
+            && OWNER_APPROVAL_PHRASES.iter().any(|p| sentence.contains(p))
+    })
 }
 
 #[derive(Debug, Clone, Default)]
@@ -210,7 +241,27 @@ pub fn format_report_line(r: &CheckReport) -> String {
         CheckOutcome::FollowUpSent { new_run_id, .. } => {
             format!("follow-up sent run {new_run_id}")
         }
-        CheckOutcome::NeedsOwner { unmet } => format!("needs-owner: {}", unmet.join(", ")),
+        CheckOutcome::NeedsOwner { unmet, lost_chain } => {
+            if *lost_chain {
+                format!(
+                    "needs-owner: follow-up run {} of a lost run also ended lost; unmet: {}",
+                    r.run_id,
+                    unmet.join(", ")
+                )
+            } else if r.status.trim().eq_ignore_ascii_case("lost") {
+                format!(
+                    "needs-owner: 3 follow-ups did not merge; unmet: {}",
+                    unmet.join(", ")
+                )
+            } else {
+                format!("needs-owner: {}", unmet.join(", "))
+            }
+        }
+        CheckOutcome::WaitingOnOwner { unmet } => unmet
+            .iter()
+            .map(|b| format!("waiting on owner: branch {b} waits for the owner's merge approval"))
+            .collect::<Vec<_>>()
+            .join("; "),
         CheckOutcome::NoDoor { unmet } => format!("no door: {}", unmet.join(", ")),
         CheckOutcome::ReportOnly { unmet } => {
             format!("unmet (no-dispatch): {}", unmet.join(", "))
@@ -259,7 +310,14 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
         } else {
             run_info.status.clone()
         };
-        let verdict = decide(&row, &run_status, &|b| branch_merged(main_root, b));
+        let uat_merge_stop =
+            crate::uat::uat_stop_config(main_root) == Some(crate::uat::UatStop::Merge);
+        let verdict = decide(
+            &row,
+            &run_status,
+            &|b| branch_merged(main_root, b),
+            uat_merge_stop,
+        );
         let outcome = match verdict {
             CheckVerdict::Pending => CheckOutcome::Pending,
             CheckVerdict::Met => {
@@ -267,10 +325,15 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
                 let _ = write_row(main_root, &row);
                 CheckOutcome::Met
             }
-            CheckVerdict::NeedsOwner { unmet } => {
+            CheckVerdict::NeedsOwner { unmet, lost_chain } => {
                 row.status = LedgerStatus::NeedsOwner;
                 let _ = write_row(main_root, &row);
-                CheckOutcome::NeedsOwner { unmet }
+                CheckOutcome::NeedsOwner { unmet, lost_chain }
+            }
+            CheckVerdict::WaitingOnOwner { unmet } => {
+                row.status = LedgerStatus::NeedsOwner;
+                let _ = write_row(main_root, &row);
+                CheckOutcome::WaitingOnOwner { unmet }
             }
             CheckVerdict::FollowUp { unmet } => {
                 if !dispatch {
@@ -373,6 +436,7 @@ fn dispatch_followup(
         request_id: req_id,
         sent_at: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
         reason: deliverables,
+        parent_status: Some(run_status.to_string()),
     });
     row.run_id = new_run_id.clone();
     if let Err(e) = write_row(main_root, row) {
@@ -422,6 +486,7 @@ mod tests {
                 request_id: "bee-handoff-followup-run-42-1".to_string(),
                 sent_at: "2026-11-24T10:05:00.000Z".to_string(),
                 reason: "branch wt/demo not merged".to_string(),
+                parent_status: None,
             }],
             status: LedgerStatus::Open,
         };
@@ -474,6 +539,7 @@ mod tests {
                 request_id: format!("bee-handoff-followup-run-0-{i}"),
                 sent_at: "2026-11-24T10:00:00.000Z".to_string(),
                 reason: "branch wt/demo is not merged into main".to_string(),
+                parent_status: None,
             })
             .collect();
         HandoffLedgerRow {
@@ -496,28 +562,83 @@ mod tests {
     #[test]
     fn decide_covers_pending_met_followup_and_needs_owner() {
         let row0 = sample_row(0);
-        assert_eq!(decide(&row0, "working", &|_| Some(false)), CheckVerdict::Pending);
-        assert_eq!(decide(&row0, "queued", &|_| None), CheckVerdict::Pending);
-        assert_eq!(decide(&row0, "done", &|_| Some(true)), CheckVerdict::Met);
+        assert_eq!(decide(&row0, "working", &|_| Some(false), false), CheckVerdict::Pending);
+        assert_eq!(decide(&row0, "queued", &|_| None, false), CheckVerdict::Pending);
+        assert_eq!(decide(&row0, "done", &|_| Some(true), false), CheckVerdict::Met);
         assert_eq!(
-            decide(&row0, "done", &|_| Some(false)),
+            decide(&row0, "done", &|_| Some(false), false),
             CheckVerdict::FollowUp {
                 unmet: vec!["wt/demo".to_string()]
             }
         );
         assert_eq!(
-            decide(&row0, "lost", &|_| None),
+            decide(&row0, "lost", &|_| None, false),
             CheckVerdict::FollowUp {
                 unmet: vec!["wt/demo".to_string()]
             }
         );
         let row3 = sample_row(3);
         assert_eq!(
-            decide(&row3, "done", &|_| Some(false)),
+            decide(&row3, "done", &|_| Some(false), false),
             CheckVerdict::NeedsOwner {
+                unmet: vec!["wt/demo".to_string()],
+                lost_chain: false
+            }
+        );
+    }
+
+    fn held_task_row(text: &str) -> HandoffLedgerRow {
+        let mut row = sample_row(0);
+        row.task_text = text.to_string();
+        row
+    }
+
+    #[test]
+    fn decide_waits_on_owner_when_task_text_holds_the_merge() {
+        let row = held_task_row("Standing orders: merge the worktree on the owner's ok.");
+        assert_eq!(
+            decide(&row, "done", &|_| Some(false), false),
+            CheckVerdict::WaitingOnOwner {
                 unmet: vec!["wt/demo".to_string()]
             }
         );
+    }
+
+    #[test]
+    fn decide_waits_on_owner_when_uat_stop_is_merge() {
+        let row = sample_row(0);
+        assert_eq!(
+            decide(&row, "done", &|_| Some(false), true),
+            CheckVerdict::WaitingOnOwner {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+    }
+
+    #[test]
+    fn decide_stops_after_a_lost_follow_up_of_a_lost_run() {
+        let mut row = sample_row(1);
+        row.follow_ups[0].parent_status = Some("lost".to_string());
+        assert_eq!(
+            decide(&row, "lost", &|_| Some(false), false),
+            CheckVerdict::NeedsOwner {
+                unmet: vec!["wt/demo".to_string()],
+                lost_chain: true
+            }
+        );
+        assert_eq!(
+            decide(&sample_row(0), "lost", &|_| Some(false), false),
+            CheckVerdict::FollowUp {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+    }
+
+    #[test]
+    fn old_ledger_json_without_parent_status_still_parses() {
+        let raw = r#"{"run_id":"run-1","request_id":"r-1","sent_at":"2026-11-24T10:00:00.000Z","reason":"x"}"#;
+        let f: FollowUp = serde_json::from_str(raw).unwrap();
+        assert_eq!(f.parent_status, None);
     }
 
     #[test]
@@ -550,5 +671,228 @@ mod tests {
         let open = read_open_rows(repo);
         assert_eq!(open.len(), 1);
         assert!(open[0].follow_ups.is_empty());
+    }
+
+    fn repo_with_config(config: &str) -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        git(repo, &["init", "-b", "main"]);
+        git(repo, &["config", "user.email", "test@example.com"]);
+        git(repo, &["config", "user.name", "Test"]);
+        std::fs::write(repo.join("a.txt"), "1\n").unwrap();
+        git(repo, &["add", "a.txt"]);
+        git(repo, &["commit", "-m", "init"]);
+        git(repo, &["branch", "wt/demo"]);
+        git(repo, &["checkout", "-q", "wt/demo"]);
+        std::fs::write(repo.join("b.txt"), "2\n").unwrap();
+        git(repo, &["add", "b.txt"]);
+        git(repo, &["commit", "-m", "work"]);
+        git(repo, &["checkout", "-q", "main"]);
+        std::fs::create_dir_all(repo.join(".bee")).unwrap();
+        std::fs::write(repo.join(".bee").join("config.json"), config).unwrap();
+        tmp
+    }
+
+    fn fake_waggledance(dir: &Path) -> (PathBuf, PathBuf) {
+        fake_waggledance_with_status(dir, "done")
+    }
+
+    fn fake_waggledance_with_status(dir: &Path, status: &str) -> (PathBuf, PathBuf) {
+        use std::os::unix::fs::PermissionsExt;
+        let log = dir.join("calls.log");
+        let script = dir.join("waggledance");
+        let body = format!(
+            "#!/bin/sh\necho \"$@\" >> '{}'\nif [ \"$1\" = runs ]; then echo '{{\"runs\":[{{\"status\":\"{status}\",\"task\":\"Finish demo\"}}]}}'; exit 0; fi\nif [ \"$1\" = dispatch ]; then echo '{{\"run_id\":\"run-new\"}}'; exit 0; fi\nexit 1\n",
+            log.display()
+        );
+        std::fs::write(&script, body).unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        (script, log)
+    }
+
+    fn dispatch_calls(log: &Path) -> usize {
+        std::fs::read_to_string(log)
+            .unwrap_or_default()
+            .lines()
+            .filter(|l| l.starts_with("dispatch"))
+            .count()
+    }
+
+    #[test]
+    fn check_all_with_uat_stop_merge_closes_row_needs_owner_and_dispatches_nothing() {
+        let tmp = repo_with_config(r#"{"uat_stop":"merge"}"#);
+        let repo = tmp.path();
+        let bin_dir = tempfile::tempdir().unwrap();
+        let (binary, log) = fake_waggledance(bin_dir.path());
+        let door = HandoffDoor::Present {
+            binary,
+            project_id: "proj-1".to_string(),
+        };
+        write_row(repo, &sample_row(0)).unwrap();
+
+        let reports = check_all(repo, &door, true);
+
+        assert_eq!(reports.len(), 1);
+        assert_eq!(
+            reports[0].outcome,
+            CheckOutcome::WaitingOnOwner {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+        assert_eq!(dispatch_calls(&log), 0);
+        assert!(std::fs::read_to_string(&log).unwrap().contains("runs show run-0"));
+        let raw = std::fs::read_to_string(ledger_dir(repo).join("bee-handoff-s-mark-1.json")).unwrap();
+        let row: HandoffLedgerRow = serde_json::from_str(&raw).unwrap();
+        assert_eq!(row.status, LedgerStatus::NeedsOwner);
+        assert!(row.follow_ups.is_empty());
+        assert_eq!(row.run_id, "run-0");
+        assert!(read_open_rows(repo).is_empty());
+    }
+
+    #[test]
+    fn check_all_without_merge_stop_dispatches_through_the_same_fake() {
+        let tmp = repo_with_config(r#"{"uat_stop":"off"}"#);
+        let repo = tmp.path();
+        let bin_dir = tempfile::tempdir().unwrap();
+        let (binary, log) = fake_waggledance(bin_dir.path());
+        let door = HandoffDoor::Present {
+            binary,
+            project_id: "proj-1".to_string(),
+        };
+        write_row(repo, &sample_row(0)).unwrap();
+
+        let reports = check_all(repo, &door, true);
+
+        assert_eq!(
+            reports[0].outcome,
+            CheckOutcome::FollowUpSent {
+                new_run_id: "run-new".to_string(),
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+        assert_eq!(dispatch_calls(&log), 1);
+        let open = read_open_rows(repo);
+        assert_eq!(open[0].follow_ups[0].parent_status.as_deref(), Some("done"));
+    }
+
+    fn report(status: &str, outcome: CheckOutcome) -> CheckReport {
+        CheckReport {
+            request_id: "bee-handoff-s-mark-1".to_string(),
+            run_id: "run-1".to_string(),
+            status: status.to_string(),
+            outcome,
+        }
+    }
+
+    #[test]
+    fn report_line_names_the_owner_wait_and_the_lost_chain() {
+        assert_eq!(
+            format_report_line(&report(
+                "done",
+                CheckOutcome::WaitingOnOwner {
+                    unmet: vec!["wt/demo".to_string()]
+                }
+            )),
+            "[handoff_check] bee-handoff-s-mark-1 run run-1: waiting on owner: branch wt/demo waits for the owner's merge approval"
+        );
+        assert_eq!(
+            format_report_line(&report(
+                "lost",
+                CheckOutcome::NeedsOwner {
+                    unmet: vec!["wt/demo".to_string()],
+                    lost_chain: true
+                }
+            )),
+            "[handoff_check] bee-handoff-s-mark-1 run run-1: needs-owner: follow-up run run-1 of a lost run also ended lost; unmet: wt/demo"
+        );
+    }
+
+    #[test]
+    fn report_line_names_the_follow_up_limit_for_a_lost_run_whose_parent_was_not_lost() {
+        let mut row = sample_row(3);
+        row.follow_ups[2].parent_status = Some("done".to_string());
+        let verdict = decide(&row, "lost", &|_| Some(false), false);
+        let (unmet, lost_chain) = match verdict {
+            CheckVerdict::NeedsOwner { unmet, lost_chain } => (unmet, lost_chain),
+            other => panic!("expected needs-owner, got {other:?}"),
+        };
+        let line = format_report_line(&report(
+            "lost",
+            CheckOutcome::NeedsOwner { unmet, lost_chain },
+        ));
+        assert!(!line.contains("of a lost run"), "{line}");
+        assert!(line.contains("3 follow-ups did not merge"), "{line}");
+        assert!(line.contains("wt/demo"), "{line}");
+    }
+
+    fn check_lost_run(row: HandoffLedgerRow) -> (CheckReport, usize, HandoffLedgerRow) {
+        let tmp = repo_with_config(r#"{"uat_stop":"off"}"#);
+        let repo = tmp.path();
+        let bin_dir = tempfile::tempdir().unwrap();
+        let (binary, log) = fake_waggledance_with_status(bin_dir.path(), "lost");
+        let door = HandoffDoor::Present {
+            binary,
+            project_id: "proj-1".to_string(),
+        };
+        let request_id = row.request_id.clone();
+        write_row(repo, &row).unwrap();
+        let mut reports = check_all(repo, &door, true);
+        assert_eq!(reports.len(), 1);
+        assert!(read_open_rows(repo).is_empty());
+        let raw = std::fs::read_to_string(ledger_dir(repo).join(format!("{request_id}.json"))).unwrap();
+        let stored: HandoffLedgerRow = serde_json::from_str(&raw).unwrap();
+        (reports.remove(0), dispatch_calls(&log), stored)
+    }
+
+    #[test]
+    fn check_all_reports_the_follow_up_limit_for_a_lost_run_whose_parent_was_done() {
+        let mut row = sample_row(3);
+        row.run_id = "run-3".to_string();
+        row.follow_ups[2].parent_status = Some("done".to_string());
+
+        let (report, dispatched, stored) = check_lost_run(row);
+
+        assert_eq!(dispatched, 0);
+        assert_eq!(stored.status, LedgerStatus::NeedsOwner);
+        assert_eq!(stored.follow_ups.len(), 3);
+        assert_eq!(stored.run_id, "run-3");
+        assert_eq!(report.status, "lost");
+        assert_eq!(
+            format_report_line(&report),
+            "[handoff_check] bee-handoff-s-mark-1 run run-3: needs-owner: 3 follow-ups did not merge; unmet: wt/demo"
+        );
+    }
+
+    #[test]
+    fn check_all_names_the_lost_chain_for_a_lost_follow_up_of_a_lost_run() {
+        let mut row = sample_row(1);
+        row.run_id = "run-1".to_string();
+        row.follow_ups[0].parent_status = Some("lost".to_string());
+
+        let (report, dispatched, stored) = check_lost_run(row);
+
+        assert_eq!(dispatched, 0);
+        assert_eq!(stored.status, LedgerStatus::NeedsOwner);
+        assert_eq!(stored.follow_ups.len(), 1);
+        assert_eq!(
+            format_report_line(&report),
+            "[handoff_check] bee-handoff-s-mark-1 run run-1: needs-owner: follow-up run run-1 of a lost run also ended lost; unmet: wt/demo"
+        );
+    }
+
+    #[test]
+    fn task_that_mentions_merge_without_owner_approval_still_gets_a_follow_up() {
+        for text in [
+            "Finish demo and merge the worktree into main.",
+            "Merge wt/demo. Ask the owner if anything is unclear.",
+        ] {
+            assert_eq!(
+                decide(&held_task_row(text), "done", &|_| Some(false), false),
+                CheckVerdict::FollowUp {
+                    unmet: vec!["wt/demo".to_string()]
+                },
+                "{text}"
+            );
+        }
     }
 }

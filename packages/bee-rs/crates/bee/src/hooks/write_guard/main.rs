@@ -251,6 +251,9 @@ fn record_session_context_if_bee_verb(
     let Some((tokens, _)) = crate::devtools::statusline::context_and_turns(&transcript_path) else {
         return;
     };
+    if tokens == 0 {
+        return;
+    }
     let sessions_dir = ctrl.join(".bee").join("sessions");
     if std::fs::create_dir_all(&sessions_dir).is_err() {
         return;

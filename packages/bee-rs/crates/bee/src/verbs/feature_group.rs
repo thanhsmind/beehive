@@ -2199,6 +2199,61 @@ esac
         assert!(!sessions.join("sess-hook-plain.json").exists());
     }
 
+    #[test]
+    fn handoff_hook_records_no_reading_when_the_last_usage_row_sums_to_zero() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = init_repo(tmp.path());
+        let repo = std::fs::canonicalize(&repo).unwrap();
+        let _herd = HerdingEnv::set(false);
+        let transcript = tmp.path().join("transcript.jsonl");
+        std::fs::write(
+            &transcript,
+            format!(
+                "{}\n{}\n",
+                json!({"message": {"id": "m1", "model": "claude-opus-5-5", "usage": {"input_tokens": 1000, "cache_read_input_tokens": 150000, "output_tokens": 10}}}),
+                json!({"message": {"id": "m2", "model": "claude-opus-5-5", "usage": {"input_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}}})
+            ),
+        )
+        .unwrap();
+        let run = |sid: &str| {
+            let payload = json!({
+                "hook_event_name": "PreToolUse",
+                "session_id": sid,
+                "transcript_path": transcript.to_string_lossy(),
+                "cwd": repo.to_string_lossy(),
+                "tool_name": "Bash",
+                "tool_input": {"command": ".bee/bin/bee cells list"}
+            });
+            let ctx = crate::hooks::adapter::read_hook_context("write-guard", &[], &payload.to_string());
+            let _ = crate::hooks::write_guard::run_native(&ctx);
+        };
+
+        let sessions = repo.join(".bee").join("sessions");
+        run("sess-hook-zero-new");
+        assert!(!sessions.join("sess-hook-zero-new.json").exists());
+
+        seed_session_at(&repo, "sess-hook-zero-old", 90_000);
+        run("sess-hook-zero-old");
+        let record: Value =
+            serde_json::from_str(&std::fs::read_to_string(sessions.join("sess-hook-zero-old.json")).unwrap()).unwrap();
+        assert_eq!(record["context"]["tokens"], 90_000, "{record}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn handoff_context_mark_refusal_never_refuses_for_a_zero_reading() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = init_repo(tmp.path());
+        let _guard = CwdGuard::enter(&repo);
+        let _herd = HerdingEnv::set(false);
+        let _fake = FakeWaggledance::install(tmp.path(), &repo, None, FakeDispatch::Sends);
+
+        seed_session_at(&repo, "sess-mark-zero", 120_000);
+        assert!(crate::verbs::handoff_door::context_mark_refusal(&repo, &repo, Some("sess-mark-zero")).is_some());
+        seed_session_at(&repo, "sess-mark-zero", 0);
+        assert_eq!(crate::verbs::handoff_door::context_mark_refusal(&repo, &repo, Some("sess-mark-zero")), None);
+    }
+
     #[cfg(unix)]
     #[test]
     fn handoff_send_two_attempts_get_distinct_request_ids_and_task_files() {

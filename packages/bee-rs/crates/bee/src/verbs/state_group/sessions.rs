@@ -900,8 +900,16 @@ pub(crate) fn run_handoff_send(flags: Flags, use_json: bool, t0: Instant) -> Opt
         let tokens = read_session(&ctx.root, &sid)
             .ok()
             .flatten()
-            .and_then(|r| crate::verbs::handoff_door::session_context_tokens(&r))
-            .unwrap_or(0);
+            .and_then(|r| crate::verbs::handoff_door::session_context_tokens(&r));
+        let reason = match tokens {
+            Some(t) if mark != 0 && t >= mark => {
+                crate::verbs::handoff_door::HandoffReason::ContextMark { tokens: t, mark }
+            }
+            _ => match crate::integration_queue::merged_feature_of(&ctx.root, &sid) {
+                Some(merged) => crate::verbs::handoff_door::HandoffReason::AfterMerge { merged },
+                None => crate::verbs::handoff_door::HandoffReason::Requested { tokens, mark },
+            },
+        };
         let follow_up_of = flag_value(&flags, "follow-up-of")
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
@@ -920,7 +928,7 @@ pub(crate) fn run_handoff_send(flags: Flags, use_json: bool, t0: Instant) -> Opt
             &door,
             &ctx.root,
             &sid,
-            &crate::verbs::handoff_door::HandoffReason::ContextMark { tokens, mark },
+            &reason,
             &feature,
             None,
             None,
