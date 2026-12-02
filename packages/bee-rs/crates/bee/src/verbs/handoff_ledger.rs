@@ -665,4 +665,149 @@ mod tests {
         assert_eq!(open.len(), 1);
         assert!(open[0].follow_ups.is_empty());
     }
+
+    fn repo_with_config(config: &str) -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        git(repo, &["init", "-b", "main"]);
+        git(repo, &["config", "user.email", "test@example.com"]);
+        git(repo, &["config", "user.name", "Test"]);
+        std::fs::write(repo.join("a.txt"), "1\n").unwrap();
+        git(repo, &["add", "a.txt"]);
+        git(repo, &["commit", "-m", "init"]);
+        git(repo, &["branch", "wt/demo"]);
+        git(repo, &["checkout", "-q", "wt/demo"]);
+        std::fs::write(repo.join("b.txt"), "2\n").unwrap();
+        git(repo, &["add", "b.txt"]);
+        git(repo, &["commit", "-m", "work"]);
+        git(repo, &["checkout", "-q", "main"]);
+        std::fs::create_dir_all(repo.join(".bee")).unwrap();
+        std::fs::write(repo.join(".bee").join("config.json"), config).unwrap();
+        tmp
+    }
+
+    fn fake_waggledance(dir: &Path) -> (PathBuf, PathBuf) {
+        use std::os::unix::fs::PermissionsExt;
+        let log = dir.join("calls.log");
+        let script = dir.join("waggledance");
+        let body = format!(
+            "#!/bin/sh\necho \"$@\" >> '{}'\nif [ \"$1\" = runs ]; then echo '{{\"runs\":[{{\"status\":\"done\",\"task\":\"Finish demo\"}}]}}'; exit 0; fi\nif [ \"$1\" = dispatch ]; then echo '{{\"run_id\":\"run-new\"}}'; exit 0; fi\nexit 1\n",
+            log.display()
+        );
+        std::fs::write(&script, body).unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        (script, log)
+    }
+
+    fn dispatch_calls(log: &Path) -> usize {
+        std::fs::read_to_string(log)
+            .unwrap_or_default()
+            .lines()
+            .filter(|l| l.starts_with("dispatch"))
+            .count()
+    }
+
+    #[test]
+    fn check_all_with_uat_stop_merge_closes_row_needs_owner_and_dispatches_nothing() {
+        let tmp = repo_with_config(r#"{"uat_stop":"merge"}"#);
+        let repo = tmp.path();
+        let bin_dir = tempfile::tempdir().unwrap();
+        let (binary, log) = fake_waggledance(bin_dir.path());
+        let door = HandoffDoor::Present {
+            binary,
+            project_id: "proj-1".to_string(),
+        };
+        write_row(repo, &sample_row(0)).unwrap();
+
+        let reports = check_all(repo, &door, true);
+
+        assert_eq!(reports.len(), 1);
+        assert_eq!(
+            reports[0].outcome,
+            CheckOutcome::WaitingOnOwner {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+        assert_eq!(dispatch_calls(&log), 0);
+        assert!(std::fs::read_to_string(&log).unwrap().contains("runs show run-0"));
+        let raw = std::fs::read_to_string(ledger_dir(repo).join("bee-handoff-s-mark-1.json")).unwrap();
+        let row: HandoffLedgerRow = serde_json::from_str(&raw).unwrap();
+        assert_eq!(row.status, LedgerStatus::NeedsOwner);
+        assert!(row.follow_ups.is_empty());
+        assert_eq!(row.run_id, "run-0");
+        assert!(read_open_rows(repo).is_empty());
+    }
+
+    #[test]
+    fn check_all_without_merge_stop_dispatches_through_the_same_fake() {
+        let tmp = repo_with_config(r#"{"uat_stop":"off"}"#);
+        let repo = tmp.path();
+        let bin_dir = tempfile::tempdir().unwrap();
+        let (binary, log) = fake_waggledance(bin_dir.path());
+        let door = HandoffDoor::Present {
+            binary,
+            project_id: "proj-1".to_string(),
+        };
+        write_row(repo, &sample_row(0)).unwrap();
+
+        let reports = check_all(repo, &door, true);
+
+        assert_eq!(
+            reports[0].outcome,
+            CheckOutcome::FollowUpSent {
+                new_run_id: "run-new".to_string(),
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+        assert_eq!(dispatch_calls(&log), 1);
+        let open = read_open_rows(repo);
+        assert_eq!(open[0].follow_ups[0].parent_status.as_deref(), Some("done"));
+    }
+
+    fn report(status: &str, outcome: CheckOutcome) -> CheckReport {
+        CheckReport {
+            request_id: "bee-handoff-s-mark-1".to_string(),
+            run_id: "run-1".to_string(),
+            status: status.to_string(),
+            outcome,
+        }
+    }
+
+    #[test]
+    fn report_line_names_the_owner_wait_and_the_lost_chain() {
+        assert_eq!(
+            format_report_line(&report(
+                "done",
+                CheckOutcome::WaitingOnOwner {
+                    unmet: vec!["wt/demo".to_string()]
+                }
+            )),
+            "[handoff_check] bee-handoff-s-mark-1 run run-1: waiting on owner: branch wt/demo waits for the owner's merge approval"
+        );
+        assert_eq!(
+            format_report_line(&report(
+                "lost",
+                CheckOutcome::NeedsOwner {
+                    unmet: vec!["wt/demo".to_string()]
+                }
+            )),
+            "[handoff_check] bee-handoff-s-mark-1 run run-1: needs-owner: follow-up run run-1 of a lost run also ended lost; unmet: wt/demo"
+        );
+    }
+
+    #[test]
+    fn task_that_mentions_merge_without_owner_approval_still_gets_a_follow_up() {
+        for text in [
+            "Finish demo and merge the worktree into main.",
+            "Merge wt/demo. Ask the owner if anything is unclear.",
+        ] {
+            assert_eq!(
+                decide(&held_task_row(text), "done", &|_| Some(false), false),
+                CheckVerdict::FollowUp {
+                    unmet: vec!["wt/demo".to_string()]
+                },
+                "{text}"
+            );
+        }
+    }
 }
