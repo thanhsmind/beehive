@@ -117,7 +117,7 @@ pub enum CheckVerdict {
     Pending,
     Met,
     FollowUp { unmet: Vec<String> },
-    NeedsOwner { unmet: Vec<String> },
+    NeedsOwner { unmet: Vec<String>, lost_chain: bool },
     WaitingOnOwner { unmet: Vec<String> },
 }
 
@@ -127,7 +127,7 @@ pub enum CheckOutcome {
     Pending,
     Met,
     FollowUpSent { new_run_id: String, unmet: Vec<String> },
-    NeedsOwner { unmet: Vec<String> },
+    NeedsOwner { unmet: Vec<String>, lost_chain: bool },
     WaitingOnOwner { unmet: Vec<String> },
     NoDoor { unmet: Vec<String> },
     ReportOnly { unmet: Vec<String> },
@@ -173,7 +173,7 @@ pub fn decide(
     } else if uat_merge_stop || task_holds_merge_for_owner(&row.task_text) {
         CheckVerdict::WaitingOnOwner { unmet }
     } else if lost_chain || row.follow_ups.len() >= 3 {
-        CheckVerdict::NeedsOwner { unmet }
+        CheckVerdict::NeedsOwner { unmet, lost_chain }
     } else {
         CheckVerdict::FollowUp { unmet }
     }
@@ -241,11 +241,16 @@ pub fn format_report_line(r: &CheckReport) -> String {
         CheckOutcome::FollowUpSent { new_run_id, .. } => {
             format!("follow-up sent run {new_run_id}")
         }
-        CheckOutcome::NeedsOwner { unmet } => {
-            if r.status.trim().eq_ignore_ascii_case("lost") {
+        CheckOutcome::NeedsOwner { unmet, lost_chain } => {
+            if *lost_chain {
                 format!(
                     "needs-owner: follow-up run {} of a lost run also ended lost; unmet: {}",
                     r.run_id,
+                    unmet.join(", ")
+                )
+            } else if r.status.trim().eq_ignore_ascii_case("lost") {
+                format!(
+                    "needs-owner: 3 follow-ups did not merge; unmet: {}",
                     unmet.join(", ")
                 )
             } else {
@@ -320,10 +325,10 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
                 let _ = write_row(main_root, &row);
                 CheckOutcome::Met
             }
-            CheckVerdict::NeedsOwner { unmet } => {
+            CheckVerdict::NeedsOwner { unmet, lost_chain } => {
                 row.status = LedgerStatus::NeedsOwner;
                 let _ = write_row(main_root, &row);
-                CheckOutcome::NeedsOwner { unmet }
+                CheckOutcome::NeedsOwner { unmet, lost_chain }
             }
             CheckVerdict::WaitingOnOwner { unmet } => {
                 row.status = LedgerStatus::NeedsOwner;
@@ -576,7 +581,8 @@ mod tests {
         assert_eq!(
             decide(&row3, "done", &|_| Some(false), false),
             CheckVerdict::NeedsOwner {
-                unmet: vec!["wt/demo".to_string()]
+                unmet: vec!["wt/demo".to_string()],
+                lost_chain: false
             }
         );
     }
@@ -616,7 +622,8 @@ mod tests {
         assert_eq!(
             decide(&row, "lost", &|_| Some(false), false),
             CheckVerdict::NeedsOwner {
-                unmet: vec!["wt/demo".to_string()]
+                unmet: vec!["wt/demo".to_string()],
+                lost_chain: true
             }
         );
         assert_eq!(
@@ -788,7 +795,8 @@ mod tests {
             format_report_line(&report(
                 "lost",
                 CheckOutcome::NeedsOwner {
-                    unmet: vec!["wt/demo".to_string()]
+                    unmet: vec!["wt/demo".to_string()],
+                    lost_chain: true
                 }
             )),
             "[handoff_check] bee-handoff-s-mark-1 run run-1: needs-owner: follow-up run run-1 of a lost run also ended lost; unmet: wt/demo"
@@ -800,11 +808,14 @@ mod tests {
         let mut row = sample_row(3);
         row.follow_ups[2].parent_status = Some("done".to_string());
         let verdict = decide(&row, "lost", &|_| Some(false), false);
-        let unmet = match verdict {
-            CheckVerdict::NeedsOwner { unmet, .. } => unmet,
+        let (unmet, lost_chain) = match verdict {
+            CheckVerdict::NeedsOwner { unmet, lost_chain } => (unmet, lost_chain),
             other => panic!("expected needs-owner, got {other:?}"),
         };
-        let line = format_report_line(&report("lost", CheckOutcome::NeedsOwner { unmet }));
+        let line = format_report_line(&report(
+            "lost",
+            CheckOutcome::NeedsOwner { unmet, lost_chain },
+        ));
         assert!(!line.contains("of a lost run"), "{line}");
         assert!(line.contains("3 follow-ups did not merge"), "{line}");
         assert!(line.contains("wt/demo"), "{line}");
