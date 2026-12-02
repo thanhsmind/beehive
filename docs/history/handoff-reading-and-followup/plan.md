@@ -35,7 +35,8 @@ and a lost follow-up of a lost run stops the chain and goes to the owner.
 | hrf-1d | test | tests/handoff_self_drive.rs | hrf-1 |
 | hrf-3 | code | handoff_ledger.rs | hrf-2c |
 | hrf-3c | test | handoff_ledger.rs (tests) | hrf-3 |
-| hrf-4 | docs | sessions-lanes-and-identity.md | all |
+| hrf-4 | writer | sessions-lanes-and-identity.md | all |
+| hrf-4c | test | sessions-lanes-and-identity.md | hrf-4 |
 
 hrf-1 and hrf-2 touch different files and run in parallel. Each code cell
 commits its failing tests first, then the fix. A separate tester checks
@@ -327,7 +328,7 @@ each code cell.
   "feature": "handoff-reading-and-followup",
   "title": "Record the handoff reading, reason labels and follow-up limits in the sessions concept",
   "lane": "standard",
-  "role": "docs",
+  "role": "writer",
   "deps": [
    "hrf-3c",
    "hrf-1d",
@@ -364,6 +365,46 @@ each code cell.
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "hrf-4c",
+  "feature": "handoff-reading-and-followup",
+  "title": "Check the handoff concept text against the code",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "hrf-4"
+  ],
+  "decisions": [
+   "d7dd4043-d1df-48ad-ba08-73d5c91be63a",
+   "63211c56-a32b-40b3-a5de-5db10a9f317d",
+   "0d69d183-0abf-448f-a6af-f31627346c3b",
+   "c3e67d31-500f-4890-b409-8db56d1c1841"
+  ],
+  "files": [
+   "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+  ],
+  "read_first": [
+   "docs/history/handoff-reading-and-followup/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independently check the paragraph hrf-4 added to docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md. For each quoted report string and request-id suffix, find the string in packages/bee-rs/crates/bee/src/verbs/handoff_door.rs or handoff_ledger.rs and record file:line. Run bee knowledge check. When a string does not match the code, fix the concept text only and commit with trailer 'cell: hrf-4c'; when all match, make no commit and report the file:line list. No code change. Bee commands you may run: bee knowledge check, bee cells cap, bee herding notify; never bee dispatch.",
+  "verify": "bee knowledge check",
+  "must_haves": {
+   "truths": [
+    "each quoted string in the new paragraph has a file:line match in the code"
+   ],
+   "prohibitions": [
+    "No code change",
+    "No edit outside the listed file"
+   ],
+   "why": "The plan validator needs a test cell behind every non-test cell; this checks the concept against the code.",
+   "out_of_scope": [
+    "Other concepts"
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
@@ -383,7 +424,7 @@ Revision 3 adds hrf-3 and hrf-3c. The hrf-2c tester found that the
 needs-owner report line names a lost chain for the 3-follow-up limit too.
 
 Revision 4 adds hrf-4, the docs cell that records D1-D4 in the sessions
-concept before merge.
+concept before merge, and hrf-4c, which checks its strings against the code.
 
 
 No hat wave. The spec gives the expected behavior, the four decisions
