@@ -35,6 +35,7 @@ and a lost follow-up of a lost run stops the chain and goes to the owner.
 | hrf-1d | test | tests/handoff_self_drive.rs | hrf-1 |
 | hrf-3 | code | handoff_ledger.rs | hrf-2c |
 | hrf-3c | test | handoff_ledger.rs (tests) | hrf-3 |
+| hrf-4 | docs | sessions-lanes-and-identity.md | all |
 
 hrf-1 and hrf-2 touch different files and run in parallel. Each code cell
 commits its failing tests first, then the fix. A separate tester checks
@@ -320,6 +321,49 @@ each code cell.
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "hrf-4",
+  "feature": "handoff-reading-and-followup",
+  "title": "Record the handoff reading, reason labels and follow-up limits in the sessions concept",
+  "lane": "standard",
+  "role": "docs",
+  "deps": [
+   "hrf-3c",
+   "hrf-1d",
+   "hrf-2c",
+   "hrf-1c"
+  ],
+  "decisions": [
+   "d7dd4043-d1df-48ad-ba08-73d5c91be63a",
+   "63211c56-a32b-40b3-a5de-5db10a9f317d",
+   "0d69d183-0abf-448f-a6af-f31627346c3b",
+   "c3e67d31-500f-4890-b409-8db56d1c1841"
+  ],
+  "files": [
+   "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+  ],
+  "read_first": [
+   "docs/history/handoff-reading-and-followup/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md, directly after the paragraph that starts '**Context-mark `handoff_due`', add one paragraph in ASD-STE100 English, present tense, titled '**Handoff reading, reason, and follow-up limits (`handoff-reading-and-followup` D1-D4).**'. State: a context reading of 0 is not a reading, the hook never records it, and a recorded 0 never counts as past the mark (D1). bee state handoff send labels the task with its real reason (D2): at or past the mark the first line reads 'context <n>k tokens past <m>k mark' with request-id suffix 'mark'; below the mark when this session merged a feature it reads 'after merging feature <x>' with suffix 'merge'; else 'requested below the <m>k mark; context <n>k' or 'requested; no context reading' with suffix 'requested'. The follow-up never orders a merge the owner holds (D3): when uat_stop is merge or the carried task holds the merge for the owner's approval, bee state handoff check dispatches nothing, sets the row to needs-owner, and reports 'waiting on owner: branch <b> waits for the owner's merge approval'. A follow-up of a lost run that also ends lost spawns no further follow-up; the row goes to needs-owner and the report reads 'follow-up run <id> of a lost run also ended lost' (D4). At the 3-follow-up limit without a lost parent the report reads '3 follow-ups did not merge'. Check every quoted string against the code in packages/bee-rs/crates/bee/src/verbs/handoff_door.rs and handoff_ledger.rs before you write it. Append the entry 'handoff-reading-and-followup D1-D4 (docs/history/handoff-reading-and-followup/CONTEXT.md, 2026-12-02 — a 0 reading is no reading; handoff send labels its real reason; the follow-up holds owner-held merges and stops after a lost chain)' to the frontmatter decisions list. Run bee knowledge check and confirm it reports no new error for this file. Commit with an imperative subject and trailer 'cell: hrf-4'. Bee commands you may run: bee knowledge check, bee cells cap, bee herding notify; never bee dispatch.",
+  "verify": "bee knowledge check",
+  "must_haves": {
+   "truths": [
+    "the concept states each of D1-D4 with the exact report strings the code prints"
+   ],
+   "prohibitions": [
+    "No edit outside the listed file",
+    "No code change"
+   ],
+   "why": "Feature close needs the behavior deltas of hrf-1, hrf-2 and hrf-3 in the area concept.",
+   "out_of_scope": [
+    "Other concepts"
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
@@ -337,6 +381,9 @@ the reason that handoff send selects.
 
 Revision 3 adds hrf-3 and hrf-3c. The hrf-2c tester found that the
 needs-owner report line names a lost chain for the 3-follow-up limit too.
+
+Revision 4 adds hrf-4, the docs cell that records D1-D4 in the sessions
+concept before merge.
 
 
 No hat wave. The spec gives the expected behavior, the four decisions
