@@ -3339,6 +3339,102 @@ Nguồn:
         }
     }
 
+    fn proxy_fixture() -> tempfile::TempDir {
+        let fx = tempfile::tempdir().unwrap();
+        let dir = fx.path().join("workers/sb-proxy/src");
+        std::fs::create_dir_all(&dir).unwrap();
+        let content: String = (1..=60).map(|i| format!("fn filler_{i}() {{}}\n")).collect();
+        std::fs::write(dir.join("index.ts"), content).unwrap();
+        fx
+    }
+
+    #[test]
+    fn citation_source_path_trailing_colon_after_backtick_range_is_quiet() {
+        let fx = proxy_fixture();
+        for shape in SHAPES {
+            let events = cited_turn(
+                shape,
+                &[],
+                "Found it [16].\n\nSources:\n[16] `workers/sb-proxy/src/index.ts:36-47`: the proxy handler",
+            );
+            assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn citation_source_path_trailing_colon_after_backtick_single_line_is_quiet() {
+        let fx = proxy_fixture();
+        for shape in SHAPES {
+            let events =
+                cited_turn(shape, &[], "Found it [1].\n\nSources:\n[1] `workers/sb-proxy/src/index.ts:12`: the entry");
+            assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn citation_source_path_trailing_colon_still_warns_for_a_missing_file() {
+        let fx = proxy_fixture();
+        for shape in SHAPES {
+            let events =
+                cited_turn(shape, &[], "Found it [1].\n\nSources:\n[1] `workers/sb-proxy/src/gone.ts:12`: the entry");
+            let warning = citation_source_warning(fx.path(), &events).expect("warns");
+            assert!(warning.contains("workers/sb-proxy/src/gone.ts:12: file not found"), "{shape:?}: {warning}");
+        }
+    }
+
+    #[test]
+    fn citation_source_path_trailing_colon_verbatim_report_line_is_quiet() {
+        let fx = proxy_fixture();
+        for shape in SHAPES {
+            let events =
+                cited_turn(shape, &[], "Found it [16].\n\nSources:\n[16] `workers/sb-proxy/src/index.ts:36-47`: ...");
+            assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn citation_source_path_trailing_colon_bare_single_line_is_quiet() {
+        let fx = proxy_fixture();
+        for shape in SHAPES {
+            let events = cited_turn(shape, &[], "Found it [1].\n\nSources:\n[1] `workers/sb-proxy/src/index.ts:12`:");
+            assert_eq!(citation_source_warning(fx.path(), &events), None, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn citation_source_path_trailing_colon_missing_range_names_the_clean_path() {
+        let fx = proxy_fixture();
+        for shape in SHAPES {
+            let events = cited_turn(
+                shape,
+                &[],
+                "Found it [16].\n\nSources:\n[16] `workers/sb-proxy/src/gone.ts:36-47`: the proxy handler",
+            );
+            let warning = citation_source_warning(fx.path(), &events).expect("warns");
+            assert!(
+                warning.contains("[16] workers/sb-proxy/src/gone.ts:36-47: file not found"),
+                "{shape:?}: {warning}"
+            );
+            assert!(!warning.contains('`'), "{shape:?}: {warning}");
+        }
+    }
+
+    #[test]
+    fn citation_source_path_trailing_colon_on_a_spaced_span_stays_a_command() {
+        let fx = proxy_fixture();
+        for shape in SHAPES {
+            let line = "Ran it [1].\n\nSources:\n[1] `cargo test route_rejects_unknown_lane`: the lane test";
+            let unrun = cited_turn(shape, &[], line);
+            let warning = citation_source_warning(fx.path(), &unrun).expect("warns");
+            assert!(
+                warning.contains("[1] cargo test route_rejects_unknown_lane: command not run"),
+                "{shape:?}: {warning}"
+            );
+            let ran = cited_turn(shape, &["cargo test route_rejects_unknown_lane"], line);
+            assert_eq!(citation_source_warning(fx.path(), &ran), None, "{shape:?}");
+        }
+    }
+
     #[test]
     fn citation_source_doctrine_command_form_matches_a_longer_run() {
         let fx = tempfile::tempdir().unwrap();
