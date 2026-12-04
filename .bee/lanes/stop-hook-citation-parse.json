@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"stop-hook-citation-parse\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"stop-hook-citation-parse\" (lane).",
+  "next_action": "Merged into main at a2b0dd0; capture what settled, then bee close --feature stop-hook-citation-parse, then write the handoff and continue in a fresh leader session (one leader session per feature).",
   "created_at": "2026-12-04T04:37:58.690Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -23,12 +23,5 @@
     "rationale": "Stop hook dropped [n] citations on lines holding [unverified; one-file fix plus tests",
     "updated_at": "2026-12-04T04:49:33.187Z",
     "feature": "stop-hook-citation-parse"
-  },
-  "merge_ready": {
-    "since": "2026-12-04T04:53:52.447Z",
-    "branch": "wt/stop-hook-citation-parse",
-    "worktree_id": "beehive--wt--stop-hook-citation-parse",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
