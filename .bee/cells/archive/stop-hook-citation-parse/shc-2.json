@@ -1,0 +1,47 @@
+{
+  "id": "shc-2",
+  "title": "Sync the hook-runtime overview with the whole-reply citation read",
+  "feature": "stop-hook-citation-parse",
+  "lane": "small",
+  "role": "writer",
+  "files": [
+    "docs/knowledge/areas/hook-runtime/overview.md"
+  ],
+  "read_first": [
+    "docs/history/stop-hook-citation-parse/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1"
+  ],
+  "must_haves": {
+    "truths": [
+      "The B2c paragraph states that inline [n] citations count from the whole reply, marker lines included, and that marker lines drop out only of the 400-character size measure",
+      "The decisions front-matter line names stop-hook-citation-parse D1"
+    ]
+  },
+  "action": "Edit the B2c paragraph (near line 127) and the decisions list on line 11 of docs/knowledge/areas/hook-runtime/overview.md per CONTEXT.md D1. Write in ASD-STE100 Simplified Technical English.",
+  "verify": "rg -n 'stop-hook-citation-parse D1' docs/knowledge/areas/hook-runtime/overview.md",
+  "acceptance": "Both truths hold",
+  "deps": [
+    "shc-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "dropped",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null,
+    "dropped_reason": "shc-1 commit 5c731ca33 already synced docs/knowledge/areas/hook-runtime/overview.md per D1; shc-2c checks it"
+  }
+}

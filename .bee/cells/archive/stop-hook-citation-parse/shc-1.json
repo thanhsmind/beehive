@@ -1,0 +1,140 @@
+{
+  "id": "shc-1",
+  "title": "Read Stop uncited-reply citations from the whole reply",
+  "feature": "stop-hook-citation-parse",
+  "lane": "small",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/stop-hook-citation-parse/CONTEXT.md",
+    "docs/history/stop-hook-citation-parse/plan.md"
+  ],
+  "decisions": [
+    "D1",
+    "dbb30e7b-d93c-4304-922f-e5dbf223d57a"
+  ],
+  "must_haves": {
+    "truths": [
+      "The two real replies in .bee/tmp/stopcite/reply-406.txt and reply-437.txt, embedded verbatim, give no warning from uncited_checked_reply_warning and no 'cites no source' from run_stop_transcript",
+      "Before the claims.rs change, the new regression tests fail with the UNCITED_WARNING text (red output recorded on the cap proof)",
+      "Every existing uncited_checked_reply_warning test stays green: an all-marked reply passes, one marker line does not exempt the rest, an unmatched number still warns"
+    ]
+  },
+  "action": "Per CONTEXT.md D1. First add regression tests to session_close/tests.rs whose names contain marker_line_citation: embed the two reply texts verbatim (raw string literals) from .bee/tmp/stopcite/reply-406.txt and reply-437.txt (absolute path under the main worktree root /mnt/data/Projects/goglbe/beehive--wt--stop-hook-citation-parse), wrap each in tool_turn, assert uncited_checked_reply_warning is None, and assert run_stop_transcript output has no 'cites no source' (follow the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding). Run them, see them fail for the reported reason, keep that output. Then change uncited_checked_reply_warning in claims.rs: compute the size measure on the text with [unverified lines dropped, but call is_cited on the whole lowercased reply. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests",
+  "acceptance": "All must_haves truths hold with named tests; scoped verify green",
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "judge_obligation_ack": "independent read is the separate shc-1c tester worker with no shared context, plus the live Stop-hook check after merge",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-shc-1",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "deviations": [
+      "edited docs/knowledge/areas/hook-runtime/overview.md (cell shc-2's file) as a knowledge sync of D1; leader accepted it",
+      "sync-ack: the concept that states this check, hook-runtime/overview.md B2c, is synced in this commit; the five flagged concepts do not describe the uncited-reply citation read"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-04T04:48:40.562Z",
+    "behavior_change": false,
+    "verification_evidence": "141 passed; the two marker_line_citation regression tests failed with UNCITED_WARNING before the claims.rs change",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "fec47bef-ef01-48d3-bb9b-0f3921814837",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests",
+    "claimed_at": "2026-12-04T04:39:47.938Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "sync_ack": "the concept that states this check, hook-runtime/overview.md B2c, is synced in this commit; the five flagged concepts do not describe the uncited-reply citation read",
+    "mistakes": [
+      {
+        "wrong": "worker edited docs/knowledge/areas/hook-runtime/overview.md, a file of cell shc-2 outside its own list, and ran the full suite per cell",
+        "better": "keep to the cell's files and its scoped verify",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "the marker_line_citation tests ran red with UNCITED_WARNING before claims.rs changed",
+        "off_route": true
+      }
+    ],
+    "changed_lines": 83,
+    "report": {
+      "outcome": "Stop uncited check now reads [n] from the whole reply; marker lines drop only from the size measure",
+      "commit": "5c731ca336f8ee0baf53e406c76370412f12b1d6",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "docs/knowledge/areas/hook-runtime/overview.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:unit — 141 passed; the two marker_line_citation regression tests failed with UNCITED_WARNING before the claims.rs change",
+      "deviations": [
+        "edited docs/knowledge/areas/hook-runtime/overview.md (cell shc-2's file) as a knowledge sync of D1; leader accepted it"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "full-workspace green — opencode_plugin_contracts fails on the locally installed opencode shape, unrelated to this change"
+      ],
+      "stopped": "full-workspace suite not green — tests/opencode_plugin_contracts.rs every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on the locally installed opencode; out of this cell's scope",
+      "patch_id": "aa842df08fb7ca0dc81957581c33b09622e39f82"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "full-workspace green — opencode_plugin_contracts fails on the locally installed opencode shape, unrelated to this change"
+    ],
+    "stopped": "full-workspace suite not green — tests/opencode_plugin_contracts.rs every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on the locally installed opencode; out of this cell's scope",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The two real replies in .bee/tmp/stopcite/reply-406.txt and reply-437.txt, embedded verbatim, give no warning from uncited_checked_reply_warning and no 'cites no source' from run_stop_transcript",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "Before the claims.rs change, the new regression tests fail with the UNCITED_WARNING text (red output recorded on the cap proof)",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs"
+          },
+          {
+            "requirement": "Every existing uncited_checked_reply_warning test stays green: an all-marked reply passes, one marker line does not exempt the rest, an unmatched number still warns",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-04T04:58:45.078Z",
+        "recorded_by": "25746172-05b2-404d-9175-7dd865b1fe57",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 38287,
+    "cached": 447957,
+    "total": 486244,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 38287,
+        "cached": 447957,
+        "total": 486244
+      }
+    },
+    "jobs": [
+      "job-1796359197350-242972-1"
+    ]
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "id": "shc-2c",
+  "title": "Check the hook-runtime overview against the shipped citation read",
+  "feature": "stop-hook-citation-parse",
+  "lane": "small",
+  "role": "test",
+  "files": [
+    "docs/knowledge/areas/hook-runtime/overview.md"
+  ],
+  "read_first": [
+    "docs/history/stop-hook-citation-parse/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "dbb30e7b-d93c-4304-922f-e5dbf223d57a"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "must_haves": {
+    "truths": [
+      "The B2c paragraph matches uncited_checked_reply_warning in packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs as shipped by shc-1",
+      "bee knowledge check reports no new error for docs/knowledge/areas/hook-runtime/overview.md"
+    ]
+  },
+  "action": "Read claims.rs uncited_checked_reply_warning and the B2c paragraph; fix the paragraph only when it does not match the code. Run bee knowledge check.",
+  "verify": ".bee/bin/bee knowledge check",
+  "acceptance": "Both truths hold",
+  "deps": [
+    "shc-1"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-shc-2c",
+    "outcome": "B2c paragraph now matches uncited_checked_reply_warning ([unverified prefix, Sources/Nguồn heading, whole-reply match); knowledge check unchanged — 98b16fab2",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-04T04:50:49.398Z",
+    "behavior_change": false,
+    "verification_evidence": "exit 0, output identical to baseline except timing; docs-only change",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "25746172-05b2-404d-9175-7dd865b1fe57",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-04T04:49:44.135Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-laziness-protocol",
+        "changed": "rewrote only the B2c parenthetical, nothing else in the concept"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "diffed full knowledge check output against a pre-edit baseline instead of trusting exit 0"
+      }
+    ],
+    "changed_lines": 9,
+    "report": {
+      "outcome": "B2c paragraph now matches uncited_checked_reply_warning ([unverified prefix, Sources/Nguồn heading, whole-reply match); knowledge check unchanged — 98b16fab2",
+      "commit": "98b16fab2a53a8ee71ca0c0cd9726de64679a6e7",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/overview.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — exit 0, output identical to baseline except timing; docs-only change",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-laziness-protocol — rewrote only the B2c parenthetical, nothing else in the concept",
+        "bee-principle-prove-it-works — diffed full knowledge check output against a pre-edit baseline instead of trusting exit 0"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — docs-only change, no code touched"
+      ],
+      "found": [
+        "hook-runtime/overview.md carries a pre-existing stale_anchor warning; bee knowledge confirm --id hook-runtime-overview clears it, outside this brief's allowed commands"
+      ],
+      "patch_id": "c4ee0f9678f6d988812ed90b10417b8932695dda"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — docs-only change, no code touched"
+    ],
+    "found": [
+      "hook-runtime/overview.md carries a pre-existing stale_anchor warning; bee knowledge confirm --id hook-runtime-overview clears it, outside this brief's allowed commands"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The B2c paragraph matches uncited_checked_reply_warning in packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs as shipped by shc-1",
+            "artifact": "docs/knowledge/areas/hook-runtime/overview.md"
+          },
+          {
+            "requirement": "bee knowledge check reports no new error for docs/knowledge/areas/hook-runtime/overview.md",
+            "artifact": "docs/knowledge/areas/hook-runtime/overview.md"
+          }
+        ],
+        "recorded_at": "2026-12-04T04:58:45.096Z",
+        "recorded_by": "25746172-05b2-404d-9175-7dd865b1fe57",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 28845,
+    "cached": 213926,
+    "total": 242771,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 28845,
+        "cached": 213926,
+        "total": 242771
+      }
+    },
+    "jobs": [
+      "job-1796359796261-388137-1"
+    ]
+  }
+}

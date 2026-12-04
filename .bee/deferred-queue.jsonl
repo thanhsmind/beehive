@@ -1576,3 +1576,4 @@
 {"ts":"2026-12-03T03:39:25.972Z","event":"complete","id":"86e273d5-bad2-4ddf-9572-9d8d16819b63"}
 {"ts":"2026-12-03T09:39:22.632Z","event":"complete","id":"4ac422b2-97f0-497e-a9b9-f3bfc54f0ad1"}
 {"ts":"2026-12-03T21:39:21.552Z","event":"complete","id":"e8a18a36-535b-4e88-86bd-251062216ffe"}
+{"ts":"2026-12-04T04:58:57.621Z","event":"add","id":"67a84f5b-e637-46f7-b9fe-9a351e2419fa","kind":"worktree-cleanup","feature":"stop-hook-citation-parse","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--stop-hook-citation-parse"],"reason":"Worktree beehive--wt--stop-hook-citation-parse (branch wt/stop-hook-citation-parse) merged into main at a2b0dd01be23d39b9dd01a96c6db3985fe5eb52c and kept per default (D1) — remove it with `bee worktree prune`."}

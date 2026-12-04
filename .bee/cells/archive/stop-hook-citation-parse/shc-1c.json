@@ -1,0 +1,127 @@
+{
+  "id": "shc-1c",
+  "title": "Verify the whole-reply citation read and add edge tests",
+  "feature": "stop-hook-citation-parse",
+  "lane": "small",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/stop-hook-citation-parse/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "dbb30e7b-d93c-4304-922f-e5dbf223d57a"
+  ],
+  "must_haves": {
+    "truths": [
+      "With claims.rs reverted locally to its parent-commit form, the shc-1 regression tests fail with the UNCITED_WARNING text; with the fix they pass (restore claims.rs before commit)",
+      "A long reply whose only [n] sits on an [unverified line and whose Sources block lists a different number still warns",
+      "A long reply whose only [n] sits on an [unverified line with a matching Nguồn line passes"
+    ]
+  },
+  "action": "Independent check of shc-1 per CONTEXT.md D1. Do not edit claims.rs except a temporary local revert for the red check. Add the two edge tests above to session_close/tests.rs with names containing marker_line_citation. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests",
+  "acceptance": "Red-then-green confirmed; edge tests green",
+  "deps": [
+    "shc-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "judge_obligation_ack": "independent read is the separate shc-1c tester worker with no shared context, plus the live Stop-hook check after merge",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-shc-1c",
+    "outcome": "Red-then-green confirmed for shc-1 (3 marker_line_citation tests fail with UNCITED_WARNING on parent claims.rs); two edge tests added, session_close::tests 143 passed — 710a100d8",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: shc-1c adds two unit tests to session_close/tests.rs only; no behavior change, the anchored concepts describe other surfaces and stay accurate"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-04T04:53:52.394Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:unit — touched session_close/tests.rs only",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "25746172-05b2-404d-9175-7dd865b1fe57",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests",
+    "claimed_at": "2026-12-04T04:49:24.087Z",
+    "knowledge_delta": [],
+    "sync_ack": "shc-1c adds two unit tests to session_close/tests.rs only; no behavior change, the anchored concepts describe other surfaces and stay accurate",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 20,
+    "report": {
+      "outcome": "Red-then-green confirmed for shc-1 (3 marker_line_citation tests fail with UNCITED_WARNING on parent claims.rs); two edge tests added, session_close::tests 143 passed — 710a100d8",
+      "commit": "710a100d85ca44d32e2398f751196a3efe65257c",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:unit — touched session_close/tests.rs only",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full workspace cargo test --no-fail-fast — narrow cell verify only, single test file touched",
+        "clippy --all-targets — pre-existing failures in fleet and bee test targets, none in session_close/tests.rs"
+      ],
+      "found": [
+        "clippy --all-targets -D warnings fails on pre-existing lints: fleet/tests/manifest_boundary.rs:65, fleet/src/backend/herdr.rs:933,942, plus 79 in bee test targets"
+      ],
+      "patch_id": "07e53dfe276a0d7fe09b24a8cad84a00ef92bbde"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full workspace cargo test --no-fail-fast — narrow cell verify only, single test file touched",
+      "clippy --all-targets — pre-existing failures in fleet and bee test targets, none in session_close/tests.rs"
+    ],
+    "found": [
+      "clippy --all-targets -D warnings fails on pre-existing lints: fleet/tests/manifest_boundary.rs:65, fleet/src/backend/herdr.rs:933,942, plus 79 in bee test targets"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "With claims.rs reverted locally to its parent-commit form, the shc-1 regression tests fail with the UNCITED_WARNING text; with the fix they pass (restore claims.rs before commit)",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "A long reply whose only [n] sits on an [unverified line and whose Sources block lists a different number still warns",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "A long reply whose only [n] sits on an [unverified line with a matching Nguồn line passes",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-04T04:58:45.087Z",
+        "recorded_by": "25746172-05b2-404d-9175-7dd865b1fe57",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 38656,
+    "cached": 417333,
+    "total": 455989,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 38656,
+        "cached": 417333,
+        "total": 455989
+      }
+    },
+    "jobs": [
+      "job-1796359794742-387923-1"
+    ]
+  }
+}
