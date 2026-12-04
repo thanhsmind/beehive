@@ -1,0 +1,134 @@
+{
+  "id": "sspt-1c",
+  "title": "Verify the cited path trim and add edge tests",
+  "feature": "stop-source-path-token",
+  "lane": "small",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/stop-source-path-token/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "53477318-6e4e-4a0e-9c1e-eedd32b51652"
+  ],
+  "must_haves": {
+    "truths": [
+      "With citations.rs reverted locally to its parent-commit form, a test that feeds the verbatim line `[16] `workers/sb-proxy/src/index.ts:36-47`: ...` fails with file not found, and a bare `path:N`: line fails the same way; with the fix both pass (restore citations.rs before commit)",
+      "A `path:36-47`: line whose file does not exist still warns file not found and the warning names the clean path without a backtick",
+      "A backticked span with whitespace followed by a colon stays a command source"
+    ]
+  },
+  "action": "Independent check of sspt-1 per CONTEXT.md D1 and contract decision 53477318 (tag contract:stop-source-path-token). Do not edit citations.rs except a temporary local revert for the red check. Add the tests above to session_close/tests.rs with names containing source_path_trailing_colon. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "acceptance": "Red-then-green confirmed; edge tests green",
+  "deps": [
+    "sspt-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "judge_obligation_ack": "independent read is the separate sspt-1c tester worker with no shared context, plus the live Stop-hook repro after merge",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-sspt-1c",
+    "outcome": "Red-then-green confirmed (6 path tests fail on parent citations.rs with `36-47`:: file not found, pass with fix); 4 edge tests added, session_close::tests 150 passed — b91e75db6",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: sspt-1c adds unit tests to session_close/tests.rs only; no behavior change, the anchored concepts stay accurate"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-04T05:17:10.857Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:unit — touched session_close/tests.rs only",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "e1c826ff-c753-4749-b088-6b2727917f34",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests",
+    "claimed_at": "2026-12-04T05:12:53.305Z",
+    "knowledge_delta": [],
+    "sync_ack": "sspt-1c adds unit tests to session_close/tests.rs only; no behavior change, the anchored concepts stay accurate",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "reverted citations.rs to the parent commit and watched the new tests fail for the reported reason before trusting green"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "assert on citation_source_warning output, not find_path_token internals"
+      }
+    ],
+    "changed_lines": 53,
+    "report": {
+      "outcome": "Red-then-green confirmed (6 path tests fail on parent citations.rs with `36-47`:: file not found, pass with fix); 4 edge tests added, session_close::tests 150 passed — b91e75db6",
+      "commit": "b91e75db63d94de2cc8fd411d70fd514b11aeece",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:unit — touched session_close/tests.rs only",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — reverted citations.rs to the parent commit and watched the new tests fail for the reported reason before trusting green",
+        "bee-principle-test-behavior-not-structure — assert on citation_source_warning output, not find_path_token internals"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full proof command (workspace clippy + full suite) — verify_owner says it runs once per feature before merge",
+        "clippy --tests -D warnings — already fails with 79 errors outside the new lines"
+      ],
+      "patch_id": "a6c8213e86d24ee4cf13908584e13b741311a429"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full proof command (workspace clippy + full suite) — verify_owner says it runs once per feature before merge",
+      "clippy --tests -D warnings — already fails with 79 errors outside the new lines"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "With citations.rs reverted locally to its parent-commit form, a test that feeds the verbatim line `[16] `workers/sb-proxy/src/index.ts:36-47`: ...` fails with file not found, and a bare `path:N`: line fails the same way; with the fix both pass (restore citations.rs before commit)",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "A `path:36-47`: line whose file does not exist still warns file not found and the warning names the clean path without a backtick",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "A backticked span with whitespace followed by a colon stays a command source",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-04T05:20:45.860Z",
+        "recorded_by": "e1c826ff-c753-4749-b088-6b2727917f34",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 34241,
+    "cached": 329294,
+    "total": 363535,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 34241,
+        "cached": 329294,
+        "total": 363535
+      }
+    },
+    "jobs": [
+      "job-1796361176557-653291-1"
+    ]
+  }
+}

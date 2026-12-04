@@ -2633,5 +2633,10 @@
     "capped": 3,
     "dropped": 1,
     "archived_at": "2026-12-04T05:00:21.517Z"
+  },
+  "stop-source-path-token": {
+    "capped": 2,
+    "dropped": 1,
+    "archived_at": "2026-12-04T05:21:16.191Z"
   }
 }

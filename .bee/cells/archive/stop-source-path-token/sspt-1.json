@@ -1,0 +1,144 @@
+{
+  "id": "sspt-1",
+  "title": "Strip a trailing colon and backtick from a cited source path",
+  "feature": "stop-source-path-token",
+  "lane": "small",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/stop-source-path-token/CONTEXT.md",
+    "docs/history/stop-source-path-token/plan.md"
+  ],
+  "decisions": [
+    "D1",
+    "53477318-6e4e-4a0e-9c1e-eedd32b51652"
+  ],
+  "must_haves": {
+    "truths": [
+      "A Sources line [16] `src/index.ts:36-47`: ... whose file exists and holds the cited lines gives no warning from citation_source_warning",
+      "A Sources line [1] `src/index.ts:12`: ... whose file exists gives no warning from citation_source_warning",
+      "Before the citations.rs change, the new regression tests fail with a file not found warning whose label ends in a backtick and colon (red output recorded on the cap proof)",
+      "A backticked span with whitespace stays a command, and a cited path that does not exist still warns file not found"
+    ]
+  },
+  "action": "Per CONTEXT.md D1. First add regression tests to session_close/tests.rs whose names contain source_path_trailing_colon: build a temp fixture with workers/sb-proxy/src/index.ts holding at least 47 lines, then feed the verbatim line shape `[16] `workers/sb-proxy/src/index.ts:36-47`: ...` and a bare `[1] `workers/sb-proxy/src/index.ts:12`: ...` through citation_source_warning for every SHAPES entry (follow cited_fixture and cited_turn). Run them, see them fail with file not found, keep that output. Then change find_path_token in citations.rs: strip the trailing set , . ; ) : and the backtick in a loop until the word is stable, keep the leading-backtick and whitespace-command rule. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "acceptance": "All must_haves truths hold with named tests; scoped verify green",
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "judge_obligation_ack": "independent read is the separate sspt-1c tester worker with no shared context, plus the live Stop-hook repro after merge",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-sspt-1",
+    "outcome": "find_path_token now strips trailing colon and backtick until stable; 3 regression tests red then green; commit 8d3da14c7",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "deviations": [
+      "sync-ack: hook-runtime/overview.md, the concept that states the Stop source check, is synced in this commit; the five flagged concepts do not describe find_path_token"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-04T05:12:48.842Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:unit — 146 passed; clippy -D warnings clean; full suite has 1 unrelated failure (opencode_plugin_contracts tool-registry derivation)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e1c826ff-c753-4749-b088-6b2727917f34",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests",
+    "claimed_at": "2026-12-04T05:04:15.213Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "sync_ack": "hook-runtime/overview.md, the concept that states the Stop source check, is synced in this commit; the five flagged concepts do not describe find_path_token",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the new tests against unchanged citations.rs and saw file not found before editing"
+      }
+    ],
+    "changed_lines": 53,
+    "report": {
+      "outcome": "find_path_token now strips trailing colon and backtick until stable; 3 regression tests red then green; commit 8d3da14c7",
+      "commit": "8d3da14c788e46b2dc841383d9f82cdf0cea87f4",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "docs/knowledge/areas/hook-runtime/overview.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close::tests — green:unit — 146 passed; clippy -D warnings clean; full suite has 1 unrelated failure (opencode_plugin_contracts tool-registry derivation)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — ran the new tests against unchanged citations.rs and saw file not found before editing"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full-suite green — opencode_plugin_contracts fails on installed opencode shape, unrelated to this change"
+      ],
+      "unknowns": [
+        "a second test binary showed 2 failures in one full run that did not reproduce"
+      ],
+      "patch_id": "3468f1c075ae2890f8746f9d1be37a7f4872590b"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full-suite green — opencode_plugin_contracts fails on installed opencode shape, unrelated to this change"
+    ],
+    "unknowns": [
+      "a second test binary showed 2 failures in one full run that did not reproduce"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A Sources line [16] `src/index.ts:36-47`: ... whose file exists and holds the cited lines gives no warning from citation_source_warning",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "A Sources line [1] `src/index.ts:12`: ... whose file exists gives no warning from citation_source_warning",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "Before the citations.rs change, the new regression tests fail with a file not found warning whose label ends in a backtick and colon (red output recorded on the cap proof)",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "A backticked span with whitespace stays a command, and a cited path that does not exist still warns file not found",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          }
+        ],
+        "recorded_at": "2026-12-04T05:20:45.851Z",
+        "recorded_by": "e1c826ff-c753-4749-b088-6b2727917f34",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 33168,
+    "cached": 395313,
+    "total": 428481,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 33168,
+        "cached": 395313,
+        "total": 428481
+      }
+    },
+    "jobs": [
+      "job-1796360666289-463813-1"
+    ]
+  }
+}

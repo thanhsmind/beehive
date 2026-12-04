@@ -1,0 +1,48 @@
+{
+  "id": "sspt-2",
+  "title": "Record the cited path trim in the hook runtime overview",
+  "feature": "stop-source-path-token",
+  "lane": "small",
+  "role": "writer",
+  "files": [
+    "docs/knowledge/areas/hook-runtime/overview.md"
+  ],
+  "read_first": [
+    "docs/history/stop-source-path-token/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "53477318-6e4e-4a0e-9c1e-eedd32b51652"
+  ],
+  "must_haves": {
+    "truths": [
+      "The overview section that states the Stop source check says that the first word of a source line loses trailing , . ; ) : and backticks until stable, so `path:36-47`: reads as a path and range"
+    ]
+  },
+  "action": "Per CONTEXT.md D1, update the Stop source check text in docs/knowledge/areas/hook-runtime/overview.md in ASD-STE100 English. Cite decision 53477318. Edit nothing else.",
+  "verify": "bee knowledge check",
+  "verify_owner": "the cell's scoped proof — its worker runs it",
+  "acceptance": "The overview states the trim rule; knowledge check has no new finding for this file",
+  "deps": [
+    "sspt-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "dropped",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null,
+    "dropped_reason": "sspt-1 commit 8d3da14c7 already synced docs/knowledge/areas/hook-runtime/overview.md with the D1 trim rule; leader reviewed that text and accepts it"
+  }
+}
