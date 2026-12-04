@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "feature": "stop-hook-citation-parse",
+  "mode": "small",
+  "phase": "swarming",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"stop-hook-citation-parse\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"stop-hook-citation-parse\" (lane).",
+  "created_at": "2026-12-04T04:37:58.690Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "bugfix",
+    "lane": "small",
+    "flags": [],
+    "product_files": 2,
+    "rationale": "Stop hook dropped [n] citations on lines holding [unverified; one-file fix plus tests",
+    "updated_at": "2026-12-04T04:49:33.187Z",
+    "feature": "stop-hook-citation-parse"
+  },
+  "merge_ready": {
+    "since": "2026-12-04T04:53:52.447Z",
+    "branch": "wt/stop-hook-citation-parse",
+    "worktree_id": "beehive--wt--stop-hook-citation-parse",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}

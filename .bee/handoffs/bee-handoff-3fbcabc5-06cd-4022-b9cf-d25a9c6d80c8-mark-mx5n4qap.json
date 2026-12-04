@@ -18,8 +18,9 @@
       "run_id": "run-674a995bf8579d2a",
       "request_id": "bee-handoff-followup-run-6c8eb45a29886503-1",
       "sent_at": "2026-12-02T05:30:11.146Z",
-      "reason": "branch wt/handoff-reading-and-followup is not merged into main"
+      "reason": "branch wt/handoff-reading-and-followup is not merged into main",
+      "parent_status": null
     }
   ],
-  "status": "open"
+  "status": "met"
 }

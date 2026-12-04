@@ -15,10 +15,10 @@
   "created_at": "2026-11-12T10:20:30.420Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
-    "kind": "gate",
-    "subject": "uat for handoff-reading-and-followup (merged at ad06d84)",
-    "asked_at": "2026-12-02T05:36:02.352Z",
-    "session": "596a12c1-7a1c-49ca-add5-c1f9b0fa31ce"
+    "kind": "turn-end",
+    "subject": "[2] `.bee/bin/bee cells list --feature stop-hook-citation-parse`: shc-1/shc-1c/shc-2c capped, shc-2 dropped",
+    "asked_at": "2026-12-04T04:54:02.775Z",
+    "session": "25746172-05b2-404d-9175-7dd865b1fe57"
   },
   "route": {
     "class": "bugfix",
