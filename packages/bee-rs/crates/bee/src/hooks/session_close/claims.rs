@@ -49,14 +49,14 @@ pub(crate) fn uncited_checked_reply_warning(events: &[Value]) -> Option<String> 
     if !turn.iter().any(ran_tool_call) {
         return None;
     }
-    let text = last_turn_assistant_text(turn)
-        .to_lowercase()
+    let reply = last_turn_assistant_text(turn).to_lowercase();
+    let unmarked = reply
         .lines()
         .filter(|line| !line.contains("[unverified"))
         .collect::<Vec<_>>()
         .join("\n");
-    let long = text.chars().count() >= UNCITED_MIN_CHARS;
-    (long && !is_cited(&text)).then(|| UNCITED_WARNING.to_string())
+    let long = unmarked.chars().count() >= UNCITED_MIN_CHARS;
+    (long && !is_cited(&reply)).then(|| UNCITED_WARNING.to_string())
 }
 
 fn ran_tool_call(event: &Value) -> bool {

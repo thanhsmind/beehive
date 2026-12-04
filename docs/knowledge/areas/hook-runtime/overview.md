@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: []
-  decisions: ["codex-runtime-parity D1, D2", "orient-host-playbook D2", "citation-source-check D1, D2", "owner-rules-enforced D1, D2", "memory-guard-set-coverage D1, D2 (memory note needs a Home: line whatever its type; the shell half became the judge-after-write scan)", "memory-guard-set-coverage D3, D4 (an [unverified] marker covers its own line only; a backticked JSON fragment in a Sources line is not a command source)", "c2c46488 (a closed feature's approvals never license the next write; the guard's silence is never permission)"]
+  decisions: ["codex-runtime-parity D1, D2", "orient-host-playbook D2", "citation-source-check D1, D2", "owner-rules-enforced D1, D2", "memory-guard-set-coverage D1, D2 (memory note needs a Home: line whatever its type; the shell half became the judge-after-write scan)", "memory-guard-set-coverage D3, D4 (an [unverified] marker covers its own line only for the size measure, stop-hook-citation-parse D1; a backticked JSON fragment in a Sources line is not a command source)", "c2c46488 (a closed feature's approvals never license the next write; the guard's silence is never permission)"]
   sources: ["codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", "docs/specs/hook-runtime.md#B1", "docs/specs/hook-runtime.md#R2", "docs/specs/hook-runtime.md#R13", "knowledge-loop cell kl-4 (session-start critical-pattern digest ranked by relevance; trace .bee/cells/archive/knowledge-loop/kl-4.json, commit d74ca11c, 2026-08-05) — cross-referenced, owned by okf-profile/context-and-promote.md"]
   authoritative_for: "hook-runtime: purpose, actors, and the cross-cutting checkpoint frame"
   owns.code: [packages/bee-rs/crates/bee/src/hooks/*]
@@ -123,8 +123,13 @@ reworded orient header silently disables the principle line. Pointer:
 **B2c — Stop claim findings block once (owner-rules-enforced D1, D2).** A Stop
 `systemMessage` reaches the human only; the model never reads it and its turn
 has ended, so an advisory citation rule leaked in hosts. The agreement check,
-the uncited-checked-reply check (a turn with a tool call, a reply of 400+
-characters, no Sources block matching an inline `[n]`, no unmarked line left once every line holding `[unverified]` is dropped — a marker exempts only its own line) and
+the uncited-checked-reply check (a turn with a tool call, 400+ characters left
+once every line holding `[unverified` in any form, such as `[unverified, <text>]`,
+is dropped from the size measure, and no Sources or Nguồn heading whose `[n]` list names a number
+that appears as an inline `[n]` anywhere in the whole reply; a marker exempts
+only its own line from the size measure, never its `[n]` from the citation
+match, because dropping the line before the match falsely blocked two real
+replies, stop-hook-citation-parse D1) and
 the cited-source check now emit one `decision: block` with the findings as the
 reason, so the model rewrites in the same turn. The block is skipped when
 `stop_hook_active` is set (the continuation falls back to `systemMessage`), for

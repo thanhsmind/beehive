@@ -2806,6 +2806,97 @@ so the next session can resume cleanly, or record a capture stub for what settle
         }
     }
 
+    fn marker_line_citation_reply_406() -> &'static str {
+        r#"Không có cách đọc lại secret trực tiếp. Cloudflare chỉ cho ghi secret, không cho xem lại, cả trên dashboard lẫn API [unverified, theo tài liệu Cloudflare]. Máy này cũng không có bản lưu: thư mục `workers/sb-proxy` chỉ có `.dev.vars.example`, không có `.dev.vars` [13].
+
+Vẫn còn hai cách:
+
+**Cách 1: lấy lại hoặc tạo mới từ nguồn (tôi khuyên dùng).** Phần lớn các key lấy lại được trong vài phút:
+
+| Secret | Lấy ở đâu |
+|---|---|
+| `SUPABASE_KEY`, `SUPABASE_SERVICE_KEY` | Supabase → project chính → Settings → API |
+| `BLOG_SUPABASE_URL/ANON_KEY/SERVICE_KEY` | Supabase → project blog → Settings → API |
+| `ANPHABE_CF_ZONE_ID` | Cloudflare → zone anphabe.com → Overview (không phải bí mật) |
+| `ANPHABE_CF_API_TOKEN` | Tạo token mới trong Cloudflare |
+| `BI_ACCESS_CLIENT_ID/SECRET` | Tạo service token mới trong Zero Trust tài khoản gogl.be (cho app bi.gogl.be) |
+| `CLARITY_API_TOKEN` | Clarity → Settings → Data export → tạo token mới |
+| `CRM_API_KEY` | Trang admin crm.anphabe.com |
+| `GOOGLE_SA_JSON` | Google Cloud → Service account → Keys → tạo key JSON mới |
+| `ZOOM_ACCOUNT_ID/CLIENT_ID/CLIENT_SECRET` | Zoom Marketplace → app Server-to-Server OAuth (hiện sẵn cả ba) |
+
+Tạo key mới không làm hỏng bản gogl.be, vì key cũ vẫn chạy song song. Riêng service token BI và key Google thì giữ cả cũ lẫn mới cho đến cutover.
+
+**Cách 2: chép tự động, không ai phải nhìn thấy giá trị.** Tôi upload một *version chưa deploy* của `anphabe-sb-proxy` cũ. Version này kế thừa secret nhưng không nhận traffic thật. Nó chạy đúng một lần để ghi 15 secret sang Worker mới qua API Cloudflare, rồi tôi xoá đoạn code đó. Có hai điểm trừ:
+- Anh phải tạo một API token có quyền sửa Workers trên Anphabe JSC.
+- Cách này chạm vào Worker production gogl.be (thêm một version, chưa đổi traffic), trái lệnh "không động vào production trước cutover". Vì vậy phải có anh đồng ý rõ ràng.
+
+Tôi khuyên cách 1. Cách này an toàn hơn, và nhân dịp chuyển nhà thì xoay key luôn cũng tốt. Nếu có key nào không lấy lại được (ví dụ CRM), mình dùng cách 2 chỉ cho key đó.
+
+Anh muốn đi theo cách 1, hay cho phép tôi dùng cách 2?
+
+Nguồn:
+[13] `ls -a workers/sb-proxy` + `git ls-files`: chỉ có `.dev.vars.example`"#
+    }
+
+    fn marker_line_citation_reply_437() -> &'static str {
+        r#"Trỏ thẳng Worker anphabe.gogl.be sang D1 và R2 mới thì không làm được, vì binding D1/R2 chỉ hoạt động trong cùng một tài khoản Cloudflare [unverified, docs tôi tìm được không nói thẳng điều này; nhưng dashboard chỉ cho chọn DB của chính tài khoản đó [14]]. Worker gogl.be nằm ở tài khoản cá nhân, còn DB mới ở Anphabe JSC.
+
+Có hai đường vòng:
+
+- **A. Worker cũ gọi D1/R2 mới qua API.** Phải viết lại mọi chỗ đọc ghi comments/ảnh để gọi qua mạng (D1 REST API, R2 S3 API). Cách này chậm hơn, cần thêm một API token mới làm secret, và phải sửa code production. Tôi không khuyên.
+- **B. Cutover sớm (tôi khuyên).** Bản trên mio.anphabe.com đã chạy sẵn với D1/R2 mới. Mình chuyển hẳn sang đó, rồi cho anphabe.gogl.be redirect về mio, đúng kế hoạch ban đầu.
+
+Đi đường nào thì vẫn phải có secret. Bản mio cần ít nhất `SUPABASE_KEY` và `SUPABASE_SERVICE_KEY` thì `/sb` mới chạy, mà toàn bộ dashboard dựa vào `/sb`. Đường A cũng cần thêm một token mới. Vì vậy bước gỡ vướng vẫn là lấy lại secret: theo cách 1 (tạo lại từ nguồn), hoặc cho phép tôi chép tự động (cách 2) như tin trước.
+
+Nếu anh chỉ muốn từ giờ dữ liệu comments/ảnh ghi vào D1/R2 mới, thì đó chính là cutover (bước 6 trong kế hoạch). Bước này cần khoá ghi, chép lại D1+R2 lần cuối, chuyển cron và bật 301.
+
+Anh chọn cách 1 hay cách 2 để có secret?
+
+Nguồn:
+[14] `cf docs search` → "Bind a D1 database to a Worker": "select the D1 database you wish to access from this Worker" (Workers & Pages → Bindings → Add binding)"#
+    }
+
+    #[test]
+    fn marker_line_citation_in_the_real_replies_is_not_an_uncited_warning() {
+        for reply in [marker_line_citation_reply_406(), marker_line_citation_reply_437()] {
+            assert_eq!(uncited_checked_reply_warning(&tool_turn(reply)), None, "{reply}");
+        }
+    }
+
+    fn marker_line_citation_long_reply(heading: &str, listed: u32) -> String {
+        format!(
+            "{}\nThe cache is cold [unverified, per the vendor docs] [3].\n\n{heading}\n[{listed}] rows.csv",
+            long_reply()
+        )
+    }
+
+    #[test]
+    fn marker_line_citation_with_an_unmatched_sources_number_still_warns() {
+        let reply = marker_line_citation_long_reply("Sources:", 4);
+        let warning = uncited_checked_reply_warning(&tool_turn(&reply)).expect("warns");
+        assert!(warning.contains("cites no source"), "{warning}");
+    }
+
+    #[test]
+    fn marker_line_citation_with_a_matching_nguon_line_passes() {
+        let reply = marker_line_citation_long_reply("Nguồn:", 3);
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&reply)), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn marker_line_citation_in_the_real_replies_passes_the_stop_hook() {
+        let cases = [
+            ("u-mlc-406", marker_line_citation_reply_406()),
+            ("u-mlc-437", marker_line_citation_reply_437()),
+        ];
+        for (session, reply) in cases {
+            let out = run_stop_transcript(session, &tool_turn(reply), json!({}), false);
+            assert!(!out.contains("cites no source"), "{session}: {out}");
+        }
+    }
+
     #[cfg(unix)]
     #[test]
     fn stop_hook_carries_routed_reply_warnings_and_never_blocks() {
