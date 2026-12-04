@@ -2864,6 +2864,26 @@ Nguồn:
         }
     }
 
+    fn marker_line_citation_long_reply(heading: &str, listed: u32) -> String {
+        format!(
+            "{}\nThe cache is cold [unverified, per the vendor docs] [3].\n\n{heading}\n[{listed}] rows.csv",
+            long_reply()
+        )
+    }
+
+    #[test]
+    fn marker_line_citation_with_an_unmatched_sources_number_still_warns() {
+        let reply = marker_line_citation_long_reply("Sources:", 4);
+        let warning = uncited_checked_reply_warning(&tool_turn(&reply)).expect("warns");
+        assert!(warning.contains("cites no source"), "{warning}");
+    }
+
+    #[test]
+    fn marker_line_citation_with_a_matching_nguon_line_passes() {
+        let reply = marker_line_citation_long_reply("Nguồn:", 3);
+        assert_eq!(uncited_checked_reply_warning(&tool_turn(&reply)), None);
+    }
+
     #[cfg(unix)]
     #[test]
     fn marker_line_citation_in_the_real_replies_passes_the_stop_hook() {
