@@ -1039,6 +1039,7 @@
     "contract:knowledge-upkeep-dec01e-revisions",
     "citation-sweep",
     "context-mark",
-    "contract:handoff-reading"
+    "contract:handoff-reading",
+    "contract:stop-source-path-token"
   ]
 }
