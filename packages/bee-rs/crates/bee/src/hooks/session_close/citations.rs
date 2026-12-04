@@ -85,9 +85,8 @@ fn find_path_token(rest: &str) -> Option<PathToken> {
     }
     let word = rest.split_whitespace().next()?;
     let cleaned = word
-        .trim_matches('`')
-        .trim_end_matches([',', '.', ';', ')'])
-        .trim_matches('`');
+        .trim_start_matches('`')
+        .trim_end_matches([',', '.', ';', ')', ':', '`']);
     if cleaned.is_empty() {
         return None;
     }

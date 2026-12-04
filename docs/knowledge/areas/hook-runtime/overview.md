@@ -140,6 +140,11 @@ other modules' tests mutate that variable unlocked and race. Pointer:
 `uncited_checked_reply_warning` in `claims.rs`, the Done arm of `run_inner_as`
 in `session_close/mod.rs`.
 
+A cited path word such as `` `path:36-47`: `` loses its trailing `:` and backtick in one
+repeated trim in `find_path_token`; three fixed trims left the closing backtick
+behind and warned file not found for a file that exists (stop-source-path-token D1).
+Pointer: `find_path_token` in `session_close/citations.rs`.
+
 ## Business Rules
 
 - R2 — A checkpoint failure never flips an allow/deny decision; fail-open is
