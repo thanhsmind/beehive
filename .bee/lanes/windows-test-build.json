@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[1] Monitor theo dõi `bee cells show --id atc-6/atc-12`: \"atc-12 status=capped\"",
-    "asked_at": "2026-12-05T07:55:19.080Z",
+    "subject": "[2] `git merge-base --is-ancestor <commit> main`: 9ec2576ca, c26361e2e, 9f21c2072, 1a7b0849e đều in \"in main\"",
+    "asked_at": "2026-12-05T07:57:51.991Z",
     "session": "46a7ffde-f8bd-4bfc-ab65-7832a9efb137"
   },
   "route": {
