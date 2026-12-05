@@ -43,7 +43,9 @@ Playbook: `skills/bee-planning/playbooks/release.md`, situation `skills/bee-plan
     "lane": "small",
     "role": "code",
     "deps": [],
-    "decisions": [],
+    "decisions": [
+      "c633e8a1-7f91-4b43-9179-f138da172296"
+    ],
     "files": [
       "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
     ],
@@ -84,7 +86,9 @@ Playbook: `skills/bee-planning/playbooks/release.md`, situation `skills/bee-plan
     "deps": [
       "rel21280-0"
     ],
-    "decisions": [],
+    "decisions": [
+      "c633e8a1-7f91-4b43-9179-f138da172296"
+    ],
     "files": [
       "docs/history/release-2-128-0/reports/rel21280-0t.md"
     ],
