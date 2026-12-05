@@ -480,6 +480,7 @@
 
 352 files in the tree; 122 opened at least once; the rest are zero-open (not listed one by one, count in the totals table).
 
+<!-- bee:not-a-deferral: a table of file paths and counts; a path such as deferred-work-queue.md names a file, not a promise to act -->
 | Path | Opens | Sessions | Bytes |
 |------|-------|----------|-------|
 | `docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md` | 100 | 38 | 55101 |
@@ -604,6 +605,7 @@
 | `docs/knowledge/patterns/20260724-worktree-inherits-stale-cells.md` | 1 | 1 | 2891 |
 | `docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md` | 1 | 1 | 2272 |
 | `docs/knowledge/patterns/20260828-bound-the-fix-ladder-when-a-lexical-rule-stands-in-for-a-semantic-claim.md` | 1 | 1 | 3191 |
+<!-- /bee:not-a-deferral -->
 
 ## Zero-open files
 

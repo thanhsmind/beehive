@@ -157,7 +157,7 @@ advisor tier per the user's "use the biggest model" instruction.
 
 ## Extended after this map closed
 
-Decisions above were touched by later, more specific decisions as their
+Decisions above were touched by newer, more specific decisions as their
 features executed. The bullets above still state the design as locked
 here; these are the refinements layered on top, not corrections.
 
