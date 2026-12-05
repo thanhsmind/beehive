@@ -1,0 +1,143 @@
+{
+  "id": "p19-5",
+  "feature": "paseo-019-leverage",
+  "lane": "small",
+  "role": "test",
+  "slice": 2,
+  "title": "Verify the ratchet baseline change against the knowledge check count",
+  "action": "Run .bee/bin/bee knowledge check --json from the worktree and read the missing_read_when count. Confirm that packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json holds the same number, that git diff of p19-4's commit changes only that value, and that cargo test --test knowledge_ratchet passes. Write no new test unless one of these checks fails; a failure is [BLOCKED] with the numbers.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "files": [],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "p19-4"
+  ],
+  "decisions": [
+    "bb681cc2-468b-434c-8cf3-66ba6c2f31a4"
+  ],
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "opencode_plugin_contracts"
+    ],
+    "truths": [
+      "The fixture value equals the knowledge check count",
+      "knowledge_ratchet passes"
+    ],
+    "prohibitions": [
+      "No source edits"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-p19-5",
+    "outcome": "Verified: knowledge check missing_read_when=297 equals fixture 297; p19-4 (dc6d60c5e) changes only that value; knowledge_ratchet 2/2 pass; no commit (no edits)",
+    "files_changed": [
+      "docs/history/paseo-019-leverage/CONTEXT.md",
+      "docs/history/paseo-019-leverage/plan.md",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "packages/bee-rs/crates/bee/tests/worker_guard_paseo_mcp.rs"
+    ],
+    "deviations": [
+      "sync-ack: Verification only, no files changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T12:56:03.846Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — the ratchet fixture is the only thing p19-4 touched",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+    "claimed_at": "2026-12-05T12:53:30.321Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "sync_ack": "Verification only, no files changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "read the live check count and the real commit diff instead of trusting p19-4's report"
+      },
+      {
+        "slug": "bee-principle-smallest-honest-shape",
+        "changed": "wrote no new test because no check failed"
+      }
+    ],
+    "commit_pending": "Verify-only tester cell; it changed no file, so it has no commit",
+    "changed_lines": 2,
+    "report": {
+      "outcome": "Verified: knowledge check missing_read_when=297 equals fixture 297; p19-4 (dc6d60c5e) changes only that value; knowledge_ratchet 2/2 pass; no commit (no edits)",
+      "commit": "dc6d60c5eb7127a3807405fab80ba4ece4ccb3b0",
+      "files": [
+        "docs/history/paseo-019-leverage/CONTEXT.md",
+        "docs/history/paseo-019-leverage/plan.md",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+        "packages/bee-rs/crates/bee/tests/worker_guard_paseo_mcp.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — the ratchet fixture is the only thing p19-4 touched",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — read the live check count and the real commit diff instead of trusting p19-4's report",
+        "bee-principle-smallest-honest-shape — wrote no new test because no check failed"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "Full suite: opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails (opencode_plugin_contracts.rs:2407, installed opencode tool-registry shape not recognized); out of scope for this cell; clippy and all other 54 test binaries green"
+      ],
+      "patch_id": "90a2c84809098f66f491752eab23bd8689f91aab"
+    },
+    "reaction": "confirm",
+    "found": [
+      "Full suite: opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails (opencode_plugin_contracts.rs:2407, installed opencode tool-registry shape not recognized); out of scope for this cell; clippy and all other 54 test binaries green"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The fixture value equals the knowledge check count",
+            "artifact": "docs/history/paseo-019-leverage/CONTEXT.md"
+          },
+          {
+            "requirement": "knowledge_ratchet passes",
+            "artifact": "docs/history/paseo-019-leverage/CONTEXT.md"
+          }
+        ],
+        "recorded_at": "2026-12-05T13:00:47.966Z",
+        "recorded_by": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 20220,
+    "cached": 130571,
+    "total": 150791,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 20220,
+        "cached": 130571,
+        "total": 150791
+      }
+    },
+    "jobs": [
+      "job-1796475213763-274731-1"
+    ]
+  }
+}

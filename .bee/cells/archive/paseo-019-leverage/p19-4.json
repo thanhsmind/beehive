@@ -1,0 +1,116 @@
+{
+  "id": "p19-4",
+  "feature": "paseo-019-leverage",
+  "lane": "small",
+  "role": "code",
+  "slice": 2,
+  "title": "Lower the missing_read_when ratchet baseline to 297",
+  "action": "p19-2 added a Read when line to docs/knowledge/areas/bee-herding/the-paseo-channel.md, so bee knowledge check now reports 297 missing_read_when findings. The test knowledge_check_findings_never_exceed_the_baseline fails and says: lower missing_read_when to 297 in packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json. Change that one value from 298 to 297. Change no other value.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "judge_obligation_ack": "the knowledge_ratchet test is the independent check; the cell changes one number the test names",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+  ],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "p19-2"
+  ],
+  "decisions": [
+    "bb681cc2-468b-434c-8cf3-66ba6c2f31a4"
+  ],
+  "must_haves": {
+    "why": "The full suite must be green before the feature merges.",
+    "out_of_scope": [
+      "opencode_plugin_contracts failure, which comes from the installed opencode binary"
+    ],
+    "truths": [
+      "knowledge_ratchet.json holds missing_read_when 297",
+      "cargo test --test knowledge_ratchet passes"
+    ],
+    "prohibitions": [
+      "No change to other ratchet values"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-p19-4",
+    "outcome": "Lowered missing_read_when ratchet baseline from 298 to 297; knowledge_ratchet passes. dc6d60c5eb7127a3807405fab80ba4ece4ccb3b0",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+    ],
+    "deviations": [
+      "sync-ack: One ratchet ceiling lowered to the count the test names; no concept describes the fixture value"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T12:53:29.674Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — one-number fixture change the test names",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+    "claimed_at": "2026-12-05T12:52:50.596Z",
+    "knowledge_delta": [],
+    "sync_ack": "One ratchet ceiling lowered to the count the test names; no concept describes the fixture value",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 2,
+    "report": {
+      "outcome": "Lowered missing_read_when ratchet baseline from 298 to 297; knowledge_ratchet passes. dc6d60c5eb7127a3807405fab80ba4ece4ccb3b0",
+      "commit": "dc6d60c5eb7127a3807405fab80ba4ece4ccb3b0",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — one-number fixture change the test names",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "full clippy and whole-suite proof command — only the cell verify was run"
+      ],
+      "patch_id": "90a2c84809098f66f491752eab23bd8689f91aab"
+    },
+    "skipped": [
+      "full clippy and whole-suite proof command — only the cell verify was run"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "knowledge_ratchet.json holds missing_read_when 297",
+            "artifact": "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+          },
+          {
+            "requirement": "cargo test --test knowledge_ratchet passes",
+            "artifact": "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+          }
+        ],
+        "recorded_at": "2026-12-05T13:00:47.956Z",
+        "recorded_by": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 15615,
+    "cached": 88309,
+    "total": 103924,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 15615,
+        "cached": 88309,
+        "total": 103924
+      }
+    },
+    "jobs": [
+      "job-1796475174099-273089-1"
+    ]
+  }
+}

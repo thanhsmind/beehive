@@ -1,0 +1,122 @@
+{
+  "id": "p19-3",
+  "feature": "paseo-019-leverage",
+  "lane": "small",
+  "role": "test",
+  "slice": 1,
+  "title": "Verify the mcp__paseo__ denial end to end through the hook binary",
+  "action": "Independent tester for p19-1; share no context with its implementer. Read docs/history/paseo-019-leverage/CONTEXT.md D1 and the p19-1 diff. Build the bee binary and drive `bee hook worker-guard` with a PreToolUse JSON payload on stdin (tool_name mcp__paseo__create_agent) under three env setups: mode A (BEE_HERDING_WORKER=1 and PASEO_AGENT_ID set) must exit 2 with the mode A denial; neither variable set must exit 0; mode A with tool_name mcp__other__x must exit 0. Add these as an integration test in a new file packages/bee-rs/crates/bee/tests/worker_guard_paseo_mcp.rs that runs the built binary, following the pattern of an existing hook test in that directory. Fix nothing in src; report a defect instead.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test worker_guard_paseo_mcp",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/worker_guard_paseo_mcp.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-019-leverage/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "p19-1"
+  ],
+  "decisions": [
+    "53ff0d30-e6c2-451b-a1c0-1e0f4d535780"
+  ],
+  "must_haves": {
+    "why": "A code cell never certifies itself; the hook binary path is what a Claude worker hits.",
+    "out_of_scope": [
+      "Editing worker_guard.rs"
+    ],
+    "truths": [
+      "The new test runs the real bee binary and fails if the denial is removed"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-p19-3",
+    "outcome": "Integration test drives bee hook worker-guard and proves the mcp__paseo__ mode A denial; commit e1bcdf9fe",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/worker_guard_paseo_mcp.rs"
+    ],
+    "deviations": [
+      "sync-ack: New test file only; no concept describes this test"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T12:48:48.323Z",
+    "behavior_change": false,
+    "verification_evidence": "new test file, 3 passed, run by the leader after the worker went idle",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test worker_guard_paseo_mcp",
+    "claimed_at": "2026-12-05T12:45:33.518Z",
+    "knowledge_delta": [],
+    "sync_ack": "New test file only; no concept describes this test",
+    "mistakes": [
+      {
+        "wrong": "The tester ran the full declared suite inside a cell and went idle waiting on it, so herding run ended with no result file",
+        "better": "a cell proves itself with its scoped verify only and writes its result before any long command",
+        "fix_at": "doctrine"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "the tester removed the denial and saw the test fail before it committed"
+      }
+    ],
+    "changed_lines": 50,
+    "report": {
+      "outcome": "3 tests through the real hook binary; red when the denial is removed",
+      "commit": "e1bcdf9fe",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/worker_guard_paseo_mcp.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test worker_guard_paseo_mcp — green:unit — new test file, 3 passed, run by the leader after the worker went idle",
+      "deviations": [],
+      "skipped": [
+        "full suite, runs once at feature end via bee test"
+      ],
+      "patch_id": "311eac9e485f599955ba9164328da3164976ae89"
+    },
+    "skipped": [
+      "full suite, runs once at feature end via bee test"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The new test runs the real bee binary and fails if the denial is removed",
+            "artifact": "packages/bee-rs/crates/bee/tests/worker_guard_paseo_mcp.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T13:00:47.945Z",
+        "recorded_by": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 36542,
+    "cached": 611644,
+    "total": 648186,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 36542,
+        "cached": 611644,
+        "total": 648186
+      }
+    },
+    "jobs": [
+      "job-1796474736720-157468-1"
+    ]
+  }
+}

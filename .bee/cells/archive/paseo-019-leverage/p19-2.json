@@ -1,0 +1,132 @@
+{
+  "id": "p19-2",
+  "feature": "paseo-019-leverage",
+  "lane": "small",
+  "role": "docs",
+  "slice": 1,
+  "title": "Record the Paseo 0.19 facts in the Paseo channel concept",
+  "action": "Update docs/knowledge/areas/bee-herding/the-paseo-channel.md in ASD-STE100 English per docs/history/paseo-019-leverage/CONTEXT.md D4. (1) Add a 'Paseo 0.19' subsection after 'Paseo 0.17': agent tools are on by default since 0.19 (daemon.tools.enabled, legacy fallback daemon.mcp.injectIntoAgents, orchestration group on by default); the daemon injects an MCP server named paseo with create_agent, send_agent_prompt, kill_agent, archive_agent and update_agent; worker-guard mode A denies every mcp__paseo__ tool (D1); Pi, codex and other providers stay outside that denial (D3); bee does not use paseo run --output-schema because the CLI refuses it with --no-wait (D2); the live contract test passes 3 of 3 on 0.19.1. (2) Correct the Paseo 0.17 subsection: in 0.19 an agent sender defaults to steer and a person may send queue; bee still pins --behavior interrupt. (3) Add 'paseo-019-leverage D1-D4' to the bee.decisions front matter and docs/history/paseo-019-leverage/CONTEXT.md to sources. Do not rewrite other sections.",
+  "verify": ".bee/bin/bee knowledge check",
+  "files": [
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+  ],
+  "read_first": [
+    "docs/history/paseo-019-leverage/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "The concept still says a person queue send is refused and says nothing about the injected orchestration tools.",
+    "out_of_scope": [
+      "Other knowledge concepts"
+    ],
+    "truths": [
+      "The concept names the 0.19 tools default and the mode A mcp__paseo__ denial",
+      "The 0.17 subsection no longer claims a person queue send is refused on 0.19"
+    ],
+    "prohibitions": [
+      "No text outside ASD-STE100 style"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-p19-2",
+    "outcome": "Recorded Paseo 0.19 facts and corrected the 0.17 send defaults in the-paseo-channel.md; commit edcc1511b",
+    "files_changed": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-05T12:42:00.997Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change to one knowledge concept; 0 OKF and 0 profile errors",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-05T12:41:09.648Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/history/paseo-019-leverage/CONTEXT.md",
+        "changed": "supplied the 0.19 facts and D1-D4 wording"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "extended the existing 0.17 subsection and concept instead of filing a new concept"
+      }
+    ],
+    "changed_lines": 18,
+    "report": {
+      "outcome": "Recorded Paseo 0.19 facts and corrected the 0.17 send defaults in the-paseo-channel.md; commit edcc1511b",
+      "commit": "edcc1511b8b5ef7479c4db3f6eab2cc50f1800e7",
+      "files": [
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs-only change to one knowledge concept; 0 OKF and 0 profile errors",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/history/paseo-019-leverage/CONTEXT.md — supplied the 0.19 facts and D1-D4 wording"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — extended the existing 0.17 subsection and concept instead of filing a new concept"
+      ],
+      "skipped": [
+        "cargo clippy and cargo test from the brief's proof command — docs-only change, no Rust touched"
+      ],
+      "found": [
+        "worker_guard.rs has an uncommitted change in this worktree that is not from this cell; left untouched"
+      ],
+      "patch_id": "f9dfa2c8abf0f2cb4d35140b0b109c05a7c6f40f"
+    },
+    "skipped": [
+      "cargo clippy and cargo test from the brief's proof command — docs-only change, no Rust touched"
+    ],
+    "found": [
+      "worker_guard.rs has an uncommitted change in this worktree that is not from this cell; left untouched"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The concept names the 0.19 tools default and the mode A mcp__paseo__ denial",
+            "artifact": "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+          },
+          {
+            "requirement": "The 0.17 subsection no longer claims a person queue send is refused on 0.19",
+            "artifact": "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+          }
+        ],
+        "recorded_at": "2026-12-05T13:00:47.932Z",
+        "recorded_by": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 46153,
+    "cached": 229355,
+    "total": 275508,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 46153,
+        "cached": 229355,
+        "total": 275508
+      }
+    },
+    "jobs": [
+      "job-1796474478860-92430-1"
+    ]
+  }
+}

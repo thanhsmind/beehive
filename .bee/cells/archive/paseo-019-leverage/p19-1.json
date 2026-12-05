@@ -1,0 +1,124 @@
+{
+  "id": "p19-1",
+  "feature": "paseo-019-leverage",
+  "lane": "small",
+  "role": "code",
+  "slice": 1,
+  "title": "Deny the injected Paseo orchestration tools to a herded Paseo worker",
+  "action": "Paseo 0.19 injects an MCP server named paseo into every agent by default, with tools such as create_agent, send_agent_prompt, kill_agent and archive_agent; a Claude worker sees them as mcp__paseo__<tool>. In packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, run() denies the paseo CLI in mode A (BEE_HERDING_WORKER and PASEO_AGENT_ID both set) through evaluate_mode_a, but returns success for any non-Bash tool before mode A runs, so a worker that is not read-only can call mcp__paseo__create_agent. Add a pure function that, in mode A, denies every tool_name that starts with mcp__paseo__ with the mode_a_denial text naming the tool, and call it in run() after the read-only check and before the non-Bash early return. Do not deny other mcp__ tools outside read-only mode. Add table tests in the existing tests module: mcp__paseo__create_agent and mcp__paseo__kill_agent are denied in mode A; mcp__other__x and Read are allowed in mode A; mcp__paseo__create_agent is allowed when not in mode A. Decision: CONTEXT.md D1.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee worker_guard",
+  "judge_obligation_ack": "p19-3 is a separate dispatched tester that drives the real hook binary; it is the independent read",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-019-leverage/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "A herded worker that starts its own agent through Paseo skips the bee dispatch door, the model choice and the occupancy count.",
+    "out_of_scope": [
+      "Pi, codex and other non-Claude providers (CONTEXT.md D3)",
+      "Changing read-only mode behavior"
+    ],
+    "truths": [
+      "In mode A a tool named mcp__paseo__create_agent exits 2 with the mode A denial",
+      "Outside mode A and outside read-only mode the same tool passes",
+      "Other mcp__ tools still pass in mode A"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-p19-1",
+    "outcome": "mode A denies mcp__paseo__* tools via evaluate_mode_a_tool; commit 57b679480",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "deviations": [
+      "sync-ack: Change adds one mode A denial for mcp__paseo__ tool names; the owning concept hook-runtime-the-worker-outward-guard is updated in the same commit and p19-2 rewrote the-paseo-channel; the other suspect concepts describe no mode A tool behavior"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T12:45:19.284Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee worker_guard — green:unit — touched worker_guard.rs; full suite has 2 unrelated failures (knowledge_ratchet, opencode_plugin_contracts)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee worker_guard",
+    "claimed_at": "2026-12-05T12:41:08.875Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "sync_ack": "Change adds one mode A denial for mcp__paseo__ tool names; the owning concept hook-runtime-the-worker-outward-guard is updated in the same commit and p19-2 rewrote the-paseo-channel; the other suspect concepts describe no mode A tool behavior",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 19,
+    "report": {
+      "outcome": "mode A denies mcp__paseo__* tools via evaluate_mode_a_tool; commit 57b679480",
+      "commit": "57b6794802e957fcfe9c84973cd10db63ee3dc12",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee worker_guard — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee worker_guard — green:unit — touched worker_guard.rs; full suite has 2 unrelated failures (knowledge_ratchet, opencode_plugin_contracts)",
+      "deviations": [],
+      "principles_used": [],
+      "found": [
+        "knowledge_ratchet fails: missing_read_when 297 vs baseline 298, lower packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+        "opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails: tool-id Set literal not found"
+      ],
+      "patch_id": "6d0f3e166b33a4741b5c6c7ed8955387c97fec16"
+    },
+    "found": [
+      "knowledge_ratchet fails: missing_read_when 297 vs baseline 298, lower packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails: tool-id Set literal not found"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "In mode A a tool named mcp__paseo__create_agent exits 2 with the mode A denial",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          },
+          {
+            "requirement": "Outside mode A and outside read-only mode the same tool passes",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          },
+          {
+            "requirement": "Other mcp__ tools still pass in mode A",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T13:00:47.920Z",
+        "recorded_by": "d0d30b77-a2b1-42de-9e39-03e47a23855b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 33912,
+    "cached": 295262,
+    "total": 329174,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 33912,
+        "cached": 295262,
+        "total": 329174
+      }
+    },
+    "jobs": [
+      "job-1796474477327-92089-1"
+    ]
+  }
+}
