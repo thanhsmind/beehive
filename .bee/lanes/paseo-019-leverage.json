@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"paseo-019-leverage\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"paseo-019-leverage\" (lane).",
+  "next_action": "Merged into main at 6d9f044; capture what settled, then bee close --feature paseo-019-leverage, then write the handoff and continue in a fresh leader session (one leader session per feature).",
   "created_at": "2026-12-05T12:38:08.232Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "feature",
@@ -23,12 +23,5 @@
     "rationale": null,
     "updated_at": "2026-12-05T12:38:06.084Z",
     "feature": "paseo-019-leverage"
-  },
-  "merge_ready": {
-    "since": "2026-12-05T13:00:17.477Z",
-    "branch": "wt/paseo-019-leverage",
-    "worktree_id": "beehive--wt--paseo-019-leverage",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
