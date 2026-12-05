@@ -290,3 +290,39 @@ fn the_compatibility_surface_carries_no_new_content() {
          a check that cannot fail is the thing this whole guard exists to prevent"
     );
 }
+
+#[test]
+fn a_nested_file_gets_no_exemption_and_its_anchors_resolve_from_its_own_directory() {
+    let tmp = tempfile::tempdir().unwrap();
+    let bundle = tmp.path().join("knowledge");
+    std::fs::create_dir_all(bundle.join("areas/x")).unwrap();
+    std::fs::write(bundle.join("areas/x/overview.md"), "x").unwrap();
+    let specs = tmp.path().join("specs");
+    std::fs::create_dir_all(specs.join("deep/er")).unwrap();
+
+    let stub = |link: &str| {
+        format!(
+            "---\nmigrated_to: docs/knowledge/areas/x/overview.md\n---\n\n# x\n\n## Anchor map\n\n- [o]({link})\n"
+        )
+    };
+    std::fs::write(specs.join("deep/er/live.md"), stub("../../../knowledge/areas/x/overview.md")).unwrap();
+    let live = scan_surface(&specs, &bundle);
+    assert!(live.offenders.is_empty() && live.dead_anchors.is_empty());
+    assert_eq!(live.counts.get("stub"), Some(&1));
+
+    std::fs::write(specs.join("deep/er/rooted.md"), stub("../knowledge/areas/x/overview.md")).unwrap();
+    let rooted = scan_surface(&specs, &bundle);
+    assert_eq!(
+        rooted.dead_anchors,
+        vec!["deep/er/rooted.md -> ../knowledge/areas/x/overview.md".to_string()]
+    );
+
+    let prose = "# map\n\n## Areas\n\nreal prose\n";
+    std::fs::write(specs.join("deep/reading-map.md"), prose).unwrap();
+    std::fs::write(specs.join("deep/er/system-overview.md"), "# S\n\n(not written yet)\n").unwrap();
+    let named = scan_surface(&specs, &bundle);
+    assert_eq!(
+        named.offenders,
+        vec!["deep/er/system-overview.md".to_string(), "deep/reading-map.md".to_string()]
+    );
+}
