@@ -1,0 +1,107 @@
+{
+  "id": "rel21290-1c",
+  "feature": "release-2-129-0",
+  "title": "Check the published 2.129.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21290-1"
+  ],
+  "decisions": [
+    "77c9b6e4-226d-410c-9f1e-59adc5604312",
+    "27b36040-15bc-4528-a8e4-7dcac76de90d"
+  ],
+  "files": [
+    "docs/history/release-2-129-0/reports/rel21290-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-129-0/CONTEXT.md",
+    "docs/history/release-2-129-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.129.0; tag v2.129.0 exists locally and on origin (git ls-remote --tags origin v2.129.0); the GitHub release v2.129.0 lists the five binaries and SHA256SUMS (gh release view v2.129.0 --json assets); the release-binaries run for v2.129.0 concluded success. Write each check with its command and output to docs/history/release-2-129-0/reports/rel21290-1c.md and commit it with the trailer cell: rel21290-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.129.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel21290-1c-tester",
+    "outcome": "All four checks pass for 2.129.0: manifests at 2.129.0, tag on local+origin at 07a4f16f8, 5 binaries + SHA256SUMS on release, CI run 47527097125 success — 3597ecb7b3bd91da4e4e8b8c0a19dbe811affea0",
+    "files_changed": [
+      "docs/history/release-2-129-0/reports/rel21290-1c.md"
+    ],
+    "deviations": [
+      "sync-ack: Checker report only; no knowledge sync owed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T13:57:29.030Z",
+    "behavior_change": false,
+    "verification_evidence": "read-only check of the published release https://github.com/thanhsmind/beehive/releases/tag/v2.129.0 and CI run https://github.com/thanhsmind/beehive/actions/runs/47527097125",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "2ccce396-bfe3-407d-b340-8df787ac3a23",
+    "verify_command": "gh release view v2.129.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-05T13:55:53.309Z",
+    "knowledge_delta": [],
+    "sync_ack": "Checker report only; no knowledge sync owed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "checked the live release, origin tag and CI run head SHA rather than trusting the upstream report"
+      }
+    ],
+    "changed_lines": 51,
+    "report": {
+      "outcome": "All four checks pass for 2.129.0: manifests at 2.129.0, tag on local+origin at 07a4f16f8, 5 binaries + SHA256SUMS on release, CI run 47527097125 success — 3597ecb7b3bd91da4e4e8b8c0a19dbe811affea0",
+      "commit": "3597ecb7b3bd91da4e4e8b8c0a19dbe811affea0",
+      "files": [
+        "docs/history/release-2-129-0/reports/rel21290-1c.md"
+      ],
+      "tests": "gh release view v2.129.0 --json assets --jq '.assets | length' — green:live — read-only check of the published release https://github.com/thanhsmind/beehive/releases/tag/v2.129.0 and CI run https://github.com/thanhsmind/beehive/actions/runs/47527097125",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — checked the live release, origin tag and CI run head SHA rather than trusting the upstream report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy + cargo test proof command — the cell changes only a markdown report, no Rust source",
+        "re-downloading assets to recheck SHA256SUMS — not in the cell's four checks; rel21290-1 reports it verified them"
+      ],
+      "patch_id": "d6d5af501b12372002e8ada632ad8102f444363d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy + cargo test proof command — the cell changes only a markdown report, no Rust source",
+      "re-downloading assets to recheck SHA256SUMS — not in the cell's four checks; rel21290-1 reports it verified them"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 18676,
+    "cached": 108059,
+    "total": 126735,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 18676,
+        "cached": 108059,
+        "total": 126735
+      }
+    },
+    "jobs": [
+      "job-1796478957623-540755-1"
+    ]
+  }
+}

@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] `scripts/release-dirt.sh`, hàm `is_allowlisted`",
-    "asked_at": "2026-12-05T13:45:58.351Z",
+    "subject": "[3] `git log --oneline -3` và `git ls-remote --tags origin v2.129.0` → `07a4f16f8… refs/tags/v2.129.0`",
+    "asked_at": "2026-12-05T13:56:13.976Z",
     "session": "2ccce396-bfe3-407d-b340-8df787ac3a23"
   },
   "gate_preview": {
@@ -467,5 +467,14 @@
         }
       ]
     }
+  },
+  "route": {
+    "class": "release",
+    "lane": "small",
+    "flags": [],
+    "product_files": 3,
+    "rationale": "Release execution: manifests bump through scripts/release.sh, read-only checker",
+    "updated_at": "2026-12-05T13:55:52.578Z",
+    "feature": "release-2-129-0"
   }
 }
