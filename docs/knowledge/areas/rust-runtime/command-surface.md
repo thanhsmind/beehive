@@ -51,7 +51,7 @@ name. What changes is only which ones a bare `bee --help` puts in front of you.
   D2's other half was written into the rendered instruction file instead of
   the managed source it is generated from, and the next regeneration undid
   it — an Open Gap, tracked in the backlog. The preamble half of this rule
-  was later reversed: see Brief help card (tool-call-thrift D4).
+  was reversed by a newer decision: see Brief help card (tool-call-thrift D4).
 - `bee internal <group> <verb>` — the explicit plumbing namespace.
 
 ## Data Dictionary
