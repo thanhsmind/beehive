@@ -11,7 +11,7 @@ bee:
   decisions: [G1, G2, G3, G4, G6, G13, D20, D37]
   sources: ["okf-switchover-f3 cell f3-4 (the fence, red-first: every selftest assertion written and run against a classifier that classified nothing; trace in `.bee/cells/`, 2026-07-22)", "okf-switchover-f3 cell f3-5 (G6 — the profile migrated, and its named exception removed rather than relabelled; trace in `.bee/cells/`, 2026-07-22)", CONTEXT.md `docs/history/okf-switchover-f3/CONTEXT.md`]
   authoritative_for: "okf-profile: the docs/specs read-only fence"
-  anchors: [packages/bee-rs/crates/bee/tests/specs_fence.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs, packages/bee-rs/crates/bee/src/state.rs]
+  anchors: [packages/bee-rs/crates/bee/tests/specs_fence.rs, packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs, packages/bee-rs/crates/bee/src/state.rs]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -154,3 +154,15 @@ same filename *without* a marker fails as new content.
 - The shared bundle-mode predicate and product-root resolver:
   `packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs` (formerly packages/bee/lib/knowledge.mjs) (`bundleMode`) and
   `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs) (`resolveProductRoot`).
+
+## The knowledge check ratchet
+
+Read when: `cargo test` fails in `knowledge_ratchet` and you need to know whether to fix docs or move a number.
+
+`bee knowledge check` is warn-only and outside the verify chain, so its findings grew unseen.
+`packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs` runs it over this repo's own bundle and holds each
+finding kind to a committed count in `packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json`. Above the count: fix the
+finding. Below it: lower the number in the same change, so the ratchet only tightens; raising it by hand
+defeats the point. `stale_anchor` is left out on purpose: it is derived from git history, so it moves with
+every commit to an anchored file and would turn the ratchet into churn. A second test fails on a stale
+generated index (`bee knowledge index --check`).
