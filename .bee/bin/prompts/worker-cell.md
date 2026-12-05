@@ -86,7 +86,7 @@ Contract:
 {{/if}}
 - Commit once: imperative subject; the LAST body line is the literal trailer `cell: {{cell_id}}` (a bare id fails the cap).
 {{#if native_bookkeeping}}
-- Return exactly one final status token: [DONE] (outcome, files, commit), [BLOCKED] (what, why, diagnosis), [HANDOFF] (at ~65% context, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
+- Return exactly one final status token: [DONE] (outcome, files, commit), [BLOCKED] (what, why, diagnosis), [HANDOFF] (at the `handoff_context_tokens` mark, default 120000 tokens, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
 
 Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed):
 ```json
