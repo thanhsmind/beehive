@@ -10421,7 +10421,7 @@ advance_on — falling to another model there hides the defect (D11)"
                     ("control_root", ""),
                 ]
             } else {
-                vec![("brief", ""), ("expertise", "")]
+                vec![("brief", ""), ("expertise", ""), ("review_head", "")]
             };
             let mut with = without.clone();
             with.push(("original_request", ""));
@@ -11058,7 +11058,7 @@ Contract:
   - State the condition under which a claim holds, and mark a guess as a guess, never as a fact.
   - For a detail that changes often (a column name, a path, a count), record how to find it, never the detail itself.
 - Commit once: imperative subject; the LAST body line is the literal trailer `cell: c-golden` (a bare id fails the cap).
-- Return exactly one final status token: [DONE] (outcome, files, commit), [BLOCKED] (what, why, diagnosis), [HANDOFF] (at ~65% context, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
+- Return exactly one final status token: [DONE] (outcome, files, commit), [BLOCKED] (what, why, diagnosis), [HANDOFF] (at the `handoff_context_tokens` mark, default 120000 tokens, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
 
 Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed):
 ```json

@@ -1539,6 +1539,12 @@ pub(crate) fn prompt_body_for(
         // bound lane feature, then the active feature from state, then nothing
         // (D5/D6: rendering the wrong request is worse than rendering none).
         let original_request = original_request_block(root, lane_feature);
+        let review_head = match worktree_location {
+            Some((worktree_root, _)) if !worktree_root.is_empty() => {
+                review_head_at(Path::new(worktree_root))
+            }
+            _ => review_head_at(root),
+        };
         let learned = match advisor_learned_context(root, kind, lane_feature, brief)? {
             Some((_, lines)) => lines.join("\n"),
             None => String::new(),
@@ -1551,6 +1557,7 @@ pub(crate) fn prompt_body_for(
                 ("purpose", purpose.unwrap_or("")),
                 ("original_request", &original_request),
                 ("seat", seat.unwrap_or("")),
+                ("review_head", &review_head),
                 ("learned_context", &learned),
             ],
         ));
@@ -1876,6 +1883,21 @@ pub(crate) fn resolve_main_commit(root: &Path) -> Option<String> {
     };
 
     try_ref("refs/heads/main").or_else(|| try_ref("HEAD"))
+}
+
+pub(crate) const REVIEW_HEAD_UNKNOWN: &str = "unknown";
+
+pub(crate) fn review_head_at(dir: &Path) -> String {
+    let sha = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(dir)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .filter(|s| !s.is_empty());
+    sha.unwrap_or_else(|| REVIEW_HEAD_UNKNOWN.to_string())
 }
 
 pub(crate) fn resolve_current_branch(root: &Path) -> Option<String> {
@@ -6810,6 +6832,45 @@ mod reviewer_expertise_tests {
             .unwrap();
         assert!(prompt_explicit.contains("- other.md — some purpose. Read it to some section."));
         assert!(!prompt_explicit.contains(".bee/expertise/review.md"));
+    }
+
+    fn reviewer_prompt(root: &Path) -> String {
+        let out = prepare_dispatch_with_role(
+            root, "claude", "reviewer", None, None, None, false, None, None, false, None,
+        )
+        .unwrap();
+        let Prepared::Value(v) = out else { panic!("expected envelope") };
+        v.get("payload").unwrap().get("prompt").unwrap().as_str().unwrap().to_string()
+    }
+
+    #[test]
+    fn reviewer_brief_carries_the_head_sha_of_the_checkout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, REVIEW_HOST);
+        for args in [
+            vec!["init", "-q"],
+            vec!["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "base"],
+        ] {
+            let status = std::process::Command::new("git").args(&args).current_dir(&root).status().unwrap();
+            assert!(status.success());
+        }
+        let head = review_head_at(&root);
+        assert_eq!(head.len(), 40, "expected a full sha, got {head}");
+        let prompt = reviewer_prompt(&root);
+        assert!(
+            prompt.contains(&format!("Frozen review head: {head}\n")),
+            "reviewer brief must print the head sha: {prompt}"
+        );
+    }
+
+    #[test]
+    fn reviewer_brief_says_the_head_is_unknown_outside_a_repository() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, REVIEW_HOST);
+        assert_eq!(review_head_at(&root), REVIEW_HEAD_UNKNOWN);
+        let prompt = reviewer_prompt(&root);
+        assert!(prompt.contains("Frozen review head: unknown\n"), "{prompt}");
+        assert!(prompt.contains("skip the head check"), "{prompt}");
     }
 
     #[test]
