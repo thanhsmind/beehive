@@ -195,6 +195,13 @@ fn frontmatter_offences(root: &Path) -> Vec<String> {
     found
 }
 
+fn text_offences(text: &str, commands: &BTreeMap<String, BTreeSet<String>>) -> Vec<String> {
+    code_spans(text)
+        .iter()
+        .flat_map(|span| invocation_offences(span, commands))
+        .collect()
+}
+
 fn command_offences(root: &Path) -> Vec<String> {
     let commands = registry();
     let mut files = Vec::new();
@@ -204,10 +211,8 @@ fn command_offences(root: &Path) -> Vec<String> {
     for file in files {
         let rel = file.strip_prefix(root).unwrap().to_string_lossy().to_string();
         let text = std::fs::read_to_string(&file).unwrap();
-        for span in code_spans(&text) {
-            for offence in invocation_offences(&span, &commands) {
-                found.insert(format!("{rel} :: {offence}"));
-            }
+        for offence in text_offences(&text, &commands) {
+            found.insert(format!("{rel} :: {offence}"));
         }
     }
     found.into_iter().collect()
@@ -224,13 +229,7 @@ fn allowlist() -> BTreeSet<String> {
         .collect()
 }
 
-#[test]
-fn every_quoted_bee_command_and_skill_name_resolves() {
-    let root = repo_root();
-    let mut offences = command_offences(&root);
-    offences.extend(frontmatter_offences(&root));
-    let allowed = allowlist();
-    let current: BTreeSet<String> = offences.into_iter().collect();
+fn allowlist_problems(current: &BTreeSet<String>, allowed: &BTreeSet<String>) -> Vec<String> {
     let mut problems = Vec::new();
     for offence in current.difference(&allowed) {
         problems.push(format!("new offender: {offence}"));
@@ -238,6 +237,16 @@ fn every_quoted_bee_command_and_skill_name_resolves() {
     for stale in allowed.difference(&current) {
         problems.push(format!("stale allowlist entry no longer offends: {stale}"));
     }
+    problems
+}
+
+#[test]
+fn every_quoted_bee_command_and_skill_name_resolves() {
+    let root = repo_root();
+    let mut offences = command_offences(&root);
+    offences.extend(frontmatter_offences(&root));
+    let current: BTreeSet<String> = offences.into_iter().collect();
+    let problems = allowlist_problems(&current, &allowlist());
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
 }
 
@@ -259,4 +268,46 @@ fn scanner_flags_unknown_verbs_flags_and_skips_placeholders() {
 fn frontmatter_name_is_read_from_the_header_only() {
     assert_eq!(frontmatter_name("---\nname: bee-x\n---\nname: no\n").as_deref(), Some("bee-x"));
     assert_eq!(frontmatter_name("---\ndescription: d\n---\nname: no\n"), None);
+}
+
+const FIXTURE: &str = "# Skill\n\nRun `bee nonesuch --id x` first.\n\n```bash\nbee cells show --id x --bogus-flag\nbee <verb> <subverb> --<flag>\nbee cells show --id <id>\nbee cells [subverb]\nbee cells <subverb> --flag\n```\n\nThen `bee cells <verb>` and `bee <verb>`.\n";
+
+#[test]
+fn fixture_fake_verb_fails() {
+    let found = text_offences(FIXTURE, &registry());
+    assert!(found.contains(&"bee nonesuch".to_string()), "{found:?}");
+}
+
+#[test]
+fn fixture_fake_flag_on_real_verb_fails() {
+    let found = text_offences(FIXTURE, &registry());
+    assert!(found.contains(&"bee cells show --bogus-flag".to_string()), "{found:?}");
+}
+
+#[test]
+fn fixture_placeholders_do_not_fail() {
+    let found = text_offences(FIXTURE, &registry());
+    let mut expected = vec!["bee cells show --bogus-flag".to_string(), "bee nonesuch".to_string()];
+    expected.sort();
+    let mut sorted = found.clone();
+    sorted.sort();
+    assert_eq!(sorted, expected);
+}
+
+#[test]
+fn stale_allowlist_line_fails() {
+    let current: BTreeSet<String> = ["a.md :: bee nonesuch".to_string()].into();
+    let allowed: BTreeSet<String> = ["a.md :: bee nonesuch".to_string(), "b.md :: bee gone".to_string()].into();
+    let problems = allowlist_problems(&current, &allowed);
+    assert_eq!(problems, vec!["stale allowlist entry no longer offends: b.md :: bee gone".to_string()]);
+}
+
+#[test]
+fn unlisted_offender_fails_and_matching_allowlist_passes() {
+    let current: BTreeSet<String> = ["a.md :: bee nonesuch".to_string()].into();
+    assert_eq!(
+        allowlist_problems(&current, &BTreeSet::new()),
+        vec!["new offender: a.md :: bee nonesuch".to_string()]
+    );
+    assert!(allowlist_problems(&current, &current).is_empty());
 }
