@@ -14,7 +14,12 @@
   "next_action": "Continue bee-exploring for \"release-2-129-0\" (lane).",
   "created_at": "2026-12-05T13:43:08.736Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "[4] `scripts/release-dirt.sh`, hàm `is_allowlisted`",
+    "asked_at": "2026-12-05T13:45:58.351Z",
+    "session": "2ccce396-bfe3-407d-b340-8df787ac3a23"
+  },
   "gate_preview": {
     "feature": "release-2-129-0",
     "plan_sha256": "c403aab5b6032fb15111a7f85a76aa0ec0b7b1b4d94c440f9ad845055827e485",
