@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "agent-text-checks",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,10 +11,15 @@
     "uat": true
   },
   "summary": "Feature \"agent-text-checks\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at d9d3ecb; capture what settled, then bee close --feature agent-text-checks, then write the handoff and continue in a fresh leader session (one leader session per feature).",
+  "next_action": "bee close finished \"agent-text-checks\" — feature is closed.",
   "created_at": "2026-12-05T06:44:49.837Z",
-  "run_state": null,
-  "waiting_on": null,
+  "run_state": "awaiting-approval",
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "[9] `cmp` với `~/.cache/cargo-target-atc/release/bee`: giống hệt; `grep -a` thấy `dangling_code_path`",
+    "asked_at": "2026-12-05T07:57:38.257Z",
+    "session": "ffd76606-9552-4471-833d-abf595a57f3a"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
