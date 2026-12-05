@@ -120,6 +120,15 @@ same filename *without* a marker fails as new content.
 - **The system overview** is a decision, not an oversight: it is an unwritten placeholder holding
   no content to migrate, so no stub exists to point anywhere. It is pinned to that state.
 
+- **A subdirectory under docs/specs.** The walk is recursive: a top-level-only read let a 58 KB
+  draft design discussion sit in `docs/specs/slp-supervisor-lead-peer/` outside the fence. It was a
+  draft, not a pointer stub, so it moved to `docs/history/slp-supervisor-lead-peer/` rather than
+  gaining a stub. A nested file is named by its path relative to `docs/specs`, so no named exception
+  can match it by accident.
+- **A stub whose anchor map points at a missing file.** Each link target under a stub's
+  `## Anchor map` heading must resolve relative to the stub; a dead row is its own failure, since
+  the stub exists only so citations keep resolving. Links elsewhere in the stub are not checked.
+
 ## Open Gaps
 
 - The fence classifies; it does not migrate. A file that fails is named, and moving its content
@@ -131,6 +140,9 @@ same filename *without* a marker fails as new content.
   `packages/bee-rs/crates/bee/tests/specs_fence.rs` (`classify`, `NAMED_EXCEPTIONS`,
   `PLACEHOLDERS`). Both forms are tests, so the declared test command IS the chain wiring —
   there is no separate suite list to fall out of.
+- The two checks that must not go vacuous are proved by
+  `the_walk_reaches_nested_files_and_dead_anchor_targets`, which feeds a nested non-stub file and a
+  dead anchor row to `scan_surface` and expects each to be named.
 - Its two forms: `the_classifier_bites_in_every_direction` (the self-test) and
   `the_compatibility_surface_carries_no_new_content` (this repo's surface).
 - **It was absent between the R6 Node cutover and 2026-08-03.** The original,
