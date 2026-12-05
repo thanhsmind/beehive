@@ -60,6 +60,11 @@ pub fn run(_argv: &[String], stdin: &str) -> Outcome {
         }
     }
 
+    if let Some(reason) = evaluate_mode_a_tool(mode_a, tool_name) {
+        eprintln!("{reason}");
+        return Outcome::Done(ExitCode::from(2));
+    }
+
     if tool_name != "Bash" {
         return Outcome::Done(ExitCode::SUCCESS);
     }
@@ -204,6 +209,10 @@ pub(crate) fn evaluate_mode_a(command: &str) -> Option<String> {
     }
 
     None
+}
+
+pub(crate) fn evaluate_mode_a_tool(mode_a: bool, tool_name: &str) -> Option<String> {
+    (mode_a && tool_name.starts_with("mcp__paseo__")).then(|| mode_a_denial(&format!("`{tool_name}`")))
 }
 
 pub(crate) fn evaluate_mode_b(command: &str, supervisor_allowed: &str) -> Option<String> {
@@ -532,6 +541,15 @@ mod tests {
         assert!(evaluate_mode_a("git commit").is_none());
         assert!(evaluate_mode_a("git status").is_none());
         assert!(evaluate_mode_a("bee cells list").is_none());
+    }
+
+    #[test]
+    fn mode_a_tool_table() {
+        assert!(evaluate_mode_a_tool(true, "mcp__paseo__create_agent").is_some_and(|r| r.contains("mcp__paseo__create_agent")));
+        assert!(evaluate_mode_a_tool(true, "mcp__paseo__kill_agent").is_some());
+        assert!(evaluate_mode_a_tool(true, "mcp__other__x").is_none());
+        assert!(evaluate_mode_a_tool(true, "Read").is_none());
+        assert!(evaluate_mode_a_tool(false, "mcp__paseo__create_agent").is_none());
     }
 
     #[test]

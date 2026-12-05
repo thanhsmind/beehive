@@ -138,6 +138,7 @@ Read when: a read-only gather or advisor job burned calls on Bash forms the guar
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs` — the one-argument change at the shell call site.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs` — the 13 `worker_outward_*` tests.
 - `packages/bee-rs/crates/bee/src/hooks/worker_guard.rs` — the `worker-guard` hook implementation (paseo-pi-hardening D5, D9).
+- `packages/bee-rs/crates/bee/src/hooks/worker_guard.rs` — `evaluate_mode_a_tool` denies every `mcp__paseo__*` tool in mode A before the non-Bash early return, because Paseo 0.19 injects an orchestration MCP server into each agent and that door starts agents outside `bee dispatch prepare`; Claude only, Pi and codex tool names reach no guard (paseo-019-leverage D1, D3).
 - `packages/bee-rs/crates/bee/src/verbs/cells/validate.rs` — `command_runs_full_suite`, the segment test, reached through `full_suite_hit`, which `evaluate_full_suite` in `worker_guard.rs` calls (leader-call-thrift D3).
 - `packages/bee-rs/crates/bee/src/herding/mailbox.rs` — the `shell_rules_block` binding, the brief block built from `read_only_commands` in `worker_guard.rs` (wave-chain-thrift D3).
 - `packages/bee-rs/crates/bee/src/hooks/mod.rs` — hook dispatch and marker short-circuit routing.
