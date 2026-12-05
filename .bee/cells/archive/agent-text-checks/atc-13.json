@@ -1,0 +1,147 @@
+{
+  "id": "atc-13",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "test",
+  "slice": 1,
+  "title": "Test the skill command reference check",
+  "action": "You share no context with the implementer. Read the implementer cell(s) atc-8 (bee cells show --id <id>) and their commit, then check every must_haves truth against the code and a real run. Add the missing negative cases as tests in the same file.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "atc-8"
+  ],
+  "decisions": [
+    "29b831fe-eb74-4adc-ad76-79566542cf0c"
+  ],
+  "must_haves": {
+    "why": "A cell never certifies itself; a tester that shares no context with the implementer checks the claim.",
+    "out_of_scope": [
+      "Rewriting the implementation beyond a failing case it finds"
+    ],
+    "truths": [
+      "A fixture with a fake verb fails",
+      "A fixture with a fake flag on a real verb fails",
+      "A stale allowlist line fails",
+      "Placeholders such as <verb> do not fail"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-13",
+    "outcome": "Added fixture tests for fake verb, fake flag, placeholders and stale allowlist line to skill_command_refs.rs; 8/8 green, mutations go red — 2f5861abd35219577f4d45c9ce1604807e8b69e6",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+    ],
+    "deviations": [
+      "sync-ack: shared worktree: sibling cells' uncommitted edits sit in the tree; this cell's commit is path-scoped"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:16:30.913Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs — green:unit — touched only this test file; clippy clean; full workspace run has 11 unrelated failures (skill_trees, opencode projection, verbs::drivers, cli_shape plan.md spelling)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e487573b-bacc-4c2c-b9aa-0c9171afc79c",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs",
+    "claimed_at": "2026-12-05T07:12:55.524Z",
+    "knowledge_delta": [],
+    "sync_ack": "shared worktree: sibling cells' uncommitted edits sit in the tree; this cell's commit is path-scoped",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "mutated stale/flag/placeholder logic to watch the new tests fail before trusting them"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "placeholder test asserts the exact offender set of a markdown fixture, not scanner internals"
+      }
+    ],
+    "changed_lines": 73,
+    "report": {
+      "outcome": "Added fixture tests for fake verb, fake flag, placeholders and stale allowlist line to skill_command_refs.rs; 8/8 green, mutations go red — 2f5861abd35219577f4d45c9ce1604807e8b69e6",
+      "commit": "2f5861abd35219577f4d45c9ce1604807e8b69e6",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs — green:unit — touched only this test file; clippy clean; full workspace run has 11 unrelated failures (skill_trees, opencode projection, verbs::drivers, cli_shape plan.md spelling)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — mutated stale/flag/placeholder logic to watch the new tests fail before trusting them",
+        "bee-principle-test-behavior-not-structure — placeholder test asserts the exact offender set of a markdown fixture, not scanner internals"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee cells show --id atc-8 — brief forbids bee commands besides herding notify; read the commit instead"
+      ],
+      "found": [
+        "Full test run fails 11 tests outside this cell: devtools::skill_trees render, onboard::skills opencode projection, 7 verbs::drivers template tests, cli_shape guard refusing a spelling in docs/history/agent-text-checks/plan.md, opencode tool mapping gap"
+      ],
+      "patch_id": "c980ffdf5345d5ae95852ccbb5a0a7f3d274d93c"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee cells show --id atc-8 — brief forbids bee commands besides herding notify; read the commit instead"
+    ],
+    "found": [
+      "Full test run fails 11 tests outside this cell: devtools::skill_trees render, onboard::skills opencode projection, 7 verbs::drivers template tests, cli_shape guard refusing a spelling in docs/history/agent-text-checks/plan.md, opencode tool mapping gap"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A fixture with a fake verb fails",
+            "artifact": "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+          },
+          {
+            "requirement": "A fixture with a fake flag on a real verb fails",
+            "artifact": "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+          },
+          {
+            "requirement": "A stale allowlist line fails",
+            "artifact": "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+          },
+          {
+            "requirement": "Placeholders such as <verb> do not fail",
+            "artifact": "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:17:19.512Z",
+        "recorded_by": "e487573b-bacc-4c2c-b9aa-0c9171afc79c",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 36112,
+    "cached": 290002,
+    "total": 326114,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 36112,
+        "cached": 290002,
+        "total": 326114
+      }
+    },
+    "jobs": [
+      "job-1796454777100-3003463-1"
+    ]
+  }
+}

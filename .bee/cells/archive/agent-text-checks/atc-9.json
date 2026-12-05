@@ -1,0 +1,127 @@
+{
+  "id": "atc-9",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "docs",
+  "slice": 1,
+  "title": "Count which skill, playbook and reference files past sessions actually opened",
+  "action": "Write a read-only scan over the Claude Code session transcripts of this project in ~/.claude/projects/-mnt-data-Projects-goglbe-beehive*/ (*.jsonl, about 559 files). For each tool_use whose input names a path (Read file_path; Bash commands with cat, sed -n, head, tail, rg on a single file) count opens per repo-relative path under skills/, .claude/skills/, .bee/playbooks/, packages/bee/playbooks/, .bee/LEADER.md, LEADER.md, docs/specs/, docs/handbook/, docs/knowledge/, .bee/expertise/. Normalize the mirror trees (.claude/skills/x and skills/x count as one file). Also count Skill tool invocations per skill name. Keep the script under .bee/tmp/ (not committed). Write the result to docs/history/agent-text-checks/transcript-read-scan.md: method, date range, session count, a table of every canonical skill/reference/playbook file with open count and byte size, the list of files with zero opens, and the top 20 by opens. Record no transcript content beyond paths and counts.",
+  "verify": "test -s docs/history/agent-text-checks/transcript-read-scan.md",
+  "files": [
+    "docs/history/agent-text-checks/transcript-read-scan.md"
+  ],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "Deleting prose needs evidence of what agents actually open, not byte counts.",
+    "out_of_scope": [
+      "Deleting any file",
+      "Reading transcript message text beyond tool inputs"
+    ],
+    "truths": [
+      "The report lists open counts for every canonical skill, reference and playbook file",
+      "The report lists the zero-open files",
+      "The report states its method and date range"
+    ],
+    "prohibitions": [
+      "No transcript text, prompts or secrets in the report"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-9",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/agent-text-checks/transcript-read-scan.md"
+    ],
+    "deviations": [
+      "sync-ack: the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T06:59:33.490Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only cell, one markdown file, no Rust changed",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+    "verify_command": "test -s docs/history/agent-text-checks/transcript-read-scan.md",
+    "claimed_at": "2026-12-05T06:50:42.307Z",
+    "knowledge_delta": [],
+    "sync_ack": "the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 757,
+    "report": {
+      "outcome": "Transcript read scan report written: 1323 sessions plus 55 subagent transcripts, per-file open counts, zero-open lists, top 20; commit bcb1756be",
+      "commit": "bcb1756be",
+      "files": [
+        "docs/history/agent-text-checks/transcript-read-scan.md"
+      ],
+      "tests": "test -s docs/history/agent-text-checks/transcript-read-scan.md — green:static — docs-only cell, one markdown file, no Rust changed",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "cargo clippy and cargo test from the brief's proof command — no Rust file changed"
+      ],
+      "found": [
+        "skills/bee-planning/references/planning-reference.md was opened 109 times and skills/bee-researching/references/trace-and-provenance.md 30 times, but neither exists in the current tree",
+        "The brief said about 559 sessions; the transcript directories hold 1323 top-level files plus 55 subagent transcripts"
+      ],
+      "stopped": "nothing in scope — partial names two scan surprises listed in found",
+      "principles_used": [],
+      "patch_id": "145c57dec983d9b800470f03678037b9b068b477"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "cargo clippy and cargo test from the brief's proof command — no Rust file changed"
+    ],
+    "found": [
+      "skills/bee-planning/references/planning-reference.md was opened 109 times and skills/bee-researching/references/trace-and-provenance.md 30 times, but neither exists in the current tree",
+      "The brief said about 559 sessions; the transcript directories hold 1323 top-level files plus 55 subagent transcripts"
+    ],
+    "stopped": "nothing in scope — partial names two scan surprises listed in found",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The report lists open counts for every canonical skill, reference and playbook file",
+            "artifact": "docs/history/agent-text-checks/transcript-read-scan.md"
+          },
+          {
+            "requirement": "The report lists the zero-open files",
+            "artifact": "docs/history/agent-text-checks/transcript-read-scan.md"
+          },
+          {
+            "requirement": "The report states its method and date range",
+            "artifact": "docs/history/agent-text-checks/transcript-read-scan.md"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:01:57.554Z",
+        "recorded_by": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 69958,
+    "cached": 750448,
+    "total": 820406,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 69958,
+        "cached": 750448,
+        "total": 820406
+      }
+    },
+    "jobs": [
+      "job-1796453443291-2559720-1"
+    ]
+  }
+}

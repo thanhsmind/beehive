@@ -1,0 +1,128 @@
+{
+  "id": "atc-7",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "code",
+  "slice": 1,
+  "title": "Run bee knowledge check and the index freshness check in the test suite with a ratchet baseline",
+  "action": "bee knowledge check and bee knowledge index --check are warn-only and not in commands.test, so their findings grow unseen. Add an integration test file packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs that runs the knowledge check over the repo's own docs/knowledge (call the library function directly if one is reachable from tests, else run the built bee binary the way other tests in tests/ do) and compares per-kind finding counts to a committed baseline file packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json. A count above its baseline fails with a message naming the kind, the count and the fix (fix the finding, never raise the baseline by hand). A count below baseline fails too, with a message to lower the baseline, so the ratchet only tightens. Add a second test that index --check reports no stale generated index. Seed the baseline from the current counts after atc-3 and atc-6 have landed.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs",
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+    "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "atc-3",
+    "atc-6"
+  ],
+  "decisions": [
+    "c633e8a1-7f91-4b43-9179-f138da172296"
+  ],
+  "must_haves": {
+    "why": "A warn-only check outside the suite lets drift grow; a ratchet stops new drift without demanding a cleanup first.",
+    "out_of_scope": [
+      "Fixing existing findings"
+    ],
+    "truths": [
+      "cargo test fails when any knowledge check finding kind rises above its baseline",
+      "cargo test fails when a count falls below baseline, asking to lower it",
+      "cargo test fails when a generated knowledge index is stale"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-7",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "docs/knowledge/areas/okf-profile/specs-read-only-fence.md"
+    ],
+    "deviations": [
+      "stale_anchor excluded from the ratchet: it derives from git history and moves with every commit to an anchored file",
+      "full suite not part of the cell proof: it runs once per feature via bee test; the worker saw only the known skill_trees and opencode projection drift reds",
+      "sync-ack: shared worktree: sibling cells' uncommitted edits sit in the tree; this cell's commit is path-scoped"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:16:51.191Z",
+    "behavior_change": false,
+    "verification_evidence": "new test file carries the ratchet and the index freshness check",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e487573b-bacc-4c2c-b9aa-0c9171afc79c",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+    "claimed_at": "2026-12-05T07:12:56.418Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/okf-profile/specs-read-only-fence.md"
+    ],
+    "sync_ack": "shared worktree: sibling cells' uncommitted edits sit in the tree; this cell's commit is path-scoped",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 107,
+    "report": {
+      "outcome": "Ratchet bee knowledge check findings and index freshness in the test suite",
+      "commit": "0d7bbe032d3d487897844a33a2f0868dfee292f5",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs",
+        "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+        "docs/knowledge/areas/okf-profile/specs-read-only-fence.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — new test file carries the ratchet and the index freshness check",
+      "deviations": [
+        "stale_anchor excluded from the ratchet: it derives from git history and moves with every commit to an anchored file",
+        "full suite not part of the cell proof: it runs once per feature via bee test; the worker saw only the known skill_trees and opencode projection drift reds"
+      ],
+      "patch_id": "a1704101cd9cd6aa5e322cbda3376436ac9d75b7"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "cargo test fails when any knowledge check finding kind rises above its baseline",
+            "artifact": "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+          },
+          {
+            "requirement": "cargo test fails when a count falls below baseline, asking to lower it",
+            "artifact": "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+          },
+          {
+            "requirement": "cargo test fails when a generated knowledge index is stale",
+            "artifact": "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:17:19.494Z",
+        "recorded_by": "e487573b-bacc-4c2c-b9aa-0c9171afc79c",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 37842,
+    "cached": 454703,
+    "total": 492545,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 37842,
+        "cached": 454703,
+        "total": 492545
+      }
+    },
+    "jobs": [
+      "job-1796454777100-3003464-1"
+    ]
+  }
+}

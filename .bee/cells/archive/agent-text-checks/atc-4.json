@@ -1,0 +1,155 @@
+{
+  "id": "atc-4",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "code",
+  "slice": 1,
+  "title": "Carry the frozen review head into every reviewer brief",
+  "action": "packages/bee/prompts/reviewer.md:3 tells a reviewer to check that HEAD equals the frozen review head, but no template variable carries that head, so every reviewer brief asks for a check it cannot run. Add a review_head variable: register it in supported_vars_for in packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs, make the reviewer template print it, and fill it where bee dispatch prepare --kind reviewer renders the brief (find the call site with rg render_prompt or the reviewer kind). The value is the current HEAD sha at prepare time unless the caller passes one; add a --review-head flag to dispatch prepare only if the registry pattern makes that cheap, otherwise use HEAD and say so in the report. When the head is unknown, the brief must say so instead of asking for an impossible check. Keep every_template_carries_the_original_request_block_and_matches_disk green. Also reconcile packages/bee/prompts/worker-cell.md:89 ([HANDOFF] at ~65% context) with packages/bee/playbooks/handoff.md:17 (default mark 120000 tokens, handoff_context_tokens in src/verbs/handoff_door.rs): if both name the same mechanism, make the worker text name the real config key and default; if they are separate mechanisms, leave both and record why in the report. Add tests for the rendered reviewer brief carrying a sha. REPAIR NOTE: commits 80c6e9060 and 7258d729c already hold the feature. The atc-10 tester found 7 tests in packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs red: hand-written template variable lists lack review_head, and the REVIEWER golden near tests.rs:8313 is stale. Fix those tests so they match the shipped templates; do not change the templates or the review_head behavior. Verify with the whole verbs::drivers filter, not only prompt.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee verbs::drivers",
+  "regen_obligation_ack": "wave-barrier",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+    "packages/bee/prompts/reviewer.md",
+    "packages/bee/prompts/worker-cell.md"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [
+    "e5e78f1b-9c17-4d31-9924-00eb60b9fce8"
+  ],
+  "must_haves": {
+    "why": "Every dispatched reviewer reports the head check as skipped because the brief never carries the head.",
+    "out_of_scope": [
+      "Changing how reviews are recorded"
+    ],
+    "truths": [
+      "A reviewer brief from bee dispatch prepare --kind reviewer carries a concrete review head sha or says plainly that none is known",
+      "A test renders the reviewer brief and asserts the head is present",
+      "worker-cell.md and handoff.md no longer disagree about the handoff mark"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-4",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+      "packages/bee/prompts/reviewer.md",
+      "packages/bee/prompts/worker-cell.md"
+    ],
+    "deviations": [
+      "sync-ack: test-only repair, no knowledge delta"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:22:09.850Z",
+    "behavior_change": false,
+    "verification_evidence": "606 passed, 0 failed; full suite has 4 failures outside this cell",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "882a3348-3e76-48d0-aa8e-233540f625c9",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee verbs::drivers",
+    "claimed_at": "2026-12-05T07:13:41.333Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only repair, no knowledge delta",
+    "mistakes": [
+      {
+        "wrong": "Two workers ran atc-4 at once after a killed wave left its first run alive",
+        "better": "check live jobs before redispatching a claimed cell",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "review head read once at prepare time, no second caller-supplied source"
+      }
+    ],
+    "changed_lines": 16,
+    "report": {
+      "outcome": "Fixed the 7 red verbs::drivers tests (review_head in hand-written renders, reviewer golden re-cut); 391487e32",
+      "commit": "391487e32",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee verbs::drivers — green:unit — 606 passed, 0 failed; full suite has 4 failures outside this cell",
+      "deviations": [],
+      "reaction": "partial",
+      "found": [
+        "full run: skill-tree drift x2 (regen at wave close), cli_shape plan.md quote, and an opencode tool-mapping test fail outside this cell"
+      ],
+      "stopped": "full suite reds outside this cell (skill-tree drift x2, cli_shape plan.md quote, opencode tool map) — report job-1796454822197-3008016-1; leader fixes at wave close",
+      "patch_id": "ae168cb6ff1604eafcc879b2bff82d58e81d209e"
+    },
+    "reaction": "partial",
+    "skipped": null,
+    "found": [
+      "full run: skill-tree drift x2 (regen at wave close), cli_shape plan.md quote, and an opencode tool-mapping test fail outside this cell"
+    ],
+    "stopped": "full suite reds outside this cell (skill-tree drift x2, cli_shape plan.md quote, opencode tool map) — report job-1796454822197-3008016-1; leader fixes at wave close",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A reviewer brief from bee dispatch prepare --kind reviewer carries a concrete review head sha or says plainly that none is known",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "A test renders the reviewer brief and asserts the head is present",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "worker-cell.md and handoff.md no longer disagree about the handoff mark",
+            "artifact": "packages/bee/prompts/worker-cell.md"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:01:57.545Z",
+        "recorded_by": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "commit_diff": "checked"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "unknowns": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-05T07:10:58.528Z",
+    "reopened_reason": "7 verbs/drivers tests are red: hand-written template var lists lack review_head and the reviewer golden at tests.rs:8313 is stale; the prompt filter missed them",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "commit_pending": "commits 80c6e9060, 7258d729c, 391487e32 carry no cell trailer"
+  },
+  "usage": {
+    "new": 146204,
+    "cached": 1768732,
+    "total": 1914936,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 146204,
+        "cached": 1768732,
+        "total": 1914936
+      }
+    },
+    "jobs": [
+      "job-1796453364385-2553212-1",
+      "job-1796453731432-2736544-1",
+      "job-1796454822197-3008016-1"
+    ]
+  }
+}

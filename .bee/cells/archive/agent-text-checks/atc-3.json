@@ -1,0 +1,183 @@
+{
+  "id": "atc-3",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "docs",
+  "slice": 1,
+  "title": "Correct stale claims in the handbook register, the spec stubs and two critical patterns",
+  "action": "Fix stale claims in docs; trim nothing else. (1) docs/handbook/register.md:562-578 lists bee config get, set and validate as unbuilt, and :7-9 and :577 describe a hand-edit exception for config; bee config get/set/validate run today (check with --help --brief). Remove those entries and the exception; keep entries that are still unbuilt (bee perf report and bee recovery window: check each). (2) In 11 stubs under docs/specs/ (rg -l okf_migrate docs/specs) a sentence says coverage is machine-checked by scripts/okf_migrate.mjs in the verify chain; that script is deleted. Remove the sentence in each stub, or replace it with the test that does check stubs (packages/bee-rs/crates/bee/tests/specs_fence.rs) only where that test really checks what the sentence claims. (3) docs/specs/reading-map.md:156 says docs/specs/system-overview.md does not exist; it exists as a fenced placeholder. Correct it. (4) docs/knowledge/patterns/20260715-shipping-a-lib-file-means-shipping-the-manifest.md names render_plugin_skill_trees.mjs and release_manifest.mjs, which are gone; name the live code (src/devtools/release_manifest.rs, src/verbs/cells/obligation.rs; confirm with rg) and add a bee.areas value. (5) docs/knowledge/patterns/20260821-a-faked-seam-hides-the-parse.md:10 has bee.areas slug herding, which is not an area (ls docs/knowledge/areas); set the real slug. Then run bee knowledge index so the generated indexes stay fresh, and include the regenerated index files in the commit.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence --test pointer_integrity",
+  "files": [
+    "docs/handbook/register.md",
+    "docs/specs",
+    "docs/knowledge/patterns/20260715-shipping-a-lib-file-means-shipping-the-manifest.md",
+    "docs/knowledge/patterns/20260821-a-faked-seam-hides-the-parse.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/areas"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "These docs name deleted scripts and say built commands are unbuilt; a critical pattern is injected by title every session and points at code that is gone.",
+    "out_of_scope": [
+      "The slp-supervisor-lead-peer subdirectory (atc-6 owns it)",
+      "Shrinking overviews or concept lists"
+    ],
+    "truths": [
+      "rg okf_migrate docs/specs prints nothing that claims a live check",
+      "register.md does not list bee config get/set/validate as unbuilt",
+      "Both patterns name only existing code and a real area slug",
+      "bee knowledge index --check passes"
+    ],
+    "prohibitions": [
+      "No edit under docs/specs/slp-supervisor-lead-peer/"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-3",
+    "outcome": null,
+    "files_changed": [
+      "docs/handbook/register.md",
+      "docs/specs/advisor-protocol.md",
+      "docs/specs/decision-memory.md",
+      "docs/specs/doctrine-layer.md",
+      "docs/specs/feedback-digest.md",
+      "docs/specs/hook-runtime.md",
+      "docs/specs/okf-profile.md",
+      "docs/specs/onboarding.md",
+      "docs/specs/performance-log.md",
+      "docs/specs/reading-map.md",
+      "docs/specs/verify-pipeline.md",
+      "docs/specs/workflow-state.md",
+      "docs/specs/worktree-parallelism.md",
+      "docs/knowledge/patterns/20260715-shipping-a-lib-file-means-shipping-the-manifest.md",
+      "docs/knowledge/patterns/20260821-a-faked-seam-hides-the-parse.md",
+      "docs/knowledge/areas/hook-runtime/index.md"
+    ],
+    "deviations": [
+      "sync-ack: the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T06:59:33.195Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change; knowledge index --check also 0 stale",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence --test pointer_integrity",
+    "claimed_at": "2026-12-05T06:49:22.181Z",
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20260715-shipping-a-lib-file-means-shipping-the-manifest.md",
+      "docs/knowledge/patterns/20260821-a-faked-seam-hides-the-parse.md",
+      "docs/knowledge/areas/hook-runtime/index.md"
+    ],
+    "sync_ack": "the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "the unbuilt list now derives from the registry and points to running the verb instead of reciting a count to trust"
+      }
+    ],
+    "changed_lines": 108,
+    "report": {
+      "outcome": "Fixed stale register, 11 spec stubs, reading-map and two critical patterns; indexes regenerated; commit 3c4cd881c",
+      "commit": "3c4cd881c",
+      "files": [
+        "docs/handbook/register.md",
+        "docs/specs/advisor-protocol.md",
+        "docs/specs/decision-memory.md",
+        "docs/specs/doctrine-layer.md",
+        "docs/specs/feedback-digest.md",
+        "docs/specs/hook-runtime.md",
+        "docs/specs/okf-profile.md",
+        "docs/specs/onboarding.md",
+        "docs/specs/performance-log.md",
+        "docs/specs/reading-map.md",
+        "docs/specs/verify-pipeline.md",
+        "docs/specs/workflow-state.md",
+        "docs/specs/worktree-parallelism.md",
+        "docs/knowledge/patterns/20260715-shipping-a-lib-file-means-shipping-the-manifest.md",
+        "docs/knowledge/patterns/20260821-a-faked-seam-hides-the-parse.md",
+        "docs/knowledge/areas/hook-runtime/index.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence --test pointer_integrity — green:static — docs-only change; knowledge index --check also 0 stale",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "cargo clippy and the full cargo test suite — docs-only change, and the tree holds other workers' uncommitted Rust edits"
+      ],
+      "found": [
+        "docs/handbook/architecture-map.md:31 still calls config.json the one hand-edited file (outside this cell's files)",
+        "register said herding enable/disable were ported but the registry marks them unbuilt; table now lists 13 entries"
+      ],
+      "stopped": "architecture-map.md:31 config.json claim — outside this cell's files, listed in found",
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — the unbuilt list now derives from the registry and points to running the verb instead of reciting a count to trust"
+      ],
+      "patch_id": "61f4014acd640bae3653fcf790930f7c4595a680"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "cargo clippy and the full cargo test suite — docs-only change, and the tree holds other workers' uncommitted Rust edits"
+    ],
+    "found": [
+      "docs/handbook/architecture-map.md:31 still calls config.json the one hand-edited file (outside this cell's files)",
+      "register said herding enable/disable were ported but the registry marks them unbuilt; table now lists 13 entries"
+    ],
+    "stopped": "architecture-map.md:31 config.json claim — outside this cell's files, listed in found",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "rg okf_migrate docs/specs prints nothing that claims a live check",
+            "artifact": "docs/specs/hook-runtime.md"
+          },
+          {
+            "requirement": "register.md does not list bee config get/set/validate as unbuilt",
+            "artifact": "docs/handbook/register.md"
+          },
+          {
+            "requirement": "Both patterns name only existing code and a real area slug",
+            "artifact": "docs/knowledge/patterns/20260821-a-faked-seam-hides-the-parse.md"
+          },
+          {
+            "requirement": "bee knowledge index --check passes",
+            "artifact": "docs/knowledge/areas/hook-runtime/index.md"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:01:57.533Z",
+        "recorded_by": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 112490,
+    "cached": 1675337,
+    "total": 1787827,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 112490,
+        "cached": 1675337,
+        "total": 1787827
+      }
+    },
+    "jobs": [
+      "job-1796453364385-2553213-1",
+      "job-1796453730134-2735871-1"
+    ]
+  }
+}

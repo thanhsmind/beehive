@@ -1,0 +1,138 @@
+{
+  "id": "atc-2",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "docs",
+  "slice": 1,
+  "title": "Correct stale skill claims about the skill validator, a contracts path and a hand edit of state",
+  "action": "Fix four stale claims in canonical skills/ only (never the rendered mirror trees). (1) skills/bee-writing-skills/SKILL.md:29 says no automated skill validator exists; packages/bee-rs/crates/bee/tests/skill_triggers.rs and src/devtools/skill_trees.rs validate_skill_markers exist. Name what they check. (2) skills/bee-writing-skills/SKILL.md:45 cites bee/docs/07-contracts.md; locate the real file with fd and fix the path (or drop the citation when no such file exists). (3) skills/bee-reflect/SKILL.md:77 says if your environment ships a SKILL.md validator; point at the same real checks. (4) skills/bee-hive/references/go-mode.md:57-58 tells the agent to update .bee/state.json directly; replace it with the bee CLI verb that sets feature, phase and mode (find it with bee state set --help --brief and bee intent/feature verbs). Keep every pointer that tests/pointer_integrity.rs resolves.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test skill_triggers",
+  "regen_obligation_ack": "wave-barrier",
+  "files": [
+    "skills/bee-writing-skills/SKILL.md",
+    "skills/bee-reflect/SKILL.md",
+    "skills/bee-hive/references/go-mode.md"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/skill_triggers.rs",
+    "packages/bee-rs/crates/bee/src/devtools/skill_trees.rs"
+  ],
+  "affects_skills": [
+    "skills/bee-writing-skills/SKILL.md",
+    "skills/bee-reflect/SKILL.md",
+    "skills/bee-hive/references/go-mode.md"
+  ],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "A skill that says no validator exists, cites a dead path, or orders a hand edit of state teaches the agent the wrong thing every time it loads.",
+    "out_of_scope": [
+      "Trimming duplicate text in these skills",
+      "Editing .claude/skills or plugin mirror trees by hand"
+    ],
+    "truths": [
+      "No canonical skill claims that no skill validator exists",
+      "go-mode.md names a CLI verb, not a direct edit of .bee/state.json",
+      "Every path these files cite exists"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-2",
+    "outcome": "Fixed four stale skill claims (validator, contracts path, reflect validator line, go-mode state edit) in commit 60404c517",
+    "files_changed": [
+      "skills/bee-writing-skills/SKILL.md",
+      "skills/bee-reflect/SKILL.md",
+      "skills/bee-hive/references/go-mode.md"
+    ],
+    "deviations": [
+      "sync-ack: the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T06:58:43.508Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test skill_triggers — green:static — touched only skill prose; pointer and trigger fences cover it",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test skill_triggers",
+    "claimed_at": "2026-12-05T06:49:21.449Z",
+    "knowledge_delta": [],
+    "sync_ack": "the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the pointer and trigger tests after the edit, before committing"
+      }
+    ],
+    "changed_lines": 144,
+    "report": {
+      "outcome": "Fixed four stale skill claims (validator, contracts path, reflect validator line, go-mode state edit) in commit 60404c517",
+      "commit": "29b1562b57db0e8a812f6b5776ece08a3816d77d",
+      "files": [
+        "skills/bee-writing-skills/SKILL.md",
+        "skills/bee-reflect/SKILL.md",
+        "skills/bee-hive/references/go-mode.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test skill_triggers — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test skill_triggers — green:static — touched only skill prose; pointer and trigger fences cover it",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — ran the pointer and trigger tests after the edit, before committing"
+      ],
+      "skipped": [
+        "full clippy and whole-suite run — cell touches only skill markdown",
+        "mirror tree regeneration — wave-barrier, out of scope"
+      ],
+      "patch_id": "5604afee830000f782ba3ade75521a027d7ebe7c"
+    },
+    "skipped": [
+      "full clippy and whole-suite run — cell touches only skill markdown",
+      "mirror tree regeneration — wave-barrier, out of scope"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No canonical skill claims that no skill validator exists",
+            "artifact": "skills/bee-writing-skills/SKILL.md"
+          },
+          {
+            "requirement": "go-mode.md names a CLI verb, not a direct edit of .bee/state.json",
+            "artifact": "skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": "Every path these files cite exists",
+            "artifact": "skills/bee-reflect/SKILL.md"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:01:57.524Z",
+        "recorded_by": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 70374,
+    "cached": 491361,
+    "total": 561735,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 70374,
+        "cached": 491361,
+        "total": 561735
+      }
+    },
+    "jobs": [
+      "job-1796453364385-2553211-1",
+      "job-1796453728881-2735236-1"
+    ]
+  }
+}

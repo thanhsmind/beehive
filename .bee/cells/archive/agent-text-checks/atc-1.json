@@ -1,0 +1,145 @@
+{
+  "id": "atc-1",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "docs",
+  "slice": 1,
+  "title": "Correct the stale and conflicting claims in LLM.md and README and drop the retired second-runtime agent files",
+  "action": "An audit found five LLM.md claims that conflict with the shipped doctrine. Correct each one against its doctrine home; do not trim other text. (1) LLM.md:74 and :133 tell the agent to run commands.test before the first cells claim; .bee/LEADER.md rule agents-proof-at-cap and agents-never-build-on-red say the full suite runs once per feature via bee test, never as a pre-claim order. (2) LLM.md:47 says the cell id goes in the commit message; the rule agents-one-commit-per-cell says a `cell: <id>` trailer on the last body line. (3) LLM.md:41 and :132 name a separate Gate 2 execution; the gate is the merged shape+execution gate (bee gate --merge). (4) LLM.md:112-113 names only .claude/skills and .agents/skills; add .opencode/skills (onboard/templates.rs:465-469). (5) LLM.md:83-85 says both that the installer fetches a checksum-verified release binary and that it is built per machine from source; read scripts/install.sh and keep the one that is true. Then README.md:590 sums up LLM.md as read the spec before the code; make it match what LLM.md says. Last, delete the five retired agent files .codex/agents/bee-build.toml, bee-design.toml, bee-gather.toml, bee-extract.toml, bee-review.toml: packages/bee-rs/crates/bee/src/onboard/templates.rs:512-518 lists those names as retired, and no renderer or test reads them (confirm with rg before you delete). Write in ASD-STE100 style.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test agents_block_render_parity",
+  "files": [
+    "LLM.md",
+    "README.md",
+    ".codex/agents/bee-build.toml",
+    ".codex/agents/bee-design.toml",
+    ".codex/agents/bee-gather.toml",
+    ".codex/agents/bee-extract.toml",
+    ".codex/agents/bee-review.toml"
+  ],
+  "read_first": [
+    ".bee/LEADER.md",
+    "scripts/install.sh",
+    "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "LLM.md is what an agent fetches to install and run bee; a claim that conflicts with the doctrine makes that agent do the wrong thing.",
+    "out_of_scope": [
+      "Shortening LLM.md or README beyond the named claims",
+      "Rendering .codex/agents from templates"
+    ],
+    "truths": [
+      "No LLM.md line orders a full-suite run before a claim",
+      "LLM.md names the cell trailer, the merged gate and all three local skill trees",
+      "LLM.md states one install mechanism that matches scripts/install.sh",
+      "The five retired .codex agent files are gone and nothing references them"
+    ],
+    "prohibitions": [
+      "No edit to .bee/LEADER.md or packages/bee/LEADER.md"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-1",
+    "outcome": "Corrected the five LLM.md claims and the README summary, and deleted the five retired .codex agent files; commit 724ec75e7",
+    "files_changed": [
+      "LLM.md",
+      "README.md",
+      ".codex/agents/bee-build.toml",
+      ".codex/agents/bee-design.toml",
+      ".codex/agents/bee-gather.toml",
+      ".codex/agents/bee-extract.toml",
+      ".codex/agents/bee-review.toml"
+    ],
+    "deviations": [
+      "sync-ack: the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T06:58:38.826Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test agents_block_render_parity — green:static — docs and file deletion only, cell verify",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test agents_block_render_parity",
+    "claimed_at": "2026-12-05T06:49:20.503Z",
+    "knowledge_delta": [],
+    "sync_ack": "the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 144,
+    "report": {
+      "outcome": "Corrected the five LLM.md claims and the README summary, and deleted the five retired .codex agent files; commit 724ec75e7",
+      "commit": "29b1562b57db0e8a812f6b5776ece08a3816d77d",
+      "files": [
+        "LLM.md",
+        "README.md",
+        ".codex/agents/bee-build.toml",
+        ".codex/agents/bee-design.toml",
+        ".codex/agents/bee-gather.toml",
+        ".codex/agents/bee-extract.toml",
+        ".codex/agents/bee-review.toml"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test agents_block_render_parity — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test agents_block_render_parity — green:static — docs and file deletion only, cell verify",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "full clippy and full cargo test from the proof command — the cell verify covers docs-only change"
+      ],
+      "patch_id": "5604afee830000f782ba3ade75521a027d7ebe7c"
+    },
+    "skipped": [
+      "full clippy and full cargo test from the proof command — the cell verify covers docs-only change"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No LLM.md line orders a full-suite run before a claim",
+            "artifact": "LLM.md"
+          },
+          {
+            "requirement": "LLM.md names the cell trailer, the merged gate and all three local skill trees",
+            "artifact": "LLM.md"
+          },
+          {
+            "requirement": "LLM.md states one install mechanism that matches scripts/install.sh",
+            "artifact": "LLM.md"
+          },
+          {
+            "requirement": "The five retired .codex agent files are gone and nothing references them",
+            "artifact": "README.md"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:01:57.515Z",
+        "recorded_by": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 67895,
+    "cached": 404192,
+    "total": 472087,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 67895,
+        "cached": 404192,
+        "total": 472087
+      }
+    },
+    "jobs": [
+      "job-1796453364385-2553209-1",
+      "job-1796453727631-2734466-1"
+    ]
+  }
+}

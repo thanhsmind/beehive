@@ -1,0 +1,155 @@
+{
+  "id": "atc-5",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "code",
+  "slice": 1,
+  "title": "Fence docs/specs subdirectories and check that every anchor-map target exists",
+  "action": "packages/bee-rs/crates/bee/tests/specs_fence.rs:155 uses a top-level read_dir, so docs/specs/slp-supervisor-lead-peer/ (two files, about 58 KB, a draft design discussion) escapes the fence. Make the walk recursive. That draft is not a pointer stub: move docs/specs/slp-supervisor-lead-peer/ to docs/history/slp-supervisor-lead-peer/ with git mv, and update the one knowledge concept that cites it (rg slp-supervisor-lead-peer docs/knowledge) plus any other live citation rg finds. Then add a test in the same file: every link target in each stub's Anchor map section resolves to an existing file. Prove the new checks are not vacuous: a test fixture or assertion must show they fail on a nested non-stub file and on a dead anchor target.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/specs_fence.rs",
+    "docs/specs/slp-supervisor-lead-peer",
+    "docs/history/slp-supervisor-lead-peer",
+    "docs/knowledge/areas/bee-herding/the-supervisor-observer-and-its-interventions.md"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [
+    "f5918c97-652c-479b-8796-9deeb42f41a2"
+  ],
+  "must_haves": {
+    "why": "A fence that reads only the top level lets any nested file bypass it, and anchor-map rows are untested pointers.",
+    "out_of_scope": [
+      "Rewriting the moved draft"
+    ],
+    "truths": [
+      "specs_fence walks docs/specs recursively",
+      "No non-stub file remains under docs/specs",
+      "A test fails when an anchor-map target does not exist",
+      "Both new checks are shown to fail on a bad input"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit to the 11 stub sentences atc-3 owns"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-5",
+    "outcome": "specs_fence walks docs/specs recursively, the draft moved to docs/history, anchor-map targets are checked, and both checks are proved to fail on bad input; commit 53044fe20",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/specs_fence.rs",
+      "docs/history/slp-supervisor-lead-peer/slp-supervisor-lead-peer.md",
+      "docs/history/slp-supervisor-lead-peer/slp-supervisor-lead-peer-detail.md",
+      "docs/discovery/slp-supervisor-lead-peer/MAP.md",
+      "docs/knowledge/areas/bee-herding/the-supervisor-observer-and-its-interventions.md",
+      "docs/knowledge/areas/okf-profile/specs-read-only-fence.md"
+    ],
+    "deviations": [
+      "sync-ack: the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:10:44.149Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence — green:unit — touched specs_fence.rs only; clippy -D warnings clean; the full suite has 13 failures in files this cell did not touch",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence",
+    "claimed_at": "2026-12-05T07:01:12.783Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-supervisor-observer-and-its-interventions.md",
+      "docs/knowledge/areas/okf-profile/specs-read-only-fence.md"
+    ],
+    "sync_ack": "the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "the fixture asserts the failing inputs by name so neither check can pass vacuously"
+      }
+    ],
+    "changed_lines": 284,
+    "report": {
+      "outcome": "specs_fence walks docs/specs recursively, the draft moved to docs/history, anchor-map targets are checked, and both checks are proved to fail on bad input; commit 53044fe20",
+      "commit": "c55e8578f33f350a5f44e3d3538fbd54f171c8f6",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/specs_fence.rs",
+        "docs/history/slp-supervisor-lead-peer/slp-supervisor-lead-peer.md",
+        "docs/history/slp-supervisor-lead-peer/slp-supervisor-lead-peer-detail.md",
+        "docs/discovery/slp-supervisor-lead-peer/MAP.md",
+        "docs/knowledge/areas/bee-herding/the-supervisor-observer-and-its-interventions.md",
+        "docs/knowledge/areas/okf-profile/specs-read-only-fence.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence — green:unit — touched specs_fence.rs only; clippy -D warnings clean; the full suite has 13 failures in files this cell did not touch",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — the fixture asserts the failing inputs by name so neither check can pass vacuously"
+      ],
+      "skipped": [
+        "clean-baseline run of the 13 failing tests — not run; they are outside this cell's files"
+      ],
+      "found": [
+        "13 tests fail in the shared checkout (skill_trees render, opencode projection, cli_shape guard, drivers/prepare reviewer and expertise tests, opencode_plugin_contracts); sibling workers hold uncommitted edits in prepare.rs and knowledge/*"
+      ],
+      "patch_id": "c21f77eb9b7196b282b4335612f33427a4db05a4"
+    },
+    "skipped": [
+      "clean-baseline run of the 13 failing tests — not run; they are outside this cell's files"
+    ],
+    "found": [
+      "13 tests fail in the shared checkout (skill_trees render, opencode projection, cli_shape guard, drivers/prepare reviewer and expertise tests, opencode_plugin_contracts); sibling workers hold uncommitted edits in prepare.rs and knowledge/*"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "specs_fence walks docs/specs recursively",
+            "artifact": "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+          },
+          {
+            "requirement": "No non-stub file remains under docs/specs",
+            "artifact": "docs/history/slp-supervisor-lead-peer/slp-supervisor-lead-peer.md"
+          },
+          {
+            "requirement": "A test fails when an anchor-map target does not exist",
+            "artifact": "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+          },
+          {
+            "requirement": "Both new checks are shown to fail on a bad input",
+            "artifact": "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:11:59.458Z",
+        "recorded_by": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 55068,
+    "cached": 810980,
+    "total": 866048,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 55068,
+        "cached": 810980,
+        "total": 866048
+      }
+    },
+    "jobs": [
+      "job-1796454074388-2801425-1"
+    ]
+  }
+}

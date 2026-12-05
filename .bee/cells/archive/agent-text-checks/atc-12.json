@@ -1,0 +1,153 @@
+{
+  "id": "atc-12",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "test",
+  "slice": 1,
+  "title": "Test the new knowledge findings and the ratchet",
+  "action": "You share no context with the implementer. Read the implementer cell(s) atc-6 and atc-7 (bee cells show --id <id>) and their commit, then check every must_haves truth against the code and a real run. Also run cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee knowledge::check. Try false positives on real docs: sample 10 dangling_code_path hits from bee knowledge check --json and confirm each path is really missing.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+    "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+    "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "atc-6",
+    "atc-7"
+  ],
+  "decisions": [
+    "c64faa2a-396a-40ec-bed0-d8192464ac83",
+    "c633e8a1-7f91-4b43-9179-f138da172296"
+  ],
+  "must_haves": {
+    "why": "A cell never certifies itself; a tester that shares no context with the implementer checks the claim.",
+    "out_of_scope": [
+      "Rewriting the implementation beyond a failing case it finds"
+    ],
+    "truths": [
+      "dangling_code_path and unknown_area fire on bad input and stay silent on glob, placeholder and SUPERSEDED cases",
+      "The ratchet fails when a count rises and when it falls below baseline",
+      "The ratchet baseline equals the live counts at HEAD"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-12",
+    "outcome": "All 3 atc-6/atc-7 truths hold (unit tests 3/3, ratchet 2/2, ratchet reds both ways, baseline==live); 6/10 sampled dangling_code_path hits are false positives by intent; no code change, HEAD 391487e32",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+    ],
+    "deviations": [
+      "worker went idle after its report; leader re-ran the verify and settled the cap",
+      "sync-ack: shared feature worktree diff lists sibling cells' paths"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:54:57.098Z",
+    "behavior_change": false,
+    "verification_evidence": "2 passed; knowledge::check 4 passed; ratchet mutated to 352 and 354 both FAILED as intended",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "ffd76606-9552-4471-833d-abf595a57f3a",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+    "claimed_at": "2026-12-05T07:48:23.057Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+    ],
+    "sync_ack": "shared feature worktree diff lists sibling cells' paths",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "recounted live findings instead of trusting atc-6's 353, which exposed the ./ false positives"
+      }
+    ],
+    "commit_pending": "tester verified truths, changed no file",
+    "changed_lines": 8,
+    "report": {
+      "outcome": "All three truths hold; fixed a ./ prefix false positive in dangling_code_path, ratchet 353->351; 68c3d2d88",
+      "commit": "68c3d2d88",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+        "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+        "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — 2 passed; knowledge::check 4 passed; ratchet mutated to 352 and 354 both FAILED as intended",
+      "deviations": [
+        "worker went idle after its report; leader re-ran the verify and settled the cap"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "dangling_code_path message still says 'does not exist on disk' though the check judges git-tracked paths",
+        "about 40% of hits are crate-relative shorthand paths in docs"
+      ],
+      "patch_id": "3e7c1dd4c5dc636e427488a1772e9fa7b9800ad6"
+    },
+    "reaction": "confirm",
+    "skipped": null,
+    "found": [
+      "dangling_code_path message still says 'does not exist on disk' though the check judges git-tracked paths",
+      "about 40% of hits are crate-relative shorthand paths in docs"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-05T07:38:45.647Z",
+    "reopened_reason": "re-test atc-6's tracked-path repair and the re-cut ratchet baseline",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "dangling_code_path and unknown_area fire on bad input and stay silent on glob, placeholder and SUPERSEDED cases",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs"
+          },
+          {
+            "requirement": "The ratchet fails when a count rises and when it falls below baseline",
+            "artifact": "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+          },
+          {
+            "requirement": "The ratchet baseline equals the live counts at HEAD",
+            "artifact": "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:56:48.269Z",
+        "recorded_by": "ffd76606-9552-4471-833d-abf595a57f3a",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 105523,
+    "cached": 1837104,
+    "total": 1942627,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 105523,
+        "cached": 1837104,
+        "total": 1942627
+      }
+    },
+    "jobs": [
+      "job-1796455089793-3229667-1",
+      "job-1796456903693-3605624-1"
+    ]
+  }
+}

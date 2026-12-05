@@ -1,0 +1,146 @@
+{
+  "id": "atc-11",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "test",
+  "slice": 1,
+  "title": "Test the recursive spec fence and the anchor-map check",
+  "action": "You share no context with the implementer. Read the implementer cell(s) atc-5 (bee cells show --id <id>) and their commit, then check every must_haves truth against the code and a real run. Run rg slp-supervisor-lead-peer over docs, skills and packages to confirm no dead citation remains. Add a negative test if the implementer's proof of non-vacuity is weak.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "atc-5"
+  ],
+  "decisions": [
+    "f5918c97-652c-479b-8796-9deeb42f41a2"
+  ],
+  "must_haves": {
+    "why": "A cell never certifies itself; a tester that shares no context with the implementer checks the claim.",
+    "out_of_scope": [
+      "Rewriting the implementation beyond a failing case it finds"
+    ],
+    "truths": [
+      "The fence fails on a nested non-stub file",
+      "The anchor-map check fails on a dead target",
+      "No live citation points into the moved draft's old path"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-11",
+    "outcome": "All 3 atc-5 truths hold; added nested-stub anchor-base and nested-exception negative test, mutation-proved red; bcbe341d7b9be7774a6557be2cc6b92b3d4a211b",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+    ],
+    "deviations": [
+      "sync-ack: shared worktree: sibling cells' uncommitted edits sit in the tree; this cell's commit is path-scoped"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:16:30.509Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence — green:unit — touched specs_fence.rs only (4 passed); full proof: clippy clean, cargo test 11 failures all outside specs_fence",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e487573b-bacc-4c2c-b9aa-0c9171afc79c",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence",
+    "claimed_at": "2026-12-05T07:12:54.803Z",
+    "knowledge_delta": [],
+    "sync_ack": "shared worktree: sibling cells' uncommitted edits sit in the tree; this cell's commit is path-scoped",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "each new assertion was mutation-proved red before acceptance"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted scan output, not internals"
+      }
+    ],
+    "changed_lines": 73,
+    "report": {
+      "outcome": "All 3 atc-5 truths hold; added nested-stub anchor-base and nested-exception negative test, mutation-proved red; bcbe341d7b9be7774a6557be2cc6b92b3d4a211b",
+      "commit": "2f5861abd35219577f4d45c9ce1604807e8b69e6",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test specs_fence — green:unit — touched specs_fence.rs only (4 passed); full proof: clippy clean, cargo test 11 failures all outside specs_fence",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — each new assertion was mutation-proved red before acceptance",
+        "bee-principle-test-behavior-not-structure — asserted scan output, not internals"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "knowledge delta — file scope is specs_fence.rs only and the owning concept is being edited uncommitted by another worker"
+      ],
+      "found": [
+        "docs/decisions/index.md:4705 (787a9eb0) still names docs/specs/slp-supervisor-lead-peer/ — append-only record, not edited",
+        "full cargo test has 11 failures outside this cell: skill-tree drift, hooks cli_shape guard, 7 drivers tests missing {{review_head}} (drivers/tests.rs has another worker's uncommitted edits), opencode registry probe",
+        "worktree carries other workers' uncommitted edits: specs-read-only-fence.md, drivers/tests.rs, skill_command_refs.rs, knowledge_ratchet.rs + fixture"
+      ],
+      "patch_id": "c980ffdf5345d5ae95852ccbb5a0a7f3d274d93c"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "knowledge delta — file scope is specs_fence.rs only and the owning concept is being edited uncommitted by another worker"
+    ],
+    "found": [
+      "docs/decisions/index.md:4705 (787a9eb0) still names docs/specs/slp-supervisor-lead-peer/ — append-only record, not edited",
+      "full cargo test has 11 failures outside this cell: skill-tree drift, hooks cli_shape guard, 7 drivers tests missing {{review_head}} (drivers/tests.rs has another worker's uncommitted edits), opencode registry probe",
+      "worktree carries other workers' uncommitted edits: specs-read-only-fence.md, drivers/tests.rs, skill_command_refs.rs, knowledge_ratchet.rs + fixture"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The fence fails on a nested non-stub file",
+            "artifact": "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+          },
+          {
+            "requirement": "The anchor-map check fails on a dead target",
+            "artifact": "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+          },
+          {
+            "requirement": "No live citation points into the moved draft's old path",
+            "artifact": "packages/bee-rs/crates/bee/tests/specs_fence.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:17:19.504Z",
+        "recorded_by": "e487573b-bacc-4c2c-b9aa-0c9171afc79c",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 34800,
+    "cached": 287319,
+    "total": 322119,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 34800,
+        "cached": 287319,
+        "total": 322119
+      }
+    },
+    "jobs": [
+      "job-1796454777100-3003462-1"
+    ]
+  }
+}

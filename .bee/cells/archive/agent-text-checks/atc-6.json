@@ -1,0 +1,186 @@
+{
+  "id": "atc-6",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "code",
+  "slice": 1,
+  "title": "Add dangling_code_path and unknown_area findings to bee knowledge check",
+  "action": "Add two findings to packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs beside dangling_md_link (around :839). dangling_code_path: a backticked repo-relative path (contains a slash and a file extension, or starts with scripts/, packages/, skills/, docs/) in a concept or pattern body that does not exist on disk; skip lines inside a SUPERSEDED block and skip glob or placeholder forms (*, <, {). unknown_area: a bee.areas frontmatter value that is not a directory under docs/knowledge/areas/. Both are warnings like the others (same severity and JSON shape). Add unit tests: each finding fires on a bad fixture and stays silent on a good one. Then run bee knowledge check --json on the repo and put the per-kind counts for the two new kinds in the cap report; do not fix the hits in this cell. RESUME NOTE: commit 29b1562b5 already holds both findings and 3 unit tests in check.rs. Remaining work: 6 existing tests fail because their fixtures name an area slug with no directory, so unknown_area fires and strict mode fails. Create the area directory in each fixture; do not weaken the finding. Tests: knowledge::author::tests::new_writes_canonical_pattern_and_rerenders_indexes (author.rs:725), knowledge::tests::concept_carrying_all_four_new_keys_parses_cleanly_and_round_trips (tests.rs:1937), evidence_ref_check_prose_without_a_path_is_silent, evidence_states_and_absence_are_silent, not_canonical_warns_on_bent_bytes_and_a_canonical_bundle_warns_zero_times, strict_flips_a_warnings_only_bundle_but_an_authority_error_fails_without_it. Verify with the whole knowledge:: filter. REPAIR NOTE: the full suite went red after one bee test run: knowledge_ratchet saw dangling_code_path 332 against baseline 334. Cause: the finding judges existence against the disk, so untracked machine-local files (.bee/logs/test-results.json, .bee/logs/contention.jsonl, .bee/logs/timings.jsonl, all written by bee runs and untracked) make a cited path count as present on one machine and dangling on another. Fix: judge existence against git-tracked paths (git ls-files at the repo root; a directory counts when it holds a tracked file), and fall back to the disk only when the root is not a git repository. Add a test where an untracked file at a cited path still yields dangling_code_path. Then set tests/fixtures/knowledge_ratchet.json to the live counts the fixed check reports at HEAD; never raise a count for any other reason, and name every changed count in the report.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee knowledge::",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/author.rs",
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [
+    "c64faa2a-396a-40ec-bed0-d8192464ac83"
+  ],
+  "must_haves": {
+    "why": "33 docs name deleted scripts and a pattern carries a fake area slug; no check sees either.",
+    "out_of_scope": [
+      "Fixing existing hits",
+      "Making knowledge check fail the build (atc-7)"
+    ],
+    "truths": [
+      "bee knowledge check reports dangling_code_path for a backticked path that does not exist",
+      "bee knowledge check reports unknown_area for a bee.areas slug with no area directory",
+      "Glob, placeholder and SUPERSEDED-block paths do not fire"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-6",
+    "outcome": "dangling_code_path judges git-tracked paths; ratchet dangling_code_path 334->353; one unrelated opencode test fails; commit 3059ab048",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+    ],
+    "deviations": [
+      "sync-ack: repair round: knowledge:: 202 pass per worker report, commit 3059ab048; shared worktree diff lists sibling cells' paths"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:48:20.636Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — knowledge:: 202 pass, ratchet passes; 1 unrelated failure opencode_plugin_contracts (installed opencode shape)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "ffd76606-9552-4471-833d-abf595a57f3a",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee knowledge::",
+    "claimed_at": "2026-12-05T07:39:38.071Z",
+    "attempts": [
+      {
+        "n": 1,
+        "at": "2026-12-05T07:00:05.144Z",
+        "claim_session": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "claimed_at": "2026-12-05T06:57:08.845Z",
+        "acquired_at": "2026-12-05T06:49:23.833Z",
+        "worker": "w-atc-6",
+        "verdict": "blocked",
+        "failure_signature": "df0b575b6a36",
+        "note": "unknown_area warning fails 6 strict-mode knowledge tests whose fixtures name area slugs with no directory; the fix needs tests.rs and author.rs"
+      }
+    ],
+    "blocked_reason": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": [
+      "opencode_plugin_contracts failure not fixed — outside cell scope"
+    ],
+    "unknowns": null,
+    "found": [
+      "opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool fails 3/3: installed opencode tool-id Set literals not found"
+    ],
+    "stopped": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-05T07:38:45.526Z",
+    "reopened_reason": "dangling_code_path counts untracked local files, so the knowledge ratchet is machine-dependent and the full suite is red",
+    "knowledge_delta": [
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+    ],
+    "sync_ack": "repair round: knowledge:: 202 pass per worker report, commit 3059ab048; shared worktree diff lists sibling cells' paths",
+    "mistakes": [
+      {
+        "wrong": "The first atc-6 run widened a warning without checking which existing fixtures strict mode would trip",
+        "better": "run the whole module filter before capping",
+        "fix_at": "none"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 54,
+    "report": {
+      "outcome": "dangling_code_path judges git-tracked paths; ratchet dangling_code_path 334->353; one unrelated opencode test fails; commit 3059ab048",
+      "commit": "3059ab048151f49e02fa8146345d8b3de37b730a",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+        "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+        "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee knowledge:: — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — knowledge:: 202 pass, ratchet passes; 1 unrelated failure opencode_plugin_contracts (installed opencode shape)",
+      "deviations": [],
+      "principles_used": [],
+      "skipped": [
+        "opencode_plugin_contracts failure not fixed — outside cell scope"
+      ],
+      "found": [
+        "opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool fails 3/3: installed opencode tool-id Set literals not found"
+      ],
+      "patch_id": "2eb9fdf5ca3113801bba6b7baf64e67b335721b2"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee knowledge check reports dangling_code_path for a backticked path that does not exist",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs"
+          },
+          {
+            "requirement": "bee knowledge check reports unknown_area for a bee.areas slug with no area directory",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs"
+          },
+          {
+            "requirement": "Glob, placeholder and SUPERSEDED-block paths do not fire",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:11:59.471Z",
+        "recorded_by": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "commit_diff": "checked"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee knowledge check reports dangling_code_path for a backticked path that does not exist",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs"
+          },
+          {
+            "requirement": "bee knowledge check reports unknown_area for a bee.areas slug with no area directory",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs"
+          },
+          {
+            "requirement": "Glob, placeholder and SUPERSEDED-block paths do not fire",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:48:49.008Z",
+        "recorded_by": "46a7ffde-f8bd-4bfc-ab65-7832a9efb137",
+        "commit_diff": "checked"
+      }
+    ],
+    "no_mistakes": true
+  },
+  "usage": {
+    "new": 182548,
+    "cached": 2319104,
+    "total": 2501652,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 182548,
+        "cached": 2319104,
+        "total": 2501652
+      }
+    },
+    "jobs": [
+      "job-1796453364385-2553210-1",
+      "job-1796453732569-2736863-1",
+      "job-1796454074388-2801426-1",
+      "job-1796456378846-3408624-1"
+    ]
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "id": "atc-8",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "code",
+  "slice": 1,
+  "title": "Check that every bee command quoted in skills resolves in the command registry",
+  "action": "Add a test (new file packages/bee-rs/crates/bee/tests/skill_command_refs.rs) that scans canonical skills/**/*.md and packages/bee/**/*.md for backticked or fenced invocations of the form bee <verb> [<subverb>] [--flag] (also .bee/bin/bee) and checks each verb path and each long flag against the command registry the CLI uses (find how tests/verb_doctrine_home.rs or the cli_shape scanner reads the registry and reuse it). Also check SKILL.md frontmatter: name equals its directory and starts with bee- for skills/bee-*. Placeholders such as <verb> are skipped. Current offenders, if any, go into a committed allowlist fixture with one line each, and the test fails if the allowlist holds an entry that no longer offends, so it only shrinks. Report the offender count in the cap.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/skill_command_refs.rs",
+    "packages/bee-rs/crates/bee/tests/fixtures/skill_command_refs_allow.txt"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home.rs",
+    "packages/bee-rs/crates/bee/src/hooks/cli_shape.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [
+    "29b831fe-eb74-4adc-ad76-79566542cf0c"
+  ],
+  "must_haves": {
+    "why": "Skills quote bee commands by hand; a renamed verb or flag leaves the skill teaching a command that refuses.",
+    "out_of_scope": [
+      "Fixing offenders found",
+      "Prose style lints"
+    ],
+    "truths": [
+      "A skill quoting a nonexistent bee verb or flag fails the test unless allowlisted",
+      "A stale allowlist entry fails the test",
+      "A SKILL.md whose name differs from its directory fails the test"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-8",
+    "outcome": "Added skill_command_refs test with 7-entry shrink-only allowlist (7 offenders) and SKILL.md name check; commit 989e7c145",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/skill_command_refs.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/skill_command_refs_allow.txt",
+      "docs/knowledge/areas/rust-runtime/command-surface.md"
+    ],
+    "deviations": [
+      "sync-ack: the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:10:44.617Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs — green:unit — new test file; full suite has 2 unrelated failures (skill_trees render drift, opencode_plugin_contracts)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs",
+    "claimed_at": "2026-12-05T07:05:39.974Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/rust-runtime/command-surface.md"
+    ],
+    "sync_ack": "the shared feature worktree diff attributes every sibling cell's paths to this cell; the skills/** paths are atc-2's commit 60404c517",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 284,
+    "report": {
+      "outcome": "Added skill_command_refs test with 7-entry shrink-only allowlist (7 offenders) and SKILL.md name check; commit 989e7c145",
+      "commit": "c55e8578f33f350a5f44e3d3538fbd54f171c8f6",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/skill_command_refs.rs",
+        "packages/bee-rs/crates/bee/tests/fixtures/skill_command_refs_allow.txt",
+        "docs/knowledge/areas/rust-runtime/command-surface.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test skill_command_refs — green:unit — new test file; full suite has 2 unrelated failures (skill_trees render drift, opencode_plugin_contracts)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "full cargo test green — render_matches_the_committed_trees and opencode_plugin_contracts fail outside this cell"
+      ],
+      "patch_id": "c21f77eb9b7196b282b4335612f33427a4db05a4"
+    },
+    "skipped": [
+      "full cargo test green — render_matches_the_committed_trees and opencode_plugin_contracts fail outside this cell"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A skill quoting a nonexistent bee verb or flag fails the test unless allowlisted",
+            "artifact": "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+          },
+          {
+            "requirement": "A stale allowlist entry fails the test",
+            "artifact": "packages/bee-rs/crates/bee/tests/fixtures/skill_command_refs_allow.txt"
+          },
+          {
+            "requirement": "A SKILL.md whose name differs from its directory fails the test",
+            "artifact": "packages/bee-rs/crates/bee/tests/skill_command_refs.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:11:59.481Z",
+        "recorded_by": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 47852,
+    "cached": 613892,
+    "total": 661744,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 47852,
+        "cached": 613892,
+        "total": 661744
+      }
+    },
+    "jobs": [
+      "job-1796454341003-2846893-1"
+    ]
+  }
+}

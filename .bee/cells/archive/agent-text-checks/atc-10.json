@@ -1,0 +1,151 @@
+{
+  "id": "atc-10",
+  "feature": "agent-text-checks",
+  "lane": "standard",
+  "role": "test",
+  "slice": 1,
+  "title": "Test that reviewer briefs carry the review head",
+  "action": "You share no context with the implementer. Read the implementer cell(s) atc-4 (bee cells show --id <id>) and their commit, then check every must_haves truth against the code and a real run. Add a test that drives the reviewer prepare path end to end (not only the template) and asserts the head line. Add any missing edge test (no git repo, detached head).",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee prompt",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "atc-4"
+  ],
+  "decisions": [
+    "e5e78f1b-9c17-4d31-9924-00eb60b9fce8"
+  ],
+  "must_haves": {
+    "why": "A cell never certifies itself; a tester that shares no context with the implementer checks the claim.",
+    "out_of_scope": [
+      "Rewriting the implementation beyond a failing case it finds"
+    ],
+    "truths": [
+      "A rendered reviewer brief from the real prepare path carries a sha or an explicit unknown-head line",
+      "The prompt template parity test still passes"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-atc-10",
+    "outcome": "Confirmed reviewer briefs carry the head sha/unknown on the real prepare path; added the missing granted-worktree head test (red on mutation) — 154efa601",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only, no knowledge delta"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-05T07:33:40.407Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee prompt — green:unit — test-only change in drivers/prepare.rs (138 passed); full suite has 4 unrelated failures (skill-tree/opencode drift, cli_shape)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "882a3348-3e76-48d0-aa8e-233540f625c9",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee prompt",
+    "claimed_at": "2026-12-05T07:22:16.078Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "full proof command not green — 4 failures outside drivers: skill_trees render drift, opencode projection drift, cli_shape documented_invocations, opencode_plugin_contracts tool map"
+    ],
+    "unknowns": null,
+    "found": [
+      "Skill tree projections (.claude and .opencode) drift from skills/ on this branch (bee-hive/references/go-mode.md); needs bee dev render-skill-trees and the opencode regen"
+    ],
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "test-only, no knowledge delta",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/dispatch.md",
+        "changed": "named the worktree-then-store head rule, which pointed to the untested worktree arm"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "mutated the worktree arm to watch the new test fail before trusting it"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted the printed brief line from the real prepare path, not review_head_at"
+      }
+    ],
+    "changed_lines": 34,
+    "report": {
+      "outcome": "Confirmed reviewer briefs carry the head sha/unknown on the real prepare path; added the missing granted-worktree head test (red on mutation) — 154efa601",
+      "commit": "154efa601d02e2e717639fd169e539d865dff2a8",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee prompt — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee prompt — green:unit — test-only change in drivers/prepare.rs (138 passed); full suite has 4 unrelated failures (skill-tree/opencode drift, cli_shape)",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/dispatch.md — named the worktree-then-store head rule, which pointed to the untested worktree arm"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — mutated the worktree arm to watch the new test fail before trusting it",
+        "bee-principle-test-behavior-not-structure — asserted the printed brief line from the real prepare path, not review_head_at"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full proof command not green — 4 failures outside drivers: skill_trees render drift, opencode projection drift, cli_shape documented_invocations, opencode_plugin_contracts tool map"
+      ],
+      "found": [
+        "Skill tree projections (.claude and .opencode) drift from skills/ on this branch (bee-hive/references/go-mode.md); needs bee dev render-skill-trees and the opencode regen"
+      ],
+      "patch_id": "8fbdf295dfb79e38688b13bd75b487f3492b5310"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A rendered reviewer brief from the real prepare path carries a sha or an explicit unknown-head line",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "The prompt template parity test still passes",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          }
+        ],
+        "recorded_at": "2026-12-05T07:43:19.080Z",
+        "recorded_by": "46a7ffde-f8bd-4bfc-ab65-7832a9efb137",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 90983,
+    "cached": 1336615,
+    "total": 1427598,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 90983,
+        "cached": 1336615,
+        "total": 1427598
+      }
+    },
+    "jobs": [
+      "job-1796454074388-2801424-1",
+      "job-1796455336742-3281894-1"
+    ]
+  }
+}
