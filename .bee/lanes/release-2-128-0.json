@@ -5,8 +5,8 @@
   "phase": "exploring",
   "approved_gates": {
     "context": false,
-    "shape": false,
-    "execution": false,
+    "shape": true,
+    "execution": true,
     "review": false,
     "uat": false
   },
@@ -320,8 +320,8 @@
   },
   "approved_cell_packet": {
     "feature": "release-2-128-0",
-    "plan_sha256": "0f77bf3f9f4c6e87d7910074963394aec9df79fa4a44957764573cae61cd7baa",
-    "previewed_at": "2026-12-05T08:16:49.295Z",
+    "plan_sha256": "8833705c372fffeef9fbe0fb3b0e852160d478534b4fbd25b32a707aec2f0abc",
+    "previewed_at": "2026-12-05T08:18:18.575Z",
     "cells": [
       {
         "id": "rel21280-0",
@@ -330,7 +330,9 @@
         "lane": "small",
         "role": "code",
         "deps": [],
-        "decisions": [],
+        "decisions": [
+          "c633e8a1-7f91-4b43-9179-f138da172296"
+        ],
         "files": [
           "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
         ],
@@ -371,7 +373,9 @@
         "deps": [
           "rel21280-0"
         ],
-        "decisions": [],
+        "decisions": [
+          "c633e8a1-7f91-4b43-9179-f138da172296"
+        ],
         "files": [
           "docs/history/release-2-128-0/reports/rel21280-0t.md"
         ],
