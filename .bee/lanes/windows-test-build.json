@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[9] scripts/release.sh:309 — `git add -- \"${CHANGED[@]}\"`",
-    "asked_at": "2026-12-05T08:16:49.368Z",
-    "session": "d55571e8-6c0a-482e-851c-4fe80d92b569"
+    "subject": "[2] `skills/bee-hive/references/gates-and-delegation.md:211-212`",
+    "asked_at": "2026-12-05T11:14:47.900Z",
+    "session": "5f989d89-7857-4e85-b787-ca0785b4e691"
   },
   "route": {
     "class": "bugfix",
