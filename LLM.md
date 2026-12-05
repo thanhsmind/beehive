@@ -38,13 +38,14 @@ edit looks.
 
 ## 3. Non-negotiable laws (distilled from `AGENTS.md`)
 
-1. **Gates are never self-approved.** No source-editing execution before Gate 2 (`execution`)
-   is approved. The *only* exception is the explicit opt-in `gate_bypass` switch.
+1. **Gates are never self-approved.** No source-editing execution before the merged
+   shape+execution gate (`bee gate --merge`) is approved. The *only* exception is the explicit
+   opt-in `gate_bypass` switch.
 2. **Evidence before claims.** "Done / passing / fixed" requires fresh command output in the
    same message. "Should work" is not evidence.
 3. **Capping requires proof.** A cell caps only with a passing, *recorded* verify — a runnable
    command and what it printed — plus a non-empty `--files` list on small+ lanes.
-4. **One commit per cell**, with the cell id in the commit message.
+4. **One commit per cell**, with a `cell: <id>` trailer on the last line of the commit body.
 5. **Never hand-edit `.bee/*.json(l)`.** Every state change goes through its `bee` CLI verb.
 6. **Reserve files before write-heavy swarm work**; on conflict, return `[BLOCKED]` — never
    write anyway.
@@ -71,8 +72,9 @@ edit looks.
 2. Only when routing, starting, or resuming work: `.bee/bin/bee orient` — it names the phase,
    the blockers, and the next skill. A plain question needs neither step.
 3. If `.bee/HANDOFF.json` exists, surface it and **wait** — never auto-resume a pause handoff.
-4. Before your first `cells claim`, establish a green base by running `commands.test` — never
-   build on red; a red base is its own fix-first cell. A session that claims no cell owes no check.
+4. Never build on red: a known-red base is its own fix-first cell. A cell proves itself with its
+   related tests only. The full suite (`commands.test`) runs once per feature, at its end, with
+   `bee test` in the worktree — never before a claim and never per cell.
 5. Read `docs/history/learnings/critical-patterns.md` before any planning or execution.
 
 You run the machinery, not the human. The only human actions in bee are gate approvals,
@@ -80,8 +82,7 @@ decision answers, and privacy approvals — everything mechanical is yours to ru
 
 ## 5. Installing bee correctly
 
-Requirement on x86_64 Linux/Windows: **none** — the installer fetches the checksum-verified release binary. Elsewhere, or with `--build-from-source`: **a Rust toolchain** (`cargo --version`). bee ships as one native binary and is
-built from the source checkout per machine — no prebuilt binaries live in the repo
+Requirement on x86_64 Linux/Windows: **none** — the installer fetches the checksum-verified release binary. Elsewhere, with `--build-from-source`, or when it runs inside a bee checkout: **a Rust toolchain** (`cargo --version`). The installer also builds from source when it cannot get a usable release binary. bee ships as one native binary — no prebuilt binaries live in the repo
 (decision 1f4262ca). Node.js is NOT required. Full guide: [`INSTALL.md`](INSTALL.md).
 
 **One command (recommended)** — `cd` into your target project first; it shows the plan and asks
@@ -110,7 +111,7 @@ cp packages/bee-rs/target/release/bee <your-repo>/.bee/bin/bee   # bee.exe on Wi
 
 Onboarding installs: the `AGENTS.md` BEE block (content outside the markers untouched), a
 `CLAUDE.md` `@AGENTS.md` import, `.bee/` (runtime + the vendored `bee` binary), and the `bee-*` skills
-into `<repo>/.claude/skills` (Claude Code) and `<repo>/.agents/skills` (Codex). It is
+into `<repo>/.claude/skills` (Claude Code), `<repo>/.agents/skills` (Codex) and `<repo>/.opencode/skills` (OpenCode). It is
 idempotent — re-running reports `up_to_date`. Existing state, decisions, and cells are never
 overwritten.
 
@@ -129,9 +130,9 @@ refreshes). Keep hosts on the same version as the bee source.
 Before your first edit, you can honestly say **all** of these:
 
 - [ ] I routed through `bee-hive` and know the mode/lane for this work.
-- [ ] Gate 2 (`execution`) is approved (or `gate_bypass` is explicitly set).
-- [ ] I established a green base with `commands.test` (or this session claims no cell).
-- [ ] I will record real verify output before capping, and cite the cell id in the commit.
+- [ ] The merged shape+execution gate is approved (or `gate_bypass` is explicitly set).
+- [ ] I will not build on red, and I will run the full suite with `bee test` once at the end of the feature.
+- [ ] I will record real verify output before capping, and put a `cell: <id>` trailer on the last line of the commit body.
 - [ ] I am talking to the human in work language, not bee vocabulary.
 
 If you cannot check a box, stop and route through `bee-hive`.
