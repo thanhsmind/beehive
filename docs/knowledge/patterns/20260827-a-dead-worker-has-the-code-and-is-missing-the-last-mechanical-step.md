@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
 title: A dead worker has the code and is missing the last mechanical step
-description: A dead worker has the code and is missing the last mechanical step
+description: "A worker that died mid-cell often left the code and tests on disk: run the cell's verify and finish it instead of re-dispatching, then check every declaration surface it should appear in, because a contract test over a declared set stays green on an omission."
 tags: [failure, dispatch, recovery, registry, tests]
 timestamp: 2026-08-27
 bee:
@@ -12,10 +12,13 @@ bee:
   polarity: pitfall
   critical: true
   evidence: wired
-  evidence_ref: "before re-dispatching a dead worker's cell, run the cell's own verify against the working tree; then diff the cell's new surface against every declaration file it must appear in (for a new bee verb: `src/generated/registry_payload.json`) — the registry contract tests only walk what IS declared, so an undeclared verb is green"
+  evidence_ref: "before re-dispatching a dead worker's cell, run the cell's own verify against the working tree; then diff the cell's new surface against every declaration file it must appear in (for a new bee verb: `packages/bee-rs/crates/bee/src/generated/registry_payload.json`) — the registry contract tests only walk what IS declared, so an undeclared verb is green"
 ---
 
 # A dead worker has the code and is missing the last mechanical step
+
+Read when: a dispatched worker died, timed out or lost its pane mid-cell and
+left uncommitted work on disk.
 
 A dispatched execution worker died mid-cell on an API rate limit. Its whole
 implementation and its whole test file were already on disk. Nothing was

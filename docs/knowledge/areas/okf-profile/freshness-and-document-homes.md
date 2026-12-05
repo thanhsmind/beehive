@@ -12,8 +12,8 @@ bee:
   sources: [docs/history/knowledge-freshness-mechanic/CONTEXT.md, docs/history/knowledge-freshness-mechanic/plan.md, docs/history/knowledge-docs-in-the-flow/CONTEXT.md, docs/history/knowledge-docs-in-the-flow/plan.md, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "okf-profile: the document homes rule, the anchor and verified fields, the cap re-confirm step, the host seed step, the pull-rate measure, the read set, the templates rule and its three writing warnings, and the decision-link error"
   anchors: [packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs, packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/src/verbs/drivers/context_table.rs, packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
-  verified_at: 2026-11-29
-  verified_commit: 6a6771288231030f9a08d5eaf09c441683e0d26b
+  verified_at: 2026-12-05
+  verified_commit: ce6d9c8e8e7ef10160da8ba94460866d37bddae6
 ---
 
 # Bee OKF Profile (freshness, anchors and the document homes)
@@ -53,8 +53,8 @@ An area concept carries three fields under `bee`:
 `bee knowledge check` grades each area concept `confirmed`, `suspect`, `orphan` or `unverified` from git. The
 rule, including how a squashed or rebased sha and a commit that edits both an anchor and the concept are
 treated, lives in `docs/history/knowledge-freshness-mechanic/plan.md` under Approach, "Grade rule"; it is
-cited here and not restated. Search, show, context and the session preamble print the grade wherever a concept
-is read.
+cited here and not restated. Search, show, context and pack print each concept's grade; the session preamble
+prints one bundle-wide count of the grades, never a grade per concept.
 
 Patterns carry a date and no grade: they are neither anchored, seeded nor graded.
 
