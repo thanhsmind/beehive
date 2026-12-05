@@ -11,14 +11,14 @@
     "uat": false
   },
   "summary": "Feature \"agent-text-checks\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"agent-text-checks\" (lane).",
+  "next_action": "Merged into main at 1a7b084; reload the product and test \"agent-text-checks\", then either approve uat (\"bee gate --name uat --approved true --lane agent-text-checks\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-05T06:44:49.837Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
-    "kind": "turn-end",
-    "subject": "Tester atc-12 đang chạy; chờ thông báo hoàn tất.",
-    "asked_at": "2026-12-05T07:48:41.183Z",
-    "session": "ffd76606-9552-4471-833d-abf595a57f3a"
+    "kind": "gate",
+    "subject": "uat: agent-text-checks",
+    "asked_at": "2026-12-05T07:57:08.524Z",
+    "session": "bee-worktree-merge-sessionless"
   },
   "route": {
     "class": "feature",
@@ -1377,12 +1377,5 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-05T07:33:42.887Z"
-  },
-  "merge_ready": {
-    "since": "2026-12-05T07:54:57.157Z",
-    "branch": "wt/agent-text-checks",
-    "worktree_id": "beehive--wt--agent-text-checks",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
