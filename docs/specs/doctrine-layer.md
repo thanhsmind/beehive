@@ -22,10 +22,7 @@ work-packet shapes, product-file caps, the one canonical scratch home and the
 verify ladder in `lane-and-working-discipline.md`. This path stays alive as a
 pointer stub — it is never deleted in this feature (D20) — and the anchor map
 below sends every numbered anchor the old spec exposed to the concept that now
-owns it, so existing citations keep resolving. Coverage is machine-checked by
-`scripts/okf_migrate.mjs --check doctrine-layer` in the verify chain (D35),
-against the pinned pre-migration blob `351bf72` (`ed65720`, 39 anchors, 2
-unparsed blocks — okf-migration-f2 F8).
+owns it, so existing citations keep resolving.
 
 ## Anchor map
 

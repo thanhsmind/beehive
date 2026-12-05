@@ -55,7 +55,7 @@ Before invoking `bee-shaping`:
 1. Confirm onboarding, then run `bee orient` — it carries phase, gates, blockers, and the next action; open the critical-patterns source only when the preamble digest is missing.
 2. Apply the surface-scope-earlier check — clear acceptance criteria plus pattern references may skip Step 1 with user approval.
 3. Determine the feature slug (lowercase-hyphenated) and create `docs/history/<feature>/` if missing.
-4. Update `.bee/state.json`: `feature: <slug>`, `phase: exploring`, `mode: null` (set at the mode gate).
+4. Run `bee state set --owner <current phase> --feature <slug> --phase exploring`; `mode` stays null until the mode gate sets it with `--mode`. A session bound to a lane omits `--feature` (the verb refuses it there).
 
 ## Gate Wording (fixed)
 

@@ -12,7 +12,7 @@ bee:
   decisions: [pi-slp-next-ops D1-D4 (orient reads the session record; one runnable next operation; the per-turn run line; no open-your-session text), harness-refocus-P2, 412e9b3a, harness-refocus-P4, tool-call-thrift D2-D4 (brief help card, refusals carry the card, preamble line)]
   sources: [docs/specs/porcelain.md, docs/handbook/register.md, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json]
   authoritative_for: "rust-runtime: the porcelain/plumbing command surface and the teach-at-point-of-contact contract"
-  anchors: [packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/help.rs, packages/bee-rs/crates/bee/src/hooks/cli_shape.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
+  anchors: [packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/help.rs, packages/bee-rs/crates/bee/src/hooks/cli_shape.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/tests/skill_command_refs.rs]
   verified_at: 2026-11-10
   verified_commit: 471430df16c5b9bc6af2a3f891ee1180729d1916
 ---
@@ -324,3 +324,16 @@ byte-identical, which a test pins.
   machine); `412e9b3a` with test-simple (the proof-tier parameters `bee finish`
   inherited from `cells cap` are deleted); harness-refocus P4 (`bee orient` is
   the router's own entry point, and the hive skill is a thin router around it).
+
+## Skills quote commands the registry must still resolve
+
+Read when: you rename a verb or flag and a skill still teaches the old spelling.
+
+`tests/skill_command_refs.rs` reads the registry from `bee --help --all --json`
+and checks every `bee <verb path> --flag` quoted in `skills/**` and
+`packages/bee/**` markdown. Only a `bee` that opens a command (line start, or
+after `&&`, `||`, `;`, `|`, `$(`, env assignments) counts; a `bee` inside prose
+or a quoted string is skipped, because matching every `bee <word>` flagged
+sentences. Existing offenders live in `tests/fixtures/skill_command_refs_allow.txt`;
+a stale row fails the test, so the list only shrinks. The same test pins
+`SKILL.md` frontmatter `name` to its directory and to the `bee-` prefix.

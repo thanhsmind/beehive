@@ -30,10 +30,7 @@ the durable state a checkpoint maintains as a side job; and
 `health-checks-and-proof-surfaces.md` owns how the guardrails are inspected by a human and
 proven by the chain. This path stays alive as a pointer stub — it is never deleted in this
 feature (D20) — and the anchor map below sends every numbered anchor the old spec exposed to
-the concept that now owns it, so existing citations keep resolving. Coverage is machine-checked
-by `scripts/okf_migrate.mjs --check hook-runtime` in the verify chain (D35), against the pinned
-pre-migration blob `a8907ce` (81 anchors — 22 B / 24 R / 17 E / 18 P — 8 unparsed blocks —
-okf-migration-f2 F8/F9).
+the concept that now owns it, so existing citations keep resolving.
 
 ## The duplicate `R14`, and why one rule now reads `R14a`
 

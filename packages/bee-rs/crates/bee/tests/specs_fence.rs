@@ -96,6 +96,81 @@ fn classify(rel_name: &str, text: &str, bundle_root: &Path) -> Verdict {
     Verdict::NewContent
 }
 
+fn md_files(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            out.extend(md_files(&path));
+        } else if path.extension().and_then(|e| e.to_str()) == Some("md") {
+            out.push(path);
+        }
+    }
+    out.sort();
+    out
+}
+
+fn anchor_map_targets(text: &str) -> Vec<String> {
+    let mut targets = Vec::new();
+    let mut in_map = false;
+    for line in text.lines() {
+        if line.starts_with("## ") {
+            in_map = line.trim_end().eq_ignore_ascii_case("## anchor map");
+            continue;
+        }
+        if !in_map {
+            continue;
+        }
+        let mut rest = line;
+        while let Some(i) = rest.find("](") {
+            rest = &rest[i + 2..];
+            let Some(end) = rest.find(')') else { break };
+            let target = rest[..end].split('#').next().unwrap_or("");
+            if !target.is_empty() && !target.contains("://") && !target.starts_with("mailto:") {
+                targets.push(target.to_string());
+            }
+            rest = &rest[end..];
+        }
+    }
+    targets
+}
+
+fn dead_anchor_targets(text: &str, stub_dir: &Path) -> Vec<String> {
+    anchor_map_targets(text)
+        .into_iter()
+        .filter(|t| !stub_dir.join(t).exists())
+        .collect()
+}
+
+#[derive(Default)]
+struct Scan {
+    offenders: Vec<String>,
+    dangling: Vec<String>,
+    dead_anchors: Vec<String>,
+    counts: BTreeMap<&'static str, usize>,
+}
+
+fn scan_surface(specs: &Path, bundle: &Path) -> Scan {
+    let mut scan = Scan::default();
+    for path in md_files(specs) {
+        let name = path.strip_prefix(specs).unwrap().to_string_lossy().into_owned();
+        let text = std::fs::read_to_string(&path).unwrap();
+        match classify(&name, &text, bundle) {
+            Verdict::Stub => {
+                *scan.counts.entry("stub").or_default() += 1;
+                for target in dead_anchor_targets(&text, path.parent().unwrap()) {
+                    scan.dead_anchors.push(format!("{name} -> {target}"));
+                }
+            }
+            Verdict::Navigation => *scan.counts.entry("navigation").or_default() += 1,
+            Verdict::Placeholder => *scan.counts.entry("placeholder").or_default() += 1,
+            Verdict::DanglingStub => scan.dangling.push(name),
+            Verdict::NewContent => scan.offenders.push(name),
+        }
+    }
+    scan
+}
+
 // ── form 1: the self-test — prove the classifier actually bites ────────────
 
 #[test]
@@ -134,6 +209,33 @@ fn the_classifier_bites_in_every_direction() {
     assert_eq!(classify("reading-map-2.md", unmarked, &bundle), Verdict::NewContent);
 }
 
+#[test]
+fn the_walk_reaches_nested_files_and_dead_anchor_targets() {
+    let tmp = tempfile::tempdir().unwrap();
+    let bundle = tmp.path().join("knowledge");
+    std::fs::create_dir_all(bundle.join("areas/x")).unwrap();
+    std::fs::write(bundle.join("areas/x/overview.md"), "x").unwrap();
+    let specs = tmp.path().join("specs");
+    std::fs::create_dir_all(specs.join("nested")).unwrap();
+
+    let stub = |row: &str| {
+        format!(
+            "---\nmigrated_to: docs/knowledge/areas/x/overview.md\n---\n\n# x\n\n## Anchor map\n\n| A | B |\n|---|---|\n| 1 | {row} |\n\n## After\n\n[ignored](gone.md)\n"
+        )
+    };
+    std::fs::write(specs.join("ok.md"), stub("[o](../knowledge/areas/x/overview.md#top)")).unwrap();
+    let clean = scan_surface(&specs, &bundle);
+    assert!(clean.offenders.is_empty() && clean.dead_anchors.is_empty());
+
+    std::fs::write(specs.join("nested/draft.md"), "# a draft\n\n## Design\n\nreal prose\n").unwrap();
+    let nested = scan_surface(&specs, &bundle);
+    assert_eq!(nested.offenders, vec!["nested/draft.md".to_string()]);
+
+    std::fs::write(specs.join("bad.md"), stub("[g](../knowledge/areas/x/gone.md)")).unwrap();
+    let dead = scan_surface(&specs, &bundle);
+    assert_eq!(dead.dead_anchors, vec!["bad.md -> ../knowledge/areas/x/gone.md".to_string()]);
+}
+
 // ── form 2: this repo's own compatibility surface ──────────────────────────
 
 #[test]
@@ -148,25 +250,9 @@ fn the_compatibility_surface_carries_no_new_content() {
     }
     assert!(specs.is_dir(), "docs/specs must exist to be fenced");
 
-    let mut offenders: Vec<String> = Vec::new();
-    let mut dangling: Vec<String> = Vec::new();
-    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-
-    for entry in std::fs::read_dir(&specs).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().and_then(|e| e.to_str()) != Some("md") {
-            continue;
-        }
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
-        let text = std::fs::read_to_string(&path).unwrap();
-        match classify(&name, &text, &bundle) {
-            Verdict::Stub => *counts.entry("stub").or_default() += 1,
-            Verdict::Navigation => *counts.entry("navigation").or_default() += 1,
-            Verdict::Placeholder => *counts.entry("placeholder").or_default() += 1,
-            Verdict::DanglingStub => dangling.push(name),
-            Verdict::NewContent => offenders.push(name),
-        }
-    }
+    let scan = scan_surface(&specs, &bundle);
+    let (offenders, dangling, dead_anchors, counts) =
+        (scan.offenders, scan.dangling, scan.dead_anchors, scan.counts);
 
     // R3 — the reasons are printed, so a reader can see WHY a file was let
     // through without opening this file.
@@ -183,6 +269,12 @@ fn the_compatibility_surface_carries_no_new_content() {
         dangling.join("\n  ")
     );
     assert!(
+        dead_anchors.is_empty(),
+        "anchor-map row(s) whose link target does not exist — the pointer stub sends a reader \
+         to a file that is gone:\n  {}",
+        dead_anchors.join("\n  ")
+    );
+    assert!(
         offenders.is_empty(),
         "docs/specs is a READ-ONLY compatibility surface once a bundle exists, and these files \
          are new area truth written outside the bundle's own gates:\n  {}\n\nFIX: author the \
@@ -196,5 +288,41 @@ fn the_compatibility_surface_carries_no_new_content() {
         counts.get("stub").copied().unwrap_or(0) > 0,
         "the fence classified zero stubs, which means it is not reaching the surface it guards — \
          a check that cannot fail is the thing this whole guard exists to prevent"
+    );
+}
+
+#[test]
+fn a_nested_file_gets_no_exemption_and_its_anchors_resolve_from_its_own_directory() {
+    let tmp = tempfile::tempdir().unwrap();
+    let bundle = tmp.path().join("knowledge");
+    std::fs::create_dir_all(bundle.join("areas/x")).unwrap();
+    std::fs::write(bundle.join("areas/x/overview.md"), "x").unwrap();
+    let specs = tmp.path().join("specs");
+    std::fs::create_dir_all(specs.join("deep/er")).unwrap();
+
+    let stub = |link: &str| {
+        format!(
+            "---\nmigrated_to: docs/knowledge/areas/x/overview.md\n---\n\n# x\n\n## Anchor map\n\n- [o]({link})\n"
+        )
+    };
+    std::fs::write(specs.join("deep/er/live.md"), stub("../../../knowledge/areas/x/overview.md")).unwrap();
+    let live = scan_surface(&specs, &bundle);
+    assert!(live.offenders.is_empty() && live.dead_anchors.is_empty());
+    assert_eq!(live.counts.get("stub"), Some(&1));
+
+    std::fs::write(specs.join("deep/er/rooted.md"), stub("../knowledge/areas/x/overview.md")).unwrap();
+    let rooted = scan_surface(&specs, &bundle);
+    assert_eq!(
+        rooted.dead_anchors,
+        vec!["deep/er/rooted.md -> ../knowledge/areas/x/overview.md".to_string()]
+    );
+
+    let prose = "# map\n\n## Areas\n\nreal prose\n";
+    std::fs::write(specs.join("deep/reading-map.md"), prose).unwrap();
+    std::fs::write(specs.join("deep/er/system-overview.md"), "# S\n\n(not written yet)\n").unwrap();
+    let named = scan_surface(&specs, &bundle);
+    assert_eq!(
+        named.offenders,
+        vec!["deep/er/system-overview.md".to_string(), "deep/reading-map.md".to_string()]
     );
 }

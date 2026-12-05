@@ -8,7 +8,7 @@ sessions, asks small open questions, and writes a wake report; (2)
 dissent / stop-and-ask — a worker voice channel with an obligated
 response; (3) blind lanes for hard decisions; (4) contract_status +
 verbatim original_request pass-down. Source of ideas:
-docs/specs/slp-supervisor-lead-peer/ — mined, not obeyed; bee's locked
+docs/history/slp-supervisor-lead-peer/ — mined, not obeyed; bee's locked
 rules win on conflict unless a point is re-decided explicitly.
 
 Map closed 2026-08-26 — 7 tickets, 13 decisions, no fog left. Ready

@@ -1539,6 +1539,12 @@ pub(crate) fn prompt_body_for(
         // bound lane feature, then the active feature from state, then nothing
         // (D5/D6: rendering the wrong request is worse than rendering none).
         let original_request = original_request_block(root, lane_feature);
+        let review_head = match worktree_location {
+            Some((worktree_root, _)) if !worktree_root.is_empty() => {
+                review_head_at(Path::new(worktree_root))
+            }
+            _ => review_head_at(root),
+        };
         let learned = match advisor_learned_context(root, kind, lane_feature, brief)? {
             Some((_, lines)) => lines.join("\n"),
             None => String::new(),
@@ -1551,6 +1557,7 @@ pub(crate) fn prompt_body_for(
                 ("purpose", purpose.unwrap_or("")),
                 ("original_request", &original_request),
                 ("seat", seat.unwrap_or("")),
+                ("review_head", &review_head),
                 ("learned_context", &learned),
             ],
         ));
@@ -1876,6 +1883,21 @@ pub(crate) fn resolve_main_commit(root: &Path) -> Option<String> {
     };
 
     try_ref("refs/heads/main").or_else(|| try_ref("HEAD"))
+}
+
+pub(crate) const REVIEW_HEAD_UNKNOWN: &str = "unknown";
+
+pub(crate) fn review_head_at(dir: &Path) -> String {
+    let sha = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(dir)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .filter(|s| !s.is_empty());
+    sha.unwrap_or_else(|| REVIEW_HEAD_UNKNOWN.to_string())
 }
 
 pub(crate) fn resolve_current_branch(root: &Path) -> Option<String> {
@@ -6728,7 +6750,11 @@ mod reviewer_expertise_tests {
     use serde_json::json;
 
     fn repo(tmp: &tempfile::TempDir, config: &str) -> PathBuf {
-        let root = tmp.path().to_path_buf();
+        repo_at(tmp.path(), config)
+    }
+
+    fn repo_at(dir: &Path, config: &str) -> PathBuf {
+        let root = dir.to_path_buf();
         for (rel, body) in [(".bee/onboarding.json", "{\"version\":1}"), (".bee/config.json", config)]
         {
             let path = root.join(rel);
@@ -6810,6 +6836,105 @@ mod reviewer_expertise_tests {
             .unwrap();
         assert!(prompt_explicit.contains("- other.md — some purpose. Read it to some section."));
         assert!(!prompt_explicit.contains(".bee/expertise/review.md"));
+    }
+
+    fn reviewer_prompt(root: &Path) -> String {
+        let out = prepare_dispatch_with_role(
+            root, "claude", "reviewer", None, None, None, false, None, None, false, None,
+        )
+        .unwrap();
+        let Prepared::Value(v) = out else { panic!("expected envelope") };
+        v.get("payload").unwrap().get("prompt").unwrap().as_str().unwrap().to_string()
+    }
+
+    #[test]
+    fn reviewer_brief_carries_the_head_sha_of_the_checkout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, REVIEW_HOST);
+        for args in [
+            vec!["init", "-q"],
+            vec!["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "base"],
+        ] {
+            let status = std::process::Command::new("git").args(&args).current_dir(&root).status().unwrap();
+            assert!(status.success());
+        }
+        let head = review_head_at(&root);
+        assert_eq!(head.len(), 40, "expected a full sha, got {head}");
+        let prompt = reviewer_prompt(&root);
+        assert!(
+            prompt.contains(&format!("Frozen review head: {head}\n")),
+            "reviewer brief must print the head sha: {prompt}"
+        );
+    }
+
+    #[test]
+    fn reviewer_prompt_carries_the_detached_head_sha_not_the_branch_tip() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, REVIEW_HOST);
+        let git = |args: &[&str]| {
+            let out = std::process::Command::new("git").args(args).current_dir(&root).output().unwrap();
+            assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        git(&["init", "-q"]);
+        let commit = ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m"];
+        git(&[&commit[..], &["first"]].concat());
+        let first = git(&["rev-parse", "HEAD"]);
+        git(&[&commit[..], &["second"]].concat());
+        let tip = git(&["rev-parse", "HEAD"]);
+        git(&["checkout", "-q", "--detach", &first]);
+        assert_ne!(first, tip);
+        let prompt = reviewer_prompt(&root);
+        assert!(prompt.contains(&format!("Frozen review head: {first}\n")), "{prompt}");
+        assert!(!prompt.contains(&tip), "{prompt}");
+    }
+
+    #[test]
+    fn reviewer_prompt_carries_the_granted_worktree_head_not_the_control_checkout_head() {
+        let tmp = tempfile::tempdir().unwrap();
+        let main = repo_at(&tmp.path().join("main"), REVIEW_HOST);
+        std::fs::write(main.join(".bee/state.json"), "{\"feature\":\"demo\"}\n").unwrap();
+        let git = |dir: &Path, args: &[&str]| {
+            let out = std::process::Command::new("git").args(args).current_dir(dir).output().unwrap();
+            assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        let commit = ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m"];
+        git(&main, &["init", "-q", "-b", "main"]);
+        git(&main, &[&commit[..], &["base"]].concat());
+        let granted = tmp.path().join("wt-granted");
+        git(&main, &["worktree", "add", "-q", granted.to_str().unwrap(), "-b", "wt/g"]);
+        git(&granted, &[&commit[..], &["worktree work"]].concat());
+        let main_head = git(&main, &["rev-parse", "HEAD"]);
+        let granted_head = git(&granted, &["rev-parse", "HEAD"]);
+        assert_ne!(main_head, granted_head);
+        std::fs::create_dir_all(main.join(".bee/runtime")).unwrap();
+        std::fs::write(main.join(".bee/runtime/worktree-grants.json"), "{\"wt-granted\": true}\n").unwrap();
+        std::fs::create_dir_all(granted.join(".bee/runtime")).unwrap();
+        std::fs::write(granted.join(".bee/runtime/worktree-identity.json"), "{\"feature\":\"demo\"}\n").unwrap();
+        let prompt = reviewer_prompt(&main);
+        assert!(prompt.contains(&format!("Frozen review head: {granted_head}\n")), "{prompt}");
+        assert!(!prompt.contains(&main_head), "{prompt}");
+    }
+
+    #[test]
+    fn reviewer_prompt_reads_unknown_in_a_repository_with_no_commit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, REVIEW_HOST);
+        let status = std::process::Command::new("git").args(["init", "-q"]).current_dir(&root).status().unwrap();
+        assert!(status.success());
+        let prompt = reviewer_prompt(&root);
+        assert!(prompt.contains("Frozen review head: unknown\n"), "{prompt}");
+    }
+
+    #[test]
+    fn reviewer_brief_says_the_head_is_unknown_outside_a_repository() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, REVIEW_HOST);
+        assert_eq!(review_head_at(&root), REVIEW_HEAD_UNKNOWN);
+        let prompt = reviewer_prompt(&root);
+        assert!(prompt.contains("Frozen review head: unknown\n"), "{prompt}");
+        assert!(prompt.contains("skip the head check"), "{prompt}");
     }
 
     #[test]

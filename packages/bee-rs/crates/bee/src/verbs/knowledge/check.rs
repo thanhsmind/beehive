@@ -325,6 +325,92 @@ pub(crate) fn wiki_link_resolves(target: &str, stems: &[&str]) -> bool {
     }
 }
 
+fn tracked_paths(root: &Path) -> Option<HashSet<String>> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-files", "-z"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let mut set = HashSet::new();
+    for file in String::from_utf8_lossy(&out.stdout).split('\0').filter(|f| !f.is_empty()) {
+        let mut end = 0;
+        while let Some(i) = file[end..].find('/') {
+            end += i;
+            set.insert(file[..end].to_string());
+            end += 1;
+        }
+        set.insert(file.to_string());
+    }
+    Some(set)
+}
+
+pub(crate) fn code_path_candidates(body: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut in_fence = false;
+    let mut in_superseded = false;
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        if line.trim().is_empty() {
+            in_superseded = false;
+            continue;
+        }
+        if line.contains("SUPERSEDED") {
+            in_superseded = true;
+        }
+        if in_superseded {
+            continue;
+        }
+        for (i, span) in line.split('`').enumerate() {
+            if i % 2 == 0 {
+                continue;
+            }
+            if let Some(path) = code_path_of_span(span)
+                && !out.contains(&path)
+            {
+                out.push(path);
+            }
+        }
+    }
+    out
+}
+
+fn code_path_of_span(span: &str) -> Option<String> {
+    let span = span.trim();
+    if span.is_empty()
+        || span.contains(|c: char| c.is_whitespace() || matches!(c, '*' | '<' | '>' | '{' | '}' | '?' | '$' | '|'))
+        || span.contains("://")
+        || span.starts_with('/')
+        || span.starts_with('~')
+    {
+        return None;
+    }
+    let path = span.split(['#', ':']).next().unwrap_or("").trim_end_matches(['.', ',', ';']);
+    if path.is_empty() {
+        return None;
+    }
+    let rooted = ["scripts/", "packages/", "skills/", "docs/"].iter().any(|p| path.starts_with(p));
+    let last = path.rsplit('/').next().unwrap_or(path);
+    let has_ext = last
+        .rfind('.')
+        .is_some_and(|i| i > 0 && i + 1 < last.len() && last[i + 1..].chars().all(|c| c.is_ascii_alphanumeric()));
+    if rooted || (path.contains('/') && has_ext) {
+        Some(path.to_string())
+    } else {
+        None
+    }
+}
+
 pub(crate) fn is_exempt_tree(path: &str) -> bool {
     let p = path.trim_start_matches('/');
     p.starts_with("docs/history/")
@@ -613,6 +699,7 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
     } else {
         None
     };
+    let mut tracked: Option<Option<HashSet<String>>> = None;
     let files = list_bundle_markdown(dir)?;
     // Wiki-link resolution target set: every `.md` file's bare stem, reserved
     // files (index.md/log.md) included — "any .md in the bundle" (not just
@@ -852,6 +939,36 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
                         "wiki link target \"[[{target}]]\" matches no concept's file stem in the bundle"
                     ),
                 ));
+            }
+        }
+
+        if let Some(root) = repo_root {
+            for path in code_path_candidates(&body) {
+                let present = match tracked.get_or_insert_with(|| tracked_paths(root)) {
+                    Some(set) => set.contains(path.trim_start_matches("./").trim_end_matches('/')),
+                    None => root.join(&path).exists(),
+                };
+                if !present {
+                    warnings.push(finding(
+                        rel,
+                        "dangling_code_path",
+                        format!("body names the repo path \"{path}\", which does not exist on disk"),
+                    ));
+                }
+            }
+        }
+
+        if let Some(Value::Array(areas)) = bee.get("areas") {
+            for area in areas {
+                let Value::String(area) = area else { continue };
+                let slug = area.trim();
+                if slug.is_empty() || slug.contains('/') || !dir.join("areas").join(slug).is_dir() {
+                    warnings.push(finding(
+                        rel,
+                        "unknown_area",
+                        format!("bee.areas entry \"{area}\" is not a directory under docs/knowledge/areas/"),
+                    ));
+                }
             }
         }
 
@@ -1239,4 +1356,80 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
         orphans,
         freshness,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture(areas: &str, body: &str) -> (tempfile::TempDir, PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("docs").join("knowledge");
+        std::fs::create_dir_all(dir.join("areas").join("real-area")).unwrap();
+        std::fs::create_dir_all(tmp.path().join("scripts")).unwrap();
+        std::fs::write(tmp.path().join("scripts").join("here.sh"), "").unwrap();
+        std::fs::create_dir_all(dir.join("patterns")).unwrap();
+        let text = format!(
+            "---\ntype: bee.pattern\ntitle: T\ndescription: D\nbee:\n  id: t-1\n  lifecycle: active\n  areas: [{areas}]\n---\nRead when: testing.\n\n{body}\n"
+        );
+        std::fs::write(dir.join("patterns").join("t.md"), text).unwrap();
+        (tmp, dir)
+    }
+
+    fn hits(dir: &Path, code: &str) -> Vec<String> {
+        check_bundle(dir, false)
+            .unwrap()
+            .warnings
+            .iter()
+            .filter(|f| f["code"] == code)
+            .map(|f| f["message"].as_str().unwrap().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn dangling_code_path_fires_on_a_missing_path() {
+        let (_tmp, dir) = fixture("real-area", "See `scripts/gone.mjs` and `crates/x/lib.rs:12`.");
+        let got = hits(&dir, "dangling_code_path");
+        assert_eq!(got.len(), 2, "{got:?}");
+        assert!(got[0].contains("scripts/gone.mjs"));
+        assert!(got[1].contains("crates/x/lib.rs"));
+    }
+
+    #[test]
+    fn dangling_code_path_stays_silent_on_good_glob_placeholder_and_superseded_forms() {
+        let body = "Real `scripts/here.sh`, plain `foo` and `a.b`, glob `scripts/*.sh`, placeholder `docs/<slug>.md` and `docs/{a,b}.md`.\n\n> **SUPERSEDED — was** `scripts/gone.mjs`\n> still `docs/old/dead.md`\n\n```\n`scripts/fenced.mjs`\n```";
+        let (_tmp, dir) = fixture("real-area", body);
+        assert!(hits(&dir, "dangling_code_path").is_empty());
+    }
+
+    #[test]
+    fn dangling_code_path_judges_against_tracked_files_not_untracked_ones() {
+        let (tmp, dir) = fixture("real-area", "See `scripts/here.sh`, `./scripts/here.sh` and `scripts/local.log`.");
+        let git = |args: &[&str]| {
+            let ok = std::process::Command::new("git")
+                .arg("-C")
+                .arg(tmp.path())
+                .args(args)
+                .status()
+                .unwrap()
+                .success();
+            assert!(ok, "{args:?}");
+        };
+        git(&["init", "-q"]);
+        git(&["add", "scripts/here.sh"]);
+        std::fs::write(tmp.path().join("scripts").join("local.log"), "").unwrap();
+        let got = hits(&dir, "dangling_code_path");
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].contains("scripts/local.log"));
+    }
+
+    #[test]
+    fn unknown_area_fires_on_a_slug_with_no_directory_and_stays_silent_on_a_real_one() {
+        let (_tmp, bad) = fixture("real-area, fake-area", "Body.");
+        let got = hits(&bad, "unknown_area");
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].contains("fake-area"));
+        let (_tmp2, good) = fixture("real-area", "Body.");
+        assert!(hits(&good, "unknown_area").is_empty());
+    }
 }

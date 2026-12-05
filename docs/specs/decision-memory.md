@@ -18,10 +18,7 @@ index as recall surface, the bounded archive, the backlog done-flip rule,
 citation discipline, and the no-stored-graph consistency model. This path
 stays alive as a pointer stub — it is never deleted in this feature (D20) —
 and the anchor map below sends every numbered anchor the old spec exposed to
-the concept that now owns it, so existing citations keep resolving. Coverage
-is machine-checked by `scripts/okf_migrate.mjs --check decision-memory` in the
-verify chain (D35), against the pinned pre-migration blob `2e8ec59`
-(`8710d03`, 9 anchors, 0 unparsed blocks — okf-migration-f2 F8/F9).
+the concept that now owns it, so existing citations keep resolving.
 
 ## Anchor map
 

@@ -74,7 +74,7 @@ For each approved Accepted item, follow the Routing field exactly:
 - `tune description: <skill path>` (the skill exists but didn't trigger when it should have): hand to `bee-writing-skills` and run its description loop.
 - `new skill via bee-writing-skills: <kebab-name>`: hand creation to `bee-writing-skills`. Do not invent the shape ad hoc.
 
-If your environment ships a SKILL.md validator, run it on every touched skill before declaring done. Skip this step if it doesn't.
+Run `cargo test --manifest-path packages/bee-rs/Cargo.toml --test skill_triggers` after every touched skill: it fails a skill whose `description` passes 300 chars or whose trigger cases are missing. The `bee:only`/`bee:end` marker grammar is validated when the skill trees render.
 
 Record each approved learning before the edit lands, by what it is:
 

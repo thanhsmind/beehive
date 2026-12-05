@@ -697,6 +697,7 @@ bee:
     #[test]
     fn new_writes_canonical_pattern_and_rerenders_indexes() {
         let (_tmp, dir) = bundle();
+        std::fs::create_dir_all(dir.join("areas").join("performance")).unwrap();
         let args = NewArgs {
             c_type: "pattern",
             title: "Cache Stampede",

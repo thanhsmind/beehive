@@ -11,7 +11,7 @@ bee:
   decisions: [G1, G2, G3, G4, G6, G13, D20, D37]
   sources: ["okf-switchover-f3 cell f3-4 (the fence, red-first: every selftest assertion written and run against a classifier that classified nothing; trace in `.bee/cells/`, 2026-07-22)", "okf-switchover-f3 cell f3-5 (G6 — the profile migrated, and its named exception removed rather than relabelled; trace in `.bee/cells/`, 2026-07-22)", CONTEXT.md `docs/history/okf-switchover-f3/CONTEXT.md`]
   authoritative_for: "okf-profile: the docs/specs read-only fence"
-  anchors: [packages/bee-rs/crates/bee/tests/specs_fence.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs, packages/bee-rs/crates/bee/src/state.rs]
+  anchors: [packages/bee-rs/crates/bee/tests/specs_fence.rs, packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs, packages/bee-rs/crates/bee/src/state.rs]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -120,6 +120,15 @@ same filename *without* a marker fails as new content.
 - **The system overview** is a decision, not an oversight: it is an unwritten placeholder holding
   no content to migrate, so no stub exists to point anywhere. It is pinned to that state.
 
+- **A subdirectory under docs/specs.** The walk is recursive: a top-level-only read let a 58 KB
+  draft design discussion sit in `docs/specs/slp-supervisor-lead-peer/` outside the fence. It was a
+  draft, not a pointer stub, so it moved to `docs/history/slp-supervisor-lead-peer/` rather than
+  gaining a stub. A nested file is named by its path relative to `docs/specs`, so no named exception
+  can match it by accident.
+- **A stub whose anchor map points at a missing file.** Each link target under a stub's
+  `## Anchor map` heading must resolve relative to the stub; a dead row is its own failure, since
+  the stub exists only so citations keep resolving. Links elsewhere in the stub are not checked.
+
 ## Open Gaps
 
 - The fence classifies; it does not migrate. A file that fails is named, and moving its content
@@ -131,6 +140,9 @@ same filename *without* a marker fails as new content.
   `packages/bee-rs/crates/bee/tests/specs_fence.rs` (`classify`, `NAMED_EXCEPTIONS`,
   `PLACEHOLDERS`). Both forms are tests, so the declared test command IS the chain wiring —
   there is no separate suite list to fall out of.
+- The two checks that must not go vacuous are proved by
+  `the_walk_reaches_nested_files_and_dead_anchor_targets`, which feeds a nested non-stub file and a
+  dead anchor row to `scan_surface` and expects each to be named.
 - Its two forms: `the_classifier_bites_in_every_direction` (the self-test) and
   `the_compatibility_surface_carries_no_new_content` (this repo's surface).
 - **It was absent between the R6 Node cutover and 2026-08-03.** The original,
@@ -142,3 +154,15 @@ same filename *without* a marker fails as new content.
 - The shared bundle-mode predicate and product-root resolver:
   `packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs` (formerly packages/bee/lib/knowledge.mjs) (`bundleMode`) and
   `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs) (`resolveProductRoot`).
+
+## The knowledge check ratchet
+
+Read when: `cargo test` fails in `knowledge_ratchet` and you need to know whether to fix docs or move a number.
+
+`bee knowledge check` is warn-only and outside the verify chain, so its findings grew unseen.
+`packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs` runs it over this repo's own bundle and holds each
+finding kind to a committed count in `packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json`. Above the count: fix the
+finding. Below it: lower the number in the same change, so the ratchet only tightens; raising it by hand
+defeats the point. `stale_anchor` is left out on purpose: it is derived from git history, so it moves with
+every commit to an anchored file and would turn the ratchet into churn. A second test fails on a stale
+generated index (`bee knowledge index --check`).

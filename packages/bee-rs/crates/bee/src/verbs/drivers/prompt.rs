@@ -123,6 +123,7 @@ fn supported_vars_for(name: &str) -> Option<&'static [&'static str]> {
             "purpose",
             "original_request",
             "seat",
+            "review_head",
         ]),
         "advisor" => Some(&[
             "brief",

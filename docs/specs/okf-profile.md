@@ -23,10 +23,7 @@ unparsed report, the fidelity floor, the drift telemetry and the pointer-stub
 anchor map in `migration-and-coverage-gates.md`. This path stays alive as a
 pointer stub — it is never deleted in this feature (D20) — and the anchor map
 below sends every numbered anchor the old spec exposed to the concept that now
-owns it, so existing citations keep resolving. Coverage is machine-checked by
-`scripts/okf_migrate.mjs --check okf-profile` in the verify chain (D35), against
-the pinned pre-migration blob `9267d3e` (`53d8111`, 24 anchors, 17 unparsed
-blocks — okf-migration-f2 F8).
+owns it, so existing citations keep resolving.
 
 ## Anchor map
 

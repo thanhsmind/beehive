@@ -18,10 +18,7 @@ maintainers' repository reads another repository's already-written digest as hos
 gated process that turns a ranking into a shipped, human-approved change to the workflow itself.
 This path stays alive as a pointer stub — it is never deleted in this feature (D20) — and the anchor
 map below sends every numbered anchor the old spec exposed to the concept that now owns it, so
-existing citations keep resolving. Coverage is machine-checked by
-`scripts/okf_migrate.mjs --check feedback-digest` in the verify chain (D35), against the pinned
-pre-migration blob `eeb447e` (`3d69a2d`, 29 anchors — 0 B / 15 R / 6 E / 8 P — 26 unparsed blocks —
-okf-migration-f2 F8/F9).
+existing citations keep resolving.
 
 The 26 unparsed blocks are the source's entire "Behaviors & Operations" section — five markdown
 subheadings (B1-B5), none carrying an id the classifier recognizes, holding 18 unnumbered bold-lead
