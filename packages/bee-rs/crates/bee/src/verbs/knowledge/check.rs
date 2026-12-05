@@ -325,6 +325,29 @@ pub(crate) fn wiki_link_resolves(target: &str, stems: &[&str]) -> bool {
     }
 }
 
+fn tracked_paths(root: &Path) -> Option<HashSet<String>> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-files", "-z"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let mut set = HashSet::new();
+    for file in String::from_utf8_lossy(&out.stdout).split('\0').filter(|f| !f.is_empty()) {
+        let mut end = 0;
+        while let Some(i) = file[end..].find('/') {
+            end += i;
+            set.insert(file[..end].to_string());
+            end += 1;
+        }
+        set.insert(file.to_string());
+    }
+    Some(set)
+}
+
 pub(crate) fn code_path_candidates(body: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut in_fence = false;
@@ -676,6 +699,7 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
     } else {
         None
     };
+    let mut tracked: Option<Option<HashSet<String>>> = None;
     let files = list_bundle_markdown(dir)?;
     // Wiki-link resolution target set: every `.md` file's bare stem, reserved
     // files (index.md/log.md) included — "any .md in the bundle" (not just
@@ -920,7 +944,11 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
 
         if let Some(root) = repo_root {
             for path in code_path_candidates(&body) {
-                if !root.join(&path).exists() {
+                let present = match tracked.get_or_insert_with(|| tracked_paths(root)) {
+                    Some(set) => set.contains(path.trim_end_matches('/')),
+                    None => root.join(&path).exists(),
+                };
+                if !present {
                     warnings.push(finding(
                         rel,
                         "dangling_code_path",
@@ -1372,6 +1400,27 @@ mod tests {
         let body = "Real `scripts/here.sh`, plain `foo` and `a.b`, glob `scripts/*.sh`, placeholder `docs/<slug>.md` and `docs/{a,b}.md`.\n\n> **SUPERSEDED — was** `scripts/gone.mjs`\n> still `docs/old/dead.md`\n\n```\n`scripts/fenced.mjs`\n```";
         let (_tmp, dir) = fixture("real-area", body);
         assert!(hits(&dir, "dangling_code_path").is_empty());
+    }
+
+    #[test]
+    fn dangling_code_path_judges_against_tracked_files_not_untracked_ones() {
+        let (tmp, dir) = fixture("real-area", "See `scripts/here.sh` and `scripts/local.log`.");
+        let git = |args: &[&str]| {
+            let ok = std::process::Command::new("git")
+                .arg("-C")
+                .arg(tmp.path())
+                .args(args)
+                .status()
+                .unwrap()
+                .success();
+            assert!(ok, "{args:?}");
+        };
+        git(&["init", "-q"]);
+        git(&["add", "scripts/here.sh"]);
+        std::fs::write(tmp.path().join("scripts").join("local.log"), "").unwrap();
+        let got = hits(&dir, "dangling_code_path");
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].contains("scripts/local.log"));
     }
 
     #[test]

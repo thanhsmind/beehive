@@ -168,3 +168,4 @@ A `missing_decision_link` profile error makes `bee knowledge check` exit non-zer
 - Context template with read set: `skills/bee-shaping/references/context-template.md`.
 - Area spec and cut area templates: `skills/bee-capturing/references/area-spec.md`.
 - The capture-side step that cites this concept: `skills/bee-capturing/SKILL.md`.
+- Two body-and-frontmatter warnings, dangling_code_path (a backticked repo path missing) and unknown_area (a bee.areas slug with no directory): `packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs`. dangling_code_path judges a path against `git ls-files` and falls back to the disk only outside a git repository. The disk-only form was tried first and failed: untracked machine-local files under `.bee/logs/` made a cited path present on one machine and dangling on another, so the ratchet count differed per machine. Holds while the repo root is a git checkout; to find the live count, run `bee knowledge check --json`.
