@@ -8311,7 +8311,7 @@ exit 0
     fn no_fallback_chain_config_leaves_the_whole_dispatch_payload_byte_identical() {
         const GATHER: &str = r#"{"subagent_type":"bee-forager","prompt":"[bee-tier: read] [bee-kind: gather]\nGather: locate and digest the requested paths/facts. Read-only — never write, never edit, never run a mutating command.\n\nDigest contract: return the paths read, the facts with file:line anchors, and verbatim quotes only where asked.","description":"gather (haiku)","model":"haiku"}"#;
         // pi-run-friction-fixes prf-6 re-cut the REVIEWER golden ONCE, on purpose: reviewer.md gained the lens line.
-        const REVIEWER: &str = r#"{"subagent_type":"bee-guard","prompt":"[bee-tier: review] [bee-kind: reviewer]\nReview: check the given claim/diff against the repo. Read-only; may run read-only commands (tests, linters, the configured verify) to check evidence.\nThe dispatcher names one review lens (Purpose) in the purpose/prompt; review through that lens only, and follow review.md for what a finding is and how to set severity.\nBefore you review, check that HEAD equals the frozen review head and that the in-scope paths are clean. On a mismatch, stop and report `REVIEW_HEAD_MISMATCH` with the fix line `re-freeze the review head, or commit or drop the stray paths`.\nThe brief never carries the orchestrator's own verdict, leaning or expected findings.\n\nDigest contract: return the paths read, the facts with file:line anchors, and verbatim quotes only where asked.","description":"reviewer (opus)","model":"opus"}"#;
+        const REVIEWER: &str = r#"{"subagent_type":"bee-guard","prompt":"[bee-tier: review] [bee-kind: reviewer]\nReview: check the given claim/diff against the repo. Read-only; may run read-only commands (tests, linters, the configured verify) to check evidence.\nThe dispatcher names one review lens (Purpose) in the purpose/prompt; review through that lens only, and follow review.md for what a finding is and how to set severity.\nFrozen review head: unknown\nBefore you review, check that HEAD equals the frozen review head above and that the in-scope paths are clean. When the head reads `unknown`, none was recorded: skip the head check, say in your report that it was not run, and still check the paths. On a mismatch, stop and report `REVIEW_HEAD_MISMATCH` with the fix line `re-freeze the review head, or commit or drop the stray paths`.\nThe brief never carries the orchestrator's own verdict, leaning or expected findings.\n\nDigest contract: return the paths read, the facts with file:line anchors, and verbatim quotes only where asked.","description":"reviewer (opus)","model":"opus"}"#;
         const ADVISOR: &str = r#"{"subagent_type":"bee-elder","prompt":"[bee-tier: advisor] [bee-kind: advisor]\nAdvisor consult: produce an independent digest/opinion on the given question. Read-only.\nThe brief never carries the orchestrator's own verdict, leaning or expected findings.\n\nDigest contract: return the paths read, the facts with file:line anchors, and verbatim quotes only where asked.\nEnd the answer with three things: a recommendation; a confidence 0-100 (90+ = checked in the repo, 50 = reasoned but unchecked, below 30 = a guess); and a falsifier — one concrete check that would prove the recommendation wrong, marked not run.","description":"advisor (fable)","model":"fable"}"#;
 
         let t0 = tempfile::tempdir().unwrap();
@@ -8788,7 +8788,7 @@ advance_on — falling to another model there hides the defect (D11)"
                     "{runtime}/{kind}: a briefless payload must carry no brief block"
                 );
                 if kind != "cell" {
-                    let before = render(&load_prompt(kind).unwrap(), &[]).unwrap();
+                    let before = render(&load_prompt(kind).unwrap(), &[("review_head", "unknown")]).unwrap();
                     let expected = expected_dispatched_body(runtime, kind, &before);
                     assert_eq!(body, expected, "{runtime}/{kind}: payload bytes drifted");
                 }
@@ -9882,8 +9882,8 @@ advance_on — falling to another model there hides the defect (D11)"
                 "{name}: the block must hold the expertise placeholder"
             );
             assert_eq!(
-                render(&template, &[]).unwrap(),
-                render(&template, &[("expertise", "")]).unwrap(),
+                render(&template, &[("review_head", "unknown")]).unwrap(),
+                render(&template, &[("review_head", "unknown"), ("expertise", "")]).unwrap(),
                 "{name}: an empty list must leave zero residue bytes"
             );
         }
@@ -9982,7 +9982,7 @@ advance_on — falling to another model there hides the defect (D11)"
                         "{runtime}/{kind}: the worker prompt head drifted: {body}"
                     );
                 } else {
-                    let before = render(&load_prompt(kind).unwrap(), &[]).unwrap();
+                    let before = render(&load_prompt(kind).unwrap(), &[("review_head", "unknown")]).unwrap();
                     let expected = expected_dispatched_body(runtime, kind, &before);
                     assert_eq!(
                         body,
@@ -10034,7 +10034,7 @@ advance_on — falling to another model there hides the defect (D11)"
                 write_anchor(&root, "default", STALE);
                 let body = body_of_kind(&root, runtime, kind);
                 assert!(!body.contains(STALE), "{runtime}/{kind}: read a stale default anchor");
-                let before = render(&load_prompt(kind).unwrap(), &[]).unwrap();
+                let before = render(&load_prompt(kind).unwrap(), &[("review_head", "unknown")]).unwrap();
                 let expected = expected_dispatched_body(runtime, kind, &before);
                 assert_eq!(
                     body,
@@ -10148,7 +10148,7 @@ advance_on — falling to another model there hides the defect (D11)"
                 let body = body_of_kind(&root, "claude", kind);
                 assert!(!body.contains(PRECOMPACT_HEADER), "{kind}: {body}");
                 if kind != "cell" {
-                    assert_eq!(body, render(&load_prompt(kind).unwrap(), &[]).unwrap(), "{kind}");
+                    assert_eq!(body, render(&load_prompt(kind).unwrap(), &[("review_head", "unknown")]).unwrap(), "{kind}");
                 }
             }
         }
@@ -10175,7 +10175,7 @@ advance_on — falling to another model there hides the defect (D11)"
                 if kind != "cell" {
                     assert_eq!(
                         body,
-                        render(&load_prompt(kind).unwrap(), &[]).unwrap(),
+                        render(&load_prompt(kind).unwrap(), &[("review_head", "unknown")]).unwrap(),
                         "{kind}/{payload:?}: payload bytes drifted"
                     );
                 }
