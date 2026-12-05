@@ -76,6 +76,37 @@ Playbook: `skills/bee-planning/playbooks/release.md`, situation `skills/bee-plan
     "behavior_change": false
   },
   {
+    "id": "rel21280-0t",
+    "feature": "release-2-128-0",
+    "title": "Check the tightened not_canonical ratchet baseline",
+    "lane": "small",
+    "role": "test",
+    "deps": [
+      "rel21280-0"
+    ],
+    "decisions": [],
+    "files": [
+      "docs/history/release-2-128-0/reports/rel21280-0t.md"
+    ],
+    "read_first": [
+      "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Check rel21280-0 independently, read-only on source: the fixture lowers only not_canonical from 67 to 66 (git show of the rel21280-0 commit), and the knowledge_ratchet test target passes. Write each check with its command and output to docs/history/release-2-128-0/reports/rel21280-0t.md and commit it with the trailer cell: rel21280-0t.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" CARGO_TARGET_DIR=$HOME/.cache/cargo-target-rel21280 cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
+    "must_haves": {
+      "truths": [
+        "the report shows the fixture diff and the passing ratchet test with their commands and output"
+      ],
+      "prohibitions": [
+        "No edit outside the report file"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
     "id": "rel21280-1",
     "feature": "release-2-128-0",
     "title": "Publish release 2.128.0 through the sanctioned script",

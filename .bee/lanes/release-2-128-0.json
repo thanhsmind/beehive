@@ -22,9 +22,79 @@
   },
   "gate_preview": {
     "feature": "release-2-128-0",
-    "plan_sha256": "8d77df62eeba72e57535c2265227afe9baac04060f2bdef933f1d25c9dcc921a",
-    "previewed_at": "2026-12-05T08:09:10.068Z",
+    "plan_sha256": "0f77bf3f9f4c6e87d7910074963394aec9df79fa4a44957764573cae61cd7baa",
+    "previewed_at": "2026-12-05T08:16:49.295Z",
     "cells": [
+      {
+        "id": "rel21280-0",
+        "feature": "release-2-128-0",
+        "title": "Tighten the not_canonical knowledge ratchet baseline to 66",
+        "lane": "small",
+        "role": "code",
+        "deps": [],
+        "decisions": [],
+        "files": [
+          "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+        ],
+        "read_first": [
+          "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "The release suite for 2.128.0 went red on knowledge_check_findings_never_exceed_the_baseline: not_canonical has 66 findings and the baseline is 67. The ratchet only tightens. Change the not_canonical value in packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json from 67 to 66. Change no other value and no other file.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" CARGO_TARGET_DIR=$HOME/.cache/cargo-target-rel21280 cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
+        "must_haves": {
+          "truths": [
+            "not_canonical baseline is 66",
+            "knowledge_ratchet test target passes"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+              "substantive": "\"not_canonical\": 66"
+            }
+          ],
+          "key_links": [
+            "release.sh runs the declared suite that includes knowledge_ratchet"
+          ],
+          "prohibitions": [
+            "Do not raise any baseline",
+            "Do not edit the test source"
+          ]
+        },
+        "behavior_change": false
+      },
+      {
+        "id": "rel21280-0t",
+        "feature": "release-2-128-0",
+        "title": "Check the tightened not_canonical ratchet baseline",
+        "lane": "small",
+        "role": "test",
+        "deps": [
+          "rel21280-0"
+        ],
+        "decisions": [],
+        "files": [
+          "docs/history/release-2-128-0/reports/rel21280-0t.md"
+        ],
+        "read_first": [
+          "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs",
+          "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Check rel21280-0 independently, read-only on source: the fixture lowers only not_canonical from 67 to 66 (git show of the rel21280-0 commit), and the knowledge_ratchet test target passes. Write each check with its command and output to docs/history/release-2-128-0/reports/rel21280-0t.md and commit it with the trailer cell: rel21280-0t.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" CARGO_TARGET_DIR=$HOME/.cache/cargo-target-rel21280 cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
+        "must_haves": {
+          "truths": [
+            "the report shows the fixture diff and the passing ratchet test with their commands and output"
+          ],
+          "prohibitions": [
+            "No edit outside the report file"
+          ]
+        },
+        "behavior_change": false
+      },
       {
         "id": "rel21280-1",
         "feature": "release-2-128-0",
@@ -129,9 +199,9 @@
         },
         {
           "stage": "implementation",
-          "classification": "not-applicable",
+          "classification": "required",
           "role": "code",
-          "reason": "No source changes: the release publishes what main already holds."
+          "reason": "rel21280-0 tightens the not_canonical knowledge ratchet baseline from 67 to 66; the release suite went red on it."
         },
         {
           "stage": "test-and-live-proof",
@@ -469,6 +539,17 @@
     }
   },
   "gate_revoked_at": {
-    "execution": "2026-12-05T08:15:58.906Z"
+    "execution": "2026-12-05T08:16:48.459Z"
+  },
+  "route": {
+    "class": "release",
+    "lane": "small",
+    "flags": [
+      "public-contracts"
+    ],
+    "product_files": 2,
+    "rationale": null,
+    "updated_at": "2026-12-05T08:16:35.565Z",
+    "feature": "release-2-128-0"
   }
 }

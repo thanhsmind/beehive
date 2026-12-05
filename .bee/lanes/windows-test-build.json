@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `waggledance hold` → hold set_at 2026-12-05T08:10:23Z",
-    "asked_at": "2026-12-05T08:10:47.349Z",
-    "session": "eed688a3-f724-4e13-a423-3b77eb84c27b"
+    "subject": "[9] scripts/release.sh:309 — `git add -- \"${CHANGED[@]}\"`",
+    "asked_at": "2026-12-05T08:16:49.368Z",
+    "session": "d55571e8-6c0a-482e-851c-4fe80d92b569"
   },
   "route": {
     "class": "bugfix",
