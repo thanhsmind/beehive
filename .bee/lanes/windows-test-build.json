@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[2] `git merge-base --is-ancestor <commit> main`: 9ec2576ca, c26361e2e, 9f21c2072, 1a7b0849e đều in \"in main\"",
-    "asked_at": "2026-12-05T07:57:51.991Z",
-    "session": "46a7ffde-f8bd-4bfc-ab65-7832a9efb137"
+    "subject": "[3] `waggledance hold` → hold set_at 2026-12-05T08:10:23Z",
+    "asked_at": "2026-12-05T08:10:47.349Z",
+    "session": "eed688a3-f724-4e13-a423-3b77eb84c27b"
   },
   "route": {
     "class": "bugfix",
