@@ -979,3 +979,4 @@
 {"id":"da2f0abe-9bab-4838-b958-68efac9e75ff","ts":"2026-12-05T08:18:26.457Z","kind":"gate","feature":"release-2-128-0","note":"gate shape set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"57cdce9b-f7fd-4b0c-b863-40a4c87b0092","ts":"2026-12-05T08:18:26.457Z","kind":"gate","feature":"release-2-128-0","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"d518a68c-15f9-419b-8bb4-db18fd1bab62","ts":"2026-12-05T08:18:26.457Z","kind":"gate-bypass","feature":"release-2-128-0","note":"gate shape, execution set to true by auto: gate_bypass full: plan rev 4 only cites contract c633e8a1 on the two ratchet cells","source":"bee gate","bypass_level":"full"}
+{"id":"850ddc06-cbf1-4dfa-bec7-a4c08fc968ae","ts":"2026-12-05T08:32:23.356Z","kind":"leader-check-deferral","feature":"release-2-128-0","note":"release commit cca4cd776 is made by scripts/release.sh and carries no cell: trailer","source":"bee audit log"}

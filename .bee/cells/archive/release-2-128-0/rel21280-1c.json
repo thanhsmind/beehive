@@ -1,0 +1,102 @@
+{
+  "id": "rel21280-1c",
+  "feature": "release-2-128-0",
+  "title": "Check the published 2.128.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21280-1"
+  ],
+  "decisions": [
+    "b78c02a4-5c2f-4b1e-b27b-afeff2236f01",
+    "1878ed10-c741-4bf2-a66e-df8c0a46db33"
+  ],
+  "files": [
+    "docs/history/release-2-128-0/reports/rel21280-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-128-0/CONTEXT.md",
+    "docs/history/release-2-128-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.128.0; tag v2.128.0 exists locally and on origin (git ls-remote --tags origin v2.128.0); the GitHub release v2.128.0 lists the five binaries and SHA256SUMS (gh release view v2.128.0 --json assets); the release-binaries run for v2.128.0 concluded success. Write each check with its command and output to docs/history/release-2-128-0/reports/rel21280-1c.md and commit it with the trailer cell: rel21280-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.128.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rel-check",
+    "outcome": "All four release checks pass (manifests 2.128.0, tag v2.128.0 local+origin at cca4cd776, 5 binaries+SHA256SUMS, run 47498843814 success); report committed f5db78b2f",
+    "files_changed": [
+      "docs/history/release-2-128-0/reports/rel21280-1c.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-05T08:32:22.427Z",
+    "behavior_change": false,
+    "verification_evidence": "read-only check of https://github.com/thanhsmind/beehive/releases/tag/v2.128.0 and run https://github.com/thanhsmind/beehive/actions/runs/47498843814",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "eed688a3-f724-4e13-a423-3b77eb84c27b",
+    "verify_command": "gh release view v2.128.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-05T08:31:27.313Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "read the live tag, release assets and CI run jobs rather than trusting the deploy cell's report"
+      }
+    ],
+    "changed_lines": 84,
+    "report": {
+      "outcome": "All four release checks pass (manifests 2.128.0, tag v2.128.0 local+origin at cca4cd776, 5 binaries+SHA256SUMS, run 47498843814 success); report committed f5db78b2f",
+      "commit": "f5db78b2f0b2a98d9753fda0204b4848f2ad48f8",
+      "files": [
+        "docs/history/release-2-128-0/reports/rel21280-1c.md"
+      ],
+      "tests": "gh release view v2.128.0 --json assets --jq '.assets | length' — green:live — read-only check of https://github.com/thanhsmind/beehive/releases/tag/v2.128.0 and run https://github.com/thanhsmind/beehive/actions/runs/47498843814",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — read the live tag, release assets and CI run jobs rather than trusting the deploy cell's report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy + cargo test proof command — no source changed; the cell only adds a report file"
+      ],
+      "patch_id": "7de1530217f028e09f1fe70003a65fc425e49242"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy + cargo test proof command — no source changed; the cell only adds a report file"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 20716,
+    "cached": 132357,
+    "total": 153073,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 20716,
+        "cached": 132357,
+        "total": 153073
+      }
+    },
+    "jobs": [
+      "job-1796459490381-3924556-1"
+    ]
+  }
+}
