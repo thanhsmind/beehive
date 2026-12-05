@@ -1,0 +1,40 @@
+{
+  "request_id": "bee-handoff-ebefaa56-ef38-4047-adb7-ab3dc167b9a9-mark-mxa1xt1d",
+  "run_id": "run-d7dcc9056c0cf1df",
+  "project_id": "beehive",
+  "session_id": "ebefaa56-ef38-4047-adb7-ab3dc167b9a9",
+  "feature": "agent-text-checks",
+  "sent_at": "2026-12-05T06:49:05.873Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-ebefaa56-ef38-4047-adb7-ab3dc167b9a9-mark-mxa1xt1d.md",
+  "task_text": "Handoff from previous leader session (context 168k tokens past 120k mark).\nCurrent feature: agent-text-checks\nOpen or claimed cells: atc-1, atc-2, atc-3, atc-4, atc-5, atc-6, atc-7, atc-8, atc-9, atc-10, atc-11, atc-12, atc-13, atc-14\n\nOwner request (their words, Vietnamese): after an audit of all agent-facing text, the owner chose \"(a)\" (inventory only), then asked \"Nếu làm sẽ thật sự có ích không\", and after the answer said \"Ok làm đi\". Scope agreed: (1) fix the stale and conflicting claims the audit found, (2) add checks for the top enforceable rules (knowledge check in the suite with a ratchet, a dead-path lint, a skill command lint, a recursive spec fence, a review head in reviewer briefs), (3) scan past session transcripts for which skill/reference files agents actually open, BEFORE any prose deletion. Not in scope: deleting duplicate prose, the blinded ablation eval.\n\nState: feature agent-text-checks, worktree /mnt/data/Projects/goglbe/beehive--wt--agent-text-checks (branch wt/agent-text-checks). Merged shape+execution gate approved (actor auto, gate_bypass full). 14 cells added and open: atc-1..atc-9 implementers (docs/code), atc-10..atc-14 testers. Plan: docs/history/agent-text-checks/plan.md; decisions D1-D4 in docs/history/agent-text-checks/CONTEXT.md. Hat wave skipped by a logged feature-local decision. No worker has run yet: the first `bee dispatch wave --runtime claude --feature agent-text-checks --run --rolling --limit 5` from main refused with handoff_due.\n\nAudit reports (the source of every cell): .bee/mailbox/job-1796450827031-2483477-1/report-1.md, job-1796450827981-2483653-1, job-1796450828936-2483905-1, job-1796450829791-2484107-1 (each report-1.md).\n\nStanding orders: reply to the owner in Vietnamese; cite checked facts with [n] and a Nguồn list. Run the wave from main, cap and leader-check each cell, run `bee dev regen` at wave close (atc-2 and atc-4 carry regen_obligation_ack wave-barrier; restore .claude/skills after regen in the worktree), `bee test` in the worktree, then `bee worktree merge`. Next action: run the dispatch wave.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/agent-text-checks"
+    }
+  ],
+  "follow_ups": [
+    {
+      "run_id": "run-3f55b5895e425fdc",
+      "request_id": "bee-handoff-followup-run-99c8256cdb742aa3-1",
+      "sent_at": "2026-12-05T07:12:54.810Z",
+      "reason": "branch wt/agent-text-checks is not merged into main",
+      "parent_status": "done"
+    },
+    {
+      "run_id": "run-5ebae4d8949e44a7",
+      "request_id": "bee-handoff-followup-run-3f55b5895e425fdc-2",
+      "sent_at": "2026-12-05T07:39:43.846Z",
+      "reason": "branch wt/agent-text-checks is not merged into main",
+      "parent_status": "done"
+    },
+    {
+      "run_id": "run-d7dcc9056c0cf1df",
+      "request_id": "bee-handoff-followup-run-5ebae4d8949e44a7-3",
+      "sent_at": "2026-12-05T07:41:38.892Z",
+      "reason": "branch wt/agent-text-checks is not merged into main",
+      "parent_status": "done"
+    }
+  ],
+  "status": "open"
+}

@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-882a3348-3e76-48d0-aa8e-233540f625c9-mark-mxa3qdin",
+  "run_id": "run-e58bdce36ccf98b1",
+  "project_id": "beehive",
+  "session_id": "882a3348-3e76-48d0-aa8e-233540f625c9",
+  "feature": "agent-text-checks",
+  "sent_at": "2026-12-05T07:39:18.398Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-882a3348-3e76-48d0-aa8e-233540f625c9-mark-mxa3qdin.md",
+  "task_text": "Handoff from previous leader session (context 122k tokens past 120k mark).\nCurrent feature: agent-text-checks\nOpen or claimed cells: atc-6, atc-12\n\nOwner request (Vietnamese, unchanged): after an audit of all agent-facing text the owner chose (a) inventory only, asked 'Nếu làm sẽ thật sự có ích không', then said 'Ok làm đi'. Scope: (1) fix stale and conflicting claims from the audit, (2) add checks: knowledge check in the suite with a ratchet, dead-path lint, skill command lint, recursive spec fence, review head in reviewer briefs, (3) transcript scan of which skill/reference files agents open, before any prose deletion. Not in scope: deleting duplicate prose, the blinded ablation eval. Deliverable still unmet: merge wt/agent-text-checks into main through bee worktree merge.\n\nState now: feature agent-text-checks, worktree /mnt/data/Projects/goglbe/beehive--wt--agent-text-checks. atc-1..atc-14 all capped once. Plan revision 1 done (plan.md rewording of two reviewer-dispatch spans that tripped hooks::cli_shape, commit 9ec2576ca; 53 conflict verdicts compatible; merged gate re-approved actor auto, bypass full). bee dev regen done and committed (c26361e2e, .claude/skills restored). Full bee test (private CARGO_TARGET_DIR=~/.cache/cargo-target-atc) had 2 red targets: (a) knowledge_ratchet: dangling_code_path 332 vs baseline 334 because check.rs judges path existence on disk and untracked local files (.bee/logs/test-results.json, contention.jsonl, timings.jsonl) flip the count. atc-6 is REOPENED with a repair note (judge existence against git-tracked paths, test with an untracked file, re-cut tests/fixtures/knowledge_ratchet.json) and atc-12 (tester) is REOPENED. (b) opencode_plugin_contracts every_registered_..._tool_is_mapped_or_named_as_a_gap: installed opencode v2.4.5 changed its tool-id Set shape; this branch does not touch that test; precedent decision d18b8436 merged with the same pre-existing red.\n\nNext actions: from main run bee dispatch wave --runtime claude --feature agent-text-checks --run --rolling --limit 5 (atc-6 then atc-12); finish uncapped herded cells with bee cells finish --from-job (verb-shapes playbook); then bee test in the worktree with a private CARGO_TARGET_DIR; if only the opencode red stays, log a feature-local decision citing d18b8436 and bee worktree merge from main. Session binding: run bee state session bind --lane agent-text-checks from main first. Standing orders: reply to the owner in Vietnamese; cite checked facts with [n] and a Nguồn list; never edit worktree files from the main session (write guard), and plan.md is frozen (plan-freeze guard).\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/agent-text-checks"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

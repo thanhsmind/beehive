@@ -1,0 +1,26 @@
+{
+  "request_id": "bee-handoff-5cafd2df-60df-4498-b68e-c0003c0f4d68-mark-mxa2rrav",
+  "run_id": "run-7adf0d0357537f8d",
+  "project_id": "beehive",
+  "session_id": "5cafd2df-60df-4498-b68e-c0003c0f4d68",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-05T07:12:23.299Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-5cafd2df-60df-4498-b68e-c0003c0f4d68-mark-mxa2rrav.md",
+  "task_text": "Handoff from previous leader session (context 132k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nHandoff from previous leader session (context past 120k). Feature: agent-text-checks, worktree /mnt/data/Projects/goglbe/beehive--wt--agent-text-checks (branch wt/agent-text-checks). Merged gate approved (actor auto, gate_bypass full).\n\nOwner request (their words, Vietnamese): after an audit of all agent-facing text the owner chose \"(a)\" (inventory only), asked \"Nếu làm sẽ thật sự có ích không\", then said \"Ok làm đi\". Scope: (1) fix stale and conflicting claims the audit found, (2) add checks for the top enforceable rules (knowledge check in the suite with a ratchet, dead-path lint, skill command lint, recursive spec fence, review head in reviewer briefs), (3) scan past transcripts for which skill/reference files agents open, before any prose deletion. Not in scope: deleting duplicate prose, the blinded ablation eval.\n\nDone: atc-1, 2, 3, 5, 6, 8, 9, 14 capped and leader-checked. Contract decisions logged and cited on every test cell (contract:reviewer-review-head, specs-fence-recursive, knowledge-check-path-area, knowledge-check-ratchet, skill-command-refs, agent-text-docs-fixes).\n\nOpen: atc-4 REOPENED to fix 7 red tests in verbs/drivers/tests.rs (hand-written var lists lack review_head, stale REVIEWER golden near tests.rs:8313); its verify is now --bin bee verbs::drivers. atc-10 (tester) is open but its work is ALREADY COMMITTED as 9f21c2072 (detached-head and unborn-repo tests, prompt filter 138 passed); after atc-4 is green, re-run the atc-10 verify and settle it rather than redoing it. atc-7, 11, 13 ready; atc-12 after atc-6 and atc-7.\n\nGotchas: run the rolling dispatch wave ONLY in the background (run_in_background); a foreground timeout kills the parent but leaves workers running, and a re-run makes duplicates. Workers in this shared worktree race each other's commits: after each wave check git log for the cell trailer on the last body line (this session rebuilt three commits to fix that). Cap refusals seen: SYNC_DOOR skills mismatch (shared-worktree attribution; sync-ack naming atc-2's commit 60404c517), report key schema (outcome, commit, files, tests, deviations), proof command must copy the cell verify verbatim. Known suite reds outside cells: skill_trees render drift and opencode projection drift (bee dev regen fixes them), and the cli_shape test no_shipped_command_spelling_is_refused_by_the_widened_guard trips on a quote in docs/history/agent-text-checks/plan.md (leader fix in plan.md).\n\nStanding orders: reply to the owner in Vietnamese; cite checked facts with [n] and a Nguồn list. Run waves from main, cap and leader-check each cell, run bee dev regen at wave close (atc-2 and atc-4 carry regen_obligation_ack wave-barrier; restore .claude/skills after regen in the worktree), bee test in the worktree with a private CARGO_TARGET_DIR, then bee worktree merge. Next action: dispatch the wave for atc-4, atc-7, atc-11 and atc-13 in the background.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/agent-text-checks"
+    }
+  ],
+  "follow_ups": [
+    {
+      "run_id": "run-7adf0d0357537f8d",
+      "request_id": "bee-handoff-followup-run-ace22956fabf8506-1",
+      "sent_at": "2026-12-05T07:19:00.359Z",
+      "reason": "branch wt/agent-text-checks is not merged into main",
+      "parent_status": "done"
+    }
+  ],
+  "status": "open"
+}

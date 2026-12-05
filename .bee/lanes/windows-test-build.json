@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `waggledance hold --why \"stop-source-path-token follow-up for sup-20261204-5c1a\"`: hold until 07:01Z",
-    "asked_at": "2026-12-04T05:01:44.164Z",
-    "session": "25746172-05b2-404d-9175-7dd865b1fe57"
+    "subject": "[1] Monitor theo dõi `bee cells show --id atc-6/atc-12`: \"atc-12 status=capped\"",
+    "asked_at": "2026-12-05T07:55:19.080Z",
+    "session": "46a7ffde-f8bd-4bfc-ab65-7832a9efb137"
   },
   "route": {
     "class": "bugfix",
