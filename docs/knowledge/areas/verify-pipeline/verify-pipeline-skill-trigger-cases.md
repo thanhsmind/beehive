@@ -10,8 +10,8 @@ bee:
   areas: [verify-pipeline]
   decisions: ["skill-trigger-cases D2+D3+D4 (39b02fdb): one fixture of briefs with expect and near cases, and a brief never names its skill", "skill-trigger-cases D5+D6+D7 (516b603e): a model-free fence runs in the declared suite and an opt-in eval asks a real agent", "skill-description-trim D1-D3 (docs/history/skill-description-trim/CONTEXT.md): every routable description fits 300 characters and the eval must not fall below its baseline"]
   anchors: [packages/bee-rs/crates/bee/tests/skill_triggers.rs, packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json, skills/bee-writing-skills/SKILL.md]
-  verified_at: 2026-11-25
-  verified_commit: 9729d9879406757099df32ece356a4c21eb4239a
+  verified_at: 2026-12-05
+  verified_commit: ce6d9c8e8e7ef10160da8ba94460866d37bddae6
 ---
 
 Read when: a `skill_triggers` test refuses a skill for too few briefs or near misses, a skill description runs past the 300-character budget, or you are adding, renaming or re-describing a routable `bee-*` skill.
@@ -67,7 +67,7 @@ Adapted from the Seatworks plugin's skill-trigger tests (`docs/history/research/
 - Principle skills have no cases; a fixture keyed on class and flags, judged against the router's output, is filed as backlog.
 - Descriptions the eval shows as confused are not rewritten here; that is a follow-up per skill once the eval has data, filed as backlog.
 - The fence proves coverage and shape, never routing quality; only the paid eval measures that.
-- With haiku, four briefs that expect no skill score zero both before and after the description cut: the bee release, "the slice is finished — merge it", the subsystem spec document, and the AGENTS.md convention. Haiku names some skill for each of them, sometimes one that does not exist. The total moves by about three briefs from run to run, so one run cannot judge a small change (skill-description-trim D3).
+- With haiku, four briefs that expect no skill score zero both before and after the description cut; skill-description-trim D3 does not name them. The fixture's briefs that expect no skill include the bee release, "the slice is finished — merge it", and the AGENTS.md convention; the subsystem spec brief is not one of them, since it expects `bee-technical-writing`. Haiku names some skill for each of them, sometimes one that does not exist. The total moves by about three briefs from run to run, so one run cannot judge a small change (skill-description-trim D3).
 - The eval calls the agent once per brief and run, in series, and prints nothing until the end: about an hour per run. A parallel runner does the same work in about four minutes.
 
 ## Pointers (implementation)

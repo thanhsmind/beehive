@@ -8,7 +8,7 @@ bee:
   id: pattern-20260723-pinned-readonly-type-vs-execution-dispatch
   lifecycle: superseded
   areas: [workflow-state]
-  sources: [docs/history/learnings/20260723-backlog-auto-commit.md, "original feature: backlog-auto-commit (P78, cell backlog-auto-commit-1)", .claude/agents/bee-worker.md, .claude/agents/bee-forager.md, docs/history/dispatch-one-door/CONTEXT.md]
+  sources: [docs/history/learnings/20260723-backlog-auto-commit.md, "original feature: backlog-auto-commit (P78, cell backlog-auto-commit-1)", .claude/agents/bee-worker.md, .claude/agents/bee-forager.md, docs/history/dispatch-one-door/CONTEXT.md, .claude/agents/bee-scout.md, packages/bee-rs/crates/bee/src/hooks/model_guard.rs]
   polarity: pitfall
   critical: false
   superseded_by: pattern-20260831-prose-that-recommends-a-shape-drifts-from-the-resolver-that-computes-it
@@ -26,8 +26,8 @@ not.
 
 What changed:
 
-- The read-only gather types are now `bee-forager` and `bee-scout`, and the
-  review type is `bee-guard`. A cell runs as `bee-worker` (or `bee-comb` for
+- The read-only I/O-offload types are now `bee-forager` (gather) and
+  `bee-scout` (extraction), and the review type is `bee-guard`. A cell runs as `bee-worker` (or `bee-comb` for
   rendered UI). Each one's contract is in `.claude/agents/`.
 - The old remedy — "use a `model` param and the runtime's general subagent
   type" — is now the mistake. The dispatch door picks the type and the model:
