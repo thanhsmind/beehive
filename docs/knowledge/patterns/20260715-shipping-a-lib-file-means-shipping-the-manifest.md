@@ -7,6 +7,8 @@ timestamp: 2026-07-23
 bee:
   id: pattern-20260715-shipping-a-lib-file-means-shipping-the-manifest
   lifecycle: active
+  areas: [verify-pipeline]
+  anchors: ["packages/bee-rs/crates/bee/src/devtools/release_manifest.rs", "packages/bee-rs/crates/bee/src/verbs/cells/obligation.rs"]
   sources: ["docs/history/learnings/critical-patterns.md#PAT37", "original feature: parallel-scheduler", "okf-switchover-f3 close-out (fourth recurrence — the managed-hash ledger layer; trace in `.bee/cells/f3-5.json`, 2026-07-22)", "compaction-hardening D24 (fifth recurrence — the trigger widens to skills/** and hooks/**; trace in `.bee/cells/cz-4.json`, 2026-07-23)"]
   polarity: pitfall
   critical: true
@@ -18,13 +20,14 @@ bee:
 work and both `--check`s in ITS OWN verify.** Not the slice's last cell, not the close step —
 the cell that moves the guard owns it, because every cell between it and the close otherwise
 caps green against a red shared baseline. **Do not memorize which roots are hashed, and do not
-trust any list written here or anywhere else — `cells add` derives them from the scripts at
-every write and refuses the cell if the obligation is missing** (see MECHANIZED below). Every
+trust any list written here or anywhere else — `cells add` derives them from the code
+(`devtools/release_manifest.rs`, `verbs/cells/obligation.rs`) at every write and refuses the cell if the obligation is missing** (see MECHANIZED below). Every
 count ever recited for this trigger was wrong, including the ones this doc used to carry; the
 current derivation reports twelve manifest roots and two ledger roots, and it will report a
 different number the day a script grows one. `ledger_parity` covers strictly less than the
 manifest does, so it must never stand in for it. Order matters:
-`render_plugin_skill_trees.mjs` → `onboard --apply` → `release_manifest.mjs --write`, because
+`bee dev render-skill-trees` → `bee onboard --repo-root . --apply` → `bee dev release-manifest --write`
+(`bee dev regen` runs all three in that order), because
 `onboard --apply` never renders the plugin trees and a manifest written first freezes stale
 trees as authoritative with nothing going red. Same rule generalized: before capping a cell,
 ask which standing repo-wide guards hash the files you touched, run their regen inside that
@@ -45,11 +48,11 @@ cell, and put their `--check` in that cell's verify.
 **MECHANIZED 2026-07-23 (regen-obligation-derived, ro-1) — the recurrence log ends here.**
 `cells add`/`cells update` now REFUSE a cell whose own `files` touch a hashed root unless its
 own `verify` carries that guard's `--check` (and, for the manifest, unless `files` lists the
-manifest path). The roots are **derived from the scripts at every write**, never hard-coded —
+manifest path). The roots are **derived from the code at every write**, never hard-coded —
 and that instruction was the load-bearing one, not the refusal logic. Every number anyone had
 recited for this trigger was read from a summary or a window rather than from the definition:
 D20 said one root (`templates/lib/`), D24 corrected it to two (`skills/**`, `hooks/**`), the
-P75 brief re-asserted two, the orchestrator widened it to six from `release_manifest.mjs:130-136`
+P75 brief re-asserted two, the orchestrator widened it to six from the old Node `release_manifest.mjs:130-136` (now `INVENTORY_ROOTS` in `devtools/release_manifest.rs`)
 — and the derivation measures **twelve**, because `DISTRIBUTION_TOOLS`/`DISTRIBUTION_TESTS` are
 hashed at `:141-142`, outside that window. A guard built on the recited six would have shipped
 blind to five hashed roots. The escape hatch is `regen_obligation_ack`, a reason string, so a
@@ -65,7 +68,7 @@ trees or `lib/`) is now the recorded fix direction, not a nice-to-have.
 
 **Recurred 2026-07-20 (msh-1) — THIRD instance, new layer:** the cell added a lib file and
 regenerated the manifest, but the committed plugin skill trees were never re-rendered
-(`render_plugin_skill_trees.mjs`); red surfaced only at the feature-close full chain and cost a
+(`bee dev render-skill-trees`); red surfaced only at the feature-close full chain and cost a
 fix-first cell (msh-8). The derived-artifact set for a `templates/lib/` touch is now known to be
 THREE-deep: `.bee/bin` mirror + rendered plugin trees + release manifest. Until the mechanization
 lands (backlog), any lib-touching cell's verify carries all three regen/checks explicitly.
@@ -104,8 +107,8 @@ and wired it into `bee.mjs`; its own targeted verify (`test_herding_cli.mjs`) we
 cell capped clean. The orchestrator's mandatory wave-close full-chain run (`packages/bee-rs/crates/bee/src/verbs/test_runner.rs` (formerly scripts/run_verify.mjs),
 required even for a one-cell `small`-lane wave) then failed the same four-deep set this pattern
 already names: `.bee/bin` mirror, both plugin skill-route trees, and the release manifest — fixed
-with the same three commands (`onboard_bee.mjs --apply`, `render_plugin_skill_trees.mjs`,
-`release_manifest.mjs --write`) and committed as a separate fixup before the wave could close.
+with the same three commands (`bee onboard --repo-root . --apply`, `bee dev render-skill-trees`,
+`bee dev release-manifest --write`) and committed as a separate fixup before the wave could close.
 No new derived layer surfaced this time; the four-deep set (mirror → plugin tree render → manifest
 write → self-onboard) held. What's new: this is the first confirmed recurrence in a `tiny`/`small`
 lane, where the single-cell dispatch and the merged Gate 2+3 fast path give even less natural

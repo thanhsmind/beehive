@@ -15,8 +15,7 @@ authority, transports, and consult staleness in `slots-and-tiers.md`. This
 path stays alive as a pointer stub — it is never deleted in this feature
 (D20) — and the anchor map below sends every numbered anchor the old spec
 exposed to the concept that now owns it, so existing citations keep
-resolving. Coverage is machine-checked by `scripts/okf_migrate.mjs --check
-advisor-protocol` in the verify chain (D35).
+resolving.
 
 ## Anchor map
 

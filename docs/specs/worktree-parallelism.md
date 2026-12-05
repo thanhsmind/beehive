@@ -23,9 +23,7 @@ visible to its siblings; and `store-tiers-and-where-it-lives.md` owns which part
 merge, which are rebuilt, which never travel, and where every piece of the mechanism is
 implemented and proven. This path stays alive as a pointer stub — it is never deleted in this
 feature (D20) — and the anchor map below sends every section the old spec exposed to the
-concept that now owns it, so existing citations keep resolving. Coverage is machine-checked by
-`scripts/okf_migrate.mjs --check worktree-parallelism` in the verify chain (D35), against the
-pinned pre-migration blob `df2f441` (10 anchors, 2 unparsed blocks — okf-migration-f2 F8/F9).
+concept that now owns it, so existing citations keep resolving.
 
 ## Why this area's anchors are section slugs, not numbered ids
 

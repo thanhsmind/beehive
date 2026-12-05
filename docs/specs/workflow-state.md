@@ -37,11 +37,7 @@ merge-back.
 
 This path stays alive as a pointer stub — it is never deleted in this feature (D20) — and the
 anchor map below sends every numbered anchor the old spec exposed to the concept that now owns it,
-so existing citations keep resolving. Coverage is machine-checked by
-`scripts/okf_migrate.mjs --check workflow-state` in the verify chain (D35), against the pinned
-pre-migration blob `506fef9` (140 anchors — 37 B / 58 R / 25 E / 20 P — 7 unparsed blocks —
-okf-migration-f2 F8/F9), which was itself REPAIRED from the provenance blob `ed1644c` at
-`df3072d:docs/specs/workflow-state.md` before pinning; see below.
+so existing citations keep resolving.
 
 ## The three duplicate ids, and why one triple now reads `R19a`/`R20a`/`R21a`
 

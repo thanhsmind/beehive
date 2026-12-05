@@ -19,11 +19,7 @@ it from real session activity; `cross-project-matrix.md` owns the read-only
 cross-project rollup view built from that same store. This path stays alive
 as a pointer stub — it is never deleted in this feature (D20) — and the
 anchor map below sends every numbered anchor the old spec exposed to the
-concept that now owns it, so existing citations keep resolving. Coverage is
-machine-checked by `scripts/okf_migrate.mjs --check performance-log` in the
-verify chain (D35), against the pinned pre-migration blob `efdc9f2` (`46a56a4`,
-23 anchors — 0 B / 11 R / 5 E / 7 P — 10 unparsed blocks —
-okf-migration-f2 F8/F9).
+concept that now owns it, so existing citations keep resolving.
 
 The 10 unparsed blocks are the source's entire "Behaviors & Operations"
 section — 7 bold-lead paragraphs (Opening/Closing/One-shot/Reading-rendering/

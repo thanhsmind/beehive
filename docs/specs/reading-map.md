@@ -154,7 +154,8 @@ before this file when you do not yet know which area you are in.
   `--check` mode guards drift. The self-improvement loop itself is a maintainer guide,
   `docs/handbook/evolving.md`. The self-improvement *process* behavior is specced in
   `docs/knowledge/areas/feedback-digest/ranking-and-self-improvement.md` (B5).
-- `docs/specs/system-overview.md` does not exist. Offered, not yet written.
+- `docs/specs/system-overview.md` exists only as a fenced, empty placeholder: the overview is not written, and it
+  is not written there — `docs/specs/` is a read-only compatibility surface. Start from `docs/knowledge/index.md`.
 
 ## Elsewhere
 

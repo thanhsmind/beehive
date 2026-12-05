@@ -6,7 +6,7 @@ invariants govern all of them:
 
 1. **Never hand-edit `.bee/*.json(l)`.** Every mutation goes through the CLI
    (`.bee/bin/bee <group> <verb>`). A mutation with no CLI verb is filed
-   as friction (`bee backlog add`), then edited by hand — never silently.
+   as friction (`bee backlog add`), never hand-edited.
 2. **State is the truth the hook cannot see.** The write-guard hook is a net; the
    phase and gate fields below are what actually decide whether work may proceed.
    Its hard direct-edit deny list is *narrower* than the rule — any `.json` under
@@ -138,12 +138,9 @@ writes that line.
 `.bee/config-sample.json` is the annotated
 copy of the whole schema — its `_doc` block is the per-key contract.
 
-**Config is the one hand-edited register.** The `config get/set/unset/validate`
-verbs are [declared but not built](#declared-but-not-built), and `config.json` is
-deliberately absent from the write guard's direct-edit deny list — so changing
-`gate_bypass` or a model role means editing the file, preserving every other
-field, and logging a one-line audit decision in the same turn. This is a named
-exception to invariant 1, not a licence that generalizes.
+**Config is edited through its verbs.** `bee config get/set/unset/validate` read, write
+and check `.bee/config.json`; use `config set` rather than editing the file, so every
+other field stays intact.
 
 ### `.bee/runtime/staging.json`
 The disposable mixing-ground record (staging-lane D0/D0a): staging = main plus every
@@ -561,22 +558,19 @@ Three notes on doors that are not refusals:
 
 ### Declared but not built
 
-15 registry entries have no implementation in the current binary — the R6 Node
-deletion removed the only one they had (`state advisor-ref record/show` and
-`herding enable/disable/status`, once in this list, have since been ported and
-are built). Each refuses by name, states that nothing ran and nothing changed,
-and names its fallback:
+The registry marks 13 entries as having no implementation in the current binary. Each
+refuses by name, states that nothing ran and nothing changed, and names its fallback:
 
 | Unbuilt | Count |
 |---|---|
-| `config get/set/unset/validate` | 4 |
 | `perf start/stop/section/log/render/report/sync` | 7 |
-| `state compact-capsule/check/log` | 3 |
+| `state compact-capsule/compact-check/compact-log` | 3 |
+| `herding enable/disable` | 2 |
 | `recovery window` | 1 |
 
-Treat them as known gaps, not as verbs to route around: config changes go through
-the hand-edit exception above, and `bee doctor` (now ported) plus
-`bee status --json` cover install and onboarding health.
+Treat them as known gaps, not as verbs to route around. Run the verb to confirm: an unbuilt
+one answers `not built into this binary`. `bee doctor` plus `bee status --json` cover
+install and onboarding health.
 
 Run `.bee/bin/bee --help --json` for the porcelain manifest, `--help --all --json`
 for every command, or `<group> --help` before a group's first use in a session.

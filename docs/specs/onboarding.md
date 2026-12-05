@@ -24,10 +24,7 @@ forceable refusal must name; `repo-local-guardrails.md` owns the remembered opt-
 runtime's lifecycle hook wiring; and `host-project-artifacts.md` owns the artifacts a host project
 receives and keeps. This path stays alive as a pointer stub — it is never deleted in this feature
 (D20) — and the anchor map below sends every numbered anchor the old spec exposed to the concept
-that now owns it, so existing citations keep resolving. Coverage is machine-checked by
-`scripts/okf_migrate.mjs --check onboarding` in the verify chain (D35), against the pinned
-pre-migration blob `c78ca9b` (`a06f59d`, 58 anchors — 0 B / 28 R / 15 E / 15 P — 20 unparsed blocks
-— okf-migration-f2 F8/F9).
+that now owns it, so existing citations keep resolving.
 
 Two things about this area's anchors are worth stating plainly. First, **R20b is
 letter-suffixed** — it is exactly the id shape f2-4 widened the extractor for and f2-3 widened

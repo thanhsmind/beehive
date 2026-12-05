@@ -18,10 +18,7 @@ regeneration, multi-worker checkout etiquette, and hermetic construction
 proven by deterministic race and isolation suites. This path stays alive as a
 pointer stub — it is never deleted in this feature (D20) — and the anchor map
 below sends every numbered anchor the old spec exposed to the concept that now
-owns it, so existing citations keep resolving. Coverage is machine-checked by
-`scripts/okf_migrate.mjs --check verify-pipeline` in the verify chain (D35),
-against the pinned pre-migration blob `eab70d7e` (`72fd828`, 14 anchors — 0 B /
-5 R / 4 E / 5 P — 7 unparsed blocks — okf-migration-f2 F8/F9).
+owns it, so existing citations keep resolving.
 
 The 7 unparsed blocks are the source's "Behaviors & Operations" bullets — none
 of them carries a numbered id, so none is invented into an anchor (D10); their
