@@ -6864,6 +6864,38 @@ mod reviewer_expertise_tests {
     }
 
     #[test]
+    fn reviewer_prompt_carries_the_detached_head_sha_not_the_branch_tip() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, REVIEW_HOST);
+        let git = |args: &[&str]| {
+            let out = std::process::Command::new("git").args(args).current_dir(&root).output().unwrap();
+            assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        git(&["init", "-q"]);
+        let commit = ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m"];
+        git(&[&commit[..], &["first"]].concat());
+        let first = git(&["rev-parse", "HEAD"]);
+        git(&[&commit[..], &["second"]].concat());
+        let tip = git(&["rev-parse", "HEAD"]);
+        git(&["checkout", "-q", "--detach", &first]);
+        assert_ne!(first, tip);
+        let prompt = reviewer_prompt(&root);
+        assert!(prompt.contains(&format!("Frozen review head: {first}\n")), "{prompt}");
+        assert!(!prompt.contains(&tip), "{prompt}");
+    }
+
+    #[test]
+    fn reviewer_prompt_reads_unknown_in_a_repository_with_no_commit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, REVIEW_HOST);
+        let status = std::process::Command::new("git").args(["init", "-q"]).current_dir(&root).status().unwrap();
+        assert!(status.success());
+        let prompt = reviewer_prompt(&root);
+        assert!(prompt.contains("Frozen review head: unknown\n"), "{prompt}");
+    }
+
+    #[test]
     fn reviewer_brief_says_the_head_is_unknown_outside_a_repository() {
         let tmp = tempfile::tempdir().unwrap();
         let root = repo(&tmp, REVIEW_HOST);
