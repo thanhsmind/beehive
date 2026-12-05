@@ -945,7 +945,7 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
         if let Some(root) = repo_root {
             for path in code_path_candidates(&body) {
                 let present = match tracked.get_or_insert_with(|| tracked_paths(root)) {
-                    Some(set) => set.contains(path.trim_end_matches('/')),
+                    Some(set) => set.contains(path.trim_start_matches("./").trim_end_matches('/')),
                     None => root.join(&path).exists(),
                 };
                 if !present {
@@ -1404,7 +1404,7 @@ mod tests {
 
     #[test]
     fn dangling_code_path_judges_against_tracked_files_not_untracked_ones() {
-        let (tmp, dir) = fixture("real-area", "See `scripts/here.sh` and `scripts/local.log`.");
+        let (tmp, dir) = fixture("real-area", "See `scripts/here.sh`, `./scripts/here.sh` and `scripts/local.log`.");
         let git = |args: &[&str]| {
             let ok = std::process::Command::new("git")
                 .arg("-C")
