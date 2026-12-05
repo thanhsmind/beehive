@@ -1048,6 +1048,7 @@
     "contract:skill-command-refs",
     "contract:agent-text-docs-fixes",
     "contract:knowledge-check-path-area",
-    "test-suite"
+    "test-suite",
+    "contract:knowledge-ratchet"
   ]
 }

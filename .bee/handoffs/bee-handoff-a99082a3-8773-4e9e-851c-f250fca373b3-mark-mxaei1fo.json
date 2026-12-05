@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-a99082a3-8773-4e9e-851c-f250fca373b3-mark-mxaei1fo",
+  "run_id": "run-c01395d754b07c00",
+  "project_id": "beehive",
+  "session_id": "a99082a3-8773-4e9e-851c-f250fca373b3",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-05T12:40:45.270Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-a99082a3-8773-4e9e-851c-f250fca373b3-mark-mxaei1fo.md",
+  "task_text": "Handoff from previous leader session (context 139k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (Vietnamese): 'Paseo mới update lên bản 19 với rất nhiều tính năng mới hãy update lên xem có tính năng nào giúp beehive hiệu quả hơn', then 'Làm'. Paseo CLI+daemon already 0.19.1 (latest); paseo_live_contract 3/3 green. Feature paseo-019-leverage: worktree /mnt/data/Projects/goglbe/beehive--wt--paseo-019-leverage, CONTEXT.md D1-D4 + plan.md committed (48788cbba), context and merged gates auto-approved under gate_bypass full, cells p19-1 (code: worker_guard denies mcp__paseo__* in mode A), p19-2 (docs: the-paseo-channel.md Paseo 0.19 facts), p19-3 (test: integration test through the hook binary, deps p19-1) are OPEN and unclaimed. Next: dispatch p19-1 and p19-2 in parallel via bee dispatch prepare --kind cell --claim (run from main checkout), then p19-3, cap, bee test with a private CARGO_TARGET_DIR, bee worktree merge, reinstall .bee/bin/bee. Also file a proposed PBI for CONTEXT D3 (Pi/codex Paseo workers not covered by the mcp__paseo__ denial). Standing orders: reply to the owner in Vietnamese; ASD-STE100 for written artifacts; no code comments; cite sources.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/paseo-019-leverage"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
