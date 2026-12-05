@@ -6750,7 +6750,11 @@ mod reviewer_expertise_tests {
     use serde_json::json;
 
     fn repo(tmp: &tempfile::TempDir, config: &str) -> PathBuf {
-        let root = tmp.path().to_path_buf();
+        repo_at(tmp.path(), config)
+    }
+
+    fn repo_at(dir: &Path, config: &str) -> PathBuf {
+        let root = dir.to_path_buf();
         for (rel, body) in [(".bee/onboarding.json", "{\"version\":1}"), (".bee/config.json", config)]
         {
             let path = root.join(rel);
@@ -6883,6 +6887,34 @@ mod reviewer_expertise_tests {
         let prompt = reviewer_prompt(&root);
         assert!(prompt.contains(&format!("Frozen review head: {first}\n")), "{prompt}");
         assert!(!prompt.contains(&tip), "{prompt}");
+    }
+
+    #[test]
+    fn reviewer_prompt_carries_the_granted_worktree_head_not_the_control_checkout_head() {
+        let tmp = tempfile::tempdir().unwrap();
+        let main = repo_at(&tmp.path().join("main"), REVIEW_HOST);
+        std::fs::write(main.join(".bee/state.json"), "{\"feature\":\"demo\"}\n").unwrap();
+        let git = |dir: &Path, args: &[&str]| {
+            let out = std::process::Command::new("git").args(args).current_dir(dir).output().unwrap();
+            assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        let commit = ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m"];
+        git(&main, &["init", "-q", "-b", "main"]);
+        git(&main, &[&commit[..], &["base"]].concat());
+        let granted = tmp.path().join("wt-granted");
+        git(&main, &["worktree", "add", "-q", granted.to_str().unwrap(), "-b", "wt/g"]);
+        git(&granted, &[&commit[..], &["worktree work"]].concat());
+        let main_head = git(&main, &["rev-parse", "HEAD"]);
+        let granted_head = git(&granted, &["rev-parse", "HEAD"]);
+        assert_ne!(main_head, granted_head);
+        std::fs::create_dir_all(main.join(".bee/runtime")).unwrap();
+        std::fs::write(main.join(".bee/runtime/worktree-grants.json"), "{\"wt-granted\": true}\n").unwrap();
+        std::fs::create_dir_all(granted.join(".bee/runtime")).unwrap();
+        std::fs::write(granted.join(".bee/runtime/worktree-identity.json"), "{\"feature\":\"demo\"}\n").unwrap();
+        let prompt = reviewer_prompt(&main);
+        assert!(prompt.contains(&format!("Frozen review head: {granted_head}\n")), "{prompt}");
+        assert!(!prompt.contains(&main_head), "{prompt}");
     }
 
     #[test]
