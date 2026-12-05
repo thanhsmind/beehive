@@ -1090,7 +1090,7 @@ use std::time::Instant;
     fn bundle() -> (tempfile::TempDir, PathBuf) {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("docs").join("knowledge");
-        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(dir.join("areas").join("demo-area")).unwrap();
         (tmp, dir)
     }
 
