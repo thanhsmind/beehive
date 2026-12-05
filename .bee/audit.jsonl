@@ -963,3 +963,5 @@
 {"id":"bf9ddf66-e458-4168-95da-9054cce1acf6","ts":"2026-12-05T08:09:10.397Z","kind":"gate","feature":"release-2-128-0","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"877b0746-0342-4ec0-84f2-df249b713ffa","ts":"2026-12-05T08:09:10.397Z","kind":"gate-bypass","feature":"release-2-128-0","note":"gate shape, execution set to true by auto: owner said 'Ok rồi push code rồi release'; gate_bypass full","source":"bee gate","bypass_level":"full"}
 {"id":"4cfaad3d-dcec-41c7-a539-d4a43b2ce5b0","ts":"2026-12-05T08:09:41.968Z","kind":"handoff-dispatched","feature":"release-2-128-0","note":"run run-375833fd7ce1ca9a request bee-handoff-ebefaa56-ef38-4047-adb7-ab3dc167b9a9-mark-mxa4tgla","source":"state handoff send"}
+{"id":"5a6cde82-508e-400b-b538-c1fd17a2b5ac","ts":"2026-12-05T08:15:58.988Z","kind":"gate","feature":"release-2-128-0","note":"gate shape set to false by user","source":"bee gate"}
+{"id":"6e4c2581-0845-4b98-8da0-007025c323fa","ts":"2026-12-05T08:15:58.988Z","kind":"gate","feature":"release-2-128-0","note":"gate execution set to false by user","source":"bee gate"}

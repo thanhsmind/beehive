@@ -5,8 +5,8 @@
   "phase": "exploring",
   "approved_gates": {
     "context": false,
-    "shape": true,
-    "execution": true,
+    "shape": false,
+    "execution": false,
     "review": false,
     "uat": false
   },
@@ -467,5 +467,8 @@
         }
       ]
     }
+  },
+  "gate_revoked_at": {
+    "execution": "2026-12-05T08:15:58.906Z"
   }
 }

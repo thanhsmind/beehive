@@ -30,11 +30,51 @@ Playbook: `skills/bee-planning/playbooks/release.md`, situation `skills/bee-plan
 | 2 | The script spends the permit through one guarded call | read | scripts/release.sh:122 | `"$BEE_BIN" dispatch authorize --id "$BEE_DISPATCH_ID" --release-version "$AUTH_VERSION" \` |
 | 3 | The version moves from the released 2.127.0 | ran | `rg -n '"version"' .claude-plugin/plugin.json` | `"version": "2.127.0",` |
 | 4 | The work this release ships is on main | ran | `git log --oneline v2.127.0..HEAD` | `d9d3ecb7c Merge worktree beehive--wt--agent-text-checks (branch wt/agent-text-checks) via bee worktree merge` |
+| 5 | The release suite is red only on the ratchet baseline | ran | `scripts/release.sh 2.128.0` (job-1796458308038-3777419-1) | `not_canonical: 66 findings, baseline 67 — the ratchet only tightens` |
 
 ## Cells (current slice)
 
 ```json
 [
+  {
+    "id": "rel21280-0",
+    "feature": "release-2-128-0",
+    "title": "Tighten the not_canonical knowledge ratchet baseline to 66",
+    "lane": "small",
+    "role": "code",
+    "deps": [],
+    "decisions": [],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+    ],
+    "read_first": [
+      "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "The release suite for 2.128.0 went red on knowledge_check_findings_never_exceed_the_baseline: not_canonical has 66 findings and the baseline is 67. The ratchet only tightens. Change the not_canonical value in packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json from 67 to 66. Change no other value and no other file.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" CARGO_TARGET_DIR=$HOME/.cache/cargo-target-rel21280 cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
+    "must_haves": {
+      "truths": [
+        "not_canonical baseline is 66",
+        "knowledge_ratchet test target passes"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+          "substantive": "\"not_canonical\": 66"
+        }
+      ],
+      "key_links": [
+        "release.sh runs the declared suite that includes knowledge_ratchet"
+      ],
+      "prohibitions": [
+        "Do not raise any baseline",
+        "Do not edit the test source"
+      ]
+    },
+    "behavior_change": false
+  },
   {
     "id": "rel21280-1",
     "feature": "release-2-128-0",
@@ -132,7 +172,7 @@ Playbook: `skills/bee-planning/playbooks/release.md`, situation `skills/bee-plan
   "stages": [
     {"stage":"deployment","classification":"required","role":"deploy","reason":"This lane exists to publish 2.128.0; the deploy role owns the release permit."},
     {"stage":"planning","classification":"not-applicable","role":"plan","reason":"The plan is this one page and needs no planning dispatch."},
-    {"stage":"implementation","classification":"not-applicable","role":"code","reason":"No source changes: the release publishes what main already holds."},
+    {"stage":"implementation","classification":"required","role":"code","reason":"rel21280-0 tightens the not_canonical knowledge ratchet baseline from 67 to 66; the release suite went red on it."},
     {"stage":"test-and-live-proof","classification":"required","role":"test","reason":"rel21280-1c reads the published release independently of the deploy cell."},
     {"stage":"documentation-and-capture","classification":"not-applicable","role":"docs","reason":"No documentation changes ride this release."},
     {"stage":"read-only-gather","classification":"not-applicable","role":"read","reason":"Nothing to survey; the preconditions are the script's own."},
