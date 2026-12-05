@@ -1,0 +1,13 @@
+{
+  "request_id": "bee-handoff-a99082a3-8773-4e9e-851c-f250fca373b3-mark-mxagpih3",
+  "run_id": "run-0b0fb993c564a51f",
+  "project_id": "beehive",
+  "session_id": "a99082a3-8773-4e9e-851c-f250fca373b3",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-05T13:42:33.171Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-a99082a3-8773-4e9e-851c-f250fca373b3-mark-mxagpih3.md",
+  "task_text": "Handoff from previous leader session (context 139k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (Vietnamese): 'Push code rồi release' — push main and cut the next bee release that ships paseo-019-leverage (merged at 6d9f044a3; last release 2.128.0). Run the release only through scripts/release.sh <VERSION> under an authorized deployment dispatch (bee dispatch prepare --kind ... --stage deployment --role deploy --release-version <VERSION>), with a private CARGO_TARGET_DIR, and with no cargo workers running during its suite. The release is done ONLY on the script's final OK line. Known pre-existing red: opencode_plugin_contracts (PBI p-b322688d) — if it blocks the suite, report it to the owner instead of skipping the suite silently. Standing orders: reply to the owner in Vietnamese; ASD-STE100 for written artifacts; cite sources.\n",
+  "expects": [],
+  "follow_ups": [],
+  "status": "open"
+}
