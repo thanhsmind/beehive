@@ -1,0 +1,7 @@
+skills/bee-herding/references/dispatch-dry-run.md :: bee herding classify-lane --backlog
+skills/bee-herding/references/role-merge.md :: bee herding pane --approved
+skills/bee-herding/references/role-merge.md :: bee herding pane --id
+skills/bee-herding/references/role-merge.md :: bee herding pane --name
+skills/bee-planning/references/cells.md :: bee report outcomes --by-feature
+skills/bee-swarming/references/swarming-reference.md :: bee hook
+skills/bee-swarming/references/worker-details.md :: bee finish --report
