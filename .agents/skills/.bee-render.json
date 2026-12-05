@@ -64,7 +64,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "e35dfa43be8f783f52fe3102c97d5a0b6dfbe672464fca3e88cabd43c1e3dd04"
+      "sha256": "f1998e66f744f20b9a3094a8c8b3578da67a62fc5144a81f80a1fc6035c5bef1"
     },
     {
       "name": "bee-how",
@@ -244,7 +244,7 @@
     },
     {
       "name": "bee-reflect",
-      "sha256": "afe17398c08e4f484fc7f56440c2995631b937c6cf5be59a2c8dd626762bc34a"
+      "sha256": "81b4400264ebf517d70f4d23686ecf2f4fc1fb681d88a95e6c30155019fafbf3"
     },
     {
       "name": "bee-researching",
@@ -300,7 +300,7 @@
     },
     {
       "name": "bee-writing-skills",
-      "sha256": "a8aed8b5d1ea50b8de09183f550e056ee964fcdfa7b8a8c78fb3767f71043916"
+      "sha256": "2200230344e3ad4ca05fa5c7288b4f3bc9937791e1dc8885465b1a518fca3fe5"
     }
   ]
 }

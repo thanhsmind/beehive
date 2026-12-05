@@ -26,7 +26,7 @@ too — no exceptions, not for "simple additions," "just a section," or
 | RED | 3-5 pressure scenarios, ≥3 combined pressures, run WITHOUT the skill; record exact verbatim rationalizations, not paraphrases | HARD-GATE: no skill content written before this completes |
 | GREEN | Minimal SKILL.md addressing only the RED rationalizations (hypothetical content bloats and gets skipped); re-run the same scenarios WITH the skill | Still failing → the skill is unclear; revise, do not proceed |
 | REFACTOR | Any new rationalization → explicit negation + a rationalization-table row + a red-flag entry; re-run ALL scenarios | An agent violating a rule with the skill present is a skill bug, not agent error |
-| VALIDATE | Manual checklist below, end to end; `node --check` on any shipped scripts; write CREATION-LOG.md | No automated skill validator exists (v0.1) |
+| VALIDATE | Manual checklist below, end to end; `node --check` on any shipped scripts; write CREATION-LOG.md | Automated checks cover only marker grammar (`validate_skill_markers`, run by the skill-tree render) and `description` budget plus trigger-fixture coverage (`tests/skill_triggers.rs`); the checklist covers the rest |
 
 Scenario templates, the 7 pressure types, and the meta-test:
 `references/pressure-test-template.md` ("The 7 Pressure Types").
@@ -42,7 +42,7 @@ CREATION-LOG.md template: `references/creation-log-template.md`.
 - [ ] Prose follows the instruction-spec standard — imperative rules, trigger framing, constraint first, one word one meaning, token economy: `references/prompt-style.md` ("The seven laws"); edits to existing skills also honor its frozen-heading and protocol-vocabulary guardrails
 - [ ] **Regrowth law:** a new learning lands in the knowledge bundle or `references/` by default; edit the body itself only for a load-bearing invariant
 - [ ] **Per-turn rules (chat shape, communication) are never exiled to references** — they live in the always-loaded layer; a reference nothing forces open is a rule nothing follows
-- [ ] Commands quoted in the body match the `.bee/bin` CLI surface in `bee/docs/07-contracts.md` verbatim
+- [ ] Commands quoted in the body match the `.bee/bin` CLI surface in `docs/07-contracts.md` ("CLI surface") verbatim
 - [ ] Short `Headless` section; every irreversible stop stated once, at normal volume, with its reason in the same sentence (`references/checklist-examples.md` ("Stating a rule"))
 - [ ] Ends with the handoff sentence: `[Outcome]. Invoke bee-<next-skill> skill.`
 - [ ] Cross-references other skills by name (`Invoke bee-planning`), never inlines their content

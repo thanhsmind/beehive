@@ -41,8 +41,8 @@
       "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "00a70323ef9d92b71369281068a6f53b3e4ef3445f72fdd8412293dfb9a52cdd",
-      "reviewer.md": "e2c56ba17e2aa951a60c89f4c335a05355122062560e8e00277bd347dca87e9a",
-      "worker-cell.md": "b6f05b3ad50274c2b733e75a8d2114dd1536818fcd5c09e71599f83eb9305067"
+      "reviewer.md": "11e112977bd4f93bcf16e6ac930c1c0902013b3b3842978bae40b96c6c47339c",
+      "worker-cell.md": "4e6125368d9b485d0d552bccd8e1bf60153f90dc1556a662c45288f2b781d54e"
     },
     "leader": {
       "LEADER.md": "f52208242c367ee166d51b30c136245584403432748032e9a1a738b0f3435a53"
@@ -197,5 +197,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-01T15:49:40.840Z"
+  "updated_at": "2026-12-05T07:34:23.187Z"
 }
