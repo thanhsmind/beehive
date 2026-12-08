@@ -37,7 +37,7 @@ Ship decision 33348f86 as leader doctrine: one marked rule in
     "affects_skills": [],
     "affects_specs": ["docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"],
     "action": "In packages/bee/LEADER.md § Communication, right after the paragraph that ends 'Never leave a question pending without its mark.', add the block from CONTEXT.md D1-D3 between <!-- rule: agents-hold-handed-out-work --> and <!-- /rule -->. Run bee dev regen, then restore .claude/skills (git restore + git clean -fd .claude/skills). Add the rule-homes row in the doctrine-layer concept with a spoken line and an empty applied_at. Write no code comments.",
-    "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && .bee/bin/bee knowledge index --check && .bee/bin/bee dev release-manifest --check",
+    "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && .bee/bin/bee knowledge index --check && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
     "must_haves": {
       "truths": [
         "packages/bee/LEADER.md and .bee/LEADER.md carry the agents-hold-handed-out-work rule block",
