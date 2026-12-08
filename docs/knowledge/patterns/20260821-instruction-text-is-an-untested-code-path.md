@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
 title: Instruction text is an untested code path
-description: Instruction text is an untested code path
+description: "A prompt, skill reference or doctrine sentence steers behavior like code but no suite checks it, so it stays wrong after the function it describes changes; a text-reading test owns a constant, and only running a recipe proves it."
 tags: [failure, prompts, doctrine, drift, tests]
 timestamp: 2026-08-21
 bee:
@@ -14,6 +14,8 @@ bee:
 ---
 
 # Instruction text is an untested code path
+
+Read when: you change a function, a verb or a door that a prompt, skill, doctrine page or verify map describes.
 
 A prompt, a skill reference, a doctrine page — any text a reader
 acts on — steers behavior exactly like code. Unlike code, nothing
@@ -68,7 +70,7 @@ built to prevent it. `.bee/verify/verify-app/features/cells-and-proof.md`
 told a driver to cap with a bare `green` result. That form had been
 correct; `proof-strength-and-expiry` later closed the result segment over
 `green:live` / `green:unit` / `green:static` and made a bare `green` a
-refusal on write. The sentence stayed. Driving it returned exit 1.
+refusal on write. A later change added `green:red-first`, so `PROOF_RESULT_VALUES` in `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs` now holds four values. The sentence stayed. Driving it returned exit 1.
 
 Two details make this recurrence worth its lines. The map is a
 *verification* artifact — the thing whose whole job is to be executed —
