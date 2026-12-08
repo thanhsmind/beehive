@@ -1,0 +1,111 @@
+{
+  "id": "ku08b-2",
+  "feature": "knowledge-upkeep-dec08b",
+  "title": "Check the two revised rule rows against LEADER.md",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "ku08b-1"
+  ],
+  "decisions": [
+    "b56cf8a5-4922-4683-a10c-aa97f32c9ed8"
+  ],
+  "files": [
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+  ],
+  "read_first": [
+    "docs/history/knowledge-upkeep-dec08b/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Read-only check: open the two revised rows in the router concept and packages/bee/LEADER.md:129-137 and :287-294; report any claim the source does not support. Run the verify.",
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check",
+  "must_haves": {
+    "truths": [
+      "each revised row matches the LEADER.md lines it cites"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No edits"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku08b-test",
+    "outcome": "Both revised router-concept rows match packages/bee/LEADER.md:129-137 and :287-294; no unsupported claim; no edits (checked at bb80550e9)",
+    "files_changed": [
+      "docs/history/knowledge-upkeep-dec08b/CONTEXT.md",
+      "docs/history/knowledge-upkeep-dec08b/plan.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [
+      "sync-ack: read-only check cell; no knowledge change of its own"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T13:18:33.636Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check — green:static — read-only check of one docs/knowledge concept, 0 errors, 922 warnings (baseline 922), 0 stale index",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "2130e847-d630-465e-a040-e21352605711",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-08T13:17:51.850Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "read-only check cell; no knowledge change of its own",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "traced each claim to a LEADER.md line and heading before reporting none unsupported"
+      }
+    ],
+    "commit_pending": "read-only test cell: checked commit 81eba9ac0, wrote nothing",
+    "changed_lines": 4,
+    "report": {
+      "outcome": "Both revised router-concept rows match packages/bee/LEADER.md:129-137 and :287-294; no unsupported claim; no edits (checked at bb80550e9)",
+      "commit": "bb80550e9b21b9a1ea9d116d77a09a8febb78503",
+      "files": [
+        "docs/history/knowledge-upkeep-dec08b/CONTEXT.md",
+        "docs/history/knowledge-upkeep-dec08b/plan.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check — green:static — read-only check of one docs/knowledge concept, 0 errors, 922 warnings (baseline 922), 0 stale index",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — traced each claim to a LEADER.md line and heading before reporting none unsupported"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy + cargo test --release — no Rust code touched; read-only docs cell, cell verify is the knowledge check"
+      ],
+      "patch_id": "5f48bc14d291720335cd8d55c77d05a4e4752a18"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy + cargo test --release — no Rust code touched; read-only docs cell, cell verify is the knowledge check"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 21538,
+    "cached": 92545,
+    "total": 114083,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 21538,
+        "cached": 92545,
+        "total": 114083
+      }
+    },
+    "jobs": [
+      "job-1796735872441-3073234-1"
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "id": "ku08b-1",
+  "feature": "knowledge-upkeep-dec08b",
+  "title": "Correct two rule rows in the router concept against LEADER.md",
+  "lane": "small",
+  "role": "docs",
+  "deps": [],
+  "decisions": [],
+  "files": [
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/areas/doctrine-layer/index.md"
+  ],
+  "read_first": [
+    "docs/history/knowledge-upkeep-dec08b/CONTEXT.md",
+    "packages/bee/LEADER.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+  ],
+  "action": "In the router concept, rewrite the agents-hold-handed-out-work spoken line to match packages/bee/LEADER.md:287-294 (PATH condition; a dispatched worker, a background job or a waggledance run; mail the result with waggledance mail send or run waggledance hold --release), and keep its decision refs. Change the agents-knowledge-before-code section home from Start a session to Trigger index. Then run bee knowledge index. Edit docs/knowledge only.",
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check",
+  "must_haves": {
+    "truths": [
+      "the agents-hold-handed-out-work spoken line names the waggledance-on-PATH condition and waggledance mail send",
+      "the agents-knowledge-before-code row names packages/bee/LEADER.md § Trigger index"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No edit outside docs/knowledge"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku08b-docs",
+    "outcome": "Router concept rows corrected against LEADER.md and verified non-strict; edit committed at 81eba9ac0",
+    "files_changed": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-08T13:17:28.356Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only cell; check OK (0 errors, 922 pre-existing warnings), index 0 stale",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "2130e847-d630-465e-a040-e21352605711",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-08T13:17:08.436Z",
+    "attempts": [
+      {
+        "n": 1,
+        "at": "2026-12-08T13:16:28.416Z",
+        "claim_session": "2130e847-d630-465e-a040-e21352605711",
+        "claimed_at": "2026-12-08T13:15:17.801Z",
+        "acquired_at": "2026-12-08T13:14:58.869Z",
+        "worker": "ku08b-docs",
+        "verdict": "blocked",
+        "failure_signature": "7d6999bde548",
+        "note": "verify used knowledge check --strict, which fails on 922 pre-existing warnings; the edit is committed at 81eba9ac0"
+      }
+    ],
+    "blocked_reason": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": [
+      "cargo clippy/test proof command from the brief header — docs-only cell, no Rust touched"
+    ],
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-08T13:16:42.597Z",
+    "reopened_reason": "verify repaired to the non-strict check; commit 81eba9ac0 holds the edit and needs verify and cap",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "the spoken line was rewritten to follow LEADER.md, the rule's owner, instead of keeping a drifted copy"
+      }
+    ],
+    "changed_lines": 4,
+    "report": {
+      "outcome": "Router concept rows corrected against LEADER.md and verified non-strict; edit committed at 81eba9ac0",
+      "commit": "bb80550e9b21b9a1ea9d116d77a09a8febb78503",
+      "files": [
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check — green:static — docs-only cell; check OK (0 errors, 922 pre-existing warnings), index 0 stale",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — the spoken line was rewritten to follow LEADER.md, the rule's owner, instead of keeping a drifted copy"
+      ],
+      "skipped": [
+        "cargo clippy/test proof command from the brief header — docs-only cell, no Rust touched"
+      ],
+      "patch_id": "5f48bc14d291720335cd8d55c77d05a4e4752a18"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the agents-hold-handed-out-work spoken line names the waggledance-on-PATH condition and waggledance mail send",
+            "artifact": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+          },
+          {
+            "requirement": "the agents-knowledge-before-code row names packages/bee/LEADER.md § Trigger index",
+            "artifact": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+          }
+        ],
+        "recorded_at": "2026-12-08T13:19:32.325Z",
+        "recorded_by": "2130e847-d630-465e-a040-e21352605711",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 76019,
+    "cached": 369829,
+    "total": 445848,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 76019,
+        "cached": 369829,
+        "total": 445848
+      }
+    },
+    "jobs": [
+      "job-1796735716979-3065083-1",
+      "job-1796735829075-3070553-1"
+    ]
+  }
+}
