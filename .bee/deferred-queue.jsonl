@@ -1589,3 +1589,4 @@
 {"ts":"2026-12-07T09:44:09.462Z","event":"complete","id":"0e2c8836-7456-4350-bb33-844b21620507"}
 {"ts":"2026-12-07T15:44:04.151Z","event":"complete","id":"42f74ca9-1674-4455-b14e-03333302ca28"}
 {"ts":"2026-12-07T15:44:09.424Z","event":"complete","id":"531115bb-9823-4ec7-b508-e4fd4fbfeabe"}
+{"ts":"2026-12-08T11:19:03.183Z","event":"add","id":"8b7a7ac2-495a-4472-a16a-90f82e772095","kind":"worktree-cleanup","feature":"handoff-done-follow-up","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--handoff-done-follow-up"],"reason":"Worktree beehive--wt--handoff-done-follow-up (branch wt/handoff-done-follow-up) merged into main at 8ad560fafbbb6ae020c500aa7db15566d8ddafd3 and kept per default (D1) — remove it with `bee worktree prune`."}

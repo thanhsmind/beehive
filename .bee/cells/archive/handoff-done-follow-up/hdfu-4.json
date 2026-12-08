@@ -1,0 +1,184 @@
+{
+  "id": "hdfu-4",
+  "feature": "handoff-done-follow-up",
+  "lane": "small",
+  "title": "Carry the done-notice follow-up rule into the swarming reference and go-mode handoff text",
+  "action": "packages/bee/playbooks/handoff.md (rule agents-context-handoff-65) now has a bullet: a done notice from a handed-off run is a check trigger; the session that sees it runs bee state handoff check, and when work stays undone with no follow-up sent it runs bee state handoff send --follow-up-of <run> --expect-merge <branch> itself, a released session included, tells the owner after, and never asks for go. Add one ASD-STE100 sentence carrying that rule to skills/bee-swarming/references/swarming-reference.md (the paragraph near line 712 that describes bee state handoff check) and to skills/bee-hive/references/go-mode.md (the 'A handoff trigger fires mid-swarm' bullet near line 122). Also add to the swarming-reference sentence that a branch absent at send time is recorded as branch-merged-if-created. Then run the regen chain: bee dev regen (render-skill-trees, onboard --repo-root . --apply, release-manifest --write). Commit the source files plus the rendered copies under .agents/skills and .claude/skills that regen changes for these two files only; restore unrelated .claude/skills changes before commit. No other edits.",
+  "goal": "The skill references that restate handoff check carry the same done-notice rule as the playbook, so a leader reading either gets it.",
+  "files": [
+    "skills/bee-swarming/references/swarming-reference.md",
+    "skills/bee-hive/references/go-mode.md",
+    ".agents/skills/bee-swarming/references/swarming-reference.md",
+    ".agents/skills/bee-hive/references/go-mode.md",
+    ".claude/skills/bee-hive/references/go-mode.md",
+    ".claude/skills/bee-swarming/references/swarming-reference.md",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/onboarding.json"
+  ],
+  "verify": ".bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+  "notes": "docs/history/handoff-done-follow-up/CONTEXT.md D3. Docs-only. hdfu-2 capped with sync-ack pointing here.",
+  "deps": [
+    "hdfu-2"
+  ],
+  "decisions": [],
+  "read_first": [
+    "docs/history/handoff-done-follow-up/CONTEXT.md",
+    "packages/bee/playbooks/handoff.md"
+  ],
+  "affects_skills": [
+    "skills/bee-swarming/references/swarming-reference.md",
+    "skills/bee-hive/references/go-mode.md"
+  ],
+  "affects_specs": [],
+  "role": "docs",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hdfu-4-docs",
+    "outcome": "Done-notice follow-up rule and branch-merged-if-created added to swarming-reference and go-mode, regen run, committed 01490560ddd15d0c8a2bf205a605fc9ef269b8fb",
+    "files_changed": [
+      "skills/bee-swarming/references/swarming-reference.md",
+      "skills/bee-hive/references/go-mode.md",
+      ".agents/skills/bee-swarming/references/swarming-reference.md",
+      ".agents/skills/bee-hive/references/go-mode.md",
+      ".claude/skills/bee-swarming/references/swarming-reference.md",
+      ".claude/skills/bee-hive/references/go-mode.md",
+      ".claude-plugin/skills/bee-swarming/references/swarming-reference.md",
+      ".claude-plugin/skills/bee-hive/references/go-mode.md",
+      ".codex-plugin/skills/bee-swarming/references/swarming-reference.md",
+      ".codex-plugin/skills/bee-hive/references/go-mode.md",
+      ".opencode/skills/bee-swarming/references/swarming-reference.md",
+      ".opencode/skills/bee-hive/references/go-mode.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      ".bee/onboarding.json"
+    ],
+    "deviations": [
+      "sync-ack: two skill references gain one sentence matching the playbook rule; the suspect concepts anchor the whole skill trees, not this handoff sentence"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T11:06:22.549Z",
+    "behavior_change": false,
+    "verification_evidence": "leader ran cargo test --test rule_index_parity (13 passed) and --bin bee -- skill_trees (14 passed) on the rendered skill trees",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "319427a1-4bf0-4d79-8186-da81784536ca",
+    "verify_command": ".bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+    "claimed_at": "2026-12-08T11:03:40.974Z",
+    "knowledge_delta": [],
+    "sync_ack": "two skill references gain one sentence matching the playbook rule; the suspect concepts anchor the whole skill trees, not this handoff sentence",
+    "no_mistakes": true,
+    "changed_lines": 114,
+    "report": {
+      "outcome": "Done-notice follow-up rule and branch-merged-if-created added to swarming-reference and go-mode, regen run, committed 01490560ddd15d0c8a2bf205a605fc9ef269b8fb",
+      "commit": "995e1d8d6e839f3962726f055c1cd86655994892",
+      "files": [
+        "skills/bee-swarming/references/swarming-reference.md",
+        "skills/bee-hive/references/go-mode.md",
+        ".agents/skills/bee-swarming/references/swarming-reference.md",
+        ".agents/skills/bee-hive/references/go-mode.md",
+        ".claude/skills/bee-swarming/references/swarming-reference.md",
+        ".claude/skills/bee-hive/references/go-mode.md",
+        ".claude-plugin/skills/bee-swarming/references/swarming-reference.md",
+        ".claude-plugin/skills/bee-hive/references/go-mode.md",
+        ".codex-plugin/skills/bee-swarming/references/swarming-reference.md",
+        ".codex-plugin/skills/bee-hive/references/go-mode.md",
+        ".opencode/skills/bee-swarming/references/swarming-reference.md",
+        ".opencode/skills/bee-hive/references/go-mode.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        ".bee/onboarding.json"
+      ],
+      "tests": ".bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json — green:unit — leader ran cargo test --test rule_index_parity (13 passed) and --bin bee -- skill_trees (14 passed) on the rendered skill trees",
+      "deviations": [],
+      "skipped": [
+        "cargo clippy/test proof command — docs-only cell; the dirty Rust files belong to other cells"
+      ],
+      "patch_id": "3f6c96fb8438687c0f8c143af98f17d01ed9b0c6"
+    },
+    "skipped": [
+      "cargo clippy/test proof command — docs-only cell; the dirty Rust files belong to other cells"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "skills/bee-swarming/references/swarming-reference.md",
+            "artifact": "skills/bee-swarming/references/swarming-reference.md"
+          },
+          {
+            "requirement": "skills/bee-hive/references/go-mode.md",
+            "artifact": "skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": ".agents/skills/bee-swarming/references/swarming-reference.md",
+            "artifact": ".agents/skills/bee-swarming/references/swarming-reference.md"
+          },
+          {
+            "requirement": ".agents/skills/bee-hive/references/go-mode.md",
+            "artifact": ".agents/skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": ".claude/skills/bee-swarming/references/swarming-reference.md",
+            "artifact": ".claude/skills/bee-swarming/references/swarming-reference.md"
+          },
+          {
+            "requirement": ".claude/skills/bee-hive/references/go-mode.md",
+            "artifact": ".claude/skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": ".claude-plugin/skills/bee-swarming/references/swarming-reference.md",
+            "artifact": ".claude-plugin/skills/bee-swarming/references/swarming-reference.md"
+          },
+          {
+            "requirement": ".claude-plugin/skills/bee-hive/references/go-mode.md",
+            "artifact": ".claude-plugin/skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": ".codex-plugin/skills/bee-swarming/references/swarming-reference.md",
+            "artifact": ".codex-plugin/skills/bee-swarming/references/swarming-reference.md"
+          },
+          {
+            "requirement": ".codex-plugin/skills/bee-hive/references/go-mode.md",
+            "artifact": ".codex-plugin/skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": ".opencode/skills/bee-swarming/references/swarming-reference.md",
+            "artifact": ".opencode/skills/bee-swarming/references/swarming-reference.md"
+          },
+          {
+            "requirement": ".opencode/skills/bee-hive/references/go-mode.md",
+            "artifact": ".opencode/skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": "docs/history/codex-harness-hardening/release-manifest.json",
+            "artifact": "docs/history/codex-harness-hardening/release-manifest.json"
+          },
+          {
+            "requirement": ".bee/onboarding.json",
+            "artifact": ".bee/onboarding.json"
+          }
+        ],
+        "recorded_at": "2026-12-08T11:18:58.816Z",
+        "recorded_by": "319427a1-4bf0-4d79-8186-da81784536ca",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 28345,
+    "cached": 209114,
+    "total": 237459,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 28345,
+        "cached": 209114,
+        "total": 237459
+      }
+    },
+    "jobs": [
+      "job-1796727827850-1962006-1"
+    ]
+  }
+}

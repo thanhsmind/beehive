@@ -1,0 +1,132 @@
+{
+  "id": "hdfu-3",
+  "feature": "handoff-done-follow-up",
+  "lane": "small",
+  "title": "Prove a done handoff run with an absent-then-unmerged branch gets a follow-up, end to end through check_all",
+  "action": "Independently verify hdfu-1 and hdfu-2. Read docs/history/handoff-done-follow-up/CONTEXT.md D1-D4. Add tests in packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs (tests module) that drive check_all() with the existing fake_waggledance helpers on a temp git repo: (a) a row with BranchMergedIfCreated for wt/x where wt/x exists unmerged and the run is done -> FollowUpSent and the row gains one follow_up; (b) same row where wt/x does not exist -> Met and the row status becomes met; (c) wt/x merged into main -> Met. Add a test that the expectation chooser in execute_handoff records BranchMergedIfCreated for an absent branch, BranchMerged for an existing unmerged one, and nothing for a merged one; if the chooser is inline in execute_handoff and cannot be reached without a door, report that as a finding instead of refactoring production code. Read packages/bee/playbooks/handoff.md and check the new bullet states: a done notice is a check trigger, the follow-up goes out via bee state handoff send --follow-up-of --expect-merge without asking the owner, and this holds after session release. No code comments.",
+  "goal": "Fresh tests, written by a worker that did not write hdfu-1, prove the follow-up fires for a done run whose branch was absent at send and exists unmerged at check, and stays quiet when the branch was merged or never created.",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+    "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs"
+  ],
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff",
+  "notes": "Tester for hdfu-1 (code) and reader check for hdfu-2 (doctrine).",
+  "deps": [
+    "hdfu-1",
+    "hdfu-2",
+    "hdfu-4"
+  ],
+  "decisions": [
+    "4f81f583-b408-4c44-a181-6e8f0274644c"
+  ],
+  "read_first": [
+    "docs/history/handoff-done-follow-up/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "role": "test",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hdfu-3-test",
+    "outcome": "4 fresh tests prove check_all follows up a done run whose if-created branch exists unmerged and marks met when absent or merged, plus the execute_handoff chooser; doctrine bullet confirmed — ee82f307cc0fcef056bf68352820631ead2329f0",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+      "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only commit; no behavior change beyond hdfu-1, whose knowledge sync landed in hdfu-2"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T11:14:46.430Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff — green:unit — 96 passed incl. 4 new tests, red under chooser/unmet_with mutation; clippy -D warnings clean; full suite: bin 5956 passed, only opencode_plugin_contracts tool-registry test failed (installed opencode version, unrelated)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "319427a1-4bf0-4d79-8186-da81784536ca",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff",
+    "claimed_at": "2026-12-08T11:06:40.102Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only commit; no behavior change beyond hdfu-1, whose knowledge sync landed in hdfu-2",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "mutated the chooser and unmet_with to watch the new tests fail before trusting green"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "reached the inline chooser through execute_handoff with a fake binary instead of refactoring it out"
+      }
+    ],
+    "changed_lines": 153,
+    "report": {
+      "outcome": "4 fresh tests prove check_all follows up a done run whose if-created branch exists unmerged and marks met when absent or merged, plus the execute_handoff chooser; doctrine bullet confirmed — ee82f307cc0fcef056bf68352820631ead2329f0",
+      "commit": "ee82f307cc0fcef056bf68352820631ead2329f0",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+        "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff — green:unit — 96 passed incl. 4 new tests, red under chooser/unmet_with mutation; clippy -D warnings clean; full suite: bin 5956 passed, only opencode_plugin_contracts tool-registry test failed (installed opencode version, unrelated)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — mutated the chooser and unmet_with to watch the new tests fail before trusting green",
+        "bee-principle-test-behavior-not-structure — reached the inline chooser through execute_handoff with a fake binary instead of refactoring it out"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "knowledge delta — test-only change, no behavior change, no knowledge files in scope"
+      ],
+      "found": [
+        "tests/opencode_plugin_contracts.rs every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on this machine: installed opencode tool-id Set literal not recognised"
+      ],
+      "patch_id": "00dd5331fd915adf23b497268c223f0f01657799"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "knowledge delta — test-only change, no behavior change, no knowledge files in scope"
+    ],
+    "found": [
+      "tests/opencode_plugin_contracts.rs every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on this machine: installed opencode tool-id Set literal not recognised"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 153 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs"
+          }
+        ],
+        "recorded_at": "2026-12-08T11:18:58.802Z",
+        "recorded_by": "319427a1-4bf0-4d79-8186-da81784536ca",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 59202,
+    "cached": 882201,
+    "total": 941403,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 59202,
+        "cached": 882201,
+        "total": 941403
+      }
+    },
+    "jobs": [
+      "job-1796728003776-2037777-1"
+    ]
+  }
+}

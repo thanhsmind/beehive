@@ -1,0 +1,116 @@
+{
+  "id": "hdfu-1",
+  "feature": "handoff-done-follow-up",
+  "lane": "small",
+  "title": "Record an absent handoff branch as branch-merged-if-created so a done run with an unmerged branch gets a follow-up",
+  "action": "In packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs add the variant Expectation::BranchMergedIfCreated { branch: String } (serde kind \"branch-merged-if-created\"; the enum is tag=kind, kebab-case). Unmet rule for it: unmet only when branch_merged(...) == Some(false); Some(true) and None are met. Apply that rule everywhere an Expectation is matched: decide(), the no-door branch of check_all(), and any other match (rg \"Expectation::\" in the crate). Keep BranchMerged semantics unchanged (unmet unless Some(true)). In packages/bee-rs/crates/bee/src/verbs/handoff_door.rs execute_handoff (~503-525): for wt/<feature> (feature not empty/none) push BranchMerged when branch_merged == Some(false) (unchanged), push BranchMergedIfCreated when it is None, push nothing when Some(true). For each --expect-merge branch do the same three-way split (absent at send time -> BranchMergedIfCreated, existing unmerged -> BranchMerged, merged -> nothing); keep the duplicate check across both variants by branch name. dispatch_followup's deliverable text stays 'branch X is not merged into main' for both variants. Add unit tests: decide() with a BranchMergedIfCreated row is Met for None and Some(true), FollowUp for Some(false) on a done run; a ledger row with the new variant round-trips JSON with kind \"branch-merged-if-created\"; old rows without the variant still parse. No code comments. No other files.",
+  "goal": "A handoff sent by feature start --handoff-task --feature X (branch wt/X absent at send) records wt/X; when the run reports done and wt/X exists unmerged, bee state handoff check dispatches a follow-up instead of marking the row met; when wt/X was merged and deleted, the row is met.",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+    "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs"
+  ],
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff",
+  "notes": "docs/history/handoff-done-follow-up/CONTEXT.md D1, D2, D4. worktree merge deletes the branch after merge (verbs/worktree/merge.rs teardown_worktree, git branch -d), so absent must read as met for the new variant. 20 of 45 ledger rows in main .bee/handoffs/ have expects [] and closed met — the gap.",
+  "deps": [],
+  "decisions": [],
+  "read_first": [
+    "docs/history/handoff-done-follow-up/CONTEXT.md"
+  ],
+  "role": "code",
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hdfu-1-impl",
+    "outcome": "Added BranchMergedIfCreated and the three-way split in execute_handoff; commit 995e1d8d6",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+      "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs",
+      "packages/bee-rs/crates/bee/src/verbs/feature_group.rs"
+    ],
+    "deviations": [
+      "feature_group.rs test expectation updated to the new variant (outside listed files; its test asserts absent --expect-merge branches)",
+      "sync-ack: sessions-lanes-and-identity.md was updated for the new variant in hdfu-2; the other suspect concepts anchor the whole files, not handoff ledger expectations"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T11:06:13.527Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — full crate suite, 5952 passed 0 failed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "319427a1-4bf0-4d79-8186-da81784536ca",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff",
+    "claimed_at": "2026-12-08T10:59:25.802Z",
+    "knowledge_delta": [],
+    "sync_ack": "sessions-lanes-and-identity.md was updated for the new variant in hdfu-2; the other suspect concepts anchor the whole files, not handoff ledger expectations",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "unmet rule lives once in Expectation::unmet_with, used by decide and check_all"
+      }
+    ],
+    "changed_lines": 114,
+    "report": {
+      "outcome": "Added BranchMergedIfCreated and the three-way split in execute_handoff; commit 995e1d8d6",
+      "commit": "995e1d8d6e839f3962726f055c1cd86655994892",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+        "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs",
+        "packages/bee-rs/crates/bee/src/verbs/feature_group.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — full crate suite, 5952 passed 0 failed",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — unmet rule lives once in Expectation::unmet_with, used by decide and check_all"
+      ],
+      "found": [
+        "feature_group.rs test needed updating to the new variant though outside the listed files"
+      ],
+      "patch_id": "3f6c96fb8438687c0f8c143af98f17d01ed9b0c6"
+    },
+    "found": [
+      "feature_group.rs test needed updating to the new variant though outside the listed files"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs"
+          },
+          {
+            "requirement": "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/feature_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-08T11:18:58.777Z",
+        "recorded_by": "319427a1-4bf0-4d79-8186-da81784536ca",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 37837,
+    "cached": 306640,
+    "total": 344477,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 37837,
+        "cached": 306640,
+        "total": 344477
+      }
+    },
+    "jobs": [
+      "job-1796727580546-1914510-1"
+    ]
+  }
+}
