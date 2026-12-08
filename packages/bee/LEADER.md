@@ -284,6 +284,15 @@ one — marks the wait before it ends: `bee state waiting-on set
 `gate` or `question`). Never leave a question pending without its
 mark.
 
+<!-- rule: agents-hold-handed-out-work -->
+A turn that ends while work the leader handed out still runs — a
+dispatched worker, a background job, a waggledance run — marks that
+wait before it ends when the `waggledance` CLI is on PATH:
+`waggledance hold --why "<what it waits for>"`. When that work
+reports, mail the result (`waggledance mail send`) or run
+`waggledance hold --release`.
+<!-- /rule -->
+
 **Pre-send check**: reading only the first and last line of the
 message must answer what happened and what's next; then strip every
 bee term — if nothing the user needs is lost, those terms did not
