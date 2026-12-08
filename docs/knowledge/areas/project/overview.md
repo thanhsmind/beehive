@@ -16,16 +16,16 @@ bee:
   owns.skills: [skills/bee-knowledge-setup/SKILL.md]
   owns.tests: []
   anchors: [README.md, packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs, packages/bee-rs/crates/fleet/Cargo.toml, .github/workflows/ci.yml, scripts/release.sh]
-  verified_at: 2026-12-05
-  verified_commit: ac53069ba90af6852f75cee325fa7b4db9bca3f4
+  verified_at: 2026-12-08
+  verified_commit: 9bd9a8ea054a62c9a11b99c5ff126f185ebb7248
 ---
 
 # Project map
 
 Read when: you open this repository cold and need to know where a component lives and which area concept to read next.
 
-**What this is a map of.** The tree at commit `cdefa6559` (release 2.99.0),
-read on 2026-11-14. It names where things live and which area concept to open
+**What this is a map of.** The tree at commit `ed537f060` (release 2.129.0),
+read on 2026-12-08. It names where things live and which area concept to open
 next. It holds no behavior: each area concept holds that. After a structural
 change (a new crate, a moved directory, a new area), re-derive this file from
 the tree. Do not patch it line by line.
@@ -43,7 +43,7 @@ project. This repository is also a host of bee: it builds bee with bee, so
 | Entry | What starts there |
 |---|---|
 | `packages/bee-rs/crates/bee/src/main.rs` | The CLI. `main` wraps the router call in `output_spill::run`, then asks `router::try_native`; an argv shape no verb claims ends in `router::emit_unsupported_shape`. |
-| `packages/bee-rs/crates/bee/src/verbs/mod.rs` | The probe order: one line per verb group. Open it to find which module serves a command. |
+| `packages/bee-rs/crates/bee/src/verbs/mod.rs` | One `pub mod` line per verb group, and `verbs::try_native`, the last probe. The full probe order is `router::try_native` in `router.rs`. Open this file to find which module serves a command. |
 | `packages/bee-rs/crates/bee/src/hooks/` | The lifecycle hook handlers the host runtimes call (`session_init`, `prompt_context`, `write_guard`, `model_guard`, `worker_guard`, …). |
 | `skills/<name>/SKILL.md` | The skill sources. Onboarding renders them into `.claude/skills/` and the Codex skill tree. Never edit the rendered copies. |
 | `.bee/bin/bee` | The vendored binary that sessions in this repository run. It changes only with a release, so a source change is not live in `.bee/bin/bee` until then. |
@@ -108,7 +108,7 @@ The full routed list of every concept is `docs/knowledge/index.md`.
 | Build | `cargo build --release --manifest-path packages/bee-rs/Cargo.toml` |
 | Full suite | `bee test`, which runs the entries of `commands.test` in `.bee/config.json` in order: `cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`, then `cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml` |
 | CI | On every push and pull request, `.github/workflows/ci.yml` (Linux) runs clippy with `-D warnings` and then the cargo test suite, in a matrix over two pinned OpenCode versions; `.github/workflows/windows.yml` runs the cargo test suite. |
-| Release | `scripts/release.sh <VERSION>` only. It bumps the manifests, regenerates, runs the suite and the live smoke, tags, and waits for `release-binaries.yml`. |
+| Release | `scripts/release.sh <VERSION>`. With no argument, it releases the version that is in `plugin.json` and bumps nothing. With a version, it bumps the manifests, regenerates, runs the suite and the live smoke, tags, and waits for `release-binaries.yml`. |
 
 ## Dependencies that matter
 
