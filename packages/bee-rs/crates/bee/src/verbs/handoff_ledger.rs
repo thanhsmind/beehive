@@ -8,6 +8,24 @@ use std::process::{Command, Stdio};
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Expectation {
     BranchMerged { branch: String },
+    BranchMergedIfCreated { branch: String },
+}
+
+impl Expectation {
+    pub fn branch(&self) -> &str {
+        match self {
+            Expectation::BranchMerged { branch } | Expectation::BranchMergedIfCreated { branch } => {
+                branch
+            }
+        }
+    }
+
+    pub fn unmet_with(&self, merged: Option<bool>) -> bool {
+        match self {
+            Expectation::BranchMerged { .. } => merged != Some(true),
+            Expectation::BranchMergedIfCreated { .. } => merged == Some(false),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -155,12 +173,8 @@ pub fn decide(
     }
     let mut unmet = Vec::new();
     for exp in &row.expects {
-        match exp {
-            Expectation::BranchMerged { branch } => {
-                if merged(branch) != Some(true) {
-                    unmet.push(branch.clone());
-                }
-            }
+        if exp.unmet_with(merged(exp.branch())) {
+            unmet.push(exp.branch().to_string());
         }
     }
     let lost_chain = norm == "lost"
@@ -282,12 +296,8 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
         let HandoffDoor::Present { binary, project_id } = door else {
             let mut unmet = Vec::new();
             for exp in &row.expects {
-                match exp {
-                    Expectation::BranchMerged { branch } => {
-                        if branch_merged(main_root, branch) != Some(true) {
-                            unmet.push(branch.clone());
-                        }
-                    }
+                if exp.unmet_with(branch_merged(main_root, exp.branch())) {
+                    unmet.push(exp.branch().to_string());
                 }
             }
             let outcome = if unmet.is_empty() {
@@ -584,6 +594,51 @@ mod tests {
                 unmet: vec!["wt/demo".to_string()],
                 lost_chain: false
             }
+        );
+    }
+
+    #[test]
+    fn decide_if_created_is_unmet_only_when_branch_exists_unmerged() {
+        let mut row = sample_row(0);
+        row.expects = vec![Expectation::BranchMergedIfCreated {
+            branch: "wt/demo".to_string(),
+        }];
+        assert_eq!(decide(&row, "done", &|_| None, false), CheckVerdict::Met);
+        assert_eq!(decide(&row, "done", &|_| Some(true), false), CheckVerdict::Met);
+        assert_eq!(
+            decide(&row, "done", &|_| Some(false), false),
+            CheckVerdict::FollowUp {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+        assert_eq!(decide(&row, "working", &|_| Some(false), false), CheckVerdict::Pending);
+    }
+
+    #[test]
+    fn if_created_row_round_trips_and_old_rows_still_parse() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut row = sample_row(0);
+        row.expects = vec![Expectation::BranchMergedIfCreated {
+            branch: "wt/demo".to_string(),
+        }];
+        let path = write_row(tmp.path(), &row).unwrap();
+        let val: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(val["expects"][0]["kind"], "branch-merged-if-created");
+        assert_eq!(read_open_rows(tmp.path()), vec![row]);
+
+        let old: HandoffLedgerRow = serde_json::from_value(serde_json::json!({
+            "request_id": "r", "run_id": "run-1", "project_id": "p", "session_id": "s",
+            "feature": "demo", "sent_at": "t", "task_file": "", "task_text": "x",
+            "expects": [{"kind": "branch-merged", "branch": "wt/demo"}],
+            "follow_ups": [], "status": "open"
+        }))
+        .unwrap();
+        assert_eq!(
+            old.expects,
+            vec![Expectation::BranchMerged {
+                branch: "wt/demo".to_string()
+            }]
         );
     }
 

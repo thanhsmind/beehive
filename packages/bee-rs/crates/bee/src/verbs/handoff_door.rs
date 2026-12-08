@@ -500,27 +500,20 @@ pub fn execute_handoff(
         }
     }
 
-    let mut expects = Vec::new();
+    use crate::verbs::handoff_ledger::{branch_merged, Expectation};
+    let mut expects: Vec<Expectation> = Vec::new();
     let trimmed_feature = feature.trim();
-    if !trimmed_feature.is_empty() && trimmed_feature != "none" {
-        let wt_branch = format!("wt/{trimmed_feature}");
-        if crate::verbs::handoff_ledger::branch_merged(main_root, &wt_branch) == Some(false) {
-            expects.push(crate::verbs::handoff_ledger::Expectation::BranchMerged {
-                branch: wt_branch,
-            });
-        }
-    }
-    for raw in expect_merge {
-        let b = raw.trim();
-        if b.is_empty() {
+    let feature_branch = (!trimmed_feature.is_empty() && trimmed_feature != "none")
+        .then(|| format!("wt/{trimmed_feature}"));
+    let extra = expect_merge.iter().map(|raw| raw.trim().to_string());
+    for b in feature_branch.into_iter().chain(extra) {
+        if b.is_empty() || expects.iter().any(|e| e.branch() == b) {
             continue;
         }
-        if !expects.iter().any(|e| match e {
-            crate::verbs::handoff_ledger::Expectation::BranchMerged { branch } => branch == b,
-        }) {
-            expects.push(crate::verbs::handoff_ledger::Expectation::BranchMerged {
-                branch: b.to_string(),
-            });
+        match branch_merged(main_root, &b) {
+            Some(true) => {}
+            Some(false) => expects.push(Expectation::BranchMerged { branch: b }),
+            None => expects.push(Expectation::BranchMergedIfCreated { branch: b }),
         }
     }
 

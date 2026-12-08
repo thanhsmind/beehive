@@ -2337,13 +2337,13 @@ esac
         assert_eq!(
             open[0].expects,
             vec![
-                crate::verbs::handoff_ledger::Expectation::BranchMerged {
+                crate::verbs::handoff_ledger::Expectation::BranchMergedIfCreated {
                     branch: "wt/alpha".to_string()
                 },
-                crate::verbs::handoff_ledger::Expectation::BranchMerged {
+                crate::verbs::handoff_ledger::Expectation::BranchMergedIfCreated {
                     branch: "wt/beta".to_string()
                 },
-                crate::verbs::handoff_ledger::Expectation::BranchMerged {
+                crate::verbs::handoff_ledger::Expectation::BranchMergedIfCreated {
                     branch: "wt/gamma".to_string()
                 },
             ]
