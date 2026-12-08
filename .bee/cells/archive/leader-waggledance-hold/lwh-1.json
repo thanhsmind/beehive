@@ -1,0 +1,133 @@
+{
+  "id": "lwh-1",
+  "feature": "leader-waggledance-hold",
+  "title": "Ship the waggledance hold rule in the leader doctrine",
+  "lane": "small",
+  "role": "docs",
+  "deps": [],
+  "decisions": [
+    "00aeed82-3399-4952-9d80-6a89c4ccbebd",
+    "33348f86-c3ca-4fb1-869d-46da8dfd1c6d"
+  ],
+  "files": [
+    "packages/bee/LEADER.md",
+    ".bee/LEADER.md",
+    ".bee/onboarding.json",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+  ],
+  "read_first": [
+    "docs/history/leader-waggledance-hold/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+  ],
+  "action": "In packages/bee/LEADER.md § Communication, right after the paragraph that ends 'Never leave a question pending without its mark.', add the block from CONTEXT.md D1-D3 between <!-- rule: agents-hold-handed-out-work --> and <!-- /rule -->. Run bee dev regen, then restore .claude/skills (git restore + git clean -fd .claude/skills). Add the rule-homes row in the doctrine-layer concept with a spoken line and an empty applied_at. Write no code comments.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && .bee/bin/bee knowledge index --check && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+  "must_haves": {
+    "truths": [
+      "packages/bee/LEADER.md and .bee/LEADER.md carry the agents-hold-handed-out-work rule block",
+      "the rule-homes index carries an agents-hold-handed-out-work row with a spoken line"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No edit under packages/bee-rs/crates"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "lwh-docs",
+    "outcome": "Shipped the agents-hold-handed-out-work rule, the rule-homes row and the regen output in b2233048a",
+    "files_changed": [
+      "packages/bee/LEADER.md",
+      ".bee/LEADER.md",
+      ".bee/onboarding.json",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [
+      "sync-ack: adds a new rule block agents-hold-handed-out-work; the text of agents-capture-line-at-close is unchanged, so its applied_at files need no sync"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T11:55:05.460Z",
+    "behavior_change": false,
+    "verification_evidence": "CARGO_TARGET_DIR=$HOME/.cache/cargo-target-lwh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && bee knowledge index --check && bee dev release-manifest --check && bee onboard --repo-root . --json — green:static — doctrine and index text only, no Rust change",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "b59bc9f2-51c7-4d4c-b472-524043c741bd",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && .bee/bin/bee knowledge index --check && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+    "claimed_at": "2026-12-08T11:52:59.452Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "adds a new rule block agents-hold-handed-out-work; the text of agents-capture-line-at-close is unchanged, so its applied_at files need no sync",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 27,
+    "report": {
+      "outcome": "Shipped the agents-hold-handed-out-work rule, the rule-homes row and the regen output in b2233048a",
+      "commit": "b2233048af3c7f1dbc54b8b792aef61d9f6990a5",
+      "files": [
+        "packages/bee/LEADER.md",
+        ".bee/LEADER.md",
+        ".bee/onboarding.json",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && .bee/bin/bee knowledge index --check && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json — green:unit — CARGO_TARGET_DIR=$HOME/.cache/cargo-target-lwh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test rule_index_parity --test pointer_integrity --test verb_doctrine_home && bee knowledge index --check && bee dev release-manifest --check && bee onboard --repo-root . --json — green:static — doctrine and index text only, no Rust change",
+      "deviations": [],
+      "principles_used": [],
+      "skipped": [
+        "cargo clippy and the full cargo test suite — the cell verify covers the doctrine-only change"
+      ],
+      "unknowns": [
+        "the commit has a Co-Authored-By line after the cell: lwh-1 trailer; the cap may want cell: as the literal last line"
+      ],
+      "patch_id": "2d922a7f28ecab2810168b62dd7abace402005bb"
+    },
+    "skipped": [
+      "cargo clippy and the full cargo test suite — the cell verify covers the doctrine-only change"
+    ],
+    "unknowns": [
+      "the commit has a Co-Authored-By line after the cell: lwh-1 trailer; the cap may want cell: as the literal last line"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "packages/bee/LEADER.md and .bee/LEADER.md carry the agents-hold-handed-out-work rule block",
+            "artifact": "packages/bee/LEADER.md"
+          },
+          {
+            "requirement": "the rule-homes index carries an agents-hold-handed-out-work row with a spoken line",
+            "artifact": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+          }
+        ],
+        "recorded_at": "2026-12-08T12:03:52.790Z",
+        "recorded_by": "b59bc9f2-51c7-4d4c-b472-524043c741bd",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 27735,
+    "cached": 234704,
+    "total": 262439,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 27735,
+        "cached": 234704,
+        "total": 262439
+      }
+    },
+    "jobs": [
+      "job-1796730780204-2552893-1"
+    ]
+  }
+}
