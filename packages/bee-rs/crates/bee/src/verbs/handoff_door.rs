@@ -812,4 +812,78 @@ mod tests {
         assert_eq!(parse_dispatch_run_id(r#"{"status":"queued"}"#), None);
         assert_eq!(parse_dispatch_run_id("not json"), None);
     }
+
+    fn git(cwd: &Path, args: &[&str]) {
+        let out = Command::new("git").args(args).current_dir(cwd).output().unwrap();
+        assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+
+    fn branch_with_commit(repo: &Path, branch: &str) {
+        git(repo, &["checkout", "-q", "-b", branch]);
+        std::fs::write(repo.join(branch.replace('/', "-")), "x\n").unwrap();
+        git(repo, &["add", "."]);
+        git(repo, &["commit", "-q", "-m", branch]);
+        git(repo, &["checkout", "-q", "main"]);
+    }
+
+    #[test]
+    fn execute_handoff_records_if_created_for_absent_merged_for_open_and_nothing_for_merged() {
+        use crate::verbs::handoff_ledger::{read_open_rows, Expectation};
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        git(repo, &["init", "-q", "-b", "main"]);
+        git(repo, &["config", "user.email", "test@example.com"]);
+        git(repo, &["config", "user.name", "Test"]);
+        std::fs::write(repo.join("a.txt"), "1\n").unwrap();
+        git(repo, &["add", "a.txt"]);
+        git(repo, &["commit", "-q", "-m", "init"]);
+        branch_with_commit(repo, "wt/open");
+        branch_with_commit(repo, "wt/merged");
+        git(repo, &["merge", "-q", "--no-ff", "wt/merged", "-m", "merge"]);
+
+        let bin_dir = tempfile::tempdir().unwrap();
+        let binary = bin_dir.path().join("waggledance");
+        std::fs::write(
+            &binary,
+            "#!/bin/sh\nif [ \"$1\" = dispatch ]; then echo '{\"run_id\":\"run-sent\"}'; exit 0; fi\nexit 1\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let door = HandoffDoor::Present {
+            binary,
+            project_id: "proj-1".to_string(),
+        };
+
+        let outcome = execute_handoff(
+            &door,
+            repo,
+            "sess-1",
+            &HandoffReason::Requested { tokens: None, mark: 0 },
+            "absent",
+            None,
+            None,
+            None,
+            None,
+            &[],
+            "do the work",
+            Some("run-0"),
+            &["wt/open".to_string(), "wt/merged".to_string(), "wt/absent".to_string()],
+        );
+
+        assert!(matches!(outcome, HandoffOutcome::Sent { ref run_id, .. } if run_id == "run-sent"), "{outcome:?}");
+        let rows = read_open_rows(repo);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            rows[0].expects,
+            vec![
+                Expectation::BranchMergedIfCreated {
+                    branch: "wt/absent".to_string()
+                },
+                Expectation::BranchMerged {
+                    branch: "wt/open".to_string()
+                },
+            ]
+        );
+    }
 }
