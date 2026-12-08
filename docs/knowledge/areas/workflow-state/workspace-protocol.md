@@ -12,8 +12,8 @@ bee:
   sources: [docs/history/workspace-protocol/CONTEXT.md (D1-D12), docs/history/workspace-protocol/plan.md, workspace-protocol cells wsp-1..wsp-4, docs/history/protocol-init-from-project/CONTEXT.md (D1-D8), docs/history/onboard-workspace-protocol/CONTEXT.md (D1-D3), cell owp-2]
   authoritative_for: "workflow-state: WORKSPACE_PROTOCOL.md, bee protocol, the prepare digests, bee dispatch verify, the purpose leaning lint"
   anchors: [packages/bee/prompts/worker-cell.md, packages/bee/prompts/advisor.md, packages/bee-rs/crates/bee/src/verbs/protocol.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/drivers/brief_lint.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/onboard/notices.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs]
-  verified_at: 2026-12-05
-  verified_commit: ac53069ba90af6852f75cee325fa7b4db9bca3f4
+  verified_at: 2026-12-08
+  verified_commit: bb80550e9b21b9a1ea9d116d77a09a8febb78503
 ---
 
 # Workflow State — the workspace protocol file, dispatch receipts, and brief discipline

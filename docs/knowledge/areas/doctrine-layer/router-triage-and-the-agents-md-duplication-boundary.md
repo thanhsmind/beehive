@@ -13,8 +13,8 @@ bee:
   sources: [docs/history/router-cost/CONTEXT.md, "docs/history/router-cost/ (cells rc-3, rc-4, capped)"]
   authoritative_for: "doctrine-layer: router triage and the duplication boundary"
   anchors: [packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/tests/rule_index_parity.rs, packages/bee/AGENTS.block.md, plans/cutover-readiness.md, packages/bee/LEADER.md, packages/bee/playbooks/, skills/bee-hive/references/gates-and-delegation.md, skills/bee-planning/SKILL.md, skills/bee-planning/references/cells.md, skills/bee-shaping/references/mini-brief-template.md, skills/bee-shaping/references/implement-plan-template.md, skills/bee-swarming/references/swarming-reference.md, skills/bee-hive/SKILL.md, skills/bee-swarming/SKILL.md, skills/bee-hive/references/routing-and-contracts.md, skills/bee-hive/references/scout-and-ticks.md, skills/bee-capturing/SKILL.md, skills/bee-hive/references/go-mode.md, skills/bee-swarming/references/worker-details.md, skills/bee-herding/README.md, skills/bee-herding/references/role-dispatch.md, packages/bee/prompts/worker-cell.md, skills/bee-evolving/SKILL.md, expertise/, skills/, skills/bee-principle-red-before-green/SKILL.md, skills/bee-principle-chestertons-fence/SKILL.md, skills/bee-principle-smallest-honest-shape/SKILL.md, skills/bee-principle-split-never-shrink/SKILL.md, skills/bee-principle-the-deletion-test/SKILL.md, skills/bee-principle-single-source-of-truth/SKILL.md, skills/bee-principle-record-at-the-moment-of-settlement/SKILL.md, skills/bee-principle-test-behavior-not-structure/SKILL.md, skills/bee-principle-verify-before-reporting/SKILL.md, skills/bee-principle-the-rebuild-test/SKILL.md, skills/bee-principle-one-fact-one-home/SKILL.md, skills/bee-principle-reproduce-first/SKILL.md, skills/bee-principle-crash-site-versus-fault-site/SKILL.md, skills/bee-principle-never-invent-behavior-neither-side-has/SKILL.md, skills/bee-principle-attack-the-premise/SKILL.md, skills/bee-principle-build-the-lever/SKILL.md, skills/bee-principle-lock-the-contract/SKILL.md, skills/bee-principle-split-on-a-real-dependency/SKILL.md, skills/bee-principle-encode-lessons-in-structure/SKILL.md, skills/bee-principle-subtract-before-you-add/SKILL.md, skills/bee-principle-migrate-callers-then-delete/SKILL.md, skills/bee-principle-boundary-discipline/SKILL.md, skills/bee-principle-make-illegal-states-unrepresentable/SKILL.md, skills/bee-principle-separate-before-serializing-shared-state/SKILL.md, skills/bee-principle-foundational-thinking/SKILL.md, skills/bee-principle-redesign-from-first-principles/SKILL.md, skills/bee-principle-outcome-oriented-execution/SKILL.md, skills/bee-principle-laziness-protocol/SKILL.md, skills/bee-principle-minimize-reader-load/SKILL.md, skills/bee-principle-model-the-domain/SKILL.md, skills/bee-principle-explain-the-number/SKILL.md, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
-  verified_at: 2026-12-01
-  verified_commit: edb2d194a3bfb1e53c04bef2a2e8cce0774d7a78
+  verified_at: 2026-12-08
+  verified_commit: bb80550e9b21b9a1ea9d116d77a09a8febb78503
 ---
 
 ## Purpose
@@ -304,7 +304,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `docs/knowledge/areas/doctrine-layer/the-communication-contract.md`
     - `skills/bee-hive/references/routing-and-contracts.md`
 - `agents-hold-handed-out-work` (packages/bee/LEADER.md § Communication):
-  spoken: before a turn ends while handed-out work still runs, run `waggledance hold --why "<what it waits for>"`; when the work reports, mail the result or run `waggledance hold --release` (leader-waggledance-hold D1, D2, D3; decision 33348f86)
+  spoken: when the `waggledance` CLI is on PATH and a turn ends while work you handed out still runs — a dispatched worker, a background job or a waggledance run — run `waggledance hold --why "<what it waits for>"` first; when that work reports, mail the result with `waggledance mail send` or run `waggledance hold --release` (leader-waggledance-hold D1, D2, D3; decision 33348f86)
   - applied_at:
 - `agents-worktree-first` (packages/bee/LEADER.md § Bee workflow):
   spoken: start code-touching feature work in its own worktree; main takes integration, release and a solo tiny fix — sessions never write over each other
@@ -319,7 +319,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
 - `agents-name-applied-principles` (packages/bee/LEADER.md § Judgment and deviation):
   spoken: name each principle you applied and the decision it changed — or say plainly it changed nothing
   - applied_at:
-- `agents-knowledge-before-code` (packages/bee/LEADER.md § Start a session):
+- `agents-knowledge-before-code` (packages/bee/LEADER.md § Trigger index):
   spoken: search the knowledge store before your first code read of a turn, and the same search comes first when a turn answers how something works, before `docs/history` is opened for it (cite-knowledge-first D2), because a search answers in milliseconds what a code hunt answers in dozens of tool calls
   - applied_at:
     - `docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md`
