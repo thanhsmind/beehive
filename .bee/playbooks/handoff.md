@@ -27,7 +27,10 @@ pause:
   means waggledance returned an old run and sent nothing, so rerun the
   send (add `--follow-up-of <run>` to continue a finished run). Every
   sent handoff records what it must deliver (the feature branch merge,
-  plus `--expect-merge`). `bee state handoff check`, which the
+  plus `--expect-merge`). A sender that hands off new work names its
+  branch with `--expect-merge wt/<slug>` when it knows the slug. A
+  branch absent at send time is recorded as `branch-merged-if-created`.
+  `bee state handoff check`, which the
   SessionStart and Stop hooks also run, dispatches a follow-up leader
   when a finished run left a merge undone, and after 3 follow-ups names
   the row `needs-owner`. When a waggledance door exists, the Stop hook
@@ -47,6 +50,17 @@ pause:
   leader with `paseo create_agent`. Show the handoff and wait only when a
   user-owned gate or decision is pending, or when no leader door exists.
   Schema: `bee-swarming/references/swarming-reference.md`.
+- A done notice from a handed-off run (waggledance mail, a
+  `runs show` status, a `[handoff_check]` line) is a check trigger,
+  never news for the owner. The session that sees it runs
+  `bee state handoff check`. When the run left work undone (an unmerged
+  branch, an open or capped-but-unmerged cell, an unfinished step) and
+  the check sent no follow-up, that session runs
+  `bee state handoff send --follow-up-of <run> --expect-merge <branch> --task "<what stays undone; standing orders>"`
+  itself, at once. This holds in a session that already ran
+  `bee state session release`. Then it tells the owner in one line what
+  it sent. It never asks the owner for "go" first. Only `needs-owner`,
+  an owner-held merge, or a user-owned gate stops it.
 - After a green worktree merge, `bee feature start` refuses a second
   feature in that session (`handoff_due`). Rerun `bee feature start`
   with `--handoff-task "<owner's request in their words; standing orders>"`:

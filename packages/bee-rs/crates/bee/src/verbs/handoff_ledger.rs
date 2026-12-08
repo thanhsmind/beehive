@@ -8,6 +8,24 @@ use std::process::{Command, Stdio};
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Expectation {
     BranchMerged { branch: String },
+    BranchMergedIfCreated { branch: String },
+}
+
+impl Expectation {
+    pub fn branch(&self) -> &str {
+        match self {
+            Expectation::BranchMerged { branch } | Expectation::BranchMergedIfCreated { branch } => {
+                branch
+            }
+        }
+    }
+
+    pub fn unmet_with(&self, merged: Option<bool>) -> bool {
+        match self {
+            Expectation::BranchMerged { .. } => merged != Some(true),
+            Expectation::BranchMergedIfCreated { .. } => merged == Some(false),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -155,12 +173,8 @@ pub fn decide(
     }
     let mut unmet = Vec::new();
     for exp in &row.expects {
-        match exp {
-            Expectation::BranchMerged { branch } => {
-                if merged(branch) != Some(true) {
-                    unmet.push(branch.clone());
-                }
-            }
+        if exp.unmet_with(merged(exp.branch())) {
+            unmet.push(exp.branch().to_string());
         }
     }
     let lost_chain = norm == "lost"
@@ -282,12 +296,8 @@ pub fn check_all(main_root: &Path, door: &HandoffDoor, dispatch: bool) -> Vec<Ch
         let HandoffDoor::Present { binary, project_id } = door else {
             let mut unmet = Vec::new();
             for exp in &row.expects {
-                match exp {
-                    Expectation::BranchMerged { branch } => {
-                        if branch_merged(main_root, branch) != Some(true) {
-                            unmet.push(branch.clone());
-                        }
-                    }
+                if exp.unmet_with(branch_merged(main_root, exp.branch())) {
+                    unmet.push(exp.branch().to_string());
                 }
             }
             let outcome = if unmet.is_empty() {
@@ -584,6 +594,51 @@ mod tests {
                 unmet: vec!["wt/demo".to_string()],
                 lost_chain: false
             }
+        );
+    }
+
+    #[test]
+    fn decide_if_created_is_unmet_only_when_branch_exists_unmerged() {
+        let mut row = sample_row(0);
+        row.expects = vec![Expectation::BranchMergedIfCreated {
+            branch: "wt/demo".to_string(),
+        }];
+        assert_eq!(decide(&row, "done", &|_| None, false), CheckVerdict::Met);
+        assert_eq!(decide(&row, "done", &|_| Some(true), false), CheckVerdict::Met);
+        assert_eq!(
+            decide(&row, "done", &|_| Some(false), false),
+            CheckVerdict::FollowUp {
+                unmet: vec!["wt/demo".to_string()]
+            }
+        );
+        assert_eq!(decide(&row, "working", &|_| Some(false), false), CheckVerdict::Pending);
+    }
+
+    #[test]
+    fn if_created_row_round_trips_and_old_rows_still_parse() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut row = sample_row(0);
+        row.expects = vec![Expectation::BranchMergedIfCreated {
+            branch: "wt/demo".to_string(),
+        }];
+        let path = write_row(tmp.path(), &row).unwrap();
+        let val: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(val["expects"][0]["kind"], "branch-merged-if-created");
+        assert_eq!(read_open_rows(tmp.path()), vec![row]);
+
+        let old: HandoffLedgerRow = serde_json::from_value(serde_json::json!({
+            "request_id": "r", "run_id": "run-1", "project_id": "p", "session_id": "s",
+            "feature": "demo", "sent_at": "t", "task_file": "", "task_text": "x",
+            "expects": [{"kind": "branch-merged", "branch": "wt/demo"}],
+            "follow_ups": [], "status": "open"
+        }))
+        .unwrap();
+        assert_eq!(
+            old.expects,
+            vec![Expectation::BranchMerged {
+                branch: "wt/demo".to_string()
+            }]
         );
     }
 
@@ -894,5 +949,84 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    fn check_done_if_created_row(repo: &Path) -> (CheckReport, usize, HandoffLedgerRow) {
+        let bin_dir = tempfile::tempdir().unwrap();
+        let (binary, log) = fake_waggledance(bin_dir.path());
+        let door = HandoffDoor::Present {
+            binary,
+            project_id: "proj-1".to_string(),
+        };
+        let mut row = sample_row(0);
+        row.expects = vec![Expectation::BranchMergedIfCreated {
+            branch: "wt/x".to_string(),
+        }];
+        write_row(repo, &row).unwrap();
+        let mut reports = check_all(repo, &door, true);
+        assert_eq!(reports.len(), 1);
+        let raw = std::fs::read_to_string(ledger_dir(repo).join(format!("{}.json", row.request_id))).unwrap();
+        let stored: HandoffLedgerRow = serde_json::from_str(&raw).unwrap();
+        (reports.remove(0), dispatch_calls(&log), stored)
+    }
+
+    fn commit_on_wt_x(repo: &Path) {
+        git(repo, &["checkout", "-q", "-b", "wt/x"]);
+        std::fs::write(repo.join("x.txt"), "x\n").unwrap();
+        git(repo, &["add", "x.txt"]);
+        git(repo, &["commit", "-m", "x"]);
+        git(repo, &["checkout", "-q", "main"]);
+    }
+
+    #[test]
+    fn check_all_sends_a_follow_up_when_an_if_created_branch_exists_unmerged_after_done() {
+        let tmp = repo_with_config(r#"{"uat_stop":"off"}"#);
+        let repo = tmp.path();
+        commit_on_wt_x(repo);
+
+        let (report, dispatched, stored) = check_done_if_created_row(repo);
+
+        assert_eq!(report.status, "done");
+        assert_eq!(
+            report.outcome,
+            CheckOutcome::FollowUpSent {
+                new_run_id: "run-new".to_string(),
+                unmet: vec!["wt/x".to_string()]
+            }
+        );
+        assert_eq!(dispatched, 1);
+        assert_eq!(stored.status, LedgerStatus::Open);
+        assert_eq!(stored.follow_ups.len(), 1);
+        assert_eq!(stored.follow_ups[0].parent_status.as_deref(), Some("done"));
+        assert_eq!(stored.run_id, "run-new");
+    }
+
+    #[test]
+    fn check_all_marks_met_when_an_if_created_branch_was_never_created() {
+        let tmp = repo_with_config(r#"{"uat_stop":"off"}"#);
+        let repo = tmp.path();
+
+        let (report, dispatched, stored) = check_done_if_created_row(repo);
+
+        assert_eq!(report.outcome, CheckOutcome::Met);
+        assert_eq!(dispatched, 0);
+        assert_eq!(stored.status, LedgerStatus::Met);
+        assert!(stored.follow_ups.is_empty());
+        assert!(read_open_rows(repo).is_empty());
+    }
+
+    #[test]
+    fn check_all_marks_met_when_an_if_created_branch_is_merged_into_main() {
+        let tmp = repo_with_config(r#"{"uat_stop":"off"}"#);
+        let repo = tmp.path();
+        commit_on_wt_x(repo);
+        git(repo, &["merge", "--no-ff", "wt/x", "-m", "merge x"]);
+
+        let (report, dispatched, stored) = check_done_if_created_row(repo);
+
+        assert_eq!(report.outcome, CheckOutcome::Met);
+        assert_eq!(dispatched, 0);
+        assert_eq!(stored.status, LedgerStatus::Met);
+        assert!(stored.follow_ups.is_empty());
     }
 }
