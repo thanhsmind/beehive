@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] `.bee/mailbox/job-1796730224634-2462090-1/report-1.md:11`: `knowledge_ratchet … 2 passed; 0 failed`",
-    "asked_at": "2026-12-08T11:44:40.214Z",
+    "subject": "[7] Cùng log, dòng 7391-7409, và `opencode --version`: v2.4.6",
+    "asked_at": "2026-12-08T11:48:19.276Z",
     "session": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038"
   },
   "route": {

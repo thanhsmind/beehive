@@ -1050,6 +1050,7 @@
     "contract:knowledge-check-path-area",
     "test-suite",
     "contract:knowledge-ratchet",
-    "contract:handoff-expectation"
+    "contract:handoff-expectation",
+    "contract:knowledge-upkeep-dec08"
   ]
 }

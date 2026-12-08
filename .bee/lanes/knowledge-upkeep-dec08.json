@@ -187,5 +187,12 @@
     "rationale": null,
     "updated_at": "2026-12-08T11:45:17.033Z",
     "feature": "knowledge-upkeep-dec08"
+  },
+  "merge_ready": {
+    "since": "2026-12-08T11:50:06.169Z",
+    "branch": "wt/knowledge-upkeep-dec08",
+    "worktree_id": "beehive--wt--knowledge-upkeep-dec08",
+    "uat": "pending",
+    "blocked_by": []
   }
 }
