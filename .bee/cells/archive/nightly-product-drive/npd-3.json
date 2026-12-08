@@ -1,0 +1,145 @@
+{
+  "id": "npd-3",
+  "feature": "nightly-product-drive",
+  "lane": "small",
+  "role": "test",
+  "slice": 1,
+  "title": "Prove the nightly drive script and the onboard silence through real programs",
+  "action": "Independent tester for npd-2 and the npd-1 nightly script; share no context with their authors. Read docs/history/nightly-product-drive/CONTEXT.md D2, D6, D7 and the npd-1 and npd-2 diffs. Add packages/bee-rs/crates/bee/tests/nightly_drive.rs. (1) For skills/bee-deploying/references/nightly-drive.sh.template: in a temp git repo (git init), copy the template to scripts/nightly-drive.sh and run it with bash in four cases: a control script .bee/verify/verify-app/control-x that exits 0 -> script exits 0, .bee/logs/nightly-drive/latest has one line with ' ok ', and the named log file exists and holds the control output; control exits 1 -> script exits 1 and latest has 'FAIL'; no control script -> exit 1 and latest has 'FAIL'; two control scripts -> exit 1 and latest has 'FAIL'. (2) Run the built bee binary (env!(\"CARGO_BIN_EXE_bee\")) as bee onboard in a temp git repo with docs/DEPLOY.md that does not name .bee/verify/verify-app/, following an existing onboard integration test pattern in that directory, and assert stdout and stderr do not contain 'deploy goes live without driving the product'. (3) Run rg -n \"drive --full\" over docs/knowledge skills/bee-verifying skills/bee-verify-upkeep skills/bee-deploying and report any line that still says a deploy runs the drive before going live. Fix nothing in src, skills or docs; report a defect instead.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test nightly_drive",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/nightly_drive.rs"
+  ],
+  "read_first": [
+    "docs/history/nightly-product-drive/CONTEXT.md",
+    "skills/bee-deploying/references/nightly-drive.sh.template"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "npd-1",
+    "npd-2",
+    "npd-4"
+  ],
+  "decisions": [
+    "ed2c6779-c197-4152-a07b-1c79bd481cd1",
+    "10fa1a89-7bc5-42cd-b856-2b61cc181df5"
+  ],
+  "must_haves": {
+    "why": "A code cell never certifies itself, and the nightly script is a program the owner runs unattended.",
+    "out_of_scope": [
+      "Editing notices.rs or the skill templates"
+    ],
+    "truths": [
+      "The test runs the real nightly script and fails when latest is not written",
+      "The test runs the real bee onboard and fails if the old deploy notice comes back"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-npd-3",
+    "outcome": "Added nightly_drive.rs: 4 real-bash runs of the nightly template and a real bee onboard silence check, all seen red under mutation then green; sweep clean; commit 8ffecc042e1b5a565aef006825032b10d3490e26",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/nightly_drive.rs"
+    ],
+    "deviations": [
+      "sync-ack: a new integration test file; the flagged concepts anchor the tests/ directory generally and no suite topology rule changes"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T11:39:38.674Z",
+    "behavior_change": false,
+    "verification_evidence": "5 passed; mutation check (old notices.rs, template not writing latest) made all 5 fail, see /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796729656717-2361441-1/report-1.md",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test nightly_drive",
+    "claimed_at": "2026-12-08T11:34:13.800Z",
+    "knowledge_delta": [],
+    "sync_ack": "a new integration test file; the flagged concepts anchor the tests/ directory generally and no suite topology rule changes",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "reverted npd-2 and broke the latest write to watch all 5 tests fail for their named reason"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "added a liveness assertion (bee-verifying offer present) so the onboard absence check cannot pass vacuously"
+      }
+    ],
+    "changed_lines": 185,
+    "report": {
+      "outcome": "Added nightly_drive.rs: 4 real-bash runs of the nightly template and a real bee onboard silence check, all seen red under mutation then green; sweep clean; commit 8ffecc042e1b5a565aef006825032b10d3490e26",
+      "commit": "8ffecc042e1b5a565aef006825032b10d3490e26",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/nightly_drive.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test nightly_drive — green:red-first — 5 passed; mutation check (old notices.rs, template not writing latest) made all 5 fail, see /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796729656717-2361441-1/report-1.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — reverted npd-2 and broke the latest write to watch all 5 tests fail for their named reason",
+        "bee-principle-test-behavior-not-structure — added a liveness assertion (bee-verifying offer present) so the onboard absence check cannot pass vacuously"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "running the full suite on main to prove the opencode_plugin_contracts and proof_gate failures pre-exist — out of cell scope and cost"
+      ],
+      "found": [
+        "npd-1 defect: skill projections not regenerated — lib tests skill_trees render_matches_the_committed_trees (bee-deploying/references/deploy.sh.template drifted), release_manifest rebuild (995 vs 996), opencode_projection_matches_the_committed_tree fail; needs `bee dev render-skill-trees`, opencode regen and manifest rebuild",
+        "knowledge_ratchet fails: dangling_code_path 352/351, not_canonical 68/66 — likely npd-4 or plan docs; not bisected",
+        "opencode_plugin_contracts tool-registry derivation and proof_gate release-gate double-run (2 tests) fail; branch touches neither area, likely environmental or pre-existing, not proven on main"
+      ],
+      "patch_id": "b39b53f795f0f92d48fba31e47ce8174592f210d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "running the full suite on main to prove the opencode_plugin_contracts and proof_gate failures pre-exist — out of cell scope and cost"
+    ],
+    "found": [
+      "npd-1 defect: skill projections not regenerated — lib tests skill_trees render_matches_the_committed_trees (bee-deploying/references/deploy.sh.template drifted), release_manifest rebuild (995 vs 996), opencode_projection_matches_the_committed_tree fail; needs `bee dev render-skill-trees`, opencode regen and manifest rebuild",
+      "knowledge_ratchet fails: dangling_code_path 352/351, not_canonical 68/66 — likely npd-4 or plan docs; not bisected",
+      "opencode_plugin_contracts tool-registry derivation and proof_gate release-gate double-run (2 tests) fail; branch touches neither area, likely environmental or pre-existing, not proven on main"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The test runs the real nightly script and fails when latest is not written",
+            "artifact": "packages/bee-rs/crates/bee/tests/nightly_drive.rs"
+          },
+          {
+            "requirement": "The test runs the real bee onboard and fails if the old deploy notice comes back",
+            "artifact": "packages/bee-rs/crates/bee/tests/nightly_drive.rs"
+          }
+        ],
+        "recorded_at": "2026-12-08T11:46:54.288Z",
+        "recorded_by": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 51002,
+    "cached": 578609,
+    "total": 629611,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 51002,
+        "cached": 578609,
+        "total": 629611
+      }
+    },
+    "jobs": [
+      "job-1796729656717-2361441-1"
+    ]
+  }
+}
