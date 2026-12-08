@@ -1052,6 +1052,7 @@
     "contract:knowledge-ratchet",
     "contract:handoff-expectation",
     "contract:knowledge-upkeep-dec08",
-    "contract:leader-waggledance-hold"
+    "contract:leader-waggledance-hold",
+    "contract:knowledge-upkeep-dec08b"
   ]
 }
