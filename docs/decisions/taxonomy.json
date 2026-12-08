@@ -1051,6 +1051,7 @@
     "test-suite",
     "contract:knowledge-ratchet",
     "contract:handoff-expectation",
-    "contract:knowledge-upkeep-dec08"
+    "contract:knowledge-upkeep-dec08",
+    "contract:leader-waggledance-hold"
   ]
 }

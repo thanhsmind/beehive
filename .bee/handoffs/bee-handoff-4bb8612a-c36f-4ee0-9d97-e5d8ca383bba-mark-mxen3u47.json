@@ -1,0 +1,22 @@
+{
+  "request_id": "bee-handoff-4bb8612a-c36f-4ee0-9d97-e5d8ca383bba-mark-mxen3u47",
+  "run_id": "run-7a6c032ba54d7b56",
+  "project_id": "beehive",
+  "session_id": "4bb8612a-c36f-4ee0-9d97-e5d8ca383bba",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-08T11:52:43.851Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-4bb8612a-c36f-4ee0-9d97-e5d8ca383bba-mark-mxen3u47.md",
+  "task_text": "Handoff from previous leader session (context 209k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner ran /bee-knowledge-upkeep with the argument: 'Before ending a turn while work you handed out is still running, run waggledance hold --why \"<what it waits for>\"; when that work reports, mail your result or run waggledance hold --release.' Standing orders: reply in Vietnamese; gate bypass is full; apply that hold rule yourself whenever you end a turn with a worker running. DONE in this session: knowledge upkeep run merged at 5d5b97f, feature knowledge-upkeep-dec08 closed, run recorded with bee audit log --kind knowledge-upkeep. REMAINING: feature leader-waggledance-hold (PBI p-19dda20f, decision 33348f86, contract decision 00aeed82) in worktree /mnt/data/Projects/goglbe/beehive--wt--leader-waggledance-hold. Gate approved, cells lwh-1 (docs) and lwh-2 (read-only test) added and open. Dispatch lwh-1 with python3 -I .bee/tmp/lwh-run.py lwh-1 lwh-docs .bee/tmp/lwh-1-extra.md from that worktree (the extra file holds the exact rule text and index row; CONTEXT.md § Rule text). Then lwh-2, leader-check both, bee worktree merge from main, bee close, set PBI p-19dda20f done, and reply to the owner.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/leader-waggledance-hold"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
