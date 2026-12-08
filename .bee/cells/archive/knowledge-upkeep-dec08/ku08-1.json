@@ -1,0 +1,141 @@
+{
+  "id": "ku08-1",
+  "feature": "knowledge-upkeep-dec08",
+  "title": "Correct the project map and three patterns against their sources",
+  "lane": "small",
+  "role": "docs",
+  "deps": [],
+  "decisions": [],
+  "files": [
+    "docs/knowledge/areas/project/overview.md",
+    "docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-will-leak.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md",
+    "docs/knowledge/patterns/20260713-a-guard-that-tests-one-state-is-a.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/patterns/index.md",
+    "docs/knowledge/areas/project/index.md"
+  ],
+  "read_first": [
+    "docs/history/knowledge-upkeep-dec08/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/project/overview.md",
+    "docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-will-leak.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md",
+    "docs/knowledge/patterns/20260713-a-guard-that-tests-one-state-is-a.md"
+  ],
+  "action": "Revise the four concepts in place as CONTEXT.md Will write says, then run bee knowledge index. Edit docs/knowledge only.",
+  "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+  "must_haves": {
+    "truths": [
+      "the project map header names commit ed537f060 and release 2.129.0",
+      "each of the three patterns has a description that is not its title and a Read when line"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No edit outside docs/knowledge"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku08-docs",
+    "outcome": "Boundary pattern now says the Rust pitfall is latent on the local trusted path; index regenerated, commit 9bd9a8ea054a62c9a11b99c5ff126f185ebb7248",
+    "files_changed": [
+      "docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-will-leak.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-08T11:50:05.303Z",
+    "behavior_change": false,
+    "verification_evidence": "index --check exit 0; check --strict exit 1 on 917 pre-existing bundle-wide warnings, 0 errors, none naming this concept",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "4bb8612a-c36f-4ee0-9d97-e5d8ca383bba",
+    "verify_command": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-08T11:49:34.705Z",
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-will-leak.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 7,
+    "report": {
+      "outcome": "Boundary pattern now says the Rust pitfall is latent on the local trusted path; index regenerated, commit 9bd9a8ea054a62c9a11b99c5ff126f185ebb7248",
+      "commit": "9bd9a8ea054a62c9a11b99c5ff126f185ebb7248",
+      "files": [
+        "docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-will-leak.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check — green:static — index --check exit 0; check --strict exit 1 on 917 pre-existing bundle-wide warnings, 0 errors, none naming this concept",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — checked the 7 grep hits on the date prefix were other concepts before claiming none names this one"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "cargo clippy/test proof command — docs-only change to one markdown file"
+      ],
+      "stopped": "check --strict exit 0 — 917 pre-existing bundle-wide warnings keep it at exit 1; none names this concept",
+      "patch_id": "dd97621a3c5beadfdad870bed6b1b05563ecdb4e"
+    },
+    "reaction": "partial",
+    "stopped": "check --strict exit 0 — 917 pre-existing bundle-wide warnings keep it at exit 1; none names this concept",
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "skipped": [
+      "cargo clippy/test proof command — docs-only change to one markdown file"
+    ],
+    "unknowns": null,
+    "found": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-08T11:49:32.331Z",
+    "reopened_reason": "ku08-2 found the boundary pattern overstates the Rust state: the pitfall is latent on the local trusted path, not open",
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "checked the 7 grep hits on the date prefix were other concepts before claiming none names this one"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the project map header names commit ed537f060 and release 2.129.0",
+            "artifact": "docs/knowledge/areas/project/overview.md"
+          },
+          {
+            "requirement": "each of the three patterns has a description that is not its title and a Read when line",
+            "artifact": "docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-will-leak.md"
+          }
+        ],
+        "recorded_at": "2026-12-08T11:50:39.559Z",
+        "recorded_by": "4bb8612a-c36f-4ee0-9d97-e5d8ca383bba",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 63061,
+    "cached": 486685,
+    "total": 549746,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 63061,
+        "cached": 486685,
+        "total": 549746
+      }
+    },
+    "jobs": [
+      "job-1796730334077-2507179-1",
+      "job-1796730575527-2537923-1"
+    ]
+  }
+}

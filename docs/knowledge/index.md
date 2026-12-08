@@ -18,11 +18,11 @@ never a generation timestamp or any other wall-clock value.
 
 ## Critical patterns
 
-- [A boundary that lists field names will leak the field you forgot](patterns/20260710-a-boundary-that-lists-field-names-will-leak.md) — A boundary that lists field names will leak the field you forgot
+- [A boundary that lists field names will leak the field you forgot](patterns/20260710-a-boundary-that-lists-field-names-will-leak.md) — An allowlist of field names at a trust boundary fails open on the field nobody listed; map each field to its validator, derive the list from the map, and test a payload in every field.
 - [A non-exposure invariant needs a test on every output surface it crosses](patterns/20260710-a-non-exposure-invariant-needs-a-test-on.md) — A non-exposure invariant needs a test on every output surface it crosses
 - [Never release another agent's reservations on a stall signal](patterns/20260710-never-release-another-agents-reservations-on-a-stall.md) — Never release another agent's reservations on a stall signal
 - [A control token in free text is injectable by construction; a fail-open contract needs malformed-input rows](patterns/20260711-a-control-token-in-free-text-is-injectable.md) — A control token in free text is injectable by construction; a fail-open contract needs malformed-input rows
-- [A guard that tests one state is a law with a hole](patterns/20260713-a-guard-that-tests-one-state-is-a.md) — A guard that tests one state is a law with a hole
+- [A guard that tests one state is a law with a hole](patterns/20260713-a-guard-that-tests-one-state-is-a.md) — When a state model names several equivalent states, a guard that tests one of them lets the others through; test the set, and never read a guard's silence as permission.
 - [A shared-suite red is not yours while a sibling cell is in flight](patterns/20260713-a-shared-suite-red-is-not-yours-while.md) — A shared-suite red is not yours while a sibling cell is in flight
 - [Promote an order to the always-loaded layer and its transport must ride along](patterns/20260713-promote-an-order-to-the-always-loaded-layer.md) — Promote an order to the always-loaded layer and its transport must ride along
 - [A fail-open host swallows fail-closed throws into an allow](patterns/20260714-a-fail-open-host-swallows-fail-closed-throws.md) — A fail-open host swallows fail-closed throws into an allow
@@ -63,7 +63,7 @@ never a generation timestamp or any other wall-clock value.
 - [A faked seam hides the parse](patterns/20260821-a-faked-seam-hides-the-parse.md) — A trait seam that every test fakes proves the seam is exercised, never that the parse behind it is right; a fake returns whatever the test configured, so the one thing only a real process reply can falsify — the extraction of a live response — stays unchecked while the suite is green.
 - [A platform job red on a build error is an unknown number of failures](patterns/20260821-a-platform-job-red-on-a-build-error-is-an-unknown-number-of-failures.md) — A compile error on one platform hides every test behind it, so the visible failure count is one and the real one is unknown until the build is green
 - [A vendored binary is a second place the feature must land](patterns/20260821-a-vendored-binary-is-a-second-place-the-feature-must-land.md) — A vendored binary is a second place the feature must land
-- [Instruction text is an untested code path](patterns/20260821-instruction-text-is-an-untested-code-path.md) — Instruction text is an untested code path
+- [Instruction text is an untested code path](patterns/20260821-instruction-text-is-an-untested-code-path.md) — A prompt, skill reference or doctrine sentence steers behavior like code but no suite checks it, so it stays wrong after the function it describes changes; a text-reading test owns a constant, and only running a recipe proves it.
 - [A flake is a defect in the test's mechanism, not noise to retry past](patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md) — A flake is a defect in the test's mechanism, not noise to retry past
 - [A guard deleted with its runtime is a guard removed](patterns/20260825-a-guard-deleted-with-its-runtime-is-a-guard-removed.md) — A guard deleted with its runtime is a guard removed
 - [A guard that cannot pass teaches agents to ack it](patterns/20260825-a-guard-that-cannot-pass-teaches-agents-to-ack-it.md) — A guard that cannot pass teaches agents to ack it

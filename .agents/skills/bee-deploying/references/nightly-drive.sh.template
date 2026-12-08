@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+LOG_DIR=.bee/logs/nightly-drive
+mkdir -p "$LOG_DIR"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+
+CONTROLS=()
+for f in .bee/verify/verify-app/control-*; do
+  [ -e "$f" ] && CONTROLS+=("$f")
+done
+
+if [ "${#CONTROLS[@]}" -ne 1 ]; then
+  if [ "${#CONTROLS[@]}" -eq 0 ]; then
+    REASON="no control script under .bee/verify/verify-app/; the bee-verifying skill builds one"
+  else
+    REASON="more than one control script, keep one: ${CONTROLS[*]}"
+  fi
+  echo "$STAMP FAIL $REASON" > "$LOG_DIR/latest"
+  echo "$REASON" >&2
+  exit 1
+fi
+
+LOG="$LOG_DIR/$STAMP.log"
+rc=0
+bash "${CONTROLS[0]}" drive --full > "$LOG" 2>&1 || rc=$?
+
+if [ "$rc" -eq 0 ]; then
+  echo "$STAMP ok $LOG" > "$LOG_DIR/latest"
+else
+  echo "$STAMP FAIL exit $rc $LOG" > "$LOG_DIR/latest"
+fi
+exit "$rc"

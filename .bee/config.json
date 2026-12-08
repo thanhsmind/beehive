@@ -36,7 +36,8 @@
   },
   "guards": {
     "cross_project_allow": [
-      "/home/thanhsmind/Projects/refs/ai-skills/cursor-plugins/pstack"
+      "/home/thanhsmind/Projects/refs/ai-skills/cursor-plugins/pstack",
+      "/home/thanhsmind/Projects/refs/microsoft/FreeHand"
     ]
   },
   "herding": {

@@ -2663,5 +2663,15 @@
     "capped": 4,
     "dropped": 0,
     "archived_at": "2026-12-08T11:20:09.889Z"
+  },
+  "nightly-product-drive": {
+    "capped": 4,
+    "dropped": 0,
+    "archived_at": "2026-12-08T11:47:37.810Z"
+  },
+  "knowledge-upkeep-dec08": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-08T11:50:56.348Z"
   }
 }

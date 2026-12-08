@@ -1,0 +1,142 @@
+{
+  "id": "npd-4",
+  "feature": "nightly-product-drive",
+  "lane": "small",
+  "role": "docs",
+  "slice": 1,
+  "title": "Sync knowledge and the verify skills to the nightly drive",
+  "action": "Rework of commit af4126caa: fix two knowledge check ratchet findings it added. Change nothing else. (1) In docs/knowledge/areas/onboarding/host-project-artifacts.md and docs/knowledge/areas/verify-pipeline/overview.md frontmatter line 'decisions:', remove the double quotes around each \"nightly-product-drive D<n>\" item so each reads nightly-product-drive D<n> as a plain item, like the other plain items on the same line; this clears the not_canonical finding on both files. If the finding stays, read the knowledge check message and make the frontmatter byte-equal to its canonical re-emit. (2) In host-project-artifacts.md, the body sentence 'bee-deploying writes `scripts/nightly-drive.sh` from `references/nightly-drive.sh.template`' must name the full repo path `skills/bee-deploying/references/nightly-drive.sh.template`. Proof: run the verify; then run `cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet` and record its result line in the report. Commit with trailer cell: npd-4.",
+  "verify": ".bee/bin/bee knowledge check",
+  "files": [
+    "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+    "docs/knowledge/areas/verify-pipeline/overview.md",
+    "skills/bee-verifying/SKILL.md",
+    "skills/bee-verify-upkeep/SKILL.md"
+  ],
+  "read_first": [
+    "docs/history/nightly-product-drive/CONTEXT.md"
+  ],
+  "affects_skills": [
+    "skills/bee-verifying/SKILL.md",
+    "skills/bee-verify-upkeep/SKILL.md"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "Knowledge and the verify skills still say a deploy runs the full drive.",
+    "out_of_scope": [
+      "Other knowledge concepts"
+    ],
+    "truths": [
+      "No knowledge concept or verify skill says a deploy runs drive --full before going live",
+      "The concepts cite nightly-product-drive decisions"
+    ],
+    "prohibitions": [
+      "No text outside ASD-STE100 style"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-npd-4b",
+    "outcome": "Unquoted nightly-product-drive decision items and gave the template its full repo path; knowledge check OK and knowledge_ratchet 2 passed; commit 6f34dddae31ab2f02b8acb27778d699d3402cc66",
+    "files_changed": [
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/verify-pipeline/overview.md"
+    ],
+    "deviations": [
+      "sync-ack: rework only fixes frontmatter quoting and one path in the two concepts npd-4 owns; the flagged concepts anchor the skills generally"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T11:44:24.158Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check && cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:static — docs-only rework, 0 OKF errors, ratchet 2 passed",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-08T11:43:41.398Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/verify-pipeline/overview.md"
+    ],
+    "sync_ack": "rework only fixes frontmatter quoting and one path in the two concepts npd-4 owns; the flagged concepts anchor the skills generally",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "extended the existing deploy-drive section and overview bullets instead of adding a new concept"
+      }
+    ],
+    "changed_lines": 6,
+    "report": {
+      "outcome": "Unquoted nightly-product-drive decision items and gave the template its full repo path; knowledge check OK and knowledge_ratchet 2 passed; commit 6f34dddae31ab2f02b8acb27778d699d3402cc66",
+      "commit": "6f34dddae31ab2f02b8acb27778d699d3402cc66",
+      "files": [
+        "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+        "docs/knowledge/areas/verify-pipeline/overview.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — .bee/bin/bee knowledge check && cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:static — docs-only rework, 0 OKF errors, ratchet 2 passed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "full cargo clippy and cargo test from the brief's proof command — only docs changed"
+      ],
+      "patch_id": "a972d54d255c1152619a44947ab146d73b9988a0"
+    },
+    "skipped": [
+      "full cargo clippy and cargo test from the brief's proof command — only docs changed"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-08T11:43:40.796Z",
+    "reopened_reason": "af4126caa raised the knowledge_ratchet: not_canonical +2 (quoted decision items) and dangling_code_path +1 (references/nightly-drive.sh.template without the skills/bee-deploying prefix)",
+    "no_principles_used": true,
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No knowledge concept or verify skill says a deploy runs drive --full before going live",
+            "artifact": "docs/knowledge/areas/verify-pipeline/overview.md"
+          },
+          {
+            "requirement": "The concepts cite nightly-product-drive decisions",
+            "artifact": "docs/knowledge/areas/onboarding/host-project-artifacts.md"
+          }
+        ],
+        "recorded_at": "2026-12-08T11:46:54.299Z",
+        "recorded_by": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 65967,
+    "cached": 415543,
+    "total": 481510,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 65967,
+        "cached": 415543,
+        "total": 481510
+      }
+    },
+    "jobs": [
+      "job-1796729386151-2263976-1",
+      "job-1796730224634-2462090-1"
+    ]
+  }
+}

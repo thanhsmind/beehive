@@ -1,0 +1,22 @@
+{
+  "request_id": "bee-handoff-daaefa31-f9dd-41c7-ba8f-90cf72b1e55f-mark-mxem6s23",
+  "run_id": "run-8c91199143f5c5ad",
+  "project_id": "beehive",
+  "session_id": "daaefa31-f9dd-41c7-ba8f-90cf72b1e55f",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-08T11:27:01.535Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-daaefa31-f9dd-41c7-ba8f-90cf72b1e55f-mark-mxem6s23.md",
+  "task_text": "Handoff from previous leader session (context 120k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (Vietnamese, 2026-12-07/08): stop bee forcing the full verify-app product drive before every host deploy; the owner runs it on a schedule each evening instead. Owner then said 'thêm rồi check đi' = implement it and check it. Reply to the owner in Vietnamese. Gate bypass is FULL: shape+execution already auto-approved for lane nightly-product-drive. State: worktree /mnt/data/Projects/goglbe/beehive--wt--nightly-product-drive (branch wt/nightly-product-drive). Decisions in docs/history/nightly-product-drive/CONTEXT.md D1-D7 and logged in the store (supersede deploy-verify-gate D1, D2, D5, D7). Cells added: npd-1 (docs, bee-deploying skill + templates + new nightly-drive.sh.template), npd-2 (code, remove DEPLOY_DRIVES_NO_PRODUCT_NOTICE in onboard/notices.rs + templates.rs), npd-3 (test, tests/nightly_drive.rs, deps npd-1/2/4), npd-4 (docs, knowledge + bee-verifying/bee-verify-upkeep). Route recorded (feature/small/public-contracts). npd-1 worker FINISHED, commit 64cb8f453, but its cap was refused: proof green:static is below the green:unit floor, and the SYNC_DOOR wants affects_skills to list the three reference files. Settle npd-1 (bee cells update affects_skills or --sync-ack; proof floor: npd-3 adds the unit tests of the nightly script, so record a named deviation or reopen per verb-shapes), then dispatch npd-2 (wave 1), npd-4 (wave 2), npd-3 (wave 3) via bee dispatch prepare/wave from main. Cells carry regen_obligation_ack wave-barrier: the leader owes bee dev regen (render-skill-trees, onboard --apply, release-manifest --write) in the wave-close commit; plan.md affects_skills still holds bare names (cells store holds paths) — name that deviation. Then bee test in the worktree with a private CARGO_TARGET_DIR, bee worktree merge, reinstall .bee/bin/bee, and report to the owner in Vietnamese with fresh proof. scripts/release.sh smoke stays unchanged (owner agreed).\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/nightly-product-drive"
+    }
+  ],
+  "follow_ups": [],
+  "status": "met"
+}

@@ -1,0 +1,148 @@
+{
+  "id": "npd-1",
+  "feature": "nightly-product-drive",
+  "lane": "small",
+  "role": "docs",
+  "slice": 1,
+  "title": "Take the product drive out of the deploy templates and add a nightly drive script",
+  "action": "Apply docs/history/nightly-product-drive/CONTEXT.md D1-D5 to the bee-deploying skill, in ASD-STE100 English. (1) skills/bee-deploying/references/DEPLOY.template.md: remove the drive row 3 and the paragraph about it; renumber the rows; add a short '## Nightly drive' section that names scripts/nightly-drive.sh, the 22:00 schedule and .bee/logs/nightly-drive/latest. (2) skills/bee-deploying/references/deploy.sh.template: remove the '== product drive' block, SKIP_DRIVE and --skip-product-drive from usage and parsing; before the first live step add a block that prints the line in .bee/logs/nightly-drive/latest prefixed with 'last nightly drive: ' when that file exists, and continues in every case (D4). (3) New skills/bee-deploying/references/nightly-drive.sh.template: a complete bash script with no placeholders, set -euo pipefail, cd to the repo root with git rev-parse --show-toplevel, LOG_DIR=.bee/logs/nightly-drive, mkdir -p; collect .bee/verify/verify-app/control-* files; with zero or more than one, write '<stamp> FAIL <reason>' to LOG_DIR/latest, print the reason to stderr and exit 1; otherwise run bash <control> drive --full with stdout and stderr into LOG_DIR/<stamp>.log, where stamp is date -u +%Y%m%dT%H%M%SZ; write '<stamp> ok <log path>' on exit 0, '<stamp> FAIL exit <rc> <log path>' otherwise, to LOG_DIR/latest; exit with the drive exit code (D2, D7). (4) skills/bee-deploying/SKILL.md: replace Replay step 2 with D5 (remove the drive step from the record and the script when present and report the edit; a project release script or deploy skill is told and asked, never edited; offer the nightly script and schedule); B4 writes scripts/nightly-drive.sh from the new template and the record row text no longer names a drive before LIVE; add a 'Nightly drive' subsection that gives the systemd user unit pair (bee-nightly-drive.service with WorkingDirectory=<repo> and ExecStart=/usr/bin/env bash scripts/nightly-drive.sh; bee-nightly-drive.timer with OnCalendar=*-*-* 22:00:00 and Persistent=true; enable with systemctl --user enable --now bee-nightly-drive.timer) and the crontab line '0 22 * * * cd <repo> && bash scripts/nightly-drive.sh' for other systems; installing it waits for an explicit yes (D3); in Hard rules replace the --skip-product-drive rule with that schedule rule. Do not touch other skills.",
+  "verify": "bash /mnt/data/Projects/goglbe/beehive/.bee/tmp/npd1-verify.sh",
+  "files": [
+    "skills/bee-deploying/SKILL.md",
+    "skills/bee-deploying/references/DEPLOY.template.md",
+    "skills/bee-deploying/references/deploy.sh.template",
+    "skills/bee-deploying/references/nightly-drive.sh.template"
+  ],
+  "read_first": [
+    "docs/history/nightly-product-drive/CONTEXT.md"
+  ],
+  "affects_skills": [
+    "skills/bee-deploying/SKILL.md"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "The full drive before each deploy makes every deploy slow; the owner runs it each evening instead.",
+    "out_of_scope": [
+      "scripts/release.sh and its control-bee smoke",
+      "The control script exit code contract"
+    ],
+    "truths": [
+      "No bee-deploying file runs drive --full before a LIVE step",
+      "The nightly script template runs drive --full and writes .bee/logs/nightly-drive/latest",
+      "Replay removes an old drive step instead of adding it"
+    ],
+    "prohibitions": [
+      "No code comments in the script templates other than the #! line"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-npd-1",
+    "outcome": "The four bee-deploying files already held the change in HEAD; verify prints NIGHTLY_TEMPLATE_OK; commit 64cb8f453",
+    "files_changed": [
+      "skills/bee-deploying/SKILL.md",
+      "skills/bee-deploying/references/DEPLOY.template.md",
+      "skills/bee-deploying/references/deploy.sh.template",
+      "skills/bee-deploying/references/nightly-drive.sh.template"
+    ],
+    "deviations": [
+      "sync-ack: the three references files belong to skills/bee-deploying, the listed affects_skills entry"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T11:29:37.550Z",
+    "behavior_change": false,
+    "verification_evidence": "runs the template in a sandbox git repo with a fake control script and asserts the ok, FAIL exit 3 and no-control latest lines",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+    "verify_command": "bash /mnt/data/Projects/goglbe/beehive/.bee/tmp/npd1-verify.sh",
+    "claimed_at": "2026-12-08T11:28:25.370Z",
+    "ownership_overrides": [
+      {
+        "verb": "unclaimCell",
+        "forced_by": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+        "owner_bypassed": "daaefa31-f9dd-41c7-ba8f-90cf72b1e55f",
+        "at": "2026-12-08T11:28:17.167Z"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": [
+      "cargo clippy and cargo test from the brief's proof command — the cell changes no Rust"
+    ],
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "the three references files belong to skills/bee-deploying, the listed affects_skills entry",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 176,
+    "report": {
+      "outcome": "The four bee-deploying files already held the change in HEAD; verify prints NIGHTLY_TEMPLATE_OK; commit 64cb8f453",
+      "commit": "64cb8f453e87b623ba3a39882e1689e89b2e3a2a",
+      "files": [
+        "skills/bee-deploying/SKILL.md",
+        "skills/bee-deploying/references/DEPLOY.template.md",
+        "skills/bee-deploying/references/deploy.sh.template",
+        "skills/bee-deploying/references/nightly-drive.sh.template"
+      ],
+      "tests": "bash /mnt/data/Projects/goglbe/beehive/.bee/tmp/npd1-verify.sh — green:unit — runs the template in a sandbox git repo with a fake control script and asserts the ok, FAIL exit 3 and no-control latest lines",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "cargo clippy and cargo test from the brief's proof command — the cell changes no Rust"
+      ],
+      "patch_id": "939565d03089fbff0c43dbbd22b2cd033ff60471"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 176 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No bee-deploying file runs drive --full before a LIVE step",
+            "artifact": "skills/bee-deploying/references/deploy.sh.template"
+          },
+          {
+            "requirement": "The nightly script template runs drive --full and writes .bee/logs/nightly-drive/latest",
+            "artifact": "skills/bee-deploying/references/nightly-drive.sh.template"
+          },
+          {
+            "requirement": "Replay removes an old drive step instead of adding it",
+            "artifact": "skills/bee-deploying/SKILL.md"
+          }
+        ],
+        "recorded_at": "2026-12-08T11:46:54.269Z",
+        "recorded_by": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 66972,
+    "cached": 383932,
+    "total": 450904,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 66972,
+        "cached": 383932,
+        "total": 450904
+      }
+    },
+    "jobs": [
+      "job-1796729159311-2240745-1",
+      "job-1796729317708-2250880-1"
+    ]
+  }
+}

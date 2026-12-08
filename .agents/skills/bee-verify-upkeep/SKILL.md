@@ -117,8 +117,8 @@ call, not yours.
 6. **Entry points.** Read the control script and check that it answers
    `drive --fast` and `drive --full`, and that each prints one `ok` or `FAIL`
    line per mapped feature and exits 0 when all pass, 1 when any fails and 2 for
-   an unknown entry point. A deploy script calls `drive --full` and trusts that
-   exit code. Add a missing entry point or exit code under edit scope, then
+   an unknown entry point. The nightly drive script calls `drive --full` and trusts
+   that exit code. Add a missing entry point or exit code under edit scope, then
    prove it by running it: `drive --full` for a real pass, and an unknown
    argument for exit 2.
 

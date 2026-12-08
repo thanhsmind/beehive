@@ -32,17 +32,16 @@ or script owns *how* the command runs.
    `package.json` or platform file (`fly.toml`, `vercel.json`,
    `Procfile`) changed after that date, say so in one line and check
    the drifted step before you run it.
-2. Check that the record and `scripts/deploy.sh` both carry the product
-   drive step before the first `LIVE` step: a `SAFE` row that runs
-   `bash .bee/verify/verify-app/control-<app> drive --full`, and the same
-   step in the script. When either lacks it, add it to both in this turn from
-   `references/DEPLOY.template.md` and `references/deploy.sh.template`, and
-   report the edit. When a project release script or deploy skill owns the
-   deploy (Step 0), do not edit it: tell the user the drive step is missing
-   and ask. Then read the control script, never run it in full, and check that
-   it answers `drive --full`. When it does not, point to `bee-verify-upkeep`
-   before you run anything `LIVE`. When the project has no verify skill, say
-   so and point to `bee-verifying`.
+2. Check that the record and `scripts/deploy.sh` do not run the product
+   drive. A drive step is a row or a line that runs
+   `drive --full` on `.bee/verify/verify-app/control-<app>`, or a
+   `--skip-product-drive` flag. When either has one, remove it from both in
+   this turn, renumber the record rows, and report the edit. When a project
+   release script or deploy skill owns the deploy (Step 0), do not edit it:
+   tell the user it has a drive step and ask. Then offer
+   `scripts/nightly-drive.sh` and its schedule (see **Nightly drive**) when
+   the project does not have them. Never install the schedule without an
+   explicit yes.
 3. Run the **Preconditions**. A red precondition stops the deploy:
    report it, never patch around it.
 4. Run the **Steps** in order. Before each `LIVE` step, show the exact
@@ -102,16 +101,18 @@ a real run removes that mark.
 
 1. `docs/DEPLOY.md` from `references/DEPLOY.template.md`: header with
    date and `TESTED` or `UNTESTED`; Target, Preconditions, Steps (each
-   `SAFE` or `LIVE`, with the product drive as a `SAFE` row before the first
-   `LIVE` row), Verify, Rollback, Gotchas.
+   `SAFE` or `LIVE`), Nightly drive, Verify, Rollback, Gotchas.
 2. `scripts/deploy.sh` from `references/deploy.sh.template`, for the
    steps that are safe to automate: `set -euo pipefail`; environment and
    version as arguments; refuse a dirty tree unless `--allow-dirty`;
    each `LIVE` command prints and asks `Continue? [y/N]` unless `--yes`;
-   the product drive step runs `drive --full` before the first `LIVE`
-   command and stops on a non-zero exit.
+   before the first `LIVE` command it prints the last nightly drive line
+   and continues.
    Nothing safe to automate: write no script and say why in the record.
-3. A short section appended to `CLAUDE.md`, or `AGENTS.md` when that is
+3. `scripts/nightly-drive.sh` from `references/nightly-drive.sh.template`,
+   when the project has one control script under
+   `.bee/verify/verify-app/`. Write it as it is, with no edit.
+4. A short section appended to `CLAUDE.md`, or `AGENTS.md` when that is
    the project's file:
 
    ```markdown
@@ -122,16 +123,65 @@ a real run removes that mark.
    waits for an explicit yes.
    ```
 
-Report the three paths. Do not commit them unless the user asks.
+Report the paths. Do not commit them unless the user asks.
+
+### Nightly drive
+
+The full product drive does not run in a deploy. `scripts/nightly-drive.sh`
+runs `drive --full` on the one `control-*` script each day at 22:00 local
+time. It writes the output to `.bee/logs/nightly-drive/<UTC stamp>.log` and
+one `ok` or `FAIL` line to `.bee/logs/nightly-drive/latest`. It exits with
+the drive exit code. With no control script, or more than one, it writes a
+`FAIL` line and exits 1. The deploy script prints the `latest` line and
+continues.
+
+Installing the schedule changes the user's machine. Show the files and
+wait for an explicit yes, as for a `LIVE` step.
+
+On Linux, a systemd user unit pair. Replace `<repo>` with the absolute
+project path.
+
+`~/.config/systemd/user/bee-nightly-drive.service`:
+
+```ini
+[Unit]
+Description=bee nightly product drive
+
+[Service]
+Type=oneshot
+WorkingDirectory=<repo>
+ExecStart=/usr/bin/env bash scripts/nightly-drive.sh
+```
+
+`~/.config/systemd/user/bee-nightly-drive.timer`:
+
+```ini
+[Unit]
+Description=bee nightly product drive at 22:00
+
+[Timer]
+OnCalendar=*-*-* 22:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Enable it with `systemctl --user enable --now bee-nightly-drive.timer`.
+
+On other systems, one crontab line:
+
+```
+0 22 * * * cd <repo> && bash scripts/nightly-drive.sh
+```
 
 ## Hard rules
 
 - A `LIVE` step never runs without a fresh yes from the user for that
   exact command. `--yes` on the script is the user's choice, never the
   agent's.
-- `--skip-product-drive` on the script is the user's choice for one run,
-  never the agent's, the same as `--yes`. It covers only a missing verify
-  skill and never overrides a red drive.
+- The nightly drive schedule is installed only after an explicit yes
+  from the user. Never enable the timer or edit the crontab without it.
 - Never read, print or copy a secret value. Names only.
 - Never deploy a dirty working tree or an unpushed commit unless the
   user says so for that run.

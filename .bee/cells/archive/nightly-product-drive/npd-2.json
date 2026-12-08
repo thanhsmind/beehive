@@ -1,0 +1,127 @@
+{
+  "id": "npd-2",
+  "feature": "nightly-product-drive",
+  "lane": "small",
+  "role": "code",
+  "slice": 1,
+  "title": "Remove the onboard notice that a deploy drives no product",
+  "action": "Apply docs/history/nightly-product-drive/CONTEXT.md D6. In packages/bee-rs/crates/bee/src/onboard/notices.rs remove the deploy_drives_no_product call near line 500, the deploy_drives_no_product function, the DEPLOY_DRIVES_NO_PRODUCT_NOTICE import, and every test whose name starts with deploy_verify plus its helpers deploy_verify_repo and deploy_verify_count. In packages/bee-rs/crates/bee/src/onboard/templates.rs remove DEPLOY_DRIVES_NO_PRODUCT_NOTICE. Keep the design offer and every other notice in its place and order. Run rg for DEPLOY_DRIVES_NO_PRODUCT_NOTICE and deploy_drives_no_product across packages/ and fix any other user. Make clippy -D warnings clean.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee onboard::notices",
+  "judge_obligation_ack": "npd-3 is a separate dispatched tester that drives the real bee onboard binary",
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/notices.rs",
+    "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+  ],
+  "read_first": [
+    "docs/history/nightly-product-drive/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [],
+  "decisions": [],
+  "must_haves": {
+    "why": "A deploy without the product drive is now the correct shape, so onboard must not ask for the drive.",
+    "out_of_scope": [
+      "Other onboard notices"
+    ],
+    "truths": [
+      "The bee source has no DEPLOY_DRIVES_NO_PRODUCT_NOTICE and no deploy_drives_no_product",
+      "The onboard notices tests pass"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-npd-2",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/notices.rs",
+      "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+    ],
+    "deviations": [
+      "sync-ack: the deploy-drive notice is described only in onboarding/host-project-artifacts, updated by npd-4 af4126caa; the other flagged concepts anchor these files generally"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-08T11:33:57.119Z",
+    "behavior_change": false,
+    "verification_evidence": "41 passed, clippy -D warnings clean; rg finds no other user in packages/",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee onboard::notices",
+    "claimed_at": "2026-12-08T11:28:26.091Z",
+    "ownership_overrides": [
+      {
+        "verb": "capCell",
+        "forced_by": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+        "owner_bypassed": null,
+        "at": "2026-12-08T11:33:57.111Z"
+      }
+    ],
+    "knowledge_delta": [],
+    "sync_ack": "the deploy-drive notice is described only in onboarding/host-project-artifacts, updated by npd-4 af4126caa; the other flagged concepts anchor these files generally",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 117,
+    "report": {
+      "outcome": "Removed deploy_drives_no_product, its call, DEPLOY_DRIVES_NO_PRODUCT_NOTICE and the deploy_verify_* tests and helpers; 738baeecc",
+      "commit": "738baeecc",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/notices.rs",
+        "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee onboard::notices — green:unit — 41 passed, clippy -D warnings clean; rg finds no other user in packages/",
+      "deviations": [],
+      "reaction": "partial",
+      "found": [
+        "full suite: skill_trees, release_manifest and opencode projection drift (regen owed at wave close); knowledge_check baseline and opencode tool mapping to check in bee test"
+      ],
+      "stopped": "full suite not green — 5 reds outside the cell's files, report job-1796729318814-2251079-1; leader runs bee dev regen and bee test at wave close",
+      "patch_id": "30d73aa18690ac32069ccea15890533a97365a2a"
+    },
+    "reaction": "partial",
+    "found": [
+      "full suite: skill_trees, release_manifest and opencode projection drift (regen owed at wave close); knowledge_check baseline and opencode tool mapping to check in bee test"
+    ],
+    "stopped": "full suite not green — 5 reds outside the cell's files, report job-1796729318814-2251079-1; leader runs bee dev regen and bee test at wave close",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The bee source has no DEPLOY_DRIVES_NO_PRODUCT_NOTICE and no deploy_drives_no_product",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/notices.rs"
+          },
+          {
+            "requirement": "The onboard notices tests pass",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/notices.rs"
+          }
+        ],
+        "recorded_at": "2026-12-08T11:46:54.279Z",
+        "recorded_by": "6ec49d2f-acfa-4e94-a600-3dd6b7c3a038",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 27863,
+    "cached": 248204,
+    "total": 276067,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 27863,
+        "cached": 248204,
+        "total": 276067
+      }
+    },
+    "jobs": [
+      "job-1796729318814-2251079-1"
+    ]
+  }
+}
