@@ -51,7 +51,7 @@
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "6d9d6b23eb73ea4de7f426e1eeca0ecedaeb7d2ded592f7d998dbe9fce379836",
-      "handoff.md": "f5a598ab4cfdea667130b8e39032e71c687de5eb3f595bdb48b735a9c1cb6cef",
+      "handoff.md": "df915b3e7493c7d46648ec1151c0410f041beb38609ac872eb0e30bc16fc4d68",
       "leader-detail.md": "968b6109484fa6a8d303787ad94378a3f7ba9e8c37344ad83d9eebfe5e678540",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "verb-shapes.md": "1955b77b0bf3975da021f4ac2cda0fbff9154a4d0f48ea981b4adc2a8de9bedd"
@@ -197,5 +197,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-05T13:46:07.973Z"
+  "updated_at": "2026-12-08T11:00:10.297Z"
 }
