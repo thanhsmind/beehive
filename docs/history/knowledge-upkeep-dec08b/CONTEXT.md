@@ -65,4 +65,6 @@ Revise in place, inside `docs/knowledge/` only:
 
 ## Proof
 
-`bee knowledge check --strict` and `bee knowledge index --check`.
+`bee knowledge check` (0 errors) and `bee knowledge index --check`. The
+`--strict` form exits 1 on the base: it fails on 922 warnings that were there
+before this work. The warning count must not rise above 922.
