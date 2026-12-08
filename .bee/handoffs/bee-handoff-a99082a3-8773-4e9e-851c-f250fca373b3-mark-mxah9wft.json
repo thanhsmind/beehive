@@ -1,0 +1,13 @@
+{
+  "request_id": "bee-handoff-a99082a3-8773-4e9e-851c-f250fca373b3-mark-mxah9wft",
+  "run_id": "run-b9ddca30a0fcf84b",
+  "project_id": "beehive",
+  "session_id": "a99082a3-8773-4e9e-851c-f250fca373b3",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-05T13:58:24.389Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-a99082a3-8773-4e9e-851c-f250fca373b3-mark-mxah9wft.md",
+  "task_text": "Handoff from previous leader session (context 139k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (Vietnamese): 'Push code rồi release'. Release 2.129.0 is published (gh release v2.129.0, Latest). Local main is 4 commits ahead of origin/main after the release (5cd5903c7, 3597ecb7b, 2ab71fd4c, b66475470 — release bookkeeping). Push main to origin from the main checkout and confirm main...origin/main is 0 0. Standing orders: reply to the owner in Vietnamese; cite sources.\n",
+  "expects": [],
+  "follow_ups": [],
+  "status": "met"
+}

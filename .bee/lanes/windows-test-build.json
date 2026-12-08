@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[1] Kết quả `bee herding run` của p19-4: `outcome: done`, proof `cargo test --test knowledge_ratchet — green:unit`.",
-    "asked_at": "2026-12-05T12:53:36.781Z",
-    "session": "d0d30b77-a2b1-42de-9e39-03e47a23855b"
+    "subject": "[3] Kết quả `bee config get --key guards.cross_project_allow --json`",
+    "asked_at": "2026-12-08T11:18:04.045Z",
+    "session": "5603de1f-bca2-4b30-8d54-36304d602ca1"
   },
   "route": {
     "class": "bugfix",

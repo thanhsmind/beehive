@@ -1583,3 +1583,9 @@
 {"ts":"2026-12-05T08:08:17.423Z","event":"add","id":"0e2c8836-7456-4350-bb33-844b21620507","kind":"worktree-cleanup","feature":"agent-text-checks","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--agent-text-checks"],"reason":"Worktree beehive--wt--agent-text-checks (branch wt/agent-text-checks) merged into main at d9d3ecb7cb8e3e32e03788eac4f8ae22ee207050 and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-05T11:17:33.575Z","event":"add","id":"42f74ca9-1674-4455-b14e-03333302ca28","kind":"worktree-cleanup","feature":"knowledge-upkeep-dec05","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--knowledge-upkeep-dec05"],"reason":"Worktree beehive--wt--knowledge-upkeep-dec05 (branch wt/knowledge-upkeep-dec05) merged into main at b840c33789f4b118aa047aa903d252b7a7642cba and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-05T13:00:52.939Z","event":"add","id":"531115bb-9823-4ec7-b508-e4fd4fbfeabe","kind":"worktree-cleanup","feature":"paseo-019-leverage","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--paseo-019-leverage"],"reason":"Worktree beehive--wt--paseo-019-leverage (branch wt/paseo-019-leverage) merged into main at 6d9f044a3ed79cfea7a9f4758645f05be87bc39f and kept per default (D1) — remove it with `bee worktree prune`."}
+{"ts":"2026-12-06T09:44:03.697Z","event":"complete","id":"67a84f5b-e637-46f7-b9fe-9a351e2419fa"}
+{"ts":"2026-12-06T09:44:08.842Z","event":"complete","id":"928773d3-a80f-4561-a5e8-74b546e214e9"}
+{"ts":"2026-12-07T09:44:09.452Z","event":"complete","id":"68404cff-d699-48ec-b1c1-2c694173d4ca"}
+{"ts":"2026-12-07T09:44:09.462Z","event":"complete","id":"0e2c8836-7456-4350-bb33-844b21620507"}
+{"ts":"2026-12-07T15:44:04.151Z","event":"complete","id":"42f74ca9-1674-4455-b14e-03333302ca28"}
+{"ts":"2026-12-07T15:44:09.424Z","event":"complete","id":"531115bb-9823-4ec7-b508-e4fd4fbfeabe"}

@@ -1049,6 +1049,7 @@
     "contract:agent-text-docs-fixes",
     "contract:knowledge-check-path-area",
     "test-suite",
-    "contract:knowledge-ratchet"
+    "contract:knowledge-ratchet",
+    "contract:handoff-expectation"
   ]
 }
