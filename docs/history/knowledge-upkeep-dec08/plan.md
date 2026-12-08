@@ -78,6 +78,18 @@ Source: CONTEXT.md in this folder.
 ]
 ```
 
+## Load-bearing claims
+
+| # | Claim | Label | Anchor | Verbatim evidence |
+|---|-------|-------|--------|-------------------|
+| 1 | The release is 2.129.0 | read | .claude-plugin/plugin.json:3 | `"version": "2.129.0",` |
+| 2 | The router owns the probe order | read | packages/bee-rs/crates/bee/src/router.rs:218 | `pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {` |
+| 3 | verbs/mod.rs has its own last probe | read | packages/bee-rs/crates/bee/src/verbs/mod.rs:66 | `pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {` |
+| 4 | release.sh runs with no argument | read | scripts/release.sh:33 | `# Usage: scripts/release.sh                            (no bump — version from plugin.json)` |
+| 5 | The Rust feedback entry is built by hand | read | packages/bee-rs/crates/bee/src/verbs/feedback.rs:1341 | `fn build_entry(c: &RawCandidate, dropped: &mut Vec<Value>) -> Option<Value> {` |
+| 6 | Four proof result values | read | packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs:100 | `pub(crate) const PROOF_RESULT_VALUES: [&str; 4] = [` |
+| 7 | The Rust guard tests the terminal set | read | packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs:631 | `matches!(phase, Value::String(s) if s == "idle" \|\| s == "compounding-complete")` |
+
 ## Verify
 
 `bee knowledge check --strict` and `bee knowledge index --check`.
