@@ -303,6 +303,9 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
   - applied_at:
     - `docs/knowledge/areas/doctrine-layer/the-communication-contract.md`
     - `skills/bee-hive/references/routing-and-contracts.md`
+- `agents-hold-handed-out-work` (packages/bee/LEADER.md § Communication):
+  spoken: before a turn ends while handed-out work still runs, run `waggledance hold --why "<what it waits for>"`; when the work reports, mail the result or run `waggledance hold --release` (leader-waggledance-hold D1, D2, D3; decision 33348f86)
+  - applied_at:
 - `agents-worktree-first` (packages/bee/LEADER.md § Bee workflow):
   spoken: start code-touching feature work in its own worktree; main takes integration, release and a solo tiny fix — sessions never write over each other
   - applied_at:
