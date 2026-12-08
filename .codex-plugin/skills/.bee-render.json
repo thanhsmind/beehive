@@ -28,7 +28,7 @@
     },
     {
       "name": "bee-deploying",
-      "sha256": "b75e79301a01303ad5d72b7c8546e206992989197e946954a3ad7a05ad437cf0"
+      "sha256": "0ea13e21113d8a77a1ae29468536ed8bfd92f4ca04c667b3727d7b5e9d2f8a94"
     },
     {
       "name": "bee-evolving",
@@ -284,11 +284,11 @@
     },
     {
       "name": "bee-verify-upkeep",
-      "sha256": "30cb935a11e309cac3b6713d67ec43b11166481358859bda84ae7f775108d95a"
+      "sha256": "b3b594ea4963945d407a1d2d96d79af8bfbeb99d0b0dbf67e66c42ecc6d4a4d7"
     },
     {
       "name": "bee-verifying",
-      "sha256": "b786a3898bb1f5ca74b44cd28f8f5246838d9ae8116c0ac9c6cc0eae8f07da0e"
+      "sha256": "30eda846df76e5f0c1ce0f375cf0d75cfa39532d4c5d94976153c870978160dd"
     },
     {
       "name": "bee-wayfinding",

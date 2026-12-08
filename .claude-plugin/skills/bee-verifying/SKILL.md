@@ -154,8 +154,8 @@ generated skill, not a suggestion:
 Both entry points keep one exit-code contract. A drive
 prints one `ok` or `FAIL` line per mapped feature. It exits 0 when every feature
 passes, 1 when any feature fails, and 2 when the entry point is unknown. A
-project deploy script reads that exit code before anything goes live, so a
-control script that exits 0 on a failed feature lets a broken product ship.
+nightly drive script reads that exit code each evening, so a control script
+that exits 0 on a failed feature hides a broken product.
 
 **The FAST drive is what proves a user-facing change.** A worker runs it for
 that change's cap proof:
