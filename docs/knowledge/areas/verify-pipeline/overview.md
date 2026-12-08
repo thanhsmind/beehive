@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [verify-pipeline]
   required_context: []
-  decisions: [contention-split D1-D6 (decision 1ce777d9), "verify-scoping D1/D2 (decisions e39d3f89, 20534ea9)", 412e9b3a (commands.test is the one declared test path), "full-suite-once D1/D2 (decisions dc19f610, 82a5bff7)", "nightly-product-drive D2", "nightly-product-drive D4", "nightly-product-drive D7"]
+  decisions: [contention-split D1-D6 (decision 1ce777d9), "verify-scoping D1/D2 (decisions e39d3f89, 20534ea9)", 412e9b3a (commands.test is the one declared test path), "full-suite-once D1/D2 (decisions dc19f610, 82a5bff7)", nightly-product-drive D2, nightly-product-drive D4, nightly-product-drive D7]
   sources: [docs/history/release-smoke/CONTEXT.md, docs/history/test-economy/CONTEXT.md, "docs/specs/verify-pipeline.md#R1", "docs/specs/verify-pipeline.md#R2", docs/history/full-suite-once/plan.md, docs/history/pstack-guide-gaps/CONTEXT.md, docs/history/nightly-product-drive/CONTEXT.md]
   authoritative_for: "verify-pipeline: purpose, test execution, and proof discipline"
   owns.code: [packages/bee-rs/crates/bee/src/verbs/test_runner.rs]
