@@ -24,6 +24,11 @@ A list of field NAMES cannot make forgetting a field fail. Map each field to its
 **derive the field list from the map**, so an unspecced field is a red test, not a vulnerability.
 Then write the table-driven test that feeds a payload into *every* field.
 
-The fix above was the JavaScript `ENTRY_FIELD_SPEC` map. The Rust port does not carry it: `build_entry` and `dropped_record` in `packages/bee-rs/crates/bee/src/verbs/feedback.rs` insert each field by hand, and the injection tests feed only the title. The pitfall is open again there.
+The fix above was the JavaScript `ENTRY_FIELD_SPEC` map. The Rust port does not
+carry it: `build_entry` in `packages/bee-rs/crates/bee/src/verbs/feedback.rs`
+inserts each field by hand. It serves only the local, trusted path, where the
+title is the one field it scans; the foreign path that widened the scan was not
+ported. The pitfall is latent there: it returns when a new untrusted field
+reaches `build_entry`.
 
 **Full entry:** docs/history/evolving-loop/reports/review-slice-a.md
