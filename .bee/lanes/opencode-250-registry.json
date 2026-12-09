@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"opencode-250-registry\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"opencode-250-registry\" (lane).",
+  "next_action": "Merged into main at 2861d48; reload the product and test \"opencode-250-registry\", then either approve uat (\"bee gate --name uat --approved true --lane opencode-250-registry\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-09T11:45:20.727Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: opencode-250-registry",
+    "asked_at": "2026-12-09T12:08:43.773Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "gate_preview": {
     "feature": "opencode-250-registry",
     "plan_sha256": "65cb2dee0102eaad8803f232d879583561c266a0733295c155a1d66fd94fb2f7",
@@ -779,12 +784,5 @@
     "rationale": null,
     "updated_at": "2026-12-09T11:52:27.716Z",
     "feature": "opencode-250-registry"
-  },
-  "merge_ready": {
-    "since": "2026-12-09T12:01:52.339Z",
-    "branch": "wt/opencode-250-registry",
-    "worktree_id": "beehive--wt--opencode-250-registry",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
