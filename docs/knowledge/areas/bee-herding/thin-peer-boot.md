@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs, packages/bee/prompts/peer-boot.md]
   anchors: [packages/bee/prompts/peer-boot.md, packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs]
   verified_at: 2026-12-09
-  verified_commit: faf2ac4fe06b86ee12430583f3f9a8d9d89dfb10
+  verified_commit: 3b7c5b2b061066d191c2d75ba8ec6b7ead2f4a52
 ---
 
 # Bee Herding — thin peer boot, what a herded Claude worker loads, and the switch that is on by default
