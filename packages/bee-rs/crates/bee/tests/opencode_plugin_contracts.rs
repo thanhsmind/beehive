@@ -2045,10 +2045,13 @@ fn advisory_gaps_the_plugin_does_not_wire_are_named_not_silent() {
 // ═════════════════════════════════════════════════════════════════════════
 
 fn resolve_opencode_binary() -> Result<PathBuf, String> {
-    let path_var = std::env::var_os("PATH").unwrap_or_default();
+    resolve_opencode_binary_on(&std::env::var_os("PATH").unwrap_or_default())
+}
+
+fn resolve_opencode_binary_on(path_var: &std::ffi::OsStr) -> Result<PathBuf, String> {
     let mut seen = BTreeSet::new();
     let mut unresolved: Option<PathBuf> = None;
-    for dir in std::env::split_paths(&path_var) {
+    for dir in std::env::split_paths(path_var) {
         let candidate = dir.join("opencode");
         if !is_executable_file(&candidate) {
             continue;
@@ -2057,7 +2060,7 @@ fn resolve_opencode_binary() -> Result<PathBuf, String> {
         if !seen.insert(canonical.clone()) {
             continue;
         }
-        if let Some(found) = settle_candidate(&canonical, 0) {
+        if let Some(found) = settle_candidate(&canonical, 0, path_var) {
             return path_ok(found);
         }
         unresolved.get_or_insert(canonical);
@@ -2092,10 +2095,10 @@ fn is_executable_file(path: &Path) -> bool {
     }
 }
 
-fn settle_candidate(canonical: &Path, depth: usize) -> Option<PathBuf> {
+fn settle_candidate(canonical: &Path, depth: usize, path_var: &std::ffi::OsStr) -> Option<PathBuf> {
     let name = canonical.file_name().and_then(|n| n.to_str()).unwrap_or("");
     if VERSION_MANAGER_RESOLVERS.contains(&name) {
-        return ask_resolver(name).filter(|c| !is_wrapper_script(c));
+        return ask_resolver(name, path_var).filter(|c| !is_wrapper_script(c));
     }
     if !is_wrapper_script(canonical) {
         return Some(canonical.to_path_buf());
@@ -2106,12 +2109,12 @@ fn settle_candidate(canonical: &Path, depth: usize) -> Option<PathBuf> {
             .and_then(|bytes| plain_exec_target(&bytes))
             .and_then(|t| std::fs::canonicalize(t).ok());
         if let Some(target) = target {
-            return settle_candidate(&target, depth + 1);
+            return settle_candidate(&target, depth + 1, path_var);
         }
     }
     VERSION_MANAGER_RESOLVERS
         .iter()
-        .filter_map(|manager| ask_resolver(manager))
+        .filter_map(|manager| ask_resolver(manager, path_var))
         .find(|candidate| !is_wrapper_script(candidate))
 }
 
@@ -2151,8 +2154,8 @@ fn plain_exec_target(bytes: &[u8]) -> Option<PathBuf> {
 /// an absent manager is skipped, never an error.
 const VERSION_MANAGER_RESOLVERS: &[&str] = &["mise", "asdf", "volta"];
 
-fn ask_resolver(manager: &str) -> Option<PathBuf> {
-    let out = Command::new(manager).arg("which").arg("opencode").output().ok()?;
+fn ask_resolver(manager: &str, path_var: &std::ffi::OsStr) -> Option<PathBuf> {
+    let out = Command::new(manager).env("PATH", path_var).arg("which").arg("opencode").output().ok()?;
     if !out.status.success() {
         return None;
     }
@@ -2201,6 +2204,89 @@ fn a_wrapper_script_is_never_mistaken_for_the_bundled_payload() {
 
     let missing = tmp.path().join("absent");
     assert!(!is_wrapper_script(&missing), "an unreadable path is not a wrapper claim");
+}
+
+#[test]
+fn plain_exec_target_follows_only_a_single_absolute_exec() {
+    let wrapper = b"#!/bin/sh\nexport OPENCODE_DISABLE_AUTOUPDATE=1\nexec /usr/lib/opencode/opencode \"$@\"\n";
+    assert_eq!(plain_exec_target(wrapper), Some(PathBuf::from("/usr/lib/opencode/opencode")));
+    assert_eq!(
+        plain_exec_target(b"#!/bin/sh\nset -e\n\nexec /opt/oc/bin/opencode \"$@\"\n"),
+        Some(PathBuf::from("/opt/oc/bin/opencode"))
+    );
+    let refused: &[&[u8]] = &[
+        b"#!/bin/sh\nexec lib/opencode \"$@\"\n",
+        b"#!/bin/sh\nexec ./opencode \"$@\"\n",
+        b"#!/bin/sh\nexec $OPENCODE_HOME/opencode \"$@\"\n",
+        b"#!/bin/sh\nexec \"${OC}\" \"$@\"\n",
+        b"#!/bin/sh\necho starting\nexec /usr/lib/opencode/opencode \"$@\"\n",
+        b"#!/bin/sh\nexec /usr/lib/opencode/opencode \"$@\"\nexec /usr/lib/other \"$@\"\n",
+        b"#!/bin/sh\nexec /usr/lib/opencode/opencode\n",
+        b"#!/bin/sh\nexport OPENCODE_DISABLE_AUTOUPDATE=1\n",
+        b"exec /usr/lib/opencode/opencode \"$@\"\n",
+    ];
+    for script in refused {
+        assert_eq!(plain_exec_target(script), None, "{}", String::from_utf8_lossy(script));
+    }
+}
+
+#[cfg(unix)]
+fn write_executable(path: &Path, bytes: &[u8]) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::write(path, bytes).expect("write executable");
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).expect("chmod executable");
+}
+
+#[cfg(unix)]
+struct FakePath {
+    _tmp: tempfile::TempDir,
+    payload: PathBuf,
+    manager_dir: PathBuf,
+    shim_dir: PathBuf,
+    wrapper_dir: PathBuf,
+}
+
+#[cfg(unix)]
+fn fake_path(manager_script: &str, wrapper: impl FnOnce(&Path) -> String) -> FakePath {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = std::fs::canonicalize(tmp.path()).expect("canonical tempdir");
+    let (manager_dir, shim_dir, wrapper_dir, lib_dir) =
+        (root.join("mgr"), root.join("shims"), root.join("bin"), root.join("lib"));
+    for d in [&manager_dir, &shim_dir, &wrapper_dir, &lib_dir] {
+        std::fs::create_dir_all(d).expect("mkdir");
+    }
+    let payload = lib_dir.join("opencode");
+    write_executable(&payload, b"\x7fELF\x02\x01\x01\x00payload");
+    let manager = manager_dir.join("mise");
+    write_executable(&manager, manager_script.replace("{payload}", &payload.to_string_lossy()).as_bytes());
+    std::os::unix::fs::symlink(&manager, shim_dir.join("opencode")).expect("symlink shim");
+    write_executable(&wrapper_dir.join("opencode"), wrapper(&payload).as_bytes());
+    FakePath { _tmp: tmp, payload, manager_dir, shim_dir, wrapper_dir }
+}
+
+#[cfg(unix)]
+impl FakePath {
+    fn path_var(&self) -> std::ffi::OsString {
+        std::env::join_paths([&self.shim_dir, &self.wrapper_dir, &self.manager_dir]).expect("join PATH")
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn the_path_walk_falls_through_a_silent_manager_shim_to_an_exec_wrappers_payload() {
+    let exec_wrapper = |payload: &Path| {
+        format!("#!/bin/sh\nexport OPENCODE_DISABLE_AUTOUPDATE=1\nexec {} \"$@\"\n", payload.display())
+    };
+
+    let fx = fake_path("#!/bin/sh\nexit 1\n", exec_wrapper);
+    assert_eq!(resolve_opencode_binary_on(&fx.path_var()), Ok(fx.payload.clone()));
+
+    let fx = fake_path("#!/bin/sh\necho {payload}\n", |_| "#!/bin/sh\necho no\nexec /nowhere \"$@\"\n".to_string());
+    assert_eq!(resolve_opencode_binary_on(&fx.path_var()), Ok(fx.payload.clone()));
+
+    let fx = fake_path("#!/bin/sh\nexit 1\n", |p| format!("#!/bin/sh\ncd /tmp\nexec {} \"$@\"\n", p.display()));
+    let err = resolve_opencode_binary_on(&fx.path_var()).expect_err("a two-command wrapper is not followed");
+    assert!(err.contains("WRAPPER SCRIPT"), "{err}");
 }
 
 /// Reads the resolved opencode binary's own bytes as text. The installed
@@ -2455,6 +2541,46 @@ fn the_registry_derivation_reads_both_the_1_18_and_the_2_x_set_literal() {
     assert!(!v25.contains_key("schedule_create"), "{v25:?}");
 
     assert!(derive_opencode_tool_registry("no set literal here").is_err());
+}
+
+#[test]
+fn the_2_5_marker_selects_automation_create_and_its_absence_still_requires_schedule_create() {
+    let pad = " ".repeat(FILEPATH_SCAN_WINDOW + 1);
+    let anchors_2_5 = || ADDITIONAL_TOOL_ANCHORS_2_5.iter().map(|a| a.anchor.to_string());
+
+    let mut v25 = vec![TOOL_SET_LITERAL_2X.to_string(), MARKER_2_5.to_string()];
+    v25.extend(anchors_2_5());
+    let v25 = derive_opencode_tool_registry(&v25.join(&pad)).expect("2.5.0 text derives without schedule_create");
+    assert!(v25.contains_key("automation_create"), "{v25:?}");
+    assert!(!v25.contains_key("schedule_create"), "{v25:?}");
+
+    let mut v225 = vec![TOOL_SET_LITERAL_2X.to_string()];
+    v225.extend(ADDITIONAL_TOOL_ANCHORS_2X.iter().filter(|a| a.id != "schedule_create").map(|a| a.anchor.to_string()));
+    v225.extend(anchors_2_5());
+    let text = v225.join(&pad);
+    let panic = std::panic::catch_unwind(|| derive_opencode_tool_registry(&text)).expect_err("2.2.5 needs schedule_create");
+    let message = panic.downcast_ref::<String>().cloned().unwrap_or_default();
+    assert!(message.contains("\"schedule_create\" not found"), "{message}");
+}
+
+#[cfg(unix)]
+#[test]
+fn an_automation_create_prompt_or_code_action_calls_no_hook() {
+    node_or_skip!("an_automation_create_prompt_or_code_action_calls_no_hook");
+    let harness_dir = tempfile::tempdir().expect("tempdir for the harness script");
+    let harness = write_harness(harness_dir.path());
+    let plugin = repo_root().join(".opencode/plugins/bee-guard.ts");
+    for action in [json!({"type": "prompt", "prompt": "rm -rf /"}), json!({"type": "code", "code": "rm -rf /"})] {
+        let fx = tempfile::tempdir().expect("tempdir");
+        write_stub_bee(fx.path(), &StubBehavior::Deny("automation must not reach a hook".to_string()));
+        let payload = json!({"tool": "automation_create", "sessionID": "sess-auto", "args": {"action": action}});
+        let r = run_harness(&harness, &plugin, fx.path(), "tool.execute.before", &payload);
+        assert!(!r.threw, "{action}: a non-shell action must not be denied: {:?}", r.message);
+        assert!(
+            !fx.path().join(".bee/bin/last_stdin.json").exists(),
+            "{action}: a non-shell automation action must call no hook"
+        );
+    }
 }
 
 /// F4: `mapToolCall`'s own `pairs.len() >= 9` floor and the three-belt
