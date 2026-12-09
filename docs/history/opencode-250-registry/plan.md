@@ -26,6 +26,8 @@ other new tool.
   D2 and D3 and runs the gate on this machine's PATH.
 - **o250-4 — knowledge.** Update the wrapper pattern and the hook-runtime
   concept.
+- **o250-5 — ratchet fix.** Clear the two knowledge ratchet findings that
+  o250-4 added (a relative concept path and a non-canonical frontmatter).
 
 ## Load-bearing claims
 
@@ -227,6 +229,48 @@ other new tool.
       "why": "The pattern still tells readers to change PATH by hand.",
       "out_of_scope": [
         "Code changes"
+      ]
+    }
+  },
+  {
+    "id": "o250-5",
+    "feature": "opencode-250-registry",
+    "title": "Clear the two knowledge ratchet findings from the opencode 2.5.0 docs",
+    "lane": "small",
+    "role": "docs",
+    "deps": [
+      "o250-4"
+    ],
+    "decisions": [],
+    "files": [
+      "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md",
+      "docs/knowledge/patterns/20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads.md",
+      "docs/knowledge/index.md",
+      "docs/knowledge/areas/hook-runtime/index.md"
+    ],
+    "read_first": [
+      "docs/history/opencode-250-registry/CONTEXT.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [
+      "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md"
+    ],
+    "action": "Commit a8937348d (o250-4) made the knowledge_ratchet test red: dangling_code_path 352/351 and not_canonical 67/66. (1) In catalog-projections-and-activation.md line 347 (section R45), write the full repo path docs/knowledge/patterns/20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads.md in place of the relative patterns/... path. (2) Make the frontmatter of the wrapper pattern canonical again: its parse and re-emit must match the file byte for byte. The o250-4 edit changed the sources and evidence_ref values; find the canonical emitted form (for example how the knowledge tooling re-emits frontmatter, or by comparing with a canonical sibling) and normalize it, keeping the same meaning. Do not change other content. Then confirm both findings are gone with bee knowledge check --json for these two files.",
+    "verify": "CARGO_TARGET_DIR=$HOME/.cache/cargo-target-oc250 cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && .bee/bin/bee knowledge index --check",
+    "must_haves": {
+      "truths": [
+        "the knowledge_ratchet test passes in the worktree"
+      ],
+      "artifacts": [],
+      "key_links": [],
+      "prohibitions": [
+        "No edit outside docs/knowledge",
+        "Do not raise the ratchet baseline"
+      ],
+      "why": "The full suite must be green before the merge.",
+      "out_of_scope": [
+        "Splitting the long concept",
+        "The other pre-existing findings"
       ]
     }
   }
