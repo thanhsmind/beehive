@@ -18,6 +18,8 @@ fake waggledance (D10). Then release and upgrade every project (D11).
 - ssm-2 (code): Stop hook silent for a supervisor session.
 - ssm-3 (test): tester for ssm-2, dep ssm-2.
 - ssm-4 (test): Haiku live harness `.bee/verify/supervisor-haiku/run.sh`, dep ssm-1.
+- ssm-5 (docs): close the two playbook gaps the ssm-4 run found, dep ssm-1 and ssm-4.
+- ssm-6 (test): three live Haiku runs per scenario on the revised playbook, dep ssm-5.
 
 ssm-1 and ssm-2 touch disjoint files and run in parallel.
 
@@ -217,6 +219,97 @@ architect skipped: no new data shape; ssm-2 reads the existing session role.
    "out_of_scope": [
     "changes to the playbook",
     "calls to the real waggledance"
+   ]
+  }
+ },
+ {
+  "id": "ssm-5",
+  "feature": "supervisor-small-model",
+  "title": "Close the two playbook gaps the Haiku run found",
+  "lane": "standard",
+  "role": "docs",
+  "behavior_change": true,
+  "deps": [
+   "ssm-1",
+   "ssm-4"
+  ],
+  "decisions": [
+   "7289aa2e-d71a-401b-b461-55d740aedcc9"
+  ],
+  "files": [
+   "packages/bee/playbooks/supervisor.md",
+   ".bee/playbooks/supervisor.md",
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   ".bee/onboarding.json"
+  ],
+  "read_first": [
+   "packages/bee/playbooks/supervisor.md",
+   "/mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796815808835-101279-1/report-1.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Edit packages/bee/playbooks/supervisor.md (STE, short sentences, active voice). Gap 1: in Part 2, the template line `<contract: EXECUTE or RELAY text below>` made Haiku copy the label `EXECUTE contract (exact):` and the quotes. Change the template line and the text after it so the reader pastes only the contract sentences, with no label and no quotes; show the contract texts as plain blocks the reader copies as they are. Gap 2: in Part 3 step 3, add what to do when the ask still shows on the board after the reply: tell the human the answer was sent and the board still shows the ask; do not send the answer again. Also, in Part 2 step 6, do not state a fixed version as the output; say the reader uses the version the command prints (keep the example output as an example). Keep the rule markers and the five parts. Do not grow the file by more than 10 lines. Then run `.bee/bin/bee dev regen` so .bee/playbooks/supervisor.md takes the new text; restore .claude/skills (`git restore .claude/skills && git clean -fd .claude/skills`) before the commit. Then run `bash .bee/verify/supervisor-haiku/run.sh` and keep it PASS; do not edit the harness. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- playbook rule_index supervisor && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json && bash .bee/verify/supervisor-haiku/run.sh",
+  "must_haves": {
+   "truths": [
+    "the task file a reader writes holds the contract text with no label and no quotes",
+    "Part 3 says what to do when an ask stays on the board after a reply"
+   ],
+   "artifacts": [
+    "packages/bee/playbooks/supervisor.md"
+   ],
+   "key_links": [],
+   "prohibitions": [
+    "No edit to Rust source",
+    "No edit to .bee/verify/supervisor-haiku/"
+   ],
+   "why": "The live Haiku run showed two places where a small model guesses (D2, D10).",
+   "out_of_scope": [
+    "the waggledance skill text",
+    "the harness"
+   ]
+  }
+ },
+ {
+  "id": "ssm-6",
+  "feature": "supervisor-small-model",
+  "title": "Measure how often a Haiku supervisor follows the revised playbook",
+  "lane": "standard",
+  "role": "test",
+  "behavior_change": false,
+  "deps": [
+   "ssm-5"
+  ],
+  "decisions": [
+   "7289aa2e-d71a-401b-b461-55d740aedcc9"
+  ],
+  "files": [
+   ".bee/verify/supervisor-haiku/RESULTS.md"
+  ],
+  "read_first": [
+   "packages/bee/playbooks/supervisor.md",
+   ".bee/verify/supervisor-haiku/run.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Without reading the ssm-5 implementer's reasoning, run `bash .bee/verify/supervisor-haiku/run.sh` three times. For each run record PASS or FAIL per scenario. Read each task file the run prints and check that the contract text has no `EXECUTE contract` label and no wrapping quotes. Write .bee/verify/supervisor-haiku/RESULTS.md (STE, 20 lines or less): date, model, the pass count per scenario out of 3, and each gap seen. Do not edit the playbook or the harness. If a run fails, report the exact playbook line that misled Haiku in the cap.",
+  "verify": "bash .bee/verify/supervisor-haiku/run.sh",
+  "must_haves": {
+   "truths": [
+    "three live runs per scenario are recorded with their result"
+   ],
+   "artifacts": [
+    ".bee/verify/supervisor-haiku/RESULTS.md"
+   ],
+   "key_links": [],
+   "prohibitions": [
+    "No edit to the playbook",
+    "No edit to the harness",
+    "No real waggledance call"
+   ],
+   "why": "One live run cannot show that a non-deterministic small model follows the playbook reliably (D10).",
+   "out_of_scope": [
+    "changes to the playbook or the harness"
    ]
   }
  }
