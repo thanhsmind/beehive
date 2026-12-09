@@ -1415,4 +1415,139 @@ mod tests {
         heartbeat_session(tmp.path(), "s1", "clear", SessionRole::Worker).unwrap();
         assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("worker"));
     }
+
+
+    #[cfg(unix)]
+    mod role {
+        use super::*;
+
+        const ROLE_HOOK_CHILD: &str = "hooks::session_init::tests::role::role_hook_child_runs_the_session_init_hook";
+        const ROLE_ROOT_ENV: &str = "BEE_TEST_ROLE_ROOT";
+        const ROLE_SOURCE_ENV: &str = "BEE_TEST_ROLE_SOURCE";
+        const HOOK_MARK: &str = "<<hook>>\n";
+        const EXPECTED_MARK: &str = "<<expected>>\n";
+        const END_MARK: &str = "<<end>>";
+
+        const SUPERVISOR_BOARD: &str = r#"{"role":"supervisor","project_id":"beehive","requests":[{"corr":"c1","run_id":"r1","project_id":"beehive","summary":"ship the role","status":"running","updated_at":"t"}],"asks":[{"id":"a1","corr":"c1","run_id":"r1","project_id":"beehive","kind":"question","summary":"which branch?","sent_at":"t","answer_with":"waggledance task c1 reply --text <answer>"}]}"#;
+        const LEADER_BOARD: &str = r#"{"role":"leader","project_id":null,"requests":[],"asks":[]}"#;
+
+        #[test]
+        #[ignore = "child process of the supervisor role SessionStart tests"]
+        fn role_hook_child_runs_the_session_init_hook() {
+            use std::io::Write;
+            let root = PathBuf::from(std::env::var_os(ROLE_ROOT_ENV).expect("the parent names the repo"));
+            let source = std::env::var(ROLE_SOURCE_ENV).expect("the parent names the source");
+            print!("{HOOK_MARK}");
+            std::io::stdout().flush().unwrap();
+            assert!(matches!(run(&[], &payload_with(&root, &source, Some("s1"))), Outcome::Done(_)));
+            let expected = match resolve_for_session(&control_root_for(&root)) {
+                (SessionRole::Supervisor, Some(board)) => {
+                    build_supervisor_preamble(&onboarding_line(read_onboarding(&root).as_ref()), &board)
+                }
+                _ => build_session_preamble_within(&root, Some("s1"), None, "claude", PREAMBLE_BUDGET_BYTES),
+            };
+            print!("\n{EXPECTED_MARK}{expected}\n{END_MARK}\n");
+            std::io::stdout().flush().unwrap();
+        }
+
+        struct FakeBoardBin(tempfile::TempDir);
+
+        impl FakeBoardBin {
+                fn new(board_json: &str) -> Self {
+                use std::os::unix::fs::PermissionsExt;
+                let dir = tempfile::tempdir().unwrap();
+                let exe = dir.path().join("waggledance");
+                std::fs::write(&exe, format!("#!/bin/sh\ncat <<'BOARD'\n{board_json}\nBOARD\n")).unwrap();
+                std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+                Self(dir)
+            }
+
+            fn path_env(&self) -> std::ffi::OsString {
+                let mut dirs = vec![self.0.path().to_path_buf()];
+                if let Some(p) = std::env::var_os("PATH") {
+                    dirs.extend(std::env::split_paths(&p));
+                }
+                std::env::join_paths(dirs).unwrap()
+            }
+        }
+
+        struct HookRun {
+            hook: String,
+            expected: String,
+        }
+
+        fn run_hook_child(root: &Path, source: &str, board: &FakeBoardBin) -> HookRun {
+            let mut cmd = std::process::Command::new(std::env::current_exe().expect("test binary path"));
+            cmd.args(["--exact", ROLE_HOOK_CHILD, "--ignored", "--test-threads", "1", "--nocapture"])
+                .env(ROLE_ROOT_ENV, root)
+                .env(ROLE_SOURCE_ENV, source)
+                .env("PATH", board.path_env())
+                .env_remove("BEE_HERDING_WORKER")
+                .env_remove("BEE_HERDING_JOB_ID")
+                .env_remove("WAGGLEDANCE_ROLE")
+                .env_remove("PASEO_AGENT_ID");
+            for (key, _) in crate::herding::run::THIN_PEER_CLAUDE_ENV {
+                cmd.env_remove(key);
+            }
+            let out = cmd.output().expect("spawn the test binary");
+            let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+            assert!(out.status.success(), "child failed:\n{stdout}\n{}", String::from_utf8_lossy(&out.stderr));
+            assert!(stdout.contains("1 passed"), "the child test did not run:\n{stdout}");
+            let after_hook = stdout.split_once(HOOK_MARK).expect("hook mark").1;
+            let (hook, rest) = after_hook.split_once(&format!("\n{EXPECTED_MARK}")).expect("expected mark");
+            let expected = rest.split_once(&format!("\n{END_MARK}")).expect("end mark").0;
+            HookRun { hook: hook.to_string(), expected: expected.to_string() }
+        }
+
+        #[test]
+        fn a_supervisor_session_renders_the_supervisor_preamble_on_clear_and_on_compact() {
+            let tmp = tempfile::tempdir().unwrap();
+            vendored_repo(tmp.path());
+            write_intent(tmp.path(), "default", "port the hook to Rust");
+            let board = FakeBoardBin::new(SUPERVISOR_BOARD);
+            for source in ["clear", "compact"] {
+                let run = run_hook_child(tmp.path(), source, &board);
+                assert_eq!(run.hook, run.expected, "source={source}");
+                assert!(run.hook.contains("### Supervisor board"), "source={source}: {}", run.hook);
+                assert!(run.hook.contains(".bee/playbooks/supervisor.md"), "source={source}");
+                assert!(run.hook.contains("- c1 | r1 | beehive | running | ship the role"), "source={source}");
+                assert!(
+                    run.hook.contains("- [question] c1 | beehive | which branch? — answer: waggledance task c1 reply --text <answer>"),
+                    "source={source}"
+                );
+                assert!(!run.hook.contains("INTENT ANCHOR"), "source={source}: {}", run.hook);
+                assert!(!run.hook.contains("compact capsule"), "source={source}: {}", run.hook);
+                assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("supervisor"), "source={source}");
+            }
+        }
+
+        #[test]
+        fn a_leader_session_preamble_is_byte_identical_to_the_leader_renderer() {
+            let tmp = tempfile::tempdir().unwrap();
+            vendored_repo(tmp.path());
+            let board = FakeBoardBin::new(LEADER_BOARD);
+            for source in ["startup", "clear"] {
+                let run = run_hook_child(tmp.path(), source, &board);
+                assert!(!run.expected.is_empty(), "source={source}");
+                assert_eq!(run.hook, run.expected, "source={source}");
+                assert!(!run.hook.contains("### Supervisor board"), "source={source}");
+                assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("leader"), "source={source}");
+            }
+        }
+
+        #[test]
+        fn a_heartbeat_flips_the_role_from_leader_to_supervisor_and_back() {
+            let tmp = tempfile::tempdir().unwrap();
+            vendored_repo(tmp.path());
+            let leader = FakeBoardBin::new(LEADER_BOARD);
+            let supervisor = FakeBoardBin::new(SUPERVISOR_BOARD);
+            let steps = [("startup", &leader, "leader"), ("clear", &supervisor, "supervisor"), ("clear", &leader, "leader")];
+            for (source, board, role) in steps {
+                let run = run_hook_child(tmp.path(), source, board);
+                assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some(role), "source={source}");
+                assert_eq!(run.hook.contains("### Supervisor board"), role == "supervisor", "source={source}: {}", run.hook);
+            }
+        }
+
+    }
 }
