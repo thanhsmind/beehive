@@ -1,0 +1,22 @@
+{
+  "request_id": "bee-handoff-67a87e83-d7bc-49a4-93e0-556631ba1eed-mark-mxg2f0zy",
+  "run_id": "run-ffe99afeda24bf40",
+  "project_id": "beehive",
+  "session_id": "67a87e83-d7bc-49a4-93e0-556631ba1eed",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-09T11:49:06.399Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-67a87e83-d7bc-49a4-93e0-556631ba1eed-mark-mxg2f0zy.md",
+  "task_text": "Handoff from previous leader session (context 135k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nContinue spec-drop sup-20261209-8aa6:r3 (from waggledance, side fix for the supervisor-small-model leader). Owner request it unblocks (2026-12-09, verbatim): 'release bản mới rồi báo waggledance upgrade toàn bộ project khác'. Goal: make 'cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts' green on main with this machine's PATH unchanged (opencode 2.5.0 via mise shim -> /usr/bin/opencode sh wrapper -> /usr/lib/opencode/opencode). STATE: feature opencode-250-registry, worktree /mnt/data/Projects/goglbe/beehive--wt--opencode-250-registry (branch wt/opencode-250-registry). Exploring is done: read docs/history/opencode-250-registry/CONTEXT.md (root cause, 2.5.0 tool inventory from a static read of the binary, decisions D1-D4) and plan.md. Shape+execution gates approved (auto, full bypass). Cells o250-1..o250-4 added, all open, none claimed; no code written yet. NEXT: from main, bee dispatch prepare --runtime claude --kind cell --cell o250-1 --worker <name> --claim --feature opencode-250-registry --json, run the returned tool+payload; then o250-2, o250-4, then tester o250-3 (depends on all). Then bee test in the worktree with a private CARGO_TARGET_DIR, merge via bee worktree merge under uat_stop/gate rules. Useful: .bee/tmp/oc250/strings.txt in main holds 'strings -n 6' of the 2.5.0 binary (rg it; grepping the 270MB binary with .{N} context regex is very slow). STANDING ORDERS: run cargo with CARGO_TARGET_DIR=$HOME/.cache/cargo-target-oc250. Do NOT run scripts/release.sh (the supervisor-small-model leader releases after both merges). Ask the owner only with: waggledance mail send --to wd --corr sup-20261209-8aa6 --kind question. Report the result or blocker with --kind result and name the merge commit on main; follow docs/handbook/waggledance-completion-report.md. Reply to the owner in Vietnamese.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/opencode-250-registry"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

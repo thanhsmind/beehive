@@ -1,0 +1,22 @@
+{
+  "request_id": "bee-handoff-5f0b3926-423b-451a-adfe-aea2dcde83d6-mark-mxg1jdcs",
+  "run_id": "run-848813177ad06554",
+  "project_id": "beehive",
+  "session_id": "5f0b3926-423b-451a-adfe-aea2dcde83d6",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-09T11:24:29.426Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-5f0b3926-423b-451a-adfe-aea2dcde83d6-mark-mxg1jdcs.md",
+  "task_text": "Handoff from previous leader session (context 121k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nspec-drop sup-20261209-8aa6 from waggledance@0.5.7 (follow-up 2, handoff successor)\n\nOwner requests (2026-12-09, verbatim, Vietnamese), in this order:\nA. \"Tôi nghĩ khi đó supervisor sẽ load Supervisor.md giống leader nhưng sẽ nhẹ nhàng hơn rất nhiều và đủ để dùng các mô hình nhỏ như haku đểu hiểu và làm\"\nB. \"release bản mới rồi báo waggledance upgrade toàn bộ project khác\"\n\nStanding orders (execute mode): treat this as your own feature work in beehive. Run the full chain to a finished, proven result. Merge only through this repo's uat_stop and gate rules (gate_bypass is full). The waggledance-side part (the waggledance-supervisor skill shrinks to a pointer to .bee/playbooks/supervisor.md; provenance line uses `waggledance@<waggledance version>`; follow-up request ids use `<corr>:r<n>`) belongs to the waggledance leader; never edit that repo — send it with `waggledance dispatch --project waggledance --leader --follow-up-of run-0257747d43a5a2e7 --task-file <file>` (or --steer if only a note). Ask the owner with `waggledance mail send --to wd --corr sup-20261209-8aa6 --kind question`. Report the release version, the upgrade table, or the blocker with `--kind result` (completion report per docs/handbook/waggledance-completion-report.md). Before ending a turn while handed-out work runs, `waggledance hold --why ...`. Reply to the owner in Vietnamese.\n\nB after A is merged: `scripts/release.sh <next version>` (beehive LEADER.md § Release; done only at its final OK line; private CARGO_TARGET_DIR), then `waggledance bee upgrade` dry run, then `--apply`; report each project's result and name every failure with its reason.\n\nState at handoff:\n- Feature supervisor-small-model. Worktree /mnt/data/Projects/goglbe/beehive--wt--supervisor-small-model, branch wt/supervisor-small-model, commit f36206e3a \"Plan the small-model supervisor playbook\".\n- Read first: docs/history/supervisor-small-model/CONTEXT.md (D1-D11), plan.md, playbook-outline.md (the exact playbook content ssm-1 writes). Decision 7289aa2e.\n- Gates context, shape, execution approved (auto, bypass full) on lane supervisor-small-model. Cells open: ssm-1 (docs, playbook + AGENTS block rewrite), ssm-2 (code, Stop hook silent in a supervisor session), then ssm-3 (tester of ssm-2), ssm-4 (live Haiku harness .bee/verify/supervisor-haiku/run.sh with a fake waggledance; this is the owner's requested proof).\n- Next action: from the MAIN checkout run `.bee/bin/bee dispatch wave --runtime claude --feature supervisor-small-model --json` (it refuses inside the worktree) and run the payloads for wave 1 (ssm-1, ssm-2).\n- Facts found: the supervisor preamble is already short (hooks/session_preamble/supervisor.rs) — keep it; the Stop hook has no role check (hooks/session_close/mod.rs:116-275), hence ssm-2. bee parses no spec-drop line.\n- Skipped with reason: hat wave and architect (design fixed by the owner request and decision 7289aa2e).\n- Scribe at close: note in the doctrine-layer router concept that supervisor.md is the one source of the supervisor role; hook-runtime concept: the Stop hook is silent in a supervisor session.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/supervisor-small-model"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

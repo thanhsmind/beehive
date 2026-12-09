@@ -1055,6 +1055,7 @@
     "contract:leader-waggledance-hold",
     "contract:knowledge-upkeep-dec08b",
     "session-role",
-    "contract:knowledge-upkeep-dec09"
+    "contract:knowledge-upkeep-dec09",
+    "contract:opencode-250-registry"
   ]
 }
