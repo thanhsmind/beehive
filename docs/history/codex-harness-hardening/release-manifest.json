@@ -3669,7 +3669,7 @@
     },
     {
       "path": ".opencode/plugins/bee-guard.ts",
-      "sha256": "1b8d6191c4d644cd69fe99d8f5001e51d37cd14c33febf4e48fff1e2926890aa",
+      "sha256": "a66a3cfe466d6f7287be5e89c68c76599fe521fa7e5bf4889a11f99a8d8bf543",
       "mode": "644",
       "role": "opencode_plugin",
       "packagePath": ".opencode/plugins/bee-guard.ts"
