@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-6257191b-979d-4a6d-9dc6-639c470d72ae-mark-mxg4gmgp",
+  "run_id": "run-598c13746e1e99c2",
+  "project_id": "beehive",
+  "session_id": "6257191b-979d-4a6d-9dc6-639c470d72ae",
+  "feature": "release-2-130-0",
+  "sent_at": "2026-12-09T12:46:20.098Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-6257191b-979d-4a6d-9dc6-639c470d72ae-mark-mxg4gmgp.md",
+  "task_text": "Handoff from previous leader session (context 120k tokens past 120k mark).\nCurrent feature: release-2-130-0\nOpen or claimed cells: rel21300-1c\n\nspec-drop sup-20261209-8aa6 from waggledance@0.5.7 (follow-up 2, handoff successor 3). Owner asks A (supervisor loads a light .bee/playbooks/supervisor.md that Haiku can follow) and B (release a new version, then waggledance upgrades every other project) are DELIVERED: supervisor-small-model merged at 1d30a30be, bee 2.130.0 released (8b8c9a467, tag on origin, 6 assets), waggledance bee upgrade --apply ran (26 upgraded; 5 skipped for uncommitted edits: 360lea, happinessatwork, docker-deployer, resonancecalendar, landingpages). The --kind result completion report is already mailed (seq 455, body .bee/tmp/sup-8aa6-result.md). Remaining beehive bookkeeping only, in order: (1) release lane release-2-130-0: rel21300-1 is capped; dispatch the read-only checker cell rel21300-1c via bee dispatch prepare --kind cell --role test --cell rel21300-1c --worker rel-checker --claim (route already set: class release, lane small), cap it, record bee audit log --kind leader-check-deferral --feature release-2-130-0 for the trailerless release commit, then close the lane. (2) supervisor-small-model close: uat door BLOCKING (owner acceptance; do not self-approve; if the owner stays silent use bee audit log --kind uat-deferral per verb-shapes), pattern-check verdicts, then bee close --feature supervisor-small-model; then bee worktree merge --id beehive--wt--supervisor-small-model --json for cleanup. (3) waggledance side is with run-bd3905ceaba516d5 (waits on owner q-450); no action unless it asks. Standing orders: execute mode, gate_bypass full, never edit other repos, ask the owner with waggledance mail send --to wd --corr sup-20261209-8aa6 --kind question, reply in Vietnamese. If the owner asks to finish the 5 skipped upgrades, dispatch each project's own leader through waggledance.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/release-2-130-0"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

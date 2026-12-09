@@ -1,0 +1,103 @@
+{
+  "id": "rel21300-1",
+  "feature": "release-2-130-0",
+  "title": "Publish release 2.130.0 through the sanctioned script",
+  "lane": "small",
+  "role": "deploy",
+  "deps": [],
+  "decisions": [
+    "9358d256-8393-4701-b9a9-0af978965ec6"
+  ],
+  "files": [
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/release-2-130-0/CONTEXT.md",
+    "scripts/release.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run `scripts/release.sh 2.130.0` with BEE_DISPATCH_ID set to an authorized deployment dispatch and the CI-pinned opencode 1.18.16 (/mnt/data/Projects/goglbe/beehive/.bee/tmp/oc11816/bin) first on PATH and CARGO_TARGET_DIR=/home/thanhsmind/.cache/cargo-target-rel21300, so the opencode contract tests run green. The script bumps both plugin manifests, runs the regen chain (render-skill-trees, onboard --apply, release-manifest --write), runs the declared test suite before tagging, makes the release commit, tags v2.130.0, pushes main and the tag, waits for the release-binaries workflow and verifies the published assets. Never walk those steps by hand. Re-running at a version already committed is idempotent — it resumes the tail. The regen obligation on .claude-plugin/plugin.json is discharged INSIDE the script's own regen chain, which is why the release manifest rides this cell's files.",
+  "verify": "bash scripts/release.sh 2.130.0 && bee dev release-manifest --check",
+  "must_haves": {
+    "truths": [
+      "both plugin manifests report 2.130.0",
+      "tag v2.130.0 exists locally and on the remote",
+      "the GitHub release for v2.130.0 carries the binaries and SHA256SUMS",
+      "the script printed its final OK line"
+    ],
+    "artifacts": [
+      {
+        "path": ".claude-plugin/plugin.json",
+        "substantive": "version 2.130.0"
+      },
+      {
+        "path": ".codex-plugin/plugin.json",
+        "substantive": "version 2.130.0"
+      }
+    ],
+    "key_links": [
+      "the pushed tag is what triggers release-binaries.yml"
+    ],
+    "prohibitions": [
+      "Do not hand-walk bump, tag or push",
+      "Do not skip the test gate"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel-deployer",
+    "outcome": "Released 2.130.0: release.sh exit 0, commit 8b8c9a467, tag v2.130.0 pushed, release CI success, 6 assets published.",
+    "files_changed": [
+      ".agents/skills/.bee-skills-version.json",
+      ".bee/onboarding.json",
+      ".claude-plugin/plugin.json",
+      ".claude/skills/.bee-skills-version.json",
+      ".codex-plugin/plugin.json",
+      ".opencode/skills/.bee-skills-version.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "sync-ack: release cell: the script owns the commit"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-09T12:32:01.321Z",
+    "behavior_change": false,
+    "verification_evidence": "release published: tag v2.130.0 at 8b8c9a467, 6 assets, release-binaries https://github.com/thanhsmind/beehive/actions/runs/48300614275",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "6257191b-979d-4a6d-9dc6-639c470d72ae",
+    "verify_command": "bash scripts/release.sh 2.130.0 && bee dev release-manifest --check",
+    "claimed_at": "2026-12-09T12:13:38.726Z",
+    "knowledge_delta": [],
+    "sync_ack": "release cell: the script owns the commit",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "commit_pending": "release commit 8b8c9a467 is made by scripts/release.sh and carries no cell trailer",
+    "changed_lines": 20,
+    "report": {
+      "outcome": "Released 2.130.0: release.sh exit 0, commit 8b8c9a467, tag v2.130.0 pushed, release CI success, 6 assets published.",
+      "commit": "8b8c9a467a06d2d702a1f6bf2b37f265a8de7c7d",
+      "files": [
+        ".agents/skills/.bee-skills-version.json",
+        ".bee/onboarding.json",
+        ".claude-plugin/plugin.json",
+        ".claude/skills/.bee-skills-version.json",
+        ".codex-plugin/plugin.json",
+        ".opencode/skills/.bee-skills-version.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.130.0 && bee dev release-manifest --check — green:live — release published: tag v2.130.0 at 8b8c9a467, 6 assets, release-binaries https://github.com/thanhsmind/beehive/actions/runs/48300614275",
+      "deviations": [],
+      "patch_id": "f96fce38551af46dc1b68d0fefce4ca9ebc9f41c"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}
