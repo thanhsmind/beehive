@@ -183,7 +183,8 @@ Two parallel streams: uh-1 then uh-2; uh-3 then uh-4.
       "packages/bee/prompts/peer-boot.md",
       "skills/bee-writing-skills/references/creation-log-template.md",
       "docs/handbook/writing-skills-references/creation-log-template.md",
-      "packages/bee/statusline/statusline-command.sh"
+      "packages/bee/statusline/statusline-command.sh",
+      "docs/history/codex-harness-hardening/release-manifest.json"
     ],
     "read_first": [
       "docs/history/unhobble-harness/CONTEXT.md",
@@ -201,7 +202,7 @@ Two parallel streams: uh-1 then uh-2; uh-3 then uh-4.
       "why": "The article finds verification rituals and boosters add cost with no gain, and that a kept rule works best when it says when and why.",
       "out_of_scope": ["changing any owner rule", "the CREATION-LOG.md history files of existing skills"]
     },
-    "affects_skills": ["bee-swarming", "bee-writing-skills"],
+    "affects_skills": ["skills/bee-swarming/SKILL.md", "skills/bee-writing-skills/SKILL.md"],
     "affects_specs": [],
     "deps": []
   },
