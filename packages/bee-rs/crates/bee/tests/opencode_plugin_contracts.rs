@@ -2039,47 +2039,27 @@ fn advisory_gaps_the_plugin_does_not_wire_are_named_not_silent() {
 // silently for the NEXT unmapped write- or read-capable tool.
 // ═════════════════════════════════════════════════════════════════════════
 
-/// Resolves the real, installed `opencode` binary this machine's PATH
-/// points `opencode` at — never a hardcoded machine-specific path — via the
-/// shell's own `command -v`, then canonicalized to follow the nvm-managed
-/// symlink chain down to the real compiled executable (oc-1's Install
-/// section: `~/.nvm/.../bin/opencode` -> `.../opencode-ai/bin/opencode.exe`).
-/// Resolution is POSIX-shaped on purpose, and its limit is named rather than
-/// papered over: it asks a POSIX shell for the binary and canonicalizes what
-/// comes back, which follows the package manager's symlink to the real
-/// executable whose bytes this derivation greps. On Windows that chain does
-/// not hold — the shell answers with a POSIX-styled path to a `.cmd` shim,
-/// which neither canonicalizes nor carries the bundled payload — so the
-/// caller degrades to a NAMED skip there (see the call site) instead of
-/// pretending to derive a registry from a batch script. The gate itself is
-/// not weakened: the registry it derives is platform-independent content, and
-/// Linux CI runs this hard-failing on every commit.
 fn resolve_opencode_binary() -> Result<PathBuf, String> {
-    let out = Command::new("sh")
-        .arg("-c")
-        .arg("command -v opencode")
-        .output()
-        .map_err(|e| format!("failed to run `command -v opencode`: {e}"))?;
-    if !out.status.success() {
-        return Err("`opencode` not found on PATH".to_string());
-    }
-    let raw = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if raw.is_empty() {
-        return Err("`command -v opencode` produced no path".to_string());
-    }
-    let path = std::fs::canonicalize(&raw)
-        .map_err(|e| format!("could not canonicalize \"{raw}\": {e}"))?;
-    if !is_wrapper_script(&path) {
-        return path_ok(path);
-    }
-    // The PATH entry is a wrapper, not the payload. Ask each version manager
-    // that ships one to name the executable it actually execs.
-    for manager in VERSION_MANAGER_RESOLVERS {
-        let Some(candidate) = ask_resolver(manager) else { continue };
-        if !is_wrapper_script(&candidate) {
-            return path_ok(candidate);
+    let path_var = std::env::var_os("PATH").unwrap_or_default();
+    let mut seen = BTreeSet::new();
+    let mut unresolved: Option<PathBuf> = None;
+    for dir in std::env::split_paths(&path_var) {
+        let candidate = dir.join("opencode");
+        if !is_executable_file(&candidate) {
+            continue;
         }
+        let Ok(canonical) = std::fs::canonicalize(&candidate) else { continue };
+        if !seen.insert(canonical.clone()) {
+            continue;
+        }
+        if let Some(found) = settle_candidate(&canonical, 0) {
+            return path_ok(found);
+        }
+        unresolved.get_or_insert(canonical);
     }
+    let Some(path) = unresolved else {
+        return Err("`opencode` not found on PATH".to_string());
+    };
     Err(format!(
         "the PATH entry {} is a WRAPPER SCRIPT, not the bundled executable this derivation greps, \
          and no version-manager resolver ({}) could name the real binary — install opencode-ai so \
@@ -2087,6 +2067,78 @@ fn resolve_opencode_binary() -> Result<PathBuf, String> {
         path.display(),
         VERSION_MANAGER_RESOLVERS.join(", ")
     ))
+}
+
+const EXEC_FOLLOW_LIMIT: usize = 4;
+
+fn is_executable_file(path: &Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else { return false };
+    if !meta.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+fn settle_candidate(canonical: &Path, depth: usize) -> Option<PathBuf> {
+    let name = canonical.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    if VERSION_MANAGER_RESOLVERS.contains(&name) {
+        return ask_resolver(name).filter(|c| !is_wrapper_script(c));
+    }
+    if !is_wrapper_script(canonical) {
+        return Some(canonical.to_path_buf());
+    }
+    if depth < EXEC_FOLLOW_LIMIT {
+        let target = std::fs::read(canonical)
+            .ok()
+            .and_then(|bytes| plain_exec_target(&bytes))
+            .and_then(|t| std::fs::canonicalize(t).ok());
+        if let Some(target) = target {
+            return settle_candidate(&target, depth + 1);
+        }
+    }
+    VERSION_MANAGER_RESOLVERS
+        .iter()
+        .filter_map(|manager| ask_resolver(manager))
+        .find(|candidate| !is_wrapper_script(candidate))
+}
+
+fn plain_exec_target(bytes: &[u8]) -> Option<PathBuf> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let mut lines = text.lines();
+    if !lines.next()?.starts_with("#!") {
+        return None;
+    }
+    let mut target: Option<PathBuf> = None;
+    for line in lines.map(str::trim).filter(|l| !l.is_empty()) {
+        if let Some(rest) = line.strip_prefix("exec ") {
+            let path = rest.trim().strip_suffix("\"$@\"")?.trim_end();
+            let unsafe_char = |c: char| c == '$' || c == '`' || c == '"' || c == '\'' || c.is_whitespace();
+            if target.is_some() || path.is_empty() || path.contains(unsafe_char) {
+                return None;
+            }
+            let path = PathBuf::from(path);
+            if !path.is_absolute() {
+                return None;
+            }
+            target = Some(path);
+        } else if let Some(rest) = line.strip_prefix("export ") {
+            let (name, _) = rest.trim().split_once('=')?;
+            if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                return None;
+            }
+        } else if line != "set" && !line.starts_with("set ") {
+            return None;
+        }
+    }
+    target
 }
 
 /// Managers that install a shebang shim on PATH and answer `<manager> which

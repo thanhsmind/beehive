@@ -44,3 +44,18 @@ backslash-continued `bee` invocation shows the guard only its first line
 and reads as missing its required flags. Until the extractor joins
 continuations (filed in the backlog), a fenced bee invocation stays on
 one line.
+
+## Resolver walks PATH (opencode 2.5.0 fix)
+
+Read when: the derivation reads a version manager's ELF or a sh wrapper
+instead of the tool, on a PATH whose first `opencode` is a manager shim.
+
+`command -v` names only the first PATH hit, and a manager shim that cannot
+name the tool still falls through to the next PATH entry at run time. The
+resolver now mirrors that: it walks every executable `opencode` in PATH
+order, asks the manager only when the canonical file is a manager binary,
+and follows a `#!` script whose only command is `exec <absolute path>
+"$@"` (plus `export` and `set` lines). Any other script stays a named
+wrapper error. Rejected: asking `mise which` alone, which exits 1 when
+opencode is not active in mise. Holds while the wrapper has no `$` or
+backquote in its exec path; a shell-computed target still needs a PATH fix.
