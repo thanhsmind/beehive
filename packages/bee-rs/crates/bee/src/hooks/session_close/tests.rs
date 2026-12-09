@@ -3875,3 +3875,32 @@ fn memory_note_t13_stop_on_a_round5_lossy_record_blocks_once_naming_only_the_unh
     assert!(outs[0].contains(&bad.to_string_lossy().into_owned()) && !outs[0].contains("plain.md"), "{}", outs[0]);
     assert!(!outs[1].contains("\"decision\":\"block\""), "{}", outs[1]);
 }
+
+#[cfg(test)]
+mod supervisor_stop_tests {
+    use super::supervisor_stop;
+    use crate::hooks::session_role::SessionRole;
+
+    #[test]
+    fn stop_in_a_supervisor_session_is_silent() {
+        assert!(supervisor_stop("Stop", Some(SessionRole::Supervisor)));
+    }
+
+    #[test]
+    fn stop_in_a_leader_or_worker_session_is_untouched() {
+        assert!(!supervisor_stop("Stop", Some(SessionRole::Leader)));
+        assert!(!supervisor_stop("Stop", Some(SessionRole::Worker)));
+    }
+
+    #[test]
+    fn stop_with_no_recorded_role_is_untouched() {
+        assert!(!supervisor_stop("Stop", None));
+    }
+
+    #[test]
+    fn other_events_in_a_supervisor_session_are_untouched() {
+        assert!(!supervisor_stop("SessionEnd", Some(SessionRole::Supervisor)));
+        assert!(!supervisor_stop("SubagentStop", Some(SessionRole::Supervisor)));
+        assert!(!supervisor_stop("PreCompact", Some(SessionRole::Supervisor)));
+    }
+}
