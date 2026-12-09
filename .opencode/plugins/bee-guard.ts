@@ -282,6 +282,11 @@ function mapToolCall(tool: string, args: any): MappedCall | null {
       }
     case "bash":
       return { hook: "write-guard", tool_name: "Bash", tool_input: { command: args?.command } }
+    case "automation_create":
+      if (args?.action?.type === "shell") {
+        return { hook: "write-guard", tool_name: "Bash", tool_input: { command: args.action.command } }
+      }
+      return null
     case "apply_patch":
       // OpenCode's built-in apply_patch tool args shape is
       // `{ patchText: string }` (confirmed against the installed

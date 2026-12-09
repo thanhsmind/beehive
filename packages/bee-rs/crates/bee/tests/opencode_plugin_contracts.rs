@@ -991,6 +991,11 @@ fn opencode_call_fixture(tool: &str) -> (Value, Value, &'static str) {
             json!({"file_path": "/tmp/oc-fixture/target.txt"}),
             "Read",
         ),
+        "automation_create" => (
+            json!({"action": {"type": "shell", "command": "rm -rf /tmp/oc-fixture"}}),
+            json!({"command": "rm -rf /tmp/oc-fixture"}),
+            "Bash",
+        ),
         "list" => (
             json!({"path": "/tmp/oc-fixture"}),
             json!({"path": "/tmp/oc-fixture"}),
@@ -2292,15 +2297,43 @@ const ADDITIONAL_TOOL_ANCHORS_2X: &[AdditionalToolAnchor] = &[
 
 struct RegistryShape {
     version: &'static str,
+    marker: Option<&'static str>,
     set_literal: &'static str,
     classifies_filepath: bool,
     unmapped_set_anchors: &'static [(&'static str, &'static str)],
     additional: &'static [AdditionalToolAnchor],
 }
 
+const MARKER_2_5: &str = "description:\"Create an automation that runs a prompt";
+
+const ADDITIONAL_TOOL_ANCHORS_2_5: &[AdditionalToolAnchor] = &[
+    AdditionalToolAnchor { id: "opencode_artifact_create", anchor: "name:\"artifact_create\"" },
+    AdditionalToolAnchor { id: "opencode_artifact_update", anchor: "name:\"artifact_update\"" },
+    AdditionalToolAnchor { id: "opencode_artifact_delete", anchor: "name:\"artifact_delete\"" },
+    AdditionalToolAnchor { id: "opencode_worktree_create", anchor: "name:\"worktree_create\"" },
+    AdditionalToolAnchor { id: "opencode_worktree_remove", anchor: "name:\"worktree_remove\"" },
+    AdditionalToolAnchor { id: "automation_create", anchor: "name:\"create\",description:\"Create an automation" },
+    AdditionalToolAnchor { id: "machine_copy", anchor: "name:\"copy\",description:\"Copy one file between two machines" },
+    AdditionalToolAnchor { id: "machine_move", anchor: "name:\"move\",description:\"Move one file between two machines" },
+    AdditionalToolAnchor { id: "cd", anchor: "name:\"cd\",description:[\"Change this session" },
+    AdditionalToolAnchor { id: "browser_files_upload", anchor: "yt(\"files.upload\"" },
+    AdditionalToolAnchor { id: "browser_files_drop", anchor: "yt(\"files.drop\"" },
+    AdditionalToolAnchor { id: "browser_files_get", anchor: "yt(\"files.get\"" },
+    AdditionalToolAnchor { id: "write_terminal", anchor: "name:\"write_terminal\"" },
+];
+
 const REGISTRY_SHAPES: &[RegistryShape] = &[
     RegistryShape {
+        version: "@opencode/cli 2.5.x",
+        marker: Some(MARKER_2_5),
+        set_literal: TOOL_SET_LITERAL_2X,
+        classifies_filepath: false,
+        unmapped_set_anchors: &[],
+        additional: ADDITIONAL_TOOL_ANCHORS_2_5,
+    },
+    RegistryShape {
         version: "opencode-ai 1.18.x",
+        marker: None,
         set_literal: TOOL_SET_LITERAL,
         classifies_filepath: true,
         unmapped_set_anchors: UNMAPPED_SET_TOOL_ANCHORS,
@@ -2308,6 +2341,7 @@ const REGISTRY_SHAPES: &[RegistryShape] = &[
     },
     RegistryShape {
         version: "@opencode/cli 2.x",
+        marker: None,
         set_literal: TOOL_SET_LITERAL_2X,
         classifies_filepath: false,
         unmapped_set_anchors: &[],
@@ -2349,7 +2383,7 @@ fn anchor_body_contains_filepath(text: &str, anchor: &str) -> Option<bool> {
 /// discovery.md instead of a derived one here — named, never silently
 /// assumed covered by this derivation's silence on it.
 fn derive_opencode_tool_registry(text: &str) -> Result<BTreeMap<String, Option<bool>>, String> {
-    let Some(shape) = REGISTRY_SHAPES.iter().find(|s| text.contains(s.set_literal)) else {
+    let Some(shape) = REGISTRY_SHAPES.iter().find(|s| text.contains(s.set_literal) && s.marker.is_none_or(|m| text.contains(m))) else {
         let known: Vec<String> = REGISTRY_SHAPES.iter().map(|s| format!("{}: {}", s.version, s.set_literal)).collect();
         return Err(format!(
             "none of the known opencode tool-id Set literals was found ({}) — has the installed \
@@ -2411,6 +2445,14 @@ fn the_registry_derivation_reads_both_the_1_18_and_the_2_x_set_literal() {
         assert!(v2.contains_key(id), "2.x registry lacks \"{id}\": {v2:?}");
     }
     assert!(v2.values().all(Option::is_none), "2.x ids are never classified as safe: {v2:?}");
+
+    let mut v25 = vec![TOOL_SET_LITERAL_2X.to_string(), MARKER_2_5.to_string()];
+    v25.extend(ADDITIONAL_TOOL_ANCHORS_2_5.iter().map(|a| a.anchor.to_string()));
+    let v25 = derive_opencode_tool_registry(&v25.join(&pad)).expect("2.5.x shape derives");
+    for id in ["shell", "automation_create", "machine_copy", "write_terminal"] {
+        assert!(v25.contains_key(id), "2.5.x registry lacks \"{id}\": {v25:?}");
+    }
+    assert!(!v25.contains_key("schedule_create"), "{v25:?}");
 
     assert!(derive_opencode_tool_registry("no set literal here").is_err());
 }
