@@ -1534,3 +1534,34 @@ tools use `path`. So every unmapped 2.x id must have its own line here:
 The mapped ids `write`, `edit`, `read`, `grep`, `glob` and `question`
 pass the gate by name. On 2.x the belt's `setup` reads `path` as
 `filePath` for `write`, `edit` and `read` (opencode-2x-guard-port).
+
+### opencode 2.5.0
+
+`schedule_create` is gone in 2.5.0. An `automation` namespace replaces it. A namespaced tool reaches `execute.before` under the key `<namespace>_<name>`, with each `.` in the namespace turned into `_`. These ids come from a static read of the binary, not a live probe. The registry gate reads this shape through the marker `description:"Create an automation that runs a prompt`.
+
+- `automation_create` — MAPPED on opencode 2.5.0: the belt sends a `shell` action to write-guard as `Bash` with the action's command, and maps any other action to nothing.
+- `opencode_artifact_create` — NAMED GAP on opencode 2.5.0: writes a file map to an artifact, and the belt maps no id for it.
+- `opencode_artifact_update` — NAMED GAP on opencode 2.5.0: replaces an artifact's file map, and the belt maps no id for it.
+- `opencode_artifact_delete` — NAMED GAP on opencode 2.5.0: deletes an artifact and its files, and the belt maps no id for it.
+- `opencode_worktree_create` — NAMED GAP on opencode 2.5.0: creates a worktree directory, and the belt maps no id for it.
+- `opencode_worktree_remove` — NAMED GAP on opencode 2.5.0: removes a worktree directory, and the belt maps no id for it.
+- `machine_copy` — NAMED GAP on opencode 2.5.0: copies a file between two machines or to this server, and the belt maps no id for it.
+- `machine_move` — NAMED GAP on opencode 2.5.0: moves a file between two machines or to this server, and the belt maps no id for it.
+- `cd` — NAMED GAP on opencode 2.5.0: changes the session working directory, so later relative paths resolve elsewhere, and the belt maps no id for it.
+- `browser_files_upload` — NAMED GAP on opencode 2.5.0: uploads server-local files to a page, and the belt maps no id for it.
+- `browser_files_drop` — NAMED GAP on opencode 2.5.0: drops server-local files onto a page element, and the belt maps no id for it.
+- `browser_files_get` — NAMED GAP on opencode 2.5.0: copies a download or capture from a page to a server-local file, and the belt maps no id for it.
+- `write_terminal` — NAMED GAP on opencode 2.5.0: types text into the TUI terminal, which can run a command, and the belt maps no id for it.
+- `opencode_artifact_read` — NAMED EXCLUSION on opencode 2.5.0: reads an artifact, takes no file path and runs no shell.
+- `opencode_worktree_list` — NAMED EXCLUSION on opencode 2.5.0: lists worktrees only.
+- `opencode_models` — NAMED EXCLUSION on opencode 2.5.0: lists models only.
+- `opencode_session_*` — NAMED EXCLUSION on opencode 2.5.0: session tools take no file path and run no shell.
+- `automation_list` — NAMED EXCLUSION on opencode 2.5.0: lists automations only.
+- `automation_pause` — NAMED EXCLUSION on opencode 2.5.0: pauses an automation, runs nothing.
+- `automation_resume` — NAMED EXCLUSION on opencode 2.5.0: resumes an automation, runs nothing.
+- `automation_delete` — NAMED EXCLUSION on opencode 2.5.0: deletes an automation, runs nothing.
+- `machine_list` — NAMED EXCLUSION on opencode 2.5.0: lists machines only.
+- `machine_forward` — NAMED EXCLUSION on opencode 2.5.0: opens a port forward, takes no file path and runs no shell.
+- `machine_unforward` — NAMED EXCLUSION on opencode 2.5.0: closes a port forward only.
+- `watch_*` — NAMED EXCLUSION on opencode 2.5.0: watch tools take no file path and run no shell.
+- `browser_*` — NAMED EXCLUSION on opencode 2.5.0, for the page tools other than `browser_files_upload`, `browser_files_drop` and `browser_files_get`: they act on a page and take no file path.
