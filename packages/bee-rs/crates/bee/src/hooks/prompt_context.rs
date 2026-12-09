@@ -104,6 +104,7 @@ const GATE_NAMES: [&str; 4] = ["context", "shape", "execution", "review"];
 // inject.mjs / compaction.mjs / intent.mjs terminal-phase set
 const NO_WORK_PHASES: [&str; 2] = ["idle", "compounding-complete"];
 // compaction.mjs ANCHOR_NUDGE_KEY / ANCHOR_NUDGE_COMMAND
+const SUPERVISOR_PROMPT_LINE: &str = "bee: supervisor session — route work through waggledance; read waggledance board before you report.";
 const ANCHOR_NUDGE_KEY: &str = "anchor-missing-nudge";
 const ANCHOR_NUDGE_COMMAND: &str = ".bee/bin/bee intent set --request \"<the user's VERBATIM request>\" --acceptance \"<what done means>\"";
 
@@ -297,8 +298,15 @@ fn plan(root: &Path, payload: &Map<String, Value>) -> Pf<Option<Plan>> {
 
     // inject.mjs buildPromptReminder — fields + stableHash(sha1(JSON)).
     let triggers_due = crate::verbs::triggers::due_count_for_prompt(&control_root);
-    let (reminder_text, reminder_hash) =
-        build_prompt_reminder(&record, triggers_due, Some(root), Some(&control_root));
+    let is_supervisor = session_id.as_deref().is_some_and(|sid| {
+        crate::hooks::session_role::read_role_for_session(&control_root, sid)
+            == Some(crate::hooks::session_role::SessionRole::Supervisor)
+    });
+    let (reminder_text, reminder_hash) = if is_supervisor {
+        (SUPERVISOR_PROMPT_LINE.to_string(), sha1_hex(SUPERVISOR_PROMPT_LINE))
+    } else {
+        build_prompt_reminder(&record, triggers_due, Some(root), Some(&control_root))
+    };
     let inject_key = match &session_id {
         Some(sid) => format!("prompt:{sid}"),
         None => "prompt".to_string(),
@@ -3429,5 +3437,35 @@ mod tests {
         let p4 = plan(tmp.path(), &parse_payload(&no_transcript_payload_val.to_string())).ok().flatten().unwrap();
         assert!(p4.handoff_warning.is_none());
         assert!(matches!(run(&[], &no_transcript_payload_val.to_string()), Outcome::Done(_)));
+    }
+
+    #[test]
+    fn a_supervisor_record_prints_the_fixed_line_and_a_leader_record_keeps_the_phase_line() {
+        let supervisor = tempfile::tempdir().unwrap();
+        bee_repo(supervisor.path());
+        write(supervisor.path(), ".bee/state.json", r#"{"phase":"swarming","mode":"standard"}"#);
+        write(
+            supervisor.path(),
+            ".bee/sessions/s1.json",
+            r#"{"id":"s1","started_at":"t","last_heartbeat":"t","role":"supervisor"}"#,
+        );
+        let mut payload = Map::new();
+        payload.insert("session_id".into(), json!("s1"));
+        let p = plan(supervisor.path(), &payload).ok().flatten().unwrap();
+        assert_eq!(
+            p.reminder_text,
+            "bee: supervisor session — route work through waggledance; read waggledance board before you report."
+        );
+
+        let leader = tempfile::tempdir().unwrap();
+        bee_repo(leader.path());
+        write(leader.path(), ".bee/state.json", r#"{"phase":"swarming","mode":"standard"}"#);
+        write(
+            leader.path(),
+            ".bee/sessions/s1.json",
+            r#"{"id":"s1","started_at":"t","last_heartbeat":"t","role":"leader"}"#,
+        );
+        let p = plan(leader.path(), &payload).ok().flatten().unwrap();
+        assert!(p.reminder_text.starts_with("bee: phase=swarming mode=standard"), "{}", p.reminder_text);
     }
 }

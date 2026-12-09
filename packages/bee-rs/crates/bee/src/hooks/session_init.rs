@@ -50,8 +50,10 @@ use crate::hooks::compaction::{
     read_config_failopen, read_intent, read_session_record, resume_block, well_formed_id,
 };
 use crate::hooks::session_preamble::{
-    build_session_preamble_within, read_handoff, HandoffOutcome, PREAMBLE_BUDGET_BYTES,
+    build_session_preamble_within, build_supervisor_preamble, onboarding_line, read_handoff,
+    read_onboarding, HandoffOutcome, PREAMBLE_BUDGET_BYTES,
 };
+use crate::hooks::session_role::{resolve_for_session, SessionRole};
 use crate::hooks::Outcome;
 use crate::roots::{resolve_roots_core, Resolution};
 use crate::verbs::state_group::{adopt_claim, AdoptOutcome};
@@ -112,25 +114,42 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
     let event_source = trimmed(ctx.payload.get("source")).unwrap_or_default();
     let runtime = normalize_dispatch_runtime(ctx.payload.get("runtime"));
 
+    let (role, board) = resolve_for_session(&control_root_for(&root));
+
     if let Some(sid) = &session_id {
-        register_acting_session(&ctx, &root, sid, &event_source);
+        register_acting_session(&ctx, &root, sid, &event_source, role);
     }
 
-    let handoff_outcome = match &session_id {
-        Some(sid) => handoff_outcome_for(&ctx, &root, &event_source, sid),
-        None => None,
+    let supervisor_board = match (role, board) {
+        (SessionRole::Supervisor, Some(board)) => Some(board),
+        _ => None,
+    };
+
+    let handoff_outcome = match (&session_id, &supervisor_board) {
+        (Some(sid), None) => handoff_outcome_for(&ctx, &root, &event_source, sid),
+        _ => None,
     };
 
     let belt = belt_contract_line(&root, &ctx.payload);
-    let handoff_lines = handoff_check_lines(&root);
-    let output = compose_output_budgeted(
-        &root,
-        &event_source,
-        session_id.as_deref(),
-        handoff_outcome.as_ref(),
-        runtime,
-        belt.as_ref().map_or(0, |line| line.len() + 2),
-    );
+    let handoff_lines = if supervisor_board.is_some() {
+        Vec::new()
+    } else {
+        handoff_check_lines(&root)
+    };
+    let output = match &supervisor_board {
+        Some(board) => build_supervisor_preamble(
+            &onboarding_line(read_onboarding(&root).as_ref()),
+            board,
+        ),
+        None => compose_output_budgeted(
+            &root,
+            &event_source,
+            session_id.as_deref(),
+            handoff_outcome.as_ref(),
+            runtime,
+            belt.as_ref().map_or(0, |line| line.len() + 2),
+        ),
+    };
     let output = match belt {
         Some(line) => format!("{line}\n\n{output}"),
         None => output,
@@ -472,7 +491,13 @@ pub(crate) fn control_root_for(root: &Path) -> PathBuf {
 /// back whether the calling session most recently started from a fresh
 /// boundary or from a mid-work resume/compact, without this hook's own
 /// in-memory ADOPT_SOURCES check being in scope there.
-fn register_acting_session(ctx: &HookContext, root: &Path, session_id: &str, event_source: &str) {
+fn register_acting_session(
+    ctx: &HookContext,
+    root: &Path,
+    session_id: &str,
+    event_source: &str,
+    role: SessionRole,
+) {
     let context = match resolve_context(root) {
         Ok(context) => context,
         Err(message) => {
@@ -502,6 +527,7 @@ fn register_acting_session(ctx: &HookContext, root: &Path, session_id: &str, eve
         context.workspace_id.as_deref(),
         event_source,
         &note_scope,
+        role,
     ) {
         Err(message) => {
             log_crash(Some(root), HOOK_NAME, &message, ctx.source);
@@ -509,7 +535,7 @@ fn register_acting_session(ctx: &HookContext, root: &Path, session_id: &str, eve
         }
         Ok(true) => {}
         Ok(false) => {
-            if let Err(message) = heartbeat_session(&session_root, session_id, event_source) {
+            if let Err(message) = heartbeat_session(&session_root, session_id, event_source, role) {
                 log_crash(Some(root), HOOK_NAME, &message, ctx.source);
                 return;
             }
@@ -551,6 +577,7 @@ fn create_session(
     workspace_id: Option<&str>,
     source: &str,
     note_scope: &[String],
+    role: SessionRole,
 ) -> Result<bool, String> {
     // requireId(id, 'session id')
     if id.trim().is_empty() {
@@ -582,6 +609,8 @@ fn create_session(
         session.insert("source".into(), Value::String(source_trimmed.to_string()));
     }
 
+    session.insert("role".into(), Value::String(role.as_str().to_string()));
+
     if let Some(home) = crate::hooks::activity::snapshot_home() {
         session.insert(
             "memory_notes_snapshot".into(),
@@ -609,7 +638,12 @@ fn create_session(
 /// `sessions` store lock the sweeper holds (15 attempts, 20ms apart, NEVER an
 /// unbounded wait). LOCK_BUSY and SESSION_MISSING are typed RESULTS, not
 /// throws, so both read as Ok here; only a real write failure is an error.
-fn heartbeat_session(control_root: &Path, session_id: &str, source: &str) -> Result<(), String> {
+fn heartbeat_session(
+    control_root: &Path,
+    session_id: &str,
+    source: &str,
+    role: SessionRole,
+) -> Result<(), String> {
     const ATTEMPTS: u32 = 15;
     const DELAY_MS: u64 = 20;
     let mut acquired = None;
@@ -662,6 +696,7 @@ fn heartbeat_session(control_root: &Path, session_id: &str, source: &str) -> Res
         if !source_trimmed.is_empty() {
             session.insert("source".into(), Value::String(source_trimmed.to_string()));
         }
+        session.insert("role".into(), Value::String(role.as_str().to_string()));
         let file = control_root
             .join(".bee")
             .join("sessions")
@@ -1356,5 +1391,28 @@ mod tests {
         memory_note_t12_old(&ff, "edited too, no pointer\n");
         let next = memory_note_t12_scan(tmp.path(), "t13-two");
         assert_eq!(next.matches("/memory/").count(), 1, "{next}");
+    }
+
+    fn role_of(dir: &Path, id: &str) -> Option<String> {
+        read_session_record(dir, id)?.get("role")?.as_str().map(str::to_string)
+    }
+
+    #[test]
+    fn create_stamps_the_role() {
+        let tmp = tempfile::tempdir().unwrap();
+        vendored_repo(tmp.path());
+        assert!(create_session(tmp.path(), "s1", None, None, "startup", &[], SessionRole::Supervisor).unwrap());
+        assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("supervisor"));
+    }
+
+    #[test]
+    fn heartbeat_overwrites_the_role() {
+        let tmp = tempfile::tempdir().unwrap();
+        vendored_repo(tmp.path());
+        create_session(tmp.path(), "s1", None, None, "startup", &[], SessionRole::Supervisor).unwrap();
+        heartbeat_session(tmp.path(), "s1", "clear", SessionRole::Leader).unwrap();
+        assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("leader"));
+        heartbeat_session(tmp.path(), "s1", "clear", SessionRole::Worker).unwrap();
+        assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("worker"));
     }
 }
