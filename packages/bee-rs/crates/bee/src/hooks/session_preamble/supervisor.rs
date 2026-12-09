@@ -16,7 +16,7 @@ fn push_rows<T>(out: &mut Vec<String>, heading: String, rows: &[T], render: impl
     }
     out.extend(rows.iter().take(ROW_CAP).map(render));
     if rows.len() > ROW_CAP {
-        out.push(format!("- +{} more — run waggledance board", rows.len() - ROW_CAP));
+        out.push(format!("- +{} more — run `waggledance board`", rows.len() - ROW_CAP));
     }
 }
 
@@ -112,9 +112,9 @@ mod tests {
         assert!(text.contains("- c19 | r19"));
         assert!(!text.contains("- c20 | r20"));
         assert!(text.contains("Open requests (23):"));
-        assert!(text.contains("- +3 more — run waggledance board"));
+        assert!(text.contains("- +3 more — run `waggledance board`"));
         assert!(text.contains("Asks waiting on the human (21):"));
-        assert!(text.contains("- +1 more — run waggledance board"));
+        assert!(text.contains("- +1 more — run `waggledance board`"));
     }
 
     #[test]
