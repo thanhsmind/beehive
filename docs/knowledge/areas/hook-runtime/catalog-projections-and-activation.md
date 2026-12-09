@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: [areas/hook-runtime/overview.md]
-  decisions: ["codex-hook-state-parity D1-D3, D8-D13", "codex-runtime-parity D1, D2", d91a8398-2d63-426b-a133-341568453200, "opencode-support D1, D2, D5, D6", "pi-support D1, D2, D3, D4 (named deviation), D5", "pi-beehive D1, D2, D6, D7", 1edd8a90, b1a26071, 663c642e, 8d8ac85f, "c47fa930 (pi-worktree-session-relocation D1 — active-session replacement, no cwd mutation)", 1f947417 (pi-worktree-session-relocation D2 — forkFrom and switchSession), 85d85ede (pi-worktree-session-relocation D3 — CLI transition intent and Pi harness action), "0b4ff55b (pi-worktree-session-relocation D4 — enter after creation, exit before merge, no exit deletion)", 538c723d (pi-worktree-session-relocation D5 — zero-mutation worktree enter command for existing grant), 113e9f2c (pi-worktree-session-relocation D6 — Pi queues relocation until agent_settled)]
+  decisions: ["codex-hook-state-parity D1-D3, D8-D13", "codex-runtime-parity D1, D2", d91a8398-2d63-426b-a133-341568453200, "opencode-support D1, D2, D5, D6", "opencode-250-registry D1-D4", "pi-support D1, D2, D3, D4 (named deviation), D5", "pi-beehive D1, D2, D6, D7", 1edd8a90, b1a26071, 663c642e, 8d8ac85f, "c47fa930 (pi-worktree-session-relocation D1 — active-session replacement, no cwd mutation)", 1f947417 (pi-worktree-session-relocation D2 — forkFrom and switchSession), 85d85ede (pi-worktree-session-relocation D3 — CLI transition intent and Pi harness action), "0b4ff55b (pi-worktree-session-relocation D4 — enter after creation, exit before merge, no exit deletion)", 538c723d (pi-worktree-session-relocation D5 — zero-mutation worktree enter command for existing grant), 113e9f2c (pi-worktree-session-relocation D6 — Pi queues relocation until agent_settled)]
   sources: ["codex-hook-state-parity cells 2, 3, 5 (paired Codex subagent audit, package authority, exclusive hook-source arbitration, and fresh-host handler delivery; capped traces and reports, 2026-07-16)", "codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", "codex-native-runtime-v2 cnr2-2 (state-sync trigger extended at the generator sources to both runtimes' plan tools)", "opencode-support cells oc-2, oc-3, oc-6, oc-8, oc-9, oc-10 (OpenCode's own guard belt: live-proved throw-blocking, the apply_patch/lsp/list coverage-gate closures, and exit-0 repair/ask verdict honoring; capped traces in .bee/cells/, evidence in docs/history/opencode-support/discovery.md, 2026-08-11)", "opencode-support cell oc-12 (live nested-dispatch proof: the belt engaged correctly on a real cross-session hold and a real concurrent-worker git guard, and surfaced the session-identity gap named below; trace .bee/cells/archive/opencode-support/oc-12.json)", "opencode-support cell oc-13 (bee onboard --apply installs the belt; this concept's own Pointers correction landed in passing; trace .bee/cells/archive/opencode-support/oc-13.json)", "docs/specs/hook-runtime.md#B5", "docs/specs/hook-runtime.md#B6", "docs/specs/hook-runtime.md#R1", "docs/specs/hook-runtime.md#R6", "docs/specs/hook-runtime.md#E4", "docs/specs/hook-runtime.md#E5", "docs/specs/hook-runtime.md#E7", "docs/specs/hook-runtime.md#P3", "pi-support cell pis-1 (the Pi belt itself: .pi/extensions/bee-guard/, entry index.ts, enumerated tool map with fail-safe unknown-tool routing, per-call passivity, model-guard named exclusion; commit 9a36fe28, 2026-08-29)", "pi-support cell pis-2 (the pi dispatch door: DISPATCH_RUNTIMES/RUNTIMES widened, the pi_requires_herding refusal helper, the \"pi\" => None label arm, the hook_manifests.rs named exclusion extended to Pi, onboard copy_pi_extension; commit 954e6d3c, 2026-08-29)", "pi-beehive cells pib-1..pib-4, pib-6 (the Pi belt reaches per-event parity: the two passive measurement checkpoints wired, session-close fired at turn end, compaction boundary and shutdown with a reason filter, the continuation verdict enforced behind a shape gate, and the advisory-gap coverage gate generalised over both hand-authored belts with comment-stripped derivations; commits 5bb29c38, fe1b670d, 860f07a5, 7e831404, 8276f6cb, cd940171, 2026-09-02)", docs/history/pi-worktree-session-relocation/CONTEXT.md and plan.md]
   authoritative_for: "hook-runtime: the catalog of record, projection parity, and checkpoint activation"
   anchors: [.opencode/plugins/bee-guard.ts, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee/hooks/hooks.json, packages/bee/hooks/claude-hooks.json, .claude-plugin/plugin.json, .pi/extensions/bee-guard/, .agents/skills, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs]
@@ -322,6 +322,30 @@ recovery.
   `@opencode/cli@2.2.5` as a matrix, and `windows.yml` pins 1.18.16
   (test-ci-hygiene D2).
 
+- R45 — opencode 2.5.0 changes the tool registry, and the gate reads it
+  as a second shape. Read when: the registry gate fails on a 2.5.0 binary,
+  or a 2.5.0 tool id reaches the belt unmapped.
+  - A namespaced tool reaches `execute.before` under the key
+    `<namespace>_<name>`, with each `.` in the namespace turned into `_`
+    (`automation_create`, `opencode_artifact_create`). The ids come from a
+    static read of the binary, not a live probe: a guess until a live run
+    confirms them.
+  - `schedule_create` is gone. The `automation` namespace replaces it.
+  - The gate picks a shape by its Set literal and an optional marker
+    anchor; the 2.5.0 marker is
+    `description:"Create an automation that runs a prompt`. The 2.2.5 shape
+    stays as it was (opencode-250-registry D2).
+  - `automation_create` with `action.type` `"shell"` maps to write-guard
+    `Bash`, with `action.command` as the command. Any other action maps to
+    nothing (opencode-250-registry D3).
+  - Every other new write-capable tool is a NAMED GAP on its own line, and
+    each tool with no file path and no shell a NAMED EXCLUSION, in
+    `docs/history/opencode-support/discovery.md`, section opencode 2.5.0
+    (opencode-250-registry D4). Find the list there; it is not copied here.
+  - The resolver that feeds the gate walks PATH and follows a sh exec
+    wrapper (opencode-250-registry D1); see
+    `patterns/20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads.md`.
+
 ## Edge Cases Settled
 
 - Explicitly disabling checkpoints produces no project lifecycle execution;
@@ -340,6 +364,10 @@ recovery.
 
 ## Open Gaps
 
+- On 2.5.0 the belt guards only the `automation_create` shell action; the
+  other write-capable tools in R45 are NAMED GAPs (opencode-250-registry
+  D4). The four 2.x gaps below hold for 2.2.x; `schedule_create` no longer
+  exists on 2.5.0.
 - OpenCode 2.x runs the blocking belt for `shell`, `patch`, `subagent`,
   `write`, `edit` and `read`, but four 2.x tools still reach no bee guard:
   `execute` (code mode calls other tools from a script), and the

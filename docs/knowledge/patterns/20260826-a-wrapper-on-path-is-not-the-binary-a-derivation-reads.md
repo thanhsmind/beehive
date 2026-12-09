@@ -8,11 +8,11 @@ bee:
   id: pattern-20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads
   lifecycle: active
   areas: [verify-pipeline, rust-runtime]
-  sources: ["release 2.22.2 run (capture stub 352153e0, 2026-08-26): opencode_plugin_contracts red locally, green in CI", "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs (resolve_opencode_binary)"]
+  sources: ["opencode-250-registry D1 (resolver walks PATH, follows the sh exec wrapper)", "release 2.22.2 run (capture stub 352153e0, 2026-08-26): opencode_plugin_contracts red locally, green in CI", "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs (resolve_opencode_binary)"]
   polarity: pitfall
   critical: true
   evidence: wired
-  evidence_ref: "before trusting a red from a binary-deriving test, run `file $(command -v <tool>)` — a shell script or a shim means the test read wrapper bytes, not the tool; fix the PATH, not the test"
+  evidence_ref: "before trusting a red from a binary-deriving test, run `file $(command -v <tool>)` — a shell script or a shim means the test read wrapper bytes, not the tool; the opencode resolver now follows both, so a red there is a wrapper it cannot follow"
 ---
 
 # A wrapper on PATH is not the binary a derivation reads
@@ -31,12 +31,12 @@ tool.
   found" as though the tool had changed shape.
 
 The derivation was right to refuse rather than report zero tools. The
-lesson is on the reader's side: a test that derives facts from an
-installed binary must either see through wrappers and shims or fail with
-"this is a script, not the binary". Until it does, the environment must
-put the real binary's directory on PATH ahead of the wrappers — the
-2.22.2 release run did exactly that (the version manager's real install
-directories, prepended before the release script).
+fix is on the resolver's side: it must see through wrappers and shims, or
+fail with "this is a script, not the binary". It now does both for
+opencode (opencode-250-registry D1), so a reader no longer prepends the
+real install directory to PATH by hand. That workaround is the fallback
+only for a wrapper the resolver cannot follow, and for any other tool whose
+derivation has no such resolver.
 
 The same release surfaced a sibling one-line rule for docs: the shipped
 command-spelling guard reads fenced lines one at a time, so a
@@ -50,12 +50,24 @@ one line.
 Read when: the derivation reads a version manager's ELF or a sh wrapper
 instead of the tool, on a PATH whose first `opencode` is a manager shim.
 
-`command -v` names only the first PATH hit, and a manager shim that cannot
-name the tool still falls through to the next PATH entry at run time. The
-resolver now mirrors that: it walks every executable `opencode` in PATH
-order, asks the manager only when the canonical file is a manager binary,
-and follows a `#!` script whose only command is `exec <absolute path>
-"$@"` (plus `export` and `set` lines). Any other script stays a named
-wrapper error. Rejected: asking `mise which` alone, which exits 1 when
+Two shapes fail a resolver that reads the first PATH hit:
+
+- The mise symlink shim. `~/.local/share/mise/shims/opencode` is a symlink
+  to the `mise` ELF. Canonicalizing it and reading its bytes reads mise.
+  `mise which opencode` exits 1 when opencode is not active in mise, and at
+  run time the shim falls through to the next PATH entry. This symlink to
+  the manager ELF is the new failure shape; the older one was a bash script
+  that delegated to the manager.
+- The plain sh exec wrapper. `/usr/bin/opencode` is a `#!/bin/sh` script
+  that exports `OPENCODE_DISABLE_AUTOUPDATE=1` and runs
+  `exec /usr/lib/opencode/opencode "$@"`. Its own bytes hold no tool
+  registry.
+
+The resolver mirrors the run-time order: it walks every executable
+`opencode` in PATH order, asks the manager only when the canonical file is a
+manager binary, and steps past a manager that cannot name the tool. It
+follows a `#!` script whose only command is `exec <absolute path> "$@"`
+(plus `export` and `set` lines) to that path. Any other script stays a
+named wrapper error. Rejected: asking `mise which` alone, which exits 1 when
 opencode is not active in mise. Holds while the wrapper has no `$` or
 backquote in its exec path; a shell-computed target still needs a PATH fix.
