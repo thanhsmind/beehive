@@ -351,4 +351,178 @@ mod tests {
         let cmd = Command::new("false");
         assert!(run_with_timeout(cmd, Duration::from_secs(2)).is_none());
     }
+
+    #[cfg(unix)]
+    struct FakeBoard {
+        _env_lock: std::sync::MutexGuard<'static, ()>,
+        _cwd_lock: std::sync::MutexGuard<'static, ()>,
+        _bin: tempfile::TempDir,
+        project: tempfile::TempDir,
+        argv_file: std::path::PathBuf,
+        prior_path: Option<std::ffi::OsString>,
+        prior_agent: Option<std::ffi::OsString>,
+    }
+
+    #[cfg(unix)]
+    impl FakeBoard {
+        fn install(body: &str, agent: Option<&str>) -> Self {
+            use std::os::unix::fs::PermissionsExt;
+            let cwd_lock = crate::verbs::drivers::TEST_CWD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let env_lock = crate::hooks::herding_env_lock();
+            let bin = tempfile::tempdir().unwrap();
+            let project = tempfile::tempdir().unwrap();
+            let argv_file = bin.path().join("argv.txt");
+            let script = format!(
+                "#!/bin/sh\ncase \" $* \" in *\" {} \"*) for a in \"$@\"; do printf '%s\\n' \"$a\"; done > '{}';; esac\n{}\n",
+                project.path().display(),
+                argv_file.display(),
+                body
+            );
+            let exe = bin.path().join("waggledance");
+            std::fs::write(&exe, script).unwrap();
+            std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let prior_path = std::env::var_os("PATH");
+            let prior_agent = std::env::var_os("PASEO_AGENT_ID");
+            let mut dirs = vec![bin.path().to_path_buf()];
+            if let Some(p) = &prior_path {
+                dirs.extend(std::env::split_paths(p));
+            }
+            unsafe {
+                std::env::set_var("PATH", std::env::join_paths(dirs).unwrap());
+                match agent {
+                    Some(a) => std::env::set_var("PASEO_AGENT_ID", a),
+                    None => std::env::remove_var("PASEO_AGENT_ID"),
+                }
+            }
+            Self { _env_lock: env_lock, _cwd_lock: cwd_lock, _bin: bin, project, argv_file, prior_path, prior_agent }
+        }
+
+        fn root(&self) -> &Path {
+            self.project.path()
+        }
+
+        fn resolve(&self) -> (SessionRole, Option<Board>) {
+            resolve_role(&RoleInputs::default(), || fetch_board(self.root()))
+        }
+
+        fn argv(&self) -> Vec<String> {
+            std::fs::read_to_string(&self.argv_file)
+                .unwrap()
+                .lines()
+                .map(str::to_string)
+                .collect()
+        }
+    }
+
+    #[cfg(unix)]
+    impl Drop for FakeBoard {
+        fn drop(&mut self) {
+            unsafe {
+                match &self.prior_path {
+                    Some(v) => std::env::set_var("PATH", v),
+                    None => std::env::remove_var("PATH"),
+                }
+                match &self.prior_agent {
+                    Some(v) => std::env::set_var("PASEO_AGENT_ID", v),
+                    None => std::env::remove_var("PASEO_AGENT_ID"),
+                }
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    const SUPERVISOR_BOARD: &str = r#"echo '{"role":"supervisor","project_id":"beehive","run_id":null,"requests":[{"corr":"c1","run_id":"r1","project_id":"beehive","summary":"do it","status":"running","updated_at":"2026-12-09T00:00:00Z"}],"asks":[]}'"#;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fake_board_that_sleeps_past_the_timeout_resolves_leader_in_time() {
+        let fake = FakeBoard::install("sleep 10", None);
+        let start = Instant::now();
+        let (role, got) = fake.resolve();
+        let took = start.elapsed();
+        assert_eq!(role, SessionRole::Leader);
+        assert!(got.is_none());
+        assert!(took >= Duration::from_millis(2900), "returned before the timeout: {took:?}");
+        assert!(took < Duration::from_secs(4), "took {took:?}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fake_board_that_exits_non_zero_resolves_leader() {
+        let fake = FakeBoard::install(&format!("{SUPERVISOR_BOARD}\nexit 3"), None);
+        let (role, got) = fake.resolve();
+        assert_eq!(role, SessionRole::Leader);
+        assert!(got.is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fake_supervisor_board_with_a_project_resolves_supervisor() {
+        let fake = FakeBoard::install(SUPERVISOR_BOARD, None);
+        let (role, got) = fake.resolve();
+        assert_eq!(role, SessionRole::Supervisor);
+        let b = got.unwrap();
+        assert_eq!(b.project_id.as_deref(), Some("beehive"));
+        assert_eq!(b.requests.len(), 1);
+        assert_eq!(b.requests[0].corr, "c1");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fake_supervisor_board_with_a_null_project_resolves_leader() {
+        let fake = FakeBoard::install(r#"echo '{"role":"supervisor","project_id":null}'"#, None);
+        assert_eq!(fake.resolve(), (SessionRole::Leader, None));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fake_leader_board_resolves_leader() {
+        let fake = FakeBoard::install(r#"echo '{"role":"leader","project_id":"beehive","run_id":"r9"}'"#, None);
+        assert_eq!(fake.resolve(), (SessionRole::Leader, None));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fake_board_that_prints_bad_json_resolves_leader() {
+        let fake = FakeBoard::install("echo 'usage: waggledance <verb>'", None);
+        assert_eq!(fake.resolve(), (SessionRole::Leader, None));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_board_argv_carries_cwd_and_no_agent_id_without_paseo() {
+        let fake = FakeBoard::install(SUPERVISOR_BOARD, None);
+        fake.resolve();
+        let root = fake.root().to_string_lossy().to_string();
+        assert_eq!(fake.argv(), vec!["board", "--json", "--cwd", root.as_str()]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_board_argv_carries_the_paseo_agent_id_when_set() {
+        let fake = FakeBoard::install(SUPERVISOR_BOARD, Some("agent-42"));
+        fake.resolve();
+        let root = fake.root().to_string_lossy().to_string();
+        assert_eq!(
+            fake.argv(),
+            vec!["board", "--json", "--cwd", root.as_str(), "--agent-id", "agent-42"]
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_blank_paseo_agent_id_is_left_out_of_the_argv() {
+        let fake = FakeBoard::install(SUPERVISOR_BOARD, Some("  "));
+        fake.resolve();
+        assert!(!fake.argv().iter().any(|a| a == "--agent-id"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn no_waggledance_on_path_resolves_leader() {
+        let fake = FakeBoard::install(SUPERVISOR_BOARD, None);
+        let empty = tempfile::tempdir().unwrap();
+        unsafe { std::env::set_var("PATH", empty.path()) };
+        assert_eq!(fake.resolve(), (SessionRole::Leader, None));
+    }
 }
