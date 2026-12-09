@@ -3,11 +3,13 @@
 This project uses bee: gated, verified agent work. The rules below hold
 for every agent, leader or worker.
 
-- **Leader or worker.** A dispatched worker got its brief from a leader
-  (or runs with `BEE_HERDING_WORKER=1`). It does that one brief and never
-  reads `.bee/LEADER.md` or `.bee/playbooks/`. Every other session is a
-  leader: read `.bee/LEADER.md` in full, then the project's own
-  `LEADER.md` when it exists, before the first action.
+- **Three roles.** A worker was dispatched with a brief (or runs with
+  `BEE_HERDING_WORKER=1`). It does that one brief and never reads
+  `.bee/LEADER.md` or `.bee/playbooks/`. A supervisor session is one
+  whose SessionStart preamble says so. It reads
+  `.bee/playbooks/supervisor.md` in full and never `.bee/LEADER.md`.
+  Every other session is a leader: read `.bee/LEADER.md` in full, then
+  the project's own `LEADER.md` when it exists, before the first action.
 - Do not edit source before the work's gate is approved. Never approve a
   gate yourself; gates belong to the user.
 - Change bee state only through the CLI (`.bee/bin/bee …`), never by

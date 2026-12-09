@@ -3915,7 +3915,7 @@
     },
     {
       "path": "packages/bee/AGENTS.block.md",
-      "sha256": "57e2aa5cb78a181d56e3e1c81b0c662c859b5bb68ddb50b879a0098fa280c9be",
+      "sha256": "2e2086482103eb9a1e9cb1607f748cd6096135d36f45f706cf5523c0d94728d6",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/AGENTS.block.md"
@@ -5098,7 +5098,7 @@
     },
     {
       "path": "packages/bee/LEADER.md",
-      "sha256": "7293d04a08476bcd29b8666f19ddb415c32054fca2f73d40f7e90aac15f890f2",
+      "sha256": "b16c649fe95795b50dafa607a432f64944c1ba985dfaaa58ade54fdab2c115dc",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/LEADER.md"
@@ -5144,6 +5144,13 @@
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/multi-session.md"
+    },
+    {
+      "path": "packages/bee/playbooks/supervisor.md",
+      "sha256": "d0ae85fe04990c82cc153001bfd3d0a52b1de5d85c7b316828c1aebe9386a2d7",
+      "mode": "644",
+      "role": "package_payload",
+      "packagePath": "packages/bee/playbooks/supervisor.md"
     },
     {
       "path": "packages/bee/playbooks/verb-shapes.md",

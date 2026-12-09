@@ -17,6 +17,8 @@ Read the playbook when its trigger holds, in full, before acting on it.
   refused correct work, or gave a wrong result.
 - `.bee/playbooks/cross-project.md` — read when: work belongs to
   another project.
+- `.bee/playbooks/supervisor.md` — read when: the SessionStart preamble
+  names this a supervisor session.
 - `.bee/playbooks/leader-detail.md` — read when: a block below ends
   "Detail:" and its full text is needed.
 - `.bee/playbooks/cli-before-mcp.md` — read when: calling
