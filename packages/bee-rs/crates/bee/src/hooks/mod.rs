@@ -21,6 +21,8 @@ pub mod prompt_context;
 pub mod session_close;
 pub mod session_init;
 pub mod session_preamble;
+#[allow(dead_code)]
+pub(crate) mod session_role;
 pub mod state_sync;
 pub mod tools_logger;
 pub mod stage_tools;
