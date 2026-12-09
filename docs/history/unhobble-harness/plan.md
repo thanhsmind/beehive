@@ -90,6 +90,15 @@ article to bee. The leader checked each used finding. Map: `audit.md`.
 
 Two parallel streams: uh-1 then uh-2; uh-3 then uh-4.
 
+## Risk map
+
+| Risk | Where | Control |
+|---|---|---|
+| A transport builds its brief without the new field | herding/run.rs, six BriefSpec sites | The field is required; the build fails until each site passes it; uh-2 tests two transports |
+| The time block makes workers rush | mailbox.rs render_brief | The block says to use the time the task needs and that limits are backstops |
+| A reworded rule loses its force | uh-3 text files | uh-3 truths: keep each rule, add only the reason |
+| The ratchet blocks a legitimate label | uh-4 allowlist | Exact file:line-text allowlist; stale entries fail |
+
 ## Cells — current slice (preview)
 
 | id | title | files | deps | you see | proof |
@@ -244,15 +253,6 @@ Two parallel streams: uh-1 then uh-2; uh-3 then uh-4.
 - Independent workstreams: uh-1 and uh-3 share no file and run in parallel.
 - Shared mutable state: none.
 - Smallest safe decomposition: four cells; uh-1 is one worker because the struct and its call sites change together.
-
-## Risk map
-
-| Risk | Where | Control |
-|---|---|---|
-| A transport builds its brief without the new field | herding/run.rs, six BriefSpec sites | The field is required; the build fails until each site passes it; uh-2 tests two transports |
-| The time block makes workers rush | mailbox.rs render_brief | The block says to use the time the task needs and that limits are backstops |
-| A reworded rule loses its force | uh-3 text files | uh-3 truths: keep each rule, add only the reason |
-| The ratchet blocks a legitimate label | uh-4 allowlist | Exact file:line-text allowlist; stale entries fail |
 
 ## Open Questions
 
