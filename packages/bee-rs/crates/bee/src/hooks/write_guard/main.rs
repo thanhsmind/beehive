@@ -348,6 +348,37 @@ FIX: repair or recreate the Git worktree before retrying; no worktree-local .bee
         return Ok(emit);
     }
 
+    if (is_write_tool || is_apply)
+        && let Some(sid) = str_trim_nonempty(payload.get("session_id"))
+    {
+        let role_root = ctx.control_root.as_deref().unwrap_or(&store_root_pb);
+        let role = crate::hooks::session_role::read_role_for_session(role_root, &sid);
+        if role == Some(crate::hooks::session_role::SessionRole::Supervisor) {
+            let mut raws: Vec<String> = Vec::new();
+            if is_apply {
+                if let Some(patch_text) = apply_patch_text(&tool_input) {
+                    raws = extract_apply_patch_targets(&patch_text);
+                }
+            } else if let Some(Value::String(s)) = tool_input.get("file_path") {
+                raws.push(s.clone());
+            }
+            let rel_paths: Vec<String> = raws
+                .into_iter()
+                .map(|raw| {
+                    canonical_rel_path(&root, &cwd, Some(&Value::String(raw.clone())))
+                        .ok()
+                        .flatten()
+                        .unwrap_or(raw)
+                })
+                .collect();
+            if let Some(reason) = supervisor_write_refusal(role, &tool_name, &rel_paths) {
+                emit.stderr.push_str(&reason);
+                emit.code = 2;
+                return Ok(emit);
+            }
+        }
+    }
+
     if matches!(tool_name.as_str(), "Read" | "Glob" | "Grep" | "Bash" | "exec") {
         let home = std::env::var_os("HOME")
             .or_else(|| std::env::var_os("USERPROFILE"))
