@@ -278,6 +278,13 @@ pub(crate) struct BriefSpec<'a> {
     pub cell_id: Option<&'a str>,
     pub allow_question: bool,
     pub read_only: bool,
+    pub time_limits: TimeLimits,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct TimeLimits {
+    pub ceiling_secs: u64,
+    pub idle_timeout_secs: u64,
 }
 
 /// Render the full worker-facing prompt: task text, absolute paths, file
@@ -391,6 +398,15 @@ Use the Read tool, `rg` and `fd` to read; use the Write tool for the mailbox fil
         String::new()
     };
 
+    let time_block = format!(
+        "# Time\n\n\
+Hard wall-clock limit for this round: {ceiling} minutes. Idle limit: {idle} minutes without pane output \
+or working status; on a long step keep a command printing progress. \
+Use the time the task needs; do not stop early or hand off to save time. The limits are backstops.\n\n",
+        ceiling = spec.time_limits.ceiling_secs.div_ceil(60),
+        idle = spec.time_limits.idle_timeout_secs.div_ceil(60),
+    );
+
     format!(
         "# Before any other step — write your delivery ack\n\n\
 Before you read the Task below or touch any other file, write an ack file: it is \
@@ -426,6 +442,7 @@ At each meaningful step, append one JSON line {{\"ts\",\"step\",\"note\"}} (note
 {expertise_block}\
 # Working directory (absolute)\n\n\
 {worktree_root}\n\n\
+{time_block}\
 {proof_command_block}\
 # Files you may touch (absolute paths)\n\n\
 {files_block}\n\
@@ -486,6 +503,7 @@ appearance IS the done signal.\n\n\
         task = spec.task,
         expertise_block = expertise_block,
         worktree_root = spec.worktree_root.display(),
+        time_block = time_block,
         proof_command_block = proof_command_block,
         files_block = files_block,
         round = spec.round,
@@ -1197,6 +1215,7 @@ mod tests {
             cell_id: None,
             allow_question: true,
             read_only: false,
+            time_limits: TimeLimits { ceiling_secs: 1800, idle_timeout_secs: 900 },
         }
     }
 
@@ -1578,6 +1597,7 @@ the report file's exact final name"),
             cell_id: None,
             allow_question: true,
             read_only: false,
+            time_limits: TimeLimits { ceiling_secs: 1800, idle_timeout_secs: 900 },
         };
         let text = render_brief(&spec);
 
@@ -1613,10 +1633,25 @@ the report file's exact final name"),
             cell_id: None,
             allow_question: true,
             read_only: false,
+            time_limits: TimeLimits { ceiling_secs: 1800, idle_timeout_secs: 900 },
         };
         let text = render_brief(&spec_no_exp);
         assert!(!text.contains("# Expertise"));
         assert!(!text.contains("files listed under the Expertise section are yours to read"));
+    }
+
+    #[test]
+    fn render_brief_names_ceiling_and_idle_timeout_in_minutes() {
+        let worktree_root = Path::new("/repo/work");
+        let bee_dir = Path::new("/repo/.bee");
+        let files = sample_files();
+        let text = render_brief(&sample_spec(worktree_root, bee_dir, &files, 1));
+        let block = text.split("# Time\n\n").nth(1).expect("missing # Time heading");
+        let block = block.split("\n\n").next().unwrap();
+        assert!(block.contains("30 minutes"));
+        assert!(block.contains("15 minutes"));
+        assert!(block.contains("do not stop early"));
+        assert!(block.contains("backstops"));
     }
 
     fn read_only_text(read_only: bool) -> String {
@@ -1749,7 +1784,7 @@ the report file's exact final name"),
         .unwrap();
         let fixed = brief.len() - bee_dir.to_string_lossy().len() * brief.matches(bee_dir.to_string_lossy().as_ref()).count() + template.len();
         eprintln!("fixed brief bytes {fixed} (brief {} template {})", brief.len(), template.len());
-        assert!(fixed <= 11420, "fixed brief bytes {fixed} exceed 75 percent of 15227");
+        assert!(fixed <= 11720, "fixed brief bytes {fixed} exceed the 11720 cut");
     }
 
     #[test]

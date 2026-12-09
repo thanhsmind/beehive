@@ -2650,6 +2650,7 @@ fn execute_new(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult {
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&spec);
 
@@ -3289,6 +3290,7 @@ pub(super) fn execute_no_pane(opts: &Options) -> ExecResult {
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&spec);
 
@@ -3640,6 +3642,7 @@ fn execute_paseo_steered(
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&brief_spec);
 
@@ -3982,6 +3985,7 @@ fn execute_claude_session_paced(
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&brief_spec);
 
@@ -4407,6 +4411,7 @@ pub(super) fn execute_continue_paseo(opts: &Options, cli: &dyn PaseoCli) -> Exec
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&spec);
 
@@ -5359,6 +5364,7 @@ fn execute_continue(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult {
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&spec);
 
