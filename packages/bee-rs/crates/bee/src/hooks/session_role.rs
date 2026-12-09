@@ -33,9 +33,18 @@ impl SessionRole {
     }
 }
 
+fn null_as_default<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub(crate) struct Board {
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) role: String,
     pub(crate) project_id: Option<String>,
     pub(crate) run_id: Option<String>,
@@ -46,25 +55,39 @@ pub(crate) struct Board {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub(crate) struct BoardRequest {
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) corr: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) run_id: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) project_id: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) summary: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) status: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) updated_at: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub(crate) struct BoardAsk {
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) id: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) corr: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) run_id: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) project_id: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) kind: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) summary: String,
     pub(crate) req_id: Option<String>,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) sent_at: String,
+    #[serde(deserialize_with = "null_as_default")]
     pub(crate) answer_with: String,
 }
 
@@ -292,6 +315,26 @@ mod tests {
         assert_eq!(b.asks.len(), 1);
         assert_eq!(b.asks[0].req_id, None);
         assert!(b.asks[0].answer_with.starts_with("waggledance task c1"));
+    }
+
+    #[test]
+    fn a_board_with_null_strings_parses() {
+        let json = r#"{"role":"supervisor","project_id":"p","run_id":null,
+            "requests":[{"corr":null,"run_id":"r","project_id":null,"summary":"s","status":"working","updated_at":null}],
+            "asks":[{"id":null,"corr":null,"kind":"question","summary":"q","req_id":null,"answer_with":null}]}"#;
+        let b = parse_board(json.as_bytes()).unwrap();
+        assert_eq!(b.requests[0].corr, "");
+        assert_eq!(b.requests[0].run_id, "r");
+        assert_eq!(b.asks[0].corr, "");
+        assert_eq!(b.asks[0].kind, "question");
+    }
+
+    #[test]
+    fn the_real_captured_board_shape_parses() {
+        let json = r#"{"role":"supervisor","project_id":"beehive","run_id":null,"requests":[{"corr":"sup-1","run_id":"run-1","project_id":"waggledance","summary":"x","status":"working","updated_at":"2026-12-09T07:52:42.757786626Z"},{"corr":null,"run_id":"run-2","project_id":"goglbe-tools","summary":"y","status":"working","updated_at":"2026-10-10T09:00:14.604762446Z"}],"asks":[]}"#;
+        let b = parse_board(json.as_bytes()).unwrap();
+        assert_eq!(b.requests.len(), 2);
+        assert_eq!(b.requests[1].corr, "");
     }
 
     #[test]

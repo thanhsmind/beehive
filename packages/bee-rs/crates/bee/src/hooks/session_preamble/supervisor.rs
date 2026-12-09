@@ -20,14 +20,33 @@ fn push_rows<T>(out: &mut Vec<String>, heading: String, rows: &[T], render: impl
     }
 }
 
+fn or_dash(s: &str) -> &str {
+    if s.is_empty() {
+        "-"
+    } else {
+        s
+    }
+}
+
 fn request_row(r: &BoardRequest) -> String {
-    format!("- {} | {} | {} | {} | {}", r.corr, r.run_id, r.project_id, r.status, r.summary)
+    format!(
+        "- {} | {} | {} | {} | {}",
+        or_dash(&r.corr),
+        or_dash(&r.run_id),
+        or_dash(&r.project_id),
+        or_dash(&r.status),
+        r.summary
+    )
 }
 
 fn ask_row(a: &BoardAsk) -> String {
     format!(
         "- [{}] {} | {} | {} — answer: {}",
-        a.kind, a.corr, a.project_id, a.summary, a.answer_with
+        a.kind,
+        or_dash(&a.corr),
+        or_dash(&a.project_id),
+        a.summary,
+        a.answer_with
     )
 }
 
@@ -85,6 +104,16 @@ mod tests {
                 .collect(),
             ..Board::default()
         }
+    }
+
+    #[test]
+    fn a_null_corr_renders_as_a_dash() {
+        let mut b = board(1, 1);
+        b.requests[0].corr.clear();
+        b.asks[0].corr.clear();
+        let text = build_supervisor_preamble("- Onboarding: ok", &b);
+        assert!(text.contains("\n- - | r0 | beehive | running | do 0\n"), "{text}");
+        assert!(text.contains("- [question] - | beehive | which 0?"), "{text}");
     }
 
     #[test]
