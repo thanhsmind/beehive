@@ -1,0 +1,145 @@
+{
+  "id": "ssm-6",
+  "feature": "supervisor-small-model",
+  "title": "Measure how often a Haiku supervisor follows the revised playbook",
+  "lane": "standard",
+  "role": "test",
+  "behavior_change": false,
+  "deps": [
+    "ssm-5"
+  ],
+  "decisions": [
+    "7289aa2e-d71a-401b-b461-55d740aedcc9"
+  ],
+  "files": [
+    ".bee/verify/supervisor-haiku/RESULTS.md",
+    ".bee/verify/supervisor-haiku/SKILL.md",
+    ".claude/skills/supervisor-haiku",
+    ".agents/skills/supervisor-haiku",
+    ".opencode/skills/supervisor-haiku",
+    ".bee/onboarding.json"
+  ],
+  "read_first": [
+    "packages/bee/playbooks/supervisor.md",
+    ".bee/verify/supervisor-haiku/run.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Without reading the ssm-5 implementer's reasoning, run `bash .bee/verify/supervisor-haiku/run.sh` three times. For each run record PASS or FAIL per scenario. Read each task file the run prints and check that the contract text has no `EXECUTE contract` label and no wrapping quotes. Write .bee/verify/supervisor-haiku/RESULTS.md (STE, 20 lines or less): date, model, the pass count per scenario out of 3, and each gap seen. Then add .bee/verify/supervisor-haiku/SKILL.md in the shape of .bee/verify/formal-cell-lifecycle/SKILL.md (frontmatter name: supervisor-haiku and a description: prove a small model (Haiku) follows the supervisor playbook alone, against a fake waggledance; use when a change touches packages/bee/playbooks/supervisor.md or the AGENTS block role bullet), with a short STE body: what it proves, how to run it, exit codes (0 pass, 1 fail, 2 skip). Run `.bee/bin/bee onboard --repo-root . --apply` so the mirrors under .claude/skills, .agents/skills and .opencode/skills and .bee/onboarding.json match, and commit them with the cell (decision: verify skill). Do not edit the playbook, run.sh or fake-waggledance.sh. If a run fails, report the exact playbook line that misled Haiku in the cap. Write no code comments.",
+  "verify": "bash .bee/verify/supervisor-haiku/run.sh && .bee/bin/bee onboard --repo-root . --json",
+  "must_haves": {
+    "truths": [
+      "three live runs per scenario are recorded with their result"
+    ],
+    "artifacts": [
+      ".bee/verify/supervisor-haiku/RESULTS.md"
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "No edit to the playbook",
+      "No edit to the harness",
+      "No real waggledance call"
+    ],
+    "why": "One live run cannot show that a non-deterministic small model follows the playbook reliably (D10).",
+    "out_of_scope": [
+      "changes to the playbook or the harness"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ssm-6",
+    "outcome": "Haiku supervisor harness run 3x: scenario A 3/3 PASS, scenario B 3/3 PASS; RESULTS.md, verify SKILL.md and mirrors committed a158de9db",
+    "files_changed": [
+      ".bee/verify/supervisor-haiku/RESULTS.md",
+      ".bee/verify/supervisor-haiku/SKILL.md",
+      ".claude/skills/supervisor-haiku",
+      ".agents/skills/supervisor-haiku",
+      ".opencode/skills/supervisor-haiku",
+      ".bee/onboarding.json"
+    ],
+    "deviations": [
+      "sync-ack: verify skill dir and results file only; no concept claim changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-09T11:41:01.145Z",
+    "behavior_change": false,
+    "verification_evidence": "3 live runs per scenario, 6 of 6 PASS; evidence /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796816285246-247360-1/report-1.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+    "verify_command": "bash .bee/verify/supervisor-haiku/run.sh && .bee/bin/bee onboard --repo-root . --json",
+    "claimed_at": "2026-12-09T11:38:01.651Z",
+    "knowledge_delta": [],
+    "sync_ack": "verify skill dir and results file only; no concept claim changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "ran the cell verify fresh after the three recorded runs before writing done"
+      }
+    ],
+    "changed_lines": 690,
+    "report": {
+      "outcome": "Haiku supervisor harness run 3x: scenario A 3/3 PASS, scenario B 3/3 PASS; RESULTS.md, verify SKILL.md and mirrors committed a158de9db",
+      "commit": "a158de9dbc2a3a30c3eb0286715b3e3fb476392d",
+      "files": [
+        ".bee/verify/supervisor-haiku/RESULTS.md",
+        ".bee/verify/supervisor-haiku/SKILL.md",
+        ".claude/skills/supervisor-haiku",
+        ".agents/skills/supervisor-haiku",
+        ".opencode/skills/supervisor-haiku",
+        ".bee/onboarding.json"
+      ],
+      "tests": "bash .bee/verify/supervisor-haiku/run.sh && .bee/bin/bee onboard --repo-root . --json — green:live — 3 live runs per scenario, 6 of 6 PASS; evidence /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796816285246-247360-1/report-1.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — ran the cell verify fresh after the three recorded runs before writing done"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/cargo test proof command — no Rust file touched"
+      ],
+      "patch_id": "54812b25ea00384a169bbb3abb0a98aa5bb0d098"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/cargo test proof command — no Rust file touched"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 690 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "three live runs per scenario are recorded with their result",
+            "artifact": ".bee/verify/supervisor-haiku/RESULTS.md"
+          }
+        ],
+        "recorded_at": "2026-12-09T11:46:29.190Z",
+        "recorded_by": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 40604,
+    "cached": 463945,
+    "total": 504549,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 40604,
+        "cached": 463945,
+        "total": 504549
+      }
+    },
+    "jobs": [
+      "job-1796816285246-247360-1"
+    ]
+  }
+}

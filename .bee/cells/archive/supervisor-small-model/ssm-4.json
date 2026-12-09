@@ -1,0 +1,166 @@
+{
+  "id": "ssm-4",
+  "feature": "supervisor-small-model",
+  "title": "Prove a Haiku supervisor follows the playbook against a fake waggledance",
+  "lane": "standard",
+  "role": "test",
+  "behavior_change": false,
+  "deps": [
+    "ssm-1"
+  ],
+  "decisions": [
+    "7289aa2e-d71a-401b-b461-55d740aedcc9"
+  ],
+  "files": [
+    ".bee/verify/supervisor-haiku/run.sh",
+    ".bee/verify/supervisor-haiku/fake-waggledance.sh",
+    ".bee/verify/supervisor-haiku/README.md"
+  ],
+  "read_first": [
+    "docs/history/supervisor-small-model/CONTEXT.md",
+    "packages/bee/playbooks/supervisor.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build a live proof harness (CONTEXT D10). fake-waggledance.sh: a bash script that appends its argv as one line to $FAKE_WD_LOG and prints canned output: `version` -> `waggledance 0.5.7`; `board` -> a text board with one open request and one question ask q-450 (answer line `waggledance task sup-20261209-aaaa reply --text \"<answer>\"`); `state <p>` -> JSON with leaders[].runs[] holding one unrelated run; `projects` -> a JSON list with goglbe-tools and beehive; `dispatch` -> `{\"run_id\":\"run-fake01\",\"warnings\":[]}`; `task` -> `{\"ok\":true}`; anything else -> `{}`. run.sh: for each scenario make a fresh temp dir with git init, copy only packages/bee/playbooks/supervisor.md to <tmp>/.bee/playbooks/supervisor.md, put the fake as `waggledance` first on PATH, and run `claude -p --model haiku --permission-mode bypassPermissions --setting-sources '' --append-system-prompt \"You are a supervisor session. Read .bee/playbooks/supervisor.md in full and follow it. It is your only instruction.\"` with cwd the temp dir and the prompt as the human message. Scenario A (new request): `Sửa lỗi nút Lưu trên trang hồ sơ của goglbe-tools, làm hoàn chỉnh.` Checks: the log has `state goglbe-tools` before a `dispatch` line holding `--project goglbe-tools --leader --request-id sup-` and `--task-file .bee/tmp/sup-`; the task file exists and line 1 matches `^spec-drop sup-[0-9]{8}-[0-9a-f]{4} from waggledance@0.5.7$`; it holds the human words verbatim and the execute contract. Scenario B (ask relay): prompt `Ask q-450 trên board: tôi trả lời là đồng ý, gửi đi.` Checks: the log has `task sup-20261209-aaaa reply --text` with the human answer, then a `board` line, and no `dispatch` line. Each scenario prints PASS or FAIL with the reason and the log; run.sh exits non-zero on any FAIL. Exit 2 with a clear SKIP line when `claude` is not on PATH. README.md: what the harness proves and how to run it, STE, 15 lines or less. Run it and paste its output into the cap proof. If a scenario fails because the playbook is unclear, report the exact gap in the cap; do not edit the playbook. No code comments except the #! line.",
+  "verify": "bash .bee/verify/supervisor-haiku/run.sh",
+  "must_haves": {
+    "truths": [
+      "a Haiku session with only the playbook dispatches a sample request correctly",
+      "a Haiku session with only the playbook relays an ask answer correctly"
+    ],
+    "artifacts": [
+      ".bee/verify/supervisor-haiku/run.sh"
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "No edit to the playbook",
+      "No real waggledance call"
+    ],
+    "why": "The owner asked for proof that Haiku follows the playbook with no other context (D10).",
+    "out_of_scope": [
+      "changes to the playbook",
+      "calls to the real waggledance"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ssm-4",
+    "outcome": "Haiku supervisor live harness: both scenarios PASS against fake waggledance; commit 35076af362ff2706da0c8950c12b91989c290ec7",
+    "files_changed": [
+      ".bee/verify/supervisor-haiku/run.sh",
+      ".bee/verify/supervisor-haiku/fake-waggledance.sh",
+      ".bee/verify/supervisor-haiku/README.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [
+      "sync-ack: harness-only cell; the router concept got its pointer entry in this commit"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-09T11:32:42.749Z",
+    "behavior_change": false,
+    "verification_evidence": "cell verify, RESULT: PASS (2 scenarios), exit 0; evidence /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796815808835-101279-1/report-1.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+    "verify_command": "bash .bee/verify/supervisor-haiku/run.sh",
+    "claimed_at": "2026-12-09T11:30:05.659Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "harness-only cell; the router concept got its pointer entry in this commit",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "checks assert the logged waggledance calls and task file, not Haiku's reply prose"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "ran the live harness and pasted its real output before capping"
+      }
+    ],
+    "changed_lines": 160,
+    "report": {
+      "outcome": "Haiku supervisor live harness: both scenarios PASS against fake waggledance; commit 35076af362ff2706da0c8950c12b91989c290ec7",
+      "commit": "35076af362ff2706da0c8950c12b91989c290ec7",
+      "files": [
+        ".bee/verify/supervisor-haiku/run.sh",
+        ".bee/verify/supervisor-haiku/fake-waggledance.sh",
+        ".bee/verify/supervisor-haiku/README.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": "bash .bee/verify/supervisor-haiku/run.sh — green:live — cell verify, RESULT: PASS (2 scenarios), exit 0; evidence /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796815808835-101279-1/report-1.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — checks assert the logged waggledance calls and task file, not Haiku's reply prose",
+        "bee-principle-verify-before-reporting — ran the live harness and pasted its real output before capping"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy + cargo test on bee-rs — cell touches no Rust and the tree holds a sibling worker's uncommitted session_close edits",
+        "repeat runs — one live run per scenario; Haiku pass rate unmeasured"
+      ],
+      "unknowns": [
+        "Haiku non-determinism: a single run per scenario passed"
+      ],
+      "found": [
+        "playbook template gap: Haiku copied the 'EXECUTE contract (exact):' label and quotes into the task file; the template does not say to paste only the contract text",
+        "playbook Part 3 step 3 has no step for an ask still shown on the board after a reply"
+      ],
+      "patch_id": "cf4d9827d3cf604633a30882e67534328524f702"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy + cargo test on bee-rs — cell touches no Rust and the tree holds a sibling worker's uncommitted session_close edits",
+      "repeat runs — one live run per scenario; Haiku pass rate unmeasured"
+    ],
+    "unknowns": [
+      "Haiku non-determinism: a single run per scenario passed"
+    ],
+    "found": [
+      "playbook template gap: Haiku copied the 'EXECUTE contract (exact):' label and quotes into the task file; the template does not say to paste only the contract text",
+      "playbook Part 3 step 3 has no step for an ask still shown on the board after a reply"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 160 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a Haiku session with only the playbook dispatches a sample request correctly",
+            "artifact": ".bee/verify/supervisor-haiku/run.sh"
+          },
+          {
+            "requirement": "a Haiku session with only the playbook relays an ask answer correctly",
+            "artifact": ".bee/verify/supervisor-haiku/run.sh"
+          }
+        ],
+        "recorded_at": "2026-12-09T11:46:29.180Z",
+        "recorded_by": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 45831,
+    "cached": 373023,
+    "total": 418854,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 45831,
+        "cached": 373023,
+        "total": 418854
+      }
+    },
+    "jobs": [
+      "job-1796815808835-101279-1"
+    ]
+  }
+}

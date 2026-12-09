@@ -1,0 +1,193 @@
+{
+  "id": "ssm-5",
+  "feature": "supervisor-small-model",
+  "title": "Close the two playbook gaps the Haiku run found",
+  "lane": "standard",
+  "role": "docs",
+  "behavior_change": true,
+  "deps": [
+    "ssm-1",
+    "ssm-4"
+  ],
+  "decisions": [
+    "7289aa2e-d71a-401b-b461-55d740aedcc9"
+  ],
+  "files": [
+    "packages/bee/playbooks/supervisor.md",
+    ".bee/playbooks/supervisor.md",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/onboarding.json"
+  ],
+  "read_first": [
+    "packages/bee/playbooks/supervisor.md",
+    "/mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796815808835-101279-1/report-1.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Edit packages/bee/playbooks/supervisor.md (STE, short sentences, active voice). Gap 1: in Part 2, the template line `<contract: EXECUTE or RELAY text below>` made Haiku copy the label `EXECUTE contract (exact):` and the quotes. Change the template line and the text after it so the reader pastes only the contract sentences, with no label and no quotes; show the contract texts as plain blocks the reader copies as they are. Gap 2: in Part 3 step 3, add what to do when the ask still shows on the board after the reply: tell the human the answer was sent and the board still shows the ask; do not send the answer again. Also, in Part 2 step 6, do not state a fixed version as the output; say the reader uses the version the command prints (keep the example output as an example). Keep the rule markers and the five parts. Do not grow the file by more than 10 lines. Then run `.bee/bin/bee dev regen` so .bee/playbooks/supervisor.md takes the new text; restore .claude/skills (`git restore .claude/skills && git clean -fd .claude/skills`) before the commit. Then run `bash .bee/verify/supervisor-haiku/run.sh` and keep it PASS; do not edit the harness. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- playbook rule_index supervisor && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json && bash .bee/verify/supervisor-haiku/run.sh",
+  "must_haves": {
+    "truths": [
+      "the task file a reader writes holds the contract text with no label and no quotes",
+      "Part 3 says what to do when an ask stays on the board after a reply"
+    ],
+    "artifacts": [
+      "packages/bee/playbooks/supervisor.md"
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "No edit to Rust source",
+      "No edit to .bee/verify/supervisor-haiku/"
+    ],
+    "why": "The live Haiku run showed two places where a small model guesses (D2, D10).",
+    "out_of_scope": [
+      "the waggledance skill text",
+      "the harness"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ssm-5",
+    "outcome": "Playbook gaps closed: contracts are plain blocks, Part 3 handles a still-shown ask, version is read from the command; Haiku harness PASS. 14144cee708f4597f17b8ac0ebdc8a92d08bea7f",
+    "files_changed": [
+      "packages/bee/playbooks/supervisor.md",
+      ".bee/playbooks/supervisor.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      ".bee/onboarding.json",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [
+      "sync-ack: router concept got its line in this commit; other anchors unaffected by playbook wording"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-09T11:37:47.317Z",
+    "behavior_change": true,
+    "verification_evidence": "playbook text change, Haiku harness PASS 2 scenarios; evidence /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796816050847-192368-1/report-1.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- playbook rule_index supervisor && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json && bash .bee/verify/supervisor-haiku/run.sh",
+    "claimed_at": "2026-12-09T11:34:07.422Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "router concept got its line in this commit; other anchors unaffected by playbook wording",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 78,
+    "report": {
+      "outcome": "Playbook gaps closed: contracts are plain blocks, Part 3 handles a still-shown ask, version is read from the command; Haiku harness PASS. 14144cee708f4597f17b8ac0ebdc8a92d08bea7f",
+      "commit": "14144cee708f4597f17b8ac0ebdc8a92d08bea7f",
+      "files": [
+        "packages/bee/playbooks/supervisor.md",
+        ".bee/playbooks/supervisor.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        ".bee/onboarding.json",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- playbook rule_index supervisor && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json && bash .bee/verify/supervisor-haiku/run.sh — green:live — playbook text change, Haiku harness PASS 2 scenarios; evidence /mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1796816050847-192368-1/report-1.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy and full cargo test — no Rust touched; sibling worker has uncommitted edits in session_close/tests.rs",
+        "git restore/clean of .claude/skills — write guard refused with 2 live workers"
+      ],
+      "unknowns": [
+        "Gap 2 text not exercised live: fake board is static"
+      ],
+      "found": [
+        "regen leaves untracked supervisor-haiku skill dirs under .claude/.agents/.opencode skills and records them in .bee/onboarding.json; the dirs were not committed"
+      ],
+      "patch_id": "57543e3f2714baf445a25112d6249bd74223d847"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy and full cargo test — no Rust touched; sibling worker has uncommitted edits in session_close/tests.rs",
+      "git restore/clean of .claude/skills — write guard refused with 2 live workers"
+    ],
+    "unknowns": [
+      "Gap 2 text not exercised live: fake board is static"
+    ],
+    "found": [
+      "regen leaves untracked supervisor-haiku skill dirs under .claude/.agents/.opencode skills and records them in .bee/onboarding.json; the dirs were not committed"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "truth-1",
+            "status": "PASS",
+            "truth": "the task file a reader writes holds the contract text with no label and no quotes",
+            "evidence": "packages/bee/playbooks/supervisor.md:107 template line '<contract: the EXECUTE or RELAY block below>'; :113 'Contract blocks. Paste only the sentences, with no label and no quotes.'; :116-120 and :122-126 fenced plain blocks with no label or quote inside; .bee/verify/supervisor-haiku/RESULTS.md:8-9 A and B PASS 3 of 3, :13 'text has no `EXECUTE contract` label and no wrapping quotes'"
+          },
+          {
+            "id": "truth-2",
+            "status": "PASS",
+            "truth": "Part 3 says what to do when an ask stays on the board after a reply",
+            "evidence": "supervisor.md:163-165 'If the board still shows the ask, tell the human the answer was sent and the board still shows the ask. Do not send the answer again.'"
+          },
+          {
+            "id": "truth-3",
+            "status": "PASS",
+            "truth": "version read from the command, not fixed",
+            "evidence": "supervisor.md:81-82 'Get the version: `waggledance version`. Use the version it prints. Example output: `waggledance 0.5.7`.'"
+          },
+          {
+            "id": "truth-4",
+            "status": "PASS",
+            "truth": "rule markers and five parts kept; growth <= 10 lines; no code comments",
+            "evidence": "markers at :15 and :43 (rg -c = 2); Parts 1-5 at :45/:64/:151/:179/:198; wc -l 215 at f36849901 -> 225 at 14144cee7 (+10, at the limit); no added <!-- lines in git show 14144cee7; .bee/playbooks/supervisor.md identical to package copy"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-09T11:47:55.829Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the task file a reader writes holds the contract text with no label and no quotes",
+            "artifact": "packages/bee/playbooks/supervisor.md"
+          },
+          {
+            "requirement": "Part 3 says what to do when an ask stays on the board after a reply",
+            "artifact": "packages/bee/playbooks/supervisor.md"
+          }
+        ],
+        "recorded_at": "2026-12-09T11:47:59.611Z",
+        "recorded_by": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 46367,
+    "cached": 608873,
+    "total": 655240,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 46367,
+        "cached": 608873,
+        "total": 655240
+      }
+    },
+    "jobs": [
+      "job-1796816050847-192368-1"
+    ]
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "id": "ssm-2",
+  "feature": "supervisor-small-model",
+  "title": "Keep the Stop hook silent in a supervisor session",
+  "lane": "standard",
+  "role": "code",
+  "behavior_change": true,
+  "deps": [],
+  "decisions": [
+    "7289aa2e-d71a-401b-b461-55d740aedcc9"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+  ],
+  "read_first": [
+    "docs/history/supervisor-small-model/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In hooks/session_close/mod.rs run_inner_as, after the PreCompact branch and once session_id is known, read the recorded role with crate::hooks::session_role::read_role_for_session(&control_root(&root,&ctx), id). When the event is Stop and the role is SessionRole::Supervisor: run set_turn_end_mark_best_effort (with the perf events from perf_refresh, so call perf_refresh first as today), print nothing, never block, and return Ok(()). Skip owner_ask_net, the handoff check, the claims block, the routed-reply warnings and advisory() for that session. SessionEnd and every non-supervisor path stay as they are. Keep the decision in a small pure fn (e.g. `fn supervisor_stop(event: &str, role: Option<SessionRole>) -> bool`) with unit tests in session_close/tests.rs for each branch. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "must_haves": {
+    "truths": [
+      "a Stop in a supervisor session prints no block and no advisory",
+      "a Stop in a leader session behaves as before",
+      "the turn-end mark is still set in a supervisor session"
+    ],
+    "artifacts": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "No edit to session_role.rs or session_init.rs"
+    ],
+    "why": "Leader nudges at Stop confuse a supervisor session and can force it to keep working (D9).",
+    "out_of_scope": [
+      "SessionStart and the preamble",
+      "the write guard"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ssm-2",
+    "outcome": "Stop in a supervisor session now sets the turn-end mark and prints nothing; leader path unchanged. 8801e53e5",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+    ],
+    "deviations": [
+      "sync-ack: the listed hook-runtime and other concepts describe hook behavior other than the Stop role branch; the scribe step at feature close adds 'the Stop hook is silent in a supervisor session' to hook-runtime"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-09T11:33:09.641Z",
+    "behavior_change": true,
+    "verification_evidence": "cargo test --release --bin bee -- session_close — green:unit — 172 passed, incl. 4 new supervisor_stop tests; clippy -D warnings clean; full suite has 1 unrelated opencode_plugin_contracts failure",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-09T11:24:44.135Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+    ],
+    "sync_ack": "the listed hook-runtime and other concepts describe hook behavior other than the Stop role branch; the scribe step at feature close adds 'the Stop hook is silent in a supervisor session' to hook-runtime",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 45,
+    "report": {
+      "outcome": "Stop in a supervisor session now sets the turn-end mark and prints nothing; leader path unchanged. 8801e53e5",
+      "commit": "8801e53e57369ca293eabcd8e83475c2ee176980",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — cargo test --release --bin bee -- session_close — green:unit — 172 passed, incl. 4 new supervisor_stop tests; clippy -D warnings clean; full suite has 1 unrelated opencode_plugin_contracts failure",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "end-to-end run_inner Stop in a supervisor session — only the pure decision fn is unit-tested"
+      ],
+      "found": [
+        "tests/opencode_plugin_contracts.rs every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on the installed opencode version's tool-registry shape, not related to ssm-2"
+      ],
+      "patch_id": "e4fc59cffeb9205a79fc445f225638f9ea9cdde0"
+    },
+    "skipped": [
+      "end-to-end run_inner Stop in a supervisor session — only the pure decision fn is unit-tested"
+    ],
+    "found": [
+      "tests/opencode_plugin_contracts.rs every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on the installed opencode version's tool-registry shape, not related to ssm-2"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "truth-1",
+            "status": "PASS",
+            "truth": "a Stop in a supervisor session prints no block and no advisory",
+            "evidence": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs:179-185 reads role via read_role_for_session and, when supervisor_stop, calls set_turn_end_mark_best_effort and returns Ok(()) before stdout/parts are built and before owner_ask_net/advisory/flush; e2e a_supervisor_session_prints_nothing_for_an_uncited_checked_reply ... ok"
+          },
+          {
+            "id": "truth-2",
+            "status": "PASS",
+            "truth": "a Stop in a leader session behaves as before",
+            "evidence": "mod.rs:286-288 supervisor_stop is true only for event==\"Stop\" && role==Some(Supervisor); leader/worker/None fall through to the unchanged flow (diff adds only lines 179-185 and 286-289); SessionEnd returns earlier at mod.rs:141-144, untouched; tests stop_in_a_leader_or_worker_session_is_untouched, stop_with_no_recorded_role_is_untouched, other_events_in_a_supervisor_session_are_untouched, a_leader_session_still_blocks_the_same_uncited_checked_reply all in 'test result: ok. 175 passed; 0 failed'"
+          },
+          {
+            "id": "truth-3",
+            "status": "PASS",
+            "truth": "the turn-end mark is still set in a supervisor session",
+            "evidence": "mod.rs:183 set_turn_end_mark_best_effort(&root, &ctx, session_id.as_deref(), perf_events) after perf_refresh at mod.rs:173; e2e a_supervisor_stop_still_sets_the_turn_end_mark ... ok"
+          },
+          {
+            "id": "truth-4",
+            "status": "PASS",
+            "truth": "decision fn is pure and unit-tested; no code comments",
+            "evidence": "mod.rs:286-288 fn supervisor_stop(event:&str, role:Option<SessionRole>)->bool, no I/O; tests.rs supervisor_stop_tests module, 4 tests ok; no added // lines in git show 8801e53e5; session_role.rs and session_init.rs not in the diff"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-09T11:47:55.827Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a Stop in a supervisor session prints no block and no advisory",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+          },
+          {
+            "requirement": "a Stop in a leader session behaves as before",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+          },
+          {
+            "requirement": "the turn-end mark is still set in a supervisor session",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+          }
+        ],
+        "recorded_at": "2026-12-09T11:47:59.600Z",
+        "recorded_by": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 39228,
+    "cached": 409461,
+    "total": 448689,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 39228,
+        "cached": 409461,
+        "total": 448689
+      }
+    },
+    "jobs": [
+      "job-1796815508013-39262-1"
+    ]
+  }
+}

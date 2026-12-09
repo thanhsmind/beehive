@@ -14,12 +14,7 @@
   "next_action": "Continue bee-exploring for \"windows-test-build\" (lane).",
   "created_at": "2026-11-12T10:20:30.420Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "question",
-    "subject": "owner UAT acceptance for supervisor-small-model",
-    "asked_at": "2026-12-09T12:47:15.730Z",
-    "session": "99ff89b6-301c-4f3d-9b06-00eeda2ff2ed"
-  },
+  "waiting_on": null,
   "route": {
     "class": "bugfix",
     "lane": "small",

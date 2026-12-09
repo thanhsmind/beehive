@@ -8,18 +8,13 @@
     "shape": true,
     "execution": true,
     "review": false,
-    "uat": false
+    "uat": true
   },
   "summary": "Feature \"supervisor-small-model\" started at phase \"exploring\" (lane).",
   "next_action": "judge record ssm-1/2/5, leader-check ssm-2/5, then merge after the opencode 2.5.0 fix lands on main",
   "created_at": "2026-12-09T11:20:25.075Z",
-  "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "[2] `git tag --sort=-creatordate` → `v2.130.0`",
-    "asked_at": "2026-12-09T12:46:43.592Z",
-    "session": "a82dc73b-d5eb-447b-9067-03c15ff75436"
-  },
+  "run_state": "done",
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "standard",

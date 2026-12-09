@@ -1,0 +1,138 @@
+{
+  "id": "ssm-3",
+  "feature": "supervisor-small-model",
+  "title": "Test the silent Stop hook end to end through a supervisor session record",
+  "lane": "standard",
+  "role": "test",
+  "behavior_change": false,
+  "deps": [
+    "ssm-2"
+  ],
+  "decisions": [
+    "7289aa2e-d71a-401b-b461-55d740aedcc9"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Without reading the implementer's reasoning, add end-to-end tests in session_close/tests.rs that run the Stop hook (the existing run_stop_transcript or run_inner_as helpers) against a temp repo whose .bee/sessions/<id>.json has role supervisor: (1) a transcript that would trip the uncited checked reply block in a leader session prints no block for the supervisor session; (2) the same transcript with role leader still blocks; (3) the turn-end mark is set for the supervisor session (read it the way existing turn-end mark tests do). Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "must_haves": {
+    "truths": [
+      "the tests fail when the supervisor branch is removed"
+    ],
+    "artifacts": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "No edit to mod.rs"
+    ],
+    "why": "A code cell never certifies itself; a separate tester proves D9 end to end.",
+    "out_of_scope": [
+      "changes to mod.rs"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ssm-3",
+    "outcome": "Added 3 end-to-end Stop-hook tests (supervisor silent, leader still blocks, supervisor turn-end mark set); supervisor tests go red with the branch removed — 81d50437abc0ca3e08ebee32737398c067adc416",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only cell; listed concepts unaffected; hook-runtime gets its supervisor Stop line at the scribe step"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-09T11:38:31.217Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — 175 passed, 3 new tests in session_close/tests.rs; mutation run with supervisor branch disabled: 2 supervisor tests FAILED",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-09T11:33:10.361Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only cell; listed concepts unaffected; hook-runtime gets its supervisor Stop line at the scribe step",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "proved the new tests fail with the supervisor branch disabled in a scratch worktree, not in the shared tree"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted hook stdout and state.json, not the supervisor_stop call"
+      }
+    ],
+    "changed_lines": 36,
+    "report": {
+      "outcome": "Added 3 end-to-end Stop-hook tests (supervisor silent, leader still blocks, supervisor turn-end mark set); supervisor tests go red with the branch removed — 81d50437abc0ca3e08ebee32737398c067adc416",
+      "commit": "81d50437abc0ca3e08ebee32737398c067adc416",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — 175 passed, 3 new tests in session_close/tests.rs; mutation run with supervisor branch disabled: 2 supervisor tests FAILED",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — proved the new tests fail with the supervisor branch disabled in a scratch worktree, not in the shared tree",
+        "bee-principle-test-behavior-not-structure — asserted hook stdout and state.json, not the supervisor_stop call"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full proof command not green — knowledge_ratchet (dangling_code_path 352 vs 351) and opencode_plugin_contracts (installed opencode shape) fail; neither reads tests.rs; clippy and the bin suite (6016 passed) are green"
+      ],
+      "found": [
+        "knowledge_ratchet dangling_code_path is one over baseline in this checkout, possibly from other workers' uncommitted changes; opencode_plugin_contracts registry derivation fails against the installed opencode version"
+      ],
+      "patch_id": "243ba9325dc902cd7fe533acf828fb3f19d123d8"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full proof command not green — knowledge_ratchet (dangling_code_path 352 vs 351) and opencode_plugin_contracts (installed opencode shape) fail; neither reads tests.rs; clippy and the bin suite (6016 passed) are green"
+    ],
+    "found": [
+      "knowledge_ratchet dangling_code_path is one over baseline in this checkout, possibly from other workers' uncommitted changes; opencode_plugin_contracts registry derivation fails against the installed opencode version"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the tests fail when the supervisor branch is removed",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-09T11:46:29.170Z",
+        "recorded_by": "a82dc73b-d5eb-447b-9067-03c15ff75436",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 47475,
+    "cached": 547018,
+    "total": 594493,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 47475,
+        "cached": 547018,
+        "total": 594493
+      }
+    },
+    "jobs": [
+      "job-1796815993355-190782-1"
+    ]
+  }
+}

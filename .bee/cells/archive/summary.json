@@ -2693,5 +2693,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-09T12:49:06.366Z"
+  },
+  "supervisor-small-model": {
+    "capped": 6,
+    "dropped": 0,
+    "archived_at": "2026-12-09T14:49:42.145Z"
   }
 }
