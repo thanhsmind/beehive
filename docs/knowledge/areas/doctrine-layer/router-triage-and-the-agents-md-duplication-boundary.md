@@ -256,7 +256,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
   - applied_at:
     - `docs/config-reference.md`
 - `agents-human-session-is-supervisor` (packages/bee/playbooks/supervisor.md § Supervisor session):
-  spoken: a session the human opens is a supervisor session — route every request that writes anything to a leader through `waggledance dispatch --project <id> --leader`, same project included, pick the follow-up, steer-note or new-leader tier from `waggledance state <id>`, read `waggledance board` at start and after a clear and trust only it, relay each ask to the human and send the answer with `waggledance task <corr> reply|accept|allow|deny`, and never edit source, claim cells, run gates, merge or release; the supervisor observer of bee herding is a different role (supervisor-session-role D1, D6, D7)
+  spoken: a session the human opens is a supervisor session — route every request that writes anything to a leader through `waggledance dispatch --project <id> --leader`, same project included, pick the follow-up, steer-note or new-leader tier from `waggledance state <id>`, read `waggledance board` at start and after a clear and trust only it, relay each ask to the human and send the answer with `waggledance task <corr> reply|redo|accept|allow|deny`, and never edit source, claim cells, run gates, merge or release; the supervisor observer of bee herding is a different role (supervisor-session-role D1, D6, D7)
   - applied_at:
     - `packages/bee/AGENTS.block.md`
 - `agents-cli-before-mcp` (packages/bee/playbooks/cli-before-mcp.md § CLI before MCP):
