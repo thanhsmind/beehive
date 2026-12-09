@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Đang chờ 5 reader đọc nguồn (đã đặt `waggledance hold`); khi chúng báo về tôi sẽ tổng hợp held/drift và sửa concept nếu cần.",
-    "asked_at": "2026-12-08T12:41:14.896Z",
-    "session": "2130e847-d630-465e-a040-e21352605711"
+    "subject": "[4] `git diff --stat` trong worktree: các file `sessions-lanes-and-identity.md` (+10) và `the-supervisor-observer-and-its-interventions.md`",
+    "asked_at": "2026-12-09T08:12:23.375Z",
+    "session": "910463bb-5595-4d9b-ba34-6a9b8b553740"
   },
   "route": {
     "class": "bugfix",
