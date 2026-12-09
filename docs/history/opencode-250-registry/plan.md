@@ -28,6 +28,7 @@ other new tool.
   concept.
 - **o250-5 — ratchet fix.** Clear the two knowledge ratchet findings that
   o250-4 added (a relative concept path and a non-canonical frontmatter).
+- **o250-6 — checker.** A separate worker runs the o250-5 checks.
 
 ## Load-bearing claims
 
@@ -271,6 +272,41 @@ other new tool.
       "out_of_scope": [
         "Splitting the long concept",
         "The other pre-existing findings"
+      ]
+    }
+  },
+  {
+    "id": "o250-6",
+    "feature": "opencode-250-registry",
+    "title": "Check the knowledge ratchet fix for the opencode 2.5.0 docs",
+    "lane": "small",
+    "role": "test",
+    "deps": [
+      "o250-5"
+    ],
+    "decisions": [
+      "c75ee651-7123-4a5a-9fe2-1d48032df70c"
+    ],
+    "files": [],
+    "read_first": [
+      "docs/history/opencode-250-registry/CONTEXT.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Checker for docs cell o250-5. Do not edit files. Run the checks o250-5 names: the knowledge_ratchet test and bee knowledge index --check. Confirm with bee knowledge check --json that catalog-projections-and-activation.md no longer names the relative patterns/ path and that the wrapper pattern has no not_canonical finding. Confirm the o250-5 diff touches only those two concepts (and index files if regenerated) and keeps their meaning. Report the result.",
+    "verify": "CARGO_TARGET_DIR=$HOME/.cache/cargo-target-oc250 cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && .bee/bin/bee knowledge index --check",
+    "must_haves": {
+      "truths": [
+        "the knowledge_ratchet test passes in the worktree"
+      ],
+      "artifacts": [],
+      "key_links": [],
+      "prohibitions": [
+        "No file edits"
+      ],
+      "why": "A docs fix gets an independent check before the merge.",
+      "out_of_scope": [
+        "Fixing anything found; report it instead"
       ]
     }
   }
