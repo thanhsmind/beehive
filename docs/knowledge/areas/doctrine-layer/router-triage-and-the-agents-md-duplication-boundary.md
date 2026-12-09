@@ -705,3 +705,4 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
   The harness runs `claude -p --model haiku` in an empty git sandbox that holds only the playbook, with a fake `waggledance` first
   on PATH that logs each call (D10). It checks the call order and the task file, not the reply prose. It calls a paid model, so
   it is a live proof, never part of `cargo test`. Rejected: a mock of the model, because it proves nothing about what Haiku reads.
+  The live run found two places a small model guessed: a template line that said "contract text below" made Haiku copy the label and the quotes, and a reply that left the ask on the board had no stated next step. The playbook now shows the contracts as plain blocks and says to report a still-shown ask without resending. Keep a template slot pointing at a block, never at a labelled quote.

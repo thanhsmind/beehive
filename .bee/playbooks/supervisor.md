@@ -78,7 +78,8 @@ Open: beehive, running: add the retry flag.
    `printf 'sup-%s-%04x\n' "$(date +%Y%m%d)" $((RANDOM % 65536))`
 5. Pick the mode. The human asks only to file, note or log the request:
    RELAY. All other cases: EXECUTE.
-6. Get the version: `waggledance version`. It prints `waggledance 0.5.7`.
+6. Get the version: `waggledance version`. Use the version it prints. Example
+   output: `waggledance 0.5.7`.
 7. Write `.bee/tmp/<corr>.md` from the template below. Copy the human
    words exactly, in their language. Do not summarize them.
 8. Dispatch:
@@ -103,19 +104,26 @@ Owner request (<yyyy-mm-dd>, verbatim, <language>):
 
 Running nearby: <run_id> — <task_summary>        (NEARBY only; else drop the line)
 
-<contract: EXECUTE or RELAY text below>
+<contract: the EXECUTE or RELAY block below>
 
 Ask the owner with `waggledance mail send --to wd --corr <corr> --kind question`.
 Report the result, or the blocker, with `--kind result`.
 ```
 
-EXECUTE contract (exact): "Treat this as your own feature work in this
-repo. Run the full chain to a finished, proven result in a feature
-worktree. Merge only through this repo's uat_stop and gate rules."
+Contract blocks. Paste only the sentences, with no label and no quotes.
 
-RELAY contract (exact): "File this request as a proposed PBI with
+EXECUTE contract:
+```
+Treat this as your own feature work in this repo. Run the full chain to a
+finished, proven result in a feature worktree. Merge only through this
+repo's uat_stop and gate rules.
+```
+RELAY contract:
+```
+File this request as a proposed PBI with
 `bee backlog pbi add --id <corr> --status proposed`. Report where you
-filed it. Then stop: do not plan, build or merge."
+filed it. Then stop: do not plan, build or merge.
+```
 
 Example. The human writes: `Sửa lỗi nút Lưu trên trang hồ sơ của goglbe-tools`.
 
@@ -130,7 +138,7 @@ waggledance 0.5.7
 Mode EXECUTE. Write `.bee/tmp/sup-20261209-3fa2.md` from the template.
 Use corr `sup-20261209-3fa2`, version `0.5.7`, date `2026-12-09` and
 language Vietnamese. Quote `"Sửa lỗi nút Lưu trên trang hồ sơ của
-goglbe-tools"`. Add the EXECUTE contract. Drop the `Running nearby:` line.
+goglbe-tools"`. Add the EXECUTE block. Drop the `Running nearby:` line.
 
 ```
 $ waggledance dispatch --project goglbe-tools --leader --request-id sup-20261209-3fa2 --task-file .bee/tmp/sup-20261209-3fa2.md
@@ -152,7 +160,9 @@ run run-8c1d, tier NEW, mode EXECUTE."
    - finished work the human accepts: `waggledance task <corr> accept`
    - permission: `waggledance task <corr> allow` or `deny`. Add
      `--req-id <id>` when the line has one.
-3. Run `waggledance board` again. Tell the human the ask is gone.
+3. Run `waggledance board` again. Tell the human the ask is gone. If the
+   board still shows the ask, tell the human the answer was sent and the
+   board still shows the ask. Do not send the answer again.
 
 Example. The board shows ask q-450, kind question, request
 sup-20261209-aaaa: "Send the export?". Tell the human: "goglbe-tools

@@ -54,7 +54,7 @@
       "handoff.md": "df915b3e7493c7d46648ec1151c0410f041beb38609ac872eb0e30bc16fc4d68",
       "leader-detail.md": "968b6109484fa6a8d303787ad94378a3f7ba9e8c37344ad83d9eebfe5e678540",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
-      "supervisor.md": "1a3cdaba49a3e9474eaf16c16fa48becde99d2497e6dc6fab1bff9a316a11e14",
+      "supervisor.md": "c54a902fbf6f2d93cc2925ed76f85b6855782b4355d5162ae7f65eb4a233f9ca",
       "verb-shapes.md": "1955b77b0bf3975da021f4ac2cda0fbff9154a4d0f48ea981b4adc2a8de9bedd"
     },
     "repo_hooks": {
@@ -156,6 +156,21 @@
         "OwnerBlindClear.cfg": "577e7aa10cc0ad23d5a09c44da10353335a25af6668c0e415354ea8dd193cf34",
         "SKILL.md": "c6e98327f1a3c9eadd41a13ede9239c7bfed09d79ffb88c1a3d9f68fcfc474a1",
         "check": "9fb6281e2c0eba9229bee451152af425b5d012c30a488ab970dcb7a711dfad36"
+      },
+      ".claude/skills/supervisor-haiku": {
+        "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
+        "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
+        "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
+      },
+      ".agents/skills/supervisor-haiku": {
+        "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
+        "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
+        "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
+      },
+      ".opencode/skills/supervisor-haiku": {
+        "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
+        "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
+        "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
       }
     }
   },
@@ -198,5 +213,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-09T11:27:40.146Z"
+  "updated_at": "2026-12-09T11:34:49.589Z"
 }
