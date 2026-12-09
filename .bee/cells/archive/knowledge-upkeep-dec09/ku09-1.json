@@ -1,0 +1,116 @@
+{
+  "id": "ku09-1",
+  "feature": "knowledge-upkeep-dec09",
+  "title": "Add the redo verb to the supervisor rule row in the router concept",
+  "lane": "small",
+  "role": "docs",
+  "deps": [],
+  "decisions": [],
+  "files": [
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/areas/doctrine-layer/index.md"
+  ],
+  "read_first": [
+    "docs/history/knowledge-upkeep-dec09/CONTEXT.md",
+    "packages/bee/playbooks/supervisor.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+  ],
+  "action": "In the router concept, in the agents-human-session-is-supervisor spoken line, change `waggledance task <corr> reply|accept|allow|deny` to `waggledance task <corr> reply|redo|accept|allow|deny` to match packages/bee/playbooks/supervisor.md:25. Keep the rest of the line. Then run bee knowledge index. Edit docs/knowledge only.",
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check",
+  "must_haves": {
+    "truths": [
+      "the agents-human-session-is-supervisor spoken line names reply|redo|accept|allow|deny"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No edit outside docs/knowledge"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku09-docs",
+    "outcome": "Added redo to the supervisor spoken line in the router concept; commit faf2ac4fe",
+    "files_changed": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-09T09:00:19.645Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only edit under docs/knowledge",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "5dd1f4c6-c482-4d7a-812a-7346dde2aa10",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-09T08:59:54.271Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "edited the existing spoken line in place instead of adding a new entry"
+      }
+    ],
+    "changed_lines": 2,
+    "report": {
+      "outcome": "Added redo to the supervisor spoken line in the router concept; commit faf2ac4fe",
+      "commit": "faf2ac4fe06b86ee12430583f3f9a8d9d89dfb10",
+      "files": [
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check — green:static — docs-only edit under docs/knowledge",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — edited the existing spoken line in place instead of adding a new entry"
+      ],
+      "unknowns": [
+        "commit message ends with the Co-Authored-By trailer after `cell: ku09-1`, not with the cell line itself"
+      ],
+      "patch_id": "678703c99d2df6642f009f1331f5ffbf0a1f347c"
+    },
+    "unknowns": [
+      "commit message ends with the Co-Authored-By trailer after `cell: ku09-1`, not with the cell line itself"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the agents-human-session-is-supervisor spoken line names reply|redo|accept|allow|deny",
+            "artifact": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+          }
+        ],
+        "recorded_at": "2026-12-09T09:07:17.056Z",
+        "recorded_by": "5dd1f4c6-c482-4d7a-812a-7346dde2aa10",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 17586,
+    "cached": 91813,
+    "total": 109399,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 17586,
+        "cached": 91813,
+        "total": 109399
+      }
+    },
+    "jobs": [
+      "job-1796806801351-3663046-1"
+    ]
+  }
+}

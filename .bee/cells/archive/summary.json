@@ -2683,5 +2683,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-08T13:19:43.306Z"
+  },
+  "knowledge-upkeep-dec09": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-09T09:07:29.331Z"
   }
 }

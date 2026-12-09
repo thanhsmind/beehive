@@ -1,0 +1,123 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "knowledge-upkeep-dec09",
+  "closed_at": "2026-12-09T09:07:29.423Z",
+  "sessions": [
+    {
+      "session_id": "5dd1f4c6-c482-4d7a-812a-7346dde2aa10",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 208,
+          "output": 37236,
+          "cache_write": 99403,
+          "cache_read": 7235510,
+          "new": 136847,
+          "cached": 7235510,
+          "total": 7372357
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796806371336,
+      "ended_ms": 1796807246071,
+      "totals": {
+        "new": 136847,
+        "cached": 7235510,
+        "total": 7372357
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 136847,
+      "cached": 7235510,
+      "total": 7372357
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 176824,
+      "cached": 7448016,
+      "total": 7624840
+    },
+    "herding": {
+      "new": 39977,
+      "cached": 212506,
+      "total": 252483,
+      "models": {
+        "claude-sonnet-5-5": {
+          "input": 10,
+          "output": 1930,
+          "cache_write": 15646,
+          "cache_read": 91813,
+          "new": 17586,
+          "cached": 91813,
+          "total": 109399
+        },
+        "claude-opus-5-5": {
+          "input": 12,
+          "output": 3428,
+          "cache_write": 18951,
+          "cache_read": 120693,
+          "new": 22391,
+          "cached": 120693,
+          "total": 143084
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "84b7f2eb-adb3-4360-ba69-a84b75a71de6",
+      "models": {
+        "claude-sonnet-5-5": {
+          "input": 10,
+          "output": 1930,
+          "cache_write": 15646,
+          "cache_read": 91813,
+          "new": 17586,
+          "cached": 91813,
+          "total": 109399
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796806802161,
+      "ended_ms": 1796806818530,
+      "totals": {
+        "new": 17586,
+        "cached": 91813,
+        "total": 109399
+      },
+      "job_id": "job-1796806801351-3663046-1"
+    },
+    {
+      "session_id": "f482758e-6bfb-4158-9268-822267d5ed4c",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 12,
+          "output": 3428,
+          "cache_write": 18951,
+          "cache_read": 120693,
+          "new": 22391,
+          "cached": 120693,
+          "total": 143084
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796806865528,
+      "ended_ms": 1796806898743,
+      "totals": {
+        "new": 22391,
+        "cached": 120693,
+        "total": 143084
+      },
+      "job_id": "job-1796806864827-3666925-1"
+    }
+  ]
+}

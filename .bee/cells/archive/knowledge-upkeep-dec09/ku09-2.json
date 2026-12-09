@@ -1,0 +1,154 @@
+{
+  "id": "ku09-2",
+  "feature": "knowledge-upkeep-dec09",
+  "title": "Check the revised supervisor rule row against supervisor.md",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "ku09-1"
+  ],
+  "decisions": [
+    "16f3c5e7-e42a-43b4-b16a-76172f3c07a7"
+  ],
+  "files": [
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+  ],
+  "read_first": [
+    "docs/history/knowledge-upkeep-dec09/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Read-only check: open the agents-human-session-is-supervisor row in the router concept and packages/bee/playbooks/supervisor.md:8-30; report any claim the source does not support. Run the verify.",
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check",
+  "must_haves": {
+    "truths": [
+      "the revised row matches the supervisor.md lines it cites"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No edits"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku09-tester",
+    "outcome": "Every claim in the agents-human-session-is-supervisor row matches packages/bee/playbooks/supervisor.md:1-37, including reply|redo|accept|allow|deny; read-only, no commit (checked at faf2ac4fe)",
+    "files_changed": [
+      "docs/history/knowledge-upkeep-dec09/CONTEXT.md",
+      "docs/history/knowledge-upkeep-dec09/plan.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/doctrine-layer/situation-layer-class-index-session-group-and-parity-fence.md",
+      "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md"
+    ],
+    "deviations": [
+      "sync-ack: read-only check cell; worker verified the row and ran the verify, nothing to commit"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-09T09:01:56.384Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check — green:static — read-only check of one knowledge row; exit 0, 0 errors, 0 stale index files",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "5dd1f4c6-c482-4d7a-812a-7346dde2aa10",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-09T09:01:01.205Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/doctrine-layer/situation-layer-class-index-session-group-and-parity-fence.md",
+      "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md"
+    ],
+    "sync_ack": "read-only check cell; worker verified the row and ran the verify, nothing to commit",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/history/knowledge-upkeep-dec09/CONTEXT.md",
+        "changed": "named supervisor.md:25 verb list as the drift to confirm fixed"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "checked the actual row text against source lines rather than the ku09-1 report"
+      }
+    ],
+    "commit_pending": "read-only check cell writes no files",
+    "changed_lines": 2,
+    "report": {
+      "outcome": "Every claim in the agents-human-session-is-supervisor row matches packages/bee/playbooks/supervisor.md:1-37, including reply|redo|accept|allow|deny; read-only, no commit (checked at faf2ac4fe)",
+      "commit": "faf2ac4fe06b86ee12430583f3f9a8d9d89dfb10",
+      "files": [
+        "docs/history/knowledge-upkeep-dec09/CONTEXT.md",
+        "docs/history/knowledge-upkeep-dec09/plan.md",
+        "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+        "docs/knowledge/areas/decision-memory/audit-log.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/doctrine-layer/situation-layer-class-index-session-group-and-parity-fence.md",
+        "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check — green:static — read-only check of one knowledge row; exit 0, 0 errors, 0 stale index files",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/history/knowledge-upkeep-dec09/CONTEXT.md — named supervisor.md:25 verb list as the drift to confirm fixed"
+      ],
+      "principles_used": [
+        "bee-principle-prove-it-works — checked the actual row text against source lines rather than the ku09-1 report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy + cargo test proof command — no code touched; read-only docs cell, its own verify was run"
+      ],
+      "found": [
+        "router concept carries a pre-existing missing_read_when warning",
+        "per-task-route-tester-pairing-and-proof-floors.md has a dangling_code_path to the router concept (path lacks docs/knowledge/ prefix)",
+        "row says 'run gates' where source says 'approve or run gates' — compression, not a false claim"
+      ],
+      "patch_id": "678703c99d2df6642f009f1331f5ffbf0a1f347c"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy + cargo test proof command — no code touched; read-only docs cell, its own verify was run"
+    ],
+    "found": [
+      "router concept carries a pre-existing missing_read_when warning",
+      "per-task-route-tester-pairing-and-proof-floors.md has a dangling_code_path to the router concept (path lacks docs/knowledge/ prefix)",
+      "row says 'run gates' where source says 'approve or run gates' — compression, not a false claim"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the revised row matches the supervisor.md lines it cites",
+            "artifact": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+          }
+        ],
+        "recorded_at": "2026-12-09T09:07:17.064Z",
+        "recorded_by": "5dd1f4c6-c482-4d7a-812a-7346dde2aa10",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 22391,
+    "cached": 120693,
+    "total": 143084,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 22391,
+        "cached": 120693,
+        "total": 143084
+      }
+    },
+    "jobs": [
+      "job-1796806864827-3666925-1"
+    ]
+  }
+}
