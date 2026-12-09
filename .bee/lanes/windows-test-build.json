@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] `git diff --stat` trong worktree: các file `sessions-lanes-and-identity.md` (+10) và `the-supervisor-observer-and-its-interventions.md`",
-    "asked_at": "2026-12-09T08:12:23.375Z",
-    "session": "910463bb-5595-4d9b-ba34-6a9b8b553740"
+    "subject": "[3] .bee/tmp/upk/argv-refusals.out — \"worker-guard refused the rg search\"",
+    "asked_at": "2026-12-09T08:57:06.528Z",
+    "session": "5dd1f4c6-c482-4d7a-812a-7346dde2aa10"
   },
   "route": {
     "class": "bugfix",
