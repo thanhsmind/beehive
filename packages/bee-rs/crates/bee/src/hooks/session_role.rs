@@ -476,6 +476,44 @@ mod tests {
     #[cfg(unix)]
     const SUPERVISOR_BOARD: &str = r#"echo '{"role":"supervisor","project_id":"beehive","run_id":null,"requests":[{"corr":"c1","run_id":"r1","project_id":"beehive","summary":"do it","status":"running","updated_at":"2026-12-09T00:00:00Z"}],"asks":[]}'"#;
 
+    const REAL_SHAPED_BOARD: &str = r#"{"role":"supervisor","project_id":"beehive","run_id":null,"requests":[{"corr":"sup-20261209-8aa6-wd-rest","run_id":"run-2813cfcc61e6ad61","project_id":"waggledance","summary":"Finish the open items","status":"working","updated_at":"2026-12-09T07:52:42.757786626Z"},{"corr":null,"run_id":"run-8cf749c6b2bdc882","project_id":"goglbe-tools","summary":"Close the approved lanes","status":"working","updated_at":"2026-10-10T09:00:14.604762446Z"}],"asks":[{"id":"q-142","corr":"t-cff974","run_id":"run-fae4f895f8b5177a","project_id":"agent-works","kind":"question","summary":"Which path should the guard allow","req_id":null,"sent_at":"2026-11-17T05:53:49.960240153Z","answer_with":"waggledance task t-cff974 reply --text \"<answer>\""}]}"#;
+
+    fn assert_real_shaped(b: &Board) {
+        assert_eq!(b.role, "supervisor");
+        assert_eq!(b.project_id.as_deref(), Some("beehive"));
+        assert_eq!(b.run_id, None);
+        assert_eq!(b.requests.len(), 2);
+        assert_eq!(b.requests[0].corr, "sup-20261209-8aa6-wd-rest");
+        assert_eq!(b.requests[1].corr, "");
+        assert_eq!(b.requests[1].run_id, "run-8cf749c6b2bdc882");
+        assert_eq!(b.asks.len(), 1);
+        assert_eq!(b.asks[0].id, "q-142");
+        assert_eq!(b.asks[0].corr, "t-cff974");
+        assert_eq!(b.asks[0].req_id, None);
+        assert_eq!(b.asks[0].answer_with, r#"waggledance task t-cff974 reply --text "<answer>""#);
+    }
+
+    #[test]
+    fn a_real_shaped_board_with_null_corr_and_req_id_parses() {
+        assert_real_shaped(&parse_board(REAL_SHAPED_BOARD.as_bytes()).unwrap());
+    }
+
+    #[test]
+    fn a_real_shaped_supervisor_board_resolves_supervisor_with_the_board() {
+        let (role, got) = resolve_role(&RoleInputs::default(), || parse_board(REAL_SHAPED_BOARD.as_bytes()));
+        assert_eq!(role, SessionRole::Supervisor);
+        assert_real_shaped(&got.unwrap());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fake_waggledance_printing_the_real_shaped_board_resolves_supervisor() {
+        let fake = FakeBoard::install(&format!("cat <<'JSON'\n{REAL_SHAPED_BOARD}\nJSON"), None);
+        let (role, got) = fake.resolve();
+        assert_eq!(role, SessionRole::Supervisor);
+        assert_real_shaped(&got.unwrap());
+    }
+
     #[cfg(unix)]
     #[test]
     fn a_fake_board_that_sleeps_past_the_timeout_resolves_leader_in_time() {

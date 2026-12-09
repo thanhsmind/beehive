@@ -117,6 +117,16 @@ mod tests {
     }
 
     #[test]
+    fn a_real_shaped_board_with_null_corr_renders_a_dash() {
+        let json = r#"{"role":"supervisor","project_id":"beehive","run_id":null,"requests":[{"corr":"sup-1","run_id":"run-1","project_id":"waggledance","summary":"Finish the open items","status":"working","updated_at":"2026-12-09T07:52:42.757786626Z"},{"corr":null,"run_id":"run-2","project_id":"goglbe-tools","summary":"Close the approved lanes","status":"working","updated_at":"2026-10-10T09:00:14.604762446Z"}],"asks":[{"id":"q-142","corr":null,"run_id":"run-3","project_id":"agent-works","kind":"question","summary":"Which path should the guard allow","req_id":null,"sent_at":"2026-11-17T05:53:49.960240153Z","answer_with":"waggledance task t-cff974 reply --text \"<answer>\""}]}"#;
+        let b: Board = serde_json::from_str(json).unwrap();
+        let text = build_supervisor_preamble("- Onboarding: ok", &b);
+        assert!(text.contains("\n- sup-1 | run-1 | waggledance | working | Finish the open items\n"), "{text}");
+        assert!(text.contains("\n- - | run-2 | goglbe-tools | working | Close the approved lanes\n"), "{text}");
+        assert!(text.contains("- [question] - | agent-works | Which path should the guard allow"), "{text}");
+    }
+
+    #[test]
     fn an_empty_board_says_none_twice() {
         let text = build_supervisor_preamble("- Onboarding: ok", &board(0, 0));
         let expected = format!(
