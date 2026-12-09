@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "bee_version": "2.129.0",
   "managed": {
-    "agents_block": "5c616ffb1a55a630251ea1dc47dd6747a7f355855f5bcba0f8301379c29dcc74",
+    "agents_block": "ede01d96933a937fe4eaf5db7974c688bb77f95e193cfaf2cbf35969d0aa68c1",
     "gitignore_block": "f30cb5dd174055c18a3b067f5cb22b6ef6662c4c27357f3347ab26529cc4d117",
     "gitattributes_block": "bf8af2a075bfc5b44b2679bf03258aadcb6b3d40424ffa31427f00e7e971369b",
     "helpers": {},
@@ -54,7 +54,7 @@
       "handoff.md": "df915b3e7493c7d46648ec1151c0410f041beb38609ac872eb0e30bc16fc4d68",
       "leader-detail.md": "968b6109484fa6a8d303787ad94378a3f7ba9e8c37344ad83d9eebfe5e678540",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
-      "supervisor.md": "706a376aef955f0b1c0913eb737c3ae35dee914150aa88f4fa46f58b8a4905a3",
+      "supervisor.md": "c54a902fbf6f2d93cc2925ed76f85b6855782b4355d5162ae7f65eb4a233f9ca",
       "verb-shapes.md": "1955b77b0bf3975da021f4ac2cda0fbff9154a4d0f48ea981b4adc2a8de9bedd"
     },
     "repo_hooks": {
@@ -156,6 +156,27 @@
         "OwnerBlindClear.cfg": "577e7aa10cc0ad23d5a09c44da10353335a25af6668c0e415354ea8dd193cf34",
         "SKILL.md": "c6e98327f1a3c9eadd41a13ede9239c7bfed09d79ffb88c1a3d9f68fcfc474a1",
         "check": "9fb6281e2c0eba9229bee451152af425b5d012c30a488ab970dcb7a711dfad36"
+      },
+      ".claude/skills/supervisor-haiku": {
+        "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
+        "RESULTS.md": "ea221c5f85ded7090e7fa9a917bd4a7b9a7195388841037d8d251e7ba27167c1",
+        "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
+        "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
+        "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
+      },
+      ".agents/skills/supervisor-haiku": {
+        "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
+        "RESULTS.md": "ea221c5f85ded7090e7fa9a917bd4a7b9a7195388841037d8d251e7ba27167c1",
+        "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
+        "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
+        "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
+      },
+      ".opencode/skills/supervisor-haiku": {
+        "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
+        "RESULTS.md": "ea221c5f85ded7090e7fa9a917bd4a7b9a7195388841037d8d251e7ba27167c1",
+        "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
+        "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
+        "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
       }
     }
   },
@@ -198,5 +219,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-09T07:46:16.008Z"
+  "updated_at": "2026-12-09T11:39:13.299Z"
 }

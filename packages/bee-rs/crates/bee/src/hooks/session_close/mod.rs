@@ -176,6 +176,14 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
     }
     let perf_events = perf.events;
 
+    let role = session_id
+        .as_deref()
+        .and_then(|id| crate::hooks::session_role::read_role_for_session(&control_root(&root, &ctx), id));
+    if supervisor_stop(&ctx.event, role) {
+        set_turn_end_mark_best_effort(&root, &ctx, session_id.as_deref(), perf_events);
+        return Ok(());
+    }
+
     let mut stdout = String::new();
     let mut stderr = String::new();
     let mut parts: Vec<String> = Vec::new();
@@ -273,6 +281,10 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
         emit_hook_output(&ctx, &parts.join("\n"), "Stop");
     }
     Ok(())
+}
+
+fn supervisor_stop(event: &str, role: Option<crate::hooks::session_role::SessionRole>) -> bool {
+    event == "Stop" && role == Some(crate::hooks::session_role::SessionRole::Supervisor)
 }
 
 fn unhomed_memory_note_warning(

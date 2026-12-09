@@ -2789,6 +2789,42 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(!out.contains("\"decision\":\"block\""), "{out}");
     }
 
+    fn run_stop_transcript_as_role(session: &str, role: &str, events: &[Value]) -> (String, Value) {
+        let root = crate::hooks::own_root();
+        write_json_file(
+            &root.join(".bee").join("sessions").join(format!("{session}.json")),
+            &json!({"session_id": session, "role": role}),
+        );
+        let out = run_stop_transcript(session, events, json!({}), false);
+        let state: Value =
+            serde_json::from_str(&std::fs::read_to_string(root.join(".bee").join("state.json")).unwrap()).unwrap();
+        (out, state)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_supervisor_session_prints_nothing_for_an_uncited_checked_reply() {
+        let (out, _) = run_stop_transcript_as_role("sup-e2e-1", "supervisor", &tool_turn(&long_reply()));
+        assert!(out.trim().is_empty(), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_leader_session_still_blocks_the_same_uncited_checked_reply() {
+        let (out, _) = run_stop_transcript_as_role("sup-e2e-2", "leader", &tool_turn(&long_reply()));
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("agents-verify-before-agreeing"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_supervisor_stop_still_sets_the_turn_end_mark() {
+        let (_, state) = run_stop_transcript_as_role("sup-e2e-3", "supervisor", &tool_turn(&long_reply()));
+        assert_eq!(state["waiting_on"]["kind"], "turn-end", "{state}");
+        assert_eq!(state["waiting_on"]["session"], "sup-e2e-3", "{state}");
+        assert_eq!(state["run_state"], "awaiting-approval", "{state}");
+    }
+
     #[cfg(unix)]
     #[test]
     fn the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding() {
@@ -3874,4 +3910,33 @@ fn memory_note_t13_stop_on_a_round5_lossy_record_blocks_once_naming_only_the_unh
     assert_eq!(outs[0].matches("/memory/").count(), 1, "{}", outs[0]);
     assert!(outs[0].contains(&bad.to_string_lossy().into_owned()) && !outs[0].contains("plain.md"), "{}", outs[0]);
     assert!(!outs[1].contains("\"decision\":\"block\""), "{}", outs[1]);
+}
+
+#[cfg(test)]
+mod supervisor_stop_tests {
+    use super::supervisor_stop;
+    use crate::hooks::session_role::SessionRole;
+
+    #[test]
+    fn stop_in_a_supervisor_session_is_silent() {
+        assert!(supervisor_stop("Stop", Some(SessionRole::Supervisor)));
+    }
+
+    #[test]
+    fn stop_in_a_leader_or_worker_session_is_untouched() {
+        assert!(!supervisor_stop("Stop", Some(SessionRole::Leader)));
+        assert!(!supervisor_stop("Stop", Some(SessionRole::Worker)));
+    }
+
+    #[test]
+    fn stop_with_no_recorded_role_is_untouched() {
+        assert!(!supervisor_stop("Stop", None));
+    }
+
+    #[test]
+    fn other_events_in_a_supervisor_session_are_untouched() {
+        assert!(!supervisor_stop("SessionEnd", Some(SessionRole::Supervisor)));
+        assert!(!supervisor_stop("SubagentStop", Some(SessionRole::Supervisor)));
+        assert!(!supervisor_stop("PreCompact", Some(SessionRole::Supervisor)));
+    }
 }
