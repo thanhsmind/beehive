@@ -1056,6 +1056,11 @@
     "contract:knowledge-upkeep-dec08b",
     "session-role",
     "contract:knowledge-upkeep-dec09",
-    "contract:opencode-250-registry"
+    "contract:opencode-250-registry",
+    "plan-deviation",
+    "proof-floor",
+    "contract:herding-brief-time-limits",
+    "contract:worker-cell-prompt-text",
+    "contract:agent-text-unhobbled"
   ]
 }
