@@ -2789,6 +2789,42 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(!out.contains("\"decision\":\"block\""), "{out}");
     }
 
+    fn run_stop_transcript_as_role(session: &str, role: &str, events: &[Value]) -> (String, Value) {
+        let root = crate::hooks::own_root();
+        write_json_file(
+            &root.join(".bee").join("sessions").join(format!("{session}.json")),
+            &json!({"session_id": session, "role": role}),
+        );
+        let out = run_stop_transcript(session, events, json!({}), false);
+        let state: Value =
+            serde_json::from_str(&std::fs::read_to_string(root.join(".bee").join("state.json")).unwrap()).unwrap();
+        (out, state)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_supervisor_session_prints_nothing_for_an_uncited_checked_reply() {
+        let (out, _) = run_stop_transcript_as_role("sup-e2e-1", "supervisor", &tool_turn(&long_reply()));
+        assert!(out.trim().is_empty(), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_leader_session_still_blocks_the_same_uncited_checked_reply() {
+        let (out, _) = run_stop_transcript_as_role("sup-e2e-2", "leader", &tool_turn(&long_reply()));
+        assert!(out.contains("\"decision\":\"block\""), "{out}");
+        assert!(out.contains("agents-verify-before-agreeing"), "{out}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_supervisor_stop_still_sets_the_turn_end_mark() {
+        let (_, state) = run_stop_transcript_as_role("sup-e2e-3", "supervisor", &tool_turn(&long_reply()));
+        assert_eq!(state["waiting_on"]["kind"], "turn-end", "{state}");
+        assert_eq!(state["waiting_on"]["session"], "sup-e2e-3", "{state}");
+        assert_eq!(state["run_state"], "awaiting-approval", "{state}");
+    }
+
     #[cfg(unix)]
     #[test]
     fn the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding() {
