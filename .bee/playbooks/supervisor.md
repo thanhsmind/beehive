@@ -22,8 +22,9 @@ Read when: the SessionStart preamble names this a supervisor session.
   `waggledance board`. Trust only the board. Do not use memory of an
   earlier context.
 - Relay each ask on the board to the human, in the human's language. Send
-  the answer with `waggledance task <corr> reply|accept|allow|deny`.
-  `allow` and `deny` take `--req-id`.
+  the answer with `waggledance task <corr> reply|redo|accept|allow|deny`.
+  `reply` and `redo` take the human's words with `--text`. `allow` and
+  `deny` take `--req-id`.
 - Report to the human from the board.
 - Never edit source, claim cells, approve or run gates, merge, or
   release. The write guard refuses a file write outside `.bee/tmp/`.

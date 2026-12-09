@@ -3915,7 +3915,7 @@
     },
     {
       "path": "packages/bee/AGENTS.block.md",
-      "sha256": "2e2086482103eb9a1e9cb1607f748cd6096135d36f45f706cf5523c0d94728d6",
+      "sha256": "fcc04f03f10776374baa60e0fe54757c31738687b6526dfcb0bd53fef227882c",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/AGENTS.block.md"
@@ -5147,7 +5147,7 @@
     },
     {
       "path": "packages/bee/playbooks/supervisor.md",
-      "sha256": "d0ae85fe04990c82cc153001bfd3d0a52b1de5d85c7b316828c1aebe9386a2d7",
+      "sha256": "706a376aef955f0b1c0913eb737c3ae35dee914150aa88f4fa46f58b8a4905a3",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/supervisor.md"

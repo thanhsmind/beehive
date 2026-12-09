@@ -1,7 +1,7 @@
 # Instructions for Coding Agents
 
 This project uses bee: gated, verified agent work. The rules below hold
-for every agent, leader or worker.
+for every agent: a worker, a leader or a supervisor session.
 
 - **Three roles.** A worker was dispatched with a brief (or runs with
   `BEE_HERDING_WORKER=1`). It does that one brief and never reads
