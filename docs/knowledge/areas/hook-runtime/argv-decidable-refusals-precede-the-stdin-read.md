@@ -12,8 +12,8 @@ bee:
   sources: [packages/bee-rs/crates/bee/src/hooks/mod.rs — try_native dispatch order]
   authoritative_for: "hook-runtime: the fixed order between argv-decidable refusals and the stdin read"
   anchors: [packages/bee-rs/crates/bee/src/hooks/mod.rs]
-  verified_at: 2026-12-01
-  verified_commit: 64fae3a9f2b260bf52c515f3322de6cc1e5d4514
+  verified_at: 2026-12-09
+  verified_commit: faf2ac4fe06b86ee12430583f3f9a8d9d89dfb10
 ---
 
 # Hook Runtime — argv-decidable refusals run before the blocking stdin read
