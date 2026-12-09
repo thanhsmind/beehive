@@ -214,7 +214,7 @@ use std::time::Instant;
         // Zero residue: both block markers and their newlines are gone.
         assert!(!rendered.contains("{{"));
         assert!(rendered.contains(
-            "- docs/history/f/plan.md (when present)\n\nDepth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.\n\nSearch rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file). Read a range with offset and limit; never print a whole file.\n\nContract:\n"
+            "- docs/history/f/plan.md (when present)\n\nDepth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.\n\nSearch rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file), because unbounded output fills your context. Read a range with offset and limit; never print a whole file.\n\nContract:\n"
         ));
     }
 
@@ -11037,7 +11037,7 @@ Inputs — read these only:
 
 Depth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.
 
-Search rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file). Read a range with offset and limit; never print a whole file.
+Search rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file), because unbounded output fills your context. Read a range with offset and limit; never print a whole file.
 
 Advisor: fable
 
@@ -13288,7 +13288,7 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
         );
         assert!(prompt.contains(&block), "{prompt}");
         assert!(prompt.contains(
-            "- docs/history/demo/plan.md (when present)\n\nDepth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.\n\nSearch rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file). Read a range with offset and limit; never print a whole file.\n\nLearned context (machine-assembled"
+            "- docs/history/demo/plan.md (when present)\n\nDepth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.\n\nSearch rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file), because unbounded output fills your context. Read a range with offset and limit; never print a whole file.\n\nLearned context (machine-assembled"
         ));
     }
 
