@@ -287,7 +287,10 @@ other new tool.
     "decisions": [
       "c75ee651-7123-4a5a-9fe2-1d48032df70c"
     ],
-    "files": [],
+    "files": [
+      "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md",
+      "docs/knowledge/patterns/20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads.md"
+    ],
     "read_first": [
       "docs/history/opencode-250-registry/CONTEXT.md"
     ],
