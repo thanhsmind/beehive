@@ -70,10 +70,12 @@ other registered project.
   follow-up keeps the id of the first request.
 - D4: Provenance line: `spec-drop <corr> from waggledance@<version>`, with
   the version from `waggledance version`.
+<!-- bee:not-a-deferral: D5 describes the relay mode test, not a promise to act later -->
 - D5: Mode test: when the human asks only to file, note or keep a request
   for later, use relay mode. In all other cases use execute mode. This
   changes the skill default (relay) to execute, because the owner asked that
   the supervisor give work to leaders to do.
+<!-- /bee:not-a-deferral -->
 - D6: Tier test, from `waggledance state <project>` leader runs (skip runs
   with `steer: true`): a run on the same feature, file or bug is a
   follow-up; a run in the same directory or module is "nearby" (new leader
