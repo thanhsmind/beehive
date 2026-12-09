@@ -34,7 +34,7 @@ other new tool.
 | 1 | The resolver canonicalizes the `command -v` answer and accepts any non-script file | read | packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs:2070 | `let path = std::fs::canonicalize(&raw)` |
 | 2 | The 2.x shape requires the schedule_create anchor | read | packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs:2238 | `AdditionalToolAnchor { id: "schedule_create", anchor: "name:\"schedule_create\"" },` |
 | 3 | The 2.x belt folds ids through TOOL_ID_2X before mapToolCall | read | .opencode/plugins/bee-guard.ts:569 | `const TOOL_ID_2X: Record<string, string> = { shell: "bash", patch: "apply_patch", subagent: "task" }` |
-| 4 | automation create runs a fixed shell command | measured | /usr/lib/opencode/opencode (strings) | `{ type: "shell", command } runs a fixed shell command.` |
+| 4 | automation create runs a fixed shell command | ran | grep -a -o "runs a fixed shell command" /usr/lib/opencode/opencode | `{ type: "shell", command } runs a fixed shell command.` |
 
 ## Role assignments
 
