@@ -264,7 +264,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "e46ce6fda860c33f65ee4311dccac502ec6d12c7e880ef2e81646b932182766b"
+      "sha256": "a4c4538d914bfe07833259e31aca1d77d8ba22b7b5a50fa1cd33f86b3ded7689"
     },
     {
       "name": "bee-tdd",
@@ -300,7 +300,7 @@
     },
     {
       "name": "bee-writing-skills",
-      "sha256": "2200230344e3ad4ca05fa5c7288b4f3bc9937791e1dc8885465b1a518fca3fe5"
+      "sha256": "7e335db6b41cc3351deec19fa7bd132114d67b03da647705eab4e350d88c60fa"
     }
   ]
 }

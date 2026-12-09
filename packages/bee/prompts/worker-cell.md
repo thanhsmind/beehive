@@ -38,7 +38,7 @@ Inputs — read these only:
 
 Depth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.
 
-Search rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file). Read a range with offset and limit; never print a whole file.
+Search rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file), because unbounded output fills your context. Read a range with offset and limit; never print a whole file.
 {{#if learned_context}}
 
 Learned context (machine-assembled — read before implementing):

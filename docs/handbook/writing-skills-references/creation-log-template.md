@@ -48,8 +48,7 @@
 
 ### Language Choices
 - "[Specific phrase used]" — instead of "[softer alternative]" — because [prevents rationalization X]
-- "MUST" / "NEVER" / "No exceptions" where discipline is enforced
-- Implementation intention format: "When X, IMMEDIATELY do Y"
+- State each rule plainly, with when it applies and why. Capitals and urgency words are an uncalibrated effort signal for current models.
 
 ### Structural Defenses
 - [Defense + what it prevents] — e.g., "Rationalization table pre-refutes the 'I'm being pragmatic' escape hatch"
