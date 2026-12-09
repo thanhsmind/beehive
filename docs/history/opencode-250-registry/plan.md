@@ -122,7 +122,8 @@ other new tool.
     "files": [
       "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs",
       ".opencode/plugins/bee-guard.ts",
-      "docs/history/opencode-support/discovery.md"
+      "docs/history/opencode-support/discovery.md",
+      "docs/history/codex-harness-hardening/release-manifest.json"
     ],
     "read_first": [
       "docs/history/opencode-250-registry/CONTEXT.md",
@@ -130,8 +131,8 @@ other new tool.
     ],
     "affects_skills": [],
     "affects_specs": [],
-    "action": "Per CONTEXT.md D2-D4. (a) RegistryShape gets `marker: Option<&'static str>`; derive_opencode_tool_registry picks the first shape whose set_literal and marker are both in the text. Add a first shape `@opencode/cli 2.5.x` with TOOL_SET_LITERAL_2X, marker `description:\"Create an automation that runs a prompt`, and ADDITIONAL_TOOL_ANCHORS_2_5 listing each CONTEXT.md new tool id with a values-based anchor taken from the 2.5.0 binary (for example `name:\"artifact_create\"`, `name:\"create\",description:\"Create an automation`, `name:\"copy\",description:\"Copy one file between two machines`, `yt(\"files.upload\"`, `name:\"write_terminal\"`); check each anchor with `grep -a -c` against /usr/lib/opencode/opencode. The 1.18.x and older 2.x shapes keep marker None and stay unchanged; order the 2.5.x shape before the older 2.x shape. (b) In .opencode/plugins/bee-guard.ts mapToolCall add `case \"automation_create\"`: when args?.action?.type === \"shell\" return { hook: \"write-guard\", tool_name: \"Bash\", tool_input: { command: args.action.command } }, else return null. Add the matching row to opencode_call_fixture. (c) In discovery.md add a `### opencode 2.5.0` section after the 2.x section: one line per new id, `MAPPED`, `NAMED GAP` or `NAMED EXCLUSION` per CONTEXT.md D4, each with a short STE reason. No code comments.",
-    "verify": "CARGO_TARGET_DIR=$HOME/.cache/cargo-target-oc250 cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts",
+    "action": "Per CONTEXT.md D2-D4. (a) RegistryShape gets `marker: Option<&'static str>`; derive_opencode_tool_registry picks the first shape whose set_literal and marker are both in the text. Add a first shape `@opencode/cli 2.5.x` with TOOL_SET_LITERAL_2X, marker `description:\"Create an automation that runs a prompt`, and ADDITIONAL_TOOL_ANCHORS_2_5 listing each CONTEXT.md new tool id with a values-based anchor taken from the 2.5.0 binary (for example `name:\"artifact_create\"`, `name:\"create\",description:\"Create an automation`, `name:\"copy\",description:\"Copy one file between two machines`, `yt(\"files.upload\"`, `name:\"write_terminal\"`); check each anchor with `grep -a -c` against /usr/lib/opencode/opencode. The 1.18.x and older 2.x shapes keep marker None and stay unchanged; order the 2.5.x shape before the older 2.x shape. (b) In .opencode/plugins/bee-guard.ts mapToolCall add `case \"automation_create\"`: when args?.action?.type === \"shell\" return { hook: \"write-guard\", tool_name: \"Bash\", tool_input: { command: args.action.command } }, else return null. Add the matching row to opencode_call_fixture. (c) In discovery.md add a `### opencode 2.5.0` section after the 2.x section: one line per new id, `MAPPED`, `NAMED GAP` or `NAMED EXCLUSION` per CONTEXT.md D4, each with a short STE reason. No code comments. After the edits run the regen chain in this cell: .bee/bin/bee dev regen (render-skill-trees, onboard --repo-root . --apply, release-manifest --write); then restore .claude/skills with git restore and git clean -fd .claude/skills, and commit only the cell files plus the release manifest.",
+    "verify": "CARGO_TARGET_DIR=$HOME/.cache/cargo-target-oc250 cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts && .bee/bin/bee dev release-manifest --check",
     "must_haves": {
       "truths": [
         "the opencode plugin contract tests pass with this machine's PATH unchanged",
