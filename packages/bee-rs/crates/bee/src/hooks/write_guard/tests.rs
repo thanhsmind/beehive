@@ -8603,3 +8603,119 @@ If the user asked you to research that repo from here, ask the user to add the p
         assert!(crate::hooks::write_guard::memory_note::path_in_scope(home, &inside, &scope));
         assert!(!crate::hooks::write_guard::memory_note::path_in_scope(home, &hop, &scope));
     }
+
+    struct SupervisorFx {
+        _dir: tempfile::TempDir,
+        _home: tempfile::TempDir,
+        root: PathBuf,
+        roots: HarnessRoots,
+    }
+
+    fn supervisor_fixture(role: &str) -> SupervisorFx {
+        let dir = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        let bee = root.join(".bee");
+        std::fs::create_dir_all(bee.join("sessions")).unwrap();
+        std::fs::create_dir_all(bee.join("tmp")).unwrap();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(bee.join("onboarding.json"), "{}").unwrap();
+        std::fs::write(bee.join("config.json"), json!({"guards": {"idle_gate": false}}).to_string()).unwrap();
+        std::fs::write(
+            bee.join("sessions").join("sup-e2e.json"),
+            json!({"id": "sup-e2e", "role": role}).to_string(),
+        )
+        .unwrap();
+        let home_path = dunce::canonicalize(home.path()).unwrap();
+        let roots = HarnessRoots::from_bases(Some(home_path.clone()), Some(home_path));
+        SupervisorFx { _dir: dir, _home: home, root, roots }
+    }
+
+    fn supervisor_run(fx: &SupervisorFx, mut payload: Value) -> Emit {
+        payload["session_id"] = json!("sup-e2e");
+        expect_done_with_roots(payload, &fx.root, &fx.roots)
+    }
+
+    fn assert_supervisor_refused(emit: &Emit, tool: &str) {
+        assert_eq!(emit.code, 2, "{}", emit.stderr);
+        assert!(
+            emit.stderr.contains(&format!("bee write guard denied {tool}: this is a supervisor session")),
+            "{}",
+            emit.stderr
+        );
+        assert!(emit.stderr.contains("FIX:"), "{}", emit.stderr);
+        assert!(emit.stderr.contains("waggledance dispatch --project <id> --leader"), "{}", emit.stderr);
+        assert!(emit.stderr.contains("human_session_role to \"leader\""), "{}", emit.stderr);
+    }
+
+    fn assert_not_supervisor_refused(emit: &Emit) {
+        assert!(!emit.stderr.contains("supervisor session"), "{}", emit.stderr);
+    }
+
+    fn multi_edit(path: &str) -> Value {
+        json!({"tool_name": "MultiEdit", "tool_input": {"file_path": path, "edits": [{"old_string": "a", "new_string": "b"}]}})
+    }
+
+    #[test]
+    fn supervisor_e2e_write_to_source_is_refused_with_exit_2_and_fix() {
+        let fx = supervisor_fixture("supervisor");
+        let emit = supervisor_run(&fx, write_to("src/x.rs", "fn main() {}\n"));
+        assert_supervisor_refused(&emit, "Write");
+    }
+
+    #[test]
+    fn supervisor_e2e_write_to_absolute_source_path_is_refused() {
+        let fx = supervisor_fixture("supervisor");
+        let abs = fx.root.join("src").join("x.rs").to_string_lossy().into_owned();
+        let emit = supervisor_run(&fx, write_to(&abs, "fn main() {}\n"));
+        assert_supervisor_refused(&emit, "Write");
+    }
+
+    #[test]
+    fn supervisor_e2e_write_under_bee_tmp_is_allowed() {
+        let fx = supervisor_fixture("supervisor");
+        let emit = supervisor_run(&fx, write_to(".bee/tmp/x.md", "task\n"));
+        assert_eq!(emit.code, 0, "{}", emit.stderr);
+        assert_not_supervisor_refused(&emit);
+    }
+
+    #[test]
+    fn supervisor_e2e_parent_hop_out_of_bee_tmp_is_refused() {
+        let fx = supervisor_fixture("supervisor");
+        let emit = supervisor_run(&fx, write_to(".bee/tmp/../../src/x.rs", "fn main() {}\n"));
+        assert_eq!(emit.code, 2, "{}", emit.stderr);
+    }
+
+    #[test]
+    fn supervisor_e2e_multiedit_outside_bee_tmp_is_refused() {
+        let fx = supervisor_fixture("supervisor");
+        let emit = supervisor_run(&fx, multi_edit("src/x.rs"));
+        assert_supervisor_refused(&emit, "MultiEdit");
+    }
+
+    #[test]
+    fn supervisor_e2e_edit_and_apply_patch_outside_bee_tmp_are_refused() {
+        let fx = supervisor_fixture("supervisor");
+        assert_supervisor_refused(&supervisor_run(&fx, edit("src/x.rs")), "Edit");
+        let p = "*** Begin Patch\n*** Add File: .bee/tmp/a.md\n+a\n*** Add File: src/x.rs\n+x\n*** End Patch\n";
+        assert_supervisor_refused(&supervisor_run(&fx, patch(p)), "apply_patch");
+    }
+
+    #[test]
+    fn supervisor_e2e_same_payloads_in_a_leader_session_are_allowed() {
+        let fx = supervisor_fixture("leader");
+        for payload in [write_to("src/x.rs", "fn main() {}\n"), multi_edit("src/x.rs"), edit("src/x.rs")] {
+            let emit = supervisor_run(&fx, payload);
+            assert_eq!(emit.code, 0, "{}", emit.stderr);
+            assert_not_supervisor_refused(&emit);
+        }
+    }
+
+    #[test]
+    fn supervisor_e2e_bash_is_never_refused_by_the_supervisor_rule() {
+        let fx = supervisor_fixture("supervisor");
+        for cmd in ["ls", "echo hi > src/x.rs", "sed -i s/a/b/ src/x.rs"] {
+            let emit = supervisor_run(&fx, bash(cmd));
+            assert_not_supervisor_refused(&emit);
+        }
+    }

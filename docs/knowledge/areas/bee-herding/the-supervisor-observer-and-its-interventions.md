@@ -31,6 +31,11 @@ side of the scale only.
 The word *supervisor* here means **observer**, not router. A supervisor asks
 open questions and writes reports. Anything that hands out work is a different
 role, and that second meaning is rejected in this area (CONTEXT Terms).
+Since `supervisor-session-role` D1 (2026-12-09), the router meaning belongs to
+the supervisor session, a session role described in
+`docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md`. In doctrine, the bare
+word "supervisor" now names that session; this role keeps the full name
+**supervisor observer**.
 
 **This is the per-repo supervisor.** slp-human-up (2f4bf3b1) added a second,
 cross-project supervisor at the waggledance layer; **b590e508** settled that
