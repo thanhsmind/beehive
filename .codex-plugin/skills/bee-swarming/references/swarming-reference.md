@@ -275,8 +275,8 @@ steps for its single worker — never wave analysis or multi-cell assignment.
      candidates ledger are separate) —
      `NEEDS_REVISION`/`automatic` means the cell is NOT done yet.
    - A `[DONE]` report carrying a **Consults** section is goal-checked
-     exactly like any other — advice never substitutes for fresh verify
-     output; re-run the verify yourself regardless of what the advisor said.
+     exactly like any other — advice never replaces proof. The retry's cap
+     carries its own fresh proof line, which you read as for any cap.
 8. **Wave clean → next wave.** A wave is clean once every
    cell is capped, goal-checked, and judge-intact (or
    explicitly flagged and carried to review). Smell-triggered spot checks

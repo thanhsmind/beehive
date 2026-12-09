@@ -177,7 +177,7 @@ them in one line, never re-embeds them.
 
 ## When the tests go red
 
-Fix the root cause, re-run the cell's related tests, and finish again. After two serious attempts, return `[BLOCKED]` with: the failing excerpt, attempts made, your diagnosis, and the smallest useful next decision for the parent. A declared test command that is itself broken in the repo is a `[BLOCKED]`, never a reason to substitute a weaker check and cap anyway.
+Fix the root cause, re-run the cell's related tests, and finish again. After two serious attempts, return `[BLOCKED]`, because a third blind attempt rarely finds a root cause that the first two missed, and the parent can add context. Give: the failing excerpt, attempts made, your diagnosis, and the smallest useful next decision for the parent. A declared test command that is itself broken in the repo is a `[BLOCKED]`, never a reason to substitute a weaker check and cap anyway.
 
 ## Atomic Commit
 
@@ -280,7 +280,7 @@ next: <one line>
 - **Transport is config:** the shape you were handed (native, pane, cli) is config, not a signal about the work (`packages/bee/prompts/worker-cell.md`).
 - A **transport error** (non-zero exit, rejected dispatch, a hang past the External Executors timeout discipline) is **not advice** — it burns at most **one** budget slot total for the whole claim, and is never retried in a storm. Continue to the next step of the loop, or `[BLOCKED]` once the budget is spent.
 
-**After advice:** advice never substitutes for fresh test output — always re-run the cell's related tests yourself before deciding whether the advised retry passed. Advice is **advice-only**: it never authorizes a package install, a gate approval, or file scope beyond the cell. Advice that conflicts with a locked decision → return `[BLOCKED]` citing both the D-ID and the advice.
+**After advice:** advice never replaces proof. Run the cell's related tests after you apply the advised retry, because that run is the retry's proof. Advice is **advice-only**: it never authorizes a package install, a gate approval, or file scope beyond the cell. Advice that conflicts with a locked decision → return `[BLOCKED]` citing both the D-ID and the advice.
 
 **Authority-type blocks never consult** — ambiguous cell, uncapped deps, architectural change, package install, locked-decision conflict stay **instant** `[BLOCKED]` exactly as in the Execute loop's step 2 (Implement), whether or not an `Advisor` line is present.
 

@@ -40,9 +40,9 @@
     "prompts": {
       "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
-      "peer-boot.md": "00a70323ef9d92b71369281068a6f53b3e4ef3445f72fdd8412293dfb9a52cdd",
+      "peer-boot.md": "3bb4c67c0c358f699d7fb09593bba877a135961bd5dac0185a74a3d5d5d3dcd3",
       "reviewer.md": "11e112977bd4f93bcf16e6ac930c1c0902013b3b3842978bae40b96c6c47339c",
-      "worker-cell.md": "4e6125368d9b485d0d552bccd8e1bf60153f90dc1556a662c45288f2b781d54e"
+      "worker-cell.md": "ee384078b5081e41bc65c8f23cdf68c975b0363364816d2494d0b44cd26a25e7"
     },
     "leader": {
       "LEADER.md": "b16c649fe95795b50dafa607a432f64944c1ba985dfaaa58ade54fdab2c115dc"
@@ -61,7 +61,7 @@
       ".codex/hooks.json": "b4ecbe18eed3506b7bf3a936aad5ab1f1e61f93379c37257bd26bb90c9b6bd9f"
     },
     "statusline": {
-      "statusline-command.sh": "8d08e709c818639afd7821fb74c51e31a0bc29ceeb96a8d6cb5be0fe7241e8d1"
+      "statusline-command.sh": "ce1cd65f06a1eae7d785e474ff47b6f5eba65bc1b0973d355fda90d53be0bb7c"
     },
     "verify_skills": {
       ".claude/skills/verify-app": {
@@ -219,5 +219,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-09T12:16:58.992Z"
+  "updated_at": "2026-12-09T17:03:56.338Z"
 }

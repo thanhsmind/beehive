@@ -32,8 +32,10 @@ so the cap record shows what was asked and what came back.
 
 **B4 — Advice is advice.** It never approves a gate, never overrides a locked
 decision, never edits anything, and is never accepted as verification — the
-worker re-runs the cell's related tests itself after advice, and the leader
-checks that recorded proof without re-running it. The mechanism meant to catch a
+worker runs the cell's related tests once after it applies the advised retry,
+because that run is the retry's own proof, and the leader reads that cap proof
+line as for any cap. No text orders a second re-run after advice: it added cost
+and no gain. The mechanism meant to catch a
 mistake is not allowed to make one. Configuration checking reports a
 `cli-advice-slot-writable` problem when a cli-shaped `advisor` or `review` slot
 carries a known write-granting sandbox token. This check is a blocklist of

@@ -41,7 +41,6 @@ fi
 
 if [ -n "$remaining" ]; then
   r=$(printf '%.0f' "$remaining" 2>/dev/null)
-  # Red = past the ~65%-used handoff mark, not routine work.
   if   [ "$r" -gt 35 ] 2>/dev/null; then c="${green}"
   elif [ "$r" -ge 20 ] 2>/dev/null; then c="${yellow}"
   else c="${red}"; fi

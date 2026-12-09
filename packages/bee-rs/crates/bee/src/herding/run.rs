@@ -2650,6 +2650,7 @@ fn execute_new(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult {
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&spec);
 
@@ -3289,6 +3290,7 @@ pub(super) fn execute_no_pane(opts: &Options) -> ExecResult {
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&spec);
 
@@ -3640,6 +3642,7 @@ fn execute_paseo_steered(
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&brief_spec);
 
@@ -3982,6 +3985,7 @@ fn execute_claude_session_paced(
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&brief_spec);
 
@@ -4407,6 +4411,7 @@ pub(super) fn execute_continue_paseo(opts: &Options, cli: &dyn PaseoCli) -> Exec
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&spec);
 
@@ -5359,6 +5364,7 @@ fn execute_continue(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult {
         cell_id: opts.cell_id.as_deref(),
         allow_question: opts.allow_question,
         read_only: opts.read_only,
+        time_limits: mailbox::TimeLimits { ceiling_secs: opts.ceiling_secs, idle_timeout_secs: opts.idle_timeout_secs },
     };
     let brief = mailbox::render_brief(&spec);
 
@@ -13775,6 +13781,60 @@ mod tests {
         assert_eq!(envelope["summary"], "gathered");
         assert_eq!(envelope["session_id"], "sess1");
         assert_eq!(envelope["steer_to"], "bee-run-job-1");
+    }
+
+    fn limits_options(main_root: &Path) -> Options {
+        let mut opts = test_options(main_root, false);
+        opts.ceiling_secs = 5_400;
+        opts.idle_timeout_secs = 420;
+        opts
+    }
+
+    fn assert_brief_names_run_limits(main_root: &Path, job_id: &str) {
+        let brief = std::fs::read_to_string(mailbox::brief_path(&main_root.join(".bee"), job_id, 1)).unwrap();
+        let block = brief.split("# Time\n\n").nth(1).expect("brief-1.txt has no # Time block");
+        let block = block.split("\n\n").next().unwrap();
+        assert!(block.contains("limit for this round: 90 minutes"), "ceiling missing: {block}");
+        assert!(block.contains("Idle limit: 7 minutes"), "idle timeout missing: {block}");
+        assert!(!block.contains("360 minutes") && !block.contains("15 minutes") && !block.contains("60 minutes"), "{block}");
+    }
+
+    #[test]
+    fn herdr_pane_brief_file_names_the_runs_ceiling_and_idle_timeout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let opts = limits_options(tmp.path());
+        seed_done_result(tmp.path(), &opts.job_id);
+        let res = execute(&opts, &FakeHerdr::new());
+        assert!(matches!(res.outcome, RunOutcome::Result(_)), "{:?}", res.outcome);
+        assert_brief_names_run_limits(tmp.path(), &opts.job_id);
+    }
+
+    #[test]
+    fn claude_session_brief_file_names_the_runs_ceiling_and_idle_timeout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let opts = limits_options(tmp.path());
+        seed_done_result(tmp.path(), &opts.job_id);
+        let fake = FakeClaudeCli::new(FakeClaudeCli::listing("working", "busy"));
+        let res = run_claude_session(&opts, &fake);
+        assert!(matches!(res.outcome, RunOutcome::Result(_)), "{:?}", res.outcome);
+        assert_brief_names_run_limits(tmp.path(), &opts.job_id);
+    }
+
+    #[test]
+    fn paseo_brief_file_names_the_runs_ceiling_and_idle_timeout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let opts = limits_options(tmp.path());
+        seed_done_result(tmp.path(), &opts.job_id);
+        let spec = PaseoSpec {
+            provider: "pi".to_string(),
+            model: Some("deepseek-flash".to_string()),
+            thinking: None,
+            mode: None,
+            isolated_config: false,
+        };
+        let res = execute_paseo(&opts, &spec, &paseo_session_fake());
+        assert!(matches!(res.outcome, RunOutcome::Result(_)), "{:?}", res.outcome);
+        assert_brief_names_run_limits(tmp.path(), &opts.job_id);
     }
 
     #[test]
