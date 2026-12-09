@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `bee dispatch prepare --cell o250-6` → `claimed: true`, lệnh herding đã chạy nền",
-    "asked_at": "2026-12-09T12:04:52.970Z",
-    "session": "b3b7e8dd-3754-48e4-8cfa-208bd76c781c"
+    "subject": "[4] `bee cells list --feature opencode-250-registry` → o250-1 đến o250-6 đều `capped`",
+    "asked_at": "2026-12-09T12:10:21.085Z",
+    "session": "67a87e83-d7bc-49a4-93e0-556631ba1eed"
   },
   "route": {
     "class": "bugfix",
