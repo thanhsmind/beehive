@@ -75,7 +75,7 @@ A feature is a clean run for a row when it has a close record (`.bee/usage/<feat
 | `loosen` | Clean runs are at or above `policy_loosen_after`, no incident, the row is not permanent. | Lower one rank. At `tiny`, remove the row. |
 | `hold` | There are clean runs, but fewer than the threshold (or the row is permanent). | No change. The report prints `n/needed`. |
 | `not-measurable` | No closed feature touched the row. | No change. The row has no evidence yet. |
-| `add` (a proposal, not a row verdict) | An incident path matches no row at all. | Write a new row for glob `<parent dir>/**`. Its lane is one rank above the lane of the feature that the incident hit, and at least `small`. |
+| `add` (a proposal, not a row verdict) | An incident path matches no row at all. | Write a new row for glob `<parent dir>/**`. Its lane is one rank above the highest lane among the cells of the feature a fix-first cell fixes and the cells whose `files` name the incident file, at least `small` and at most `high-risk`. A review or `Revert` incident has no feature, so only the cells that touched the file count. |
 
 An incident beats a clean streak: a row with any incident gets `tighten`, whatever its clean count. One `add` is made per glob, and it counts the incidents behind it.
 
