@@ -79,8 +79,11 @@ line citations had been moved by the very feature that shipped that same
 week: a doc goes stale fastest against the change that touches it.
 
 The escalation this pattern asks for is now partly paid. Where a claim
-is about a constant or a rendered surface, a text-reading test owns it
-(`verification_contract_parity.rs`, `agents_block_render_parity.rs`).
+is about a rendered surface, a text-reading test owns a few load-bearing
+tokens of it (`verification_contract_parity.rs`,
+`agents_block_render_parity.rs`). No test ties `PROOF_RESULT_VALUES` to the
+prose that lists its values, so a constant claim still rots unless someone
+drives it.
 Where the claim is a RECIPE, no test can own it — only running it can.
 That is what the upkeep skill's live pass is for, and it is a human-run
 skill, so the durable owner here is a cadence, not a check. Prose stays
