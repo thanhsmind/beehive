@@ -2195,3 +2195,119 @@ use crate::version::BEE_VERSION;
         assert!(text_default.contains("--runtime claude"), "{text_default}");
         assert!(text_default.contains("team.claude"), "{text_default}");
     }
+
+    fn policy_store(root: &Path) {
+        let since = (chrono::Utc::now() - chrono::Duration::days(5)).to_rfc3339();
+        let capped = (chrono::Utc::now() - chrono::Duration::days(1)).to_rfc3339();
+        write(
+            root,
+            ".bee/config.json",
+            &serde_json::json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "small", "since": since}]}).to_string(),
+        );
+        write(
+            root,
+            ".bee/cells/fx-1.json",
+            &serde_json::json!({
+                "id": "fx-1",
+                "feature": "fix-alpha",
+                "lane": "small",
+                "files": ["src/api/a.rs", "lib/q.rs"],
+                "fixes_feature": "alpha",
+                "trace": {"capped_at": capped}
+            })
+            .to_string(),
+        );
+    }
+
+    const POLICY_NEXT_LINE: &str = "- next: bee policy report, then bee policy apply --tighten; a loosen step needs the owner's words";
+
+    #[test]
+    fn policy_preamble_block_shows_counts_and_next_step_when_a_fix_first_incident_is_in_the_window() {
+        let tmp = minimal_repo();
+        policy_store(tmp.path());
+        let text = render(tmp.path());
+        let heading = "### Policy ladder: 1 tighten, 1 add, 0 ready to loosen";
+        assert_eq!(text.lines().filter(|l| *l == heading).count(), 1, "{text}");
+        let next = text.lines().skip_while(|l| *l != heading).nth(1);
+        assert_eq!(next, Some(POLICY_NEXT_LINE), "{text}");
+    }
+
+    #[test]
+    fn policy_preamble_block_is_absent_when_no_incident_exists() {
+        let tmp = minimal_repo();
+        policy_store(tmp.path());
+        write(
+            tmp.path(),
+            ".bee/cells/fx-1.json",
+            &serde_json::json!({"id": "fx-1", "feature": "alpha", "lane": "small", "files": ["src/api/a.rs"]}).to_string(),
+        );
+        let text = render(tmp.path());
+        assert!(!text.contains("### Policy ladder"), "{text}");
+        assert!(!text.contains("bee policy"), "{text}");
+    }
+
+    #[test]
+    fn policy_preamble_block_is_absent_when_the_old_incident_falls_outside_the_window() {
+        let tmp = minimal_repo();
+        policy_store(tmp.path());
+        let old = (chrono::Utc::now() - chrono::Duration::days(40)).to_rfc3339();
+        write(
+            tmp.path(),
+            ".bee/cells/fx-1.json",
+            &serde_json::json!({
+                "id": "fx-1",
+                "feature": "fix-alpha",
+                "lane": "small",
+                "files": ["lib/q.rs"],
+                "fixes_feature": "alpha",
+                "trace": {"capped_at": old}
+            })
+            .to_string(),
+        );
+        let text = render(tmp.path());
+        assert!(!text.contains("### Policy ladder"), "{text}");
+    }
+
+    #[test]
+    fn policy_preamble_block_is_absent_when_the_stores_are_missing() {
+        let tmp = minimal_repo();
+        assert!(!tmp.path().join(".bee/cells").exists());
+        assert!(!tmp.path().join(".bee/reviews").exists());
+        assert!(!tmp.path().join(".bee/usage").exists());
+        let text = render(tmp.path());
+        assert!(!text.contains("### Policy ladder"), "{text}");
+    }
+
+    #[test]
+    fn policy_preamble_block_is_absent_when_the_stores_are_malformed() {
+        let tmp = minimal_repo();
+        write(tmp.path(), ".bee/config.json", "{\"rigor_floor\": \"not an array\"");
+        write(tmp.path(), ".bee/cells/fx-1.json", "{\"fixes_feature\": \"alpha\", \"files\": [");
+        write(tmp.path(), ".bee/cells/fx-2.json", "[\"not\", \"an\", \"object\"]");
+        write(
+            tmp.path(),
+            ".bee/cells/fx-3.json",
+            &serde_json::json!({"id": "fx-3", "files": ["lib/q.rs"], "fixes_feature": "alpha", "trace": {"capped_at": "yesterday"}}).to_string(),
+        );
+        write(tmp.path(), ".bee/reviews/r-1.json", "{\"findings\": [{\"severity\": \"P1\"");
+        write(tmp.path(), ".bee/usage/f-1.json", "not json");
+        let text = render(tmp.path());
+        assert!(!text.contains("### Policy ladder"), "{text}");
+        assert!(text.ends_with("run `.bee/bin/bee status --json` only for detail this block does not carry."), "{text}");
+    }
+
+    #[test]
+    fn policy_preamble_block_is_droppable_and_the_trimmer_names_where_to_fetch_it() {
+        let tmp = minimal_repo();
+        policy_store(tmp.path());
+        let full = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
+        assert!(full.contains("### Policy ladder:"), "{full}");
+        let text = build_session_preamble_within(tmp.path(), None, None, "claude", 0);
+        assert!(!text.contains("### Policy ladder:"), "{text}");
+        assert!(!text.contains(POLICY_NEXT_LINE), "{text}");
+        let omitted = text
+            .lines()
+            .find(|l| l.starts_with("### Omitted to fit the host limit:"))
+            .unwrap_or_else(|| panic!("no omitted line:\n{text}"));
+        assert!(omitted.contains("Policy ladder → bee policy report"), "{omitted}");
+    }
