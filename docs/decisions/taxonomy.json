@@ -1061,6 +1061,8 @@
     "proof-floor",
     "contract:herding-brief-time-limits",
     "contract:worker-cell-prompt-text",
-    "contract:agent-text-unhobbled"
+    "contract:agent-text-unhobbled",
+    "owner-rules",
+    "unhobble-harness"
   ]
 }

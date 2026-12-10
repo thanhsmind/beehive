@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] `bee dispatch wave --runtime claude --feature unhobble-harness --run --json` (lần chạy đầu của wave 2): `skipped` uh-2 và uh-3 với lý do",
-    "asked_at": "2026-12-09T17:14:45.380Z",
-    "session": "fd18f76d-2f6e-4fc0-bd1d-7f41ab295492"
+    "subject": "**Chưa làm:** thông báo cho các project khác. Em sẽ giao cho leader waggledance sau khi leader beehive báo release xong và có số phiên bản t",
+    "asked_at": "2026-12-10T01:51:30.088Z",
+    "session": "0be9cbbf-cd84-4205-b556-4e79187339ed"
   },
   "route": {
     "class": "bugfix",
