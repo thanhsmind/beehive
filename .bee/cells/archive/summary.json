@@ -2723,5 +2723,10 @@
     "capped": 4,
     "dropped": 2,
     "archived_at": "2026-12-10T13:34:28.768Z"
+  },
+  "ku-1210-nightly": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-10T16:41:33.197Z"
   }
 }
