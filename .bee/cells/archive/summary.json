@@ -2708,5 +2708,10 @@
     "capped": 3,
     "dropped": 0,
     "archived_at": "2026-12-10T11:54:58.726Z"
+  },
+  "supervisor-steer-leader-flag": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-10T12:13:15.416Z"
   }
 }

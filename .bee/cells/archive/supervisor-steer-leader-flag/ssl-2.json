@@ -1,0 +1,145 @@
+{
+  "id": "ssl-2",
+  "title": "Verify every steer command in the supervisor playbook carries --leader",
+  "feature": "supervisor-steer-leader-flag",
+  "lane": "small",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+  ],
+  "read_first": [
+    "docs/history/supervisor-steer-leader-flag/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "1bf9ed69-dbcc-4835-b343-7fb02ea417ae"
+  ],
+  "deps": [
+    "ssl-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "judge_obligation_ack": "small lane: this cell is the independent tester",
+  "must_haves": {
+    "truths": [
+      "Each ssl-1 truth is checked against its diff",
+      "The new test fails when --leader is removed from either steer line (checked on a scratch edit, restored, not committed)",
+      "No dispatch command in the playbook names --follow-up-of without --leader"
+    ]
+  },
+  "action": "Independent tester for ssl-1, sharing no context with its implementer. Read the ssl-1 diff and check each truth. Prove the new test is not vacuous: temporarily remove --leader from one steer line in packages/bee/playbooks/supervisor.md, run the test, see it fail, then restore the file with git restore. Add a test only when a gap shows (for example a span form the scan misses). No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supervisor_playbook",
+  "acceptance": "All three truths hold; scoped tests green",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ssl-2-test",
+    "outcome": "All three ssl-1 truths hold; closed a gap where fenced $ dispatch examples were unscanned; 4 scratch mutations each go red — c9109ad3615c79d6f190f50427b3ac3c1d194a3a",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only change inside the session_init.rs tests module; no runtime behavior the anchored concepts describe changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T12:09:34.734Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — touched session_init.rs playbook test; scoped supervisor_playbook 2 passed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "1343b062-c22c-42d9-9d92-7241f04b0ccb",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supervisor_playbook",
+    "claimed_at": "2026-12-10T12:04:28.394Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only change inside the session_init.rs tests module; no runtime behavior the anchored concepts describe changed",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "made me mutate every follow-up span, including the fenced one, rather than trust the green count"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "each scratch mutation had to go red, which exposed the fenced-block gap"
+      },
+      {
+        "slug": "bee-principle-laziness-protocol",
+        "changed": "extended the existing test instead of adding a second one"
+      }
+    ],
+    "changed_lines": 3,
+    "report": {
+      "outcome": "All three ssl-1 truths hold; closed a gap where fenced $ dispatch examples were unscanned; 4 scratch mutations each go red — c9109ad3615c79d6f190f50427b3ac3c1d194a3a",
+      "commit": "c9109ad3615c79d6f190f50427b3ac3c1d194a3a",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supervisor_playbook — green:red-first — cargo clippy -- -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — touched session_init.rs playbook test; scoped supervisor_playbook 2 passed",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — made me mutate every follow-up span, including the fenced one, rather than trust the green count"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — each scratch mutation had to go red, which exposed the fenced-block gap",
+        "bee-principle-laziness-protocol — extended the existing test instead of adding a second one"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "knowledge delta — cell grants only session_init.rs"
+      ],
+      "found": [
+        "Pitfall worth a docs/knowledge pattern: a playbook text test that drops ``` fenced blocks misses fenced example commands (supervisor.md:222 lost --leader and stayed green)"
+      ],
+      "patch_id": "feaffa999f7fe1601bc2de65bf1bebe201d39d84"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "knowledge delta — cell grants only session_init.rs"
+    ],
+    "found": [
+      "Pitfall worth a docs/knowledge pattern: a playbook text test that drops ``` fenced blocks misses fenced example commands (supervisor.md:222 lost --leader and stayed green)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each ssl-1 truth is checked against its diff",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+          },
+          {
+            "requirement": "The new test fails when --leader is removed from either steer line (checked on a scratch edit, restored, not committed)",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+          },
+          {
+            "requirement": "No dispatch command in the playbook names --follow-up-of without --leader",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+          }
+        ],
+        "recorded_at": "2026-12-10T12:13:06.098Z",
+        "recorded_by": "1343b062-c22c-42d9-9d92-7241f04b0ccb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 33988,
+    "cached": 368159,
+    "total": 402147,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 33988,
+        "cached": 368159,
+        "total": 402147
+      }
+    },
+    "jobs": [
+      "job-1796904271564-274869-1"
+    ]
+  }
+}
