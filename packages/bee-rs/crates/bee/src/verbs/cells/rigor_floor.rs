@@ -8,7 +8,7 @@ use crate::verbs::workflow_store::{find_live_workflow, list_workflows, read_lane
 use serde_json::{Map, Value};
 use std::path::Path;
 
-const BUILT_IN_SOURCE: &str = "built-in";
+pub(crate) const BUILT_IN_SOURCE: &str = "built-in";
 const REPO_SOURCE: &str = ".bee/config.json";
 const DATA_MODEL: &[&str] = &["data-model"];
 
@@ -23,13 +23,16 @@ const BUILT_IN_ROWS: [(&str, &str, &[&str], bool); 8] = [
     (".github/workflows/publish*", "standard", &[], true),
 ];
 
-struct FloorRow {
-    glob: String,
+pub(crate) struct FloorRow {
+    pub(crate) glob: String,
     tokens: Vec<GlobTok>,
-    min_lane: String,
-    flags: Vec<String>,
-    owner_first: bool,
-    source: &'static str,
+    pub(crate) min_lane: String,
+    pub(crate) flags: Vec<String>,
+    pub(crate) owner_first: bool,
+    pub(crate) permanent: bool,
+    pub(crate) since: Option<String>,
+    pub(crate) reason: Option<String>,
+    pub(crate) source: &'static str,
 }
 
 pub(crate) struct FloorHit {
@@ -69,17 +72,23 @@ fn repo_row(value: &Value) -> Option<FloorRow> {
         Some(Value::Bool(b)) => *b,
         Some(_) => return None,
     };
+    let permanent = owner_first || row.get("permanent").and_then(Value::as_bool).unwrap_or(false);
+    let since = row.get("since").and_then(Value::as_str).map(str::to_string);
+    let reason = row.get("reason").and_then(Value::as_str).map(str::to_string);
     Some(FloorRow {
         glob: glob.to_string(),
         tokens: glob_tokens(glob),
         min_lane: min_lane.to_string(),
         flags,
         owner_first,
+        permanent,
+        since,
+        reason,
         source: REPO_SOURCE,
     })
 }
 
-fn floor_rows(root: &Path) -> Vec<FloorRow> {
+pub(crate) fn floor_rows(root: &Path) -> Vec<FloorRow> {
     let mut rows: Vec<FloorRow> = BUILT_IN_ROWS
         .iter()
         .map(|(glob, min_lane, flags, owner_first)| FloorRow {
@@ -88,6 +97,9 @@ fn floor_rows(root: &Path) -> Vec<FloorRow> {
             min_lane: min_lane.to_string(),
             flags: flags.iter().map(|f| f.to_string()).collect(),
             owner_first: *owner_first,
+            permanent: true,
+            since: None,
+            reason: None,
             source: BUILT_IN_SOURCE,
         })
         .collect();

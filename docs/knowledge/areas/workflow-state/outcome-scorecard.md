@@ -11,7 +11,7 @@ bee:
   decisions: ["outcome-scorecard D1 (docs/history/outcome-scorecard/CONTEXT.md, 2026-11-17 — report_from_job carries reaction, skipped, unknowns, found, and stopped onto herded caps)", "outcome-scorecard D2 (docs/history/outcome-scorecard/CONTEXT.md, 2026-11-17 — every gate set appends a gate audit row; gate-bypass stays for auto)", "outcome-scorecard D3 (docs/history/outcome-scorecard/CONTEXT.md, 2026-11-17 — read-only per-feature scorecard with not recorded for missing sources and --since bound)", "outcome-scorecard D4 (docs/history/outcome-scorecard/CONTEXT.md, 2026-11-17 — optional top-level fixes_feature: <slug> on fix-first cells)"]
   sources: [outcome-scorecard cells osc-1/osc-1t/osc-2/osc-2t/osc-3/osc-3t/osc-4/osc-4c (docs/history/outcome-scorecard/plan.md, 2026-11-17), packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs]
   authoritative_for: "workflow-state: per-feature outcome scorecard metrics, sources, and missing-data rules"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/audit.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/policy.rs, packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs]
   verified_at: 2026-12-09
   verified_commit: 3b7c5b2b061066d191c2d75ba8ec6b7ead2f4a52
 ---
@@ -36,6 +36,10 @@ Read when: reading or extending `bee report outcomes --by-feature`, checking why
 
 - **Filtering & ordering (outcome-scorecard D3).** `--since <7d|48h|ISO>` keeps features whose lane `created_at` is at or after the bound (dropping features with no lane `created_at`). Rows sort oldest-first, and the header pairs closed feature count beside the overall rework rate so throughput and rework stay visible together.
 
+## Policy ladder reads the same outcomes
+
+`bee policy report [--json]` (policy-ladder D2-D5, D9) gives each repo `rigor_floor` row a verdict from the outcomes this concept describes: fix-first cells, P1 review findings and `Revert` commits are incidents; closed features whose cells touch the row glob are clean runs. It reads at read time and writes nothing, and an absent source prints `not recorded`. The window and loosen threshold come from the config keys `policy_window_days` and `policy_loosen_after`; find the defaults in the policy module named under Pointers.
+
 ## Rejected Options
 
 - **Git commit dates for cycle time:** rejected because squash merges and rebases rewrite commit timestamps; lane `created_at` and usage `closed_at` stay inside `.bee/`.
@@ -45,6 +49,7 @@ Read when: reading or extending `bee report outcomes --by-feature`, checking why
 ## Pointers (implementation)
 
 - Scorecard computation and formatting: `packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs` (`read_inputs`, `scorecard`).
+- Policy ladder verdicts: `packages/bee-rs/crates/bee/src/verbs/policy.rs` (`build` is the pure verdict fn; `read_inputs` is the shell); row parsing in `packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs` (`floor_rows`).
 - Herded cap reaction carry: `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs` (`report_from_job`).
 - Gate audit row writer: `packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs`.
 - Job usage stamp: `packages/bee-rs/crates/bee/src/herding/run.rs`; close usage record: `packages/bee-rs/crates/bee/src/verbs/drivers/close.rs`.
