@@ -1602,4 +1602,26 @@ mod tests {
         assert_eq!(run(dir.path(), &["--loosen", "src/api/**", "--owner-said", "yes"]), Some(ExitCode::SUCCESS));
         assert_eq!(floor_row(&tracked(dir.path()), "src/api/**").unwrap()["min_lane"], json!("small"));
     }
+
+    fn tighten_audit_features(dir: &tempfile::TempDir) -> Vec<Value> {
+        assert_eq!(run(dir.path(), &["--tighten"]), Some(ExitCode::SUCCESS));
+        assert_eq!(floor_row(&tracked(dir.path()), "src/api/**").unwrap()["min_lane"], json!("standard"));
+        let rows = policy_audit_rows(dir.path());
+        assert_eq!(rows.len(), 2);
+        rows.iter().map(|r| r["feature"].clone()).collect()
+    }
+
+    #[test]
+    fn policy_audit_feature_names_the_active_feature() {
+        let dir = fix_first_store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "small"}]}));
+        write(dir.path(), ".bee/state.json", &json!({"phase": "executing", "feature": "orbit-sync"}).to_string());
+        assert_eq!(tighten_audit_features(&dir), vec![json!("orbit-sync"); 2]);
+    }
+
+    #[test]
+    fn policy_audit_feature_is_policy_without_an_active_feature() {
+        let dir = fix_first_store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "small"}]}));
+        write(dir.path(), ".bee/state.json", &json!({"phase": "idle", "feature": null}).to_string());
+        assert_eq!(tighten_audit_features(&dir), vec![json!("policy"); 2]);
+    }
 }
