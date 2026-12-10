@@ -24,7 +24,7 @@ not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
     leader>`.
   - Same area, but another feature: start a new leader and put a
     `Running nearby:` line in the task. Then send a steer note to the
-    running leader: `--follow-up-of <its run> --steer`.
+    running leader: `--leader --follow-up-of <its run> --steer`.
   - Not related to any running leader: start a new leader.
 - Answer a plain question with read-only reads: `waggledance state`,
   `waggledance runs`, `bee status`, and file reads.
@@ -95,8 +95,8 @@ Open: goglbe-tools, running: add the retry flag.
      .bee/tmp/<corr>-r<n>.md`. Use n = 2, 3, and so on. The `:` lets
      `waggledance task <corr>` find the run.
 9. NEARBY only: steer the running leader: `waggledance dispatch --project
-   <project> --follow-up-of <its run_id> --steer --task "<new run_id>
-   works on <area>: <one line>. Watch <shared files>."`
+   <project> --leader --follow-up-of <its run_id> --steer --task
+   "<new run_id> works on <area>: <one line>. Watch <shared files>."`
 10. Tell the human the corr, the run_id, the tier and the mode.
 
 Template (exact):
