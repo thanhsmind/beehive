@@ -6,6 +6,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 const BOARD_TIMEOUT: Duration = Duration::from_secs(3);
+const WAGGLEDANCE_PROJECT: &str = "waggledance";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SessionRole {
@@ -50,6 +51,18 @@ pub(crate) struct Board {
     pub(crate) run_id: Option<String>,
     pub(crate) requests: Vec<BoardRequest>,
     pub(crate) asks: Vec<BoardAsk>,
+}
+
+impl Board {
+    fn keep_own_project(mut self) -> Board {
+        let own = self.project_id.clone().unwrap_or_default();
+        if own == WAGGLEDANCE_PROJECT {
+            return self;
+        }
+        self.requests.retain(|r| r.project_id == own);
+        self.asks.retain(|a| a.project_id == own);
+        self
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -113,7 +126,7 @@ pub(crate) fn resolve_role(
     }
     match board() {
         Some(b) if b.role == "supervisor" && b.project_id.is_some() => {
-            (SessionRole::Supervisor, Some(b))
+            (SessionRole::Supervisor, Some(b.keep_own_project()))
         }
         _ => (SessionRole::Leader, None),
     }
@@ -202,6 +215,67 @@ mod tests {
 
     fn inputs() -> RoleInputs {
         RoleInputs::default()
+    }
+
+    fn mixed_board(own: &str) -> Board {
+        let req = |p: &str| BoardRequest {
+            project_id: p.into(),
+            summary: format!("{p} request"),
+            ..BoardRequest::default()
+        };
+        let ask = |p: &str| BoardAsk {
+            project_id: p.into(),
+            summary: format!("{p} ask"),
+            ..BoardAsk::default()
+        };
+        Board {
+            role: "supervisor".into(),
+            project_id: Some(own.into()),
+            requests: vec![req("beehive"), req("goglbe-tools"), req("agent-works")],
+            asks: vec![ask("beehive"), ask("goglbe-tools"), ask("agent-works")],
+            ..Board::default()
+        }
+    }
+
+    #[test]
+    fn a_beehive_supervisor_board_keeps_only_beehive_rows() {
+        let (role, got) = resolve_role(&inputs(), || Some(mixed_board("beehive")));
+        assert_eq!(role, SessionRole::Supervisor);
+        let b = got.unwrap();
+        assert_eq!(b.requests.len(), 1);
+        assert_eq!(b.requests[0].project_id, "beehive");
+        assert_eq!(b.asks.len(), 1);
+        assert_eq!(b.asks[0].project_id, "beehive");
+    }
+
+    #[test]
+    fn a_waggledance_supervisor_board_keeps_every_row() {
+        let (role, got) = resolve_role(&inputs(), || Some(mixed_board("waggledance")));
+        assert_eq!(role, SessionRole::Supervisor);
+        let b = got.unwrap();
+        assert_eq!(b.requests.len(), 3);
+        assert_eq!(b.asks.len(), 3);
+    }
+
+    #[test]
+    fn the_preamble_from_a_beehive_board_names_no_other_project() {
+        let (_, got) = resolve_role(&inputs(), || Some(mixed_board("beehive")));
+        let text = crate::hooks::session_preamble::build_supervisor_preamble("onboard", &got.unwrap());
+        assert!(!text.contains("goglbe-tools"), "{text}");
+        assert!(!text.contains("agent-works"), "{text}");
+        assert!(text.contains("beehive request"), "{text}");
+        assert!(text.contains("Open requests (1):"), "{text}");
+        assert!(text.contains("Asks waiting on the human (1):"), "{text}");
+    }
+
+    #[test]
+    fn a_supervisor_board_with_no_foreign_rows_is_unchanged() {
+        let mut own = mixed_board("beehive");
+        own.requests.retain(|r| r.project_id == "beehive");
+        own.asks.retain(|a| a.project_id == "beehive");
+        let want = own.clone();
+        let (_, got) = resolve_role(&inputs(), || Some(own));
+        assert_eq!(got.unwrap(), want);
     }
 
     fn resolve_counting(inputs: &RoleInputs, b: Option<Board>) -> (SessionRole, Option<Board>, bool) {
@@ -502,7 +576,10 @@ mod tests {
     fn a_real_shaped_supervisor_board_resolves_supervisor_with_the_board() {
         let (role, got) = resolve_role(&RoleInputs::default(), || parse_board(REAL_SHAPED_BOARD.as_bytes()));
         assert_eq!(role, SessionRole::Supervisor);
-        assert_real_shaped(&got.unwrap());
+        let b = got.unwrap();
+        assert_eq!(b.project_id.as_deref(), Some("beehive"));
+        assert!(b.requests.is_empty());
+        assert!(b.asks.is_empty());
     }
 
     #[cfg(unix)]
@@ -511,7 +588,9 @@ mod tests {
         let fake = FakeBoard::install(&format!("cat <<'JSON'\n{REAL_SHAPED_BOARD}\nJSON"), None);
         let (role, got) = fake.resolve();
         assert_eq!(role, SessionRole::Supervisor);
-        assert_real_shaped(&got.unwrap());
+        let b = got.unwrap();
+        assert!(b.requests.is_empty());
+        assert!(b.asks.is_empty());
     }
 
     #[cfg(unix)]
