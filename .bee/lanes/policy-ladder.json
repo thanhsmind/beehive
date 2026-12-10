@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "policy-ladder",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"policy-ladder\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 0856e92; reload the product and test \"policy-ladder\", then either approve uat (\"bee gate --name uat --approved true --lane policy-ladder\") or fix it in the worktree and merge again.",
+  "next_action": "bee close finished \"policy-ladder\" — feature is closed.",
   "created_at": "2026-12-10T10:43:06.450Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: policy-ladder",
-    "asked_at": "2026-12-10T12:20:38.586Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "standard",
