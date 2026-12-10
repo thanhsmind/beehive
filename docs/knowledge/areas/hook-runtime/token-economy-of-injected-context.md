@@ -59,10 +59,11 @@ whole section, in this order:
 3. Command surface
 4. Project map
 5. Fix-at debt (`### Fix-at debt`, registered in `DROPPABLE` in `budget.rs`, mistake-loop-closed D6)
+6. Policy ladder (`### Policy ladder`, registered in `DROPPABLE`, policy-ladder D8)
 
 A dropped section takes its heading and its blank separator line with it. The
 header, the gates, HANDOFF, the capture-queue counts, the dispatch door, the knowledge
-context and the discovery maps never drop. When the five drops are not
+context and the discovery maps never drop. When the six drops are not
 sufficient, the builder stops and returns the text that remains. It never
 cuts a section in the middle.
 
@@ -76,6 +77,7 @@ its own fetch path, because one command does not carry all of them:
 - Command surface → `.bee/bin/bee --help --names`
 - Project map → `docs/knowledge/index.md`
 - Fix-at debt → `bee backlog fix-at next` (mistake-loop-closed D6)
+- Policy ladder → `bee policy report` (policy-ladder D8)
 
 `bee status --json` carries the recent decisions, but not the pattern digest
 or the project map. A quiet repo that fits renders no Omitted line.
@@ -87,6 +89,12 @@ open age in days, and a `next` / `promote` pointer. It is registered in
 `DROPPABLE` in `packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs`
 with fetch target `bee backlog fix-at next` so it drops before core gates if
 the preamble approaches `PREAMBLE_BUDGET_BYTES`.
+
+**The Policy ladder block prints only when a proposal is open (policy-ladder D8).**
+It follows Fix-at debt and shows the tighten, add and ready-to-loosen counts
+from `verbs::policy::ladder(..).summary()`. An empty ladder prints nothing. The
+ladder read costs one version-control log call, the revert scan, so keep any
+second one out of the preamble.
 
 **Discovery maps with no frontier ticket fold into one line.** A map with
 frontier tickets keeps its own line. All maps with zero frontier tickets fold
