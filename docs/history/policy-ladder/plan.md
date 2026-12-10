@@ -211,6 +211,8 @@ D5 report, D6 tighten, D7 loosen, D8 preamble block, D9 window and `add` glob.
 | pla-3t | Test the policy ladder preamble block | budget.rs, tests.rs | pla-3 | — | `policy_preamble_` |
 | pla-4 | Document the policy ladder | policy-ladder.md, index.md, gates.md, outcome-scorecard.md | pla-2t, pla-3t | the knowledge bundle explains the ladder | `.bee/bin/bee knowledge check` |
 | pla-4c | Check the policy ladder concept | policy-ladder.md | pla-4 | — | `.bee/bin/bee knowledge check` |
+| pla-5 | Record the active feature on policy audit rows | policy.rs | pla-2 | a policy audit row names the active feature | `policy` |
+| pla-5t | Test the feature on policy audit rows | policy.rs | pla-5 | — | `policy_audit_feature_` |
 
 ```json
 [
@@ -572,6 +574,90 @@ D5 report, D6 tighten, D7 loosen, D8 preamble block, D9 window and `add` glob.
     "affects_specs": [],
     "tester_rule": true,
     "status": "open"
+  },
+  {
+    "id": "pla-5",
+    "role": "code",
+    "deps": [
+      "pla-2"
+    ],
+    "feature": "policy-ladder",
+    "lane": "standard",
+    "title": "Record the active feature on policy audit rows",
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+    ],
+    "read_first": [
+      "docs/history/policy-ladder/CONTEXT.md",
+      "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+      "packages/bee-rs/crates/bee/src/audit.rs"
+    ],
+    "action": "audit_change in verbs/policy.rs passes the literal feature \"policy-ladder\" to crate::audit::append, so every repo that runs bee policy apply records this feature name. Pass the active feature from .bee/state.json instead (read it the way an existing verb already does, for example the state reader used by audit log or intent_group.rs active_feature; reuse, never copy a second parser). When no feature is active, pass the literal \"policy\". Change nothing else. Edit only existing tests the change forces; the tester cell adds new ones.",
+    "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy",
+    "decisions": [
+      "d72ba168-8a4b-4598-9a52-ae5ba30463f7"
+    ],
+    "must_haves": {
+      "why": "The policy audit trail must name the work that caused the change in the repo that runs it, not the feature that built the verb.",
+      "truths": [
+        "a policy apply audit row carries the active feature from state",
+        "with no active feature the row carries policy",
+        "no audit row in any repo carries the literal policy-ladder unless that is the active feature"
+      ],
+      "out_of_scope": [
+        "any other change to policy apply"
+      ],
+      "prohibitions": [
+        "No code comments"
+      ],
+      "artifacts": [],
+      "key_links": [],
+      "open_choices": []
+    },
+    "affects_skills": [],
+    "affects_specs": [],
+    "status": "open"
+  },
+  {
+    "id": "pla-5t",
+    "role": "test",
+    "deps": [
+      "pla-5"
+    ],
+    "feature": "policy-ladder",
+    "lane": "standard",
+    "title": "Test the feature on policy audit rows",
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+    ],
+    "read_first": [
+      "docs/history/policy-ladder/CONTEXT.md",
+      "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+    ],
+    "action": "Add tests in the policy.rs test module, named policy_audit_feature_*: in a temporary store with .bee/onboarding.json and a .bee/state.json naming an active feature, run policy apply --tighten so it changes a row and assert the new audit row's feature equals that active feature; with no active feature assert it equals policy. Prove a test goes red when the literal policy-ladder comes back, then restore. Edit only the test module. Run only the verify, never the full suite.",
+    "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy_audit_feature_",
+    "decisions": [
+      "d72ba168-8a4b-4598-9a52-ae5ba30463f7"
+    ],
+    "must_haves": {
+      "why": "Pin the audit row feature so the hardcoded name cannot come back.",
+      "truths": [
+        "a test fails if the audit row feature is hardcoded"
+      ],
+      "out_of_scope": [
+        "production code changes"
+      ],
+      "prohibitions": [
+        "No code comments"
+      ],
+      "artifacts": [],
+      "key_links": [],
+      "open_choices": []
+    },
+    "affects_skills": [],
+    "affects_specs": [],
+    "status": "open",
+    "tester_rule": true
   }
 ]
 ```
