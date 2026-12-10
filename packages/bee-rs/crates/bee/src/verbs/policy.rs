@@ -1357,4 +1357,243 @@ mod tests {
         assert_eq!(code, Some(ExitCode::SUCCESS));
         assert_eq!(snapshot(dir.path()), before);
     }
+
+    fn cli_store(config: Value) -> tempfile::TempDir {
+        let dir = store(config);
+        write(dir.path(), ".bee/onboarding.json", "{}");
+        dir
+    }
+
+    fn fix_first_store(config: Value) -> tempfile::TempDir {
+        let dir = cli_store(config);
+        write(
+            dir.path(),
+            ".bee/cells/fx-1.json",
+            &json!({
+                "id": "fx-1",
+                "feature": "fix-alpha",
+                "lane": "standard",
+                "fixes_feature": "alpha",
+                "files": ["src/api/a.rs", "lib/q/r.rs"],
+                "trace": {"capped_at": "2026-12-05T00:00:00Z"}
+            })
+            .to_string(),
+        );
+        dir
+    }
+
+    fn tracked(root: &Path) -> Value {
+        serde_json::from_str(&std::fs::read_to_string(tracked_path(root)).unwrap()).unwrap()
+    }
+
+    fn floor_row<'a>(config: &'a Value, glob: &str) -> Option<&'a Value> {
+        config["rigor_floor"].as_array().unwrap().iter().find(|r| r["glob"] == glob)
+    }
+
+    fn policy_audit_rows(root: &Path) -> Vec<Value> {
+        crate::audit::rows(root, Some("policy"), None)
+    }
+
+    fn run(root: &Path, extra: &[&str]) -> Option<ExitCode> {
+        let args: Vec<OsString> = ["policy", "apply"]
+            .iter()
+            .chain(extra.iter())
+            .map(OsString::from)
+            .chain([OsString::from("--root"), root.as_os_str().to_os_string()])
+            .collect();
+        try_native(&args, Instant::now())
+    }
+
+    fn loosen_refused_writes_nothing(dir: &tempfile::TempDir, glob: &str, said: &str, needle: &str) {
+        let before = snapshot(dir.path());
+        let Err(r) = apply_loosen(dir.path(), glob, said, now()) else { panic!("{glob} loosened") };
+        assert!(r.reason.contains(needle), "{}", r.reason);
+        assert!(!r.fix.is_empty());
+        assert_eq!(snapshot(dir.path()), before);
+    }
+
+    fn loosen_ready(lane: &str, clean: usize) -> tempfile::TempDir {
+        let dir = cli_store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": lane}]}));
+        write_clean_store(dir.path(), clean, "src/api/a.rs");
+        dir
+    }
+
+    #[test]
+    fn policy_apply_tighten_raises_one_rank_and_sets_since_and_reason() {
+        let dir = fix_first_store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "small"}]}));
+        let changes = apply_tighten(dir.path(), now()).ok().unwrap();
+        assert!(changes.iter().any(|c| c.action == "tighten" && c.glob == "src/api/**"));
+        let config = tracked(dir.path());
+        let row = floor_row(&config, "src/api/**").unwrap();
+        assert_eq!(row["min_lane"], json!("standard"));
+        assert_eq!(row["since"], json!("2026-12-10T12:00:00Z"));
+        assert!(row["reason"].as_str().unwrap().contains("fx-1"), "{row}");
+    }
+
+    #[test]
+    fn policy_apply_tighten_add_appends_a_row() {
+        let dir = fix_first_store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "small"}]}));
+        apply_tighten(dir.path(), now()).ok().unwrap();
+        let config = tracked(dir.path());
+        let rows = config["rigor_floor"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["glob"], json!("src/api/**"));
+        assert_eq!(rows[1]["glob"], json!("lib/q/**"));
+        assert_eq!(rows[1]["min_lane"], json!("high-risk"));
+        assert_eq!(rows[1]["since"], json!("2026-12-10T12:00:00Z"));
+        assert!(rows[1]["reason"].as_str().is_some_and(|r| !r.is_empty()));
+    }
+
+    #[test]
+    fn policy_apply_tighten_second_run_is_a_no_op() {
+        let dir = fix_first_store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "small"}]}));
+        assert_eq!(apply_tighten(dir.path(), now()).ok().unwrap().len(), 2);
+        let config = std::fs::read(tracked_path(dir.path())).unwrap();
+        let audits = policy_audit_rows(dir.path()).len();
+        let before = snapshot(dir.path());
+        assert!(apply_tighten(dir.path(), now()).ok().unwrap().is_empty());
+        assert_eq!(std::fs::read(tracked_path(dir.path())).unwrap(), config);
+        assert_eq!(policy_audit_rows(dir.path()).len(), audits);
+        assert_eq!(snapshot(dir.path()), before);
+    }
+
+    #[test]
+    fn policy_apply_tighten_keeps_other_config_keys_and_rows() {
+        let dir = fix_first_store(json!({
+            "policy_loosen_after": 7,
+            "guards": {"secrets": true},
+            "rigor_floor": [
+                {"glob": "docs/**", "min_lane": "tiny", "flags": ["x"]},
+                {"glob": "src/api/**", "min_lane": "small", "flags": ["keep"]}
+            ]
+        }));
+        apply_tighten(dir.path(), now()).ok().unwrap();
+        let config = tracked(dir.path());
+        assert_eq!(config["policy_loosen_after"], json!(7));
+        assert_eq!(config["guards"], json!({"secrets": true}));
+        assert_eq!(floor_row(&config, "docs/**").unwrap(), &json!({"glob": "docs/**", "min_lane": "tiny", "flags": ["x"]}));
+        assert_eq!(floor_row(&config, "src/api/**").unwrap()["flags"], json!(["keep"]));
+    }
+
+    #[test]
+    fn policy_apply_tighten_writes_a_policy_audit_row_per_change() {
+        let dir = fix_first_store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "small"}]}));
+        assert!(policy_audit_rows(dir.path()).is_empty());
+        apply_tighten(dir.path(), now()).ok().unwrap();
+        let rows = policy_audit_rows(dir.path());
+        assert_eq!(rows.len(), 2);
+        let notes: Vec<&str> = rows.iter().map(|r| r["note"].as_str().unwrap()).collect();
+        assert!(notes.iter().any(|n| n.starts_with("tighten src/api/** small -> standard")), "{notes:?}");
+        assert!(notes.iter().any(|n| n.starts_with("add lib/q/** - -> high-risk")), "{notes:?}");
+    }
+
+    #[test]
+    fn policy_apply_loosen_refuses_without_owner_said() {
+        let dir = loosen_ready("standard", 10);
+        let before = snapshot(dir.path());
+        assert_eq!(run(dir.path(), &["--loosen", "src/api/**"]), Some(ExitCode::FAILURE));
+        assert_eq!(snapshot(dir.path()), before);
+        loosen_refused_writes_nothing(&dir, "src/api/**", "", "--owner-said");
+    }
+
+    #[test]
+    fn policy_apply_loosen_refuses_blank_owner_words() {
+        let dir = loosen_ready("standard", 10);
+        loosen_refused_writes_nothing(&dir, "src/api/**", "   \t ", "--owner-said is blank");
+        let before = snapshot(dir.path());
+        assert_eq!(run(dir.path(), &["--loosen", "src/api/**", "--owner-said", "  "]), Some(ExitCode::FAILURE));
+        assert_eq!(snapshot(dir.path()), before);
+    }
+
+    #[test]
+    fn policy_apply_loosen_refuses_a_permanent_row() {
+        let dir = store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "standard", "permanent": true}]}));
+        write_clean_store(dir.path(), 12, "src/api/a.rs");
+        loosen_refused_writes_nothing(&dir, "src/api/**", "go ahead", "permanent");
+    }
+
+    #[test]
+    fn policy_apply_loosen_refuses_an_owner_first_row() {
+        let dir = store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "standard", "owner_first": true}]}));
+        write_clean_store(dir.path(), 12, "src/api/a.rs");
+        loosen_refused_writes_nothing(&dir, "src/api/**", "go ahead", "never loosens");
+    }
+
+    #[test]
+    fn policy_apply_loosen_refuses_a_built_in_row() {
+        let dir = store(json!({}));
+        write_clean_store(dir.path(), 12, ".github/workflows/release.yml");
+        loosen_refused_writes_nothing(&dir, ".github/workflows/release*", "go ahead", "built-in");
+    }
+
+    #[test]
+    fn policy_apply_loosen_refuses_a_hold_verdict() {
+        let dir = loosen_ready("standard", 9);
+        loosen_refused_writes_nothing(&dir, "src/api/**", "go ahead", "not loosen");
+    }
+
+    #[test]
+    fn policy_apply_loosen_lowers_one_rank_with_owner_words() {
+        let dir = loosen_ready("standard", 10);
+        let change = apply_loosen(dir.path(), "src/api/**", "lower it", now()).ok().unwrap();
+        assert_eq!((change.from.as_deref(), change.to.as_deref()), (Some("standard"), Some("small")));
+        let config = tracked(dir.path());
+        let row = floor_row(&config, "src/api/**").unwrap();
+        assert_eq!(row["min_lane"], json!("small"));
+        assert_eq!(row["since"], json!("2026-12-10T12:00:00Z"));
+        assert_eq!(row["reason"], json!("owner said: lower it"));
+        assert_eq!(policy_audit_rows(dir.path()).len(), 1);
+    }
+
+    #[test]
+    fn policy_apply_loosen_at_tiny_removes_the_row() {
+        let dir = store(json!({"rigor_floor": [
+            {"glob": "docs/**", "min_lane": "small"},
+            {"glob": "src/api/**", "min_lane": "tiny"}
+        ]}));
+        write_clean_store(dir.path(), 10, "src/api/a.rs");
+        let change = apply_loosen(dir.path(), "src/api/**", "drop it", now()).ok().unwrap();
+        assert_eq!(change.to, None);
+        let config = tracked(dir.path());
+        assert!(floor_row(&config, "src/api/**").is_none());
+        assert_eq!(config["rigor_floor"], json!([{"glob": "docs/**", "min_lane": "small"}]));
+    }
+
+    #[test]
+    fn policy_apply_loosen_logs_a_decision_with_the_owner_words() {
+        let dir = loosen_ready("standard", 10);
+        let words = "ten clean runs, lower the api floor";
+        apply_loosen(dir.path(), "src/api/**", words, now()).ok().unwrap();
+        let log = std::fs::read_to_string(dir.path().join(".bee/decisions.jsonl")).unwrap();
+        let rows: Vec<Value> = log.lines().filter(|l| !l.trim().is_empty()).map(|l| serde_json::from_str(l).unwrap()).collect();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0]["decision"].as_str().unwrap().contains(words), "{}", rows[0]);
+        let audits = policy_audit_rows(dir.path());
+        assert_eq!(audits.len(), 1);
+        assert!(audits[0]["note"].as_str().unwrap().contains(words));
+    }
+
+    #[test]
+    fn policy_apply_tighten_with_loosen_refuses_and_writes_nothing() {
+        let dir = fix_first_store(json!({"rigor_floor": [{"glob": "src/api/**", "min_lane": "small"}]}));
+        let before = snapshot(dir.path());
+        let code = run(dir.path(), &["--tighten", "--loosen", "src/api/**", "--owner-said", "yes"]);
+        assert_eq!(code, Some(ExitCode::FAILURE));
+        assert_eq!(snapshot(dir.path()), before);
+        assert_eq!(run(dir.path(), &["--tighten"]), Some(ExitCode::SUCCESS));
+        assert_eq!(floor_row(&tracked(dir.path()), "src/api/**").unwrap()["min_lane"], json!("standard"));
+    }
+
+    #[test]
+    fn policy_apply_gate_bypass_total_does_not_skip_owner_said() {
+        let dir = cli_store(json!({"gate_bypass": "total", "rigor_floor": [{"glob": "src/api/**", "min_lane": "standard"}]}));
+        write_clean_store(dir.path(), 10, "src/api/a.rs");
+        assert_eq!(crate::state::read_config_raw(dir.path()).get("gate_bypass"), Some(&json!("total")));
+        let before = snapshot(dir.path());
+        assert_eq!(run(dir.path(), &["--loosen", "src/api/**"]), Some(ExitCode::FAILURE));
+        assert_eq!(run(dir.path(), &["--loosen", "src/api/**", "--owner-said", ""]), Some(ExitCode::FAILURE));
+        assert_eq!(snapshot(dir.path()), before);
+        assert_eq!(run(dir.path(), &["--loosen", "src/api/**", "--owner-said", "yes"]), Some(ExitCode::SUCCESS));
+        assert_eq!(floor_row(&tracked(dir.path()), "src/api/**").unwrap()["min_lane"], json!("small"));
+    }
 }
