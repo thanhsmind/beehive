@@ -12,8 +12,8 @@ bee:
   sources: ["advisor cells adv-1..adv-3 (worker consult loop, 2026-07-13)", "advisor-and-orchestration Slices 2A-i..2A-iv, 2B, 3A, 3B, 4, 5 (cells ao-2ai-1..ao-5-1, traces in .bee/cells/, reports docs/history/advisor-and-orchestration/reports/, 2026-07-17)", "docs/specs/advisor-protocol.md#B2", "docs/specs/advisor-protocol.md#B4", "docs/specs/advisor-protocol.md#R7", "docs/specs/advisor-protocol.md#P1"]
   authoritative_for: "advisor-protocol: worker consult loop"
   anchors: [skills/bee-swarming/references/worker-details.md, skills/bee-swarming/references/swarming-reference.md, skills/bee-swarming/SKILL.md, packages/bee/prompts/worker-cell.md]
-  verified_at: 2026-12-08
-  verified_commit: 9bd9a8ea054a62c9a11b99c5ff126f185ebb7248
+  verified_at: 2026-12-10
+  verified_commit: 6c7fa791bc93809ca5988f8ce063f50fd00a1cce
 ---
 
 # Advisor Protocol — Worker Consult Loop

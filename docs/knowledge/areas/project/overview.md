@@ -16,8 +16,8 @@ bee:
   owns.skills: [skills/bee-knowledge-setup/SKILL.md]
   owns.tests: []
   anchors: [README.md, packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs, packages/bee-rs/crates/fleet/Cargo.toml, .github/workflows/ci.yml, scripts/release.sh]
-  verified_at: 2026-12-08
-  verified_commit: 9bd9a8ea054a62c9a11b99c5ff126f185ebb7248
+  verified_at: 2026-12-10
+  verified_commit: 6c7fa791bc93809ca5988f8ce063f50fd00a1cce
 ---
 
 # Project map
