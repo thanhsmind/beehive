@@ -2713,5 +2713,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-10T12:13:15.416Z"
+  },
+  "policy-ladder": {
+    "capped": 10,
+    "dropped": 0,
+    "archived_at": "2026-12-10T12:21:42.624Z"
   }
 }

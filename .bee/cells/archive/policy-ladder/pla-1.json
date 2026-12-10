@@ -1,0 +1,174 @@
+{
+  "id": "pla-1",
+  "role": "code",
+  "deps": [],
+  "title": "Add the policy ladder report",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/policy-ladder/CONTEXT.md",
+    "docs/history/policy-ladder/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+    "packages/bee-rs/crates/bee/src/verbs/reviews.rs"
+  ],
+  "action": "Implement CONTEXT.md D1-D5 and D9 in a new module verbs/policy.rs. Data shape (plan.md 'Data shape'): PolicyRow, Incident {source: fix-first|review-p1|revert, at, paths, ref}, Verdict enum Tighten{to_lane}|Loosen{to_lane or remove}|Hold{clean,needed}|NotMeasurable, AddProposal {glob,min_lane,incidents}, Ladder. One pure fn builds Ladder from parsed inputs and now; a thin shell reads: rigor_floor rows (reuse rigor_floor.rs parsing; make repo_row keep permanent/since/reason; built-in and owner_first rows are permanent), cells in .bee/cells and .bee/cells/archive (feature, files, fixes_feature, trace.capped_at), .bee/reviews/*.json findings with severity P1 (flat or nested one level under a findings entry; path = file before the first ':'; time = review created_at), .bee/usage/*.json closed_at, and the version-control log of commits whose subject starts with Revert (changed files, commit time; call the version-control binary the way the crate already does elsewhere; a failure marks that source not recorded). Lane ranks: reuse rigor_lane_rank. Config keys policy_loosen_after (default 10) and policy_window_days (default 30) read from .bee/config.json. Add verb `bee policy report [--json]`: read-only, never refuses on missing data, prints one line per repo row (glob, lane, verdict, clean runs, incidents) then add proposals, then source status (`not recorded` for an absent source). Register the verb the same way `report outcomes` is registered (verbs/mod.rs try_native chain, router.rs usage line, generated/registry_payload.json entry; run `bee dev regen` if the registry needs it and restore .claude/skills per the LEADER build notes before commit). Also export pub(crate) fn ladder(root, now) -> Ladder and a summary for the preamble (counts of tighten, add, loosen). Edit only existing tests the change forces; the tester cell adds new ones. Run the verify and quote the count.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy",
+  "must_haves": {
+    "why": "The owner wants each project to learn its policy from outcomes; bee had rigor_floor and the scorecard but no link.",
+    "out_of_scope": [
+      "bee policy apply: pl-2 owns it",
+      "the preamble: pl-3 owns it"
+    ],
+    "truths": [
+      "bee policy report prints a verdict for every repo rigor_floor row",
+      "an incident outside policy_window_days or before a row since is ignored",
+      "a missing source prints not recorded",
+      "the command writes nothing"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ],
+    "open_choices": []
+  },
+  "feature": "policy-ladder",
+  "lane": "standard",
+  "decisions": [
+    "d72ba168-8a4b-4598-9a52-ae5ba30463f7"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pla1-impl",
+    "outcome": "Added bee policy report (verbs/policy.rs, registered, rigor_floor keeps permanent/since/reason, knowledge delta); clippy clean, verify 3 passed; commit dd87d17c5",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "deviations": [
+      "sync-ack: new read-only verb; no workflow skill step changes; pla-4 documents it in the knowledge bundle"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T11:21:01.640Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy — green:unit — 3 passed, none new; clippy -D warnings clean; verb_doctrine_home and knowledge_ratchet green after commit; temp-store smoke run of the verb",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "576f897f-080e-4eb2-a883-20886ce9413c",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy",
+    "claimed_at": "2026-12-10T11:09:09.172Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "sync_ack": "new read-only verb; no workflow skill step changes; pla-4 documents it in the knowledge bundle",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-foundational-thinking",
+        "changed": "settled Incident/Verdict/Ladder types before the logic and kept one pure build fn"
+      },
+      {
+        "slug": "bee-principle-model-the-domain",
+        "changed": "verdict is an enum so invalid states have no spelling"
+      }
+    ],
+    "changed_lines": 687,
+    "report": {
+      "outcome": "Added bee policy report (verbs/policy.rs, registered, rigor_floor keeps permanent/since/reason, knowledge delta); clippy clean, verify 3 passed; commit dd87d17c5",
+      "commit": "dd87d17c50f6f235ab2aa3f092799694c48c9d2f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy — green:unit — 3 passed, none new; clippy -D warnings clean; verb_doctrine_home and knowledge_ratchet green after commit; temp-store smoke run of the verb",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-foundational-thinking — settled Incident/Verdict/Ladder types before the logic and kept one pure build fn",
+        "bee-principle-model-the-domain — verdict is an enum so invalid states have no spelling"
+      ],
+      "skipped": [
+        "new unit tests for the verdict logic — the tester cell pla-1t adds them"
+      ],
+      "unknowns": [
+        "issue_131_push_neighbours_and_unmodelled_git_stay_refused failed once in a full run, then passed twice; flaky, unrelated to this change"
+      ],
+      "found": [
+        "verb_doctrine_home fails for any new verb until a doctrine home names it; knowledge check reads committed files, so a new path in a concept is dangling until committed"
+      ],
+      "patch_id": "0a607c8d85fe7e4a67ce394becc417f9e28ba0df"
+    },
+    "skipped": [
+      "new unit tests for the verdict logic — the tester cell pla-1t adds them"
+    ],
+    "unknowns": [
+      "issue_131_push_neighbours_and_unmodelled_git_stay_refused failed once in a full run, then passed twice; flaky, unrelated to this change"
+    ],
+    "found": [
+      "verb_doctrine_home fails for any new verb until a doctrine home names it; knowledge check reads committed files, so a new path in a concept is dangling until committed"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 687 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee policy report prints a verdict for every repo rigor_floor row",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          },
+          {
+            "requirement": "an incident outside policy_window_days or before a row since is ignored",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          },
+          {
+            "requirement": "a missing source prints not recorded",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          },
+          {
+            "requirement": "the command writes nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          }
+        ],
+        "recorded_at": "2026-12-10T12:20:14.561Z",
+        "recorded_by": "a66b3c22-42f3-430c-806f-7ce32478f70e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 124930,
+    "cached": 2264900,
+    "total": 2389830,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 124930,
+        "cached": 2264900,
+        "total": 2389830
+      }
+    },
+    "jobs": [
+      "job-1796900985315-3501005-1"
+    ]
+  }
+}

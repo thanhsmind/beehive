@@ -1,0 +1,159 @@
+{
+  "id": "pla-2",
+  "role": "code",
+  "deps": [
+    "pla-1t"
+  ],
+  "title": "Apply policy ladder steps to the rigor floor",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+    "packages/bee-rs/crates/bee/src/audit.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/policy-ladder/CONTEXT.md",
+    "docs/history/policy-ladder/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+    "packages/bee-rs/crates/bee/src/verbs/config.rs",
+    "packages/bee-rs/crates/bee/src/audit.rs"
+  ],
+  "action": "Implement CONTEXT.md D6 and D7. Add `bee policy apply --tighten [--json]`: write every tighten and add proposal from ladder() into the tracked .bee/config.json rigor_floor array (one rank up, capped at high-risk; add rows appended), set since to now and reason to the incident refs, keep every other row and key, write atomically (fsutil::write_json_atomic or the config.rs write path), append one audit row of a new kind `policy` per change (add `policy` to audit.rs KINDS). Running it twice in a row changes nothing the second time. Add `bee policy apply --loosen <glob> --owner-said \"<words>\"`: refuse without a non-blank --owner-said, refuse a permanent, owner_first or built-in row, refuse unless the row verdict is loosen, never honor gate_bypass; on success lower one rank (at tiny remove the row), set since=now, log a decision through the same store `bee decisions log` writes, with the owner words in the text, and an audit row. Each refusal names the reason and a FIX line, and writes nothing. --tighten with --loosen refuses. Register flags as pl-1 registered report. Edit only existing tests the change forces. Run the verify and quote the count.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy",
+  "must_haves": {
+    "why": "Raising rigor is safe for the agent; lowering it is the owner's gesture (66c4c251).",
+    "out_of_scope": [
+      "the preamble: pl-3 owns it"
+    ],
+    "truths": [
+      "apply --tighten is idempotent",
+      "apply --loosen without --owner-said refuses and writes nothing",
+      "a permanent row never loosens"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ],
+    "open_choices": []
+  },
+  "feature": "policy-ladder",
+  "lane": "standard",
+  "decisions": [
+    "d72ba168-8a4b-4598-9a52-ae5ba30463f7"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pla2-impl",
+    "outcome": "policy apply --tighten (idempotent) and --loosen (owner-only) added with the policy audit kind and registry entry; verify 20 passed, full suite 6043 passed; commits d5a9f0648 and 14f1d3bf3",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+      "packages/bee-rs/crates/bee/src/audit.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "deviations": [
+      "sync-ack: new apply verb; no workflow skill step changes; worker updated outcome-scorecard; pla-4 documents the ladder"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T11:44:48.298Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — 6043 passed 0 failed; verify `-- policy` 20 passed; scratch-store smoke of every refusal and idempotency",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "576f897f-080e-4eb2-a883-20886ce9413c",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy",
+    "claimed_at": "2026-12-10T11:29:47.832Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "sync_ack": "new apply verb; no workflow skill step changes; worker updated outcome-scorecard; pla-4 documents the ladder",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-make-operations-idempotent",
+        "changed": "tighten writes since=now so the incident ages out and a second run changes nothing"
+      },
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "the loosen refusals run before any write, so a refusal leaves the store untouched"
+      }
+    ],
+    "changed_lines": 116,
+    "report": {
+      "outcome": "policy apply --tighten (idempotent) and --loosen (owner-only) added with the policy audit kind and registry entry; verify 20 passed, full suite 6043 passed; commits d5a9f0648 and 14f1d3bf3",
+      "commit": "5b5e4962a59ad0860d1185630dadb0e8044923ff",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+        "packages/bee-rs/crates/bee/src/audit.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — 6043 passed 0 failed; verify `-- policy` 20 passed; scratch-store smoke of every refusal and idempotency",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-make-operations-idempotent — tighten writes since=now so the incident ages out and a second run changes nothing",
+        "bee-principle-boundary-discipline — the loosen refusals run before any write, so a refusal leaves the store untouched"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "catalog.rs PINNED_FLAG_COUNT had to move 273 -> 276 for the three new flags; landed as a second commit 14f1d3bf3 because a sibling commit sat on top of d5a9f0648",
+        "handoff_ledger::check_all_reports_the_follow_up_limit_for_a_lost_run_whose_parent_was_done failed once in a parallel full run and passes alone and on rerun"
+      ],
+      "patch_id": "4f249a2f4ce7bf78475260ff7a519b2cf6d5ba6e"
+    },
+    "reaction": "confirm",
+    "found": [
+      "catalog.rs PINNED_FLAG_COUNT had to move 273 -> 276 for the three new flags; landed as a second commit 14f1d3bf3 because a sibling commit sat on top of d5a9f0648",
+      "handoff_ledger::check_all_reports_the_follow_up_limit_for_a_lost_run_whose_parent_was_done failed once in a parallel full run and passes alone and on rerun"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "apply --tighten is idempotent",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          },
+          {
+            "requirement": "apply --loosen without --owner-said refuses and writes nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          },
+          {
+            "requirement": "a permanent row never loosens",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          }
+        ],
+        "recorded_at": "2026-12-10T12:20:14.582Z",
+        "recorded_by": "a66b3c22-42f3-430c-806f-7ce32478f70e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 106936,
+    "cached": 2384519,
+    "total": 2491455,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 106936,
+        "cached": 2384519,
+        "total": 2491455
+      }
+    },
+    "jobs": [
+      "job-1796902192422-3707304-1"
+    ]
+  }
+}

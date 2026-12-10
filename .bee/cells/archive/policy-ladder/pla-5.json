@@ -1,0 +1,130 @@
+{
+  "id": "pla-5",
+  "role": "code",
+  "deps": [
+    "pla-2"
+  ],
+  "feature": "policy-ladder",
+  "lane": "standard",
+  "title": "Record the active feature on policy audit rows",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+  ],
+  "read_first": [
+    "docs/history/policy-ladder/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/policy.rs",
+    "packages/bee-rs/crates/bee/src/audit.rs"
+  ],
+  "action": "audit_change in verbs/policy.rs passes the literal feature \"policy-ladder\" to crate::audit::append, so every repo that runs bee policy apply records this feature name. Pass the active feature from .bee/state.json instead (read it the way an existing verb already does, for example the state reader used by audit log or intent_group.rs active_feature; reuse, never copy a second parser). When no feature is active, pass the literal \"policy\". Change nothing else. Edit only existing tests the change forces; the tester cell adds new ones.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy",
+  "decisions": [
+    "d72ba168-8a4b-4598-9a52-ae5ba30463f7"
+  ],
+  "must_haves": {
+    "why": "The policy audit trail must name the work that caused the change in the repo that runs it, not the feature that built the verb.",
+    "truths": [
+      "a policy apply audit row carries the active feature from state",
+      "with no active feature the row carries policy",
+      "no audit row in any repo carries the literal policy-ladder unless that is the active feature"
+    ],
+    "out_of_scope": [
+      "any other change to policy apply"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "open_choices": []
+  },
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pla5-impl",
+    "outcome": "policy audit rows carry the active feature, or policy when none; commit e6fb5b304",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+    ],
+    "deviations": [
+      "sync-ack: one-line audit feature fix; the policy ladder concept covers the audit trail"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T12:10:07.382Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — 6059 passed, 0 failed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "576f897f-080e-4eb2-a883-20886ce9413c",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy",
+    "claimed_at": "2026-12-10T12:04:26.695Z",
+    "knowledge_delta": [],
+    "sync_ack": "one-line audit feature fix; the policy ladder concept covers the audit trail",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 8,
+    "report": {
+      "outcome": "policy audit rows carry the active feature, or policy when none; commit e6fb5b304",
+      "commit": "e6fb5b304bd1078871319fc8e23242cc9ea610a6",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — 6059 passed, 0 failed",
+      "deviations": [],
+      "principles_used": [],
+      "skipped": [
+        "knowledge delta — not written"
+      ],
+      "found": [
+        "intent_group::active_feature is private; reused its logic via read_state_brief instead"
+      ],
+      "patch_id": "5040705bd6abb5a5d6dfad7eb022869a39703b8c"
+    },
+    "skipped": [
+      "knowledge delta — not written"
+    ],
+    "found": [
+      "intent_group::active_feature is private; reused its logic via read_state_brief instead"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a policy apply audit row carries the active feature from state",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          },
+          {
+            "requirement": "with no active feature the row carries policy",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          },
+          {
+            "requirement": "no audit row in any repo carries the literal policy-ladder unless that is the active feature",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          }
+        ],
+        "recorded_at": "2026-12-10T12:20:14.638Z",
+        "recorded_by": "a66b3c22-42f3-430c-806f-7ce32478f70e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 25149,
+    "cached": 203255,
+    "total": 228404,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 25149,
+        "cached": 203255,
+        "total": 228404
+      }
+    },
+    "jobs": [
+      "job-1796904271338-274843-1"
+    ]
+  }
+}

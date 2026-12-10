@@ -1,0 +1,146 @@
+{
+  "id": "pla-5t",
+  "role": "test",
+  "deps": [
+    "pla-5"
+  ],
+  "feature": "policy-ladder",
+  "lane": "standard",
+  "title": "Test the feature on policy audit rows",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+  ],
+  "read_first": [
+    "docs/history/policy-ladder/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+  ],
+  "action": "Add tests in the policy.rs test module, named policy_audit_feature_*: in a temporary store with .bee/onboarding.json and a .bee/state.json naming an active feature, run policy apply --tighten so it changes a row and assert the new audit row's feature equals that active feature; with no active feature assert it equals policy. Prove a test goes red when the literal policy-ladder comes back, then restore. Edit only the test module. Run only the verify, never the full suite.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy_audit_feature_",
+  "decisions": [
+    "d72ba168-8a4b-4598-9a52-ae5ba30463f7"
+  ],
+  "must_haves": {
+    "why": "Pin the audit row feature so the hardcoded name cannot come back.",
+    "truths": [
+      "a test fails if the audit row feature is hardcoded"
+    ],
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "open_choices": []
+  },
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pla5t-test",
+    "outcome": "Added policy_audit_feature_ tests (active feature and none -> policy); red when the policy-ladder literal returns; commit 34a582c79a50f0d1e546a45bf09f39758218bc43",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-module-only change in policy.rs; no behavior change, concepts stay accurate"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T12:16:16.776Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy_audit_feature_ — green:unit — 2 passed, 6089 filtered; test-module-only change in policy.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "a66b3c22-42f3-430c-806f-7ce32478f70e",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy_audit_feature_",
+    "claimed_at": "2026-12-10T12:10:51.349Z",
+    "ownership_overrides": [
+      {
+        "verb": "capCell",
+        "forced_by": "a66b3c22-42f3-430c-806f-7ce32478f70e",
+        "owner_bypassed": null,
+        "at": "2026-12-10T12:16:16.742Z"
+      }
+    ],
+    "knowledge_delta": [],
+    "sync_ack": "test-module-only change in policy.rs; no behavior change, concepts stay accurate",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "checked that the two new tests ran by name, not only the green count"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "put the hardcoded literal back and watched both tests fail on the feature value before I restored it"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "drove the CLI verb and checked the audit rows it wrote, not the internal calls"
+      }
+    ],
+    "changed_lines": 22,
+    "report": {
+      "outcome": "Added policy_audit_feature_ tests (active feature and none -> policy); red when the policy-ladder literal returns; commit 34a582c79a50f0d1e546a45bf09f39758218bc43",
+      "commit": "34a582c79a50f0d1e546a45bf09f39758218bc43",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy_audit_feature_ — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- policy_audit_feature_ — green:unit — 2 passed, 6089 filtered; test-module-only change in policy.rs",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — checked that the two new tests ran by name, not only the green count"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — put the hardcoded literal back and watched both tests fail on the feature value before I restored it",
+        "bee-principle-test-behavior-not-structure — drove the CLI verb and checked the audit rows it wrote, not the internal calls"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full clippy + full suite proof command — the cell says run only the verify, never the full suite",
+        "knowledge delta — this change only adds tests and has no new why to record"
+      ],
+      "patch_id": "88f5b505680d0c7c7f883d9165fa6126d3c3fb43"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full clippy + full suite proof command — the cell says run only the verify, never the full suite",
+      "knowledge delta — this change only adds tests and has no new why to record"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a test fails if the audit row feature is hardcoded",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+          }
+        ],
+        "recorded_at": "2026-12-10T12:20:14.647Z",
+        "recorded_by": "a66b3c22-42f3-430c-806f-7ce32478f70e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 33453,
+    "cached": 233128,
+    "total": 266581,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 33453,
+        "cached": 233128,
+        "total": 266581
+      }
+    },
+    "jobs": [
+      "job-1796904664829-456717-1"
+    ]
+  }
+}

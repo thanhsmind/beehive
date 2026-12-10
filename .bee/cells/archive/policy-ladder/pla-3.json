@@ -1,0 +1,132 @@
+{
+  "id": "pla-3",
+  "role": "code",
+  "deps": [
+    "pla-1t"
+  ],
+  "title": "Show the policy ladder at session start",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs"
+  ],
+  "read_first": [
+    "docs/history/policy-ladder/CONTEXT.md",
+    "docs/history/policy-ladder/plan.md",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+    "packages/bee-rs/crates/bee/src/verbs/policy.rs"
+  ],
+  "action": "Implement CONTEXT.md D8 in hooks/session_preamble/budget.rs, next to the Fix-at debt block (budget.rs:879-884, and its budget table entry at :528). When the ladder summary from verbs::policy has any tighten, add or loosen proposal, push a blank line, `### Policy ladder: <t> tighten, <a> add, <l> ready to loosen`, and one line `- next: bee policy report, then bee policy apply --tighten; a loosen step needs the owner's words`. Print nothing when all counts are zero or the read fails. Register the block in the budget table like Fix-at debt so the trimmer handles it. Keep the preamble fast: at most one version-control log call. Edit only existing tests the change forces. Run the verify and quote the count.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- preamble",
+  "must_haves": {
+    "why": "The owner did not feel the learning layer; the session start is where every leader sees it.",
+    "out_of_scope": [
+      "policy.rs logic beyond a summary accessor"
+    ],
+    "truths": [
+      "the block shows when a proposal is open",
+      "nothing shows when the ladder is empty"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ],
+    "open_choices": []
+  },
+  "feature": "policy-ladder",
+  "lane": "standard",
+  "decisions": [
+    "d72ba168-8a4b-4598-9a52-ae5ba30463f7"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pla3-impl",
+    "outcome": "Policy ladder block shown at session start and registered in the droppable budget table; 99 preamble tests pass; commit 683ff8c02",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "deviations": [
+      "sync-ack: preamble block only; worker updated token-economy concept; pla-4 owns the policy ladder concept"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T11:38:05.228Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- preamble — green:unit — 99 passed; clippy -D warnings clean; full suite has 1 unrelated failure (catalog flag-count pin)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "576f897f-080e-4eb2-a883-20886ce9413c",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- preamble",
+    "claimed_at": "2026-12-10T11:29:49.067Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "sync_ack": "preamble block only; worker updated token-economy concept; pla-4 owns the policy ladder concept",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 25,
+    "report": {
+      "outcome": "Policy ladder block shown at session start and registered in the droppable budget table; 99 preamble tests pass; commit 683ff8c02",
+      "commit": "683ff8c02f8210e4dfbad68f702184f2d95fddba",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- preamble — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- preamble — green:unit — 99 passed; clippy -D warnings clean; full suite has 1 unrelated failure (catalog flag-count pin)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "no new test for the block — the cell allows edits only to existing tests the change forces"
+      ],
+      "found": [
+        "catalog::tests::distinct_flag_vocabulary_is_pinned_so_growth_is_a_decision fails 276 vs pinned 273 from the policy verb flags; PINNED_FLAG_COUNT needs a bump (a sibling has an uncommitted catalog.rs edit)"
+      ],
+      "patch_id": "a23a4dc34735093dfb1a7e71c20126b9ecb4a58f"
+    },
+    "skipped": [
+      "no new test for the block — the cell allows edits only to existing tests the change forces"
+    ],
+    "found": [
+      "catalog::tests::distinct_flag_vocabulary_is_pinned_so_growth_is_a_decision fails 276 vs pinned 273 from the policy verb flags; PINNED_FLAG_COUNT needs a bump (a sibling has an uncommitted catalog.rs edit)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the block shows when a proposal is open",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs"
+          },
+          {
+            "requirement": "nothing shows when the ladder is empty",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs"
+          }
+        ],
+        "recorded_at": "2026-12-10T12:20:14.601Z",
+        "recorded_by": "a66b3c22-42f3-430c-806f-7ce32478f70e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 39764,
+    "cached": 425167,
+    "total": 464931,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 39764,
+        "cached": 425167,
+        "total": 464931
+      }
+    },
+    "jobs": [
+      "job-1796902193921-3707735-1"
+    ]
+  }
+}
