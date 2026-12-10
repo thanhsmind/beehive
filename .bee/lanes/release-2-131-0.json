@@ -462,5 +462,14 @@
         }
       ]
     }
+  },
+  "route": {
+    "class": "release",
+    "lane": "small",
+    "flags": [],
+    "product_files": 3,
+    "rationale": "release execution, two plugin manifests and the release manifest move through scripts/release.sh",
+    "updated_at": "2026-12-10T01:52:23.459Z",
+    "feature": "release-2-131-0"
   }
 }
