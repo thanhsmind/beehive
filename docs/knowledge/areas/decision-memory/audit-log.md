@@ -12,8 +12,8 @@ bee:
   sources: ["knowledge-first-lean-decisions cells kbc-2, kbc-3, kbc-4 (traces in .bee/cells/, 2026-11-07)", "outcome-scorecard cells osc-2/osc-2t (docs/history/outcome-scorecard/plan.md, 2026-11-17)", packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/audit.rs, packages/bee/LEADER.md (§ Capture what settles)]
   authoritative_for: "decision-memory: what belongs in the audit log and what stays a decision"
   anchors: [packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs]
-  verified_at: 2026-12-09
-  verified_commit: faf2ac4fe06b86ee12430583f3f9a8d9d89dfb10
+  verified_at: 2026-12-10
+  verified_commit: 1be90a95077b136c31a8e5ad73a53ebd713be6af
 ---
 
 # Decision Memory — the audit log for bookkeeping
@@ -44,9 +44,9 @@ tracked file with `merge=union`, written by `bee audit log --kind <k> --feature
 <f> --note "<text>"` and read by `bee audit list`. It is tracked on purpose:
 `.bee/logs/` is git-ignored, so rows there would never reach main through a
 worktree merge, and the close doors run on main. The kind set is closed
-at 23 kinds (`KINDS` in `audit.rs`): `gate`, `gate-bypass`, `close`, `merge`,
+at 24 kinds (`KINDS` in `audit.rs`): `gate`, `gate-bypass`, `close`, `merge`,
 `release`, `scribing`, `promote`, `handoff`, `handoff-waived`,
-`handoff-dispatched`, the four upkeep kinds (`knowledge-upkeep`,
+`handoff-dispatched`, `policy`, the four upkeep kinds (`knowledge-upkeep`,
 `verify-upkeep`, `fix-at-upkeep`, `curator-run`) and nine `*-deferral` kinds
 (judge, uat, capture, knowledge-freshness, impact, routing, doc, leader-check,
 dissent).
@@ -80,7 +80,7 @@ D2). Without it nobody can count how often a plan was reopened, because only an
 auto set wrote a row (`gate-bypass`). The `gate` row is written for each gate a
 set touched, so a merged shape+execution set writes two; `gate-bypass` stays
 beside it for auto. A refused set writes nothing. Find the writer by searching
-`"gate"` in `verbs/state_group/set_gate.rs`.
+`"gate"` in `packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs`.
 
 ## Open Gaps
 
