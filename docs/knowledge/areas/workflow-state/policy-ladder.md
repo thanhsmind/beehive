@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/workflow-state/overview.md]
-  decisions: ["d72ba168 (policy-ladder D1-D9, docs/history/policy-ladder/CONTEXT.md, 2026-12-10 — outcomes give each rigor_floor row a verdict; the agent tightens, only the owner loosens; the session start shows open work)", 66c4c251 (autonomy is earned and the human flips the switch — why loosening stays with the owner)]
+  decisions: ["policy-ladder D1-D9 (docs/history/policy-ladder/CONTEXT.md, 2026-12-10 — outcomes give each rigor_floor row a verdict; the agent tightens, only the owner loosens; the session start shows open work)", 66c4c251 (autonomy is earned and the human flips the switch — why loosening stays with the owner)]
   sources: ["policy-ladder cells pla-1/pla-1t/pla-2/pla-2t/pla-3/pla-3t/pla-4 (docs/history/policy-ladder/plan.md, 2026-12-10)", packages/bee-rs/crates/bee/src/verbs/policy.rs, packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
   authoritative_for: "workflow-state: the policy ladder — row fields, incident sources, clean runs, verdicts, tighten and loosen rules, the session-start block, config keys"
   anchors: [packages/bee-rs/crates/bee/src/verbs/policy.rs, packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
@@ -22,7 +22,7 @@ Read when: a session start shows `### Policy ladder`, you want to know why a pat
 
 ## Purpose & Boundaries
 
-The post "Our PRs doubled every 45 days" (claude.dev, 2026-12-08) describes five layers. The last layer is an outer loop: it reads outcomes (reverts, fix-forwards, incidents) and updates the policy, and each team overrides the default policy per folder. Bee already had the policy (`rigor_floor` rows) and the outcomes (the scorecard in [outcome-scorecard.md](outcome-scorecard.md)). It had no link between them. The policy ladder is that link (decision d72ba168).
+The post "Our PRs doubled every 45 days" (claude.dev, 2026-12-08) describes five layers. The last layer is an outer loop: it reads outcomes (reverts, fix-forwards, incidents) and updates the policy, and each team overrides the default policy per folder. Bee already had the policy (`rigor_floor` rows) and the outcomes (the scorecard in [outcome-scorecard.md](outcome-scorecard.md)). It had no link between them. The policy ladder is that link (policy-ladder D1-D9).
 
 The ladder is deterministic. It reads recorded outcomes and runs no model. It stores no incident list: it derives every verdict at read time, the same way the scorecard does. It has no schedule. The loop runs when a session starts and when an agent runs the verb. A row moves one rank at a time along `docs`, `tiny`, `small`, `standard`, `high-risk`.
 
