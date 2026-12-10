@@ -418,6 +418,7 @@ a malformed record has earned none.
   refused the same way, so a route raised after the gate cannot let one in.
   An approval by the user, and an auto approval with no owner-first hit, are
   unchanged. Rule home for leaders: `skills/bee-hive/references/gates-and-delegation.md`.
+  A floor row moves with the project's own outcomes: see [policy-ladder.md](policy-ladder.md) for how `bee policy apply` raises it after an incident and lowers it only on the owner's words.
 
 - R106 — The gate vocabulary is five names: context, shape, execution, review,
   and uat (uat-gate-before-merge D1, cells ug-1..3, 2026-08-17). The uat gate

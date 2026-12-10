@@ -40,6 +40,8 @@ Read when: reading or extending `bee report outcomes --by-feature`, checking why
 
 `bee policy report [--json]` (policy-ladder D2-D5, D9) gives each repo `rigor_floor` row a verdict from the outcomes this concept describes: fix-first cells, P1 review findings and `Revert` commits are incidents; closed features whose cells touch the row glob are clean runs. It reads at read time and writes nothing, and an absent source prints `not recorded`. The window and loosen threshold come from the config keys `policy_window_days` and `policy_loosen_after`; find the defaults in the policy module named under Pointers.
 
+The full ladder is in [policy-ladder.md](policy-ladder.md).
+
 `bee policy apply` (D6, D7) is the only writer. `--tighten` is open to the agent because raising a floor is safe, and it writes only rows found in the tracked `.bee/config.json`: a row that lives in another config layer is skipped, never duplicated. It is idempotent because a written row's `since` moves past the incident that caused it. `--loosen` is the owner's gesture (decision 66c4c251): it needs the owner's words, refuses a permanent, owner_first or built-in row and any row whose verdict is not `loosen`, and no `gate_bypass` level skips it. It writes the config row first, then the decision and the audit row, so a refusal never leaves a record of a change that did not happen.
 
 ## Rejected Options
