@@ -8,7 +8,7 @@ bee:
   id: pattern-20260821-instruction-text-is-an-untested-code-path
   lifecycle: active
   areas: [rust-runtime, workflow-state, doctrine-layer]
-  sources: ["capture stub 10712761 (worker-proof-line-skew, cell wpls-1)", docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md, docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md, "first bee-verify-upkeep run, 2026-09-02 — the feature map taught a cap command the CLI refuses"]
+  sources: ["capture stub 10712761 (worker-proof-line-skew, cell wpls-1)", docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md, docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md, "first bee-verify-upkeep run, 2026-09-02 — the feature map taught a cap command the CLI refuses", "capture stub 60b77c60 (supervisor-steer-leader-flag, decision 1bf9ed69)"]
   polarity: pitfall
   critical: true
 ---
@@ -90,3 +90,15 @@ skill, so the durable owner here is a cadence, not a check. Prose stays
 because nothing else can hold it: **a recipe is proven by being run, and
 a verification map that has never been driven is documentation, not
 verification.**
+
+**A text-reading test reads only the spans it was told to read.**
+(supervisor-steer-leader-flag, 2026-12-10.) A test required the leader
+flag in every steer command of the supervisor playbook. It scanned only
+inline backtick spans. One example command sat in a fenced block, lost the
+flag, and the test stayed green. The test now also reads each fenced line
+that starts with `$ `, and it requires a minimum count of checked spans, so
+a scan that finds nothing fails. When a test owns tokens in prose, it reads
+every form the prose uses for them — inline spans and fenced examples — and
+it asserts that it checked more than zero
+(`the_supervisor_playbook_gives_every_steer_command_the_leader_flag` in
+`packages/bee-rs/crates/bee/src/hooks/session_init.rs`).
