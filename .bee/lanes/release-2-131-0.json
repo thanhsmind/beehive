@@ -14,7 +14,12 @@
   "next_action": "Continue bee-exploring for \"release-2-131-0\" (lane).",
   "created_at": "2026-12-10T01:47:50.180Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "[7] `bee state handoff send` → `[handoff_sent] run run-67b054b14b593719`",
+    "asked_at": "2026-12-10T02:04:49.346Z",
+    "session": "17f079f4-3b9a-47e0-8a89-a4f90f9f1bdf"
+  },
   "gate_preview": {
     "feature": "release-2-131-0",
     "plan_sha256": "0b603b97e1ac77782d75015afd0a6c1a6e0e81e3efc7637761a0251502ed7557",

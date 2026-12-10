@@ -1,0 +1,108 @@
+{
+  "id": "rel21310-1c",
+  "feature": "release-2-131-0",
+  "title": "Check the published 2.131.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21310-1"
+  ],
+  "decisions": [
+    "426a446f-47df-43af-83c7-27c61800ac76",
+    "c2030984-a16b-40fb-a1b2-4cf274f0bb95"
+  ],
+  "files": [
+    "docs/history/release-2-131-0/reports/rel21310-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-131-0/CONTEXT.md",
+    "docs/history/release-2-131-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.131.0; tag v2.131.0 exists locally and on origin (git ls-remote --tags origin v2.131.0); the GitHub release v2.131.0 lists the five binaries and SHA256SUMS (gh release view v2.131.0 --json assets); the release-binaries run for v2.131.0 concluded success. Write each check with its command and output to docs/history/release-2-131-0/reports/rel21310-1c.md and commit it with the trailer cell: rel21310-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.131.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "tester-rel21310-1c",
+    "outcome": "All four C1 checks pass for v2.131.0 (manifests, tag on origin, 5 binaries + SHA256SUMS, release-binaries success); report committed 27b9437a1",
+    "files_changed": [
+      "docs/history/release-2-131-0/reports/rel21310-1c.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-10T02:06:59.944Z",
+    "behavior_change": false,
+    "verification_evidence": "read-only check of the published release https://github.com/thanhsmind/beehive/actions/runs/48452661429",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "94bd3952-eff9-4779-8662-74d5e97f6788",
+    "verify_command": "gh release view v2.131.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-10T02:05:28.917Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "downloaded SHA256SUMS and read the real run conclusion instead of trusting rel21310-1's self-report"
+      }
+    ],
+    "changed_lines": 62,
+    "report": {
+      "outcome": "All four C1 checks pass for v2.131.0 (manifests, tag on origin, 5 binaries + SHA256SUMS, release-binaries success); report committed 27b9437a1",
+      "commit": "27b9437a1d9323cc4e54c2b8e82697454bf47521",
+      "files": [
+        "docs/history/release-2-131-0/reports/rel21310-1c.md"
+      ],
+      "tests": "gh release view v2.131.0 --json assets --jq '.assets | length' — green:live — read-only check of the published release https://github.com/thanhsmind/beehive/actions/runs/48452661429",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — downloaded SHA256SUMS and read the real run conclusion instead of trusting rel21310-1's self-report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy + cargo test proof command — commit adds one markdown report, no code touched"
+      ],
+      "found": [
+        "Windows workflow fails on v2.131.0 tag (run 48452661235) and on main since at least 8b8c9a467; CI for 3191a3483 was still in progress at check time"
+      ],
+      "patch_id": "af741ad5cfb4fa4d0046e94dffc640b967b50d12"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy + cargo test proof command — commit adds one markdown report, no code touched"
+    ],
+    "found": [
+      "Windows workflow fails on v2.131.0 tag (run 48452661235) and on main since at least 8b8c9a467; CI for 3191a3483 was still in progress at check time"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 28267,
+    "cached": 266433,
+    "total": 294700,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 28267,
+        "cached": 266433,
+        "total": 294700
+      }
+    },
+    "jobs": [
+      "job-1796868335152-2578526-1"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-17f079f4-3b9a-47e0-8a89-a4f90f9f1bdf-mark-mxgwzb04",
+  "run_id": "run-67b054b14b593719",
+  "project_id": "beehive",
+  "session_id": "17f079f4-3b9a-47e0-8a89-a4f90f9f1bdf",
+  "feature": "release-2-131-0",
+  "sent_at": "2026-12-10T02:04:40.962Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-17f079f4-3b9a-47e0-8a89-a4f90f9f1bdf-mark-mxgwzb04.md",
+  "task_text": "Handoff from previous leader session (context 130k tokens past 120k mark).\nCurrent feature: release-2-131-0\nOpen or claimed cells: rel21310-1c\n\nOwner request (sup-20261210-33ef, verbatim): \"push code release bản mới rồi báo waggledance update cho toàn bộ project đang dùng\". Release 2.131.0 is PUBLISHED and the result mail is sent (seq 466). Left in lane release-2-131-0: (1) run the independent read-only test cell rel21310-1c through bee dispatch prepare --kind cell --role test --claim (check manifests 2.131.0, tag v2.131.0 on origin, gh release assets 5 binaries + SHA256SUMS, release-binaries run 48452661429 success; write docs/history/release-2-131-0/reports/rel21310-1c.md); (2) record bee audit log --kind leader-check-deferral for the trailerless release commit 3191a3483 and a feature-local decision for D1, then bee close the lane; (3) reinstall .bee/bin/bee from the release build if needed. Standing orders: do NOT send update notices to other projects — the owner confirms that message first. The unhobble-harness UAT gate stays with the owner. Reply in Vietnamese. Report back with waggledance mail send --to wd --corr sup-20261210-33ef --kind result.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/release-2-131-0"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

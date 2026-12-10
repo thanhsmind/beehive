@@ -1,0 +1,170 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "release-2-131-0",
+  "closed_at": "2026-12-10T02:07:24.186Z",
+  "sessions": [
+    {
+      "session_id": "17f079f4-3b9a-47e0-8a89-a4f90f9f1bdf",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 200,
+          "output": 35957,
+          "cache_write": 123092,
+          "cache_read": 8584207,
+          "new": 159249,
+          "cached": 8584207,
+          "total": 8743456
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796867199894,
+      "ended_ms": 1796868293598,
+      "totals": {
+        "new": 159249,
+        "cached": 8584207,
+        "total": 8743456
+      }
+    },
+    {
+      "session_id": "94bd3952-eff9-4779-8662-74d5e97f6788",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 58,
+          "output": 8065,
+          "cache_write": 53409,
+          "cache_read": 1291118,
+          "new": 61532,
+          "cached": 1291118,
+          "total": 1352650
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796868285952,
+      "ended_ms": 1796868441240,
+      "totals": {
+        "new": 61532,
+        "cached": 1291118,
+        "total": 1352650
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 220781,
+      "cached": 9875325,
+      "total": 10096106
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 296959,
+      "cached": 10439984,
+      "total": 10736943
+    },
+    "herding": {
+      "new": 76178,
+      "cached": 564659,
+      "total": 640837,
+      "models": {
+        "claude-haiku-5-5": {
+          "input": 30,
+          "output": 6790,
+          "cache_write": 41091,
+          "cache_read": 298226,
+          "new": 47911,
+          "cached": 298226,
+          "total": 346137
+        },
+        "claude-opus-5-5": {
+          "input": 24,
+          "output": 6265,
+          "cache_write": 21978,
+          "cache_read": 266433,
+          "new": 28267,
+          "cached": 266433,
+          "total": 294700
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "1fe17526-22a8-478c-9f5d-01910d59245c",
+      "models": {
+        "claude-haiku-5-5": {
+          "input": 8,
+          "output": 2338,
+          "cache_write": 19823,
+          "cache_read": 52869,
+          "new": 22169,
+          "cached": 52869,
+          "total": 75038
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796867565957,
+      "ended_ms": 1796867581674,
+      "totals": {
+        "new": 22169,
+        "cached": 52869,
+        "total": 75038
+      },
+      "job_id": "job-1796867564770-2506354-1"
+    },
+    {
+      "session_id": "eaa26420-091b-4386-a1c3-f1cce93ee5a6",
+      "models": {
+        "claude-haiku-5-5": {
+          "input": 22,
+          "output": 4452,
+          "cache_write": 21268,
+          "cache_read": 245357,
+          "new": 25742,
+          "cached": 245357,
+          "total": 271099
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796867643758,
+      "ended_ms": 1796868230191,
+      "totals": {
+        "new": 25742,
+        "cached": 245357,
+        "total": 271099
+      },
+      "job_id": "job-1796867643150-2508823-1"
+    },
+    {
+      "session_id": "0c2c0494-d92b-4fe4-945d-547273647520",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 24,
+          "output": 6265,
+          "cache_write": 21978,
+          "cache_read": 266433,
+          "new": 28267,
+          "cached": 266433,
+          "total": 294700
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1796868335675,
+      "ended_ms": 1796868406703,
+      "totals": {
+        "new": 28267,
+        "cached": 266433,
+        "total": 294700
+      },
+      "job_id": "job-1796868335152-2578526-1"
+    }
+  ]
+}
