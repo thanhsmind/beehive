@@ -1,0 +1,39 @@
+{
+  "id": "ku1210-1",
+  "title": "Correct two drifted knowledge concepts",
+  "feature": "ku-1210-drift",
+  "role": "docs",
+  "lane": "tiny",
+  "files": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+  ],
+  "action": "In audit-log.md B2, change the closed kind set from 23 to 24 and add policy to the list (source: audit.rs KINDS). In the instruction-text pattern, narrow the sentence that says the parity tests own constant claims: they assert a few load-bearing tokens, and no test ties PROOF_RESULT_VALUES (finish_support.rs) to the prose. Revise in place, regenerate indexes.",
+  "goal": "audit-log.md names 24 audit kinds including policy (audit.rs KINDS); instruction-text pattern no longer claims the parity tests own PROOF_RESULT_VALUES.",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+  ],
+  "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+  "status": "dropped",
+  "tester_rule": true,
+  "deps": [],
+  "decisions": [],
+  "read_first": [],
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null,
+    "dropped_reason": "added before the feature lane existed; re-added after start-feature"
+  }
+}

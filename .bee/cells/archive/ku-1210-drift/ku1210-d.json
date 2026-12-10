@@ -1,0 +1,149 @@
+{
+  "id": "ku1210-d",
+  "title": "Check the lowered ratchet ceiling",
+  "feature": "ku-1210-drift",
+  "role": "test",
+  "lane": "small",
+  "deps": [
+    "ku1210-c"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+  ],
+  "action": "Read the ku1210-c diff. Check that only dangling_code_path changed, from 351 to 350, and that .bee/bin/bee knowledge check --json reports 350 dangling_code_path findings. Run the verify with a private CARGO_TARGET_DIR. Edit nothing unless the value is wrong.",
+  "goal": "Independent proof that the ratchet fixture equals the current finding count and the test passes.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "decisions": [
+    "bb681cc2-468b-434c-8cf3-66ba6c2f31a4"
+  ],
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+    "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+  ],
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "other ratchet keys"
+    ],
+    "truths": [
+      "only dangling_code_path changed",
+      "the fixture value equals the live count",
+      "the ratchet test passes"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku-ratchet-check",
+    "outcome": "Confirmed 81625f4 changes only dangling_code_path 351->350; live bee knowledge check count is 350; knowledge_ratchet passes 2/2; no edit needed (verified at 81625f4fcffc8b1464dfde3babee5ac0fb77577f)",
+    "files_changed": [
+      "docs/history/ku-1210-drift/CONTEXT.md",
+      "docs/history/ku-1210-drift/plan.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md",
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+    ],
+    "deviations": [
+      "sync-ack: worker reported done with its verify green; leader settled the cap"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T13:30:53.465Z",
+    "behavior_change": false,
+    "verification_evidence": "CARGO_TARGET_DIR=/tmp/ku1210d-target cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — fixture-only change checked by its own ratchet test; full clippy -D warnings + release suite also rc=0 (6783 passed, 0 failed)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "24afdf91-8a2f-4216-9c43-73622a9f0623",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+    "claimed_at": "2026-12-10T13:26:53.500Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+    ],
+    "sync_ack": "worker reported done with its verify green; leader settled the cap",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "read the live knowledge check count and the actual diff instead of trusting the ku1210-c self-report"
+      }
+    ],
+    "commit_pending": "read-only checker: no edits to commit",
+    "changed_lines": 2,
+    "report": {
+      "outcome": "Confirmed 81625f4 changes only dangling_code_path 351->350; live bee knowledge check count is 350; knowledge_ratchet passes 2/2; no edit needed (verified at 81625f4fcffc8b1464dfde3babee5ac0fb77577f)",
+      "commit": "81625f4fcffc8b1464dfde3babee5ac0fb77577f",
+      "files": [
+        "docs/history/ku-1210-drift/CONTEXT.md",
+        "docs/history/ku-1210-drift/plan.md",
+        "docs/knowledge/areas/decision-memory/audit-log.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/project/overview.md",
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+        "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md",
+        "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — CARGO_TARGET_DIR=/tmp/ku1210d-target cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — fixture-only change checked by its own ratchet test; full clippy -D warnings + release suite also rc=0 (6783 passed, 0 failed)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — read the live knowledge check count and the actual diff instead of trusting the ku1210-c self-report"
+      ],
+      "reaction": "confirm",
+      "patch_id": "f291902c752aed2af6c8c49cc9123b7b82814d13"
+    },
+    "reaction": "confirm",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "only dangling_code_path changed",
+            "artifact": "docs/history/ku-1210-drift/CONTEXT.md"
+          },
+          {
+            "requirement": "the fixture value equals the live count",
+            "artifact": "docs/history/ku-1210-drift/CONTEXT.md"
+          },
+          {
+            "requirement": "the ratchet test passes",
+            "artifact": "docs/history/ku-1210-drift/CONTEXT.md"
+          }
+        ],
+        "recorded_at": "2026-12-10T13:34:05.379Z",
+        "recorded_by": "24afdf91-8a2f-4216-9c43-73622a9f0623",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 21762,
+    "cached": 161606,
+    "total": 183368,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 21762,
+        "cached": 161606,
+        "total": 183368
+      }
+    },
+    "jobs": [
+      "job-1796909215876-831559-1"
+    ]
+  }
+}

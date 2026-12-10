@@ -2718,5 +2718,10 @@
     "capped": 10,
     "dropped": 0,
     "archived_at": "2026-12-10T12:21:42.624Z"
+  },
+  "ku-1210-drift": {
+    "capped": 4,
+    "dropped": 2,
+    "archived_at": "2026-12-10T13:34:28.768Z"
   }
 }

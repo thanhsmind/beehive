@@ -1,0 +1,123 @@
+{
+  "id": "ku1210-a",
+  "title": "Correct two drifted knowledge concepts",
+  "feature": "ku-1210-drift",
+  "role": "docs",
+  "lane": "tiny",
+  "files": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+  ],
+  "action": "In audit-log.md B2, change the closed kind set from 23 to 24 and add policy to the list (source: audit.rs KINDS). In the instruction-text pattern, narrow the sentence that says the parity tests own constant claims: they assert a few load-bearing tokens, and no test ties PROOF_RESULT_VALUES (finish_support.rs) to the prose. Also write the full path packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs at audit-log.md line 83 (strict dangling_code_path), and run bee knowledge confirm --id decision-memory-audit-log after the edit (strict stale_anchor). Revise in place, regenerate indexes with bee knowledge index.",
+  "goal": "audit-log.md names 24 audit kinds including policy (audit.rs KINDS); instruction-text pattern no longer claims the parity tests own PROOF_RESULT_VALUES.",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+  ],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"audit-log.md|instruction-text-is-an-untested\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/audit.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "must_haves": {
+    "why": "A knowledge-upkeep run found two concepts that drifted from their sources.",
+    "out_of_scope": [
+      "product code",
+      "other concepts"
+    ],
+    "truths": [
+      "audit-log.md states 24 kinds and lists policy",
+      "the instruction-text pattern does not say the parity tests own PROOF_RESULT_VALUES"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "Revise in place; never append a correction",
+      "Never hand-edit generated index.md files"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "deps": [],
+  "decisions": [],
+  "trace": {
+    "worker": "ku-writer",
+    "outcome": "audit-log.md now 24 kinds incl. policy, full set_gate.rs path; instruction-text pattern narrowed; commit dac4daf41",
+    "files_changed": [
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-10T13:21:18.202Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only cell, so the brief's verify replaces the cargo proof command",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "24afdf91-8a2f-4216-9c43-73622a9f0623",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"audit-log.md|instruction-text-is-an-untested\"",
+    "claimed_at": "2026-12-10T13:20:38.220Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "changed_lines": 17,
+    "report": {
+      "outcome": "audit-log.md now 24 kinds incl. policy, full set_gate.rs path; instruction-text pattern narrowed; commit dac4daf41",
+      "commit": "dac4daf41b9b3646f129b729053f6591efe88e28",
+      "files": [
+        "docs/knowledge/areas/decision-memory/audit-log.md",
+        "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"audit-log.md|instruction-text-is-an-untested\" — green:static — docs-only cell, so the brief's verify replaces the cargo proof command",
+      "deviations": [],
+      "knowledge_used": [],
+      "skipped": [
+        "cargo clippy/test — no product code touched"
+      ],
+      "patch_id": "d42a4f9ea5b857e5be8ad6461b1479a66c6d7f28"
+    },
+    "skipped": [
+      "cargo clippy/test — no product code touched"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "audit-log.md states 24 kinds and lists policy",
+            "artifact": "docs/knowledge/areas/decision-memory/audit-log.md"
+          },
+          {
+            "requirement": "the instruction-text pattern does not say the parity tests own PROOF_RESULT_VALUES",
+            "artifact": "docs/knowledge/areas/decision-memory/audit-log.md"
+          }
+        ],
+        "recorded_at": "2026-12-10T13:34:05.349Z",
+        "recorded_by": "24afdf91-8a2f-4216-9c43-73622a9f0623",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 29950,
+    "cached": 159519,
+    "total": 189469,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 29950,
+        "cached": 159519,
+        "total": 189469
+      }
+    },
+    "jobs": [
+      "job-1796908849124-774930-1"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "ku1210-2",
+  "title": "Check the two corrected concepts against their sources",
+  "feature": "ku-1210-drift",
+  "role": "test",
+  "lane": "tiny",
+  "deps": [
+    "ku1210-1"
+  ],
+  "files": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+  ],
+  "action": "Read the diff of ku1210-1. Check that audit-log.md lists exactly the 24 KINDS in packages/bee-rs/crates/bee/src/audit.rs, and that the instruction-text pattern makes no claim that verification_contract_parity.rs or agents_block_render_parity.rs test PROOF_RESULT_VALUES (rg both test files). Run the verify. Fix nothing in product code.",
+  "goal": "Independent proof that both corrected concepts match their sources and the bundle validates.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": ".bee/bin/bee knowledge check --strict && .bee/bin/bee knowledge index --check",
+  "status": "dropped",
+  "tester_rule": true,
+  "decisions": [],
+  "read_first": [],
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null,
+    "dropped_reason": "added before the feature lane existed; re-added after start-feature"
+  }
+}

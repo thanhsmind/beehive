@@ -1,0 +1,137 @@
+{
+  "id": "ku1210-b",
+  "title": "Check the two corrected concepts against their sources",
+  "feature": "ku-1210-drift",
+  "role": "test",
+  "lane": "tiny",
+  "deps": [
+    "ku1210-a"
+  ],
+  "files": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+  ],
+  "action": "Read the diff of ku1210-a. Check that audit-log.md lists exactly the 24 KINDS in packages/bee-rs/crates/bee/src/audit.rs, and that the instruction-text pattern makes no claim that verification_contract_parity.rs or agents_block_render_parity.rs test PROOF_RESULT_VALUES (rg both test files). Run the verify. Fix nothing in product code.",
+  "goal": "Independent proof that both corrected concepts match their sources and the bundle validates.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"audit-log.md|instruction-text-is-an-untested\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/audit.rs",
+    "packages/bee-rs/crates/bee/tests/verification_contract_parity.rs",
+    "packages/bee-rs/crates/bee/tests/agents_block_render_parity.rs"
+  ],
+  "must_haves": {
+    "why": "A docs cell never certifies itself; a separate checker proves the corrections against the sources.",
+    "out_of_scope": [
+      "product code",
+      "rewording beyond the two corrections"
+    ],
+    "truths": [
+      "the audit-log kind list equals KINDS in audit.rs",
+      "no claim says the parity tests check PROOF_RESULT_VALUES",
+      "bee knowledge check --strict and index --check pass"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "Edit nothing unless a correction is wrong"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "d5548c7d-8fe0-4f36-b2de-b3e3b1cedb83"
+  ],
+  "trace": {
+    "worker": "ku-checker",
+    "outcome": "Both corrected concepts match their sources (24 KINDS; no PROOF_RESULT_VALUES test claim); verify green, no edits, checked dac4daf41",
+    "files_changed": [
+      "docs/history/ku-1210-drift/",
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+    ],
+    "deviations": [
+      "sync-ack: checker made no edits; verified dac4daf41 against audit.rs KINDS and both parity tests"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T13:22:27.767Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict | rg audit-log.md|instruction-text-is-an-untested — green:static — docs-only check of two concepts",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "24afdf91-8a2f-4216-9c43-73622a9f0623",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"audit-log.md|instruction-text-is-an-untested\"",
+    "claimed_at": "2026-12-10T13:21:40.738Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+    ],
+    "sync_ack": "checker made no edits; verified dac4daf41 against audit.rs KINDS and both parity tests",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "commit_pending": "read-only checker: no edits to commit",
+    "changed_lines": 17,
+    "report": {
+      "outcome": "Both corrected concepts match their sources (24 KINDS; no PROOF_RESULT_VALUES test claim); verify green, no edits, checked dac4daf41",
+      "commit": "dac4daf41b9b3646f129b729053f6591efe88e28",
+      "files": [
+        "docs/history/ku-1210-drift/",
+        "docs/knowledge/areas/decision-memory/audit-log.md",
+        "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"audit-log.md|instruction-text-is-an-untested\" — green:static — .bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict | rg audit-log.md|instruction-text-is-an-untested — green:static — docs-only check of two concepts",
+      "deviations": [],
+      "knowledge_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — no product code touched; docs-only check"
+      ],
+      "patch_id": "d42a4f9ea5b857e5be8ad6461b1479a66c6d7f28"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — no product code touched; docs-only check"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the audit-log kind list equals KINDS in audit.rs",
+            "artifact": "docs/history/ku-1210-drift/"
+          },
+          {
+            "requirement": "no claim says the parity tests check PROOF_RESULT_VALUES",
+            "artifact": "docs/history/ku-1210-drift/"
+          },
+          {
+            "requirement": "bee knowledge check --strict and index --check pass",
+            "artifact": "docs/history/ku-1210-drift/"
+          }
+        ],
+        "recorded_at": "2026-12-10T13:34:05.359Z",
+        "recorded_by": "24afdf91-8a2f-4216-9c43-73622a9f0623",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 21706,
+    "cached": 115878,
+    "total": 137584,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 21706,
+        "cached": 115878,
+        "total": 137584
+      }
+    },
+    "jobs": [
+      "job-1796908903056-777355-1"
+    ]
+  }
+}
