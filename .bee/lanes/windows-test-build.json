@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] `waggledance mail send … --kind result`: `{\"seq\":478}`",
-    "asked_at": "2026-12-10T12:12:09.537Z",
-    "session": "43fd82fa-a129-4432-b3de-747205021657"
+    "subject": "[7] `bee knowledge report --json` → `never_used`: `loads: 214`",
+    "asked_at": "2026-12-10T12:16:21.219Z",
+    "session": "00b49fcd-baca-4c17-937e-e8b0c007b4c0"
   },
   "route": {
     "class": "bugfix",

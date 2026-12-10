@@ -1,6 +1,6 @@
 {
   "request_id": "bee-handoff-290d3455-7188-4edd-8cb5-322c47f7d7cb-mark-mxhgf37k",
-  "run_id": "run-6327e34d4c0160e1",
+  "run_id": "run-6b4357a3df678243",
   "project_id": "beehive",
   "session_id": "290d3455-7188-4edd-8cb5-322c47f7d7cb",
   "feature": "windows-test-build",
@@ -29,6 +29,13 @@
       "run_id": "run-6327e34d4c0160e1",
       "request_id": "bee-handoff-followup-run-88ab6fb512b5c0be-2",
       "sent_at": "2026-12-10T12:12:12.230Z",
+      "reason": "branch wt/policy-ladder is not merged into main",
+      "parent_status": "done"
+    },
+    {
+      "run_id": "run-6b4357a3df678243",
+      "request_id": "bee-handoff-followup-run-6327e34d4c0160e1-3",
+      "sent_at": "2026-12-10T12:13:53.802Z",
       "reason": "branch wt/policy-ladder is not merged into main",
       "parent_status": "done"
     }

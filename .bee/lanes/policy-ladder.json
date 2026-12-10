@@ -1194,5 +1194,12 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-10T12:03:41.401Z"
+  },
+  "merge_ready": {
+    "since": "2026-12-10T12:16:16.835Z",
+    "branch": "wt/policy-ladder",
+    "worktree_id": "beehive--wt--policy-ladder",
+    "uat": "pending",
+    "blocked_by": []
   }
 }
