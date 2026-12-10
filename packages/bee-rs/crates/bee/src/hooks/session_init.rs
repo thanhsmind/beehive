@@ -1632,5 +1632,25 @@ mod tests {
             }
         }
 
+        #[test]
+        fn the_supervisor_playbook_gives_every_steer_command_the_leader_flag() {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../bee/playbooks/supervisor.md");
+            let text = std::fs::read_to_string(&path).unwrap();
+            let prose: String = text.split("```").step_by(2).collect::<Vec<_>>().join("\n");
+            let flat = |span: &str| span.split_whitespace().collect::<Vec<_>>().join(" ");
+            let checked: Vec<String> = prose
+                .split('`')
+                .skip(1)
+                .step_by(2)
+                .chain(text.split("```").skip(1).step_by(2).flat_map(str::lines).filter(|l| l.starts_with("$ ")))
+                .map(flat)
+                .filter(|s| s.contains("--follow-up-of") && (s.contains("waggledance dispatch") || s.contains("--steer")))
+                .collect();
+            assert!(checked.len() >= 4, "checked only {checked:?}");
+            for span in &checked {
+                assert!(span.contains("--leader"), "steer or follow-up span lacks --leader: {span}");
+            }
+        }
+
     }
 }
