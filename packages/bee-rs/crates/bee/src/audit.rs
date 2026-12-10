@@ -3,7 +3,7 @@ use crate::verbs::decisions::read_jsonl;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
-pub(crate) const KINDS: [&str; 23] = [
+pub(crate) const KINDS: [&str; 24] = [
     "gate-bypass",
     "gate",
     "close",
@@ -27,6 +27,7 @@ pub(crate) const KINDS: [&str; 23] = [
     "curator-run",
     "handoff-waived",
     "handoff-dispatched",
+    "policy",
 ];
 
 pub(crate) fn audit_path(root: &Path) -> PathBuf {
