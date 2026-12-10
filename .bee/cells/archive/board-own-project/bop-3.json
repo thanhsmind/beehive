@@ -1,0 +1,136 @@
+{
+  "id": "bop-3",
+  "title": "Verify the own-project board scope on every output surface",
+  "feature": "board-own-project",
+  "lane": "small",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+  ],
+  "read_first": [
+    "docs/history/board-own-project/CONTEXT.md",
+    "docs/knowledge/patterns/20260710-a-non-exposure-invariant-needs-a-test-on.md"
+  ],
+  "decisions": [
+    "d483c29e-77f4-4834-bb0c-12103b074b6f",
+    "D1",
+    "D2"
+  ],
+  "deps": [
+    "bop-1",
+    "bop-2"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "judge_obligation_ack": "small lane: this cell is the independent tester",
+  "must_haves": {
+    "truths": [
+      "A test drives the SessionStart hook with a fake waggledance binary that prints a beehive supervisor board with rows of other projects, and the hook text names no other project",
+      "The same hook test with a waggledance project board keeps every project's rows",
+      "bop-2's playbook states the own-project rule and its examples use one project"
+    ]
+  },
+  "action": "Independent tester for bop-1 and bop-2, sharing no context with their implementers. Read the bop-1 diff and check each of its truths. Add an end-to-end test in session_init.rs (or the session_role fake-binary harness) that runs the SessionStart path with a fake waggledance board for beehive carrying goglbe-tools and agent-works rows, and asserts the hook text has no foreign project; add the waggledance-project counterpart. Read bop-2's playbook diff against its truths. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_role session_preamble::supervisor session_init",
+  "acceptance": "All three truths hold with named tests; the scoped tests are green",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "bop-3-impl",
+    "outcome": "bop-1 and bop-2 verified; added hook e2e tests (beehive scoped, waggledance all) and a playbook own-project test, red-checked; commit 187c7a1817746c5c277ccf6a1709acdcc7803b8d",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only change in session_init.rs tests; no behavior those concepts describe changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T11:50:20.611Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — exit 0, 6741 passed 0 failed; cell verify session_role session_preamble::supervisor session_init 83 passed — touched session_init.rs tests",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "aec99089-d4f8-444a-b2db-82d38655e370",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_role session_preamble::supervisor session_init",
+    "claimed_at": "2026-12-10T11:42:25.776Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only change in session_init.rs tests; no behavior those concepts describe changed",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/history/board-own-project/CONTEXT.md",
+        "changed": "D1/D2 set the assertions: scoped counts on the hook text and the waggledance exception"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "removed keep_own_project and reverted the playbook to watch each new test fail for the stated reason"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted on rendered hook text, not on the child's expected string that shares the code under test"
+      }
+    ],
+    "changed_lines": 83,
+    "report": {
+      "outcome": "bop-1 and bop-2 verified; added hook e2e tests (beehive scoped, waggledance all) and a playbook own-project test, red-checked; commit 187c7a1817746c5c277ccf6a1709acdcc7803b8d",
+      "commit": "187c7a1817746c5c277ccf6a1709acdcc7803b8d",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_role session_preamble::supervisor session_init — green:red-first — cargo clippy -- -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — exit 0, 6741 passed 0 failed; cell verify session_role session_preamble::supervisor session_init 83 passed — touched session_init.rs tests",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/history/board-own-project/CONTEXT.md — D1/D2 set the assertions: scoped counts on the hook text and the waggledance exception"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — removed keep_own_project and reverted the playbook to watch each new test fail for the stated reason",
+        "bee-principle-test-behavior-not-structure — asserted on rendered hook text, not on the child's expected string that shares the code under test"
+      ],
+      "reaction": "confirm",
+      "patch_id": "b454f80dbc683d6960b529fbaa7db3f71cb45714"
+    },
+    "reaction": "confirm",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A test drives the SessionStart hook with a fake waggledance binary that prints a beehive supervisor board with rows of other projects, and the hook text names no other project",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+          },
+          {
+            "requirement": "The same hook test with a waggledance project board keeps every project's rows",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+          },
+          {
+            "requirement": "bop-2's playbook states the own-project rule and its examples use one project",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+          }
+        ],
+        "recorded_at": "2026-12-10T11:54:30.868Z",
+        "recorded_by": "aec99089-d4f8-444a-b2db-82d38655e370",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 49942,
+    "cached": 648534,
+    "total": 698476,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 49942,
+        "cached": 648534,
+        "total": 698476
+      }
+    },
+    "jobs": [
+      "job-1796902953161-4034043-1"
+    ]
+  }
+}

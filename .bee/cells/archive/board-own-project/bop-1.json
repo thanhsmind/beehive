@@ -1,0 +1,141 @@
+{
+  "id": "bop-1",
+  "title": "Keep only the own project's rows on a supervisor board outside waggledance",
+  "feature": "board-own-project",
+  "lane": "small",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+  ],
+  "read_first": [
+    "docs/history/board-own-project/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs"
+  ],
+  "decisions": [
+    "D1"
+  ],
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "judge_obligation_ack": "small lane: separate tester worker verifies the cell",
+  "must_haves": {
+    "truths": [
+      "resolve_role returning SessionRole::Supervisor with a board whose project_id is beehive drops every request and ask whose project_id is not beehive",
+      "A board whose project_id is waggledance keeps every project's rows",
+      "The preamble built from a resolved beehive supervisor board names no other project",
+      "The leader and worker paths are unchanged, and a supervisor board with no foreign rows is unchanged"
+    ]
+  },
+  "action": "Per CONTEXT.md D1: in hooks/session_role.rs add a method on Board that retains only the requests and asks whose project_id equals board.project_id, unless board.project_id is \"waggledance\" (a named const). Call it in resolve_role on the Supervisor branch, so build_supervisor_preamble gets only scoped rows and its counts count the kept rows. No code comments. Add red-first tests in the session_role tests module: a supervisor board for beehive with rows of beehive, goglbe-tools and agent-works keeps only the beehive rows; a supervisor board for waggledance keeps all rows; the preamble rendered from the resolved beehive board contains no goglbe-tools or agent-works text and counts only the kept rows.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_role session_preamble::supervisor session_init",
+  "acceptance": "All four truths hold with named tests; the scoped tests are green",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "bop-1-impl",
+    "outcome": "Supervisor board outside waggledance keeps only its own project's rows; commit 32f13e7a5",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [
+      "sync-ack: the suspect concepts anchor session_role.rs for health checks, release identity, status vendoring, rust overview and gates; none describes the board rows; the owning concept router-triage... is updated in the same commit"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T11:42:14.545Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — whole workspace, touched session_role.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "aec99089-d4f8-444a-b2db-82d38655e370",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_role session_preamble::supervisor session_init",
+    "claimed_at": "2026-12-10T11:34:13.955Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "the suspect concepts anchor session_role.rs for health checks, release identity, status vendoring, rust overview and gates; none describes the board rows; the owning concept router-triage... is updated in the same commit",
+    "mistakes": [
+      {
+        "wrong": "the tests were written with the fix and never ran red",
+        "better": "write the test first and watch it fail before the filter",
+        "fix_at": "none"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260710-a-non-exposure-invariant-needs-a-test-on.md",
+        "changed": "added a test on the rendered preamble text"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-crash-site-versus-fault-site",
+        "changed": "the filter sits where bee reads the board (resolve_role), not in the preamble renderer"
+      }
+    ],
+    "changed_lines": 88,
+    "report": {
+      "outcome": "Supervisor board outside waggledance keeps only its own project's rows; commit 32f13e7a5",
+      "commit": "32f13e7a53c7e5b3ab82e820f0287b6b9b1d4a94",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_role session_preamble::supervisor session_init — green:unit — cargo clippy -- -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — whole workspace, touched session_role.rs",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260710-a-non-exposure-invariant-needs-a-test-on.md — added a test on the rendered preamble text"
+      ],
+      "skipped": [
+        "separate red-before-green run — tests were written together with the fix"
+      ],
+      "patch_id": "06f6d666f55b73ba708adbc77b64778d6c2eb566"
+    },
+    "skipped": [
+      "separate red-before-green run — tests were written together with the fix"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "resolve_role returning SessionRole::Supervisor with a board whose project_id is beehive drops every request and ask whose project_id is not beehive",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "A board whose project_id is waggledance keeps every project's rows",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "The preamble built from a resolved beehive supervisor board names no other project",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "The leader and worker paths are unchanged, and a supervisor board with no foreign rows is unchanged",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          }
+        ],
+        "recorded_at": "2026-12-10T11:54:30.846Z",
+        "recorded_by": "aec99089-d4f8-444a-b2db-82d38655e370",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 40680,
+    "cached": 439298,
+    "total": 479978,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 40680,
+        "cached": 439298,
+        "total": 479978
+      }
+    },
+    "jobs": [
+      "job-1796902462541-3775941-1"
+    ]
+  }
+}

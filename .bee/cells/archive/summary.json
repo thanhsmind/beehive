@@ -2703,5 +2703,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-10T02:07:24.096Z"
+  },
+  "board-own-project": {
+    "capped": 3,
+    "dropped": 0,
+    "archived_at": "2026-12-10T11:54:58.726Z"
   }
 }

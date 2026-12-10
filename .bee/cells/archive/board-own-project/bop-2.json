@@ -1,0 +1,130 @@
+{
+  "id": "bop-2",
+  "title": "Tell a supervisor outside waggledance to report only its own project",
+  "feature": "board-own-project",
+  "lane": "small",
+  "role": "docs",
+  "files": [
+    "packages/bee/playbooks/supervisor.md",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/playbooks/supervisor.md"
+  ],
+  "read_first": [
+    "docs/history/board-own-project/CONTEXT.md"
+  ],
+  "decisions": [
+    "D2"
+  ],
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "judge_obligation_ack": "docs cell: parity check by bee dev regen and the playbook tests",
+  "must_haves": {
+    "truths": [
+      "The rule block says: in a project other than waggledance, the supervisor reads and reports only the rows of its own project from waggledance board; only the waggledance supervisor sees every project",
+      "Part 1 and Part 3 examples show rows of one project only, the session's own project",
+      "The text keeps ASD-STE100 style"
+    ]
+  },
+  "action": "Per CONTEXT.md D2: edit packages/bee/playbooks/supervisor.md. Add the own-project rule to the rule block and to Part 1 step 2. Change the Part 1 example so every row belongs to one project (the session's own project), and keep the Part 3 example in one project. Then run bee dev regen to update mirrors and commit them with the source.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supervisor playbook && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+  "acceptance": "All three truths hold; scoped tests green; regen leaves no diff",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "bop-2-impl",
+    "outcome": "Supervisor playbook now tells a supervisor outside waggledance to report only its own project; examples use one project; regen mirrors committed in 58fb44681",
+    "files_changed": [
+      "packages/bee/playbooks/supervisor.md",
+      ".bee/playbooks/supervisor.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      ".bee/onboarding.json"
+    ],
+    "deviations": [
+      "sync-ack: AGENTS.block.md only points at supervisor.md for the role and restates no board rule; the own-project rule lives in the playbook"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-10T11:39:34.725Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supervisor playbook && bee dev release-manifest --check && bee onboard --repo-root . --json — green:unit — cell verify, touched one playbook plus its mirrors",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "aec99089-d4f8-444a-b2db-82d38655e370",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supervisor playbook && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+    "claimed_at": "2026-12-10T11:34:28.550Z",
+    "knowledge_delta": [],
+    "sync_ack": "AGENTS.block.md only points at supervisor.md for the role and restates no board rule; the own-project rule lives in the playbook",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 44,
+    "report": {
+      "outcome": "Supervisor playbook now tells a supervisor outside waggledance to report only its own project; examples use one project; regen mirrors committed in 58fb44681",
+      "commit": "58fb44681f3d2a0acfcb9a08c04d152c4b7dd762",
+      "files": [
+        "packages/bee/playbooks/supervisor.md",
+        ".bee/playbooks/supervisor.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        ".bee/onboarding.json"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supervisor playbook && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- supervisor playbook && bee dev release-manifest --check && bee onboard --repo-root . --json — green:unit — cell verify, touched one playbook plus its mirrors",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "brief Proof command (full clippy and full cargo test) — ran the cell's narrower verify; the tree also holds uncommitted bop-1 changes in session_role.rs"
+      ],
+      "found": [
+        ".bee/onboarding.json changed by regen (playbook hash) and was committed with the mirrors",
+        "git add refused by the concurrent-worker guard; used a path-scoped git commit instead"
+      ],
+      "patch_id": "b3776643edf71b8b94c5852523c97f5eaaca9878"
+    },
+    "skipped": [
+      "brief Proof command (full clippy and full cargo test) — ran the cell's narrower verify; the tree also holds uncommitted bop-1 changes in session_role.rs"
+    ],
+    "found": [
+      ".bee/onboarding.json changed by regen (playbook hash) and was committed with the mirrors",
+      "git add refused by the concurrent-worker guard; used a path-scoped git commit instead"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The rule block says: in a project other than waggledance, the supervisor reads and reports only the rows of its own project from waggledance board; only the waggledance supervisor sees every project",
+            "artifact": "packages/bee/playbooks/supervisor.md"
+          },
+          {
+            "requirement": "Part 1 and Part 3 examples show rows of one project only, the session's own project",
+            "artifact": "packages/bee/playbooks/supervisor.md"
+          },
+          {
+            "requirement": "The text keeps ASD-STE100 style",
+            "artifact": "packages/bee/playbooks/supervisor.md"
+          }
+        ],
+        "recorded_at": "2026-12-10T11:54:30.857Z",
+        "recorded_by": "aec99089-d4f8-444a-b2db-82d38655e370",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 35296,
+    "cached": 305393,
+    "total": 340689,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 35296,
+        "cached": 305393,
+        "total": 340689
+      }
+    },
+    "jobs": [
+      "job-1796902471112-3777389-1"
+    ]
+  }
+}
