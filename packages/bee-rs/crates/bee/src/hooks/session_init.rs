@@ -1642,10 +1642,11 @@ mod tests {
                 .split('`')
                 .skip(1)
                 .step_by(2)
+                .chain(text.split("```").skip(1).step_by(2).flat_map(str::lines).filter(|l| l.starts_with("$ ")))
                 .map(flat)
                 .filter(|s| s.contains("--follow-up-of") && (s.contains("waggledance dispatch") || s.contains("--steer")))
                 .collect();
-            assert!(checked.len() >= 2, "checked only {checked:?}");
+            assert!(checked.len() >= 4, "checked only {checked:?}");
             for span in &checked {
                 assert!(span.contains("--leader"), "steer or follow-up span lacks --leader: {span}");
             }
