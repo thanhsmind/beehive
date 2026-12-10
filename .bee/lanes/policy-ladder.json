@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"policy-ladder\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"policy-ladder\" (lane).",
+  "next_action": "Merged into main at 0856e92; reload the product and test \"policy-ladder\", then either approve uat (\"bee gate --name uat --approved true --lane policy-ladder\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-10T10:43:06.450Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: policy-ladder",
+    "asked_at": "2026-12-10T12:20:38.586Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -1194,12 +1199,5 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-10T12:03:41.401Z"
-  },
-  "merge_ready": {
-    "since": "2026-12-10T12:16:16.835Z",
-    "branch": "wt/policy-ladder",
-    "worktree_id": "beehive--wt--policy-ladder",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
