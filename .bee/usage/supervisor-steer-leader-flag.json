@@ -1,38 +1,38 @@
 {
   "schema": "bee-usage/v1",
   "feature": "supervisor-steer-leader-flag",
-  "closed_at": "2026-12-10T12:13:15.519Z",
+  "closed_at": "2026-12-10T12:13:20.729Z",
   "sessions": [
     {
       "session_id": "1343b062-c22c-42d9-9d92-7241f04b0ccb",
       "models": {
         "claude-opus-5-5": {
-          "input": 168,
-          "output": 27222,
-          "cache_write": 95248,
-          "cache_read": 5650303,
-          "new": 122638,
-          "cached": 5650303,
-          "total": 5772941
+          "input": 170,
+          "output": 27430,
+          "cache_write": 96134,
+          "cache_read": 5755096,
+          "new": 123734,
+          "cached": 5755096,
+          "total": 5878830
         }
       },
       "subagent_models": {},
       "subagent_count": 0,
       "started_ms": 1796903760085,
-      "ended_ms": 1796904793174,
+      "ended_ms": 1796904798228,
       "totals": {
-        "new": 122638,
-        "cached": 5650303,
-        "total": 5772941
+        "new": 123734,
+        "cached": 5755096,
+        "total": 5878830
       }
     }
   ],
   "skipped": 0,
   "totals": {
     "main": {
-      "new": 122638,
-      "cached": 5650303,
-      "total": 5772941
+      "new": 123734,
+      "cached": 5755096,
+      "total": 5878830
     },
     "subagents": {
       "new": 0,
@@ -40,9 +40,9 @@
       "total": 0
     },
     "total": {
-      "new": 183319,
-      "cached": 6256365,
-      "total": 6439684
+      "new": 184415,
+      "cached": 6361158,
+      "total": 6545573
     },
     "herding": {
       "new": 60681,
