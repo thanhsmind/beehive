@@ -9,12 +9,12 @@ bee:
   lifecycle: active
   areas: [doctrine-layer]
   required_context: [areas/doctrine-layer/overview.md]
-  decisions: ["prompt-diet D1-D7 (docs/history/prompt-diet/CONTEXT.md, 2026-08-03)", 8f63adb4 + budget-fence-removal D1/D6 (a size ceiling on instruction text is never a standing rule)]
+  decisions: ["prompt-diet D1-D7 (docs/history/prompt-diet/CONTEXT.md, 2026-08-03)", 8f63adb4 + budget-fence-removal D1/D6 (a size ceiling on instruction text is never a standing rule), "2cb4d79e unhobble-harness D5 (docs/history/unhobble-harness/CONTEXT.md, 2026-12-09)"]
   sources: [docs/history/prompt-diet/CONTEXT.md, "Lulla et al., arXiv 2601.20404", "Gloaguen et al. (ETH SRI), arXiv 2602.11988", "Khatri, arXiv 2607.27250", "Chatlatanagulchai et al. (NAIST), arXiv 2511.12884"]
   authoritative_for: "doctrine-layer: the prompt-writing standard"
-  anchors: [.claude/settings.json, packages/bee/AGENTS.block.md, packages/bee-rs/crates/bee/tests/instruction_laws.rs, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
-  verified_at: 2026-08-06
-  verified_commit: 11aa13e005710ac50c0e497acf31f9cff9cebc96
+  anchors: [.claude/settings.json, packages/bee/AGENTS.block.md, packages/bee-rs/crates/bee/tests/instruction_laws.rs, packages/bee-rs/crates/bee/tests/pointer_integrity.rs, packages/bee-rs/crates/bee/tests/agent_text_unhobbled.rs]
+  verified_at: 2026-12-10
+  verified_commit: 2415ec637d874a69fbdbc4e4a8374dae4197be3d
 ---
 
 ## Purpose
@@ -105,6 +105,23 @@ carry. The live example is guard-hardening E3: this repo's
 `Bash(grep:*)` and `Bash(find:*)`, turning CLAUDE.md's rg/fd instruction
 from a request into a deterministic refusal at the prefix boundary.
 
+**No boosters, scaffolds or re-run rituals.** Shipped agent text does not
+shout and does not script the model's thinking. A booster is an all-caps
+word that raises urgency (IMPORTANT, MUST, CRITICAL as standalone words). A
+scaffold is a phrase that tells the model how to reason ("think step by
+step", a `<thinking>` or `<brainstorm>` tag, "write out your reasoning",
+"double-check your work", "be extra careful"). A re-run ritual tells the
+agent to repeat a check it already proved ("always re-run", "regardless of
+what the advisor said"). A plain rule with its trigger and its reason
+replaces each one. A ratchet test (unhobble-harness D5) reads every line of
+the worker and leader prompts, the agent files, the operating block, the
+leader doctrine, the playbooks and the skill markdown. It fails on each
+flagged line by file and line. An allowlist holds a quoted or labelled use as
+an exact pair of file and trimmed line text. An allowlist entry that no
+longer matches a flagged line also fails the test, so the list can only
+shrink. A new phrase family goes into the detector lists of the same test,
+not into a second test.
+
 ## Business Rules
 
 - **R1** — Every added instruction line passes the four-question filter:
@@ -129,6 +146,9 @@ from a request into a deterministic refusal at the prefix boundary.
   permanent gate behind, and the prompt-diet feature this standard emerged
   from is one such event. The research numbers in Purpose are evidence that
   dieting was worth doing once; they are not a budget.
+- **R7** — Shipped agent text carries no booster word, reasoning scaffold or
+  re-run ritual. A quoted or labelled use stands only as an exact allowlist
+  entry, and a stale entry fails the check (unhobble-harness D5).
 
 ## Pointers (implementation)
 
@@ -149,3 +169,9 @@ from a request into a deterministic refusal at the prefix boundary.
   a real heading (the check behind R3's cite-plus-delta form).
 - `docs/history/prompt-diet/CONTEXT.md` — the locked decisions (D1-D7) this
   standard operationalizes.
+- `packages/bee-rs/crates/bee/tests/agent_text_unhobbled.rs` — R7's ratchet:
+  `ROOTS` and the `skills/` walk name the scanned text, `BOOSTER_WORDS` and
+  `PHRASES` the detector, `ALLOWLIST` the exact exceptions;
+  `allowlist_has_no_stale_entries` keeps the list shrinking.
+- `docs/history/unhobble-harness/CONTEXT.md` — D1-D7, the locked decisions
+  behind R7.
