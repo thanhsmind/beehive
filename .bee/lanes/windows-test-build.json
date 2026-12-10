@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] bee dispatch prepare cho pla-2t: claimed true",
-    "asked_at": "2026-12-10T11:45:13.702Z",
-    "session": "576f897f-080e-4eb2-a883-20886ce9413c"
+    "subject": "[5] `waggledance mail send … --kind result`: `{\"seq\":478}`",
+    "asked_at": "2026-12-10T12:12:09.537Z",
+    "session": "43fd82fa-a129-4432-b3de-747205021657"
   },
   "route": {
     "class": "bugfix",

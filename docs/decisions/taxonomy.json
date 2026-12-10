@@ -1066,6 +1066,8 @@
     "unhobble-harness",
     "policy-ladder",
     "rigor-floor",
-    "waggledance-board"
+    "waggledance-board",
+    "contract:supervisor-steer-leader-flag",
+    "supervisor-playbook"
   ]
 }

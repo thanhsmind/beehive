@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-aec99089-d4f8-444a-b2db-82d38655e370-mark-mxhi3ndw",
+  "run_id": "run-cb3a444556f2a690",
+  "project_id": "beehive",
+  "session_id": "aec99089-d4f8-444a-b2db-82d38655e370",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-10T11:55:55.570Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-aec99089-d4f8-444a-b2db-82d38655e370-mark-mxhi3ndw.md",
+  "task_text": "Handoff from previous leader session (context 147k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nspec-drop sup-20261210-55a7:r2 from waggledance@0.5.7\n\nOwner request (2026-12-10, verbatim, Vietnamese):\n\"ok gửi fix lỗi luôn\"\n\nSupervisor note (what the owner approved): the supervisor playbook (.bee/playbooks/supervisor.md, Part 2 step 9 and the rule block) tells a NEARBY steer to run `waggledance dispatch --project <project> --follow-up-of <its run_id> --steer --task \"...\"` without `--leader`. waggledance 0.5.7 refuses that exact command: `Error: \"follow_up_of\" goes only with \"leader\": true — it names the run whose leader takes the follow-up, never a preset or pane_id`. Adding `--leader` worked (run-a0679d34631532bc). Fix the playbook source so the documented steer command runs as written.\n\nHandoff notes from the previous beehive leader:\n- Source is packages/bee/playbooks/supervisor.md (mirror .bee/playbooks/supervisor.md is regenerated). The steer lines are at about line 27 (rule block: \"`--follow-up-of <its run> --steer`\") and line 98 (Part 2: \"<project> --follow-up-of <its run_id> --steer --task\"). Check every other dispatch line in the file for the same gap.\n- The previous feature board-own-project merged at 29e39dc and is closed; it added a playbook test in packages/bee-rs/crates/bee/src/hooks/session_init.rs (the_supervisor_playbook_states_the_own_project_rule_with_one_project_examples). A test that every `--follow-up-of` dispatch line in the playbook also carries `--leader` fits there.\n- A cell touching the playbook needs the regen obligation: files include docs/history/codex-harness-hardening/release-manifest.json and .bee/playbooks/supervisor.md; verify adds `bee dev release-manifest --check && bee onboard --repo-root . --json`; the SYNC_DOOR names packages/bee/AGENTS.block.md, which only points at the playbook.\n- The supervisor-haiku verify skill (.bee/verify/supervisor-haiku) is the project check for a change to supervisor.md.\n\nStanding orders: treat this as your own feature work in this repo. Run the full chain to a finished, proven result in a feature worktree. Merge only through this repo's uat_stop and gate rules. Ask the owner with `waggledance mail send --to wd --corr sup-20261210-55a7 --kind question`. Report the result, or the blocker, with `--kind result` to corr sup-20261210-55a7. Before ending a turn while work you handed out is still running, run `waggledance hold --why \"<what it waits for>\"`; when that work reports, mail your result or run `waggledance hold --release`.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
