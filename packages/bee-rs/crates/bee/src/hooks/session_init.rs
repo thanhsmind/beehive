@@ -1549,5 +1549,88 @@ mod tests {
             }
         }
 
+        const MIXED_PROJECTS: [&str; 3] = ["beehive", "goglbe-tools", "agent-works"];
+
+        fn mixed_project_board(own: &str) -> String {
+            let requests: Vec<Value> = MIXED_PROJECTS
+                .iter()
+                .map(|p| serde_json::json!({"corr":format!("c-{p}"),"run_id":format!("r-{p}"),"project_id":p,"summary":format!("{p} request"),"status":"running","updated_at":"t"}))
+                .collect();
+            let asks: Vec<Value> = MIXED_PROJECTS
+                .iter()
+                .map(|p| serde_json::json!({"id":format!("a-{p}"),"corr":format!("c-{p}"),"run_id":format!("r-{p}"),"project_id":p,"kind":"question","summary":format!("{p} ask"),"sent_at":"t","answer_with":"reply"}))
+                .collect();
+            serde_json::json!({"role":"supervisor","project_id":own,"requests":requests,"asks":asks}).to_string()
+        }
+
+        #[test]
+        fn a_beehive_supervisor_hook_names_no_other_project() {
+            let tmp = tempfile::tempdir().unwrap();
+            vendored_repo(tmp.path());
+            let board = FakeBoardBin::new(&mixed_project_board("beehive"));
+            for source in ["startup", "clear", "compact"] {
+                let run = run_hook_child(tmp.path(), source, &board);
+                assert!(run.hook.contains("### Supervisor board"), "source={source}: {}", run.hook);
+                assert!(run.hook.contains("beehive request"), "source={source}: {}", run.hook);
+                assert!(run.hook.contains("beehive ask"), "source={source}: {}", run.hook);
+                assert!(run.hook.contains("Open requests (1):"), "source={source}: {}", run.hook);
+                assert!(run.hook.contains("Asks waiting on the human (1):"), "source={source}: {}", run.hook);
+                for foreign in ["goglbe-tools", "agent-works"] {
+                    assert!(!run.hook.contains(foreign), "source={source} names {foreign}: {}", run.hook);
+                }
+            }
+        }
+
+        #[test]
+        fn a_waggledance_supervisor_hook_keeps_every_project() {
+            let tmp = tempfile::tempdir().unwrap();
+            vendored_repo(tmp.path());
+            let board = FakeBoardBin::new(&mixed_project_board("waggledance"));
+            for source in ["startup", "clear"] {
+                let run = run_hook_child(tmp.path(), source, &board);
+                assert!(run.hook.contains("Open requests (3):"), "source={source}: {}", run.hook);
+                assert!(run.hook.contains("Asks waiting on the human (3):"), "source={source}: {}", run.hook);
+                for p in MIXED_PROJECTS {
+                    assert!(run.hook.contains(&format!("{p} request")), "source={source} lacks {p}: {}", run.hook);
+                    assert!(run.hook.contains(&format!("{p} ask")), "source={source} lacks {p}: {}", run.hook);
+                }
+            }
+        }
+
+        fn playbook_section<'a>(text: &'a str, heading: &str) -> &'a str {
+            let start = text.find(heading).unwrap_or_else(|| panic!("no {heading}"));
+            let rest = &text[start + heading.len()..];
+            &rest[..rest.find("\n## ").unwrap_or(rest.len())]
+        }
+
+        #[test]
+        fn the_supervisor_playbook_states_the_own_project_rule_with_one_project_examples() {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../bee/playbooks/supervisor.md");
+            let text = std::fs::read_to_string(&path).unwrap();
+            let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(
+                flat.contains("In a project other than waggledance, read and report only the rows of your own project from `waggledance board`."),
+                "the rule block lacks the own-project rule"
+            );
+            assert!(flat.contains("Only the waggledance supervisor sees every project."), "the rule block lacks the waggledance exception");
+            let part1 = playbook_section(&text, "## Part 1");
+            assert!(part1.split_whitespace().collect::<Vec<_>>().join(" ").contains("In a project other than waggledance, keep only the rows of your own project."));
+            let example = part1.split("```").nth(1).expect("Part 1 example block");
+            let projects: std::collections::BTreeSet<&str> = example
+                .lines()
+                .filter_map(|l| {
+                    l.strip_prefix("Waiting on you: ")
+                        .and_then(|r| r.split(", ").nth(2))
+                        .or_else(|| l.strip_prefix("Open: ").and_then(|r| r.split(',').next()))
+                })
+                .map(|p| p.split(':').next().unwrap_or(p).trim())
+                .collect();
+            assert_eq!(projects.len(), 1, "Part 1 example shows {projects:?}");
+            let part3 = playbook_section(&text, "## Part 3");
+            for other in ["beehive", "agent-works"] {
+                assert!(!part3.contains(other), "Part 3 names {other}");
+            }
+        }
+
     }
 }
