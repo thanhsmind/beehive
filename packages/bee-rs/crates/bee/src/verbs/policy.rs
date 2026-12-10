@@ -759,7 +759,13 @@ fn audit_change(root: &Path, change: &Change) {
         change.to.as_deref().unwrap_or("removed"),
         change.note
     );
-    if let Err(e) = crate::audit::append(root, "policy", "policy-ladder", None, &note, "policy apply", None) {
+    let state = bstate::read_state_brief(root);
+    let idle = matches!(&state.phase, Value::String(p) if p == "idle" || p == "compounding-complete");
+    let feature = match &state.feature {
+        Value::String(f) if !idle && !f.trim().is_empty() => f.trim(),
+        _ => "policy",
+    };
+    if let Err(e) = crate::audit::append(root, "policy", feature, None, &note, "policy apply", None) {
         eprintln!("warning: could not write the policy audit row: {e}");
     }
 }
