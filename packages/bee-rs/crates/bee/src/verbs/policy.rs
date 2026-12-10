@@ -643,3 +643,390 @@ fn run_report(opts: &Opts, t0: Instant) -> ExitCode {
     }
     ExitCode::SUCCESS
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::Command as Proc;
+
+    fn at(s: &str) -> Stamp {
+        parse_stamp(s).unwrap()
+    }
+
+    fn now() -> Stamp {
+        at("2026-12-10T12:00:00Z")
+    }
+
+    fn row(glob: &str, lane: &str, since: Option<&str>, permanent: bool) -> PolicyRow {
+        PolicyRow {
+            glob: glob.to_string(),
+            min_lane: lane.to_string(),
+            since: since.map(at),
+            reason: None,
+            permanent,
+            repo: true,
+        }
+    }
+
+    fn fix_first(when: &str, paths: &[&str], feature: &str) -> Incident {
+        Incident {
+            source: IncidentSource::FixFirst,
+            at: at(when),
+            paths: paths.iter().map(|p| p.to_string()).collect(),
+            reference: "fx-1".to_string(),
+            feature: Some(feature.to_string()),
+        }
+    }
+
+    fn cell(feature: &str, lane: &str, files: &[&str]) -> CellFact {
+        CellFact {
+            feature: feature.to_string(),
+            lane: lane.to_string(),
+            files: files.iter().map(|f| f.to_string()).collect(),
+        }
+    }
+
+    fn inputs(rows: Vec<PolicyRow>, cells: Vec<CellFact>, closes: &[(&str, &str)], incidents: Vec<Incident>) -> Inputs {
+        Inputs {
+            rows,
+            cells,
+            closes: closes.iter().map(|(f, t)| (f.to_string(), at(t))).collect(),
+            incidents,
+            recorded: Recorded { fix_first: true, review_p1: true, revert: true, closes: true },
+            loosen_after: 10,
+            window_days: 30,
+        }
+    }
+
+    fn clean_features(n: usize, glob_file: &str) -> (Vec<CellFact>, Vec<(String, String)>) {
+        let cells = (0..n).map(|i| cell(&format!("f{i}"), "standard", &[glob_file])).collect();
+        let closes = (0..n).map(|i| (format!("f{i}"), "2026-12-01T00:00:00Z".to_string())).collect();
+        (cells, closes)
+    }
+
+    fn with_clean(rows: Vec<PolicyRow>, n: usize, file: &str) -> Inputs {
+        let (cells, closes) = clean_features(n, file);
+        let pairs: Vec<(&str, &str)> = closes.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+        inputs(rows, cells, &pairs, Vec::new())
+    }
+
+    fn write(root: &Path, rel: &str, body: &str) {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    fn store(config: Value) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), ".bee/config.json", &serde_json::to_string_pretty(&config).unwrap());
+        dir
+    }
+
+    fn write_clean_store(root: &Path, n: usize, file: &str) {
+        for i in 0..n {
+            write(
+                root,
+                &format!(".bee/cells/c{i}.json"),
+                &json!({"id": format!("c{i}"), "feature": format!("f{i}"), "lane": "standard", "files": [file]}).to_string(),
+            );
+            write(root, &format!(".bee/usage/f{i}.json"), &json!({"closed_at": "2026-12-01T00:00:00Z"}).to_string());
+        }
+    }
+
+    fn snapshot(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+        let mut out = BTreeMap::new();
+        let mut stack = vec![root.to_path_buf()];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    stack.push(path);
+                } else {
+                    out.insert(path.clone(), std::fs::read(&path).unwrap());
+                }
+            }
+        }
+        out
+    }
+
+    fn git(root: &Path, args: &[&str]) {
+        let status = Proc::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"])
+            .args(args)
+            .current_dir(root)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success(), "git {args:?}");
+    }
+
+    #[test]
+    fn policy_ladder_fix_first_on_matching_path_after_since_tightens() {
+        let l = build(
+            &inputs(
+                vec![row("src/api/**", "small", Some("2026-12-01T00:00:00Z"), false)],
+                Vec::new(),
+                &[],
+                vec![fix_first("2026-12-05T00:00:00Z", &["src/api/a.rs"], "alpha")],
+            ),
+            now(),
+        );
+        assert_eq!(l.rows[0].verdict, Verdict::Tighten { to_lane: "standard" });
+        assert_eq!(l.rows[0].incidents.len(), 1);
+        assert_eq!(l.summary(), Summary { tighten: 1, add: 0, loosen: 0 });
+    }
+
+    #[test]
+    fn policy_ladder_fix_first_exactly_at_since_tightens_capped_at_high_risk() {
+        let l = build(
+            &inputs(
+                vec![row("src/api/**", "high-risk", Some("2026-12-05T00:00:00Z"), false)],
+                Vec::new(),
+                &[],
+                vec![fix_first("2026-12-05T00:00:00Z", &["src/api/a.rs"], "alpha")],
+            ),
+            now(),
+        );
+        assert_eq!(l.rows[0].verdict, Verdict::Tighten { to_lane: "high-risk" });
+    }
+
+    #[test]
+    fn policy_ladder_incident_before_since_is_ignored() {
+        let l = build(
+            &inputs(
+                vec![row("src/api/**", "small", Some("2026-12-06T00:00:00Z"), false)],
+                Vec::new(),
+                &[],
+                vec![fix_first("2026-12-05T00:00:00Z", &["src/api/a.rs"], "alpha")],
+            ),
+            now(),
+        );
+        assert!(l.rows[0].incidents.is_empty());
+        assert_eq!(l.rows[0].verdict, Verdict::NotMeasurable);
+        assert!(l.adds.is_empty());
+    }
+
+    #[test]
+    fn policy_ladder_incident_outside_window_is_ignored() {
+        let l = build(
+            &inputs(
+                vec![row("src/api/**", "small", None, false)],
+                Vec::new(),
+                &[],
+                vec![
+                    fix_first("2026-11-01T00:00:00Z", &["src/api/a.rs"], "alpha"),
+                    fix_first("2026-11-01T00:00:00Z", &["lib/x/y.rs"], "alpha"),
+                ],
+            ),
+            now(),
+        );
+        assert!(l.rows[0].incidents.is_empty());
+        assert_ne!(l.rows[0].verdict, Verdict::Tighten { to_lane: "standard" });
+        assert!(l.adds.is_empty());
+        assert_eq!(l.sources[0].count, Some(0));
+    }
+
+    #[test]
+    fn policy_ladder_loosens_at_threshold_with_no_incident() {
+        let l = build(&with_clean(vec![row("src/api/**", "standard", None, false)], 10, "src/api/a.rs"), now());
+        assert_eq!(l.rows[0].clean_runs, 10);
+        assert_eq!(l.rows[0].verdict, Verdict::Loosen { to_lane: Some("small") });
+        let tiny = build(&with_clean(vec![row("src/api/**", "tiny", None, false)], 10, "src/api/a.rs"), now());
+        assert_eq!(tiny.rows[0].verdict, Verdict::Loosen { to_lane: None });
+    }
+
+    #[test]
+    fn policy_ladder_clean_runs_count_only_closes_at_or_after_since_on_matching_files() {
+        let mut i = with_clean(vec![row("src/api/**", "standard", Some("2026-12-02T00:00:00Z"), false)], 10, "src/api/a.rs");
+        i.cells.push(cell("other", "standard", &["docs/x.md"]));
+        i.closes.insert("other".to_string(), at("2026-12-05T00:00:00Z"));
+        let l = build(&i, now());
+        assert_eq!(l.rows[0].clean_runs, 0);
+        assert_eq!(l.rows[0].verdict, Verdict::NotMeasurable);
+    }
+
+    #[test]
+    fn policy_ladder_holds_below_threshold() {
+        let l = build(&with_clean(vec![row("src/api/**", "standard", None, false)], 9, "src/api/a.rs"), now());
+        assert_eq!(l.rows[0].verdict, Verdict::Hold { clean: 9, needed: 10 });
+        assert_eq!(l.summary().loosen, 0);
+    }
+
+    #[test]
+    fn policy_ladder_not_measurable_without_closed_feature() {
+        let mut i = with_clean(vec![row("src/api/**", "standard", None, false)], 3, "src/api/a.rs");
+        i.closes.clear();
+        let l = build(&i, now());
+        assert_eq!(l.rows[0].clean_runs, 0);
+        assert_eq!(l.rows[0].verdict, Verdict::NotMeasurable);
+    }
+
+    #[test]
+    fn policy_ladder_permanent_row_never_loosens() {
+        let l = build(&with_clean(vec![row("src/api/**", "standard", None, true)], 25, "src/api/a.rs"), now());
+        assert_eq!(l.rows[0].verdict, Verdict::Hold { clean: 25, needed: 10 });
+    }
+
+    #[test]
+    fn policy_ladder_owner_first_row_never_loosens() {
+        let dir = store(json!({"rigor_floor": [
+            {"glob": "src/api/**", "min_lane": "standard", "owner_first": true},
+            {"glob": "src/pay/**", "min_lane": "standard", "permanent": true}
+        ]}));
+        write_clean_store(dir.path(), 12, "src/api/a.rs");
+        for i in 0..12 {
+            write(
+                dir.path(),
+                &format!(".bee/cells/p{i}.json"),
+                &json!({"id": format!("p{i}"), "feature": format!("f{i}"), "lane": "standard", "files": ["src/pay/b.rs"]}).to_string(),
+            );
+        }
+        let l = ladder(dir.path(), now());
+        assert_eq!(l.rows.len(), 2);
+        for r in &l.rows {
+            assert!(r.row.permanent, "{}", r.row.glob);
+            assert_eq!(r.clean_runs, 12);
+            assert_eq!(r.verdict, Verdict::Hold { clean: 12, needed: 10 });
+        }
+    }
+
+    #[test]
+    fn policy_ladder_built_in_rows_never_get_a_lowering_verdict() {
+        let dir = store(json!({}));
+        write_clean_store(dir.path(), 12, ".github/workflows/release.yml");
+        let l = ladder(dir.path(), now());
+        assert!(l.rows.is_empty());
+        assert_eq!(l.summary().loosen, 0);
+        let mut i = with_clean(vec![row(".github/workflows/release*", "standard", None, true)], 12, ".github/workflows/release.yml");
+        i.rows[0].repo = false;
+        let built = build(&i, now());
+        assert!(built.rows.iter().all(|r| !matches!(r.verdict, Verdict::Loosen { .. })));
+    }
+
+    #[test]
+    fn policy_ladder_review_p1_flat_and_nested_read_p2_ignored() {
+        let dir = store(json!({"rigor_floor": [{"glob": "src/**", "min_lane": "small"}]}));
+        write(
+            dir.path(),
+            ".bee/reviews/r1.json",
+            &json!({
+                "created_at": "2026-12-05T00:00:00Z",
+                "findings": [
+                    {"id": "flat", "severity": "P1", "file": "src/flat.rs:12"},
+                    {"id": "low", "severity": "P2", "file": "src/p2.rs:3"},
+                    {"findings": [
+                        {"id": "deep", "severity": "P1", "file": "src/nested.rs:4"},
+                        {"id": "deep2", "severity": "P2", "file": "src/nested2.rs"}
+                    ]}
+                ]
+            })
+            .to_string(),
+        );
+        let incidents = read_reviews(&dir.path().join(".bee"));
+        let paths: Vec<&str> = incidents.iter().map(|i| i.paths[0].as_str()).collect();
+        assert_eq!(paths, vec!["src/flat.rs", "src/nested.rs"]);
+        assert!(incidents.iter().all(|i| i.source == IncidentSource::ReviewP1 && i.at == at("2026-12-05T00:00:00Z")));
+        let l = ladder(dir.path(), now());
+        assert_eq!(l.rows[0].incidents.len(), 2);
+        assert_eq!(l.rows[0].verdict, Verdict::Tighten { to_lane: "standard" });
+    }
+
+    #[test]
+    fn policy_ladder_revert_commit_in_temp_repo_is_an_incident() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        git(root, &["init", "-q"]);
+        write(root, "src/core/lib.rs", "one\n");
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-q", "-m", "Add core"]);
+        write(root, "src/core/lib.rs", "two\n");
+        git(root, &["commit", "-q", "-am", "Change core"]);
+        git(root, &["revert", "--no-edit", "HEAD"]);
+        let reverts = read_reverts(root, Utc::now() - Duration::days(1)).unwrap();
+        assert_eq!(reverts.len(), 1);
+        assert!(reverts[0].source == IncidentSource::Revert);
+        assert_eq!(reverts[0].paths, vec!["src/core/lib.rs".to_string()]);
+        let l = ladder(root, Utc::now());
+        assert_eq!(l.adds, vec![AddProposal { glob: "src/core/**".to_string(), min_lane: "small", incidents: 1 }]);
+        let revert = l.sources.iter().find(|s| s.name == "revert commits").unwrap();
+        assert_eq!(revert.count, Some(1));
+    }
+
+    #[test]
+    fn policy_ladder_add_glob_is_parent_dir_and_root_file_is_its_own() {
+        let l = build(
+            &inputs(
+                Vec::new(),
+                Vec::new(),
+                &[],
+                vec![
+                    fix_first("2026-12-05T00:00:00Z", &["src/b/y.rs", "src/b/z.rs"], "alpha"),
+                    fix_first("2026-12-06T00:00:00Z", &["Makefile"], "beta"),
+                ],
+            ),
+            now(),
+        );
+        let globs: Vec<(&str, usize)> = l.adds.iter().map(|a| (a.glob.as_str(), a.incidents)).collect();
+        assert_eq!(globs, vec![("Makefile", 1), ("src/b/**", 1)]);
+        assert_eq!(add_glob("a/b/c.rs"), "a/b/**");
+        assert_eq!(add_glob("README.md"), "README.md");
+    }
+
+    #[test]
+    fn policy_ladder_add_lane_one_above_hit_feature_lane_at_least_small() {
+        let l = build(
+            &inputs(
+                vec![row("src/covered/**", "small", None, false)],
+                vec![cell("alpha", "standard", &["src/a/x.rs"]), cell("beta", "tiny", &["lib/q.rs"])],
+                &[],
+                vec![
+                    fix_first("2026-12-05T00:00:00Z", &["src/b/y.rs", "src/covered/k.rs"], "alpha"),
+                    fix_first("2026-12-05T00:00:00Z", &["lib/r.rs"], "beta"),
+                ],
+            ),
+            now(),
+        );
+        assert_eq!(
+            l.adds,
+            vec![
+                AddProposal { glob: "lib/**".to_string(), min_lane: "small", incidents: 1 },
+                AddProposal { glob: "src/b/**".to_string(), min_lane: "high-risk", incidents: 1 },
+            ]
+        );
+    }
+
+    #[test]
+    fn policy_ladder_missing_reviews_dir_prints_not_recorded() {
+        let dir = store(json!({}));
+        std::fs::create_dir_all(dir.path().join(".bee/cells")).unwrap();
+        let text = render_text(&ladder(dir.path(), now()));
+        assert!(text.contains("review P1 findings: not recorded"), "{text}");
+        assert!(text.contains("fix-first cells: 0"), "{text}");
+        assert!(text.contains("closed features: not recorded"), "{text}");
+        let json = render_json(&ladder(dir.path(), now()));
+        let review = json["sources"].as_array().unwrap().iter().find(|s| s["name"] == "review P1 findings").unwrap();
+        assert_eq!(review["recorded"], json!(false));
+    }
+
+    #[test]
+    fn policy_ladder_report_json_writes_nothing() {
+        let dir = store(json!({"rigor_floor": [{"glob": "src/**", "min_lane": "small"}]}));
+        write(dir.path(), ".bee/onboarding.json", "{}");
+        write_clean_store(dir.path(), 3, "src/a.rs");
+        write(
+            dir.path(),
+            ".bee/reviews/r.json",
+            &json!({"created_at": "2026-12-05T00:00:00Z", "findings": [{"severity": "P1", "file": "lib/x.rs:1"}]}).to_string(),
+        );
+        let before = snapshot(dir.path());
+        let args: Vec<OsString> = ["policy", "report", "--json", "--root"]
+            .iter()
+            .map(OsString::from)
+            .chain([dir.path().as_os_str().to_os_string()])
+            .collect();
+        let code = try_native(&args, Instant::now());
+        assert_eq!(code, Some(ExitCode::SUCCESS));
+        assert_eq!(snapshot(dir.path()), before);
+    }
+}
