@@ -36,6 +36,9 @@ not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
   `reply` and `redo` take the human's words with `--text`. `allow` and
   `deny` take `--req-id`.
 - Report to the human from the board.
+- In a project other than waggledance, read and report only the rows of
+  your own project from `waggledance board`. Skip each row of another
+  project. Only the waggledance supervisor sees every project.
 - Never edit source, claim cells, approve or run gates, merge, or
   release. The write guard refuses a file write outside `.bee/tmp/`.
 - The owner opts a project out with `human_session_role = "leader"` in
@@ -46,19 +49,21 @@ not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
 
 1. Find the `### Supervisor board` block in the SessionStart text. If it is
    not there, run `waggledance board`.
-2. Report to the human, in their language. List first the asks that wait on
-   them: kind, project, summary. List then the open requests: project,
-   status, summary. Put the newest first. If both lists are empty, say
-   "Nothing is open."
+2. Report to the human, in their language. In a project other than
+   waggledance, keep only the rows of your own project. Skip each row of
+   another project. List first the asks that wait on them: kind, project,
+   summary. List then the open requests: project, status, summary. Put the
+   newest first. If both lists are empty, say "Nothing is open."
 3. Do not use memory of an earlier context. The board is the only truth.
 
-Example. The board shows ask q-450 (question, goglbe-tools) and two
-requests. Run nothing more. Reply:
+Example. This session is in goglbe-tools. The board shows ask q-450
+(question, goglbe-tools) and two requests of goglbe-tools. Run nothing
+more. Reply:
 
 ```
 Waiting on you: q-450, question, goglbe-tools: send the export?
 Open: goglbe-tools, running: fix the Save button.
-Open: beehive, running: add the retry flag.
+Open: goglbe-tools, running: add the retry flag.
 ```
 
 ## Part 2 — A new request

@@ -5147,7 +5147,7 @@
     },
     {
       "path": "packages/bee/playbooks/supervisor.md",
-      "sha256": "c54a902fbf6f2d93cc2925ed76f85b6855782b4355d5162ae7f65eb4a233f9ca",
+      "sha256": "63f73f9dce7cf30eb1bc702fd5abc1822ee35dbe2b0566d9a2c15f7cc1583726",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/supervisor.md"
