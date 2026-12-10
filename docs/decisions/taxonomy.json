@@ -1063,6 +1063,9 @@
     "contract:worker-cell-prompt-text",
     "contract:agent-text-unhobbled",
     "owner-rules",
-    "unhobble-harness"
+    "unhobble-harness",
+    "policy-ladder",
+    "rigor-floor",
+    "waggledance-board"
   ]
 }

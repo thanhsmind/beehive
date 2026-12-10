@@ -1,0 +1,22 @@
+{
+  "request_id": "bee-handoff-290d3455-7188-4edd-8cb5-322c47f7d7cb-mark-mxhgf37k",
+  "run_id": "run-5fe925661626f9e6",
+  "project_id": "beehive",
+  "session_id": "290d3455-7188-4edd-8cb5-322c47f7d7cb",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-10T11:08:50.066Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-290d3455-7188-4edd-8cb5-322c47f7d7cb-mark-mxhgf37k.md",
+  "task_text": "Handoff from previous leader session (context 156k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (spec-drop sup-20261210-30d8 from waggledance, 2026-12-10, verbatim, Vietnamese):\n\"Cùng bàn xem về kiến trúc này https://claude.dev/blog/our-prs-doubled-every-45-days/\"\n\"vấn đê tôi cũng có các lớp verify, nhiều tầng, thường nó chạy khá chậm tôi cũng tách riêng để chạy riêng check, tôi nghĩ nó chính là lớp  review mà bài nói, nhưung thường hiện chỉ chạy code, còn flow làm sao để mỗi project có phần riêng học policy để tới dần dần tiến lên thì tôi chưa cảm nhận dược lớp beehive có phần đó hiệu quả, phần đầu thì có vể ổn\"\n\"EXECUTE\"\n\nStanding orders: treat it as own feature work in beehive; run the full chain to a finished, proven result in the feature worktree; merge only through uat_stop (\"close\") and gate rules. Ask the owner with `waggledance mail send --to wd --corr sup-20261210-30d8 --kind question`; report the result or blocker with `--kind result` (completion report per docs/handbook/waggledance-completion-report.md). Reply to the owner in Vietnamese.\n\nState at handoff:\n- Feature `policy-ladder`, worktree /mnt/data/Projects/goglbe/beehive--wt--policy-ladder (branch wt/policy-ladder), planning commit 389109e16.\n- Design locked: docs/history/policy-ladder/CONTEXT.md D1-D9, decision d72ba168. Plan: docs/history/policy-ladder/plan.md. Context + merged shape/execution gates approved (actor auto, gate_bypass full).\n- Article summary: 5 layers (generation, signals, deterministic policy, merge readiness, daily outer loop that reads outcomes — reverts, fix-forwards, incidents — and updates classifiers; per-folder policy overrides; human flips autonomy). bee already has the policy layer (rigor_floor) and outcomes (report outcomes --by-feature) but no loop between them; this feature builds that loop.\n- Cells added, all open, none claimed: pla-1 (policy.rs report) -> pla-1t -> {pla-2 apply -> pla-2t, pla-3 preamble -> pla-3t} -> pla-4 docs -> pla-4c check. Small wording leftover: pla-2/pla-1 text says \"pl-1/pl-2/pl-3 owns it\" meaning pla-*.\n- Next: from main run `bee dispatch prepare --runtime claude --kind cell --cell pla-1 --worker <name> --claim --json` and run the returned payload; implementer then a separate tester per code cell; bee test with private CARGO_TARGET_DIR; verify-app live run of bee policy report / apply --tighten in a sandbox; bee worktree merge; bee close; uat stays the owner's.\n- Noted defect (reflect recorded): a read-only herded gather was blocked by worker-guard/write-guard substring matches in rg patterns.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/policy-ladder"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

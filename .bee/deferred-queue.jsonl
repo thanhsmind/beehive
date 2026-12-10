@@ -1600,3 +1600,11 @@
 {"ts":"2026-12-09T12:08:43.828Z","event":"add","id":"d8e8c828-0cac-4d3a-a5c5-43d353ebc438","kind":"worktree-cleanup","feature":"opencode-250-registry","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--opencode-250-registry"],"reason":"Worktree beehive--wt--opencode-250-registry (branch wt/opencode-250-registry) merged into main at 2861d48e427dfbb80d238c7482fe04491494f2b4 and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-09T12:10:46.209Z","event":"add","id":"9e2dd6e7-8da6-4dab-a9d8-95f5736c8e55","kind":"worktree-cleanup","feature":"supervisor-small-model","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--supervisor-small-model"],"reason":"Worktree beehive--wt--supervisor-small-model (branch wt/supervisor-small-model) merged into main at 1d30a30be935b9cd4fdfd4b30f06a309a6f7cc62 and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-09T17:34:37.969Z","event":"add","id":"ee2db71e-2779-4490-93f6-1a2ea03817c5","kind":"worktree-cleanup","feature":"unhobble-harness","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--unhobble-harness"],"reason":"Worktree beehive--wt--unhobble-harness (branch wt/unhobble-harness) merged into main at a27707522c46a85794758ead84d206a4fd10dec0 and kept per default (D1) — remove it with `bee worktree prune`."}
+{"ts":"2026-12-10T08:32:39.508Z","event":"complete","id":"8b7a7ac2-495a-4472-a16a-90f82e772095"}
+{"ts":"2026-12-10T08:32:44.417Z","event":"complete","id":"b5bb7c5f-a2f5-470e-b6bb-81f2c8ade491"}
+{"ts":"2026-12-10T08:32:49.449Z","event":"complete","id":"5b6a336b-bf52-4a08-9601-6189d236324b"}
+{"ts":"2026-12-10T08:32:53.188Z","event":"complete","id":"fbf3c7a3-2df3-45c1-830e-3dc6a13673f6"}
+{"ts":"2026-12-10T08:33:01.641Z","event":"complete","id":"2770d537-ec0f-4f06-9be6-c2328204241e"}
+{"ts":"2026-12-10T08:33:08.707Z","event":"complete","id":"9c0c09c2-2db5-4b5d-8504-334fc2e69042"}
+{"ts":"2026-12-10T08:33:12.205Z","event":"complete","id":"d8e8c828-0cac-4d3a-a5c5-43d353ebc438"}
+{"ts":"2026-12-10T08:33:16.057Z","event":"complete","id":"2a61520b-154a-4da6-9246-69206397c246"}
