@@ -520,12 +520,13 @@ const TRAILER_LINE: &str = "Everything above is already read — do not re-fetch
 
 const LEADER_DOCTRINE_LINE: &str = "Leader doctrine: read .bee/LEADER.md in full now, then LEADER.md if it exists; open a .bee/playbooks/ file only when its read-when line matches.";
 
-const DROPPABLE: [(&str, &str); 5] = [
+const DROPPABLE: [(&str, &str); 6] = [
     ("Recent decisions", ".bee/bin/bee status --json"),
     ("Critical patterns (digest)", "docs/knowledge/index.md"),
     ("Command surface", ".bee/bin/bee --help --names"),
     ("Project map", "docs/knowledge/index.md"),
     ("Fix-at debt", "bee backlog fix-at next"),
+    ("Policy ladder", "bee policy report"),
 ];
 
 fn fit_blocks(
@@ -882,6 +883,18 @@ pub fn build_session_preamble_within(
         lines.push(format!("### Fix-at debt: {}", debt.describe()));
         lines.push("- next: bee backlog fix-at next, then bee backlog fix-at promote".to_string());
         blocks.push(("Fix-at debt", fix_at_start, lines.len()));
+    }
+
+    let ladder = crate::verbs::policy::ladder(root, chrono::Utc::now()).summary();
+    if ladder.tighten + ladder.add + ladder.loosen > 0 {
+        let ladder_start = lines.len();
+        lines.push(String::new());
+        lines.push(format!(
+            "### Policy ladder: {} tighten, {} add, {} ready to loosen",
+            ladder.tighten, ladder.add, ladder.loosen
+        ));
+        lines.push("- next: bee policy report, then bee policy apply --tighten; a loosen step needs the owner's words".to_string());
+        blocks.push(("Policy ladder", ladder_start, lines.len()));
     }
 
     // D3 (kf-2): a promote proposal `bee close` wrote and nobody applied.
