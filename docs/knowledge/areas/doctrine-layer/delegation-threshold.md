@@ -100,6 +100,14 @@ slots are almost never the reason. Three causes account for the observed cases:
    transport dead names the gap and falls through rather than abandoning the
    dispatch.
 
+## Role briefs only through prepare (talos-guards D12-D14)
+
+Read when: an Agent call was refused as `role-brief-without-prepare`, or you are deciding whether to paste a bee role brief into a hand-picked dispatch.
+
+The model guard also refuses an Agent call whose prompt opens a line with a bee role brief and that has no anchored `[bee-tier:]` marker. Before this, a generic type with a `model` param passed, so a pasted brief skipped the tier the delegation contract routes by. The remedy is to run `bee dispatch prepare` and run the payload it returns: every prepared payload carries the marker. `guards.role_brief_guard` set to `"off"` disables the check.
+
+This is a misuse guard, not a security control. A caller that types the marker by hand passes. A nonce that prepare issues and the guard checks would close that, and it is deferred until a hand-typed marker is seen. The Codex spawn path is not covered. The detail is in [the pre-spawn dispatch guard](../hook-runtime/dispatch-guard.md).
+
 ## Pointers (implementation)
 
 - The delegation contract in full (roles, digest contract):
