@@ -25,6 +25,7 @@ pub(crate) mod session_role;
 pub mod state_sync;
 pub mod tools_logger;
 pub mod stage_tools;
+pub mod supply_chain;
 pub mod worker_guard;
 pub mod write_guard;
 
@@ -76,7 +77,7 @@ fn emit_undecidable(name: &str) -> ExitCode {
 /// The hook names `bee hook <name>` dispatches to. Kept as one list so the
 /// usage line and the dispatch match arm can never drift apart silently —
 /// add a hook to both, or the usage line lies.
-const HOOK_NAMES: [&str; 13] = [
+const HOOK_NAMES: [&str; 14] = [
     "tools-logger",
     "activity",
     "agy-belt",
@@ -90,6 +91,7 @@ const HOOK_NAMES: [&str; 13] = [
     "write-guard",
     "stage-tools",
     "worker-guard",
+    "supply-chain",
 ];
 
 /// The herded-worker marker (herding/run.rs D2): set and non-empty means
@@ -125,7 +127,11 @@ fn thin_peer_hook_open(name: &str) -> bool {
 }
 
 fn marker_short_circuits(name: &str) -> bool {
-    name != "activity" && name != "worker-guard" && name != "write-guard" && name != "agy-belt"
+    name != "activity"
+        && name != "worker-guard"
+        && name != "write-guard"
+        && name != "agy-belt"
+        && name != "supply-chain"
 }
 
 fn print_hook_usage() {
@@ -387,6 +393,7 @@ pub(crate) fn try_native_with(
         "write-guard" => write_guard::run(&rest, &stdin_str),
         "stage-tools" => stage_tools::run(&rest, &stdin_str),
         "worker-guard" => worker_guard::run(&rest, &stdin_str),
+        "supply-chain" => supply_chain::run(&rest, &stdin_str),
         // Every name that reaches here passed the HOOK_NAMES membership
         // check above, and the arms cover exactly that list.
         _ => unreachable!("unknown hook names are refused before the stdin read"),
@@ -589,11 +596,13 @@ mod tests {
         assert!(!marker_short_circuits("worker-guard"));
         assert!(!marker_short_circuits("write-guard"));
         assert!(!marker_short_circuits("agy-belt"));
+        assert!(!marker_short_circuits("supply-chain"));
         for hook_name in HOOK_NAMES {
             if hook_name == "activity"
                 || hook_name == "worker-guard"
                 || hook_name == "write-guard"
                 || hook_name == "agy-belt"
+                || hook_name == "supply-chain"
             {
                 continue;
             }

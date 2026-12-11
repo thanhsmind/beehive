@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/hooks/*]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/hook_contracts.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs, packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs]
-  anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs, packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs, packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs]
   verified_at: 2026-12-04
   verified_commit: ee65992af347a03f67ceeaa242a33a69bc85f9b8
 ---
@@ -182,6 +182,16 @@ the override-field route-check, [`governed-paths-and-the-intake-gate.md`](govern
 the invisible-experiment tradeoff, and
 [`health-checks-and-proof-surfaces.md`](health-checks-and-proof-surfaces.md) the outstanding
 live package proof.)
+
+## The supply-chain hook denies only on pinned malware
+
+Read when: an install command was blocked or waved through by `bee hook supply-chain`, or you are changing what it checks.
+
+- It runs in herded workers too, so it is outside the herded short-circuit set. A worker is the actor that runs installs.
+- The one deny is a pinned spec with a `MAL-` advisory id. An unpinned spec returns advisories for every version, so a `MAL-` id there is only a warning. Denying on it would block every package that was ever hijacked once.
+- Every network or cache failure allows with one "verification skipped" warning, and the skip is cached for minutes, not a day, so a flaky link is retried soon but an offline user waits once.
+- A private index sends nothing to OSV: the package names would leave the machine for a registry that does not hold them. Whether `-i` means an index in every manager is a guess; the parser flags it anywhere.
+- Find the ttl and the cache key shape in `supply_chain/mod.rs`; the decisions are D5 to D11a in docs/history/talos-guards/CONTEXT.md.
 
 ## Concepts in this area
 
