@@ -267,3 +267,13 @@ decision auditable.
   `configured_model_set`, folding the resolved advisor model into the union.
   Evidence: cell cnt-7 (trace purged from .bee/cells/),
   `docs/history/codex-native-transport/reports/cnt-7.md`.
+- Role-brief check (talos-guards D12-D14): a Claude Agent prompt with a line
+  starting `You are a bee <forager|scout|guard|elder|comb|execution|peer>` and
+  no anchored `[bee-tier: ...]` marker in description or prompt is refused,
+  transport `role-brief-without-prepare`, for every `subagent_type`, with or
+  without a model param. It runs in `evaluate_claude_model` before the
+  model-param branches, because branch (2) used to allow a hand-picked
+  general-purpose call that pasted a bee brief. `guards.role_brief_guard: "off"`
+  disables it. It is a misuse guard, not a security control: a hand-typed
+  marker passes. The Codex spawn path is not covered. Find the role nouns in
+  `ROLE_BRIEF_NOUNS`.

@@ -1236,6 +1236,32 @@ fn evaluate_claude_dispatch(root: Option<&Path>, tool_input: &Value, models: &Ma
     verdict
 }
 
+const ROLE_BRIEF_NOUNS: [&str; 7] = ["forager", "scout", "guard", "elder", "comb", "execution", "peer"];
+
+const ROLE_BRIEF_REASON: &str = "bee-model-guard: this Agent prompt holds a bee role brief (a line starting \"You are a bee <role>\") but carries no [bee-tier: ...] marker, so it was not built by `bee dispatch prepare`. A hand-assembled dispatch of a bee brief is refused.\n\
+FIX: run `bee dispatch prepare` and run the exact tool and payload it returns.";
+
+fn role_brief_guard_enabled(root: Option<&Path>) -> bool {
+    let Some(root) = root else { return true };
+    let config = read_config_raw(root);
+    !matches!(
+        config.get("guards").and_then(|g| g.get("role_brief_guard")),
+        Some(Value::String(s)) if s == "off"
+    )
+}
+
+fn prompt_has_role_brief(obj: &Map<String, Value>) -> bool {
+    let Some(prompt) = obj.get("prompt").and_then(Value::as_str) else { return false };
+    prompt.lines().any(|line| {
+        line.trim_start()
+            .strip_prefix("You are a bee ")
+            .is_some_and(|rest| {
+                let word = rest.split(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or("");
+                ROLE_BRIEF_NOUNS.contains(&word)
+            })
+    })
+}
+
 fn evaluate_claude_model(root: Option<&Path>, tool_input: &Value, models: &Map<String, Value>) -> Verdict {
     let Value::Object(obj) = tool_input else { return no_opinion() };
 
@@ -1274,6 +1300,19 @@ fn evaluate_claude_model(root: Option<&Path>, tool_input: &Value, models: &Map<S
     let declared_role = tier.as_deref().or_else(|| subagent_type.as_deref().and_then(role_for_pinned_type));
     if let Err((reason, transport)) = evaluate_semantic_role_routing(root, "claude", &markers, declared_role) {
         return deny(reason, transport, tier, model_param, subagent_type);
+    }
+
+    if markers.tier.is_none()
+        && role_brief_guard_enabled(root)
+        && prompt_has_role_brief(obj)
+    {
+        return deny(
+            ROLE_BRIEF_REASON.to_string(),
+            "role-brief-without-prepare",
+            None,
+            model_param,
+            subagent_type,
+        );
     }
 
     if tier.is_some()
