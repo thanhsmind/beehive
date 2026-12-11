@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[7] output của `git commit` `2019d63c2`; `jq` trên `.claude/settings.json`",
-    "asked_at": "2026-12-11T11:30:50.635Z",
-    "session": "6f4ff5e8-d59a-4c99-8a40-f0fbf4aaa714"
+    "subject": "▸ 5 reader đang chạy nền: 3 concept bị nghi lệch và 2 pattern chưa từng dùng. Tôi đã đặt `waggledance hold` cho lần chờ này. Khi reader báo",
+    "asked_at": "2026-12-11T12:17:35.835Z",
+    "session": "b13f3bfd-2d25-4854-8837-8115e4271163"
   },
   "route": {
     "class": "bugfix",
