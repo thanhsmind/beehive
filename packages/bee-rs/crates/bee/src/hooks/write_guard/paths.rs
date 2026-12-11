@@ -416,9 +416,53 @@ pub(crate) fn session_workspace_id(control_root: &str, session_id: &Value) -> R<
     })
 }
 
+pub(crate) struct LiveWorkers {
+    pub(crate) count: usize,
+    pub(crate) labels: Vec<String>,
+}
+
+impl LiveWorkers {
+    pub(crate) fn clause(&self) -> String {
+        if self.labels.is_empty() {
+            return format!("{} workers are live in this checkout", self.count);
+        }
+        format!("{} workers are live in this checkout ({})", self.count, self.labels.join("; "))
+    }
+}
+
 pub(crate) enum WorkerCount {
-    Resolved(usize),
+    Resolved(LiveWorkers),
     Unresolved(&'static str),
+}
+
+fn record_text(record: Option<&Map<String, Value>>, key: &str) -> String {
+    match record.and_then(|r| r.get(key)) {
+        Some(Value::String(s)) if !js_trim(s).is_empty() => js_trim(s).to_string(),
+        _ => "none".to_string(),
+    }
+}
+
+fn session_detail(record: Option<&Map<String, Value>>) -> String {
+    let role = match record.and_then(|r| r.get("role")) {
+        Some(Value::String(s)) if !js_trim(s).is_empty() => js_trim(s).to_string(),
+        _ => "unknown".to_string(),
+    };
+    let state = match record.and_then(|r| r.get("activity")) {
+        Some(Value::Object(a)) => record_text(Some(a), "state"),
+        _ => "none".to_string(),
+    };
+    format!("role {role}, state {state}, last heartbeat {}", record_text(record, "last_heartbeat"))
+}
+
+fn skipped_for_merge(record: &Map<String, Value>, now: f64) -> bool {
+    if matches!(record.get("role"), Some(Value::String(r)) if r == "supervisor") {
+        return true;
+    }
+    let ended = matches!(
+        record.get("activity").and_then(|a| a.get("state")),
+        Some(Value::String(s)) if s == "idle" || s == "exited"
+    );
+    ended && crate::verbs::state_group::session_signal(record, now) == Some("no_signal")
 }
 
 /// gc-2 (wgg-2): an acting-holder string no hold row can ever carry — a
@@ -473,7 +517,7 @@ fn worktree_hold_cohort_size(control_root: &str, own_workspace: &str) -> R<usize
     Ok(cells.len())
 }
 
-pub(crate) fn resolve_live_worker_count(root: &str, control_root: &str, ctx: &JsCtx) -> R<WorkerCount> {
+pub(crate) fn resolve_live_worker_count(root: &str, control_root: &str, ctx: &JsCtx, merge: bool) -> R<WorkerCount> {
     let own_workspace = ctx.workspace_id.clone().unwrap_or_else(|| "main".to_string());
     if reservation_store_corrupt(root) {
         return Ok(WorkerCount::Unresolved("the reservation store is present but unparseable"));
@@ -485,7 +529,8 @@ pub(crate) fn resolve_live_worker_count(root: &str, control_root: &str, ctx: &Js
     // already answers "more than one worker" for a store it cannot parse, so
     // failing OPEN on one unreadable LEASE was the odd arm out, not this one.
     let reservations = list_active_reservations(root);
-    let mut worker_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let now = now_ms();
+    let mut worker_keys: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let mut sessions_with_agents: std::collections::HashSet<String> = std::collections::HashSet::new();
     for resv in &reservations {
         let agent = match &resv.agent {
@@ -505,10 +550,17 @@ pub(crate) fn resolve_live_worker_count(root: &str, control_root: &str, ctx: &Js
         {
             continue;
         }
-        worker_keys.insert(format!("{}::agent:{}", session, agent));
+        let record = if session.is_empty() { None } else { read_session(control_root, &session)? };
         if !session.is_empty() {
-            sessions_with_agents.insert(session);
+            sessions_with_agents.insert(session.clone());
         }
+        if merge && record.as_ref().is_some_and(|r| skipped_for_merge(r, now)) {
+            continue;
+        }
+        worker_keys.insert(
+            format!("{}::agent:{}", session, agent),
+            format!("{agent}::{session}: {}", session_detail(record.as_ref())),
+        );
     }
     let workers = active_worker_session_ids(control_root, None)?;
     for sid in workers {
@@ -519,7 +571,14 @@ pub(crate) fn resolve_live_worker_count(root: &str, control_root: &str, ctx: &Js
         if session_workspace_id(control_root, &Value::String(sid_t.clone()))? != own_workspace {
             continue;
         }
-        worker_keys.insert(format!("{}::session", sid_t));
+        let record = read_session(control_root, &sid_t)?;
+        if merge && record.as_ref().is_some_and(|r| skipped_for_merge(r, now)) {
+            continue;
+        }
+        worker_keys.insert(
+            format!("{}::session", sid_t),
+            format!("session {sid_t}: {}", session_detail(record.as_ref())),
+        );
     }
     // gc-2 (wgg-2): inside a GRANTED worktree, the two halves above read the
     // wrong checkout and both resolve to zero — `count > 1` was unreachable in
@@ -544,9 +603,12 @@ pub(crate) fn resolve_live_worker_count(root: &str, control_root: &str, ctx: &Js
             ));
         }
         let cohort = worktree_hold_cohort_size(control_root, &own_workspace)?;
-        return Ok(WorkerCount::Resolved(worker_keys.len().max(cohort)));
+        return Ok(WorkerCount::Resolved(LiveWorkers {
+            count: worker_keys.len().max(cohort),
+            labels: worker_keys.into_values().collect(),
+        }));
     }
-    Ok(WorkerCount::Resolved(worker_keys.len()))
+    Ok(WorkerCount::Resolved(LiveWorkers { count: worker_keys.len(), labels: worker_keys.into_values().collect() }))
 }
 
 /// The opt-out used to be spelled `bee config set --key guards.idle_gate`, but
