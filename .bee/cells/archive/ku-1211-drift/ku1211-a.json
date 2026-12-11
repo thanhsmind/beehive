@@ -1,0 +1,162 @@
+{
+  "id": "ku1211-a",
+  "title": "Correct two drifted knowledge concepts and confirm three that held",
+  "feature": "ku-1211-drift",
+  "role": "docs",
+  "lane": "tiny",
+  "files": [
+    "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+    "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md",
+    "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+    "docs/knowledge/patterns/20260723-pinned-readonly-type-vs-execution-dispatch.md",
+    "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/areas/hook-runtime/index.md",
+    "docs/knowledge/areas/bee-herding/index.md",
+    "docs/knowledge/patterns/index.md"
+  ],
+  "action": "In argv-decidable-refusals-precede-the-stdin-read.md frontmatter bee.decisions, add supply-chain to the hooks that do not short-circuit (source: marker_short_circuits, packages/bee-rs/crates/bee/src/hooks/mod.rs:129-135). In hook-source-exclusivity.md: add a 'Read when:' line as the first body line under the H1; replace the Edge Cases block so it says the Node-era doctor hook_sources row retired with the Node runtime (2026-08-02), the Rust doctor has no dual-source row, and its only hook row is hook_discovery (packages/bee-rs/crates/bee/src/doctor.rs:1482); drop the capability matrix row B1 premise (docs/specs/hook-runtime.md:64 is about hostile input); replace the doctor and test pointers with prove_installed_package, prove_plugin_inactive, clean_hook_config and build_distribution_plan in packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs. In the pinned-readonly pattern, write the full path docs/knowledge/patterns/20260831-prose-that-recommends-a-shape-drifts-from-the-resolver-that-computes-it.md at line 42. Revise in place, never append a correction. Then run bee knowledge confirm for ids hook-runtime-argv-decidable-refusals-precede-stdin-read, hook-runtime-hook-source-exclusivity, bee-herding-thin-peer-boot, pattern-20260723-pinned-readonly-type-vs-execution-dispatch, pattern-20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step. Regenerate indexes with bee knowledge index.",
+  "goal": "The argv concept lists supply-chain; hook-source-exclusivity names only code that exists and opens with a Read when line; the pinned-readonly pattern has no dangling path; all five concepts are confirmed.",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+    "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+  ],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"argv-decidable-refusals|hook-source-exclusivity|pinned-readonly-type|a-dead-worker-has-the-code|stale_anchor\\] areas/bee-herding/thin-peer-boot\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/hooks/mod.rs",
+    "packages/bee-rs/crates/bee/src/doctor.rs",
+    "packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs"
+  ],
+  "must_haves": {
+    "why": "A knowledge-upkeep run found two concepts that drifted from their sources and three that held.",
+    "out_of_scope": [
+      "product code",
+      "other concepts"
+    ],
+    "truths": [
+      "the argv concept lists supply-chain among the hooks that do not short-circuit",
+      "hook-source-exclusivity names no hook_sources row, no doctorHookSourcesCodex symbol and no capability matrix row B1",
+      "hook-source-exclusivity opens with a Read when line",
+      "no strict finding names the five concepts except the thin-peer-boot config.local.json dangling path"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "Revise in place; never append a correction",
+      "Never hand-edit generated index.md files"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "deps": [],
+  "decisions": [],
+  "trace": {
+    "worker": "ku1211-a-docs",
+    "outcome": "Fixed argv and hook-source-exclusivity concepts, pattern path, confirmed 3 area concepts, indexes regenerated; commit ef3d8e1d4",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+      "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/patterns/20260723-pinned-readonly-type-vs-execution-dispatch.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-11T12:22:31.579Z",
+    "behavior_change": false,
+    "verification_evidence": "bee knowledge check && bee knowledge index --check && ! bee knowledge check --strict | rg <five concepts> — green:static — docs-only cell; the cargo proof command was not run",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "b13f3bfd-2d25-4854-8837-8115e4271163",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"argv-decidable-refusals|hook-source-exclusivity|pinned-readonly-type|a-dead-worker-has-the-code|stale_anchor\\] areas/bee-herding/thin-peer-boot\"",
+    "claimed_at": "2026-12-11T12:21:17.621Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+      "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/patterns/20260723-pinned-readonly-type-vs-execution-dispatch.md"
+    ],
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "the leader re-ran rg on each reader drift claim before planning the edits; the hook_sources and B1 claims held, so the edge case was rewritten instead of kept",
+        "off_route": true
+      }
+    ],
+    "changed_lines": 52,
+    "report": {
+      "outcome": "Fixed argv and hook-source-exclusivity concepts, pattern path, confirmed 3 area concepts, indexes regenerated; commit ef3d8e1d4",
+      "commit": "ef3d8e1d49db3bc876d8f104b73ffcffabec9c68",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+        "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md",
+        "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+        "docs/knowledge/patterns/20260723-pinned-readonly-type-vs-execution-dispatch.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"argv-decidable-refusals|hook-source-exclusivity|pinned-readonly-type|a-dead-worker-has-the-code|stale_anchor\\] areas/bee-herding/thin-peer-boot\" — green:static — bee knowledge check && bee knowledge index --check && ! bee knowledge check --strict | rg <five concepts> — green:static — docs-only cell; the cargo proof command was not run",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "cargo clippy/test proof command — docs-only change, no Rust touched"
+      ],
+      "found": [
+        "bee knowledge confirm accepts only areas/ concepts; the two pattern ids (pattern-20260723-..., pattern-20260827-...) cannot be confirmed"
+      ],
+      "stopped": "confirm for the two pattern ids — bee knowledge confirm reports no concept with that bee.id (areas only)",
+      "patch_id": "7cf77d178cb79eee977c3cf8616658bd4c75b463"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "cargo clippy/test proof command — docs-only change, no Rust touched"
+    ],
+    "found": [
+      "bee knowledge confirm accepts only areas/ concepts; the two pattern ids (pattern-20260723-..., pattern-20260827-...) cannot be confirmed"
+    ],
+    "stopped": "confirm for the two pattern ids — bee knowledge confirm reports no concept with that bee.id (areas only)",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the argv concept lists supply-chain among the hooks that do not short-circuit",
+            "artifact": "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md"
+          },
+          {
+            "requirement": "hook-source-exclusivity names no hook_sources row, no doctorHookSourcesCodex symbol and no capability matrix row B1",
+            "artifact": "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+          },
+          {
+            "requirement": "hook-source-exclusivity opens with a Read when line",
+            "artifact": "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+          },
+          {
+            "requirement": "no strict finding names the five concepts except the thin-peer-boot config.local.json dangling path",
+            "artifact": "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md"
+          }
+        ],
+        "recorded_at": "2026-12-11T12:32:15.867Z",
+        "recorded_by": "b13f3bfd-2d25-4854-8837-8115e4271163",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 36131,
+    "cached": 178052,
+    "total": 214183,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 36131,
+        "cached": 178052,
+        "total": 214183
+      }
+    },
+    "jobs": [
+      "job-1796991693591-2756733-1"
+    ]
+  }
+}

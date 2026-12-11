@@ -1,0 +1,134 @@
+{
+  "id": "ku1211-c",
+  "title": "Check the corrected concepts and the lowered ratchet ceilings",
+  "feature": "ku-1211-drift",
+  "role": "test",
+  "lane": "small",
+  "deps": [
+    "ku1211-a",
+    "ku1211-b"
+  ],
+  "files": [
+    "docs/knowledge/areas/hook-runtime/argv-decidable-refusals-precede-the-stdin-read.md",
+    "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md",
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+  ],
+  "action": "Read the ku1211-a diff. Check that the argv concept lists supply-chain as marker_short_circuits does (packages/bee-rs/crates/bee/src/hooks/mod.rs:129-135), and that every function and row hook-source-exclusivity.md names exists (rg in packages/bee-rs/crates/bee/src/doctor.rs and packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs). Read the ku1211-b diff. Check that only dangling_code_path and missing_read_when changed, and that each equals the live count from .bee/bin/bee knowledge check --strict --json. Run the verify with a private CARGO_TARGET_DIR. Edit nothing unless a value is wrong.",
+  "goal": "Independent proof that the ratchet fixture equals the current finding counts and the test passes.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "decisions": [
+    "bb681cc2-468b-434c-8cf3-66ba6c2f31a4"
+  ],
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+    "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+  ],
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "other ratchet keys"
+    ],
+    "truths": [
+      "only dangling_code_path and missing_read_when changed",
+      "the fixture values equal the live counts",
+      "the ratchet test passes"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku1211-c-test",
+    "outcome": null,
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-11T12:26:02.806Z",
+    "behavior_change": false,
+    "verification_evidence": "cell verify; only a knowledge doc and the ratchet fixture changed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "b13f3bfd-2d25-4854-8837-8115e4271163",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+    "claimed_at": "2026-12-11T12:23:55.372Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+    ],
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 7,
+    "report": {
+      "outcome": "done",
+      "commit": "c6cd5efddc25578e6d67374ae1879e2ddea890cb",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — cell verify; only a knowledge doc and the ratchet fixture changed",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "full clippy + workspace cargo test proof command — no Rust changed; the cell verify covers the touched fixture/doc"
+      ],
+      "found": [
+        "hook-source-exclusivity said hook_discovery is the only doctor hook row; doctor.rs:1483 also has hook_trust — fixed in c6cd5efdd"
+      ],
+      "stopped": "full clippy plus workspace test suite — not run per cell; it runs once at feature end via bee test (cell verify knowledge_ratchet: 2 passed)",
+      "patch_id": "e3b620dc5602a2367a73474386c5808ce6ba43ef"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "full clippy + workspace cargo test proof command — no Rust changed; the cell verify covers the touched fixture/doc"
+    ],
+    "found": [
+      "hook-source-exclusivity said hook_discovery is the only doctor hook row; doctor.rs:1483 also has hook_trust — fixed in c6cd5efdd"
+    ],
+    "stopped": "full clippy plus workspace test suite — not run per cell; it runs once at feature end via bee test (cell verify knowledge_ratchet: 2 passed)",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "only dangling_code_path and missing_read_when changed",
+            "artifact": "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+          },
+          {
+            "requirement": "the fixture values equal the live counts",
+            "artifact": "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+          },
+          {
+            "requirement": "the ratchet test passes",
+            "artifact": "docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md"
+          }
+        ],
+        "recorded_at": "2026-12-11T12:32:15.886Z",
+        "recorded_by": "b13f3bfd-2d25-4854-8837-8115e4271163",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 28921,
+    "cached": 229899,
+    "total": 258820,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 28921,
+        "cached": 229899,
+        "total": 258820
+      }
+    },
+    "jobs": [
+      "job-1796991839883-2764764-1"
+    ]
+  }
+}

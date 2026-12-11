@@ -1,0 +1,129 @@
+{
+  "id": "ku1211-b",
+  "title": "Lower the dangling_code_path and missing_read_when ratchet ceilings",
+  "feature": "ku-1211-drift",
+  "role": "code",
+  "lane": "small",
+  "deps": [
+    "ku1211-a"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+  ],
+  "action": "ku1211-a removed one dangling code path and one missing Read when line. Change dangling_code_path from 350 to 349 and missing_read_when from 294 to 293 in packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json, as decision bb681cc2 requires. First confirm the live counts with .bee/bin/bee knowledge check --strict --json; set each value to the live count. Change no other key. Run the verify with a private CARGO_TARGET_DIR (for example ~/.cache/cargo-target-vct).",
+  "goal": "The knowledge ratchet test passes with the ceilings equal to the live counts.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "decisions": [
+    "bb681cc2-468b-434c-8cf3-66ba6c2f31a4"
+  ],
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+    "packages/bee-rs/crates/bee/tests/knowledge_ratchet.rs"
+  ],
+  "must_haves": {
+    "why": "The ratchet only tightens; a lower count lowers its ceiling in the same feature (bb681cc2).",
+    "out_of_scope": [
+      "any other ratchet key",
+      "docs/knowledge edits"
+    ],
+    "truths": [
+      "dangling_code_path and missing_read_when equal the live strict counts in the fixture",
+      "cargo test --test knowledge_ratchet passes"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "Never raise a ceiling"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ku1211-b-code",
+    "outcome": "Lowered dangling_code_path to 349 and missing_read_when to 293 to match live counts; commit 4fc9eb13f",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+    ],
+    "deviations": [
+      "sync-ack: only two integer ceilings in tests/fixtures/knowledge_ratchet.json changed; no concept that anchors the tests tree describes those values"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-11T12:23:52.327Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — only the ratchet fixture changed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "b13f3bfd-2d25-4854-8837-8115e4271163",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+    "claimed_at": "2026-12-11T12:22:52.912Z",
+    "knowledge_delta": [],
+    "sync_ack": "only two integer ceilings in tests/fixtures/knowledge_ratchet.json changed; no concept that anchors the tests tree describes those values",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "read live strict counts before editing the ceilings"
+      }
+    ],
+    "changed_lines": 4,
+    "report": {
+      "outcome": "Lowered dangling_code_path to 349 and missing_read_when to 293 to match live counts; commit 4fc9eb13f",
+      "commit": "4fc9eb13fba6082f7573463b234bf0578cb12590",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:unit — only the ratchet fixture changed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — read live strict counts before editing the ceilings"
+      ],
+      "skipped": [
+        "full clippy and workspace test proof command — only a JSON fixture changed, ran the narrow ratchet test"
+      ],
+      "patch_id": "df202db3f7cf1c8707c3d5a2a034ad6b73c9ed0e"
+    },
+    "skipped": [
+      "full clippy and workspace test proof command — only a JSON fixture changed, ran the narrow ratchet test"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "dangling_code_path and missing_read_when equal the live strict counts in the fixture",
+            "artifact": "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+          },
+          {
+            "requirement": "cargo test --test knowledge_ratchet passes",
+            "artifact": "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json"
+          }
+        ],
+        "recorded_at": "2026-12-11T12:32:15.876Z",
+        "recorded_by": "b13f3bfd-2d25-4854-8837-8115e4271163",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 17457,
+    "cached": 91388,
+    "total": 108845,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 17457,
+        "cached": 91388,
+        "total": 108845
+      }
+    },
+    "jobs": [
+      "job-1796991777386-2761359-1"
+    ]
+  }
+}
