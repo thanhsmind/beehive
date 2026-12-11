@@ -1,0 +1,252 @@
+{
+  "schema_version": "1.0",
+  "feature": "merge-guard-live-count",
+  "mode": null,
+  "phase": "exploring",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"merge-guard-live-count\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"merge-guard-live-count\" (lane).",
+  "created_at": "2026-12-11T06:23:55.273Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "gate_preview": {
+    "feature": "merge-guard-live-count",
+    "plan_sha256": "bd3834ddd012a6545c73ba0f01848cd7ab2a03744a7b8f53b2404247533284fb",
+    "previewed_at": "2026-12-11T06:25:08.437Z",
+    "cells": [
+      {
+        "id": "mgl-1",
+        "title": "Stop counting supervisor and idle no_signal sessions as live workers for git merge",
+        "feature": "merge-guard-live-count",
+        "lane": "standard",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/store.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+        ],
+        "read_first": [
+          "docs/history/merge-guard-live-count/CONTEXT.md",
+          "docs/history/merge-guard-live-count/plan.md"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "D5"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "hook-runtime"
+        ],
+        "deps": [],
+        "must_haves": {
+          "truths": [
+            "git merge in a main checkout with one live leader session record plus one live session record whose role is supervisor is allowed (exit 0)",
+            "git merge with one live leader plus one session whose activity.state is idle and activity.at is older than SESSION_SIGNAL_WINDOW_SECONDS is allowed (exit 0)",
+            "git merge with two live leader sessions is still refused, and the refusal names each counted session id with its role, activity state and last heartbeat",
+            "every verb other than merge keeps the old count: a supervisor plus a leader still refuse git stash",
+            "evaluate_git_invocation in checks.rs and whole_tree_denial in worker_tree.rs use the same merge-aware count"
+          ],
+          "why": "A supervisor session and an idle no_signal session blocked git merge in a checkout where no worker worked (spec-drop sup-20261211-b3e1).",
+          "out_of_scope": [
+            "file write guards",
+            "reservation and hold guards",
+            "whole-tree verbs other than git merge",
+            "the supervisor Edit refusal in supervisor_session.rs"
+          ],
+          "prohibitions": [
+            "No code comments"
+          ]
+        },
+        "action": "Root cause is in CONTEXT.md. In paths.rs make the live-worker resolver return the counted workers (not only a number), each with a label: session id or agent::session, role (record `role`, or `unknown`), activity state (record `activity.state`, or `none`) and last heartbeat (record `last_heartbeat`, or `none`). Add a merge flag (or a verb argument): when the classified verb is `merge`, skip a session record whose `role` is `supervisor` (D1), and skip one whose `activity.state` is `idle` or `exited` and whose `activity.at` is at least `crate::verbs::state_group::sessions::SESSION_SIGNAL_WINDOW_SECONDS` old (D2; reuse `session_signal` when it fits). A record with no activity object, or state working/waiting_input/blocked, still counts. Apply the same filter to a reservation whose session is such a record only for merge. All other verbs keep the current count byte for byte (D3). Change the `{n} workers are live in this checkout` clause to keep that text and append the list, e.g. `2 workers are live in this checkout (session s-1: role leader, state working, last heartbeat <ts>; session s-2: ...)`. Update both call sites (checks.rs evaluate_git_invocation, worker_tree.rs whole_tree_denial). Write the two regression tests red-first in tests.rs using the existing fixture helpers (search `2 workers are live in this checkout` and `add_live_session` for the patterns), run them and see them fail before the fix. Commit the failing tests first, then the fix, as two commits. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard",
+        "acceptance": "All truths hold with named tests; the two new regression tests were red before the fix; write_guard tests green; clippy clean on the touched files."
+      },
+      {
+        "id": "mgl-2",
+        "title": "Pin the merge-only live count boundary with independent tests",
+        "feature": "merge-guard-live-count",
+        "lane": "standard",
+        "role": "test",
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+        ],
+        "read_first": [
+          "docs/history/merge-guard-live-count/CONTEXT.md",
+          "docs/history/merge-guard-live-count/plan.md"
+        ],
+        "decisions": [
+          "D2",
+          "D3",
+          "D4",
+          "D5"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "hook-runtime"
+        ],
+        "deps": [
+          "mgl-1"
+        ],
+        "must_haves": {
+          "truths": [
+            "a session with activity.state working and an activity.at older than the signal window still counts for git merge",
+            "a session with no activity object and a fresh heartbeat still counts for git merge",
+            "an idle no_signal session plus a leader still refuse git reset --hard and git stash",
+            "the herded worker_tree.rs site allows git merge with a supervisor plus a leader and refuses it with two live leaders",
+            "the refusal text names session id, role, state and last heartbeat"
+          ],
+          "why": "A supervisor session and an idle no_signal session blocked git merge in a checkout where no worker worked (spec-drop sup-20261211-b3e1).",
+          "out_of_scope": [
+            "file write guards",
+            "reservation and hold guards",
+            "whole-tree verbs other than git merge",
+            "the supervisor Edit refusal in supervisor_session.rs"
+          ],
+          "prohibitions": [
+            "No code comments"
+          ]
+        },
+        "action": "You are the independent tester for mgl-1. Do not change production code. Read the mgl-1 diff (git log -p on this branch), then add tests in tests.rs for each truth above using the existing fixtures. If a truth fails, stop and report it as [BLOCKED] with the failing output. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard",
+        "acceptance": "All truths hold with named tests; write_guard tests green."
+      }
+    ]
+  },
+  "approved_cell_packet": {
+    "feature": "merge-guard-live-count",
+    "plan_sha256": "bd3834ddd012a6545c73ba0f01848cd7ab2a03744a7b8f53b2404247533284fb",
+    "previewed_at": "2026-12-11T06:25:08.437Z",
+    "cells": [
+      {
+        "id": "mgl-1",
+        "title": "Stop counting supervisor and idle no_signal sessions as live workers for git merge",
+        "feature": "merge-guard-live-count",
+        "lane": "standard",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/store.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+        ],
+        "read_first": [
+          "docs/history/merge-guard-live-count/CONTEXT.md",
+          "docs/history/merge-guard-live-count/plan.md"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "D5"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "hook-runtime"
+        ],
+        "deps": [],
+        "must_haves": {
+          "truths": [
+            "git merge in a main checkout with one live leader session record plus one live session record whose role is supervisor is allowed (exit 0)",
+            "git merge with one live leader plus one session whose activity.state is idle and activity.at is older than SESSION_SIGNAL_WINDOW_SECONDS is allowed (exit 0)",
+            "git merge with two live leader sessions is still refused, and the refusal names each counted session id with its role, activity state and last heartbeat",
+            "every verb other than merge keeps the old count: a supervisor plus a leader still refuse git stash",
+            "evaluate_git_invocation in checks.rs and whole_tree_denial in worker_tree.rs use the same merge-aware count"
+          ],
+          "why": "A supervisor session and an idle no_signal session blocked git merge in a checkout where no worker worked (spec-drop sup-20261211-b3e1).",
+          "out_of_scope": [
+            "file write guards",
+            "reservation and hold guards",
+            "whole-tree verbs other than git merge",
+            "the supervisor Edit refusal in supervisor_session.rs"
+          ],
+          "prohibitions": [
+            "No code comments"
+          ]
+        },
+        "action": "Root cause is in CONTEXT.md. In paths.rs make the live-worker resolver return the counted workers (not only a number), each with a label: session id or agent::session, role (record `role`, or `unknown`), activity state (record `activity.state`, or `none`) and last heartbeat (record `last_heartbeat`, or `none`). Add a merge flag (or a verb argument): when the classified verb is `merge`, skip a session record whose `role` is `supervisor` (D1), and skip one whose `activity.state` is `idle` or `exited` and whose `activity.at` is at least `crate::verbs::state_group::sessions::SESSION_SIGNAL_WINDOW_SECONDS` old (D2; reuse `session_signal` when it fits). A record with no activity object, or state working/waiting_input/blocked, still counts. Apply the same filter to a reservation whose session is such a record only for merge. All other verbs keep the current count byte for byte (D3). Change the `{n} workers are live in this checkout` clause to keep that text and append the list, e.g. `2 workers are live in this checkout (session s-1: role leader, state working, last heartbeat <ts>; session s-2: ...)`. Update both call sites (checks.rs evaluate_git_invocation, worker_tree.rs whole_tree_denial). Write the two regression tests red-first in tests.rs using the existing fixture helpers (search `2 workers are live in this checkout` and `add_live_session` for the patterns), run them and see them fail before the fix. Commit the failing tests first, then the fix, as two commits. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard",
+        "acceptance": "All truths hold with named tests; the two new regression tests were red before the fix; write_guard tests green; clippy clean on the touched files."
+      },
+      {
+        "id": "mgl-2",
+        "title": "Pin the merge-only live count boundary with independent tests",
+        "feature": "merge-guard-live-count",
+        "lane": "standard",
+        "role": "test",
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+        ],
+        "read_first": [
+          "docs/history/merge-guard-live-count/CONTEXT.md",
+          "docs/history/merge-guard-live-count/plan.md"
+        ],
+        "decisions": [
+          "D2",
+          "D3",
+          "D4",
+          "D5"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "hook-runtime"
+        ],
+        "deps": [
+          "mgl-1"
+        ],
+        "must_haves": {
+          "truths": [
+            "a session with activity.state working and an activity.at older than the signal window still counts for git merge",
+            "a session with no activity object and a fresh heartbeat still counts for git merge",
+            "an idle no_signal session plus a leader still refuse git reset --hard and git stash",
+            "the herded worker_tree.rs site allows git merge with a supervisor plus a leader and refuses it with two live leaders",
+            "the refusal text names session id, role, state and last heartbeat"
+          ],
+          "why": "A supervisor session and an idle no_signal session blocked git merge in a checkout where no worker worked (spec-drop sup-20261211-b3e1).",
+          "out_of_scope": [
+            "file write guards",
+            "reservation and hold guards",
+            "whole-tree verbs other than git merge",
+            "the supervisor Edit refusal in supervisor_session.rs"
+          ],
+          "prohibitions": [
+            "No code comments"
+          ]
+        },
+        "action": "You are the independent tester for mgl-1. Do not change production code. Read the mgl-1 diff (git log -p on this branch), then add tests in tests.rs for each truth above using the existing fixtures. If a truth fails, stop and report it as [BLOCKED] with the failing output. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard",
+        "acceptance": "All truths hold with named tests; write_guard tests green."
+      }
+    ]
+  },
+  "route": {
+    "class": "bugfix",
+    "lane": "standard",
+    "flags": [
+      "covered-contract-change"
+    ],
+    "product_files": 5,
+    "rationale": null,
+    "updated_at": "2026-12-11T06:25:53.179Z",
+    "feature": "merge-guard-live-count"
+  },
+  "merge_ready": {
+    "since": "2026-12-11T06:48:25.615Z",
+    "branch": "wt/merge-guard-live-count",
+    "worktree_id": "beehive--wt--merge-guard-live-count",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}

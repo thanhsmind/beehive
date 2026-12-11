@@ -1070,6 +1070,8 @@
     "contract:supervisor-steer-leader-flag",
     "supervisor-playbook",
     "contract:ku-1210-drift-concepts",
-    "knowledge-upkeep"
+    "knowledge-upkeep",
+    "contract:merge-live-count",
+    "concurrent-worker-git-guard"
   ]
 }

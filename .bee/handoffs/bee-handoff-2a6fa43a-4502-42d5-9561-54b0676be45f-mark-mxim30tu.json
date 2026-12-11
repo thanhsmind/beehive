@@ -1,0 +1,22 @@
+{
+  "request_id": "bee-handoff-2a6fa43a-4502-42d5-9561-54b0676be45f-mark-mxim30tu",
+  "run_id": "run-68aefeca3d2a742f",
+  "project_id": "beehive",
+  "session_id": "2a6fa43a-4502-42d5-9561-54b0676be45f",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-11T06:35:10.979Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-2a6fa43a-4502-42d5-9561-54b0676be45f-mark-mxim30tu.md",
+  "task_text": "Handoff from previous leader session (context 135k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (spec-drop sup-20261211-b3e1 from waggledance, execute mode, reply in Vietnamese):\nFix the bee guard bug: `git merge` is refused with \"2 workers are live in this checkout\" while no worker works. Requirements: (1) the guard must not count a supervisor session as a live worker for git merge; (2) a worker with a stale heartbeat (no_signal) must not count as live, and the refusal must name each session, its state and last heartbeat; (3) keep every other guard (file writes, reservations, holds) unchanged, change only the live count for git merge; (4) tests for both cases (supervisor does not block; no_signal does not block) proven with fresh output; (5) record the decision in bee decisions. Side note to answer: the write-guard \"this is a supervisor session\" Edit refusal in anphabe-goglbe — same root cause? Do not touch anphabe-goglbe or the running supervisor session. Run the full chain, merge only through beehive's own gates, report the finished result to waggledance (LEADER.md § Report back to waggledance).\n\nState at handoff (feature merge-guard-live-count, worktree /mnt/data/Projects/goglbe/beehive--wt--merge-guard-live-count, branch wt/merge-guard-live-count):\n- Gates context, shape, execution approved (actor auto, gate_bypass full). CONTEXT.md and plan.md committed in 0f724cb06.\n- Decision 0fcb21e8-ad5d-4fce-9c9f-1eb85edc076f (tag contract:merge-live-count) logged: requirement 5 done.\n- Cell mgl-1 CAPPED: red tests 207422f73, fix c27a6b6a3. Verify `cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- write_guard` = 454 passed, 0 failed. The worker saw one transient full-suite failure of git_merge_refuses_two_live_leaders_and_names_each_session and git_push_and_unknown_subcommands_refused that did not reproduce in 4 reruns.\n- Cell mgl-2 (role test, independent tester) is OPEN: dispatch it with `cd /mnt/data/Projects/goglbe/beehive && .bee/bin/bee dispatch prepare --runtime claude --kind cell --cell mgl-2 --worker w-mgl-2 --claim --json`, run the returned herding command with its stdin from main, then settle with `bee cells finish --id mgl-2 --from-job <job> --proof-result green:unit ...`. Ask the tester also to look at the transient failure above.\n- Live repro: `bash .bee/tmp/repro-merge-guard.sh <bee binary>` in the worktree. Red output on the installed main binary is in .bee/tmp/repro-red.log (A supervisor+leader merge exit 2; B idle no_signal+leader merge exit 2). Expected after fix: A merge 0, A stash 2, B merge 0, B reset 2, C two working leaders merge 2 with names, D long tool call merge 2. Build the worktree binary and rerun the script against it for the green proof (bug-fix playbook step 5).\n- Then: `bee test` once in the worktree with a private CARGO_TARGET_DIR, discard timings.jsonl, `bee worktree merge --id beehive--wt--merge-guard-live-count` from main, reinstall .bee/bin/bee from $CARGO_TARGET_DIR/release/bee, close the feature, report to waggledance.\n- Side-note finding (recorded in CONTEXT.md \"Findings Outside Scope\"): the Edit refusal is a different guard. It reads the role of the session record named by the payload session_id (read_role_for_session, hooks/session_role.rs). It is correct for an Edit by the supervisor session itself; it misfires only when another agent reports the supervisor's session_id (for example a subagent inside the supervisor session). Not the same cause as the merge count.\n- A waggledance hold is set by the previous leader; release it or mail the result when done.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/merge-guard-live-count"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] `waggledance hold` output: `set_at 2026-12-10T13:14:17Z`, `until 15:14:17Z`",
-    "asked_at": "2026-12-10T13:14:24.830Z",
-    "session": "24afdf91-8a2f-4216-9c43-73622a9f0623"
+    "subject": "[4] output của `waggledance hold`, trường `until: 2026-12-11T08:37:44Z`",
+    "asked_at": "2026-12-11T06:39:21.993Z",
+    "session": "b33f4714-bd3a-4ae5-8409-9588336679c3"
   },
   "route": {
     "class": "bugfix",
