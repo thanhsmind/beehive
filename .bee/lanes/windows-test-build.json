@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `git log` trong worktree; `ps aux` thấy `cargo test --release --no-fail-fast` ghi log ra `/tmp/tg13-proof.log`; `ListAgents` thấy sessio",
-    "asked_at": "2026-12-11T11:23:14.266Z",
-    "session": "e9a7e4b4-dfce-43db-8e0d-61d975c3d157"
+    "subject": "[7] output của `git commit` `2019d63c2`; `jq` trên `.claude/settings.json`",
+    "asked_at": "2026-12-11T11:30:50.635Z",
+    "session": "6f4ff5e8-d59a-4c99-8a40-f0fbf4aaa714"
   },
   "route": {
     "class": "bugfix",
