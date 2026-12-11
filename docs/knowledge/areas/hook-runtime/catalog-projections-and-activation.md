@@ -407,6 +407,10 @@ recovery.
 
 ## Pointers (implementation)
 
+- The `supply-chain` hook is a catalog entry: a command-only group on Bash for
+  PreToolUse and PostToolUse, on both rendered projections, with no `.mjs` shim.
+  What it checks is owned by [the supply-chain hook](supply-chain-hook.md). Count
+  the catalog's hooks in `CATALOG`, never from this list.
 - Catalog + renderer: `packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs`
   — the Rust port of the deleted Node `packages/bee-rs/crates/bee/src/catalog.rs` (formerly packages/bee/hooks/catalog.mjs)
   (retired at the R6 cutover, commit 5c62cad0). It exports `Runtime {

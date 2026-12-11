@@ -226,6 +226,8 @@ const WRITE_GUARD_MAIN_SOURCE: &str = include_str!("../src/hooks/write_guard/mai
 const MODEL_GUARD_SOURCE: &str = include_str!("../src/hooks/model_guard.rs");
 const WRITE_GUARD_TESTS_SOURCE: &str = include_str!("../src/hooks/write_guard/tests.rs");
 const WORKER_GUARD_SOURCE: &str = include_str!("../src/hooks/worker_guard.rs");
+const SUPPLY_CHAIN_SOURCE: &str = include_str!("../src/hooks/supply_chain/mod.rs");
+const SUPPLY_CHAIN_TESTS_SOURCE: &str = include_str!("../src/hooks/supply_chain/tests.rs");
 
 const CLAUDE_AND_PI_ONLY: &[(&str, &str)] = &[(
     "worker-guard",
@@ -234,6 +236,15 @@ const CLAUDE_AND_PI_ONLY: &[(&str, &str)] = &[(
 
 fn claude_and_pi_only(hook: &str) -> Option<&'static str> {
     CLAUDE_AND_PI_ONLY.iter().find(|(h, _)| *h == hook).map(|(_, why)| *why)
+}
+
+const CLAUDE_AND_CODEX_ONLY: &[(&str, &str)] = &[(
+    "supply-chain",
+    "talos-guards D15 (store 32fbf9f8): the supply-chain hook ships on the Claude and Codex belts only, so OpenCode and Pi carry no supply-chain hook until their own belt work lands",
+)];
+
+fn claude_and_codex_only(hook: &str) -> Option<&'static str> {
+    CLAUDE_AND_CODEX_ONLY.iter().find(|(h, _)| *h == hook).map(|(_, why)| *why)
 }
 
 /// The verdict shapes rule `hook`'s own emit-path source can actually put
@@ -252,13 +263,16 @@ fn emittable_shapes(hook: &str) -> Vec<&'static str> {
         "write-guard" => WRITE_GUARD_MAIN_SOURCE,
         "model-guard" => MODEL_GUARD_SOURCE,
         "worker-guard" => WORKER_GUARD_SOURCE,
+        "supply-chain" => SUPPLY_CHAIN_SOURCE,
         other => panic!(
             "no known emit-path source for BLOCKING rule \"{other}\" — add one to \
              `emittable_shapes` before trusting verdict-shape derivation for it"
         ),
     };
     let mut shapes = Vec::new();
-    if source.contains("emit.code = 2") || source.contains("Ok((2,") || source.contains("ExitCode::from(2)") {
+    if source.contains("emit.code = 2") || source.contains("Ok((2,") || source.contains("ExitCode::from(2)")
+        || source.contains("Output { code: 2,")
+    {
         shapes.push(DENY_SHAPE);
     }
     if source.contains("\"updatedInput\".into()") {
@@ -1567,8 +1581,48 @@ fn helper_deny_payload(hook: &str, claude_tool_name: &str, root: &Path) -> Value
             "tool_input": { "file_path": "src/a.rs" },
             "cwd": root.to_string_lossy(),
         }),
+        "supply-chain" => {
+            seed_supply_chain_malware_verdict(root);
+            json!({
+                "hook_event_name": "PreToolUse",
+                "tool_name": claude_tool_name,
+                "tool_input": { "command": format!("npm install {SUPPLY_CHAIN_MALWARE_SPEC}") },
+                "cwd": root.to_string_lossy(),
+            })
+        }
         other => panic!("no known deny-payload shape for BLOCKING rule \"{other}\" — add one before trusting this parity check"),
     }
+}
+
+const SUPPLY_CHAIN_MALWARE_SPEC: &str = "bee-parity-malware-fixture@1.0.0";
+
+fn seed_supply_chain_malware_verdict(root: &Path) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock after epoch")
+        .as_secs();
+    let cache_dir = root.join(".bee").join("cache");
+    std::fs::create_dir_all(&cache_dir).expect("create supply-chain cache dir");
+    std::fs::write(
+        cache_dir.join("supply-chain-osv.json"),
+        json!({ format!("npm:{SUPPLY_CHAIN_MALWARE_SPEC}"): { "at": now, "ids": ["MAL-0000-0001"] } }).to_string(),
+    )
+    .expect("seed supply-chain cache");
+}
+
+fn supply_chain_claude_deny_fixture_exists(tool_names: &[String]) -> bool {
+    let Some(start) = SUPPLY_CHAIN_TESTS_SOURCE.find("fn pre_bash(") else {
+        return false;
+    };
+    let rest = &SUPPLY_CHAIN_TESTS_SOURCE[start..];
+    let helper = &rest[..rest.find("\n}\n").unwrap_or(rest.len())];
+    let names_a_tool = tool_names.iter().any(|t| helper.contains(&format!("\"tool_name\": \"{t}\"")));
+    let is_pre_tool_use = helper.contains("\"hook_event_name\": \"PreToolUse\"");
+    let a_test_denies = SUPPLY_CHAIN_TESTS_SOURCE
+        .split("#[test]")
+        .skip(1)
+        .any(|block| block.contains("pre_bash(") && block.contains(".code, 2"));
+    names_a_tool && is_pre_tool_use && a_test_denies
 }
 
 /// For each `#[test] fn ... { ... }` block in `hook_contracts.rs`'s embedded
@@ -1623,6 +1677,9 @@ fn claude_belt_shape_fixture_exists(hook: &str, shape: &str, tool_names: &[Strin
     if shape == DENY_SHAPE {
         if hook == "worker-guard" {
             return claude_belt_test_block_has(WORKER_GUARD_SOURCE, tool_names, &["ExitCode::from(2)"]);
+        }
+        if hook == "supply-chain" {
+            return supply_chain_claude_deny_fixture_exists(tool_names);
         }
         return claude_belt_deny_fixture_exists(tool_names);
     }
@@ -1783,6 +1840,17 @@ fn three_belt_parity_every_blocking_rule_hits_helper_claude_codex_and_opencode()
         );
     }
 
+    for (hook, why) in CLAUDE_AND_CODEX_ONLY {
+        assert!(
+            catalog.get(*hook).is_some_and(|r| {
+                r.blocking && !r.claude_pretooluse_matchers.is_empty() && !r.codex_pretooluse_matchers.is_empty()
+            }),
+            "\"{hook}\" is exempt from the OpenCode and Pi belts ({why}) but is no longer a BLOCKING \
+             rule wired on both the Claude and Codex belts in the derived catalog, so the exemption is \
+             vacuous; remove it"
+        );
+    }
+
     let mut gaps: Vec<String> = Vec::new();
 
     for row in &blocking {
@@ -1849,7 +1917,7 @@ fn three_belt_parity_every_blocking_rule_hits_helper_claude_codex_and_opencode()
             // this is the routing+implementation cross-check that keeps
             // that proof from silently going vacuous if the shape's own
             // handling were ever deleted from the plugin.
-            if let Some(why) = claude_and_pi_only(hook) {
+            if let Some(why) = claude_and_pi_only(hook).or_else(|| claude_and_codex_only(hook)) {
                 if opencode_hooks.contains(hook) {
                     gaps.push(format!("{hook} / {shape} / opencode belt: bee-guard.ts routes a tool to this hook, but {why}"));
                 }
@@ -1877,7 +1945,13 @@ fn three_belt_parity_every_blocking_rule_hits_helper_claude_codex_and_opencode()
             // decision 7f9c8518, so a model-guard row would be a vacuous
             // name-match that can never fire), and nothing here NAMES it: the
             // next unrouted rule is judged by the same derived predicate.
-            if !pi_hooks.contains(hook) {
+            if let Some(why) = claude_and_codex_only(hook) {
+                if pi_hooks.contains(hook) {
+                    gaps.push(format!(
+                        "{hook} / {shape} / pi belt: .pi/extensions/bee-guard.ts routes a tool to this hook, but {why}"
+                    ));
+                }
+            } else if !pi_hooks.contains(hook) {
                 if !pi_belt_names_the_exclusion(hook) {
                     gaps.push(format!(
                         "{hook} / {shape} / pi belt: .pi/extensions/bee-guard.ts's mapToolCall routes \

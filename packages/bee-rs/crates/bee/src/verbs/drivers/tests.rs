@@ -1439,6 +1439,50 @@ use std::time::Instant;
         }
     }
 
+    #[test]
+    fn every_prepare_payload_with_a_pasted_task_passes_the_role_brief_check() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(
+            &tmp,
+            r#"{"models":{"claude":{"extraction":"haiku","generation":"sonnet","review":"opus","advisor":"fable","docs":"haiku"}}}"#,
+        );
+        w(
+            &root,
+            ".bee/cells/c-1.json",
+            r#"{"id":"c-1","feature":"f","title":"build the widget","status":"claimed","trace":{"worker":"w"}}"#,
+        );
+        for (kind, role, cell, agent) in [
+            ("cell", None, Some("c-1"), "bee-worker"),
+            ("gather", None, None, "bee-forager"),
+            ("reviewer", None, None, "bee-guard"),
+            ("advisor", None, None, "bee-elder"),
+            ("gather", Some("docs"), None, "general-purpose"),
+        ] {
+            let Prepared::Value(v) = prepare_dispatch_with_role(
+                &root, "claude", kind, role, cell, cell.map(|_| "w"), false, None, None, false, None,
+            )
+            .unwrap() else {
+                panic!("{kind}/{role:?}: expected an envelope")
+            };
+            assert_eq!(v.get("tool"), Some(&json!("Agent")), "{kind}/{role:?}: {v}");
+            let mut payload = v["payload"].clone();
+            assert_eq!(payload["subagent_type"], json!(agent), "{kind}/{role:?}: {v}");
+            let prompt = payload["prompt"].as_str().unwrap().to_string();
+            payload["prompt"] = json!(format!(
+                "{prompt}\n\nYou are a bee execution worker. Implement cell c-1 and report back.\nYou are a bee forager worker: find every caller first."
+            ));
+            let hook_input = json!({"tool_name": "Agent", "tool_input": payload, "cwd": root.to_string_lossy()});
+            let crate::hooks::Outcome::Done(code) = crate::hooks::model_guard::run(&[], &hook_input.to_string())
+            else {
+                panic!("{kind}/{role:?}: the guard delegated")
+            };
+            let log = std::fs::read_to_string(root.join(".bee").join("logs").join("dispatch.jsonl")).unwrap();
+            let d: Value = serde_json::from_str(log.lines().last().unwrap()).unwrap();
+            assert_ne!(d["transport"], json!("role-brief-without-prepare"), "{kind}/{role:?}: {d}");
+            assert_eq!(code, ExitCode::SUCCESS, "{kind}/{role:?}: the guard refused {payload}");
+        }
+    }
+
     /// Measured from a live agent list: every row read `bee-worker  Execute
     /// bbp-6` — an id and nothing else. prepare's own description was
     /// `cell (sonnet)`, which work-visibility D2 names a red flag, so nobody

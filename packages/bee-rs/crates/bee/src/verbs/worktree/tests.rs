@@ -902,7 +902,7 @@ use std::time::Instant;
 
         write_capped_cell(&main, "proofed-1", "proofed", Some(valid_proof_report()));
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1015,7 +1015,7 @@ use std::time::Instant;
         write_capped_cell(&main, "aged-2", "aged", Some(report_at("none")));
         write_capped_cell(&main, "aged-3", "aged", Some(report_at("abc123")));
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the advisory must never refuse a merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1072,7 +1072,7 @@ use std::time::Instant;
             })),
         );
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the advisory must never refuse a merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1122,7 +1122,7 @@ use std::time::Instant;
         });
         report["patch_id"] = Value::String(stored);
         write_capped_cell(&main, "pid-1", "pid", Some(report));
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the advisory must never refuse a merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1160,7 +1160,7 @@ use std::time::Instant;
         });
         report["patch_id"] = Value::String("0".repeat(40));
         write_capped_cell(&main, "pid-1", "pid", Some(report));
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the advisory must never refuse a merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1200,7 +1200,7 @@ use std::time::Instant;
         });
         let _ = &stored;
         write_capped_cell(&main, "pid-1", "pid", Some(report));
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the advisory must never refuse a merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1241,7 +1241,7 @@ use std::time::Instant;
             })),
         );
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1289,7 +1289,7 @@ use std::time::Instant;
         let pre_merge_head =
             js_trim(&run_git(&main, &["rev-parse", "HEAD"]).stdout.unwrap_or_default())
                 .to_string();
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!(
                 "a present-but-empty proof line must refuse, never merge silently: {:?}",
                 answer.result
@@ -1327,7 +1327,7 @@ use std::time::Instant;
 
         write_capped_cell(&main, "legacy-1", "legacy", None);
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1425,7 +1425,7 @@ use std::time::Instant;
 
         let pre_merge_head =
             js_trim(&run_git(&main, &["rev-parse", "HEAD"]).stdout.unwrap_or_default()).to_string();
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!(
                 "an unanswered dissent must refuse, never merge silently: {:?}",
                 answer.result
@@ -1457,7 +1457,7 @@ use std::time::Instant;
         let created = worktree_with_a_real_commit(&main, "answered");
         write_dissenting_cell(&main, "answered-1", "answered", "blocked", Some("accept"));
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an answered dissent must not refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1478,7 +1478,7 @@ use std::time::Instant;
 
         // The same tag naming SOMEONE ELSE never lifts this block.
         write_dissent_deferral(&main, "elsewhere");
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!(
                 "a deferral naming another feature must not clear this door: {:?}",
                 answer.result
@@ -1490,7 +1490,7 @@ use std::time::Instant;
 
         // Naming THIS feature does.
         write_dissent_deferral(&main, "deferred");
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a logged deferral must clear the door: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1518,7 +1518,7 @@ use std::time::Instant;
 
         write_dissenting_cell(&main, "nofeat-1", "nofeat", "blocked", None);
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an unresolved feature must merge ungated: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1541,7 +1541,7 @@ use std::time::Instant;
         let lane_path = main.join(".bee").join("lanes").join("dissenting.json");
         let before = std::fs::read(&lane_path).unwrap();
 
-        let result = merge_feature_worktree(&main, &created.id, false, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, false, None, true, None, None);
         let Err(err) = result else { panic!("an unanswered dissent must still refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_DISSENT_DEBT"), "{msg}");
@@ -1577,7 +1577,7 @@ use std::time::Instant;
         assert!(door.detail.contains("bothdoors-1"), "the count is untouched: {}", door.detail);
 
         // ...and the merge walks past its precondition on the SAME state.
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("one escape must clear the merge door too: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1618,7 +1618,7 @@ use std::time::Instant;
         let pre_merge_head =
             js_trim(&run_git(&main, &["rev-parse", "HEAD"]).stdout.unwrap_or_default()).to_string();
 
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!("a parked cell must refuse the merge: {:?}", answer.result),
             Err(MErr::Thrown(m)) => m,
             Err(MErr::Ex) => panic!("merge delegated instead of refusing"),
@@ -1648,7 +1648,7 @@ use std::time::Instant;
         write_parked_cell(&main, "answering-1", "answering", "Which name wins?");
         crate::verbs::cells::answer_cell(&main, "answering-1", "the short one").unwrap();
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an answered cell must not refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1725,7 +1725,7 @@ use std::time::Instant;
 
         let pre_merge_head =
             js_trim(&run_git(&main, &["rev-parse", "HEAD"]).stdout.unwrap_or_default()).to_string();
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!(
                 "an unmarked capped cell must refuse, never merge silently: {:?}",
                 answer.result
@@ -1756,7 +1756,7 @@ use std::time::Instant;
         let created = worktree_with_a_real_commit(&main, "checked");
         write_leader_check_cell(&main, "checked-1", "checked", "capped", None, &["ok"]);
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a checked cell must not refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1773,7 +1773,7 @@ use std::time::Instant;
         let created = worktree_with_a_real_commit(&main, "gapfeat");
         write_leader_check_cell(&main, "gapfeat-1", "gapfeat", "capped", None, &["gap"]);
 
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!(
                 "a gap leader check must refuse, never merge silently: {:?}",
                 answer.result
@@ -1794,7 +1794,7 @@ use std::time::Instant;
 
         // Naming someone else never lifts this block.
         write_leader_check_deferral(&main, "elsewhere");
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!(
                 "a deferral naming another feature must not clear this door: {:?}",
                 answer.result
@@ -1806,7 +1806,7 @@ use std::time::Instant;
 
         // Naming this feature does.
         write_leader_check_deferral(&main, "lcdeferred");
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a logged deferral must clear the door: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1827,7 +1827,7 @@ use std::time::Instant;
         let lane_path = main.join(".bee").join("lanes").join("unmarked.json");
         let before = std::fs::read(&lane_path).unwrap();
 
-        let result = merge_feature_worktree(&main, &created.id, false, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, false, None, true, None, None);
         let Err(err) = result else { panic!("an unmarked cell must still refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_LEADER_CHECK_DEBT"), "{msg}");
@@ -1904,7 +1904,7 @@ use std::time::Instant;
 
         let pre_merge_head =
             js_trim(&run_git(&main, &["rev-parse", "HEAD"]).stdout.unwrap_or_default()).to_string();
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!(
                 "an unanswered advisor nudge must refuse, never merge silently: {:?}",
                 answer.result
@@ -1931,7 +1931,7 @@ use std::time::Instant;
 
         // One row answered is not enough — the escape is PER ROW.
         write_advisor_nudge_clearing(&main, "d1", "nud-1");
-        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None) {
+        let message = match merge_feature_worktree(&main, &created.id, false, None, true, None, None) {
             Ok(answer) => panic!("one row of two answered must still refuse: {:?}", answer.result),
             Err(MErr::Thrown(m)) => m,
             Err(MErr::Ex) => panic!("merge delegated instead of refusing"),
@@ -1941,7 +1941,7 @@ use std::time::Instant;
 
         // Both answered — the same merge goes through.
         write_advisor_nudge_clearing(&main, "d2", "nud-2");
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an answered nudge must not refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1971,7 +1971,7 @@ use std::time::Instant;
         let door = doors.iter().find(|d| d.door == "advisor-nudge-debt").unwrap();
         assert!(!door.blocking, "one escape, close door: {}", door.detail);
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("one escape must clear the merge door too: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -1995,7 +1995,7 @@ use std::time::Instant;
 
         write_advisor_nudge_row(&main, "nud-1", Some("nonudgefeat"));
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an unresolved feature must merge ungated: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2317,7 +2317,7 @@ use std::time::Instant;
         let cleanup = resolve_cleanup_on_merge(&main, false, false).unwrap();
         assert!(!cleanup, "no flags, no config -> the worktree is kept by default (D1)");
 
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2401,7 +2401,7 @@ use std::time::Instant;
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
         assert!(cleanup, "--cleanup opts this merge into teardown (D1)");
 
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2444,7 +2444,7 @@ use std::time::Instant;
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
         assert!(!cleanup, "--no-cleanup opts this merge out (D1a)");
 
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2512,7 +2512,7 @@ use std::time::Instant;
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
         assert!(cleanup, "--cleanup would run on a REAL merge (D1)");
 
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2579,7 +2579,7 @@ use std::time::Instant;
         git_ok(&main, &["config", "gpg.program", stub.to_str().unwrap()]);
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2700,7 +2700,7 @@ use std::time::Instant;
         git_ok(wt, &["add", "-A"]);
         git_ok(wt, &["commit", "-qm", "knowledge"]);
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the knowledge line must never refuse a merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2724,7 +2724,7 @@ use std::time::Instant;
         let tmp = tempfile::tempdir().unwrap();
         let main = main_repo(tmp.path());
         let created = worktree_with_a_real_commit(&main, "demo");
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the knowledge line must never refuse a merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2757,7 +2757,7 @@ use std::time::Instant;
         assert!(is_tree_dirty(&main).unwrap(), "main must start dirty for this test to mean anything");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge refused instead of auto-committing .bee dirt: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2821,7 +2821,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge refused unexpectedly: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2888,7 +2888,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge refused unexpectedly: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -2945,7 +2945,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw unexpectedly: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -3006,7 +3006,7 @@ use std::time::Instant;
         std::fs::write(main.join("unrelated.txt"), "surprise\n").unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else { panic!("a dirty path outside .bee/ must still refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_MAIN_DIRTY"), "{msg}");
@@ -3032,7 +3032,7 @@ use std::time::Instant;
         std::fs::write(main.join("unrelated.txt"), "surprise\n").unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else { panic!("a dirty path outside the swept roots must still refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains(".bee/"), "{msg}");
@@ -3059,7 +3059,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge refused instead of auto-committing docs/history/demo: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -3089,7 +3089,7 @@ use std::time::Instant;
         std::fs::write(main.join("docs").join("decisions").join("taxonomy.json"), "{\"a\": 1}\n").unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge refused instead of auto-committing docs/decisions: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -3136,7 +3136,7 @@ use std::time::Instant;
         write_capped_cell_with_files(&main, "demo-1", "demo", &["docs/knowledge/areas/example.md"]);
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge refused instead of auto-committing docs/knowledge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -3179,7 +3179,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else { panic!("another feature's docs/knowledge dirt must still refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_MAIN_DIRTY"), "{msg}");
@@ -3220,7 +3220,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else { panic!("unrecorded docs/knowledge dirt must still refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_MAIN_DIRTY"), "{msg}");
@@ -3257,7 +3257,7 @@ use std::time::Instant;
         std::fs::write(main.join("docs").join("decisions").join("taxonomy.json"), "{\"a\": 1}\n").unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => {
                     panic!("a feature-less merge must still auto-commit .bee and docs/decisions dirt: {m}")
@@ -3316,7 +3316,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else {
             panic!("a feature-less merge must still refuse on dirty docs/knowledge")
         };
@@ -3359,7 +3359,7 @@ use std::time::Instant;
         assert!(is_tree_dirty(&main).unwrap(), "main must start dirty for this test to mean anything");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => {
                     panic!("merge refused instead of auto-committing the skills version stamps: {m}")
@@ -3393,7 +3393,7 @@ use std::time::Instant;
         }
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => {
                     panic!("a feature-less merge must still auto-commit the skills version stamps: {m}")
@@ -3421,7 +3421,7 @@ use std::time::Instant;
         std::fs::write(main.join(".claude/skills/bee-worker/SKILL.md"), "edited by hand\n").unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else {
             panic!("a modified file under a skills root other than the stamp must still refuse")
         };
@@ -3450,7 +3450,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else {
             panic!("a stamp-named file NOT directly under a skills root must still refuse")
         };
@@ -3496,7 +3496,7 @@ use std::time::Instant;
         std::fs::write(&peer, "a peer's in-flight work\n").unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => {
                     panic!("an untracked path the branch never writes must not refuse the merge: {m}")
@@ -3556,7 +3556,7 @@ use std::time::Instant;
         std::fs::write(&collides, "uncommitted work the merge would clobber\n").unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else {
             panic!("an untracked path the branch itself writes must still refuse")
         };
@@ -3602,7 +3602,7 @@ use std::time::Instant;
         let head_before = head(&main);
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else {
             panic!("an untracked store file the branch also adds must refuse")
         };
@@ -3639,7 +3639,7 @@ use std::time::Instant;
         let head_before = git_stdout(&main, &["rev-parse", "HEAD"]);
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else {
             panic!("an untracked history file the branch also writes must refuse up front")
         };
@@ -3705,7 +3705,7 @@ use std::time::Instant;
         );
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the merge-base spelling must let this merge through: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -3750,7 +3750,7 @@ use std::time::Instant;
         std::fs::set_permissions(&hook, perms).unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a failing bookkeeping commit must warn, not refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -3782,7 +3782,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None);
         let Err(err) = result else { panic!("the opt-out must fall back to refusing on any dirty main") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_MAIN_DIRTY"), "{msg}");
@@ -4240,7 +4240,7 @@ use std::time::Instant;
         // pathspec below is doing real work.
         assert!(is_tree_dirty(&wt).unwrap(), "the mount+marker read as dirty");
 
-        let answer = merge_feature_worktree(&main, &created.id, false, Some("exit 0"), true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, Some("exit 0"), true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -4308,7 +4308,7 @@ use std::time::Instant;
             git_status_porcelain_str(&wt)
         );
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!(
                     "bee-written .bee/cells snapshots alone must never refuse the merge: {m}"
@@ -4329,7 +4329,7 @@ use std::time::Instant;
         std::fs::create_dir_all(wt.join("src")).unwrap();
         std::fs::write(wt.join("src").join("new.rs"), "fn x() {}\n").unwrap();
 
-        let err = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let err = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .err()
             .unwrap_or_else(|| panic!("an untracked product file must still refuse"));
         let MErr::Thrown(message) = err else {
@@ -4370,7 +4370,7 @@ use std::time::Instant;
             git_status_porcelain_str(&wt)
         );
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!(
                     "a bee-* skill tree worktree new itself synced must never refuse the merge: {m}"
@@ -4396,7 +4396,7 @@ use std::time::Instant;
             "the tree exists in the worktree ALONE — main never had it to sync"
         );
 
-        let err = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let err = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .err()
             .unwrap_or_else(|| {
                 panic!("an untracked skill tree main never had must still refuse")
@@ -5463,7 +5463,7 @@ use std::time::Instant;
         let pre_merge_head =
             js_trim(&run_git(&main, &["rev-parse", "HEAD"]).stdout.unwrap_or_default()).to_string();
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None);
         let Err(err) = result else { panic!("an unapproved uat gate on a standard lane must refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_UAT_PENDING"), "{msg}");
@@ -5514,7 +5514,7 @@ use std::time::Instant;
         let record_before = crate::verbs::staging::read_staging_record(&main).unwrap().unwrap();
 
         // Matched by the git-internal worktree id.
-        let by_id = merge_feature_worktree(&main, &staging_id, false, None, true, None);
+        let by_id = merge_feature_worktree(&main, &staging_id, false, None, true, None, None);
         match by_id {
             Err(MErr::Thrown(msg)) => {
                 assert!(msg.contains("WORKTREE_MERGE_STAGING_FORBIDDEN"), "{msg}");
@@ -5526,7 +5526,7 @@ use std::time::Instant;
         }
 
         // Matched by the branch name alone.
-        let by_branch = merge_feature_worktree(&main, "staging", false, None, true, None);
+        let by_branch = merge_feature_worktree(&main, "staging", false, None, true, None, None);
         match by_branch {
             Err(MErr::Thrown(msg)) => assert!(msg.contains("WORKTREE_MERGE_STAGING_FORBIDDEN"), "{msg}"),
             Err(MErr::Ex) => panic!("expected a typed refusal, got MErr::Ex"),
@@ -5565,7 +5565,7 @@ use std::time::Instant;
 
         // No staging record yet — the nudge must be absent.
         let created_first = worktree_with_a_real_commit(&main, "demo");
-        let answer_first = merge_feature_worktree(&main, &created_first.id, false, None, true, None)
+        let answer_first = merge_feature_worktree(&main, &created_first.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5607,7 +5607,7 @@ use std::time::Instant;
         git_ok(&created_second.worktree_root, &["config", "user.email", "a@b.c"]);
         git_ok(&created_second.worktree_root, &["config", "user.name", "t"]);
         git_ok(&created_second.worktree_root, &["commit", "-qam", "second work"]);
-        let answer_second = merge_feature_worktree(&main, &created_second.id, false, None, true, None)
+        let answer_second = merge_feature_worktree(&main, &created_second.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5659,7 +5659,7 @@ use std::time::Instant;
         write_stranded_lane(&main, "demo", "scribing");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5698,7 +5698,7 @@ use std::time::Instant;
         write_stranded_lane(&main, "demo", "scribing");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5730,7 +5730,7 @@ use std::time::Instant;
         let lane_path = main.join(".bee").join("lanes").join("demo.json");
         let before = std::fs::read(&lane_path).unwrap();
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5757,7 +5757,7 @@ use std::time::Instant;
         std::fs::write(&lane_path, "not json at all").unwrap();
         let before = std::fs::read(&lane_path).unwrap();
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a corrupt lane must warn, not refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5780,7 +5780,7 @@ use std::time::Instant;
         let state_path = main.join(".bee").join("state.json");
         std::fs::write(&state_path, "not json at all").unwrap();
 
-        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, false, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a failing reconcile must warn, not refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5818,7 +5818,7 @@ use std::time::Instant;
         git_ok(&main, &["commit", "-qm", "track the demo lane"]);
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5869,7 +5869,7 @@ use std::time::Instant;
         git_ok(&main, &["commit", "-qm", "track the demo lane"]);
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5931,7 +5931,7 @@ use std::time::Instant;
         std::fs::write(main.join(".bee").join("config.json"), r#"{"uat_stop": "merge"}"#).unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge refused despite an approved uat gate: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5955,7 +5955,7 @@ use std::time::Instant;
         std::fs::write(main.join(".bee").join("config.json"), r#"{"uat_stop": "merge"}"#).unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("--skip-uat must bypass an unapproved gate: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5979,7 +5979,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("uat_before_merge: false must bypass an unapproved gate: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -5999,7 +5999,7 @@ use std::time::Instant;
         write_lane_mode(&main, "demo", "tiny");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a tiny lane must never require uat approval: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6024,7 +6024,7 @@ use std::time::Instant;
         .unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None);
         let Err(err) = result else { panic!("a non-boolean uat_before_merge must refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_UAT_CONFIG_INVALID"), "{msg}");
@@ -6056,7 +6056,7 @@ use std::time::Instant;
         std::fs::write(main.join(".bee").join("config.json"), r#"{"uat_stop": "merge"}"#).unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the default state.json fallback must approve this feature's uat gate: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6088,7 +6088,7 @@ use std::time::Instant;
         std::fs::write(main.join(".bee").join("config.json"), r#"{"uat_stop": "merge"}"#).unwrap();
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None);
         let Err(err) = result else {
             panic!("a different feature's approved_gates.uat must never approve THIS feature's merge")
         };
@@ -6168,7 +6168,7 @@ use std::time::Instant;
         write_uat_stop_config(&main, "merge");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None);
         let Err(err) = result else { panic!("uat_stop: merge must still refuse an unapproved gate") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_UAT_PENDING"), "{msg}");
@@ -6186,7 +6186,7 @@ use std::time::Instant;
         write_uat_stop_config(&main, "merge");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an approved gate under uat_stop merge must merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6213,7 +6213,7 @@ use std::time::Instant;
         write_uat_stop_config(&main, "close");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("uat_stop: close must never refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6247,7 +6247,7 @@ use std::time::Instant;
         write_uat_stop_config(&main, "close");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an approved gate under uat_stop close must merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6272,7 +6272,7 @@ use std::time::Instant;
         write_uat_stop_config(&main, "off");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("uat_stop: off must never refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6296,7 +6296,7 @@ use std::time::Instant;
         write_uat_stop_config(&main, "off");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("uat_stop: off must never refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6319,7 +6319,7 @@ use std::time::Instant;
         write_uat_stop_config(&main, "close");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a tiny lane must be exempt under uat_stop close too: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6348,7 +6348,7 @@ use std::time::Instant;
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
         assert!(cleanup, "the flag alone must resolve cleanup to true before the merge overrides it");
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("uat_stop: close must never refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6387,7 +6387,7 @@ use std::time::Instant;
 
         let cleanup = resolve_cleanup_on_merge(&main, false, false).unwrap();
         assert!(cleanup, "the config opt-in alone must resolve cleanup to true before the merge overrides it");
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("uat_stop: close must never refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6419,7 +6419,7 @@ use std::time::Instant;
         // off (the wait it just set is live), which is what keeps the
         // worktree/grant standing for the second merge below to reuse.
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
-        let first = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let first = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the first merge must land and set the uat wait: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6434,7 +6434,7 @@ use std::time::Instant;
         );
         assert!(created.worktree_root.exists(), "the worktree must survive the first merge's suppressed cleanup");
 
-        let second = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let second = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a repeat merge with the grant still present must not refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6477,7 +6477,7 @@ use std::time::Instant;
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
         assert!(cleanup, "the flag alone must resolve cleanup to true before the merge overrides it");
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("uat_stop: close must never refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6525,7 +6525,7 @@ use std::time::Instant;
         write_uat_stop_config(&main, "close");
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
-        let first = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let first = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the first merge must land and suppress cleanup: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6542,7 +6542,7 @@ use std::time::Instant;
             "the worktree must survive the first merge's suppressed cleanup"
         );
 
-        let second = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let second = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a repeat merge with the grant still present must not refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6567,7 +6567,7 @@ use std::time::Instant;
         );
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an approved gate under uat_stop close must merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6627,7 +6627,7 @@ use std::time::Instant;
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
         assert!(cleanup, "the flag alone must resolve cleanup to true before the merge overrides it");
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!(
                     "an unresolvable feature must never redden the merge under uat_stop close: {m}"
@@ -6673,7 +6673,7 @@ use std::time::Instant;
         make_feature_unresolvable(&created.worktree_root);
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
-        let first = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let first = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("the first merge must land and suppress cleanup: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6690,7 +6690,7 @@ use std::time::Instant;
             "the worktree must survive the first merge's suppressed cleanup"
         );
 
-        let second = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let second = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a repeat merge with the grant still present must not refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6713,7 +6713,7 @@ use std::time::Instant;
         make_feature_unresolvable(&created.worktree_root);
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None);
         let Err(err) = result else {
             panic!("uat_stop: merge must still refuse an unresolvable feature's pending gate")
         };
@@ -6735,7 +6735,7 @@ use std::time::Instant;
         make_feature_unresolvable(&created.worktree_root);
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("--skip-uat must still merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6760,7 +6760,7 @@ use std::time::Instant;
         make_feature_unresolvable(&created.worktree_root);
 
         let cleanup = resolve_cleanup_on_merge(&main, true, false).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("uat_stop off must never refuse: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6787,7 +6787,7 @@ use std::time::Instant;
 
         let cleanup = resolve_cleanup_on_merge(&main, false, false).unwrap();
         assert!(!cleanup, "no --cleanup flag and no config default must resolve to false");
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("an unrequested cleanup must never refuse the merge: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6821,7 +6821,7 @@ use std::time::Instant;
         git_ok(&main, &["commit", "-qm", "diverge on main"]);
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("a textual conflict must return Ok(ok:false), not throw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -6865,7 +6865,7 @@ use std::time::Instant;
         let lane_path = main.join(".bee").join("lanes").join("unproofed.json");
         let before = std::fs::read(&lane_path).unwrap();
 
-        let result = merge_feature_worktree(&main, &created.id, false, None, true, None);
+        let result = merge_feature_worktree(&main, &created.id, false, None, true, None, None);
         let Err(err) = result else { panic!("an unproven cap must still refuse") };
         let MErr::Thrown(msg) = err else { panic!("expected a typed refusal, got MErr::Ex") };
         assert!(msg.contains("WORKTREE_MERGE_PROOF_DEBT"), "{msg}");
@@ -6940,7 +6940,7 @@ use std::time::Instant;
         write_lane_approved_gates(&main, "demo", "standard", Some(json!({ "uat": true })));
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => {
                     panic!("a lane-file uat approval on a closed-record feature must merge: {m}")
@@ -6983,7 +6983,7 @@ use std::time::Instant;
         write_lane_approved_gates(&main, "demo", "standard", Some(json!({ "uat": true })));
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None);
+        let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None);
         let Err(err) = result else {
             panic!("a live record's false must stand even though the lane file reads true")
         };
@@ -7031,7 +7031,7 @@ use std::time::Instant;
             }
 
             let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-            let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None);
+            let result = merge_feature_worktree(&main, &created.id, cleanup, None, false, None, None);
             let Err(err) = result else { panic!("{label}: must still refuse as unapproved") };
             let MErr::Thrown(msg) = err else { panic!("{label}: expected a typed refusal, got MErr::Ex") };
             assert!(msg.contains("WORKTREE_MERGE_UAT_PENDING"), "{label}: {msg}");
@@ -7116,7 +7116,7 @@ use std::time::Instant;
         assert!(lane_has_merge_ready(&main, "demo"), "the fixture must start merge-ready");
 
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None)
+        let answer = merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None)
             .unwrap_or_else(|e| match e {
                 MErr::Thrown(m) => panic!("merge threw: {m}"),
                 MErr::Ex => panic!("merge delegated"),
@@ -8139,7 +8139,7 @@ use std::time::Instant;
         // Now perform the direct merge (as detached would do)
         let head_before = git_stdout(&main, &["rev-parse", "HEAD"]);
         let cleanup = resolve_cleanup_on_merge(&main, false, true).unwrap();
-        let answer = match merge_feature_worktree(&main, &created.id, cleanup, None, true, None) {
+        let answer = match merge_feature_worktree(&main, &created.id, cleanup, None, true, None, None) {
             Ok(a) => a,
             Err(_) => panic!("merge failed"),
         };
@@ -8348,4 +8348,243 @@ use std::time::Instant;
         let code = worktree_new_from_main_as(&main, "demo", "me");
         assert!(code.is_some() && code != Some(ExitCode::SUCCESS), "{code:?}");
         assert!(!tmp.path().join("main--wt--demo").exists());
+    }
+
+    struct LandingFixture {
+        main: PathBuf,
+        wt: PathBuf,
+        id: String,
+        branch: String,
+        tip: String,
+    }
+
+    fn landing_fixture(tmp: &Path, feature: &str) -> LandingFixture {
+        let main = main_repo(tmp);
+        std::fs::write(main.join("old.txt"), "old").unwrap();
+        git_ok(&main, &["add", "old.txt"]);
+        git_ok(&main, &["commit", "-qm", "old"]);
+        let mut lock_busy = None;
+        let created = create_feature_worktree(&main, feature, None, CompanionSpec::default(), &mut lock_busy)
+            .unwrap_or_else(|_| panic!("plain worktree creation must succeed"));
+        let wt = created.worktree_root.clone();
+        git_ok(&wt, &["config", "user.email", "a@b.c"]);
+        git_ok(&wt, &["config", "user.name", "t"]);
+        std::fs::write(wt.join("f.txt"), "y").unwrap();
+        std::fs::write(wt.join("g.txt"), "g").unwrap();
+        std::fs::remove_file(wt.join("old.txt")).unwrap();
+        git_ok(&wt, &["add", "-A"]);
+        git_ok(&wt, &["commit", "-qm", "work"]);
+        let tip = head_sha(&wt);
+        LandingFixture { main, wt, id: created.id, branch: created.branch, tip }
+    }
+
+    fn main_commits(main: &Path, path: &str) -> String {
+        let file = main.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "on main").unwrap();
+        git_ok(main, &["add", path]);
+        git_ok(main, &["commit", "-qm", "main moves"]);
+        head_sha(main)
+    }
+
+    fn write_landing_cap(main: &Path, id: &str, feature: &str, commit: &str, files: &[&str]) {
+        let cell = json!({
+            "id": id,
+            "feature": feature,
+            "status": "capped",
+            "trace": {
+                "files_changed": files,
+                "report": {
+                    "outcome": "did the thing",
+                    "commit": commit,
+                    "files": files,
+                    "tests": "cargo test -p bee — green:unit — touched f.txt",
+                    "deviations": [],
+                },
+            },
+        });
+        let dir = main.join(".bee").join("cells");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(format!("{id}.json")), cell.to_string()).unwrap();
+    }
+
+    fn unlanded_fixture(tmp: &Path, feature: &str) -> LandingFixture {
+        let fx = landing_fixture(tmp, feature);
+        main_commits(&fx.main, "lost.txt");
+        write_landing_cap(&fx.main, &format!("{feature}-1"), feature, &fx.tip, &["f.txt", "lost.txt"]);
+        fx
+    }
+
+    fn landing_refusal(result: MR<MergeAnswer>) -> String {
+        match result {
+            Ok(answer) => panic!("a cap path the branch does not carry must refuse: {:?}", answer.result),
+            Err(MErr::Thrown(m)) => m,
+            Err(MErr::Ex) => panic!("merge delegated instead of refusing"),
+        }
+    }
+
+    fn assert_nothing_moved(fx: &LandingFixture, head_before: &str) {
+        assert_eq!(head_sha(&fx.main), head_before, "main HEAD moved on a refusal");
+        assert!(!fx.main.join(".git").join("MERGE_HEAD").exists());
+        assert!(!is_tree_dirty(&fx.main).unwrap(), "main left dirty");
+        let tip = js_trim(&run_git(&fx.main, &["rev-parse", &fx.branch]).stdout.unwrap_or_default()).to_string();
+        assert_eq!(tip, fx.tip, "the branch moved on a refusal");
+        assert!(fx.wt.exists(), "the worktree was removed on a refusal");
+    }
+
+    fn landed_on_main(fx: &LandingFixture) -> bool {
+        run_git(&fx.main, &["merge-base", "--is-ancestor", &fx.tip, "HEAD"]).status == Some(0)
+    }
+
+    #[test]
+    fn a_cap_path_the_branch_does_not_carry_refuses_naming_the_cell_and_path_with_zero_mutation() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = unlanded_fixture(tmp.path(), "lost");
+        let head_before = head_sha(&fx.main);
+
+        let message = landing_refusal(merge_feature_worktree(&fx.main, &fx.id, false, None, true, None, None));
+
+        assert!(message.starts_with("[WORKTREE_MERGE_CAP_NOT_LANDED] "), "{message}");
+        assert!(message.contains("(lost-1: lost.txt)"), "{message}");
+        assert!(message.contains("bee cells reopen"), "{message}");
+        assert!(message.contains("--allow-unlanded"), "{message}");
+        assert_nothing_moved(&fx, &head_before);
+    }
+
+    #[test]
+    fn a_cap_landing_refusal_on_a_companion_worktree_leaves_the_companion_up() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = unlanded_fixture(tmp.path(), "comp");
+        std::fs::create_dir_all(fx.wt.join("vendor")).unwrap();
+        std::fs::write(fx.wt.join("vendor").join("companion"), "mount").unwrap();
+        std::fs::write(
+            companion_marker_file(&fx.wt),
+            format!(
+                "{}\n",
+                jsjson::stringify_pretty(&json!({
+                    "sessionId": "sess-1",
+                    "worktreePath": tmp.path().join("shared").to_string_lossy(),
+                    "mountPath": "vendor/companion",
+                }))
+            ),
+        )
+        .unwrap();
+        let ended = tmp.path().join("companion-ended");
+        let end_command = format!("echo ended > \"{}\"", ended.to_string_lossy());
+        let head_before = head_sha(&fx.main);
+
+        let message = landing_refusal(merge_feature_worktree(
+            &fx.main,
+            &fx.id,
+            false,
+            Some(&end_command),
+            true,
+            None,
+            None,
+        ));
+
+        assert!(message.starts_with("[WORKTREE_MERGE_CAP_NOT_LANDED] "), "{message}");
+        assert!(message.contains("(comp-1: lost.txt)"), "{message}");
+        assert!(!ended.exists(), "the companion end command ran on a refusal");
+        assert!(fx.wt.join("vendor").join("companion").exists(), "mount torn down on a refusal");
+        assert!(companion_marker_file(&fx.wt).exists(), "marker removed on a refusal");
+        assert_nothing_moved(&fx, &head_before);
+
+        let answer = merge_feature_worktree(&fx.main, &fx.id, false, Some(&end_command), true, Some("moved"), None)
+            .unwrap_or_else(|e| match e {
+                MErr::Thrown(m) => panic!("the waived merge threw: {m}"),
+                MErr::Ex => panic!("merge delegated"),
+            });
+        assert!(answer.ok, "{:?}", answer.result);
+        assert!(ended.exists(), "the same end command runs once the merge goes ahead");
+    }
+
+    const ALLOW_UNLANDED_CHILD: &str = "verbs::worktree::tests::allow_unlanded_merge_child";
+    const ALLOW_UNLANDED_REASON: &str = "lost.txt moved to feature two";
+
+    #[test]
+    #[ignore = "spawned by allow_unlanded_merges_with_a_warning_and_an_audit_row"]
+    fn allow_unlanded_merge_child() {
+        let main = PathBuf::from(std::env::var_os("BEE_TEST_LANDING_MAIN").expect("main path"));
+        let id = std::env::var("BEE_TEST_LANDING_ID").expect("worktree id");
+        let answer = merge_feature_worktree(&main, &id, false, None, true, Some(ALLOW_UNLANDED_REASON), None)
+            .unwrap_or_else(|e| match e {
+                MErr::Thrown(m) => panic!("the waived merge threw: {m}"),
+                MErr::Ex => panic!("merge delegated"),
+            });
+        assert!(answer.ok, "{:?}", answer.result);
+        assert_eq!(answer.result["merged"], Value::Bool(true), "{:?}", answer.result);
+    }
+
+    #[test]
+    fn allow_unlanded_merges_with_a_warning_and_an_audit_row() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = unlanded_fixture(tmp.path(), "waive");
+
+        let out = std::process::Command::new(std::env::current_exe().expect("test binary path"))
+            .args(["--exact", ALLOW_UNLANDED_CHILD, "--ignored", "--test-threads", "1", "--nocapture"])
+            .env("BEE_TEST_LANDING_MAIN", &fx.main)
+            .env("BEE_TEST_LANDING_ID", &fx.id)
+            .output()
+            .expect("spawn the test binary");
+        let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert!(
+            out.status.success(),
+            "child failed:\nstdout:\n{}\nstderr:\n{stderr}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        assert!(
+            stderr.contains("warning: cap landing waived by --allow-unlanded, cell waive-1: lost.txt"),
+            "{stderr}"
+        );
+        assert!(landed_on_main(&fx), "the waived merge did not land the branch");
+        let rows = crate::audit::rows(&fx.main, Some("merge"), Some("waive"));
+        assert_eq!(rows.len(), 1, "{rows:?}");
+        assert_eq!(
+            rows[0]["note"],
+            json!(format!("unlanded waiver: {ALLOW_UNLANDED_REASON} (waive-1: lost.txt)")),
+            "{rows:?}"
+        );
+    }
+
+    #[test]
+    fn a_cap_whose_paths_all_land_merges_through_every_carry_rule() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = landing_fixture(tmp.path(), "carry");
+        main_commits(&fx.main, "docs/knowledge/carry.md");
+        write_landing_cap(
+            &fx.main,
+            "carry-1",
+            "carry",
+            &fx.tip,
+            &["./f.txt", "g.txt", "old.txt", ".gitignore", "never.txt", "docs/knowledge/carry.md"],
+        );
+
+        let answer = merge_feature_worktree(&fx.main, &fx.id, false, None, true, None, None)
+            .unwrap_or_else(|e| match e {
+                MErr::Thrown(m) => panic!("a cap whose paths all land must merge: {m}"),
+                MErr::Ex => panic!("merge delegated"),
+            });
+        assert!(answer.ok, "{:?}", answer.result);
+        assert_eq!(answer.result["merged"], Value::Bool(true));
+        assert!(landed_on_main(&fx));
+        assert!(crate::audit::rows(&fx.main, Some("merge"), Some("carry")).is_empty());
+    }
+
+    #[test]
+    fn a_cap_whose_commit_was_made_on_main_is_not_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = landing_fixture(tmp.path(), "early");
+        let on_main = main_commits(&fx.main, "lost.txt");
+        write_landing_cap(&fx.main, "early-1", "early", &on_main, &["lost.txt"]);
+        write_landing_cap(&fx.main, "early-2", "early", &fx.tip, &["f.txt"]);
+
+        let answer = merge_feature_worktree(&fx.main, &fx.id, false, None, true, None, None)
+            .unwrap_or_else(|e| match e {
+                MErr::Thrown(m) => panic!("a cap made on main must not refuse: {m}"),
+                MErr::Ex => panic!("merge delegated"),
+            });
+        assert!(answer.ok, "{:?}", answer.result);
+        assert_eq!(answer.result["merged"], Value::Bool(true));
+        assert!(landed_on_main(&fx));
     }

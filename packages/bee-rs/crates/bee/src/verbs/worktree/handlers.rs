@@ -1186,6 +1186,7 @@ pub(crate) fn run_merge_with_caller(
             "skip-uat",
             "detached",
             "full-suite-waiver",
+            "allow-unlanded",
         ],
     ) {
         return None;
@@ -1261,6 +1262,15 @@ pub(crate) fn run_merge_with_caller(
         Some(_) => {
             return Some(ctx.fail(
                 "--full-suite-waiver needs a non-empty reason: bee worktree merge --id <id> --full-suite-waiver \"<why the full suite is waived>\".",
+            ))
+        }
+    };
+    let allow_unlanded = match flags.get("allow-unlanded") {
+        None => None,
+        Some(FlagV::S(reason)) if !js_trim(reason).is_empty() => Some(js_trim(reason).to_string()),
+        Some(_) => {
+            return Some(ctx.fail(
+                "--allow-unlanded needs a non-empty reason: bee worktree merge --id <id> --allow-unlanded \"<why the listed paths are meant to be absent>\".",
             ))
         }
     };
@@ -1422,6 +1432,7 @@ pub(crate) fn run_merge_with_caller(
                 cleanup,
                 companion_end_command.as_deref(),
                 skip_uat_flag,
+                allow_unlanded.as_deref(),
                 Some(hooks),
             ) {
                 Ok(answer) => {
