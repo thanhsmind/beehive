@@ -7057,6 +7057,73 @@ use std::process::ExitCode;
         assert!(e.stderr.is_empty(), "{}", e.stderr);
     }
 
+    fn add_session_record(root: &Path, id: &str, extra: Value) {
+        let dir = root.join(".bee").join("sessions");
+        std::fs::create_dir_all(&dir).unwrap();
+        let now = ms_to_iso(now_ms()).unwrap();
+        let mut record = json!({ "id": id, "started_at": now, "last_heartbeat": now });
+        for (k, v) in extra.as_object().unwrap() {
+            record[k] = v.clone();
+        }
+        std::fs::write(
+            dir.join(format!("{id}.json")),
+            format!("{}\n", serde_json::to_string_pretty(&record).unwrap()),
+        )
+        .unwrap();
+    }
+
+    fn iso_seconds_ago(seconds: f64) -> String {
+        ms_to_iso(now_ms() - seconds * 1000.0).unwrap()
+    }
+
+    #[test]
+    fn git_merge_allows_a_leader_plus_a_supervisor_session() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(&fx.root, "sup-1", json!({ "role": "supervisor" }));
+        let e = expect_done(bash("git merge origin/main"), &fx.root);
+        assert_eq!(e.code, 0, "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_merge_allows_a_leader_plus_an_idle_no_signal_session() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(
+            &fx.root,
+            "idle-1",
+            json!({ "role": "leader", "activity": { "state": "idle", "at": iso_seconds_ago(300.0) } }),
+        );
+        let e = expect_done(bash("git merge origin/main"), &fx.root);
+        assert_eq!(e.code, 0, "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_merge_refuses_two_live_leaders_and_names_each_session() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(
+            &fx.root,
+            "leader-2",
+            json!({ "role": "leader", "activity": { "state": "working", "at": iso_seconds_ago(300.0) } }),
+        );
+        let e = expect_done(bash("git merge origin/main"), &fx.root);
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("2 workers are live in this checkout"), "{}", e.stderr);
+        assert!(e.stderr.contains("session leader-1: role leader, state none, last heartbeat "), "{}", e.stderr);
+        assert!(e.stderr.contains("session leader-2: role leader, state working, last heartbeat "), "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_stash_still_counts_a_supervisor_session() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(&fx.root, "sup-1", json!({ "role": "supervisor" }));
+        let e = expect_done(bash("git stash push -q -m x"), &fx.root);
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("2 workers are live in this checkout"), "{}", e.stderr);
+    }
+
     #[test]
     fn herded_worker_guard_denies_git_stash_with_two_live_workers() {
         let fx = build_git_fixture("swarming");
