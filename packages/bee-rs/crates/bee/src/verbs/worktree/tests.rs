@@ -8349,3 +8349,242 @@ use std::time::Instant;
         assert!(code.is_some() && code != Some(ExitCode::SUCCESS), "{code:?}");
         assert!(!tmp.path().join("main--wt--demo").exists());
     }
+
+    struct LandingFixture {
+        main: PathBuf,
+        wt: PathBuf,
+        id: String,
+        branch: String,
+        tip: String,
+    }
+
+    fn landing_fixture(tmp: &Path, feature: &str) -> LandingFixture {
+        let main = main_repo(tmp);
+        std::fs::write(main.join("old.txt"), "old").unwrap();
+        git_ok(&main, &["add", "old.txt"]);
+        git_ok(&main, &["commit", "-qm", "old"]);
+        let mut lock_busy = None;
+        let created = create_feature_worktree(&main, feature, None, CompanionSpec::default(), &mut lock_busy)
+            .unwrap_or_else(|_| panic!("plain worktree creation must succeed"));
+        let wt = created.worktree_root.clone();
+        git_ok(&wt, &["config", "user.email", "a@b.c"]);
+        git_ok(&wt, &["config", "user.name", "t"]);
+        std::fs::write(wt.join("f.txt"), "y").unwrap();
+        std::fs::write(wt.join("g.txt"), "g").unwrap();
+        std::fs::remove_file(wt.join("old.txt")).unwrap();
+        git_ok(&wt, &["add", "-A"]);
+        git_ok(&wt, &["commit", "-qm", "work"]);
+        let tip = head_sha(&wt);
+        LandingFixture { main, wt, id: created.id, branch: created.branch, tip }
+    }
+
+    fn main_commits(main: &Path, path: &str) -> String {
+        let file = main.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "on main").unwrap();
+        git_ok(main, &["add", path]);
+        git_ok(main, &["commit", "-qm", "main moves"]);
+        head_sha(main)
+    }
+
+    fn write_landing_cap(main: &Path, id: &str, feature: &str, commit: &str, files: &[&str]) {
+        let cell = json!({
+            "id": id,
+            "feature": feature,
+            "status": "capped",
+            "trace": {
+                "files_changed": files,
+                "report": {
+                    "outcome": "did the thing",
+                    "commit": commit,
+                    "files": files,
+                    "tests": "cargo test -p bee — green:unit — touched f.txt",
+                    "deviations": [],
+                },
+            },
+        });
+        let dir = main.join(".bee").join("cells");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(format!("{id}.json")), cell.to_string()).unwrap();
+    }
+
+    fn unlanded_fixture(tmp: &Path, feature: &str) -> LandingFixture {
+        let fx = landing_fixture(tmp, feature);
+        main_commits(&fx.main, "lost.txt");
+        write_landing_cap(&fx.main, &format!("{feature}-1"), feature, &fx.tip, &["f.txt", "lost.txt"]);
+        fx
+    }
+
+    fn landing_refusal(result: MR<MergeAnswer>) -> String {
+        match result {
+            Ok(answer) => panic!("a cap path the branch does not carry must refuse: {:?}", answer.result),
+            Err(MErr::Thrown(m)) => m,
+            Err(MErr::Ex) => panic!("merge delegated instead of refusing"),
+        }
+    }
+
+    fn assert_nothing_moved(fx: &LandingFixture, head_before: &str) {
+        assert_eq!(head_sha(&fx.main), head_before, "main HEAD moved on a refusal");
+        assert!(!fx.main.join(".git").join("MERGE_HEAD").exists());
+        assert!(!is_tree_dirty(&fx.main).unwrap(), "main left dirty");
+        let tip = js_trim(&run_git(&fx.main, &["rev-parse", &fx.branch]).stdout.unwrap_or_default()).to_string();
+        assert_eq!(tip, fx.tip, "the branch moved on a refusal");
+        assert!(fx.wt.exists(), "the worktree was removed on a refusal");
+    }
+
+    fn landed_on_main(fx: &LandingFixture) -> bool {
+        run_git(&fx.main, &["merge-base", "--is-ancestor", &fx.tip, "HEAD"]).status == Some(0)
+    }
+
+    #[test]
+    fn a_cap_path_the_branch_does_not_carry_refuses_naming_the_cell_and_path_with_zero_mutation() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = unlanded_fixture(tmp.path(), "lost");
+        let head_before = head_sha(&fx.main);
+
+        let message = landing_refusal(merge_feature_worktree(&fx.main, &fx.id, false, None, true, None, None));
+
+        assert!(message.starts_with("[WORKTREE_MERGE_CAP_NOT_LANDED] "), "{message}");
+        assert!(message.contains("(lost-1: lost.txt)"), "{message}");
+        assert!(message.contains("bee cells reopen"), "{message}");
+        assert!(message.contains("--allow-unlanded"), "{message}");
+        assert_nothing_moved(&fx, &head_before);
+    }
+
+    #[test]
+    fn a_cap_landing_refusal_on_a_companion_worktree_leaves_the_companion_up() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = unlanded_fixture(tmp.path(), "comp");
+        std::fs::create_dir_all(fx.wt.join("vendor")).unwrap();
+        std::fs::write(fx.wt.join("vendor").join("companion"), "mount").unwrap();
+        std::fs::write(
+            companion_marker_file(&fx.wt),
+            format!(
+                "{}\n",
+                jsjson::stringify_pretty(&json!({
+                    "sessionId": "sess-1",
+                    "worktreePath": tmp.path().join("shared").to_string_lossy(),
+                    "mountPath": "vendor/companion",
+                }))
+            ),
+        )
+        .unwrap();
+        let ended = tmp.path().join("companion-ended");
+        let end_command = format!("echo ended > \"{}\"", ended.to_string_lossy());
+        let head_before = head_sha(&fx.main);
+
+        let message = landing_refusal(merge_feature_worktree(
+            &fx.main,
+            &fx.id,
+            false,
+            Some(&end_command),
+            true,
+            None,
+            None,
+        ));
+
+        assert!(message.starts_with("[WORKTREE_MERGE_CAP_NOT_LANDED] "), "{message}");
+        assert!(message.contains("(comp-1: lost.txt)"), "{message}");
+        assert!(!ended.exists(), "the companion end command ran on a refusal");
+        assert!(fx.wt.join("vendor").join("companion").exists(), "mount torn down on a refusal");
+        assert!(companion_marker_file(&fx.wt).exists(), "marker removed on a refusal");
+        assert_nothing_moved(&fx, &head_before);
+
+        let answer = merge_feature_worktree(&fx.main, &fx.id, false, Some(&end_command), true, Some("moved"), None)
+            .unwrap_or_else(|e| match e {
+                MErr::Thrown(m) => panic!("the waived merge threw: {m}"),
+                MErr::Ex => panic!("merge delegated"),
+            });
+        assert!(answer.ok, "{:?}", answer.result);
+        assert!(ended.exists(), "the same end command runs once the merge goes ahead");
+    }
+
+    const ALLOW_UNLANDED_CHILD: &str = "verbs::worktree::tests::allow_unlanded_merge_child";
+    const ALLOW_UNLANDED_REASON: &str = "lost.txt moved to feature two";
+
+    #[test]
+    #[ignore = "spawned by allow_unlanded_merges_with_a_warning_and_an_audit_row"]
+    fn allow_unlanded_merge_child() {
+        let main = PathBuf::from(std::env::var_os("BEE_TEST_LANDING_MAIN").expect("main path"));
+        let id = std::env::var("BEE_TEST_LANDING_ID").expect("worktree id");
+        let answer = merge_feature_worktree(&main, &id, false, None, true, Some(ALLOW_UNLANDED_REASON), None)
+            .unwrap_or_else(|e| match e {
+                MErr::Thrown(m) => panic!("the waived merge threw: {m}"),
+                MErr::Ex => panic!("merge delegated"),
+            });
+        assert!(answer.ok, "{:?}", answer.result);
+        assert_eq!(answer.result["merged"], Value::Bool(true), "{:?}", answer.result);
+    }
+
+    #[test]
+    fn allow_unlanded_merges_with_a_warning_and_an_audit_row() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = unlanded_fixture(tmp.path(), "waive");
+
+        let out = std::process::Command::new(std::env::current_exe().expect("test binary path"))
+            .args(["--exact", ALLOW_UNLANDED_CHILD, "--ignored", "--test-threads", "1", "--nocapture"])
+            .env("BEE_TEST_LANDING_MAIN", &fx.main)
+            .env("BEE_TEST_LANDING_ID", &fx.id)
+            .output()
+            .expect("spawn the test binary");
+        let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert!(
+            out.status.success(),
+            "child failed:\nstdout:\n{}\nstderr:\n{stderr}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        assert!(
+            stderr.contains("warning: cap landing waived by --allow-unlanded, cell waive-1: lost.txt"),
+            "{stderr}"
+        );
+        assert!(landed_on_main(&fx), "the waived merge did not land the branch");
+        let rows = crate::audit::rows(&fx.main, Some("merge"), Some("waive"));
+        assert_eq!(rows.len(), 1, "{rows:?}");
+        assert_eq!(
+            rows[0]["note"],
+            json!(format!("unlanded waiver: {ALLOW_UNLANDED_REASON} (waive-1: lost.txt)")),
+            "{rows:?}"
+        );
+    }
+
+    #[test]
+    fn a_cap_whose_paths_all_land_merges_through_every_carry_rule() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = landing_fixture(tmp.path(), "carry");
+        main_commits(&fx.main, "docs/knowledge/carry.md");
+        write_landing_cap(
+            &fx.main,
+            "carry-1",
+            "carry",
+            &fx.tip,
+            &["./f.txt", "g.txt", "old.txt", ".gitignore", "never.txt", "docs/knowledge/carry.md"],
+        );
+
+        let answer = merge_feature_worktree(&fx.main, &fx.id, false, None, true, None, None)
+            .unwrap_or_else(|e| match e {
+                MErr::Thrown(m) => panic!("a cap whose paths all land must merge: {m}"),
+                MErr::Ex => panic!("merge delegated"),
+            });
+        assert!(answer.ok, "{:?}", answer.result);
+        assert_eq!(answer.result["merged"], Value::Bool(true));
+        assert!(landed_on_main(&fx));
+        assert!(crate::audit::rows(&fx.main, Some("merge"), Some("carry")).is_empty());
+    }
+
+    #[test]
+    fn a_cap_whose_commit_was_made_on_main_is_not_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fx = landing_fixture(tmp.path(), "early");
+        let on_main = main_commits(&fx.main, "lost.txt");
+        write_landing_cap(&fx.main, "early-1", "early", &on_main, &["lost.txt"]);
+        write_landing_cap(&fx.main, "early-2", "early", &fx.tip, &["f.txt"]);
+
+        let answer = merge_feature_worktree(&fx.main, &fx.id, false, None, true, None, None)
+            .unwrap_or_else(|e| match e {
+                MErr::Thrown(m) => panic!("a cap made on main must not refuse: {m}"),
+                MErr::Ex => panic!("merge delegated"),
+            });
+        assert!(answer.ok, "{:?}", answer.result);
+        assert_eq!(answer.result["merged"], Value::Bool(true));
+        assert!(landed_on_main(&fx));
+    }
