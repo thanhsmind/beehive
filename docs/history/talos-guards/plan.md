@@ -751,6 +751,60 @@ Waves: wave 1 runs tg-1, tg-3 and tg-5 in parallel (disjoint files). Wave 2 runs
         "No code comments"
       ]
     }
+  },
+  {
+    "id": "tg-13",
+    "title": "Name the supply-chain hook in the three-belt parity test as a Claude-and-Codex-only blocking rule",
+    "feature": "talos-guards",
+    "lane": "high-risk",
+    "role": "test",
+    "files": [
+      "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs"
+    ],
+    "read_first": [
+      "docs/history/talos-guards/CONTEXT.md",
+      "docs/history/talos-guards/plan.md",
+      "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs",
+      "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs"
+    ],
+    "decisions": [
+      "D15",
+      "32fbf9f8-17ff-4a5f-aa69-53eef82b5b42",
+      "d7010086-a180-425d-aa59-e74547be962a"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "The full suite fails three_belt_parity_every_blocking_rule_hits_helper_claude_codex_and_opencode at tests/opencode_plugin_contracts.rs:255: no known emit-path source for BLOCKING rule supply-chain. Apply decision D15 (32fbf9f8): in tests/opencode_plugin_contracts.rs, add an include_str! of ../src/hooks/supply_chain/mod.rs as the supply-chain emit-path source in emittable_shapes, and name supply-chain as a Claude-and-Codex-only blocking rule (no OpenCode belt, no Pi belt) with the D15 reason, in the same style as CLAUDE_AND_PI_ONLY for worker-guard. Change the parity loop only as far as that exception needs; keep every other assertion as strict as it is. Do not touch hooks code or any belt. Do not change every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap: it fails on main too (opencode 2.5.1 anchor, PBI p-f3937a3c). No code comments. One commit with the cell id as the last-line trailer.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts -- three_belt_parity",
+    "must_haves": {
+      "why": "The new blocking supply-chain hook breaks the three-belt parity test, so the full suite is red.",
+      "out_of_scope": [
+        "OpenCode and Pi belt wiring",
+        "the opencode 2.5.1 anchor test"
+      ],
+      "truths": [
+        "three_belt_parity passes",
+        "supply-chain is named as Claude-and-Codex-only with the D15 reason",
+        "the verdict shapes for supply-chain are derived from supply_chain/mod.rs"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No change to hooks code or belts"
+      ],
+      "artifacts": [
+        {
+          "path": "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs",
+          "substantive": "the supply-chain emit source and its D15 exception"
+        }
+      ],
+      "key_links": [
+        "emittable_shapes reads supply_chain/mod.rs"
+      ]
+    },
+    "deps": [
+      "tg-11",
+      "tg-12"
+    ]
   }
 ]
 ```
