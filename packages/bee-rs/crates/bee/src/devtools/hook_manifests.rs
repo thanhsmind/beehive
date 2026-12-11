@@ -634,6 +634,85 @@ mod tests {
         for t in codex.iter().filter(|t| !claude.contains(t)) {
             assert!(is_approved(t), "unapproved codex-only row: {t:?}");
         }
+        for event in ["PreToolUse", "PostToolUse"] {
+            let t = (event.to_string(), "Bash".to_string(), "supply-chain".to_string());
+            assert!(claude.contains(&t) && codex.contains(&t), "supply-chain row not shared: {t:?}");
+            assert!(!is_approved(&t), "a shared row must not sit in the approved differences: {t:?}");
+        }
+    }
+
+    #[test]
+    fn every_projection_runs_the_supply_chain_hook_on_bash_before_and_after() {
+        for (rel, runtime, target) in projections() {
+            let v = render_projection(runtime, target);
+            for event in ["PreToolUse", "PostToolUse"] {
+                let rows: Vec<&Value> = v["hooks"][event]
+                    .as_array()
+                    .unwrap_or_else(|| panic!("{rel} has no {event}"))
+                    .iter()
+                    .filter(|g| {
+                        g["hooks"].as_array().unwrap().iter().any(|h| {
+                            h["command"].as_str().unwrap().contains(" hook supply-chain")
+                        })
+                    })
+                    .collect();
+                assert_eq!(rows.len(), 1, "{rel} {event}: {rows:?}");
+                assert_eq!(rows[0]["matcher"], json!("Bash"), "{rel} {event}");
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_rendered_claude_supply_chain_command_reaches_the_hook_and_allows_ls() {
+        let v = render_projection(Runtime::Claude, Target::Plugin);
+        let command = v["hooks"]["PreToolUse"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|g| g["hooks"].as_array().unwrap().iter())
+            .filter_map(|h| h["command"].as_str())
+            .find(|c| c.contains(" hook supply-chain"))
+            .expect("the claude projection renders a supply-chain command")
+            .to_string();
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join(".git")).unwrap();
+        std::fs::create_dir_all(tmp.path().join(".bee").join("bin")).unwrap();
+        std::fs::write(tmp.path().join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        std::os::unix::fs::symlink(
+            crate::test_support::built_bee(),
+            tmp.path().join(".bee").join("bin").join("bee"),
+        )
+        .unwrap();
+        let stdin = json!({
+            "hook_event_name": "PreToolUse",
+            "tool_name": "Bash",
+            "tool_input": { "command": "ls" },
+            "tool_use_id": "toolu_tg12",
+            "cwd": tmp.path(),
+        })
+        .to_string();
+        let mut child = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(&command)
+            .current_dir(tmp.path())
+            .env("CLAUDE_PROJECT_DIR", tmp.path())
+            .env("CLAUDE_PLUGIN_ROOT", tmp.path())
+            .env_remove("BEE_HERDING_WORKER")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("spawn sh");
+        use std::io::Write;
+        child.stdin.take().unwrap().write_all(stdin.as_bytes()).unwrap();
+        let out = child.wait_with_output().unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "exit {:?}\nstdout: {stdout}\nstderr: {stderr}", out.status);
+        assert!(!stderr.contains(BINARY_MISSING), "the command never found the binary: {stderr}");
+        assert!(!stderr.contains("unknown hook"), "this build has no such hook: {stderr}");
+        assert!(!stdout.contains("deny"), "ls was denied: {stdout}");
     }
 
     /// agent-activity-hook D1 — the probe's event set is the decision, so it
