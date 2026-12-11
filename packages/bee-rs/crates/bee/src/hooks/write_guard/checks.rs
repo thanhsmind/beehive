@@ -813,7 +813,7 @@ fn evaluate_git_invocation(
     let rest = &invocation.rest;
     // gc-2: concurrent-worker whole-tree denial — phase-independent.
     if let Some(classified) = classify_concurrent_tree_verb(subcommand, rest) {
-        match resolve_live_worker_count(root, &topo.control_root, &topo.ctx)? {
+        match resolve_live_worker_count(root, &topo.control_root, &topo.ctx, classified.verb == "merge")? {
             WorkerCount::Unresolved(reason) => {
                 return Ok(Some(WV::Deny(concurrent_tree_refusal(
                     &classified.verb,
@@ -830,12 +830,12 @@ fn evaluate_git_invocation(
 A genuinely path-scoped `git commit -- <your paths>` is allowed too.",
                 ))));
             }
-            WorkerCount::Resolved(count) => {
-                if count > 1 {
+            WorkerCount::Resolved(live) => {
+                if live.count > 1 {
                     return Ok(Some(WV::Deny(concurrent_tree_refusal(
                         &classified.verb,
                         classified.why,
-                        &format!("{} workers are live in this checkout", count),
+                        &live.clause(),
                         CONCURRENT_TREE_TEMP_INDEX_REMEDY,
                     ))));
                 }

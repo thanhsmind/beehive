@@ -141,18 +141,23 @@ fn whole_tree_denial(ctx: &HookContext) -> Option<String> {
         Ok(topo) => topo,
         Err(_) => return Some(unresolved(first, "the write topology is unreadable")),
     };
-    let count = match resolve_live_worker_count(&store_root, &topo.control_root, &topo.ctx) {
-        Ok(count) => count,
-        Err(_) => return Some(unresolved(first, "the worker records are unreadable")),
-    };
     for classified in &verbs {
+        let count = match resolve_live_worker_count(
+            &store_root,
+            &topo.control_root,
+            &topo.ctx,
+            classified.verb == "merge",
+        ) {
+            Ok(count) => count,
+            Err(_) => return Some(unresolved(first, "the worker records are unreadable")),
+        };
         match &count {
             WorkerCount::Unresolved(reason) => return Some(unresolved(classified, reason)),
-            WorkerCount::Resolved(n) if *n > 1 => {
+            WorkerCount::Resolved(live) if live.count > 1 => {
                 return Some(concurrent_tree_refusal(
                     &classified.verb,
                     classified.why,
-                    &format!("{n} workers are live in this checkout"),
+                    &live.clause(),
                     CONCURRENT_TREE_TEMP_INDEX_REMEDY,
                 ));
             }
