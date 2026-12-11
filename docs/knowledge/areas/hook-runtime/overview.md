@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/hooks/*]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/hook_contracts.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs, packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs]
-  anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs, packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/persist.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs, packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/persist.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs]
   verified_at: 2026-12-04
   verified_commit: ee65992af347a03f67ceeaa242a33a69bc85f9b8
 ---
@@ -192,7 +192,7 @@ Read when: an install command was blocked or waved through by `bee hook supply-c
 - Every network or cache failure allows with one "verification skipped" warning, and the skip is cached for minutes, not a day, so a flaky link is retried soon but an offline user waits once.
 - A private index sends nothing to OSV: the package names would leave the machine for a registry that does not hold them. Whether `-i` means an index in every manager is a guess; the parser flags it anywhere.
 - Find the ttl and the cache key shape in `supply_chain/mod.rs`; the decisions are D5 to D11a in docs/history/talos-guards/CONTEXT.md.
-- The persistence audit (`supply_chain/persist.rs`) is information only and never denies: a hook, rc line or authorized key planted by a postinstall script is reported on PostToolUse from a hash snapshot taken at PreToolUse. It needs the hook registered for both events; a PostToolUse with no snapshot says nothing. The git hooks directory comes from `--git-common-dir` because `.git` is a file in a linked worktree.
+- The persistence audit (`supply_chain/persist.rs`) is information only and never denies: a hook, rc line or authorized key planted by a postinstall script is reported on PostToolUse from a hash snapshot taken at PreToolUse. It needs the hook registered for both events; a PostToolUse with no snapshot says nothing. It is registered in the hook catalog as a command-only group on Bash for PreToolUse and PostToolUse on both runtimes, with no `.mjs` shim and no entry in the vendored-hook lists. Render the manifests with a binary built from the branch: an installed binary older than the catalog change reports them in sync. The git hooks directory comes from `--git-common-dir` because `.git` is a file in a linked worktree.
 
 ## Concepts in this area
 

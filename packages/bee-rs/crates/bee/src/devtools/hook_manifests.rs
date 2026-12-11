@@ -163,6 +163,7 @@ const CATALOG: &[Event] = &[
                 Some("spawn_agent|collaborationspawn_agent"),
                 [("bee-model-guard.mjs", "bee: model-tier guard")]
             ),
+            group!(BOTH, Some("Bash"), [("bee-supply-chain.mjs", "bee: supply-chain check")]),
             ACTIVITY_SHARED,
         ],
     },
@@ -179,6 +180,7 @@ const CATALOG: &[Event] = &[
             // No matcher = every tool. Passive measurement only; this hook can
             // never deny or block.
             group!(BOTH, None, [("bee-tools-logger.mjs", "bee: tools logger")]),
+            group!(BOTH, Some("Bash"), [("bee-supply-chain.mjs", "bee: supply-chain audit")]),
             ACTIVITY_SHARED,
         ],
     },

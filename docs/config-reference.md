@@ -422,7 +422,7 @@ The **top-level** `advisor` key (old "advisor mode") was removed in v0.1.23 (dec
 | `commands` | the host project's `setup` / `start` / `test` commands — full section above | none — captured at onboarding |
 | `gate_bypass` | opt-in autopilot with levels `false` · `"normal"` · `"full"` · `"total"` (legacy `true` = normal); set via `bee-hive`'s "Gates" section (gate-bypass levels) | `false` |
 | `hooks` | per-hook kill switch — nine hooks: `session-init`, `prompt-context`, `write-guard`, `model-guard`, `state-sync`, `chain-nudge`, `session-close`, `tools-logger`, `codex-subagent-audit` | all `true` (an absent key also reads `true`) |
-| `guards` | `idle_gate` (`false` disables the idle intake gate) · `worker_outward` (`false` disables the worker-outward guard — see the section below) · `max_read_lines` (line cap a single inbound file read may pull before the read guard trims it; number > 0) · `memory_root` (one absolute path the write guard will let the agent write — see below) · `cross_project_allow` (list of paths the guard lets this session read although another project owns them — see below) · `supervises` (`"waggledance"` lets this session read the bee store and knowledge of the projects waggledance manages — see below) | idle gate on · worker-outward guard on · `800` · no memory root · empty list · off |
+| `guards` | `idle_gate` (`false` disables the idle intake gate) · `worker_outward` (`false` disables the worker-outward guard — see the section below) · `max_read_lines` (line cap a single inbound file read may pull before the read guard trims it; number > 0) · `memory_root` (one absolute path the write guard will let the agent write — see below) · `cross_project_allow` (list of paths the guard lets this session read although another project owns them — see below) · `supervises` (`"waggledance"` lets this session read the bee store and knowledge of the projects waggledance manages — see below) · `supply_chain` · `supply_chain_allow` · `role_brief_guard` (all three — see the section below) | idle gate on · worker-outward guard on · `800` · no memory root · empty list · off · supply-chain check on · empty list · role-brief check on |
 | `cells_archive_on_close` | whether a green `bee close` retires the feature's cells into `.bee/cells/archive/<feature>/`, out of the scan path `status`/`orient` parse on every call. Only fires when every one of the feature's cells is capped or dropped; reverse with `bee cells unarchive --feature <f>`. Set `false` for a repo whose own tooling reads `.bee/cells/*.json` by path | `true` |
 | `ship_visibility` | how finished work is surfaced — `"off"` or `"draft-pr"`. An unrecognized value normalizes to `"off"` and says so once, by name | `"off"` |
 | `worktree_first` | code-touching feature work lives in its own worktree and the write guard refuses feature edits made in the main checkout; the exact string `"off"` disables that refusal — see [specs/worktree-first.md](specs/worktree-first.md) | on |
@@ -559,6 +559,25 @@ them. Only the exact string `"waggledance"` grants anything; any other value gra
 - Without the key every refusal text is unchanged. With it, a refusal adds one sentence naming the
   rule that tripped and the readable surface, that the registry was not readable, or that the
   project is not in the registry. (D7)
+
+### `guards.supply_chain`, `guards.supply_chain_allow` and `guards.role_brief_guard`
+
+- `guards.supply_chain` — the supply-chain hook checks a package-manager install in a Bash command
+  against known-malware advisories before it runs. `"off"` disables it; any other value, or no key,
+  leaves it on. **The hook sends package names and versions to `api.osv.dev`.** An answer is cached
+  in `.bee/cache/supply-chain-osv.json`. When OSV is unreachable the install is allowed with a
+  warning that it was not checked. After a package-manager command, the same hook reports files that
+  can outlive the session and changed during it.
+- `guards.supply_chain_allow` — a list of `<ecosystem>:<name>` entries (for example `"npm:left-pad"`)
+  whose install the hook lets through without a verdict.
+- `guards.role_brief_guard` — the model guard refuses an Agent call whose prompt holds a bee role
+  brief but carries no `bee dispatch prepare` marker. `"off"` disables that one check; the guard's
+  other checks stay on.
+
+```jsonc
+// .bee/config.local.json
+{ "guards": { "supply_chain": "off", "supply_chain_allow": ["npm:left-pad"], "role_brief_guard": "off" } }
+```
 
 ### `dogfood_repos` (P18, evolving loop)
 
