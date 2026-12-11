@@ -7124,6 +7124,117 @@ use std::process::ExitCode;
         assert!(e.stderr.contains("2 workers are live in this checkout"), "{}", e.stderr);
     }
 
+    fn idle_no_signal() -> Value {
+        json!({ "role": "leader", "activity": { "state": "idle", "at": iso_seconds_ago(300.0) } })
+    }
+
+    fn refused_as_two_live(e: &Emit) {
+        assert_eq!(e.code, 2, "{}", e.stderr);
+        assert!(e.stderr.contains("2 workers are live in this checkout"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_merge_counts_a_working_session_whose_activity_is_older_than_the_signal_window() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(
+            &fx.root,
+            "long-tool-1",
+            json!({ "role": "worker", "activity": { "state": "working", "at": iso_seconds_ago(600.0) } }),
+        );
+        let e = expect_done(bash("git merge origin/main"), &fx.root);
+        refused_as_two_live(&e);
+        assert!(e.stderr.contains("session long-tool-1: role worker, state working, last heartbeat "), "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_merge_counts_a_session_with_no_activity_and_a_fresh_heartbeat() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_live_session(&fx.root, "bare-1");
+        let e = expect_done(bash("git merge origin/main"), &fx.root);
+        refused_as_two_live(&e);
+        assert!(e.stderr.contains("session bare-1: role unknown, state none, last heartbeat "), "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_merge_counts_an_idle_session_still_inside_the_signal_window() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(
+            &fx.root,
+            "just-idle-1",
+            json!({ "role": "leader", "activity": { "state": "idle", "at": iso_seconds_ago(10.0) } }),
+        );
+        let e = expect_done(bash("git merge origin/main"), &fx.root);
+        refused_as_two_live(&e);
+        assert!(e.stderr.contains("session just-idle-1: role leader, state idle, last heartbeat "), "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_reset_hard_still_counts_an_idle_no_signal_session() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(&fx.root, "idle-1", idle_no_signal());
+        let e = expect_done(bash("git reset --hard"), &fx.root);
+        refused_as_two_live(&e);
+        assert!(e.stderr.contains("`git reset"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_stash_still_counts_an_idle_no_signal_session() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(&fx.root, "idle-1", idle_no_signal());
+        let e = expect_done(bash("git stash push -q -m x"), &fx.root);
+        refused_as_two_live(&e);
+        assert!(e.stderr.contains("`git stash` is refused"), "{}", e.stderr);
+    }
+
+    #[test]
+    fn herded_worker_guard_allows_git_merge_with_a_supervisor_plus_a_leader() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(&fx.root, "sup-1", json!({ "role": "supervisor" }));
+        let e = herded(bash("git merge origin/main"), &fx.root);
+        assert_eq!(e.code, 0, "{}", e.stderr);
+    }
+
+    #[test]
+    fn herded_worker_guard_refuses_git_merge_with_two_live_leaders() {
+        let fx = build_git_fixture("swarming");
+        add_session_record(&fx.root, "leader-1", json!({ "role": "leader" }));
+        add_session_record(&fx.root, "leader-2", json!({ "role": "leader" }));
+        let e = herded(bash("git merge origin/main"), &fx.root);
+        refused_as_two_live(&e);
+        assert!(e.stderr.contains("`git merge` is refused"), "{}", e.stderr);
+        assert!(e.stderr.contains("session leader-1: role leader, state none, last heartbeat "), "{}", e.stderr);
+        assert!(e.stderr.contains("session leader-2: role leader, state none, last heartbeat "), "{}", e.stderr);
+    }
+
+    #[test]
+    fn git_merge_refusal_names_the_exact_last_heartbeat_of_each_session() {
+        let fx = build_git_fixture("swarming");
+        let beat_1 = iso_seconds_ago(30.0);
+        let beat_2 = iso_seconds_ago(60.0);
+        add_session_record(
+            &fx.root,
+            "leader-1",
+            json!({ "role": "leader", "last_heartbeat": beat_1, "activity": { "state": "waiting_input", "at": iso_seconds_ago(200.0) } }),
+        );
+        add_session_record(
+            &fx.root,
+            "worker-2",
+            json!({ "role": "worker", "last_heartbeat": beat_2, "activity": { "state": "blocked", "at": iso_seconds_ago(200.0) } }),
+        );
+        let e = expect_done(bash("git merge origin/main"), &fx.root);
+        refused_as_two_live(&e);
+        let one = format!("session leader-1: role leader, state waiting_input, last heartbeat {beat_1}");
+        let two = format!("session worker-2: role worker, state blocked, last heartbeat {beat_2}");
+        assert!(e.stderr.contains(&one), "{}", e.stderr);
+        assert!(e.stderr.contains(&two), "{}", e.stderr);
+    }
+
     #[test]
     fn herded_worker_guard_denies_git_stash_with_two_live_workers() {
         let fx = build_git_fixture("swarming");
