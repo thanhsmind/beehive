@@ -53,9 +53,10 @@ after the package is known inactive. User and foreign hook entries survive.
 
 - **No doctor row arbitrates the two sources.** The Node-era doctor `hook_sources`
   row, which warned when both hook files were present, retired with the Node
-  runtime (2026-08-02). The Rust doctor has no dual-source row; its only hook
-  row is `hook_discovery` (whether Codex discovered `.codex/hooks.json`), found
-  in `packages/bee-rs/crates/bee/src/doctor.rs`. Exclusivity is therefore
+  runtime (2026-08-02). The Rust doctor has no dual-source row; its hook rows
+  are the Codex trust rows `hook_discovery` and `hook_trust` (`CODEX_TRUST_ROWS`
+  in `packages/bee-rs/crates/bee/src/doctor.rs`), reported unknown unless a
+  human attests them, and neither compares the two sources. Exclusivity is therefore
   enforced by the distribution transitions, not by a doctor verdict.
 
 ## Pointers (implementation)
