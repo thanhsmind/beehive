@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] output của `waggledance hold`, trường `until: 2026-12-11T08:37:44Z`",
-    "asked_at": "2026-12-11T06:39:21.993Z",
-    "session": "b33f4714-bd3a-4ae5-8409-9588336679c3"
+    "subject": "[3] `git log` trong worktree; `ps aux` thấy `cargo test --release --no-fail-fast` ghi log ra `/tmp/tg13-proof.log`; `ListAgents` thấy sessio",
+    "asked_at": "2026-12-11T11:23:14.266Z",
+    "session": "e9a7e4b4-dfce-43db-8e0d-61d975c3d157"
   },
   "route": {
     "class": "bugfix",

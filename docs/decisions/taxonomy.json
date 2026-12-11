@@ -1072,6 +1072,8 @@
     "contract:ku-1210-drift-concepts",
     "knowledge-upkeep",
     "contract:merge-live-count",
-    "concurrent-worker-git-guard"
+    "concurrent-worker-git-guard",
+    "talos-guards",
+    "contract:supply-chain-belts"
   ]
 }

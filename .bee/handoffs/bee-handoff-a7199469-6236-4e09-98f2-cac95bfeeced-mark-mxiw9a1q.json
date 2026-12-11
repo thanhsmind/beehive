@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-a7199469-6236-4e09-98f2-cac95bfeeced-mark-mxiw9a1q",
+  "run_id": "run-da9bc924bc1c68fa",
+  "project_id": "beehive",
+  "session_id": "a7199469-6236-4e09-98f2-cac95bfeeced",
+  "feature": "talos-guards",
+  "sent_at": "2026-12-11T11:19:59.022Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-a7199469-6236-4e09-98f2-cac95bfeeced-mark-mxiw9a1q.md",
+  "task_text": "Handoff from previous leader session (context 156k tokens past 120k mark).\nCurrent feature: talos-guards\nOpen or claimed cells: tg-13\n\nOwner request (2026-12-11, waggledance spec-drop sup-20261211-678e, verbatim): \"Phân tách ra cái gì liên quan tới waggledance thì yêu cầu waggledance improve, cái gì liên quan tới bee thì nói bee làm\". The bee share: six ideas from the talos reference repo. Standing orders: treat it as own feature work, run the full chain to a finished, proven result in a feature worktree, merge only through uat_stop and gate rules, ask the owner with `waggledance mail send --to wd --corr sup-20261211-678e --kind question`, report the result or blocker with `--kind result` (completion report per docs/handbook/waggledance-completion-report.md). Reply to the owner in Vietnamese.\n\nState: feature talos-guards, worktree /mnt/data/Projects/goglbe/beehive--wt--talos-guards (branch wt/talos-guards, head 77b1b17b0). tg-1..tg-12 are all capped. Plan rev 1 (gate re-approved, actor auto, bypass full) added fix cell tg-13 (open). The full suite (bee test, CARGO_TARGET_DIR=~/.cache/cargo-target-talos) ran 6861 passed, 2 failed:\n(1) three_belt_parity at tests/opencode_plugin_contracts.rs:255: the new blocking supply-chain hook has no emittable_shapes source. tg-13 fixes it per decision D15 (32fbf9f8: supply-chain ships on the Claude and Codex belts only; OpenCode and Pi wiring is a separate PBI).\n(2) every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap is RED ON MAIN TOO (opencode v2.5.1 anchor browser_files_upload), pre-existing, PBI p-f3937a3c. Merge with --full-suite-waiver naming it.\n\nNext: from MAIN run `bee dispatch wave --runtime claude --feature talos-guards --session-id <yours>` (tg-13 only) and run the payload exactly. Worker caps refuse on SYNC_DOOR in this shared worktree; settle with the printed `bee cells finish ... --sync-ack` line. tg-13 is a test-role cell, so no extra tester. Then rerun bee test in the worktree with the private CARGO_TARGET_DIR. Then `bee worktree merge --id beehive--wt--talos-guards` from main with the opencode waiver. Reinstall .bee/bin/bee from $CARGO_TARGET_DIR/release/bee and grep it for 'supply-chain'. Only after that, rewire this repo's hooks (onboard). Discard packages/bee-rs/crates/bee/.bee/logs/timings.jsonl before merge if dirty. Then the result mail.\n\nGotchas: `bee dev regen` with the old installed binary dirties the three supervisor-haiku RESULTS.md files and the worktree onboarding.json; git restore them. The talos cross-project allow entry lives only in the main checkout's bee config (owner hand-edited). Ideas 2, 4, 6 get no build (decision 55f7e550). Delivery record: docs/history/talos-guards/delivery.md.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/talos-guards"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
