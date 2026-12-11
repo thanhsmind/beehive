@@ -8,12 +8,12 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: [areas/hook-runtime/overview.md]
-  decisions: ["herding-activity-hook D1 (09f16084): under BEE_HERDING_WORKER=1 a hook exits 0 before it reads stdin, except activity, worker-guard, write-guard and agy-belt (marker_short_circuits), and session-init when thin peer boot is on; write-guard reads stdin first, then runs run_herded"]
+  decisions: ["herding-activity-hook D1 (09f16084): under BEE_HERDING_WORKER=1 a hook exits 0 before it reads stdin, except activity, worker-guard, write-guard, agy-belt and supply-chain (marker_short_circuits), and session-init when thin peer boot is on; write-guard reads stdin first, then runs run_herded"]
   sources: [packages/bee-rs/crates/bee/src/hooks/mod.rs — try_native dispatch order]
   authoritative_for: "hook-runtime: the fixed order between argv-decidable refusals and the stdin read"
   anchors: [packages/bee-rs/crates/bee/src/hooks/mod.rs]
-  verified_at: 2026-12-09
-  verified_commit: faf2ac4fe06b86ee12430583f3f9a8d9d89dfb10
+  verified_at: 2026-12-11
+  verified_commit: 96e990e9c313041ef04ea1baddf59bdbdc95af0b
 ---
 
 # Hook Runtime — argv-decidable refusals run before the blocking stdin read
