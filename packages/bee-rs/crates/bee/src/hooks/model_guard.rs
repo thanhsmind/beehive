@@ -4817,4 +4817,98 @@ mod tests {
         let d = last_jsonl(dispatch_log(fx.path())).unwrap();
         assert_eq!(d["transport"], "retired-agent-type");
     }
+
+    fn role_brief_transport(root: &Path, tool_input: Value) -> (u8, String, Value) {
+        let (code, stderr) = run_payload(root, json!({"tool_name": "Agent", "tool_input": tool_input}));
+        let transport = last_jsonl(dispatch_log(root)).map_or(Value::Null, |d| d["transport"].clone());
+        (code, stderr, transport)
+    }
+
+    #[test]
+    fn a_role_brief_pasted_into_a_general_purpose_call_with_a_model_is_denied() {
+        let fx = fixture(&repo_config());
+        let (code, stderr, transport) = role_brief_transport(
+            fx.path(),
+            json!({
+                "subagent_type": "general-purpose",
+                "model": "sonnet",
+                "prompt": "You are a bee forager worker: find every caller of run.\nReport paths."
+            }),
+        );
+        assert_eq!(code, 2, "{stderr}");
+        assert_eq!(transport, "role-brief-without-prepare");
+        assert!(stderr.contains("bee dispatch prepare"), "{stderr}");
+    }
+
+    #[test]
+    fn a_role_brief_with_no_type_and_no_model_gets_the_role_brief_deny_not_bare() {
+        let fx = fixture(&repo_config());
+        let (code, stderr, transport) = role_brief_transport(
+            fx.path(),
+            json!({"prompt": "You are a bee scout worker. Pull one fact."}),
+        );
+        assert_eq!(code, 2, "{stderr}");
+        assert_eq!(transport, "role-brief-without-prepare");
+    }
+
+    #[test]
+    fn a_role_brief_on_a_pinned_bee_worker_without_the_marker_is_denied() {
+        let fx = fixture(&repo_config());
+        let (code, stderr, transport) = role_brief_transport(
+            fx.path(),
+            json!({
+                "subagent_type": "bee-worker",
+                "prompt": "You are a bee execution worker. You run at the generation tier.\nCell tg-4."
+            }),
+        );
+        assert_eq!(code, 2, "{stderr}");
+        assert_eq!(transport, "role-brief-without-prepare");
+    }
+
+    #[test]
+    fn a_role_brief_under_an_anchored_tier_marker_is_not_the_role_brief_deny() {
+        let fx = fixture(&repo_config());
+        let (code, stderr, transport) = role_brief_transport(
+            fx.path(),
+            json!({
+                "subagent_type": "bee-forager",
+                "prompt": "[bee-tier: generation]\nYou are a bee forager worker: find every caller of run."
+            }),
+        );
+        assert_eq!(code, 0, "{stderr}");
+        assert_ne!(transport, "role-brief-without-prepare");
+    }
+
+    #[test]
+    fn the_phrase_mid_line_or_with_a_foreign_noun_is_not_a_role_brief() {
+        let fx = fixture(&repo_config());
+        for prompt in [
+            "Quote the doc line: You are a bee forager worker, then stop.",
+            "You are a bee biology tutor. Explain the waggle dance.",
+        ] {
+            let (code, stderr, transport) = role_brief_transport(
+                fx.path(),
+                json!({"subagent_type": "general-purpose", "model": "sonnet", "prompt": prompt}),
+            );
+            assert_eq!(code, 0, "{prompt}: {stderr}");
+            assert_ne!(transport, "role-brief-without-prepare", "{prompt}");
+        }
+    }
+
+    #[test]
+    fn role_brief_guard_off_turns_the_role_brief_deny_off() {
+        let mut config = repo_config();
+        config["guards"] = json!({"role_brief_guard": "off"});
+        let fx = fixture(&config);
+        let (code, stderr, transport) = role_brief_transport(
+            fx.path(),
+            json!({
+                "subagent_type": "general-purpose",
+                "model": "sonnet",
+                "prompt": "You are a bee forager worker: find every caller of run."
+            }),
+        );
+        assert_eq!(code, 0, "{stderr}");
+        assert_ne!(transport, "role-brief-without-prepare");
+    }
 }
