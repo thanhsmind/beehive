@@ -1,5 +1,6 @@
 pub mod osv;
 pub mod parse;
+mod persist;
 
 use crate::fsutil::{read_json, write_json_atomic, ReadJson};
 use crate::hooks::adapter::{bee_installed, read_hook_context};
@@ -45,7 +46,7 @@ fn now_secs() -> u64 {
 
 pub fn evaluate(stdin: &str, client: &dyn OsvClient, now: u64) -> Output {
     let ctx = read_hook_context(HOOK_NAME, &[], stdin);
-    if ctx.event != "PreToolUse" {
+    if ctx.event != "PreToolUse" && ctx.event != "PostToolUse" {
         return Output::default();
     }
     let Some(root) = ctx.root.clone() else {
@@ -74,26 +75,38 @@ pub fn evaluate(stdin: &str, client: &dyn OsvClient, now: u64) -> Output {
         .and_then(Value::as_array)
         .map(|list| list.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
-    let cache_path = ctx
-        .store_root
-        .clone()
-        .unwrap_or(root)
-        .join(".bee")
-        .join("cache")
-        .join("supply-chain-osv.json");
-    match decide(command, &allow, &cache_path, client, now) {
+    let store = ctx.store_root.clone().unwrap_or_else(|| root.clone());
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    let tool_use_id = ctx.payload.get("tool_use_id").and_then(Value::as_str).unwrap_or("");
+    if ctx.event == "PostToolUse" {
+        if !parse_command(command).package_manager {
+            return Output::default();
+        }
+        return match persist::report(&root, &store, home.as_deref(), tool_use_id) {
+            Some(text) => context_output("PostToolUse", &text),
+            None => Output::default(),
+        };
+    }
+    let cache_path = store.join(".bee").join("cache").join("supply-chain-osv.json");
+    let decision = decide(command, &allow, &cache_path, client, now);
+    if !matches!(decision, Decision::Deny(_)) && parse_command(command).package_manager {
+        persist::snapshot(&root, &store, home.as_deref(), tool_use_id);
+    }
+    match decision {
         Decision::None => Output::default(),
         Decision::Deny(reason) => Output { code: 2, stdout: String::new(), stderr: reason },
-        Decision::Allow(notes) => {
-            let body = json!({
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "additionalContext": notes.join("\n"),
-                }
-            });
-            Output { code: 0, stdout: body.to_string(), stderr: String::new() }
-        }
+        Decision::Allow(notes) => context_output("PreToolUse", &notes.join("\n")),
     }
+}
+
+fn context_output(event: &str, text: &str) -> Output {
+    let body = json!({
+        "hookSpecificOutput": {
+            "hookEventName": event,
+            "additionalContext": text,
+        }
+    });
+    Output { code: 0, stdout: body.to_string(), stderr: String::new() }
 }
 
 #[derive(Debug, PartialEq, Eq)]
