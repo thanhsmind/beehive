@@ -92,18 +92,13 @@ pub(crate) enum StageOut {
 /// and its only call site runs far below this one.
 fn stale_proof_cells(
     main_root: &Path,
-    branch: &str,
     proof: &crate::verbs::cells::ProofCheck,
+    base: Option<&str>,
 ) -> Vec<String> {
+    let Some(base) = base else {
+        return Vec::new();
+    };
     if proof.commits.is_empty() {
-        return Vec::new();
-    }
-    let base = run_git(main_root, &["merge-base", "HEAD", branch]);
-    if base.status != Some(0) {
-        return Vec::new();
-    }
-    let base = js_trim(&base.stdout.unwrap_or_default()).to_string();
-    if base.is_empty() {
         return Vec::new();
     }
     proof
@@ -111,7 +106,7 @@ fn stale_proof_cells(
         .iter()
         .filter(|(id, commit)| {
             let status =
-                run_git(main_root, &["merge-base", "--is-ancestor", &base, commit]).status;
+                run_git(main_root, &["merge-base", "--is-ancestor", base, commit]).status;
             status == Some(1)
                 || (status.is_some_and(|code| code != 0)
                     && proof.patch_ids.iter().any(|(cell, _)| cell == id))
@@ -159,22 +154,14 @@ fn branch_patch_ids(main_root: &Path, base: &str, branch: &str) -> Option<Vec<Pa
 
 fn split_carried_proof(
     main_root: &Path,
-    branch: &str,
     proof: &crate::verbs::cells::ProofCheck,
     first_pass: Vec<String>,
+    branch_ids: Option<&[PatchIdPair]>,
 ) -> (Vec<String>, Vec<String>) {
     if first_pass.is_empty() {
         return (first_pass, Vec::new());
     }
-    let base = run_git(main_root, &["merge-base", "HEAD", branch]);
-    if base.status != Some(0) {
-        return (first_pass, Vec::new());
-    }
-    let base = js_trim(&base.stdout.unwrap_or_default()).to_string();
-    if base.is_empty() {
-        return (first_pass, Vec::new());
-    }
-    let Some(branch_ids) = branch_patch_ids(main_root, &base, branch) else {
+    let Some(branch_ids) = branch_ids else {
         return (first_pass, Vec::new());
     };
     let mut stale = Vec::new();
@@ -211,11 +198,93 @@ fn split_carried_proof(
     (stale, carried)
 }
 
+struct GitLookups<'a> {
+    main_root: &'a Path,
+    branch: &'a str,
+}
+
+impl GitLookups<'_> {
+    fn ancestry(&self, commit: &str, of: &str) -> cap_landing::Tri {
+        match run_git(self.main_root, &["merge-base", "--is-ancestor", commit, of]).status {
+            Some(0) => cap_landing::Tri::Yes,
+            Some(1) => cap_landing::Tri::No,
+            _ => cap_landing::Tri::Unknown,
+        }
+    }
+}
+
+impl cap_landing::Lookups for GitLookups<'_> {
+    fn commit_on_main(&self, commit: &str) -> cap_landing::Tri {
+        self.ancestry(commit, "HEAD")
+    }
+
+    fn commit_on_branch(&self, commit: &str) -> cap_landing::Tri {
+        self.ancestry(commit, self.branch)
+    }
+
+    fn blob_at(&self, side: cap_landing::Side, path: &str) -> cap_landing::Blob {
+        let rev = match side {
+            cap_landing::Side::MainHead => "HEAD",
+            cap_landing::Side::BranchTip => self.branch,
+        };
+        let listed = run_git(self.main_root, &["ls-tree", "-z", rev, "--", path]);
+        if listed.status != Some(0) {
+            return cap_landing::Blob::Unknown;
+        }
+        let out = listed.stdout.unwrap_or_default();
+        let Some(entry) = out.split('\0').find(|e| !e.is_empty()) else {
+            return cap_landing::Blob::Absent;
+        };
+        let mut fields = entry.split(['\t', ' ']);
+        let (_mode, kind, sha) = (fields.next(), fields.next(), fields.next());
+        match (kind, sha) {
+            (Some("tree"), _) => cap_landing::Blob::Tree,
+            (Some(_), Some(sha)) => cap_landing::Blob::File(sha.to_string()),
+            _ => cap_landing::Blob::Unknown,
+        }
+    }
+}
+
+fn capped_cells_for_landing(
+    main_root: &Path,
+    feature: &str,
+    proof: &crate::verbs::cells::ProofCheck,
+) -> Vec<cap_landing::CappedCell> {
+    let Ok(all) = crate::verbs::drivers::list_cells_including_archive(main_root, feature, Some("capped")) else {
+        return Vec::new();
+    };
+    proof
+        .commits
+        .iter()
+        .map(|(id, commit)| {
+            let files = all
+                .iter()
+                .find(|c| c.get("id").and_then(Value::as_str) == Some(id.as_str()))
+                .and_then(|c| c.get("trace"))
+                .and_then(|t| t.get("files_changed"))
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .unwrap_or_default();
+            cap_landing::CappedCell {
+                id: id.clone(),
+                commit: commit.clone(),
+                patch_id: proof
+                    .patch_ids
+                    .iter()
+                    .find(|(cell, _)| cell == id)
+                    .map(|(_, pid)| pid.clone()),
+                files,
+            }
+        })
+        .collect()
+}
+
 pub(crate) fn merge_stage(
     main_root: &Path,
     id: &str,
     companion_end_command: Option<&str>,
     skip_uat: bool,
+    allow_unlanded: Option<&str>,
 ) -> MR<StageOut> {
     // `typeof id !== 'string' || !id` is already enforced by run_merge's
     // requireFlag gate, so WORKTREE_MERGE_INVALID_ID is unreachable here.
@@ -463,6 +532,10 @@ pub(crate) fn merge_stage(
     // wider) and proceed; dirt OUTSIDE them still refuses, named by path —
     // narrowed by mdp-1 to the dirt this merge can actually collide with
     // (see the split right below).
+    let early_branch = current_branch(&worktree_root);
+    let merge_base = early_branch
+        .as_deref()
+        .and_then(|b| merge_base_with_head(main_root, b));
     let mut bookkeeping_commit: Option<Value> = None;
     if is_tree_dirty(main_root).map_err(MErr::Thrown)? {
         if !worktree_merge_commit_bookkeeping_enabled(main_root) {
@@ -492,8 +565,10 @@ pub(crate) fn merge_stage(
         // collision that cannot happen. A detached HEAD or an unresolvable
         // merge base leaves the collision question unanswerable, so every
         // untracked path blocks, exactly as before the narrowing.
-        let branch_changed = current_branch(&worktree_root)
-            .and_then(|b| branch_changed_files(main_root, &b));
+        let branch_changed = early_branch
+            .as_deref()
+            .zip(merge_base.as_deref())
+            .and_then(|(b, base)| branch_changed_files(main_root, base, b));
         let collides = |path: &String| branch_changed.as_ref().is_none_or(|c| c.contains(path));
         let unsweepable: Vec<String> = main_untracked_under(main_root, &roots)
             .map_err(MErr::Thrown)?
@@ -663,14 +738,82 @@ pub(crate) fn merge_stage(
     // merge base needs it; it cannot sit after the merge either, because the
     // merge is what destroys the base. Nothing here can refuse — the rows
     // are carried to P3 and reported beside the merge that landed.
+    let branch_ids = match (&proof, merge_base.as_deref()) {
+        (Some(p), Some(base)) if !p.commits.is_empty() => branch_patch_ids(main_root, base, &branch),
+        _ => None,
+    };
     let first_pass = proof
         .as_ref()
-        .map(|p| stale_proof_cells(main_root, &branch, p))
+        .map(|p| stale_proof_cells(main_root, p, merge_base.as_deref()))
         .unwrap_or_default();
     let (proof_stale, proof_carried) = proof
         .as_ref()
-        .map(|p| split_carried_proof(main_root, &branch, p, first_pass))
+        .map(|p| split_carried_proof(main_root, p, first_pass, branch_ids.as_deref()))
         .unwrap_or((Vec::new(), Vec::new()));
+
+    if let (Some(proof), Some(feature)) = (&proof, identity.feature.as_deref())
+        && !proof.commits.is_empty()
+    {
+        let cells = capped_cells_for_landing(main_root, feature, proof);
+        let patch_ids: Option<Vec<String>> = branch_ids
+            .as_ref()
+            .map(|pairs| pairs.iter().map(|(pid, _)| pid.clone()).collect());
+        let branch_changed = merge_base
+            .as_deref()
+            .and_then(|base| branch_changed_files(main_root, base, &branch));
+        let roots = main_bookkeeping_roots(main_root, Some(feature));
+        let landing = cap_landing::classify(
+            &cap_landing::Facts {
+                cells: &cells,
+                branch_patch_ids: patch_ids.as_deref(),
+                branch_changed: branch_changed.as_ref(),
+                bookkeeping_roots: &roots,
+            },
+            &GitLookups { main_root, branch: &branch },
+        );
+        for note in &landing.warnings {
+            eprintln!("warning: cap landing, cell {}: {}", note.cell, note.reason);
+        }
+        if !landing.failures.is_empty() {
+            let named = landing
+                .failures
+                .iter()
+                .map(|f| format!("{}: {}", f.cell, f.paths.join(", ")))
+                .collect::<Vec<String>>()
+                .join("; ");
+            match allow_unlanded {
+                Some(reason) => {
+                    for f in &landing.failures {
+                        eprintln!(
+                            "warning: cap landing waived by --allow-unlanded, cell {}: {}",
+                            f.cell,
+                            f.paths.join(", ")
+                        );
+                    }
+                    crate::audit::append(
+                        main_root,
+                        "merge",
+                        feature,
+                        None,
+                        &format!("unlanded waiver: {reason} ({named})"),
+                        "worktree merge",
+                        None,
+                    )
+                    .map_err(|e| {
+                        MErr::Thrown(format!("could not write the merge audit row: {e}"))
+                    })?;
+                }
+                None => {
+                    return Err(refuse_merge(
+                        "WORKTREE_MERGE_CAP_NOT_LANDED",
+                        format!(
+                            "worktree {id}'s feature \"{feature}\" has capped cell(s) listing paths that the branch {branch} does not carry ({named}) \u{2014} \"bee worktree merge\" refuses because the merge would land without that work. FIX: for each cell run \"bee cells reopen <id>\", claim it, commit the missing work on the branch, and cap it again; or, when the work is meant to be absent, rerun with --allow-unlanded \"<reason>\"."
+                        ),
+                    ));
+                }
+            }
+        }
+    }
 
     // worktree-companion-hook: every zero-mutation refusal above (both
     // dirty-tree checks, detached-HEAD, branch-mismatch) has now cleared, so
@@ -1355,11 +1498,12 @@ pub(crate) fn merge_feature_worktree(
     cleanup: bool,
     companion_end_command: Option<&str>,
     skip_uat: bool,
+    allow_unlanded: Option<&str>,
     hooks: Option<&crate::integration_queue::Hooks<'_>>,
 ) -> MR<MergeAnswer> {
     let mut guard = lock::acquire_store_lock(main_root, WORKTREE_ADMIN_LOCK, lock::MAX_ATTEMPTS)
         .map_err(|b| MErr::Thrown(b.message()))?;
-    let staged = merge_stage(main_root, id, companion_end_command, skip_uat);
+    let staged = merge_stage(main_root, id, companion_end_command, skip_uat, allow_unlanded);
     guard.release();
     let staged = match staged? {
         StageOut::Done(answer) => return Ok(answer),

@@ -199,6 +199,7 @@ mod git;
 mod companion;
 mod create;
 mod full_suite;
+mod cap_landing;
 mod merge;
 mod phases;
 mod handlers;

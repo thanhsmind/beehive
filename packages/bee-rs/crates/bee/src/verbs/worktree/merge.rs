@@ -249,16 +249,21 @@ fn porcelain_dirt(cwd: &Path, pathspecs: &[String]) -> Result<MainDirt, String> 
 /// unknown branch, or a git failure. Every caller then FAILS CLOSED and
 /// treats all untracked dirt as blocking, which is exactly the refusal this
 /// door had before the narrowing: unreadable never means permissive.
-pub(crate) fn branch_changed_files(main_root: &Path, branch: &str) -> Option<BTreeSet<String>> {
+pub(crate) fn merge_base_with_head(main_root: &Path, branch: &str) -> Option<String> {
     let base = run_git(main_root, &["merge-base", "HEAD", branch]);
     if base.status != Some(0) {
         return None;
     }
     let base = js_trim(&base.stdout.unwrap_or_default()).to_string();
     if base.is_empty() {
-        return None;
+        None
+    } else {
+        Some(base)
     }
-    let diff = run_git(main_root, &["diff", "--no-renames", "--name-only", "-z", &base, branch]);
+}
+
+pub(crate) fn branch_changed_files(main_root: &Path, base: &str, branch: &str) -> Option<BTreeSet<String>> {
+    let diff = run_git(main_root, &["diff", "--no-renames", "--name-only", "-z", base, branch]);
     if diff.status != Some(0) {
         return None;
     }
