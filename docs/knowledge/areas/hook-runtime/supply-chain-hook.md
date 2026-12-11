@@ -8,10 +8,10 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: [areas/hook-runtime/overview.md]
-  decisions: [talos-guards D5-D11a]
-  sources: ["talos-guards cells tg-5, tg-6, tg-9, tg-10, tg-11, tg-12 (docs/history/talos-guards/delivery.md)"]
+  decisions: [talos-guards D5-D11a, talos-guards D15]
+  sources: ["talos-guards cells tg-5, tg-6, tg-9, tg-10, tg-11, tg-12, tg-13 (docs/history/talos-guards/delivery.md)"]
   authoritative_for: "hook-runtime: the supply-chain hook and its persistence audit"
-  anchors: [packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/persist.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/persist.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs]
   verified_at: 2026-12-11
 ---
 
@@ -45,6 +45,8 @@ The audit is information only and never denies. A git hook, rc line or authorize
 ## Registration
 
 The catalog holds it as a command-only group on Bash for PreToolUse and PostToolUse, on both runtimes, with no `.mjs` shim and no entry in the vendored-hook lists. Render the manifests with a binary built from the branch: an installed binary older than the catalog change reports them in sync.
+
+Only the Claude and Codex belts run it (D15, decision 32fbf9f8). The OpenCode plugin and the Pi extension carry no supply-chain hook: the locked scope named the rendered manifests only, and wiring the other two belts is separate belt work. The three-belt parity test names this as a Claude-and-Codex-only exception, and it fails if either belt starts routing a tool to the hook while the exception stands, or if the hook stops being a blocking rule on Claude and Codex. Its helper-level deny seeds a `MAL-` verdict in the hook's OSV cache, so the parity run sends nothing to api.osv.dev. Rejected: wiring OpenCode and Pi inside this feature, because that is new belt code outside the locked scope.
 
 ## Not covered
 
