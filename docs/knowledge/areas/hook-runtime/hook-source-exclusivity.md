@@ -8,15 +8,17 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: [areas/hook-runtime/overview.md]
-  decisions: ["codex-hook-state-parity D1-D3, D8-D13", cf511ff3 (installed plugin package is authoritative; source arbitration and cleanup are proof-gated), "i54-closeout D5, D9"]
-  sources: ["codex-hook-state-parity cells 2, 3, 5 (paired Codex subagent audit, package authority, exclusive hook-source arbitration, and fresh-host handler delivery; capped traces and reports, 2026-07-16)", "docs/specs/hook-runtime.md#B14", "docs/specs/hook-runtime.md#R15", "docs/specs/hook-runtime.md#R16", "docs/specs/hook-runtime.md#P11", "docs/specs/hook-runtime.md#P12", "i54-closeout cell i54-closeout-5 (doctor hook_sources both-present regression test; trace in .bee/cells/, 2026-07-24)"]
+  decisions: ["codex-hook-state-parity D1-D3, D8-D13", cf511ff3 (installed plugin package is authoritative; source arbitration and cleanup are proof-gated)]
+  sources: ["codex-hook-state-parity cells 2, 3, 5 (paired Codex subagent audit, package authority, exclusive hook-source arbitration, and fresh-host handler delivery; capped traces and reports, 2026-07-16)", "docs/specs/hook-runtime.md#B14", "docs/specs/hook-runtime.md#R15", "docs/specs/hook-runtime.md#R16", "docs/specs/hook-runtime.md#P11", "docs/specs/hook-runtime.md#P12"]
   authoritative_for: "hook-runtime: exclusive arbitration between the package and project hook sources"
-  anchors: [packages/bee/hooks/hooks.json, .codex/hooks.json, packages/bee/hooks/claude-hooks.json]
-  verified_at: 2026-11-07
-  verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
+  anchors: [packages/bee/hooks/hooks.json, .codex/hooks.json, packages/bee/hooks/claude-hooks.json, packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs]
+  verified_at: 2026-12-11
+  verified_commit: 96e990e9c313041ef04ea1baddf59bdbdc95af0b
 ---
 
 # Hook Runtime — exactly one active hook source per installation
+
+Read when: a change touches Codex plugin delivery, the project hook fallback, or the cleanup of bee hook entries, or a checkpoint fires twice.
 
 Two delivery locations exist, so exactly one of them must be active at a time —
 otherwise a checkpoint fires twice, or the one that fires is not the one anybody
@@ -49,27 +51,20 @@ after the package is known inactive. User and foreign hook entries survive.
 
 ## Edge Cases Settled
 
-- **Doctor's `hook_sources` row names the dual-source state explicitly instead
-  of staying silent about it.** When both `packages/bee/hooks/hooks.json` (plugin
-  projection) and `.codex/hooks.json` (repo fallback) are present on disk at
-  once, the row's evidence text says so in plain terms: two hook sources
-  exist, exactly-one-active is the law this concept states (B14), and the
-  current premise underneath that law — plugin hooks are not-observed on the
-  probed codex version (capability matrix row B1) — must be re-proved whenever
-  the probed codex version changes. The row also distinguishes
-  `packages/bee/hooks/claude-hooks.json` (the Claude manifest `plugin.json` declares) from
-  `packages/bee/hooks/hooks.json` (the Codex projection) by name, so a reader is never left
-  guessing which "hooks" file a warning means. None of this changes the row's
-  verdict semantics: `active: unknown` stays honest (which source actually
-  loaded has no runtime surface to check), and the row remains informational
-  — never blocking, never degrading — exactly as before (i54-closeout D5, D9).
+- **No doctor row arbitrates the two sources.** The Node-era doctor `hook_sources`
+  row, which warned when both hook files were present, retired with the Node
+  runtime (2026-08-02). The Rust doctor has no dual-source row; its hook rows
+  are the Codex trust rows `hook_discovery` and `hook_trust` (`CODEX_TRUST_ROWS`
+  in `packages/bee-rs/crates/bee/src/doctor.rs`), reported unknown unless a
+  human attests them, and neither compares the two sources. Exclusivity is therefore
+  enforced by the distribution transitions, not by a doctor verdict.
 
 ## Pointers (implementation)
 
-- Doctor row: `doctorHookSourcesCodex` in `the bee binary`.
-  Both-present regression test: packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02)
-  (single-source baseline + both-present fixture). Evidence:
-  cell i54-closeout-5 (trace purged from .bee/cells/).
+- Transition proofs and cleanup: `prove_installed_package`, `prove_plugin_inactive`,
+  `clean_hook_config` and `build_distribution_plan` in
+  `packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs`; the last
+  one's unit tests cover the cleanup.
 
 - Parity evidence: cell traces codex-hook-state-parity-{2,3} (purged from .bee/cells/) and
   `docs/history/codex-hook-state-parity/reports/`.

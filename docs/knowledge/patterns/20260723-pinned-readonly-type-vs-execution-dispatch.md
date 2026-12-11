@@ -39,4 +39,4 @@ What changed:
   tier, or a model that no role configures.
 
 The current rule lives in
-`patterns/20260831-prose-that-recommends-a-shape-drifts-from-the-resolver-that-computes-it.md`.
+`docs/knowledge/patterns/20260831-prose-that-recommends-a-shape-drifts-from-the-resolver-that-computes-it.md`.
