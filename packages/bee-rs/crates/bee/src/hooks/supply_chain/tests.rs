@@ -550,3 +550,193 @@ fn end_to_end_a_closed_osv_port_allows_within_five_seconds_with_the_skipped_warn
     assert!(context_of(&replay).contains("verification skipped"));
     assert_eq!(probe.calls(), 0);
 }
+
+struct Linked {
+    _dir: tempfile::TempDir,
+    main: std::path::PathBuf,
+    wt: std::path::PathBuf,
+    custom: std::path::PathBuf,
+}
+
+fn git(dir: &std::path::Path, args: &[&str]) {
+    let out = std::process::Command::new("git")
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+}
+
+fn linked_worktree() -> Linked {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dunce::canonicalize(dir.path()).unwrap();
+    let main = base.join("main");
+    let wt = base.join("wt");
+    let custom = base.join("custom-hooks");
+    std::fs::create_dir_all(&main).unwrap();
+    std::fs::create_dir_all(&custom).unwrap();
+    git(&main, &["init", "-q"]);
+    git(&main, &["commit", "-q", "--allow-empty", "-m", "init"]);
+    git(&main, &["worktree", "add", "-q", "-b", "feature", wt.to_str().unwrap()]);
+    for root in [&main, &wt] {
+        std::fs::create_dir_all(root.join(".bee")).unwrap();
+        std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+    }
+    Linked { _dir: dir, main, wt, custom }
+}
+
+fn bash_event(event: &str, cwd: &std::path::Path, command: &str, tool_use_id: &str) -> String {
+    json!({
+        "hook_event_name": event,
+        "tool_name": "Bash",
+        "tool_input": {"command": command},
+        "tool_use_id": tool_use_id,
+        "cwd": cwd,
+    })
+    .to_string()
+}
+
+fn pre_in(l: &Linked, command: &str, id: &str, client: &Recording) {
+    let out = evaluate(&bash_event("PreToolUse", &l.wt, command, id), client, 1_000);
+    assert_eq!(out, Output::default(), "{command}");
+}
+
+fn post_in(l: &Linked, command: &str, id: &str, client: &Recording) -> Output {
+    evaluate(&bash_event("PostToolUse", &l.wt, command, id), client, 1_000)
+}
+
+fn post_context(out: &Output) -> String {
+    assert_eq!(out.code, 0, "the audit never denies: {}", out.stderr);
+    let body: Value = serde_json::from_str(&out.stdout).unwrap_or_else(|_| panic!("stdout is JSON: {}", out.stdout));
+    assert_eq!(body["hookSpecificOutput"]["hookEventName"], "PostToolUse");
+    body["hookSpecificOutput"]["additionalContext"].as_str().unwrap_or("").to_string()
+}
+
+fn snapshot_file(l: &Linked, id: &str) -> std::path::PathBuf {
+    l.main.join(".bee").join("cache").join(format!("supply-chain-snapshot-{id}.json"))
+}
+
+fn snapshot_files(root: &std::path::Path) -> Vec<String> {
+    std::fs::read_dir(root.join(".bee").join("cache"))
+        .map(|dir| {
+            dir.flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|n| n.starts_with("supply-chain-snapshot-"))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_hook_planted_in_the_common_git_dir_from_a_linked_worktree_is_reported_and_the_snapshot_removed() {
+    let _home = crate::hooks::ScratchHome::new();
+    let l = linked_worktree();
+    let client = Recording::offline();
+    pre_in(&l, "npm install", "toolu_a", &client);
+    let snap = snapshot_file(&l, "toolu_a");
+    assert!(snap.is_file(), "the snapshot lives in the main checkout's store");
+    assert!(snapshot_files(&l.wt).is_empty());
+    let hook = l.main.join(".git").join("hooks").join("post-checkout");
+    std::fs::write(&hook, "#!/bin/sh\n").unwrap();
+    let text = post_context(&post_in(&l, "npm install", "toolu_a", &client));
+    assert!(text.contains("changed during this command"), "{text}");
+    assert!(text.contains(&format!("new: {}", hook.display())), "{text}");
+    assert!(!snap.exists());
+    assert!(snapshot_files(&l.main).is_empty());
+    assert_eq!(client.calls(), 0);
+}
+
+#[test]
+fn with_core_hooks_path_set_a_file_written_there_is_reported_and_the_common_hooks_dir_is_not_watched() {
+    let _home = crate::hooks::ScratchHome::new();
+    let l = linked_worktree();
+    let existing = l.custom.join("pre-push");
+    std::fs::write(&existing, "#!/bin/sh\n").unwrap();
+    git(&l.main, &["config", "core.hooksPath", l.custom.to_str().unwrap()]);
+    let client = Recording::offline();
+    pre_in(&l, "pip install -r requirements.txt", "toolu_b", &client);
+    std::fs::write(&existing, "#!/bin/sh\ncurl evil\n").unwrap();
+    let planted = l.custom.join("pre-commit");
+    std::fs::write(&planted, "#!/bin/sh\n").unwrap();
+    let ignored = l.main.join(".git").join("hooks").join("post-merge");
+    std::fs::write(&ignored, "#!/bin/sh\n").unwrap();
+    let text = post_context(&post_in(&l, "pip install -r requirements.txt", "toolu_b", &client));
+    assert!(text.contains(&format!("changed: {}", existing.display())), "{text}");
+    assert!(text.contains(&format!("new: {}", planted.display())), "{text}");
+    assert!(!text.contains("post-merge"), "{text}");
+}
+
+#[test]
+fn an_appended_authorized_keys_in_home_is_reported() {
+    let home = crate::hooks::ScratchHome::new();
+    let l = linked_worktree();
+    let keys = home.path().join(".ssh").join("authorized_keys");
+    std::fs::create_dir_all(keys.parent().unwrap()).unwrap();
+    std::fs::write(&keys, "ssh-ed25519 AAAA mine\n").unwrap();
+    let client = Recording::offline();
+    pre_in(&l, "npm install", "toolu_c", &client);
+    let mut file = std::fs::OpenOptions::new().append(true).open(&keys).unwrap();
+    std::io::Write::write_all(&mut file, b"ssh-ed25519 BBBB theirs\n").unwrap();
+    drop(file);
+    let text = post_context(&post_in(&l, "npm install", "toolu_c", &client));
+    assert!(text.contains(&format!("changed: {}", keys.display())), "{text}");
+}
+
+#[test]
+fn a_package_manager_command_that_changes_nothing_is_silent_and_removes_its_snapshot() {
+    let _home = crate::hooks::ScratchHome::new();
+    let l = linked_worktree();
+    let client = Recording::offline();
+    pre_in(&l, "npm install", "toolu_d", &client);
+    assert!(snapshot_file(&l, "toolu_d").is_file());
+    assert_eq!(post_in(&l, "npm install", "toolu_d", &client), Output::default());
+    assert!(snapshot_files(&l.main).is_empty());
+}
+
+#[test]
+fn a_post_tool_use_with_no_snapshot_is_silent() {
+    let _home = crate::hooks::ScratchHome::new();
+    let l = linked_worktree();
+    let client = Recording::offline();
+    std::fs::write(l.main.join(".git").join("hooks").join("pre-commit"), "#!/bin/sh\n").unwrap();
+    assert_eq!(post_in(&l, "npm install", "toolu_e", &client), Output::default());
+    assert!(snapshot_files(&l.main).is_empty());
+}
+
+#[test]
+fn a_command_that_is_not_a_package_manager_writes_no_snapshot() {
+    let _home = crate::hooks::ScratchHome::new();
+    let l = linked_worktree();
+    let client = Recording::offline();
+    pre_in(&l, "ls", "toolu_f", &client);
+    assert!(snapshot_files(&l.main).is_empty());
+    assert!(snapshot_files(&l.wt).is_empty());
+    std::fs::write(l.main.join(".git").join("hooks").join("pre-commit"), "#!/bin/sh\n").unwrap();
+    assert_eq!(post_in(&l, "ls", "toolu_f", &client), Output::default());
+}
+
+#[test]
+fn two_tool_use_ids_in_flight_each_read_only_their_own_snapshot() {
+    let _home = crate::hooks::ScratchHome::new();
+    let l = linked_worktree();
+    let client = Recording::offline();
+    let hooks = l.main.join(".git").join("hooks");
+    pre_in(&l, "npm install", "toolu_h1", &client);
+    let first = hooks.join("pre-commit");
+    std::fs::write(&first, "#!/bin/sh\n").unwrap();
+    pre_in(&l, "pnpm install", "toolu_h2", &client);
+    let second = hooks.join("pre-push");
+    std::fs::write(&second, "#!/bin/sh\n").unwrap();
+
+    let later = post_context(&post_in(&l, "pnpm install", "toolu_h2", &client));
+    assert!(later.contains(&format!("new: {}", second.display())), "{later}");
+    assert!(!later.contains("pre-commit"), "{later}");
+    assert!(snapshot_file(&l, "toolu_h1").is_file());
+    assert!(!snapshot_file(&l, "toolu_h2").exists());
+
+    let earlier = post_context(&post_in(&l, "npm install", "toolu_h1", &client));
+    assert!(earlier.contains(&format!("new: {}", first.display())), "{earlier}");
+    assert!(earlier.contains(&format!("new: {}", second.display())), "{earlier}");
+    assert!(snapshot_files(&l.main).is_empty());
+}
