@@ -32,7 +32,7 @@ The hook reads only the Bash command text. It has two parts: a verdict on the pa
 
 ## Fail-open
 
-Every network or cache failure allows with one "verification skipped" warning. The hook never fails closed on the network. A skip is cached for minutes, not a day, so a flaky link is retried soon and an offline user waits once. The one outbound call sends package names and versions to api.osv.dev; `guards.supply_chain` set to `"off"` stops it, and `guards.supply_chain_allow` skips named packages. Find the ttl, the cache key shape and the time limit in `packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs`, and the config keys in `docs/config-reference.md`.
+Every network or cache failure allows with one "verification skipped" warning. The hook never fails closed on the network. A skip is cached for minutes, not a day, so a flaky link is retried soon and an offline user waits once. The one outbound call sends package names and versions to api.osv.dev; `guards.supply_chain` set to `"off"` stops it, and `guards.supply_chain_allow` skips named packages. Find the ttl and the cache key shape in `packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs`, the curl time limit in `packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs`, and the config keys in `docs/config-reference.md`.
 
 ## The persistence audit
 
