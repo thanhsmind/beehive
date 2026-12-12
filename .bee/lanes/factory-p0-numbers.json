@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "factory-p0-numbers",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"factory-p0-numbers\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 907ee51; reload the product and test \"factory-p0-numbers\", then either approve uat (\"bee gate --name uat --approved true --lane factory-p0-numbers\") or fix it in the worktree and merge again.",
+  "next_action": "bee close finished \"factory-p0-numbers\" — feature is closed.",
   "created_at": "2026-12-12T07:36:40.094Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: factory-p0-numbers",
-    "asked_at": "2026-12-12T08:36:12.806Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "standard",
