@@ -426,6 +426,26 @@ use crate::version::BEE_VERSION;
         );
     }
 
+    #[test]
+    fn command_surface_header_names_help_brief_and_json_count_within_budget_with_team_verbs() {
+        let entries = crate::catalog::entries();
+        let total = entries.len();
+        let with_json = entries.iter().filter(|e| e.properties.contains_key("json")).count();
+        let section = command_surface_section();
+        let header = &section[1];
+        assert!(header.contains("`bee <verb> --help --brief`"), "{header}");
+        assert!(header.contains(&format!("`json` flag ({with_json} of {total})")), "{header}");
+        let team = section
+            .iter()
+            .find(|l| l.starts_with("team: "))
+            .unwrap_or_else(|| panic!("team group missing: {section:?}"));
+        let verbs: Vec<&str> = team["team: ".len()..].split(", ").collect();
+        assert!(verbs.contains(&"profiles"), "{team}");
+        assert!(verbs.contains(&"use"), "{team}");
+        let chars = section.join("\n").chars().count();
+        assert!(chars < COMMAND_SURFACE_BUDGET_CHARS, "{chars} >= {COMMAND_SURFACE_BUDGET_CHARS}");
+    }
+
     /// Placement: after `### Standard commands`, before `### Doc links`, and
     /// the preamble still closes on the same trailer bytes.
     #[test]
