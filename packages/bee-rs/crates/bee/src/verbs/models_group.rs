@@ -232,6 +232,10 @@ pub(crate) fn build_table(raw_models: Option<&Value>, runtime: Option<&str>) -> 
         .collect();
     result.insert("effort_ladder".into(), Value::Array(ladder));
     result.insert("effort_ladder_idle".into(), Value::Bool(idle));
+    result.insert(
+        "profile".into(),
+        crate::verbs::team_profiles::best_match_json(team_val.as_object()),
+    );
     Ok(Value::Object(result))
 }
 
@@ -297,7 +301,22 @@ fn render(result: &Value) -> String {
     }
     lines.push(String::new());
     lines.push(ladder_line(result.get("effort_ladder_idle") != Some(&Value::Bool(false))));
+    lines.push(profile_line(result.get("profile")));
     lines.join("\n")
+}
+
+fn profile_line(profile: Option<&Value>) -> String {
+    let Some(obj) = profile.and_then(Value::as_object) else {
+        return "profile: none applied".to_string();
+    };
+    let name = obj.get("name").and_then(Value::as_str).unwrap_or("?");
+    let matched = obj.get("matched").and_then(Value::as_u64).unwrap_or(0);
+    let total = obj.get("total").and_then(Value::as_u64).unwrap_or(0);
+    if obj.get("applied") == Some(&Value::Bool(true)) {
+        format!("profile: {name} ({matched}/{total} roles)")
+    } else {
+        format!("profile: none applied (closest {name}, {matched}/{total} roles)")
+    }
 }
 
 fn model_cell(role_row: &Value) -> String {

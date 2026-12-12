@@ -101,3 +101,5 @@ Pitfall, integration tests run from an `agy` shell: a test that spawns `bee` wit
 - A second `bee onboard --apply` run changes nothing.
 - The onboarding template gives `team.agy` the same herding roles as `team.pi`, and `bee doctor` includes an `agy` wiring row that names `bee onboard --apply` as the fix.
 - Granting workspace trust in `agy` remains the owner's one-time manual step.
+
+The shipped `only-agy` team profile puts every role for the four runtimes in its team table (`claude`, `codex`, `pi`, `agy`; not `opencode`) on `agy` herding agents (`agy-hydrogen`, `agy-carbon`, `agy-neon`, `agy-neon-high`); owners apply it per project with `bee team use only-agy` or globally with `bee team use only-agy --global` (see [shipped team profiles](../onboarding/team-profiles.md); team-profiles D1, D3, D5).
