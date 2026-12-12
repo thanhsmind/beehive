@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"own-project-leader\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"own-project-leader\" (lane).",
+  "next_action": "Merged into main at aee6140; reload the product and test \"own-project-leader\", then either approve uat (\"bee gate --name uat --approved true --lane own-project-leader\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-12T11:15:26.206Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: own-project-leader",
+    "asked_at": "2026-12-12T11:39:12.733Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "gate_preview": {
     "feature": "own-project-leader",
     "plan_sha256": "7e01a72824256468b1e0c046da3ac50af3b9f48856aa5cf49d576317addc348a",
@@ -315,12 +320,5 @@
     "rationale": "supervisor role scope change; session_role.rs, playbook, AGENTS block, knowledge",
     "updated_at": "2026-12-12T11:18:08.466Z",
     "feature": "own-project-leader"
-  },
-  "merge_ready": {
-    "since": "2026-12-12T11:34:55.900Z",
-    "branch": "wt/own-project-leader",
-    "worktree_id": "beehive--wt--own-project-leader",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
