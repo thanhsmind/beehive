@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "factory-p0b-error-ledger",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"factory-p0b-error-ledger\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 170911f; reload the product and test \"factory-p0b-error-ledger\", then either approve uat (\"bee gate --name uat --approved true --lane factory-p0b-error-ledger\") or fix it in the worktree and merge again.",
+  "next_action": "bee close finished \"factory-p0b-error-ledger\" — feature is closed.",
   "created_at": "2026-12-12T07:36:44.484Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: factory-p0b-error-ledger",
-    "asked_at": "2026-12-12T09:08:52.984Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "standard",

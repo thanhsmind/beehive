@@ -1088,6 +1088,7 @@
     "contract:factory-p0b-error-ledger",
     "factory-p0b-error-ledger",
     "contract:ku-1212-drift",
-    "command-surface"
+    "command-surface",
+    "contract:ku-1212-spill"
   ]
 }
