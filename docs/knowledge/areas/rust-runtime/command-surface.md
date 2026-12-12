@@ -177,7 +177,7 @@ bought a smaller help output at the price of a blind guard.
   compares against the global layer and nothing else does. Where the moved
   keys live and the layer order: `config_layers.rs`
   (team-global-config D7, D8, D11, D12, D13, tgc-4, 2026-11-16).
-- R11b — **Team profile verbs sit beside `team show` in `generated/registry_payload.json`.**
+- R11b — **Team profile verbs sit beside `team show` in `packages/bee-rs/crates/bee/src/generated/registry_payload.json`.**
   `bee team show` inspects the resolved role table and reports which shipped
   profile matches it; `bee team profiles` is read-only and open to agents;
   `bee team use <profile> [--global]` is owner-only (refuses inside an agent

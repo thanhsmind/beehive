@@ -9,7 +9,7 @@ bee:
   areas: [onboarding]
   required_context: [areas/onboarding/overview.md]
   decisions: ["team-profiles D1-D7 (shipped team profiles, only-agy, bee team profiles, bee team use [--global], shadow report, owner-only refusal, bee team show profile match; docs/history/team-profiles/CONTEXT.md, d2b7654d-7738-473e-989b-e89f81f4137e)"]
-  sources: ["docs/history/team-profiles/CONTEXT.md", "docs/history/team-profiles/plan.md"]
+  sources: [docs/history/team-profiles/CONTEXT.md, docs/history/team-profiles/plan.md]
   authoritative_for: "onboarding: shipped team profiles, bee team profiles, and bee team use"
   anchors: [packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/src/verbs/models_group.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json, packages/bee-rs/crates/bee/src/session_identity.rs]
   verified_at: 2026-11-25
@@ -49,8 +49,8 @@ The write replaces the target's `team` key with the profile's `team`, puts each 
 
 **Shadow report.** `bee team use` names every role that a higher config layer shadows (D4):
 
-- **Project apply:** roles that `.bee/config.local.json` sets to a different slot.
-- **Global apply inside a bee project:** roles that `.bee/config.json`, `.bee/team.json`, or `.bee/config.local.json` sets to a different slot.
+- **Project apply:** roles that the machine-local `config.local.json` in `.bee` sets to a different slot.
+- **Global apply inside a bee project:** roles that `.bee/config.json`, `.bee/team.json`, or the machine-local `config.local.json` in `.bee` sets to a different slot.
 
 The answer reports the shadowed count, the first shadowed role names, and a `FIX` line naming `bee team use <profile>` in that project (D4).
 
