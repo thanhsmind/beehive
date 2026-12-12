@@ -1946,7 +1946,7 @@ use std::time::Instant;
         let payload = v.get("payload").unwrap();
         assert_eq!(
             payload.get("command"),
-            Some(&json!(".bee/bin/bee herding run --task-file - --json --cell-id \"c-1\" --feature \"f\""))
+            Some(&json!(".bee/bin/bee herding run --task-file - --json --cell-id \"c-1\" --feature \"f\" --role \"generation\""))
         );
         let stdin = payload.get("stdin").unwrap().as_str().unwrap();
         assert!(!stdin.is_empty());
@@ -1980,7 +1980,7 @@ use std::time::Instant;
         assert_eq!(v.get("tool"), Some(&json!("Bash")));
         assert_eq!(
             v.get("payload").unwrap().get("command"),
-            Some(&json!(".bee/bin/bee herding run --task-file - --json --cell-id \"c-1\" --feature \"f\""))
+            Some(&json!(".bee/bin/bee herding run --task-file - --json --cell-id \"c-1\" --feature \"f\" --role \"generation\""))
         );
     }
 
@@ -2017,7 +2017,7 @@ use std::time::Instant;
         assert_eq!(
             v.get("payload").unwrap().get("command"),
             Some(&json!(format!(
-                ".bee/bin/bee herding run --task-file - --json --cwd \"{granted_s}\" --cell-id \"c-1\" --feature \"demo\""
+                ".bee/bin/bee herding run --task-file - --json --cwd \"{granted_s}\" --cell-id \"c-1\" --feature \"demo\" --role \"generation\""
             )))
         );
     }
@@ -2047,7 +2047,7 @@ use std::time::Instant;
         assert_eq!(
             v.get("payload").unwrap().get("command"),
             Some(&json!(
-                ".bee/bin/bee herding run --task-file - --json --agent \"codex-cli\" --cell-id \"c-1\" --feature \"f\""
+                ".bee/bin/bee herding run --task-file - --json --agent \"codex-cli\" --cell-id \"c-1\" --feature \"f\" --role \"generation\""
             ))
         );
     }
@@ -2077,7 +2077,7 @@ use std::time::Instant;
         let cmd_cell = v_cell["payload"]["command"].as_str().unwrap();
         assert_eq!(
             cmd_cell,
-            ".bee/bin/bee herding run --task-file - --json --cell-id \"c-1\" --feature \"f\""
+            ".bee/bin/bee herding run --task-file - --json --cell-id \"c-1\" --feature \"f\" --role \"generation\""
         );
 
         for (kind, role) in [("gather", "generation"), ("reviewer", "review"), ("advisor", "advisor")] {
@@ -2091,9 +2091,9 @@ use std::time::Instant;
             let cmd = v["payload"]["command"].as_str().unwrap();
             assert!(!cmd.contains("--cell-id"), "{kind} command must not contain --cell-id: {cmd}");
             let expected = if kind == "reviewer" {
-                ".bee/bin/bee herding run --task-file - --json"
+                format!(".bee/bin/bee herding run --task-file - --json --role \"{role}\"")
             } else {
-                ".bee/bin/bee herding run --task-file - --json --read-only"
+                format!(".bee/bin/bee herding run --task-file - --json --role \"{role}\" --read-only")
             };
             assert_eq!(cmd, expected);
         }
@@ -2985,7 +2985,7 @@ use std::time::Instant;
         assert_eq!(
             v.get("payload").unwrap().get("command"),
             Some(&json!(
-                ".bee/bin/bee herding run --task-file - --json --agent \"agy-flash\""
+                ".bee/bin/bee herding run --task-file - --json --agent \"agy-flash\" --role \"review\""
             ))
         );
         assert_eq!(
@@ -3015,7 +3015,7 @@ use std::time::Instant;
         assert_eq!(
             v.get("payload").unwrap().get("command"),
             Some(&json!(
-                ".bee/bin/bee herding run --task-file - --json --agent \"named-herd\" --read-only"
+                ".bee/bin/bee herding run --task-file - --json --agent \"named-herd\" --role \"advisor\" --read-only"
             ))
         );
         assert_eq!(
@@ -3042,7 +3042,7 @@ use std::time::Instant;
         assert_eq!(v.get("tool"), Some(&json!("Bash")));
         assert_eq!(
             v.get("payload").unwrap().get("command"),
-            Some(&json!(".bee/bin/bee herding run --task-file - --json --read-only"))
+            Some(&json!(".bee/bin/bee herding run --task-file - --json --role \"generation\" --read-only"))
         );
         assert_eq!(
             v.get("economics").unwrap().get("channel"),
@@ -13917,7 +13917,7 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
         let second = strip(prompt_out_envelope(&root, "advisor", None));
         assert_eq!(first, second);
         assert!(first["payload"]["stdin"].is_string());
-        assert_eq!(first["payload"]["command"], json!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --read-only"));
+        assert_eq!(first["payload"]["command"], json!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --role \"advisor\" --read-only"));
         assert!(!tmp.path().join("advisor.txt").exists());
     }
 
