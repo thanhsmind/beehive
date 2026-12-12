@@ -1,4 +1,4 @@
-use super::claims::{inline_numbers, is_sources_heading, last_turn_assistant_text, leading_number};
+use super::claims::{inline_numbers, last_turn_assistant_text, parse_sources};
 use serde_json::Value;
 use std::path::Path;
 
@@ -8,40 +8,23 @@ pub(crate) fn citation_source_warning(root: &Path, events: &[Value]) -> Option<S
         return None;
     }
 
-    let mut in_sources = false;
-    let mut reply_lines: Vec<&str> = Vec::new();
-    let mut source_lines: Vec<(&str, &str)> = Vec::new();
-
-    for line in text.lines() {
-        if in_sources {
-            if let Some(n) = leading_number(line) {
-                let trimmed = line.trim();
-                let rest = trimmed[n.len() + 2..].trim();
-                source_lines.push((n, rest));
-                continue;
-            }
-        } else if is_sources_heading(line) {
-            in_sources = true;
-            continue;
-        }
-        reply_lines.push(line);
-    }
+    let (reply_lines, source_lines) = parse_sources(&text);
 
     if source_lines.is_empty() {
         return None;
     }
 
     let commands = collect_shell_commands(events);
-    let mut failures: Vec<(&str, String, String)> = Vec::new();
+    let mut failures: Vec<(String, String, String)> = Vec::new();
 
-    for (n, rest) in source_lines {
+    for (n, rest) in &source_lines {
         if rest.contains("http://") || rest.contains("https://") {
             continue;
         }
 
         if let Some(tok) = find_path_token(rest) {
             if let Some(reason) = check_path_source(root, n, rest, &reply_lines, &tok) {
-                failures.push((n, tok.label, reason));
+                failures.push((n.clone(), tok.label, reason));
             }
             continue;
         }
@@ -49,7 +32,7 @@ pub(crate) fn citation_source_warning(root: &Path, events: &[Value]) -> Option<S
         if let Some(cmd) = find_command_source(rest)
             && !command_was_run(&cmd, &commands)
         {
-            failures.push((n, cmd, "command not run".to_string()));
+            failures.push((n.clone(), cmd, "command not run".to_string()));
         }
     }
 

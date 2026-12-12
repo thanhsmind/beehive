@@ -89,9 +89,13 @@ it already loaded. If that text agrees with a proposal ("you're right", "makes
 sense", "hợp lý" and similar fixed phrases) yet counts as neither checked nor
 conditional, it adds one advisory line naming the rule
 `agents-verify-before-agreeing`. A reply counts as checked with the legacy
-`[verified` marker, or when it is cited: an inline `[n]` plus, after a
-`Sources:` or `Nguồn:` line (plain, heading or bold), a line that starts with
-that same `[n]` (cited-claims D2). A conditional marker ("checking", "kiểm tra
+`[verified` marker, or when it is cited: an inline `[n]` plus a Sources entry
+with that same `n`. A Sources entry sits after a `Sources` or `Nguồn` heading
+(plain, heading or bold). It starts with `[n]`, `[n]:`, `n.` or `n)`, with an
+optional `-`, `*` or `+` bullet before it. It can also follow the heading word
+on the heading line (`Sources: [1] a · [2] b`): each `[n]` there starts one
+entry. One shared parser in `claims.rs` gives both checks the same entries
+(cited-claims D2, cite-shapes D1-D3). A conditional marker ("checking", "kiểm tra
 trước") also silences it. The line names the citation form so the fix is
 obvious. The line is advisory only: the turn is never blocked and the exit code
 never changes, and a Stop that blocks or whose hook is disabled adds nothing.
@@ -126,12 +130,16 @@ has ended, so an advisory citation rule leaked in hosts. The agreement check,
 the uncited-checked-reply check (a turn with a tool call, 400+ characters left
 once every line holding `[unverified` in any form, such as `[unverified, <text>]`,
 is dropped from the size measure, and no Sources or Nguồn heading whose `[n]` list names a number
-that appears as an inline `[n]` anywhere in the whole reply; a marker exempts
+that appears as an inline `[n]` anywhere in the whole reply, in any entry shape
+of the B2 paragraph; a marker exempts
 only its own line from the size measure, never its `[n]` from the citation
 match, because dropping the line before the match falsely blocked two real
 replies, stop-hook-citation-parse D1) and
 the cited-source check now emit one `decision: block` with the findings as the
-reason, so the model rewrites in the same turn. The block is skipped when
+reason. The uncited-reply text names the defect: Sources entries with no
+matching inline `[n]` say to put the `[n]` next to the claim, inline markers
+with no Sources entries say to add a Sources block, and neither keeps the
+"cites no source" text (cite-shapes D4). All three keep the rule id and block, so the model rewrites in the same turn. The block is skipped when
 `stop_hook_active` is set (the continuation falls back to `systemMessage`), for
 herding workers, and when the GitHub #18 net already blocked. Routed-reply
 warnings stay advisory. The turn-end mark is skipped on a block. Test the

@@ -3002,7 +3002,7 @@ Nguồn:
     fn marker_line_citation_with_an_unmatched_sources_number_still_warns() {
         let reply = marker_line_citation_long_reply("Sources:", 4);
         let warning = uncited_checked_reply_warning(&tool_turn(&reply)).expect("warns");
-        assert!(warning.contains("cites no source"), "{warning}");
+        assert!(warning.contains("next to the claim"), "{warning}");
     }
 
     #[test]
