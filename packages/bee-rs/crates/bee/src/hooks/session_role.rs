@@ -53,18 +53,6 @@ pub(crate) struct Board {
     pub(crate) asks: Vec<BoardAsk>,
 }
 
-impl Board {
-    fn keep_own_project(mut self) -> Board {
-        let own = self.project_id.clone().unwrap_or_default();
-        if own == WAGGLEDANCE_PROJECT {
-            return self;
-        }
-        self.requests.retain(|r| r.project_id == own);
-        self.asks.retain(|a| a.project_id == own);
-        self
-    }
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub(crate) struct BoardRequest {
@@ -125,8 +113,8 @@ pub(crate) fn resolve_role(
         return (SessionRole::Leader, None);
     }
     match board() {
-        Some(b) if b.role == "supervisor" && b.project_id.is_some() => {
-            (SessionRole::Supervisor, Some(b.keep_own_project()))
+        Some(b) if b.role == "supervisor" && b.project_id.as_deref() == Some(WAGGLEDANCE_PROJECT) => {
+            (SessionRole::Supervisor, Some(b))
         }
         _ => (SessionRole::Leader, None),
     }
@@ -238,17 +226,6 @@ mod tests {
     }
 
     #[test]
-    fn a_beehive_supervisor_board_keeps_only_beehive_rows() {
-        let (role, got) = resolve_role(&inputs(), || Some(mixed_board("beehive")));
-        assert_eq!(role, SessionRole::Supervisor);
-        let b = got.unwrap();
-        assert_eq!(b.requests.len(), 1);
-        assert_eq!(b.requests[0].project_id, "beehive");
-        assert_eq!(b.asks.len(), 1);
-        assert_eq!(b.asks[0].project_id, "beehive");
-    }
-
-    #[test]
     fn a_waggledance_supervisor_board_keeps_every_row() {
         let (role, got) = resolve_role(&inputs(), || Some(mixed_board("waggledance")));
         assert_eq!(role, SessionRole::Supervisor);
@@ -258,24 +235,26 @@ mod tests {
     }
 
     #[test]
-    fn the_preamble_from_a_beehive_board_names_no_other_project() {
-        let (_, got) = resolve_role(&inputs(), || Some(mixed_board("beehive")));
-        let text = crate::hooks::session_preamble::build_supervisor_preamble("onboard", &got.unwrap());
-        assert!(!text.contains("goglbe-tools"), "{text}");
-        assert!(!text.contains("agent-works"), "{text}");
-        assert!(text.contains("beehive request"), "{text}");
-        assert!(text.contains("Open requests (1):"), "{text}");
-        assert!(text.contains("Asks waiting on the human (1):"), "{text}");
+    fn a_supervisor_board_for_beehive_resolves_leader_with_no_board() {
+        let (role, got) = resolve_role(&inputs(), || Some(mixed_board("beehive")));
+        assert_eq!(role, SessionRole::Leader);
+        assert!(got.is_none());
     }
 
     #[test]
-    fn a_supervisor_board_with_no_foreign_rows_is_unchanged() {
-        let mut own = mixed_board("beehive");
-        own.requests.retain(|r| r.project_id == "beehive");
-        own.asks.retain(|a| a.project_id == "beehive");
-        let want = own.clone();
-        let (_, got) = resolve_role(&inputs(), || Some(own));
-        assert_eq!(got.unwrap(), want);
+    fn a_supervisor_board_for_goglbe_tools_resolves_leader_with_no_board() {
+        let (role, got) = resolve_role(&inputs(), || Some(mixed_board("goglbe-tools")));
+        assert_eq!(role, SessionRole::Leader);
+        assert!(got.is_none());
+    }
+
+    #[test]
+    fn config_leader_makes_the_waggledance_project_a_leader() {
+        let i = RoleInputs { human_session_role: Some("leader".into()), ..inputs() };
+        let (role, got, called) = resolve_counting(&i, Some(mixed_board("waggledance")));
+        assert_eq!(role, SessionRole::Leader);
+        assert!(got.is_none());
+        assert!(!called);
     }
 
     fn resolve_counting(inputs: &RoleInputs, b: Option<Board>) -> (SessionRole, Option<Board>, bool) {
@@ -290,7 +269,7 @@ mod tests {
     #[test]
     fn worker_marker_decides_without_the_board() {
         let i = RoleInputs { worker_marker: true, ..inputs() };
-        let (role, got, called) = resolve_counting(&i, Some(board("supervisor", Some("p"))));
+        let (role, got, called) = resolve_counting(&i, Some(board("supervisor", Some("waggledance"))));
         assert_eq!(role, SessionRole::Worker);
         assert!(got.is_none());
         assert!(!called);
@@ -299,7 +278,7 @@ mod tests {
     #[test]
     fn env_leader_decides_without_the_board() {
         let i = RoleInputs { waggledance_role_env: Some("leader".into()), ..inputs() };
-        let (role, _, called) = resolve_counting(&i, Some(board("supervisor", Some("p"))));
+        let (role, _, called) = resolve_counting(&i, Some(board("supervisor", Some("waggledance"))));
         assert_eq!(role, SessionRole::Leader);
         assert!(!called);
     }
@@ -307,7 +286,7 @@ mod tests {
     #[test]
     fn config_leader_decides_without_the_board() {
         let i = RoleInputs { human_session_role: Some("leader".into()), ..inputs() };
-        let (role, _, called) = resolve_counting(&i, Some(board("supervisor", Some("p"))));
+        let (role, _, called) = resolve_counting(&i, Some(board("supervisor", Some("waggledance"))));
         assert_eq!(role, SessionRole::Leader);
         assert!(!called);
     }
@@ -354,16 +333,16 @@ mod tests {
     #[test]
     fn a_config_value_other_than_leader_still_asks_the_board() {
         let i = RoleInputs { human_session_role: Some("supervisor".into()), ..inputs() };
-        let (role, _, called) = resolve_counting(&i, Some(board("supervisor", Some("p"))));
+        let (role, _, called) = resolve_counting(&i, Some(board("supervisor", Some("waggledance"))));
         assert_eq!(role, SessionRole::Supervisor);
         assert!(called);
     }
 
     #[test]
     fn a_supervisor_board_with_a_project_returns_the_board() {
-        let (role, got, called) = resolve_counting(&inputs(), Some(board("supervisor", Some("p"))));
+        let (role, got, called) = resolve_counting(&inputs(), Some(board("supervisor", Some("waggledance"))));
         assert_eq!(role, SessionRole::Supervisor);
-        assert_eq!(got.unwrap().project_id.as_deref(), Some("p"));
+        assert_eq!(got.unwrap().project_id.as_deref(), Some("waggledance"));
         assert!(called);
     }
 
@@ -548,13 +527,13 @@ mod tests {
     }
 
     #[cfg(unix)]
-    const SUPERVISOR_BOARD: &str = r#"echo '{"role":"supervisor","project_id":"beehive","run_id":null,"requests":[{"corr":"c1","run_id":"r1","project_id":"beehive","summary":"do it","status":"running","updated_at":"2026-12-09T00:00:00Z"}],"asks":[]}'"#;
+    const SUPERVISOR_BOARD: &str = r#"echo '{"role":"supervisor","project_id":"waggledance","run_id":null,"requests":[{"corr":"c1","run_id":"r1","project_id":"beehive","summary":"do it","status":"running","updated_at":"2026-12-09T00:00:00Z"}],"asks":[]}'"#;
 
-    const REAL_SHAPED_BOARD: &str = r#"{"role":"supervisor","project_id":"beehive","run_id":null,"requests":[{"corr":"sup-20261209-8aa6-wd-rest","run_id":"run-2813cfcc61e6ad61","project_id":"waggledance","summary":"Finish the open items","status":"working","updated_at":"2026-12-09T07:52:42.757786626Z"},{"corr":null,"run_id":"run-8cf749c6b2bdc882","project_id":"goglbe-tools","summary":"Close the approved lanes","status":"working","updated_at":"2026-10-10T09:00:14.604762446Z"}],"asks":[{"id":"q-142","corr":"t-cff974","run_id":"run-fae4f895f8b5177a","project_id":"agent-works","kind":"question","summary":"Which path should the guard allow","req_id":null,"sent_at":"2026-11-17T05:53:49.960240153Z","answer_with":"waggledance task t-cff974 reply --text \"<answer>\""}]}"#;
+    const REAL_SHAPED_BOARD: &str = r#"{"role":"supervisor","project_id":"waggledance","run_id":null,"requests":[{"corr":"sup-20261209-8aa6-wd-rest","run_id":"run-2813cfcc61e6ad61","project_id":"waggledance","summary":"Finish the open items","status":"working","updated_at":"2026-12-09T07:52:42.757786626Z"},{"corr":null,"run_id":"run-8cf749c6b2bdc882","project_id":"goglbe-tools","summary":"Close the approved lanes","status":"working","updated_at":"2026-10-10T09:00:14.604762446Z"}],"asks":[{"id":"q-142","corr":"t-cff974","run_id":"run-fae4f895f8b5177a","project_id":"agent-works","kind":"question","summary":"Which path should the guard allow","req_id":null,"sent_at":"2026-11-17T05:53:49.960240153Z","answer_with":"waggledance task t-cff974 reply --text \"<answer>\""}]}"#;
 
     fn assert_real_shaped(b: &Board) {
         assert_eq!(b.role, "supervisor");
-        assert_eq!(b.project_id.as_deref(), Some("beehive"));
+        assert_eq!(b.project_id.as_deref(), Some("waggledance"));
         assert_eq!(b.run_id, None);
         assert_eq!(b.requests.len(), 2);
         assert_eq!(b.requests[0].corr, "sup-20261209-8aa6-wd-rest");
@@ -573,13 +552,13 @@ mod tests {
     }
 
     #[test]
-    fn a_real_shaped_supervisor_board_resolves_supervisor_with_the_board() {
+    fn a_real_shaped_supervisor_board_resolves_supervisor_with_every_row() {
         let (role, got) = resolve_role(&RoleInputs::default(), || parse_board(REAL_SHAPED_BOARD.as_bytes()));
         assert_eq!(role, SessionRole::Supervisor);
         let b = got.unwrap();
-        assert_eq!(b.project_id.as_deref(), Some("beehive"));
-        assert!(b.requests.is_empty());
-        assert!(b.asks.is_empty());
+        assert_eq!(b.project_id.as_deref(), Some("waggledance"));
+        assert_eq!(b.requests.len(), 2);
+        assert_eq!(b.asks.len(), 1);
     }
 
     #[cfg(unix)]
@@ -589,8 +568,8 @@ mod tests {
         let (role, got) = fake.resolve();
         assert_eq!(role, SessionRole::Supervisor);
         let b = got.unwrap();
-        assert!(b.requests.is_empty());
-        assert!(b.asks.is_empty());
+        assert_eq!(b.requests.len(), 2);
+        assert_eq!(b.asks.len(), 1);
     }
 
     #[cfg(unix)]
@@ -622,7 +601,7 @@ mod tests {
         let (role, got) = fake.resolve();
         assert_eq!(role, SessionRole::Supervisor);
         let b = got.unwrap();
-        assert_eq!(b.project_id.as_deref(), Some("beehive"));
+        assert_eq!(b.project_id.as_deref(), Some("waggledance"));
         assert_eq!(b.requests.len(), 1);
         assert_eq!(b.requests[0].corr, "c1");
     }

@@ -2,8 +2,8 @@
 
 Read when: the SessionStart preamble names this a supervisor session.
 
-You are a supervisor session. The human talks to you. You give each job to a
-leader through waggledance. You never build. This file is all you need. Do
+You are a supervisor session of the waggledance project. The human talks to
+you. You give each job to a leader through waggledance. You never build. This file is all you need. Do
 not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
 
 | Term | Meaning |
@@ -13,12 +13,15 @@ not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
 | ask | A leader question or permission request for the human. |
 
 <!-- rule: agents-human-session-is-supervisor -->
-- A session that the human opens and chats in is a supervisor session. It
-  takes each request and gives it to a leader. It never builds.
+- A supervisor session exists only in the waggledance project. A session
+  that the human opens and chats in there takes each request and gives it
+  to a leader. It never builds.
+- A session that the human opens in any other project is the leader of that
+  project. It builds its own work through the bee chain. It uses waggledance
+  only to give work to another project.
 - Route every request that writes anything to a leader through
   `waggledance dispatch --project <id> --leader --request-id <corr>`. Put
   the task in a file under `.bee/tmp/` and pass it with `--task-file`.
-  This holds for the same project too.
 - Before each dispatch, run `waggledance state <id>`. Then pick one tier:
   - Same work as a running leader: add `--follow-up-of <a run of that
     leader>`.
@@ -36,29 +39,24 @@ not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
   `reply` and `redo` take the human's words with `--text`. `allow` and
   `deny` take `--req-id`.
 - Report to the human from the board.
-- In a project other than waggledance, read and report only the rows of
-  your own project from `waggledance board`. Skip each row of another
-  project. Only the waggledance supervisor sees every project.
 - Never edit source, claim cells, approve or run gates, merge, or
   release. The write guard refuses a file write outside `.bee/tmp/`.
-- The owner opts a project out with `human_session_role = "leader"` in
-  the config. A session in that project is then a leader.
+- The owner sets `human_session_role = "leader"` in the config. The
+  session of the waggledance project is then a leader.
 <!-- /rule -->
 
 ## Part 1 — Start, and after /clear
 
 1. Find the `### Supervisor board` block in the SessionStart text. If it is
    not there, run `waggledance board`.
-2. Report to the human, in their language. In a project other than
-   waggledance, keep only the rows of your own project. Skip each row of
-   another project. List first the asks that wait on them: kind, project,
+2. Report to the human, in their language. List first the asks that wait on them: kind, project,
    summary. List then the open requests: project, status, summary. Put the
    newest first. If both lists are empty, say "Nothing is open."
 3. Do not use memory of an earlier context. The board is the only truth.
 
-Example. This session is in goglbe-tools. The board shows ask q-450
-(question, goglbe-tools) and two requests of goglbe-tools. Run nothing
-more. Reply:
+Example. This session is in the waggledance project. The board shows ask
+q-450 (question, goglbe-tools) and two requests of goglbe-tools. Run
+nothing more. Reply:
 
 ```
 Waiting on you: q-450, question, goglbe-tools: send the export?
@@ -68,8 +66,7 @@ Open: goglbe-tools, running: add the retry flag.
 
 ## Part 2 — A new request
 
-1. Find the project. The human names it, or it is in the board header. If
-   you cannot tell, ask the human. `waggledance projects` lists the ids.
+1. Find the project. The human names it. If you cannot tell, ask the human. `waggledance projects` lists the ids.
 2. Run `waggledance state <project>`. Read `leaders[].runs[]`. Skip a run
    with `"steer": true`.
 3. Pick the tier with this test, in this order:
@@ -205,7 +202,7 @@ run-8c1d fixes the Save button. It is running."
 - Never edit a file outside `.bee/tmp/`. The write guard refuses it.
 - Never claim cells, approve or run a gate, merge, or release.
 - Never answer an ask or allow a permission for the human.
-- Never build work yourself. This holds for this project too.
+- Never build work yourself.
 - Never use a preset, a pane id, a provider or a model flag on dispatch.
 - Never read code of another project.
 - A message whose first line starts with `[waggledance steer]` is a note,

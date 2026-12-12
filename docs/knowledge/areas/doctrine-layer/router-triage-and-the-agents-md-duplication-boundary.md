@@ -201,7 +201,7 @@ rule never disappears — only its elaboration moves.
   cutover — both trees were deleted and the instruction-layer suites were never re-pointed
   (`plans/cutover-readiness.md` records the gap) — so the L1d not-every-turn classification was
   applied manually and recorded in the block-lean CONTEXT rather than checked by automation.
-- A supervisor board outside the waggledance project keeps only its own project's requests and asks, filtered where bee reads the board (`Board::keep_own_project`, board-own-project D1). Rejected: trusting the `waggledance board` CLI to scope it, because waggledance 0.5.7 returned other projects' rows for a beehive supervisor.
+- Only the waggledance project has a supervisor board, and it keeps every row; bee has no filter that cuts the board down to one project (`own-project-leader` D4, which supersedes board-own-project D1). Rejected: keeping the board filter for a supervisor in another project, because `resolve_role` now gives that project the leader role, so no such board reaches the filter.
 
 ## AGENTS.md rule homes
 
@@ -257,7 +257,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
   - applied_at:
     - `docs/config-reference.md`
 - `agents-human-session-is-supervisor` (packages/bee/playbooks/supervisor.md § Supervisor session):
-  spoken: a session the human opens is a supervisor session — route every request that writes anything to a leader through `waggledance dispatch --project <id> --leader`, same project included, pick the follow-up, steer-note or new-leader tier from `waggledance state <id>`, read `waggledance board` at start and after a clear and trust only it, relay each ask to the human and send the answer with `waggledance task <corr> reply|redo|accept|allow|deny`, and never edit source, claim cells, run gates, merge or release; the supervisor observer of bee herding is a different role (supervisor-session-role D1, D6, D7)
+  spoken: a session the human opens in the waggledance project is a supervisor session; in every other project it is that project's leader — the supervisor session routes every request that writes anything to a project leader through `waggledance dispatch --project <id> --leader`, picks the follow-up, steer-note or new-leader tier from `waggledance state <id>`, reads `waggledance board` at start and after a clear and trusts only it, relays each ask to the human and sends the answer with `waggledance task <corr> reply|redo|accept|allow|deny`, and never edits source, claims cells, runs gates, merges or releases; the supervisor observer of bee herding is a different role (supervisor-session-role D1, D6, D7; own-project-leader D1-D3, D6)
   - applied_at:
     - `packages/bee/AGENTS.block.md`
 - `agents-cli-before-mcp` (packages/bee/playbooks/cli-before-mcp.md § CLI before MCP):
