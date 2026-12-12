@@ -2768,5 +2768,10 @@
     "capped": 3,
     "dropped": 0,
     "archived_at": "2026-12-12T15:13:43.023Z"
+  },
+  "release-2-132-0": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-12T15:43:15.118Z"
   }
 }
