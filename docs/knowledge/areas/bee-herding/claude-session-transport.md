@@ -13,8 +13,8 @@ bee:
   authoritative_for: "bee-herding: the claude-session transport, its spawn argv and poll decisions, steer_to, and the dispatch door switch that selects it"
   owns.code: [packages/bee-rs/crates/bee/src/herding/claude_session.rs]
   anchors: [packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
-  verified_at: 2026-12-09
-  verified_commit: 3b7c5b2b061066d191c2d75ba8ec6b7ead2f4a52
+  verified_at: 2026-12-12
+  verified_commit: a9a4dbdb49c22d0a191bdf608c0ea6e9c6f39a64
 ---
 
 # Bee Herding — the claude-session transport, and how a leader steers a Claude worker
@@ -29,7 +29,7 @@ The claude-session transport is a third herding transport, beside Paseo and the 
 
 The worker is bee-ignorant, like every herded worker. It reads `brief-1.txt` and writes `ack-1.json`, `report-1.md` and `result-1.json` in its job mailbox. `bee herding run` reads the outcome only from `result-1.json`. The transport never reads `claude logs`, because that output is raw terminal bytes.
 
-The dispatch door picks this transport by itself. On runtime `claude`, a native-model slot that is not an escalated cell returns a `Bash` payload that runs `bee herding run --task-file - --json … --session-model <model>`, with channel `claude-session`, for any dispatch kind. The kind only adds flags: `cell` adds `--cell-id`, and `gather` and `advisor` add `--read-only`. Before this change the door returned an `Agent` payload.
+The dispatch door picks this transport by itself. On runtime `claude`, a native-model slot that is not an escalated cell returns a `Bash` payload that runs `bee herding run --task-file - --json … --role "<role>" --session-model <model>`, with channel `claude-session`, for any dispatch kind. `--role` comes after `--feature` and before `--session-model`. The kind only adds flags: `cell` adds `--cell-id`, and `gather` and `advisor` add `--read-only`. Before this change the door returned an `Agent` payload.
 
 ## The spawn
 
@@ -101,6 +101,7 @@ A claude-session worker writes its own transcript, outside the leader's transcri
 
 - Each transcript path counts once. A job of another leader, a job with no `leader_session` and a job with a missing transcript are skipped without error.
 - `bee report usage` prints the number of herded sessions it counted (`Herded Sessions` in text, `herding_sessions` in `--json`).
+- When the round ends, a claude-session run writes the token totals of its transcript into `usage` in its `job.json`. It writes `usage: null` with a `usage_unavailable` reason when the transcript is missing. What the values mean is in [job-usage-and-cost-basis.md](job-usage-and-cost-basis.md).
 - This is a usage read of the worker's own transcript. The rule that a leader never reads a worker's transcript to steer it stays in force.
 
 ## The dispatch door switch and fallbacks
