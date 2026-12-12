@@ -567,5 +567,12 @@
         "acceptance": "All truths hold with named tests; errors and report_errors tests green."
       }
     ]
+  },
+  "merge_ready": {
+    "since": "2026-12-12T09:04:36.977Z",
+    "branch": "wt/factory-p0b-error-ledger",
+    "worktree_id": "beehive--wt--factory-p0b-error-ledger",
+    "uat": "pending",
+    "blocked_by": []
   }
 }

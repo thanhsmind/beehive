@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[7] `bee cells update --id feb-5` → \"Updated feb-5 (action, files)\"",
-    "asked_at": "2026-12-12T08:57:58.059Z",
+    "subject": "[5] `bee cells show --id feb-4 --json` → leader_check verdict `ok`, recorded_at 2026-12-12T08:58:46Z",
+    "asked_at": "2026-12-12T09:00:30.218Z",
     "session": "545722f8-2c25-4be7-a631-858ab207bb4d"
   },
   "route": {

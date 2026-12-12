@@ -1087,6 +1087,7 @@
     "factory-p0-numbers",
     "contract:factory-p0b-error-ledger",
     "factory-p0b-error-ledger",
-    "contract:ku-1212-drift"
+    "contract:ku-1212-drift",
+    "command-surface"
   ]
 }
