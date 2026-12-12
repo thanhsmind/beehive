@@ -137,7 +137,8 @@ continues in the same session.
   "deps": [],
   "decisions": [
    "8d437964"
-  ]
+  ],
+  "full_suite_reason": "clippy -D warnings over the crate is the proof that the deleted handoff door leaves no dead code; the cargo tests stay filtered"
  },
  {
   "id": "oph-b",
@@ -163,16 +164,16 @@ continues in the same session.
    "AGENTS.md",
    "docs/history/codex-harness-hardening/release-manifest.json"
   ],
-  "action": "Implement CONTEXT.md D6-D9 in ASD-STE100; revise in place, never append a correction. (1) packages/bee/playbooks/handoff.md rule agents-context-handoff-65: at or past the mark, at the next clean stop, the leader writes .bee/HANDOFF.json with bee state handoff write (the six fields), probes it once with a cold read, and continues in the same session; nothing refuses; never hands off through waggledance; never tells the owner to open a session or run /clear. bee feature start after a merge opens the next feature in the same session. Delete every handoff send, --handoff-task, --same-session, [handoff_sent], [handoff_deduped], follow-up dispatch and 'leader door' step; a [handoff_check] line is a report of unmet merges the leader finishes itself. (2) cross-project.md: drop 'Add --handoff for a handoff.' and 'handoff: true'; keep --follow-up-of for the same cross-project work. (3) skills and handbook files in the list: same change wherever they name handoff send, --handoff-task, --same-session or a fresh leader through waggledance. (4) knowledge concepts in the list: revise the handoff paragraphs (sessions-lanes-and-identity.md near 707-711) to the D1-D5 behavior with own-project-handoff D-numbers; mark the removed behavior as superseded in place. Run .bee/bin/bee knowledge index. (5) Run bee dev regen so .bee/playbooks/*, AGENTS.md and the release manifest match; restore .claude/skills (git restore + git clean -fd .claude/skills) before commit.",
+  "action": "Implement CONTEXT.md D6-D9 in ASD-STE100; revise in place, never append a correction. (1) packages/bee/playbooks/handoff.md rule agents-context-handoff-65: at or past the mark, at the next clean stop, the leader writes .bee/HANDOFF.json with bee state handoff write (the six fields), probes it once with a cold read, and continues in the same session; nothing refuses; never hands off through waggledance; never tells the owner to open a session or run /clear. bee feature start after a merge opens the next feature in the same session. Delete every handoff send, --handoff-task, --same-session, [handoff_sent], [handoff_deduped], follow-up dispatch and 'leader door' step; a [handoff_check] line is a report of unmet merges the leader finishes itself. (2) cross-project.md: drop 'Add --handoff for a handoff.' and 'handoff: true'; keep --follow-up-of for the same cross-project work. (3) skills and handbook files in the list: same change wherever they name handoff send, --handoff-task, --same-session or a fresh leader through waggledance. (4) knowledge concepts in the list: revise the handoff paragraphs (sessions-lanes-and-identity.md near 707-711) to the D1-D5 behavior with own-project-handoff D-numbers; mark the removed behavior as superseded in place. Run .bee/bin/bee knowledge index. (5) Run bee dev regen and bee onboard --repo-root . --apply so .bee/playbooks/*, AGENTS.md and the release manifest match; restore .claude/skills (git restore + git clean -fd .claude/skills) before commit.",
   "goal": "No doctrine, skill or knowledge text tells a leader to hand off or contact a leader of its own project through waggledance.",
   "affects_skills": [
-   "bee-swarming",
-   "bee-hive"
+   "skills/bee-swarming/SKILL.md",
+   "skills/bee-hive/SKILL.md"
   ],
   "affects_specs": [
    "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
   ],
-  "verify": ".bee/bin/bee dev release-manifest --check && .bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! rg -n 'handoff send --task|--handoff-task|--same-session|handoff: true|Add `--handoff`' packages/bee skills docs/handbook .bee/playbooks",
+  "verify": ".bee/bin/bee onboard --repo-root . --json && .bee/bin/bee dev release-manifest --check && .bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! rg -n 'handoff send --task|--handoff-task|--same-session|handoff: true|Add `--handoff`' packages/bee skills docs/handbook .bee/playbooks",
   "read_first": [
    "docs/history/own-project-handoff/CONTEXT.md",
    "packages/bee/playbooks/handoff.md"
