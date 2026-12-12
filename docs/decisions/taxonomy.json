@@ -1078,6 +1078,8 @@
     "scorers",
     "factory",
     "scoring",
-    "error-ledger"
+    "error-ledger",
+    "factory-plan",
+    "eval-upkeep"
   ]
 }

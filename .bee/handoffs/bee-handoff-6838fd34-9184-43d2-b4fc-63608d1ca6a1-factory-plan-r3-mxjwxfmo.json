@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-6838fd34-9184-43d2-b4fc-63608d1ca6a1-factory-plan-r3-mxjwxfmo",
+  "run_id": "run-e8e9b3065e739ab5",
+  "project_id": "beehive",
+  "session_id": "6838fd34-9184-43d2-b4fc-63608d1ca6a1",
+  "feature": "factory-plan-r3",
+  "sent_at": "2026-12-12T04:26:32.185Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-6838fd34-9184-43d2-b4fc-63608d1ca6a1-factory-plan-r3-mxjwxfmo.md",
+  "task_text": "Handoff from previous leader session (merged feature: factory-plan-r2).\nRequested feature: factory-plan-r3\nRoute: class=research lane=docs files=1 flags=-\nRun: bee feature start --feature factory-plan-r3 --class research --lane docs --files 1\n\nspec-drop sup-20261212-098d:r3 from waggledance. Owner request (2026-12-12, verbatim, Vietnamese): \"Scorer nên theo số tôi cũng chưa biết là bao nhiên nhung cứ tính moiix ngày chạy 1 lâng\". Meaning: this answers owner decision 1 (monthly budget cap for scorer and benchmark runs) in docs/history/research/warp-self-improving-factory-plan.md. The owner has no dollar figure yet; the bound is frequency: L1 scorers run at most once per day. factory-plan-r2 is already merged (4a3fde4) and closed, so fold this into the plan as revision r3 in a new feature worktree: update section Owner decisions (decision 1 answered: once per day, no dollar cap yet; keep a note that a dollar cap may come later), Gap 3 eval upkeep config (cadence_hours 24 is the owner bound for L1; L1 scorers run at most once per 24h even when a threshold fires more often), Gap 1 L1 text, Tradeoffs/Risks if affected; amend PBIs p-970b9f17 (P3 scorers) and p-f0d95798 (P1 eval upkeep) to carry the once-per-day bound; re-triage P3 if it no longer waits on the budget decision (it still waits on P1); log the decision with relation supersedes the factory-plan-r2 decision (bee decisions search --text factory-plan-r2); merge through bee worktree merge, bee close. Owner decision 2 (unattended P4 drafts, r1 numbering P3) is STILL OPEN; do not answer it. Standing orders: reply to owner in Vietnamese; docs in ASD-STE100; ask only via waggledance mail send --to wd --corr sup-20261212-098d --kind question if a new decision blocks; report with waggledance mail send --to wd --corr sup-20261212-098d --kind result including the completion-report block (docs/handbook/waggledance-completion-report.md, bee report usage --corr sup-20261212-098d).\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/factory-plan-r3"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
