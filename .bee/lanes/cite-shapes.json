@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "cite-shapes",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"cite-shapes\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 2f085d6; reload the product and test \"cite-shapes\", then either approve uat (\"bee gate --name uat --approved true --lane cite-shapes\") or fix it in the worktree and merge again.",
+  "next_action": "bee close finished \"cite-shapes\" — feature is closed.",
   "created_at": "2026-12-12T15:18:50.828Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: cite-shapes",
-    "asked_at": "2026-12-12T15:41:55.528Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "bugfix",
     "lane": "standard",
