@@ -1,0 +1,158 @@
+{
+  "id": "kuh1212-b",
+  "title": "Check the four corrected concepts against their sources",
+  "feature": "ku-1212-hold",
+  "role": "test",
+  "lane": "tiny",
+  "deps": [
+    "kuh1212-a"
+  ],
+  "files": [
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+    "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+    "docs/knowledge/areas/onboarding/host-project-artifacts.md"
+  ],
+  "action": "Read the kuh1212-a diff. Check each new sentence against its source: budget.rs DROPPABLE, packages/bee/LEADER.md Trigger index and Route each task, state_group/feature.rs active_workers, state_group/workflows.rs validate_route_lane_transition, onboard/templates.rs NO_TEST_VERIFICATION_OFFER, skills/bee-deploying/references/nightly-drive.sh.template. Check that the five concepts carry a verified_commit at the kuh1212-a commit or later. Run the verify. Edit nothing unless a sentence is wrong.",
+  "goal": "Independent proof that the new sentences match the code and the five concepts are confirmed.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(hook-runtime/token-economy-of-injected-context|doctrine-layer/router-triage-and-the-agents-md-duplication-boundary|workflow-state/sessions-lanes-and-identity|onboarding/host-project-artifacts|bee-herding/thin-peer-boot)\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+    "packages/bee/LEADER.md"
+  ],
+  "must_haves": {
+    "why": "A docs cell never certifies itself.",
+    "out_of_scope": [
+      "other concepts",
+      "product code"
+    ],
+    "truths": [
+      "the new sentences match their cited source",
+      "no stale_anchor finding names the five concepts"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "c26e12a8-4e90-4eef-989e-f3876bbac334"
+  ],
+  "trace": {
+    "worker": "kuh-test-1",
+    "outcome": "All four corrections in b3a4cd51c match budget.rs, LEADER.md, feature.rs/cells.rs, workflows.rs, templates.rs and nightly-drive template; verify green, no edits",
+    "files_changed": [
+      "docs/history/ku-1212-hold/CONTEXT.md",
+      "docs/history/ku-1212-hold/plan.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+    ],
+    "deviations": [
+      "sync-ack: review-only test cell: no edits; checks recorded in the job report"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T11:52:28.194Z",
+    "behavior_change": false,
+    "verification_evidence": "cell verify (bee knowledge check && index --check && no stale_anchor for five) — green:static — docs-only review, VERIFY_EXIT=0",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "94b7eac1-3404-4efd-a85e-e3f1c4db651d",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(hook-runtime/token-economy-of-injected-context|doctrine-layer/router-triage-and-the-agents-md-duplication-boundary|workflow-state/sessions-lanes-and-identity|onboarding/host-project-artifacts|bee-herding/thin-peer-boot)\"",
+    "claimed_at": "2026-12-12T11:51:43.608Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+    ],
+    "sync_ack": "review-only test cell: no edits; checks recorded in the job report",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "traced the verified_commit gap to an empty code diff before flagging it instead of filing it as a defect"
+      }
+    ],
+    "commit_pending": "test cell made no edits, so it has no commit",
+    "changed_lines": 38,
+    "report": {
+      "outcome": "All four corrections in b3a4cd51c match budget.rs, LEADER.md, feature.rs/cells.rs, workflows.rs, templates.rs and nightly-drive template; verify green, no edits",
+      "commit": "b3a4cd51cef96388f47e2503ed187eb65339e8d8",
+      "files": [
+        "docs/history/ku-1212-hold/CONTEXT.md",
+        "docs/history/ku-1212-hold/plan.md",
+        "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+        "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+        "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(hook-runtime/token-economy-of-injected-context|doctrine-layer/router-triage-and-the-agents-md-duplication-boundary|workflow-state/sessions-lanes-and-identity|onboarding/host-project-artifacts|bee-herding/thin-peer-boot)\" — green:static — cell verify (bee knowledge check && index --check && no stale_anchor for five) — green:static — docs-only review, VERIFY_EXIT=0",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — traced the verified_commit gap to an empty code diff before flagging it instead of filing it as a defect"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy+test proof command — no files changed"
+      ],
+      "found": [
+        "five concepts carry verified_commit 701e040a6 (parent of b3a4cd51c), not b3a4cd51c or later; packages/skills identical between them, so the check holds in substance"
+      ],
+      "patch_id": "4f224c70d5e064f8079cd0e0798c7256aac43cc7"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy+test proof command — no files changed"
+    ],
+    "found": [
+      "five concepts carry verified_commit 701e040a6 (parent of b3a4cd51c), not b3a4cd51c or later; packages/skills identical between them, so the check holds in substance"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the new sentences match their cited source",
+            "artifact": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+          },
+          {
+            "requirement": "no stale_anchor finding names the five concepts",
+            "artifact": "docs/knowledge/areas/bee-herding/thin-peer-boot.md"
+          }
+        ],
+        "recorded_at": "2026-12-12T11:55:58.980Z",
+        "recorded_by": "94b7eac1-3404-4efd-a85e-e3f1c4db651d",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 23037,
+    "cached": 145871,
+    "total": 168908,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 23037,
+        "cached": 145871,
+        "total": 168908
+      }
+    },
+    "jobs": [
+      "job-1797076307066-3745035-1"
+    ]
+  }
+}
