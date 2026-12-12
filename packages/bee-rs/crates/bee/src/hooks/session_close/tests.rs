@@ -2459,6 +2459,73 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(uncited_checked_reply_warning(&tool_turn(&unmatched)).is_some());
     }
 
+    fn cited_passes(body_tail: &str) -> bool {
+        let reply = format!("{} {body_tail}", long_reply());
+        uncited_checked_reply_warning(&tool_turn(&reply)).is_none()
+    }
+
+    #[test]
+    fn sources_entries_on_the_heading_line_cite_a_checked_reply() {
+        assert!(cited_passes("Xem [1] và [2].\n\nSources: [1] `a.rs:1` · [2] `b.rs:2`"));
+        assert!(cited_passes("Xem [1].\n\n**Nguồn:** [1] x"));
+        assert!(cited_passes("Xem [2].\n\nSources: [1] a · [2] b"));
+        assert!(!cited_passes("Xem [3].\n\nSources: [1] a · [2] b"));
+    }
+
+    #[test]
+    fn bulleted_sources_entries_cite_a_checked_reply() {
+        assert!(cited_passes("Xem [1].\n\nSources:\n- [1] x"));
+        assert!(cited_passes("Xem [1].\n\nSources:\n* [1] x"));
+        assert!(cited_passes("Xem [1].\n\nNguồn:\n+ [1]: x"));
+        assert!(!cited_passes("Xem [2].\n\nSources:\n- [1] x"));
+        assert!(!cited_passes("Xem [2].\n\nSources:\n* [1] x"));
+    }
+
+    #[test]
+    fn numbered_sources_entries_cite_a_checked_reply() {
+        assert!(cited_passes("Xem [1].\n\nSources:\n1. x"));
+        assert!(cited_passes("Xem [1].\n\nNguồn:\n1) x"));
+        assert!(!cited_passes("Xem [2].\n\nSources:\n1. x"));
+        assert!(!cited_passes("Xem [2].\n\nNguồn:\n1) x"));
+    }
+
+    #[test]
+    fn replies_that_only_look_cited_stay_flagged() {
+        assert!(!cited_passes(""));
+        assert!(!cited_passes("Xem [1].\n\n[1] src/x.rs"));
+        assert!(!cited_passes("Steps:\n1. step one\n2. step two"));
+    }
+
+    #[test]
+    fn the_uncited_message_names_what_is_missing() {
+        let no_marker = format!("{}\n\nSources:\n[1] rows.csv", long_reply());
+        let warning = uncited_checked_reply_warning(&tool_turn(&no_marker)).expect("warns");
+        assert!(warning.contains("next to the claim"), "{warning}");
+        assert!(warning.contains("agents-verify-before-agreeing"), "{warning}");
+
+        let no_sources = format!("{} See [1].", long_reply());
+        let warning = uncited_checked_reply_warning(&tool_turn(&no_sources)).expect("warns");
+        assert!(warning.contains("add a Sources block"), "{warning}");
+        assert!(warning.contains("agents-verify-before-agreeing"), "{warning}");
+
+        let neither = uncited_checked_reply_warning(&tool_turn(&long_reply())).expect("warns");
+        assert!(neither.contains("cites no source"), "{neither}");
+        assert!(!neither.contains("next to the claim") && !neither.contains("add a Sources block"), "{neither}");
+    }
+
+    #[test]
+    fn citation_source_bullet_numbered_and_same_line_entries_are_checked() {
+        let fx = tempfile::tempdir().unwrap();
+        for entry in ["- [1] missing/file.rs:3", "1. missing/file.rs:3"] {
+            let events = claude_turn("check", &[&format!("See [1].\n\nSources:\n{entry}")]);
+            let warning = citation_source_warning(fx.path(), &events).expect(entry);
+            assert!(warning.contains("[1] missing/file.rs:3: file not found"), "{entry}: {warning}");
+        }
+        let events = claude_turn("check", &["See [1].\n\nSources: [1] `cmdnotrun --x`"]);
+        let warning = citation_source_warning(fx.path(), &events).expect("warns");
+        assert!(warning.contains("command not run"), "{warning}");
+    }
+
     #[test]
     fn a_tool_call_in_an_earlier_turn_does_not_make_this_reply_checked() {
         let mut events = tool_turn("Done, 42 rows.");
