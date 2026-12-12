@@ -1,0 +1,177 @@
+{
+  "id": "feb-5",
+  "title": "Pin the error ledger rows, code extraction and bee report errors with independent tests",
+  "feature": "factory-p0b-error-ledger",
+  "lane": "standard",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/errors.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+    "packages/bee-rs/crates/bee/src/verbs/feedback.rs"
+  ],
+  "read_first": [
+    "docs/history/factory-p0b-error-ledger/CONTEXT.md",
+    "docs/history/factory-p0b-error-ledger/plan.md"
+  ],
+  "decisions": [
+    "D2",
+    "D3",
+    "D5",
+    "D6",
+    "D10",
+    "fe8f9d56-b178-430b-9838-b84ee88fab7f"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "feb-1",
+    "feb-2",
+    "feb-3",
+    "feb-4"
+  ],
+  "must_haves": {
+    "truths": [
+      "a refusal text with an id, a path and a number yields the same code as the same refusal with other values",
+      "an AKIA-shaped token in a refusal text never reaches errors.jsonl",
+      "the built binary run in a temp onboarded repo: a refused bee cells add writes a cli-refusal row with a classified code and the worktree feature",
+      "bee report errors --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0 and lists hook-crash rows",
+      "bee knowledge check reports no error for docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code"
+    ]
+  },
+  "action": "You are the independent tester for feb-1 to feb-4. Read their diffs (git log -p on this branch). Add tests for each truth in the existing test modules. Run the built binary against the real store read-only with --root or from that directory without writing it. If a truth fails, stop and report [BLOCKED] with the failing output. No code comments. One leader finding to fix in feedback.rs: feb-3 put fn group_ledger and fn ledger_entry between the doc comment that starts \"collectFeedback + buildEntry\" and fn collect_counts, so that doc comment now sits on group_ledger. Move the two new functions above that doc comment so it sits on collect_counts again. Keep feedback.rs LF line endings.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+  "acceptance": "All truths hold with named tests; errors and report_errors tests green.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "feb-5-test",
+    "outcome": "Pinned refusal code stability, ledger AKIA redaction and the worktree feature of a refused cells add with 3 tests; fixed the feedback.rs doc-comment placement; live truths 3-5 hold — 7cb9fa63b4a03524edcc5a7bd9fd4e7b50841288",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/errors.rs",
+      "packages/bee-rs/crates/bee/src/verbs/feedback.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests only; bee-evolving reads ledger rows through feedback collect unchanged"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T09:04:36.914Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --bin bee -- errors (64 passed, 0 failed) + cargo clippy -D warnings clean — green:unit — touched errors.rs tests and feedback.rs; live binary runs for truths 3-5 green:live",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "545722f8-2c25-4be7-a631-858ab207bb4d",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+    "claimed_at": "2026-12-12T08:58:47.070Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only; bee-evolving reads ledger rows through feedback collect unchanged",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/error-ledger.md",
+        "changed": "the D5 slug rules chose the id/path/number test inputs"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted the raw errors.jsonl bytes and the row fields, not the redactor call path"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "snapshotted the real store's logs before and after report errors to prove it wrote no error store"
+      }
+    ],
+    "changed_lines": 49,
+    "report": {
+      "outcome": "Pinned refusal code stability, ledger AKIA redaction and the worktree feature of a refused cells add with 3 tests; fixed the feedback.rs doc-comment placement; live truths 3-5 hold — 7cb9fa63b4a03524edcc5a7bd9fd4e7b50841288",
+      "commit": "7cb9fa63b4a03524edcc5a7bd9fd4e7b50841288",
+      "files": [
+        "packages/bee-rs/crates/bee/src/errors.rs",
+        "packages/bee-rs/crates/bee/src/verbs/feedback.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors — green:unit — cargo test --release --bin bee -- errors (64 passed, 0 failed) + cargo clippy -D warnings clean — green:unit — touched errors.rs tests and feedback.rs; live binary runs for truths 3-5 green:live",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/error-ledger.md — the D5 slug rules chose the id/path/number test inputs"
+      ],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — asserted the raw errors.jsonl bytes and the row fields, not the redactor call path",
+        "bee-principle-verify-before-reporting — snapshotted the real store's logs before and after report errors to prove it wrote no error store"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo test running the built binary — a bin-crate unit test has no CARGO_BIN_EXE_bee; checked by a live run instead"
+      ],
+      "found": [
+        "knowledge_ratchet::knowledge_index_has_no_stale_generated_file fails on this branch: feb-4 added error-ledger.md without regenerating docs/knowledge/index.md, areas/index.md and areas/workflow-state/index.md — run bee knowledge index and commit",
+        "Full suite also fails installed_opaque_native_message_refuses_cells_but_keeps_readonly_transport (flaky, passes alone) and the opencode tool-anchor contract test (environmental binary)"
+      ],
+      "patch_id": "783f6e55443f625836211707893a20c8b25930e7"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo test running the built binary — a bin-crate unit test has no CARGO_BIN_EXE_bee; checked by a live run instead"
+    ],
+    "found": [
+      "knowledge_ratchet::knowledge_index_has_no_stale_generated_file fails on this branch: feb-4 added error-ledger.md without regenerating docs/knowledge/index.md, areas/index.md and areas/workflow-state/index.md — run bee knowledge index and commit",
+      "Full suite also fails installed_opaque_native_message_refuses_cells_but_keeps_readonly_transport (flaky, passes alone) and the opencode tool-anchor contract test (environmental binary)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a refusal text with an id, a path and a number yields the same code as the same refusal with other values",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "an AKIA-shaped token in a refusal text never reaches errors.jsonl",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "the built binary run in a temp onboarded repo: a refused bee cells add writes a cli-refusal row with a classified code and the worktree feature",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "bee report errors --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0 and lists hook-crash rows",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "bee knowledge check reports no error for docs/knowledge/areas/workflow-state/error-ledger.md",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          }
+        ],
+        "recorded_at": "2026-12-12T09:04:40.601Z",
+        "recorded_by": "545722f8-2c25-4be7-a631-858ab207bb4d",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 69044,
+    "cached": 1275993,
+    "total": 1345037,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 69044,
+        "cached": 1275993,
+        "total": 1345037
+      }
+    },
+    "jobs": [
+      "job-1797065930567-2866523-1"
+    ]
+  }
+}

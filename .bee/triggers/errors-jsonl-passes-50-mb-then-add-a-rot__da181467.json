@@ -1,0 +1,11 @@
+{
+  "id": "errors-jsonl-passes-50-mb-then-add-a-rot__da181467",
+  "decision": "da181467",
+  "condition": "errors.jsonl passes 50 MB; then add a rotation or size cap for the error ledger",
+  "tier": "manual",
+  "predicate": null,
+  "status": "waiting",
+  "created_at": "2026-12-12T09:10:01.873Z",
+  "updated_at": "2026-12-12T09:10:01.873Z",
+  "outcome": null
+}

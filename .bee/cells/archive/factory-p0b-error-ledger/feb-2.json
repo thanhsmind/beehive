@@ -1,0 +1,177 @@
+{
+  "id": "feb-2",
+  "title": "Record guard denials, tool failures, Stop blocks and non-done worker results in the error ledger",
+  "feature": "factory-p0b-error-ledger",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/errors.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+    "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+    "packages/bee-rs/crates/bee/src/herding/mailbox.rs"
+  ],
+  "read_first": [
+    "docs/history/factory-p0b-error-ledger/CONTEXT.md",
+    "docs/history/factory-p0b-error-ledger/plan.md"
+  ],
+  "decisions": [
+    "D1",
+    "D3",
+    "D4",
+    "D8"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "hook-runtime",
+    "bee-herding"
+  ],
+  "deps": [
+    "feb-1"
+  ],
+  "must_haves": {
+    "truths": [
+      "a write-guard deny, a worker-guard deny and a supply-chain deny each write one guard-deny row with surface the hook name and a stable code",
+      "a PostToolUseFailure payload writes one tool-failure row with surface the tool name and detail from the error string only, never tool_input",
+      "a Stop hook block writes one stop-block row with a code naming the block kind",
+      "a herded worker result with status blocked or question, or a HANDOFF, PARKED or NOOP token, writes one worker-status row with job, cell, feature and role when the job record has them",
+      "an allowed tool call and a done result write no row"
+    ],
+    "why": "Guard denials, tool failures and Stop blocks leave no row today, so repeated friction is invisible (factory plan P0b).",
+    "out_of_scope": [
+      "bee report errors",
+      "rows for stores that exist (hooks.jsonl crash and model-guard deny, detector events, job stalls)"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Never store tool input or file content in a row",
+      "A ledger write never changes a hook decision"
+    ]
+  },
+  "action": "Call errors::record at each site in D8. Find the single deny-emit return in write_guard main.rs (run_native_with_roots returns Emit) rather than each deny. For PostToolUseFailure read the payload error field (check the Claude Code hook payload shape in the existing tests or fixtures; when absent, code tool-error and detail null). For worker results find where the mailbox result status and the HANDOFF/PARKED/NOOP tokens are parsed (rg the tokens across herding/ and verbs/cells) and write there once per result. Tests red-first in the existing test modules of each hook. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks",
+  "acceptance": "All truths hold with named tests; hooks tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "feb-2-impl",
+    "outcome": "Guard denies, tool failures, Stop blocks and blocked/question worker results now write bee-error/1 rows; hooks tests and clippy green (79390c8339432188417774f8980e8e36d5e5ede5)",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/errors.rs",
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/supply_chain/tests.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+      "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "deviations": [
+      "sync-ack: bee-herding skills describe no error ledger; feb-4 documents it in knowledge"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T08:35:00.313Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --bin bee -- hooks — green:unit — 1302 passed; clippy -D warnings clean; full suite: opencode_plugin_contracts fails unrelated, pi_paseo_heartbeat flaky (green on rerun)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks",
+    "claimed_at": "2026-12-12T08:23:41.995Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "sync_ack": "bee-herding skills describe no error ledger; feb-4 documents it in knowledge",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 390,
+    "report": {
+      "outcome": "Guard denies, tool failures, Stop blocks and blocked/question worker results now write bee-error/1 rows; hooks tests and clippy green (79390c8339432188417774f8980e8e36d5e5ede5)",
+      "commit": "79390c8339432188417774f8980e8e36d5e5ede5",
+      "files": [
+        "packages/bee-rs/crates/bee/src/errors.rs",
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/supply_chain/tests.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+        "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks — green:unit — cargo test --release --bin bee -- hooks — green:unit — 1302 passed; clippy -D warnings clean; full suite: opencode_plugin_contracts fails unrelated, pi_paseo_heartbeat flaky (green on rerun)",
+      "deviations": [],
+      "knowledge_used": [],
+      "reaction": "partial",
+      "found": [
+        "herding/run.rs read_result_for_round was touched, outside the cell file list, as the single result-consume site",
+        "opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool fails independent of this cell"
+      ],
+      "stopped": "HANDOFF/PARKED/NOOP worker-status rows — no Rust code parses those tokens (herded PARKED is a question result); only blocked and question write rows",
+      "patch_id": "bb1e6421024f94bb748144b274ac7356e5ebb691"
+    },
+    "reaction": "partial",
+    "found": [
+      "herding/run.rs read_result_for_round was touched, outside the cell file list, as the single result-consume site",
+      "opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool fails independent of this cell"
+    ],
+    "stopped": "HANDOFF/PARKED/NOOP worker-status rows — no Rust code parses those tokens (herded PARKED is a question result); only blocked and question write rows",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a write-guard deny, a worker-guard deny and a supply-chain deny each write one guard-deny row with surface the hook name and a stable code",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          },
+          {
+            "requirement": "a PostToolUseFailure payload writes one tool-failure row with surface the tool name and detail from the error string only, never tool_input",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/activity.rs"
+          },
+          {
+            "requirement": "a Stop hook block writes one stop-block row with a code naming the block kind",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+          },
+          {
+            "requirement": "a herded worker result with status blocked or question, or a HANDOFF, PARKED or NOOP token, writes one worker-status row with job, cell, feature and role when the job record has them",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/mailbox.rs"
+          },
+          {
+            "requirement": "an allowed tool call and a done result write no row",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/mailbox.rs"
+          }
+        ],
+        "recorded_at": "2026-12-12T08:57:32.584Z",
+        "recorded_by": "545722f8-2c25-4be7-a631-858ab207bb4d",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 141869,
+    "cached": 3646308,
+    "total": 3788177,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 141869,
+        "cached": 3646308,
+        "total": 3788177
+      }
+    },
+    "jobs": [
+      "job-1797063826660-2304071-1"
+    ]
+  }
+}

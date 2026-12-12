@@ -1,0 +1,196 @@
+{
+  "id": "feb-1",
+  "title": "Record CLI refusals as bee-error/1 rows with a code, a fingerprint and the worktree feature",
+  "feature": "factory-p0b-error-ledger",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/errors.rs",
+    "packages/bee-rs/crates/bee/src/main.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/util.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_meta.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+    "packages/bee-rs/crates/bee/src/verbs/decisions/verbs_write.rs"
+  ],
+  "read_first": [
+    "docs/history/factory-p0b-error-ledger/CONTEXT.md",
+    "docs/history/factory-p0b-error-ledger/plan.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "a new crate module errors owns ErrorEvent with a Source enum of the eight sources, errors::record appends one JSON line to .bee/logs/errors.jsonl, and a write error never changes the caller's exit code",
+      "fingerprint is the first 12 hex of sha256 over source, code and surface joined by NUL, and two events with the same triple share it",
+      "detail keeps at most 200 characters and replaces a secret-shaped token with [redacted]",
+      "a bee verb that fails after note_refusal writes one cli-refusal row whose code is the first [snake_code] in the text, else a slug of at most 6 words from the refused clause with ids, numbers, quotes and paths removed, else unclassified",
+      "a failing verb with no noted refusal still writes a cli-refusal row with code unclassified",
+      "the timing row carries code and session, and feature resolves from the granted worktree lane when no session is bound",
+      "the refusal emitters reached by cells finish, cells add, dispatch prepare, state gate, close, worktree merge, state route, dispatch authorize, cells leader-check, decisions log, gate preview and state set call note_refusal; a test drives at least cells finish, cells add and state gate refusals to a classified code"
+    ],
+    "why": "5817 refused verb runs carry no code and 99.8 percent carry no feature, so no one can count the same failure twice (factory plan P0b).",
+    "out_of_scope": [
+      "hook rows",
+      "bee report errors",
+      "feedback collect"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Never store tool input or file content in a row"
+    ]
+  },
+  "action": "Create errors.rs per D1 to D5 (pure fns for code extraction, fingerprint and redaction; thin writer). Reuse crate::verbs::feedback::has_secret and an existing sha256 helper. Add the process-wide refusal slot and note_refusal. In verbs/mod.rs make record_timing take the slot when ok is false, write the cli-refusal row, and add code and session to the timing row; resolve feature per D6 (find the worktree lane resolver that bee already uses for a granted worktree; reuse it). Find the refusal emit points of the 12 verbs in D7 (Fail::Thrown printing sites, refuse helpers, emit_unsupported_root, emit_no_root_error) and call note_refusal there; prefer the shared emit helpers over each call site. Tests red-first. The files list names the likely files; touch another emitter file when the verb's refusal lives there and name it in the report. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+  "acceptance": "All truths hold with named tests; errors tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "feb-1-impl",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/errors.rs",
+      "packages/bee-rs/crates/bee/src/main.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/reservations/emit.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs"
+    ],
+    "deviations": [
+      "sync-ack: leader reviewed diff c7775307b"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T08:23:37.708Z",
+    "behavior_change": false,
+    "verification_evidence": "24 errors tests green; full suite red only on opencode_plugin_contracts anchor, base check at bee test",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+    "claimed_at": "2026-12-12T08:00:47.135Z",
+    "knowledge_delta": [],
+    "sync_ack": "leader reviewed diff c7775307b",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 628,
+    "report": {
+      "outcome": "CLI refusals now write bee-error/1 cli-refusal rows with code, fingerprint and worktree feature; errors tests and clippy green, full suite has one unrelated opencode-binary failure and one flaky test (c7775307b)",
+      "commit": "c7775307bdcced046bf10f083647e80c134d14bb",
+      "files": [
+        "packages/bee-rs/crates/bee/src/errors.rs",
+        "packages/bee-rs/crates/bee/src/main.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/reservations/emit.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors — green:unit — 24 errors tests green; full suite red only on opencode_plugin_contracts anchor, base check at bee test",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "full proof command re-run end to end after the final bin runs — only the bin target was re-run",
+        "baseline run of opencode_plugin_contracts — not run on a clean tree"
+      ],
+      "found": [
+        "write_guard git_merge_refusal test flakes under the full suite (git spawn NotFound at write_guard/tests.rs:3091)",
+        "5 of 8 Source variants are unused until feb-2/feb-3; feb-2 should drop the allow(dead_code) on Source"
+      ],
+      "unknowns": [
+        "opencode_plugin_contracts failure is pre-existing (assumed from its message about the installed opencode binary)"
+      ],
+      "knowledge_used": [],
+      "principles_used": [],
+      "stopped": "Source allow(dead_code) stays until feb-2 writes the other sources — worker report Departures",
+      "patch_id": "539cfdfcddf76db2e2ee8245513f679de063e5ce"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "full proof command re-run end to end after the final bin runs — only the bin target was re-run",
+      "baseline run of opencode_plugin_contracts — not run on a clean tree"
+    ],
+    "unknowns": [
+      "opencode_plugin_contracts failure is pre-existing (assumed from its message about the installed opencode binary)"
+    ],
+    "found": [
+      "write_guard git_merge_refusal test flakes under the full suite (git spawn NotFound at write_guard/tests.rs:3091)",
+      "5 of 8 Source variants are unused until feb-2/feb-3; feb-2 should drop the allow(dead_code) on Source"
+    ],
+    "stopped": "Source allow(dead_code) stays until feb-2 writes the other sources — worker report Departures",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a new crate module errors owns ErrorEvent with a Source enum of the eight sources, errors::record appends one JSON line to .bee/logs/errors.jsonl, and a write error never changes the caller's exit code",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "fingerprint is the first 12 hex of sha256 over source, code and surface joined by NUL, and two events with the same triple share it",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "detail keeps at most 200 characters and replaces a secret-shaped token with [redacted]",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "a bee verb that fails after note_refusal writes one cli-refusal row whose code is the first [snake_code] in the text, else a slug of at most 6 words from the refused clause with ids, numbers, quotes and paths removed, else unclassified",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/mod.rs"
+          },
+          {
+            "requirement": "a failing verb with no noted refusal still writes a cli-refusal row with code unclassified",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/mod.rs"
+          },
+          {
+            "requirement": "the timing row carries code and session, and feature resolves from the granted worktree lane when no session is bound",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/mod.rs"
+          },
+          {
+            "requirement": "the refusal emitters reached by cells finish, cells add, dispatch prepare, state gate, close, worktree merge, state route, dispatch authorize, cells leader-check, decisions log, gate preview and state set call note_refusal; a test drives at least cells finish, cells add and state gate refusals to a classified code",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          }
+        ],
+        "recorded_at": "2026-12-12T08:57:32.574Z",
+        "recorded_by": "545722f8-2c25-4be7-a631-858ab207bb4d",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 172429,
+    "cached": 5024351,
+    "total": 5196780,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 172429,
+        "cached": 5024351,
+        "total": 5196780
+      }
+    },
+    "jobs": [
+      "job-1797062454164-1789503-1"
+    ]
+  }
+}

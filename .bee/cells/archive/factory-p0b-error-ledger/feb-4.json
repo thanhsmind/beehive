@@ -1,0 +1,138 @@
+{
+  "id": "feb-4",
+  "title": "Document the error ledger in a knowledge concept",
+  "feature": "factory-p0b-error-ledger",
+  "lane": "standard",
+  "role": "docs",
+  "files": [
+    "docs/knowledge/areas/workflow-state/error-ledger.md"
+  ],
+  "read_first": [
+    "docs/history/factory-p0b-error-ledger/CONTEXT.md",
+    "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D5",
+    "D9",
+    "D10"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "feb-3"
+  ],
+  "must_haves": {
+    "truths": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md states the bee-error/1 row, the eight sources and which are written versus read-time, the fingerprint rule, the code extraction rule and bee report errors, citing factory-p0b-error-ledger D-numbers one per line"
+    ],
+    "why": "The next reader of errors.jsonl needs the rules without reading the code.",
+    "out_of_scope": [
+      "code"
+    ],
+    "prohibitions": [
+      "ASD-STE100 prose"
+    ]
+  },
+  "action": "Write the concept with the frontmatter shape of outcome-scorecard.md; anchors list errors.rs, report_errors.rs and verbs/mod.rs. Run bee knowledge check.",
+  "verify": ".bee/bin/bee knowledge check",
+  "acceptance": "The truth holds; knowledge check reports no new error for the file.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "feb-4-impl",
+    "outcome": "Wrote the error-ledger knowledge concept; knowledge check OK with no error for the file; commit 925abe4e4d6ad22cfc861d4496e3512b39c31643",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-12T08:58:38.873Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change, 0 OKF and 0 profile errors; cargo proof skipped, no Rust touched",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "545722f8-2c25-4be7-a631-858ab207bb4d",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-12T08:57:10.559Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+        "changed": "kept this concept to the row and writer rules and linked the reader's recovered and feedback rules instead of restating them"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "split the row and writer rules into this concept and left grouping, recovered and feedback to the reader concept"
+      }
+    ],
+    "changed_lines": 85,
+    "report": {
+      "outcome": "Wrote the error-ledger knowledge concept; knowledge check OK with no error for the file; commit 925abe4e4d6ad22cfc861d4496e3512b39c31643",
+      "commit": "925abe4e4d6ad22cfc861d4496e3512b39c31643",
+      "files": [
+        "docs/knowledge/areas/workflow-state/error-ledger.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs-only change, 0 OKF and 0 profile errors; cargo proof skipped, no Rust touched",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/error-ledger-reader.md — kept this concept to the row and writer rules and linked the reader's recovered and feedback rules instead of restating them"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — split the row and writer rules into this concept and left grouping, recovered and feedback to the reader concept"
+      ],
+      "skipped": [
+        "cargo clippy and cargo test — docs-only change, no Rust touched"
+      ],
+      "found": [
+        "error-ledger.md has no inbound link and is listed as an orphan concept; link it from docs/knowledge/areas/workflow-state/index.md (bee knowledge index) or error-ledger-reader.md, both outside this cell's file"
+      ],
+      "patch_id": "b6f9f7665fface1b0f2ba003deda6ff3a9b63e58"
+    },
+    "skipped": [
+      "cargo clippy and cargo test — docs-only change, no Rust touched"
+    ],
+    "found": [
+      "error-ledger.md has no inbound link and is listed as an orphan concept; link it from docs/knowledge/areas/workflow-state/index.md (bee knowledge index) or error-ledger-reader.md, both outside this cell's file"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "docs/knowledge/areas/workflow-state/error-ledger.md states the bee-error/1 row, the eight sources and which are written versus read-time, the fingerprint rule, the code extraction rule and bee report errors, citing factory-p0b-error-ledger D-numbers one per line",
+            "artifact": "docs/knowledge/areas/workflow-state/error-ledger.md"
+          }
+        ],
+        "recorded_at": "2026-12-12T08:58:46.529Z",
+        "recorded_by": "545722f8-2c25-4be7-a631-858ab207bb4d",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 59800,
+    "cached": 532982,
+    "total": 592782,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 59800,
+        "cached": 532982,
+        "total": 592782
+      }
+    },
+    "jobs": [
+      "job-1797065833619-2857590-1"
+    ]
+  }
+}

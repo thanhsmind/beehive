@@ -2743,5 +2743,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-12T08:52:47.789Z"
+  },
+  "factory-p0b-error-ledger": {
+    "capped": 5,
+    "dropped": 0,
+    "archived_at": "2026-12-12T09:10:59.025Z"
   }
 }

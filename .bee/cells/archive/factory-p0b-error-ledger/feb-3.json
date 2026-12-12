@@ -1,0 +1,216 @@
+{
+  "id": "feb-3",
+  "title": "Add bee report errors and read the error ledger in feedback collect",
+  "feature": "factory-p0b-error-ledger",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/feedback.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/factory-p0b-error-ledger/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+  ],
+  "decisions": [
+    "D9",
+    "D10",
+    "D11"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "feb-2"
+  ],
+  "must_haves": {
+    "truths": [
+      "bee report errors lists the top 10 fingerprints by count with first seen, last seen, features touched, code, surface and recovered count, in text and --json",
+      "bee report errors reads hooks.jsonl crash and model-guard deny rows, supervisor detector events and stalled job records as bee-error/1 rows at read time without writing any store",
+      "a cli-refusal followed by an ok timing row of the same cmd and session inside 10 minutes counts as recovered; one after 11 minutes does not",
+      "--since, --by fingerprint|feature|role|source and --limit work, and the output prints the unclassified share and the share of cli-refusal rows with a feature",
+      "bee report errors with no errors.jsonl and no other source exits 0 and says no error events recorded",
+      "bee feedback collect lists one candidate per fingerprint with source errors.jsonl#<fingerprint> and frequency equal to its row count, and lists .bee/logs/errors.jsonl in sources_scanned or sources_absent",
+      "bee report errors is in the command registry and its help lists its flags"
+    ],
+    "why": "Rows without a reader repeat the 1536 unseen hook crashes (factory plan P0b).",
+    "out_of_scope": [
+      "new writers",
+      "LLM clustering"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Read-only: the verb writes only timings"
+    ]
+  },
+  "action": "Model report_errors.rs on report_outcomes.rs (own try_native for report errors, hand parser, pure build fn over parsed rows, thin shell). Register it in verbs/mod.rs try_native. Add the registry entry the way report outcomes has one (find the generator; regenerate when one exists; then run the registry and command-count tests). Add the ledger source to feedback collect per D11 and update the hard-coded sources lists in its tests. Tests red-first. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_errors",
+  "acceptance": "All truths hold with named tests; report_errors and feedback tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "feb-3-impl",
+    "outcome": null,
+    "files_changed": [
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/index.md",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+      "packages/bee-rs/crates/bee/src/verbs/feedback.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+    ],
+    "deviations": [
+      "sync-ack: bee-evolving reads the digest through feedback collect; ledger rows arrive as ordinary friction entries with layer errors, so the skill text needs no change; feb-4 documents the ledger"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T08:57:05.774Z",
+    "behavior_change": false,
+    "verification_evidence": "worker ran clippy and the full cargo test; only red is the known opencode anchor (PBI p-c9d5ee52)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "545722f8-2c25-4be7-a631-858ab207bb4d",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_errors",
+    "claimed_at": "2026-12-12T08:36:06.086Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/index.md"
+    ],
+    "sync_ack": "bee-evolving reads the digest through feedback collect; ledger rows arrive as ordinary friction entries with layer errors, so the skill text needs no change; feb-4 documents the ledger",
+    "mistakes": [
+      {
+        "wrong": "The worker rewrote feedback.rs from CRLF to LF, so the diff shows 7338 changed lines for 113 real ones",
+        "better": "a whole-file line-ending change belongs in its own commit",
+        "fix_at": "check"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+        "changed": "modelled report errors on the report outcomes shape"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "wrote report_errors tests against stubs and watched 11 fail first"
+      },
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "reused ErrorEvent fingerprint and parse_since instead of copies"
+      }
+    ],
+    "changed_lines": 8212,
+    "report": {
+      "outcome": "bee report errors and the errors.jsonl feedback source added, clippy clean, report_errors and feedback tests green; commit 08b2a61c3a0b561ff058323e95f6c49bf7a02990",
+      "commit": "08b2a61c3a0b561ff058323e95f6c49bf7a02990",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/feedback.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+        "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+        "docs/knowledge/areas/workflow-state/index.md",
+        "docs/knowledge/areas/index.md",
+        "docs/knowledge/index.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_errors — green:unit — worker ran clippy and the full cargo test; only red is the known opencode anchor (PBI p-c9d5ee52)",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "opencode_plugin_contracts failure not checked against the base commit — it reads an external opencode binary"
+      ],
+      "found": [
+        "No registry_payload.json generator exists in the tree; the entry was edited by hand",
+        "COMMAND_SURFACE_BUDGET_CHARS and PINNED_FLAG_COUNT both gate any new command"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md — modelled report errors on the report outcomes shape"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — wrote report_errors tests against stubs and watched 11 fail first",
+        "bee-principle-single-source-of-truth — reused ErrorEvent fingerprint and parse_since instead of copies"
+      ],
+      "stopped": "opencode_plugin_contracts red not compared against base — it is the known red tracked as PBI p-c9d5ee52, also red on main dfea92277",
+      "patch_id": "7239813f5aee33b3b49efe630e6b088e44e04eb1"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "opencode_plugin_contracts failure not checked against the base commit — it reads an external opencode binary"
+    ],
+    "found": [
+      "No registry_payload.json generator exists in the tree; the entry was edited by hand",
+      "COMMAND_SURFACE_BUDGET_CHARS and PINNED_FLAG_COUNT both gate any new command"
+    ],
+    "stopped": "opencode_plugin_contracts red not compared against base — it is the known red tracked as PBI p-c9d5ee52, also red on main dfea92277",
+    "warnings": [
+      "advisory: this cap's commit changes 8212 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee report errors lists the top 10 fingerprints by count with first seen, last seen, features touched, code, surface and recovered count, in text and --json",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+          },
+          {
+            "requirement": "bee report errors reads hooks.jsonl crash and model-guard deny rows, supervisor detector events and stalled job records as bee-error/1 rows at read time without writing any store",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+          },
+          {
+            "requirement": "a cli-refusal followed by an ok timing row of the same cmd and session inside 10 minutes counts as recovered; one after 11 minutes does not",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+          },
+          {
+            "requirement": "--since, --by fingerprint|feature|role|source and --limit work, and the output prints the unclassified share and the share of cli-refusal rows with a feature",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+          },
+          {
+            "requirement": "bee report errors with no errors.jsonl and no other source exits 0 and says no error events recorded",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+          },
+          {
+            "requirement": "bee feedback collect lists one candidate per fingerprint with source errors.jsonl#<fingerprint> and frequency equal to its row count, and lists .bee/logs/errors.jsonl in sources_scanned or sources_absent",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/feedback.rs"
+          },
+          {
+            "requirement": "bee report errors is in the command registry and its help lists its flags",
+            "artifact": "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+          }
+        ],
+        "recorded_at": "2026-12-12T08:57:32.594Z",
+        "recorded_by": "545722f8-2c25-4be7-a631-858ab207bb4d",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 199109,
+    "cached": 5993482,
+    "total": 6192591,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 199109,
+        "cached": 5993482,
+        "total": 6192591
+      }
+    },
+    "jobs": [
+      "job-1797064570025-2555637-1"
+    ]
+  }
+}
