@@ -12,7 +12,7 @@ bee:
   sources: [docs/history/claude-read-only/CONTEXT.md, docs/history/paseo-pi/CONTEXT.md, docs/history/paseo-pi/plan.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/herding-leader-toil/CONTEXT.md, docs/history/herding-leader-toil/plan.md, docs/history/paseo-leverage/CONTEXT.md, docs/history/paseo-leverage/plan.md, docs/history/paseo-worktree-workspace/CONTEXT.md, docs/history/paseo-013-compat/CONTEXT.md, docs/history/paseo-019-leverage/CONTEXT.md]
   authoritative_for: "bee-herding: the Paseo channel, paseo agent block configuration, worker execution, and lifecycle management"
   owns.code: [packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs]
-  anchors: [skills/, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, .pi/extensions/, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, .pi/extensions/bee-guard/paseo-heartbeat.ts, .pi/extensions/bee-guard/result-inbox.ts, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/tests/paseo_live_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs]
+  anchors: [skills/, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, .pi/extensions/, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, .pi/extensions/bee-guard/paseo-heartbeat.ts, .pi/extensions/bee-guard/result-inbox.ts, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/tests/paseo_live_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -156,13 +156,19 @@ bee reports a parked worker only. bee never runs `paseo agent mode` on its own.
 ### Usage in job.json
 
 When a Paseo round ends, the runner writes `usage` into `job.json` (paseo-leverage D5, store `89d24cf0`).
-The object has these keys: `input`, `output`, `cache_read`, `cache_write`, `total_tokens`, `cost_usd`, and `source`.
+The object has these keys: `input`, `output`, `cache_read`, `cache_write`, `total_tokens`, `cost_usd`, `cost_basis`, and `source`.
 
-The runner reads usage from two sources, in this order:
+The runner reads usage from three sources, in this order:
 1. The inspect `LastUsage` field, when it is not null (`source: "inspect"`).
 2. For provider `pi`, the sum of the `usage` entries in the session file that the on-disk `persistence.nativeHandle` names.
+3. For provider `claude`, the sum of the Claude transcript that `persistence.nativeHandle` names (`source: "claude-transcript"`). The handle is read as a transcript path when it is a file, else as a session id looked up under the Claude projects root with the same finder `bee report usage` uses.
 
-When neither source has usage, `usage` is `null` and `usage_unavailable` names the reason. bee never writes zero for unknown usage.
+The `claude-session` transport sums the same transcript by its `session_id` after each round, and a pane worker whose agent is Claude sums the `transcript_path` in its `activity.json`. Any other pane agent gets `usage_unavailable` naming the agent. No transport ends a round with neither key (factory-p0-numbers D1). The `no-pane` child-process runner does not write job usage; that is a gap, not a decision.
+
+`cost_basis` says what `cost_usd` means (factory-p0-numbers D2): `subscription` for a transcript, where `cost_usd` is `null` because a transcript holds tokens and bee keeps no price table; `provider` for a billed figure; `zero-priced` for a provider row of `0` with tokens, which is not free work.
+
+When no source has usage, `usage` is `null` and `usage_unavailable` names the reason. bee never writes zero for unknown usage.
+Every job also records `role`, the `logical_tier` that `bee dispatch prepare` resolved and passed as `--role`; a run without `--role` records `null` (factory-p0-numbers D3).
 `bee herding status` shows `tokens` and `cost_usd` for each job.
 
 ### Read-only runs

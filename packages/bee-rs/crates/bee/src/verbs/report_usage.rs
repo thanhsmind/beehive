@@ -155,7 +155,7 @@ fn resolve_transcript(opts: &Opts) -> Result<PathBuf, Fail> {
     })
 }
 
-fn find_session_transcript(projects_root: &Path, sid: &str) -> Option<PathBuf> {
+pub(crate) fn find_session_transcript(projects_root: &Path, sid: &str) -> Option<PathBuf> {
     let wanted = format!("{sid}.jsonl");
     let mut dirs = vec![projects_root.to_path_buf()];
     let mut found: Vec<(PathBuf, f64)> = Vec::new();

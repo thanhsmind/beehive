@@ -182,6 +182,7 @@ pub(super) struct Options {
     /// invented when absent.
     cell_id: Option<String>,
     feature: Option<String>,
+    role: Option<String>,
     /// `--seat <name>` (pi-stage-dispatch D3): seat name of the detached run
     /// (e.g. `hat-facts-gaps`), written into the result-inbox marker and the
     /// JSON result envelope.
@@ -316,6 +317,7 @@ fn parse_options(flags: &[&str]) -> Result<Options, String> {
     let mut nickname: Option<&str> = None;
     let mut cell_id: Option<&str> = None;
     let mut feature: Option<&str> = None;
+    let mut role: Option<&str> = None;
     let mut seat: Option<&str> = None;
     let mut inbox_session: Option<&str> = None;
     let mut no_pane = false;
@@ -407,6 +409,10 @@ fn parse_options(flags: &[&str]) -> Result<Options, String> {
             }
             "--feature" => {
                 feature = flags.get(i + 1).copied();
+                i += 2;
+            }
+            "--role" => {
+                role = flags.get(i + 1).copied();
                 i += 2;
             }
             "--seat" => {
@@ -516,6 +522,7 @@ fn parse_options(flags: &[&str]) -> Result<Options, String> {
         nickname,
         cell_id: cell_id.map(str::to_string),
         feature,
+        role: role.map(str::trim).filter(|r| !r.is_empty()).map(str::to_string),
         seat: seat.map(str::to_string),
         inbox_session: inbox_session.map(str::to_string),
         pane_env_passthrough: resolve_pane_env_passthrough_from(|k| std::env::var(k).ok()),
@@ -2668,6 +2675,7 @@ fn execute_new(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult {
         "agent": opts.agent,
         "seat": opts.seat,
         "cell_id": opts.cell_id,
+        "role": opts.role,
         "no_pane": opts.no_pane,
         "inbox_session": opts.inbox_session,
         "leader_session": resolve_leader_session(),
@@ -2890,6 +2898,7 @@ fn execute_new(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult {
     let started_at_ms = now_ms();
     let decision =
         wait_for_round(&bee_dir, &opts.job_id, &new_pane, 1, started_at_ms, opts.idle_timeout_secs, opts.ceiling_secs, herdr);
+    write_job_usage(&bee_dir, &opts.job_id, pane_usage(&bee_dir, &opts.job_id, &kind));
 
     let outcome = match decision {
         PollDecision::ResultReady => read_result(&bee_dir, &opts.job_id),
@@ -3167,6 +3176,7 @@ fn pi_usage(u: &Value) -> Map<String, Value> {
     m.insert("cache_write".into(), num(u.get("cacheWrite")));
     m.insert("total_tokens".into(), num(u.get("totalTokens")));
     m.insert("cost_usd".into(), num(u.get("cost").and_then(|c| c.get("total"))));
+    m.insert("cost_basis".into(), Value::Null);
     m
 }
 
@@ -3184,7 +3194,71 @@ fn inspect_usage(u: &Value) -> Map<String, Value> {
     m.insert("cache_write".into(), Value::Null);
     m.insert("total_tokens".into(), total);
     m.insert("cost_usd".into(), num("totalCostUsd"));
+    m.insert("cost_basis".into(), Value::Null);
     m
+}
+
+fn stamp_provider_cost_basis(m: &mut Map<String, Value>) {
+    let tokens = m.get("total_tokens").and_then(Value::as_f64).unwrap_or(0.0);
+    let basis = match m.get("cost_usd").and_then(Value::as_f64) {
+        Some(cost) if cost == 0.0 && tokens > 0.0 => Value::from("zero-priced"),
+        Some(_) => Value::from("provider"),
+        None => Value::Null,
+    };
+    m.insert("cost_basis".into(), basis);
+}
+
+fn claude_transcript_usage(path: &Path) -> Result<Map<String, Value>, String> {
+    if !path.is_file() {
+        return Err(format!("claude transcript {} is not readable", path.display()));
+    }
+    let agg = crate::hooks::session_close::aggregate_usage(&crate::hooks::session_close::read_jsonl(path));
+    if agg.models.0.is_empty() {
+        return Err(format!("claude transcript {} has no usage entries", path.display()));
+    }
+    let sum = |f: fn(&crate::hooks::session_close::ModelAcc) -> f64| -> u64 {
+        agg.models.0.iter().map(|(_, acc)| f(acc)).sum::<f64>() as u64
+    };
+    let (input, output, cache_read, cache_write) = (
+        sum(|a| a.input),
+        sum(|a| a.output),
+        sum(|a| a.cache_read),
+        sum(|a| a.cache_write),
+    );
+    let mut m = Map::new();
+    m.insert("input".into(), Value::from(input));
+    m.insert("output".into(), Value::from(output));
+    m.insert("cache_read".into(), Value::from(cache_read));
+    m.insert("cache_write".into(), Value::from(cache_write));
+    m.insert("total_tokens".into(), Value::from(input + output + cache_read + cache_write));
+    m.insert("cost_usd".into(), Value::Null);
+    m.insert("cost_basis".into(), Value::from("subscription"));
+    m.insert("source".into(), Value::from("claude-transcript"));
+    Ok(m)
+}
+
+fn claude_session_usage(session_id: &str, projects_root: &Path) -> Result<Map<String, Value>, String> {
+    let path = crate::verbs::report_usage::find_session_transcript(projects_root, session_id).ok_or_else(|| {
+        format!("no claude transcript {session_id}.jsonl under {}", projects_root.display())
+    })?;
+    claude_transcript_usage(&path)
+}
+
+fn pane_usage(bee_dir: &Path, job_id: &str, kind: &str) -> Result<Map<String, Value>, String> {
+    if !is_claude_command(kind) {
+        return Err(format!("pane agent {kind} has no usage source"));
+    }
+    let activity = match crate::fsutil::read_json(&mailbox::activity_path(bee_dir, job_id)) {
+        crate::fsutil::ReadJson::Parsed(v) => v,
+        _ => return Err("claude pane worker left no activity.json, so its transcript is not known".to_string()),
+    };
+    let path = activity
+        .get("transcript_path")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .ok_or_else(|| "claude pane worker's activity.json has no transcript_path".to_string())?;
+    claude_transcript_usage(Path::new(path))
 }
 
 fn add_usage(acc: &mut Map<String, Value>, add: Map<String, Value>) {
@@ -3222,15 +3296,24 @@ fn round_usage(
     cli: &dyn PaseoCli,
     provider: Option<&str>,
     home: Option<&Path>,
+    projects_root: &Path,
 ) -> Result<Map<String, Value>, String> {
     let inspect = cli.call(&paseo::inspect_argv(agent_id)).ok().and_then(|out| paseo::parse_inspect_full(&out));
     let mapped = inspect.and_then(|i| i.last_usage).map(|lu| inspect_usage(&lu));
     if let Some(mut m) = mapped.filter(|m| m.values().any(|v| !v.is_null())) {
+        stamp_provider_cost_basis(&mut m);
         m.insert("source".into(), Value::from("inspect"));
         return Ok(m);
     }
     let record = home.and_then(|h| super::paseo_state::find_agent(h, agent_id));
     let provider = provider.or(record.as_ref().and_then(|r| r.provider.as_deref()));
+    if provider == Some("claude") {
+        let handle = record.and_then(|r| r.native_handle).ok_or_else(|| {
+            "paseo inspect LastUsage has no usage numbers and the claude session is not known (no paseo agent state with persistence.nativeHandle)".to_string()
+        })?;
+        let direct = Path::new(&handle);
+        return if direct.is_file() { claude_transcript_usage(direct) } else { claude_session_usage(&handle, projects_root) };
+    }
     if provider != Some("pi") {
         return Err(format!(
             "paseo inspect LastUsage has no usage numbers and provider {} has no session usage source",
@@ -3242,6 +3325,7 @@ fn round_usage(
         .ok_or_else(|| "paseo inspect LastUsage has no usage numbers and the pi session file is not known (no paseo agent state with persistence.nativeHandle)".to_string())?;
     let text = std::fs::read_to_string(&handle).map_err(|e| format!("pi session file {handle} is not readable: {e}"))?;
     let mut m = pi_session_usage(&text).ok_or_else(|| format!("pi session file {handle} has no usage entries"))?;
+    stamp_provider_cost_basis(&mut m);
     m.insert("source".into(), Value::from("pi-session"));
     Ok(m)
 }
@@ -3253,8 +3337,12 @@ fn record_round_usage(
     cli: &dyn PaseoCli,
     provider: Option<&str>,
     home: Option<&Path>,
+    projects_root: &Path,
 ) {
-    let usage = round_usage(agent_id, cli, provider, home);
+    write_job_usage(bee_dir, job_id, round_usage(agent_id, cli, provider, home, projects_root));
+}
+
+fn write_job_usage(bee_dir: &Path, job_id: &str, usage: Result<Map<String, Value>, String>) {
     let job_path = mailbox::job_path(bee_dir, job_id);
     if let crate::fsutil::ReadJson::Parsed(Value::Object(mut map)) = crate::fsutil::read_json(&job_path) {
         match usage {
@@ -3308,6 +3396,7 @@ pub(super) fn execute_no_pane(opts: &Options) -> ExecResult {
         "agent": opts.agent,
         "seat": opts.seat,
         "cell_id": opts.cell_id,
+        "role": opts.role,
         "no_pane": opts.no_pane,
         "inbox_session": opts.inbox_session,
         "leader_session": resolve_leader_session(),
@@ -3660,6 +3749,7 @@ fn execute_paseo_steered(
         "agent": opts.agent,
         "seat": opts.seat,
         "cell_id": opts.cell_id,
+        "role": opts.role,
         "no_pane": opts.no_pane,
         "inbox_session": opts.inbox_session,
         "leader_session": resolve_leader_session(),
@@ -4003,6 +4093,7 @@ fn execute_claude_session_paced(
         "agent": opts.agent,
         "seat": opts.seat,
         "cell_id": opts.cell_id,
+        "role": opts.role,
         "no_pane": opts.no_pane,
         "inbox_session": opts.inbox_session,
         "leader_session": resolve_leader_session(),
@@ -4094,6 +4185,12 @@ fn execute_claude_session_paced(
         agents_every_ticks,
         std::thread::sleep,
         now_ms,
+    );
+
+    write_job_usage(
+        &bee_dir,
+        &opts.job_id,
+        claude_session_usage(&session_id, &crate::hooks::session_close::claude_projects_root()),
     );
 
     let outcome = match decision {
@@ -4788,7 +4885,15 @@ fn wait_for_round_paseo(
         now_ms,
     );
     let home = super::paseo_state::resolve_home(cmd);
-    record_round_usage(bee_dir, job_id, agent_id, cli, spec.map(|s| s.provider.as_str()), home.as_deref());
+    record_round_usage(
+        bee_dir,
+        job_id,
+        agent_id,
+        cli,
+        spec.map(|s| s.provider.as_str()),
+        home.as_deref(),
+        &crate::hooks::session_close::claude_projects_root(),
+    );
     decision
 }
 
@@ -5257,6 +5362,7 @@ fn execute_continue(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult {
             opts.ceiling_secs,
             herdr,
         );
+        write_job_usage(&bee_dir, job_id, pane_usage(&bee_dir, job_id, job_value.get("kind").and_then(Value::as_str).unwrap_or("unknown")));
 
         let outcome = match decision {
             PollDecision::ResultReady => read_result(&bee_dir, job_id),
@@ -5451,6 +5557,7 @@ fn execute_continue(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult {
         opts.ceiling_secs,
         herdr,
     );
+    write_job_usage(&bee_dir, job_id, pane_usage(&bee_dir, job_id, &kind));
 
     let outcome = match decision {
         PollDecision::ResultReady => read_result(&bee_dir, job_id),
@@ -7879,6 +7986,7 @@ mod tests {
             nickname: "job-1".to_string(),
             cell_id: None,
             feature: None,
+            role: None,
             seat: None,
             inbox_session: None,
             pane_env_passthrough: BTreeMap::new(),
@@ -7966,6 +8074,7 @@ mod tests {
             nickname: "job-1".to_string(),
             cell_id: None,
             feature: None,
+            role: None,
             seat: None,
             inbox_session: None,
             pane_env_passthrough: BTreeMap::new(),
@@ -16077,11 +16186,11 @@ mod tests {
         let bee_dir = tmp.path().join(".bee");
         let job_file = usage_job(&bee_dir, "job-u-inspect");
         let fake = inspect_fake(r#"{"Status":"idle","LastUsage":{"inputTokens":120,"outputTokens":45,"cachedInputTokens":10,"totalCostUsd":0.02}}"#);
-        record_round_usage(&bee_dir, "job-u-inspect", "agent-u", &fake, Some("claude"), None);
+        record_round_usage(&bee_dir, "job-u-inspect", "agent-u", &fake, Some("claude"), None, tmp.path());
         let job = read_job(&job_file);
         assert_eq!(
             job["usage"],
-            serde_json::json!({"input":120,"output":45,"cache_read":10,"cache_write":null,"total_tokens":165,"cost_usd":0.02,"source":"inspect"})
+            serde_json::json!({"input":120,"output":45,"cache_read":10,"cache_write":null,"total_tokens":165,"cost_usd":0.02,"cost_basis":"provider","source":"inspect"})
         );
         assert!(job.get("usage_unavailable").is_none());
     }
@@ -16121,11 +16230,11 @@ mod tests {
         )
         .unwrap();
         let fake = inspect_fake(inspect);
-        record_round_usage(&bee_dir, "job-u-pi", "agent-pi", &fake, None, Some(&home));
+        record_round_usage(&bee_dir, "job-u-pi", "agent-pi", &fake, None, Some(&home), tmp.path());
         let job = read_job(&job_file);
         assert_eq!(
             job["usage"],
-            serde_json::json!({"input":110,"output":22,"cache_read":5,"cache_write":1,"total_tokens":138,"cost_usd":0.75,"source":"pi-session"})
+            serde_json::json!({"input":110,"output":22,"cache_read":5,"cache_write":1,"total_tokens":138,"cost_usd":0.75,"cost_basis":"provider","source":"pi-session"})
         );
         assert!(job.get("usage_unavailable").is_none());
     }
@@ -16137,13 +16246,13 @@ mod tests {
         let fake = inspect_fake(r#"{"Status":"idle","LastUsage":null}"#);
 
         let pi_job = usage_job(&bee_dir, "job-u-none");
-        record_round_usage(&bee_dir, "job-u-none", "agent-none", &fake, Some("pi"), None);
+        record_round_usage(&bee_dir, "job-u-none", "agent-none", &fake, Some("pi"), None, tmp.path());
         let job = read_job(&pi_job);
         assert_eq!(job["usage"], Value::Null);
         assert!(job["usage_unavailable"].as_str().unwrap().contains("nativeHandle"), "{job}");
 
         let codex_job = usage_job(&bee_dir, "job-u-codex");
-        record_round_usage(&bee_dir, "job-u-codex", "agent-codex", &fake, Some("codex"), None);
+        record_round_usage(&bee_dir, "job-u-codex", "agent-codex", &fake, Some("codex"), None, tmp.path());
         let job = read_job(&codex_job);
         assert_eq!(job["usage"], Value::Null);
         assert!(job["usage_unavailable"].as_str().unwrap().contains("provider codex"), "{job}");
@@ -16158,10 +16267,177 @@ mod tests {
         )
         .unwrap();
         let empty_job = usage_job(&bee_dir, "job-u-empty");
-        record_round_usage(&bee_dir, "job-u-empty", "agent-empty", &fake, None, Some(&home));
+        record_round_usage(&bee_dir, "job-u-empty", "agent-empty", &fake, None, Some(&home), tmp.path());
         let job = read_job(&empty_job);
         assert_eq!(job["usage"], Value::Null);
         assert!(job["usage_unavailable"].as_str().unwrap().contains("no usage entries"), "{job}");
+    }
+
+    fn claude_transcript(path: &Path) {
+        let ev = |req: &str, i: u32, o: u32, cw: u32, cr: u32| {
+            serde_json::json!({"type":"assistant","requestId":req,"message":{"model":"claude-x","usage":{"input_tokens":i,"output_tokens":o,"cache_creation_input_tokens":cw,"cache_read_input_tokens":cr}}}).to_string()
+        };
+        std::fs::write(path, [ev("r1", 10, 4, 3, 100), ev("r1", 10, 4, 3, 100), ev("r2", 20, 6, 0, 50)].join("\n")).unwrap();
+    }
+
+    fn assert_claude_usage(usage: &Value) {
+        assert_eq!(
+            *usage,
+            serde_json::json!({"input":30,"output":10,"cache_read":150,"cache_write":3,"total_tokens":193,"cost_usd":null,"cost_basis":"subscription","source":"claude-transcript"})
+        );
+    }
+
+    fn claude_projects(tmp: &Path, sid: &str) -> PathBuf {
+        let root = tmp.join("projects");
+        std::fs::create_dir_all(root.join("-work")).unwrap();
+        claude_transcript(&root.join("-work").join(format!("{sid}.jsonl")));
+        root
+    }
+
+    #[test]
+    fn a_paseo_claude_round_without_last_usage_sums_the_claude_transcript() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bee_dir = tmp.path().join(".bee");
+        let job_file = usage_job(&bee_dir, "job-u-claude");
+        let root = claude_projects(tmp.path(), "sess-abc");
+        let home = tmp.path().join("paseo");
+        std::fs::create_dir_all(home.join("agents/proj")).unwrap();
+        std::fs::write(
+            home.join("agents/proj/agent-c.json"),
+            serde_json::json!({"id":"agent-c","provider":"claude","persistence":{"nativeHandle":"sess-abc"}}).to_string(),
+        )
+        .unwrap();
+        let fake = inspect_fake(r#"{"Status":"idle","LastUsage":null}"#);
+        record_round_usage(&bee_dir, "job-u-claude", "agent-c", &fake, Some("claude"), Some(&home), &root);
+        let job = read_job(&job_file);
+        assert_claude_usage(&job["usage"]);
+        assert!(job.get("usage_unavailable").is_none());
+    }
+
+    #[test]
+    fn a_paseo_claude_round_names_the_missing_transcript() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bee_dir = tmp.path().join(".bee");
+        let job_file = usage_job(&bee_dir, "job-u-claude-miss");
+        let home = tmp.path().join("paseo");
+        std::fs::create_dir_all(home.join("agents/proj")).unwrap();
+        std::fs::write(
+            home.join("agents/proj/agent-m.json"),
+            serde_json::json!({"id":"agent-m","provider":"claude","persistence":{"nativeHandle":"ghost-sess"}}).to_string(),
+        )
+        .unwrap();
+        let fake = inspect_fake(r#"{"Status":"idle","LastUsage":null}"#);
+        record_round_usage(&bee_dir, "job-u-claude-miss", "agent-m", &fake, Some("claude"), Some(&home), &tmp.path().join("projects"));
+        let job = read_job(&job_file);
+        assert_eq!(job["usage"], Value::Null);
+        assert!(job["usage_unavailable"].as_str().unwrap().contains("ghost-sess.jsonl"), "{job}");
+    }
+
+    #[test]
+    fn cost_basis_is_provider_for_a_billed_row_and_zero_priced_for_a_zero_row() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bee_dir = tmp.path().join(".bee");
+        let billed = usage_job(&bee_dir, "job-u-billed");
+        let zero = usage_job(&bee_dir, "job-u-zero");
+        let billed_fake = inspect_fake(r#"{"Status":"idle","LastUsage":{"inputTokens":5,"outputTokens":5,"totalCostUsd":0.5}}"#);
+        let zero_fake = inspect_fake(r#"{"Status":"idle","LastUsage":{"inputTokens":5,"outputTokens":5,"totalCostUsd":0}}"#);
+        record_round_usage(&bee_dir, "job-u-billed", "a", &billed_fake, Some("pi"), None, tmp.path());
+        record_round_usage(&bee_dir, "job-u-zero", "a", &zero_fake, Some("pi"), None, tmp.path());
+        assert_eq!(read_job(&billed)["usage"]["cost_basis"], "provider");
+        assert_eq!(read_job(&zero)["usage"]["cost_basis"], "zero-priced");
+    }
+
+    #[test]
+    fn claude_session_usage_sums_the_transcript_or_names_the_missing_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = claude_projects(tmp.path(), "sess1");
+        assert_claude_usage(&Value::Object(claude_session_usage("sess1", &root).unwrap()));
+        let err = claude_session_usage("nope", &root).unwrap_err();
+        assert!(err.contains("nope.jsonl"), "{err}");
+    }
+
+    #[test]
+    fn a_claude_session_job_never_ends_a_round_without_a_usage_key() {
+        let tmp = tempfile::tempdir().unwrap();
+        let opts = test_options(tmp.path(), false);
+        seed_done_result(tmp.path(), &opts.job_id);
+        let fake = FakeClaudeCli::new(FakeClaudeCli::listing("working", "busy"));
+        run_claude_session(&opts, &fake);
+        let job = read_job(&mailbox::job_path(&tmp.path().join(".bee"), &opts.job_id));
+        assert!(job.get("usage").is_some(), "{job}");
+        assert!(job["usage"].is_object() || job["usage_unavailable"].as_str().is_some_and(|r| r.contains("sess1")), "{job}");
+    }
+
+    #[test]
+    fn the_pane_path_reads_the_claude_transcript_or_names_the_agent_without_a_source() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bee_dir = tmp.path().join(".bee");
+        let job_file = usage_job(&bee_dir, "job-u-pane");
+        let transcript = tmp.path().join("t.jsonl");
+        claude_transcript(&transcript);
+        std::fs::write(
+            mailbox::activity_path(&bee_dir, "job-u-pane"),
+            serde_json::json!({"transcript_path": transcript.display().to_string()}).to_string(),
+        )
+        .unwrap();
+        write_job_usage(&bee_dir, "job-u-pane", pane_usage(&bee_dir, "job-u-pane", "claude"));
+        assert_claude_usage(&read_job(&job_file)["usage"]);
+
+        write_job_usage(&bee_dir, "job-u-pane", pane_usage(&bee_dir, "job-u-pane", "codex"));
+        let job = read_job(&job_file);
+        assert_eq!(job["usage"], Value::Null);
+        assert!(job["usage_unavailable"].as_str().unwrap().contains("pane agent codex"), "{job}");
+
+        let bare = usage_job(&bee_dir, "job-u-pane-bare");
+        write_job_usage(&bee_dir, "job-u-pane-bare", pane_usage(&bee_dir, "job-u-pane-bare", "claude"));
+        assert!(read_job(&bare)["usage_unavailable"].as_str().unwrap().contains("activity.json"));
+    }
+
+    #[test]
+    fn a_pane_run_ends_its_round_with_a_usage_key() {
+        let tmp = tempfile::tempdir().unwrap();
+        let opts = limits_options(tmp.path());
+        seed_done_result(tmp.path(), &opts.job_id);
+        execute(&opts, &FakeHerdr::new());
+        let job = read_job(&mailbox::job_path(&tmp.path().join(".bee"), &opts.job_id));
+        assert!(job.get("usage").is_some() && job["usage_unavailable"].is_string(), "{job}");
+    }
+
+    #[test]
+    fn the_role_flag_lands_in_job_json_and_a_run_without_it_writes_null() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().to_str().unwrap();
+        let with = parse_options(&["--task", "t", "--main-root", root, "--role", "worker"]).unwrap();
+        assert_eq!(with.role.as_deref(), Some("worker"));
+        let without = parse_options(&["--task", "t", "--main-root", root]).unwrap();
+        assert_eq!(without.role, None);
+        let read = |job_id: &str| read_job(&mailbox::job_path(&tmp.path().join(".bee"), job_id));
+        let mut opts = test_options(tmp.path(), true);
+        opts.job_id = "job-role-new".to_string();
+        opts.role = Some("worker".to_string());
+        execute_new(&opts, &PanicHerdr);
+        assert_eq!(read("job-role-new")["role"], "worker");
+        opts.job_id = "job-role-nopane".to_string();
+        execute_no_pane(&opts);
+        assert_eq!(read("job-role-nopane")["role"], "worker");
+        let mut bare = test_options(tmp.path(), true);
+        bare.job_id = "job-role-none".to_string();
+        execute_new(&bare, &PanicHerdr);
+        assert_eq!(read("job-role-none")["role"], Value::Null);
+    }
+
+    #[test]
+    fn the_role_lands_in_the_paseo_and_claude_session_job_json() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut opts = test_options(tmp.path(), true);
+        opts.role = Some("scout".to_string());
+        opts.job_id = "job-role-cs".to_string();
+        execute_claude_session_paced(&opts, &claude_session_spec(), &FakeClaudeCli::new(FakeClaudeCli::listing("working", "busy")), Duration::from_millis(1), 1);
+        assert_eq!(read_job(&mailbox::job_path(&tmp.path().join(".bee"), "job-role-cs"))["role"], "scout");
+        opts.job_id = "job-role-paseo".to_string();
+        let spec = PaseoSpec { provider: "pi".to_string(), model: None, thinking: None, mode: None, isolated_config: false };
+        execute_paseo(&opts, &spec, &inspect_fake("{}"));
+        assert_eq!(read_job(&mailbox::job_path(&tmp.path().join(".bee"), "job-role-paseo"))["role"], "scout");
     }
 
     #[test]
