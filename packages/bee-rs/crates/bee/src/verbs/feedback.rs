@@ -712,6 +712,7 @@ pub(crate) fn backlog_allowed_type(s: &str) -> bool {
 const SRC_BACKLOG: &str = ".bee/backlog.jsonl";
 const SRC_DECISIONS: &str = ".bee/decisions.jsonl";
 const SRC_CELLS: &str = ".bee/cells";
+const SRC_ERRORS: &str = ".bee/logs/errors.jsonl";
 const SRC_LEARNINGS: &str = "docs/history/learnings";
 
 pub(crate) enum Scope {
@@ -876,8 +877,16 @@ struct RawCandidate {
     source: String,
 }
 
+struct LedgerGroup {
+    fingerprint: String,
+    title: String,
+    first_seen: String,
+    count: u64,
+}
+
 struct CollectData {
     raw: Vec<RawCandidate>,
+    ledger: Vec<LedgerGroup>,
     skipped: usize,
     scanned: Vec<&'static str>,
     absent: Vec<&'static str>,
@@ -1073,6 +1082,18 @@ fn collect_feedback(root: &Path) -> Option<CollectData> {
         Scope::Ok(_) => scanned.push(SRC_DECISIONS),
     }
 
+    let mut ledger: Vec<LedgerGroup> = Vec::new();
+    match resolve_in_scope(&real_root, SRC_ERRORS) {
+        Scope::Absent => absent.push(SRC_ERRORS),
+        Scope::NeedsNode => return None,
+        Scope::Ok(p) => {
+            scanned.push(SRC_ERRORS);
+            let read = read_jsonl(&p);
+            skipped += read.bad_lines;
+            ledger = group_ledger(&read.rows);
+        }
+    }
+
     // .bee/cells/*.json — blocked_reason presence / deviations length only.
     match list_in_scope(&real_root, SRC_CELLS) {
         Listing::Absent => absent.push(SRC_CELLS),
@@ -1214,7 +1235,7 @@ fn collect_feedback(root: &Path) -> Option<CollectData> {
 
     scanned.sort();
     absent.sort();
-    Some(CollectData { raw, skipped, scanned, absent, mistakes })
+    Some(CollectData { raw, ledger, skipped, scanned, absent, mistakes })
 }
 
 // ─── ENTRY_FIELD_SPEC / buildEntry (LOCAL, trusted path only) ─────────────
@@ -1368,6 +1389,50 @@ fn build_entry(c: &RawCandidate, dropped: &mut Vec<Value>) -> Option<Value> {
     Some(Value::Object(m))
 }
 
+fn group_ledger(rows: &[Value]) -> Vec<LedgerGroup> {
+    let mut groups: Vec<LedgerGroup> = Vec::new();
+    for row in rows {
+        let field = |key: &str| row.get(key).and_then(Value::as_str).filter(|s| !s.is_empty());
+        let (Some(fingerprint), Some(source), Some(code), Some(surface)) =
+            (field("fingerprint"), field("source"), field("code"), field("surface"))
+        else {
+            continue;
+        };
+        let ts = field("ts").unwrap_or_default();
+        match groups.iter_mut().find(|g| g.fingerprint == fingerprint) {
+            Some(group) => {
+                group.count += 1;
+                if !ts.is_empty() && (group.first_seen.is_empty() || ts < group.first_seen.as_str()) {
+                    group.first_seen = ts.to_string();
+                }
+            }
+            None => groups.push(LedgerGroup {
+                fingerprint: fingerprint.to_string(),
+                title: format!("{source} {surface}: {code}"),
+                first_seen: ts.to_string(),
+                count: 1,
+            }),
+        }
+    }
+    groups
+}
+
+fn ledger_entry(group: &LedgerGroup, dropped: &mut Vec<Value>) -> Option<Value> {
+    let candidate = RawCandidate {
+        ty: Value::String("friction".into()),
+        title: Value::String(group.title.clone()),
+        layer: Value::String("errors".into()),
+        first_seen: Value::String(group.first_seen.clone()),
+        pain: 1.0,
+        source: format!("errors.jsonl#{}", group.fingerprint),
+    };
+    let mut entry = build_entry(&candidate, dropped)?;
+    if let Value::Object(m) = &mut entry {
+        m.insert("count".into(), Value::from(group.count));
+    }
+    Some(entry)
+}
+
 /// collectFeedback + buildEntry, i.e. buildDigest minus the sort and the
 /// wrapper object. None => delegate.
 fn collect_counts(root: &Path) -> Option<CountsData> {
@@ -1379,6 +1444,7 @@ fn collect_counts(root: &Path) -> Option<CountsData> {
             entries.push(entry);
         }
     }
+    entries.extend(data.ledger.iter().filter_map(|g| ledger_entry(g, &mut dropped)));
     Some(CountsData {
         entries,
         dropped,
@@ -2597,13 +2663,13 @@ mod tests {
         assert_eq!(data.entries.len(), 0);
         assert_eq!(data.skipped, 0);
         assert_eq!(data.scanned.len(), 0);
-        assert_eq!(data.absent, vec![SRC_BACKLOG, SRC_CELLS, SRC_DECISIONS, SRC_LEARNINGS]);
+        assert_eq!(data.absent, vec![SRC_BACKLOG, SRC_CELLS, SRC_DECISIONS, SRC_ERRORS, SRC_LEARNINGS]);
         assert_eq!(summary_line(&data), "0 entries, 0 dropped (none)");
         assert_eq!(
             jsjson::stringify(&counts_value(&data)),
             concat!(
                 r#"{"entries":0,"dropped":0,"skipped":0,"by_kind":{},"sources_scanned":[],"#,
-                r#""sources_absent":[".bee/backlog.jsonl",".bee/cells",".bee/decisions.jsonl","docs/history/learnings"],"#,
+                r#""sources_absent":[".bee/backlog.jsonl",".bee/cells",".bee/decisions.jsonl",".bee/logs/errors.jsonl","docs/history/learnings"],"#,
                 // D6's counter grows the object at the END; every key Node
                 // froze is still in its old place, so a consumer reading the
                 // six above parses this digest unchanged.
@@ -2778,6 +2844,48 @@ mod tests {
         assert!(!prose.contains('0'), "{line}");
     }
 
+    fn ledger_row(ts: &str, source: &str, code: &str, surface: &str) -> String {
+        let fp = crate::devtools::sha256_hex(format!("{source}\0{code}\0{surface}").as_bytes());
+        format!(
+            "{{\"schema\":\"bee-error/1\",\"ts\":\"{ts}\",\"source\":\"{source}\",\"code\":\"{code}\",\"surface\":\"{surface}\",\"fingerprint\":\"{}\"}}\n",
+            &fp[..12]
+        )
+    }
+
+    #[test]
+    fn collect_lists_one_candidate_per_ledger_fingerprint_with_its_row_count() {
+        let tmp = tempfile::tempdir().unwrap();
+        let logs = tmp.path().join(".bee").join("logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        let text = [
+            ledger_row("2026-12-02T00:00:00.000Z", "cli-refusal", "needs_report", "cells finish"),
+            ledger_row("2026-12-01T00:00:00.000Z", "cli-refusal", "needs_report", "cells finish"),
+            ledger_row("2026-12-03T00:00:00.000Z", "cli-refusal", "needs_report", "cells finish"),
+            ledger_row("2026-12-04T00:00:00.000Z", "tool-failure", "tool_error", "Bash"),
+            "not json\n".to_string(),
+        ]
+        .concat();
+        std::fs::write(logs.join("errors.jsonl"), text).unwrap();
+        let data = collect_counts(tmp.path()).unwrap();
+        assert!(data.scanned.contains(&SRC_ERRORS));
+        assert!(!data.absent.contains(&SRC_ERRORS));
+        assert_eq!(data.skipped, 1);
+        assert_eq!(data.entries.len(), 2);
+        let cli_fp = &crate::devtools::sha256_hex(b"cli-refusal\0needs_report\0cells finish")[..12];
+        let tool_fp = &crate::devtools::sha256_hex(b"tool-failure\0tool_error\0Bash")[..12];
+        let by_source = |fp: &str| {
+            data.entries
+                .iter()
+                .find(|e| e["source"] == format!("errors.jsonl#{fp}").as_str())
+                .unwrap_or_else(|| panic!("no entry for {fp}"))
+        };
+        assert_eq!(by_source(cli_fp)["count"], 3);
+        assert_eq!(by_source(cli_fp)["first_seen"], "2026-12-01T00:00:00.000Z");
+        assert_eq!(by_source(tool_fp)["count"], 1);
+        let ranked = build_ranked_map("k", data.entries.clone(), 1);
+        assert_eq!(ranked.0["frequency"], 4.0);
+    }
+
     #[test]
     fn prose_load_leaves_the_counts_object_of_an_empty_root_unchanged() {
         let tmp = tempfile::tempdir().unwrap();
@@ -2786,7 +2894,7 @@ mod tests {
             jsjson::stringify(&digest["counts"]),
             concat!(
                 r#"{"entries":0,"dropped":0,"skipped":0,"by_kind":{},"sources_scanned":[],"#,
-                r#""sources_absent":[".bee/backlog.jsonl",".bee/cells",".bee/decisions.jsonl","docs/history/learnings"],"#,
+                r#""sources_absent":[".bee/backlog.jsonl",".bee/cells",".bee/decisions.jsonl",".bee/logs/errors.jsonl","docs/history/learnings"],"#,
                 r#""mistakes_answer":{"clean":0,"recorded":0,"answered":0,"clean_ratio":null}}"#
             )
         );
@@ -2975,7 +3083,7 @@ mod tests {
         // "not json" + 42 + trace-less cell + frontmatter-less learning = 4
         assert_eq!(data.skipped, 4);
         assert_eq!(data.scanned, vec![SRC_BACKLOG, SRC_CELLS, SRC_DECISIONS, SRC_LEARNINGS]);
-        assert!(data.absent.is_empty());
+        assert_eq!(data.absent, vec![SRC_ERRORS]);
         assert_eq!(
             summary_line(&data),
             "4 entries, 3 dropped (injection: 1, secret: 1, unknown_type: 1)"

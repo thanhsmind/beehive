@@ -4101,6 +4101,7 @@ fn emit_prompt_skew(
     } else {
         eprintln!("{msg}");
     }
+    crate::errors::note_refusal(&msg);
     crate::verbs::record_timing(cwd, cmd, t0, false);
     ExitCode::FAILURE
 }

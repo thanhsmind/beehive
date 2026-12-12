@@ -2504,6 +2504,30 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     #[test]
+    fn errors_a_stop_block_writes_one_stop_block_row_with_its_kind() {
+        let fx = fixture();
+        let root = fx.path();
+        write_json_file(&root.join(".bee").join("config.json"), &json!({"gate_bypass": "total"}));
+        write_json_file(
+            &root.join(".bee").join("state.json"),
+            &json!({"phase": "planning", "mode": "standard", "approved_gates": {"execution": false}}),
+        );
+        let log = root.join(".bee").join("logs").join("errors.jsonl");
+        let stdin = json!({"hook_event_name": "Stop", "cwd": root.to_string_lossy(), "session_id": "s-3"}).to_string();
+        assert!(run_inner_as(&[], &stdin, false).is_ok());
+        let raw = std::fs::read_to_string(&log).unwrap();
+        let rows: Vec<Value> = raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        assert_eq!(rows.len(), 1, "{raw}");
+        assert_eq!(rows[0]["source"], "stop-block");
+        assert_eq!(rows[0]["surface"], "Stop");
+        assert_eq!(rows[0]["code"], "advisory");
+        assert_eq!(rows[0]["session"], "s-3");
+        assert!(run_inner_as(&[], &stdin, false).is_ok());
+        let again = std::fs::read_to_string(&log).unwrap();
+        assert_eq!(again.lines().count(), 1, "the loop guard steps aside, so no second block row");
+    }
+
+    #[test]
     fn the_claims_block_applies_once_and_never_on_the_continuation() {
         assert!(claims_block_applies(&stop_ctx_for(json!({})), false));
         assert!(!claims_block_applies(&stop_ctx_for(json!({})), true));

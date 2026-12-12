@@ -191,6 +191,7 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
     match owner_ask_net::evaluate(&root, &ctx, events) {
         owner_ask_net::OwnerAskOutcome::Pass => {}
         owner_ask_net::OwnerAskOutcome::Block(reason) => {
+            crate::errors::record_stop_block(&root, "owner_ask", session_id.as_deref());
             stdout.push_str(&encode_block(&reason));
             flush(&stdout, &stderr);
             return Ok(());
@@ -240,6 +241,7 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
             return Ok(());
         }
         Ok(AdvisoryOutcome::Block(reason)) => {
+            crate::errors::record_stop_block(&root, "advisory", session_id.as_deref());
             stdout.push_str(&encode_block(&reason));
             flush(&stdout, &stderr);
             return Ok(());
@@ -251,6 +253,7 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
             // never a forced continuation. `Disabled` and `Block` both
             // `return` their own branch above and never reach here.
             if ctx.event == "Stop" && claims_block_applies(&ctx, herding_worker) && !claims_block.is_empty() {
+                crate::errors::record_stop_block(&root, "claims", session_id.as_deref());
                 stdout.push_str(&encode_block(&claims_block.join("\n")));
                 flush(&stdout, &stderr);
                 return Ok(());

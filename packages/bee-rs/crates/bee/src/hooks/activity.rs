@@ -190,6 +190,12 @@ fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
         log_crash(Some(&root), HOOK_NAME, &message, ctx.source);
         append_activity_log(&root, &message);
     }
+    if field(&ctx.payload, "hook_event_name").as_deref() == Some("PostToolUseFailure") {
+        let store = ctx.store_root.as_deref().unwrap_or(&root);
+        let tool = field(&ctx.payload, "tool_name").unwrap_or_default();
+        let error = ctx.payload.get("error").and_then(Value::as_str);
+        crate::errors::record_tool_failure(store, &tool, error, field(&ctx.payload, "session_id").as_deref());
+    }
     if let Some((since, listed, home, ctrl, session_id, scope)) = note_check
         && let Some(reason) = unhomed_note_reason(&home, since, &ctrl, session_id.as_deref(), &listed, &scope)
     {
@@ -3481,6 +3487,35 @@ mod tests {
         memory_note_t10_start_now(&repo, "t11-b");
         assert!(memory_note_bash(&repo, "t11-b").is_empty());
         assert!(memory_note_bash(&repo, "t11-a").contains("earlier.md"));
+    }
+
+    fn error_rows(repo: &Repo) -> Vec<Value> {
+        let raw = std::fs::read_to_string(repo.root.join(".bee").join("logs").join("errors.jsonl")).unwrap_or_default();
+        raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+    }
+
+    #[test]
+    fn errors_a_post_tool_use_failure_writes_one_tool_failure_row_from_the_error_string_only() {
+        let repo = repo();
+        fire(&repo, serde_json::json!({"hook_event_name": "PostToolUse", "session_id": "e-1", "tool_name": "Bash"}));
+        assert!(error_rows(&repo).is_empty());
+        fire(
+            &repo,
+            serde_json::json!({"hook_event_name": "PostToolUseFailure", "session_id": "e-1", "tool_name": "Bash",
+                "tool_input": {"command": "echo SECRET_INPUT_MARKER"}, "error": "Command failed with exit code 3"}),
+        );
+        let rows = error_rows(&repo);
+        assert_eq!(rows.len(), 1, "{rows:?}");
+        assert_eq!(rows[0]["source"], "tool-failure");
+        assert_eq!(rows[0]["surface"], "Bash");
+        assert_eq!(rows[0]["code"], "tool_exit_code");
+        assert_eq!(rows[0]["detail"], "Command failed with exit code 3");
+        assert!(!rows[0].to_string().contains("SECRET_INPUT_MARKER"));
+        fire(&repo, serde_json::json!({"hook_event_name": "PostToolUseFailure", "session_id": "e-1", "tool_name": "Read"}));
+        let rows = error_rows(&repo);
+        assert_eq!(rows[1]["surface"], "Read");
+        assert_eq!(rows[1]["code"], "tool_error");
+        assert_eq!(rows[1]["detail"], Value::Null);
     }
 
     #[test]

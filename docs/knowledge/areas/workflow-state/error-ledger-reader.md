@@ -1,0 +1,37 @@
+---
+type: bee.area
+title: Workflow State — the error ledger reader (`bee report errors` and the errors.jsonl source of `bee feedback collect`)
+description: "Why `bee report errors` rebuilds hook crashes, model-guard denies, detector events and stalled jobs as bee-error/1 rows at read time instead of writing them twice, how a refusal counts as recovered, and how `bee feedback collect` turns each fingerprint into one candidate."
+tags: [workflow-state, error-ledger, report, feedback]
+timestamp: 2026-12-12
+bee:
+  id: workflow-state-error-ledger-reader
+  lifecycle: active
+  areas: [workflow-state]
+  decisions: ["factory-p0b-error-ledger D9, D10, D11 (docs/history/factory-p0b-error-ledger/CONTEXT.md)"]
+  sources: [docs/history/factory-p0b-error-ledger/CONTEXT.md, docs/history/factory-p0b-error-ledger/plan.md]
+  authoritative_for: "workflow-state: how the error ledger is read, grouped and fed to feedback"
+  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs]
+  verified_at: 2026-12-12
+---
+
+# Workflow State — the error ledger reader
+
+Read when: `bee report errors` shows a count you cannot place, a hook crash or stalled job is missing from the ledger file, or `bee feedback collect` lists an `errors.jsonl#<fingerprint>` candidate.
+
+## Boundaries
+
+- The ledger file `errors.jsonl` (in the logs directory of the store) holds only what the writers in `errors.rs` record. Hook crashes and model-guard denies already live in `hooks.jsonl`, detector events in the supervisor's `events.jsonl`, stalls in each job's `job.json` (`last_status` is `stalled`). `bee report errors` converts those to `bee-error/1` rows at read time, so no fact is stored twice and the verb writes only its timing row. A guess: a stalled job carries no stall time, so its row uses the job's `created_at`.
+- Rows built at read time use fixed codes (`hook_crash`, `model_guard_deny`, the detector signal, `stalled`) and a surface of the hook or source name. Grouping by fingerprint therefore separates hooks, not crash messages.
+- `recovered` needs the same verb and the same non-null session in a later `ok:true` timing row inside ten minutes. A refusal with no session never counts as recovered, because matching two unknown sessions would credit another person's success.
+- The `unclassified` share and the share of `cli-refusal` rows carrying a feature are printed so the reader sees how much of the ledger it cannot explain; they are coverage numbers, not a verdict.
+
+## Feedback
+
+`feedback collect` reads only `errors.jsonl` (the read-time sources stay in `report errors`). Each fingerprint becomes one `friction` candidate whose `source` is `errors.jsonl#<fingerprint>` and whose `count` is the row count, so ranking frequency equals the row count. A ledger line that is not JSON adds to `skipped`.
+
+## Pitfalls
+
+- Adding a flag to `report errors` changes the distinct flag-name count pinned in `catalog.rs`; `--by` was the only new name, so the pin moved once.
+- A new command name lengthens the session preamble's command-surface section; it sat 6 characters over its budget when `report errors` landed, so the budget constant was raised once, as an earlier verb did.
+- The registry payload has no generator in this tree; the entry is edited in `registry_payload.json` and checked by the registry tests.

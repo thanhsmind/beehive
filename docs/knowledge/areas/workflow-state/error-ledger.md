@@ -1,0 +1,85 @@
+---
+type: bee.area
+title: Workflow State — the error ledger (the bee-error/1 row and its eight sources; the fingerprint and code rules)
+description: "What a bee-error/1 row in errors.jsonl holds, which of the eight sources are written and which are rebuilt at read time, how the fingerprint and the refusal code are derived, and what `bee report errors` prints."
+tags: [workflow-state, error-ledger, bee-error, fingerprint, refusal, report]
+timestamp: 2026-12-12
+bee:
+  id: workflow-state-error-ledger
+  lifecycle: active
+  areas: [workflow-state]
+  required_context: [areas/workflow-state/overview.md]
+  decisions: ["factory-p0b-error-ledger D1, D2, D3, D4, D5, D8, D9, D10 (docs/history/factory-p0b-error-ledger/CONTEXT.md)"]
+  sources: [docs/history/factory-p0b-error-ledger/CONTEXT.md, docs/history/factory-p0b-error-ledger/plan.md, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs]
+  authoritative_for: "workflow-state: the bee-error/1 row shape, the eight error sources, the fingerprint rule, the refusal code extraction rule"
+  anchors: [packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs]
+  verified_at: 2026-12-12
+---
+
+# Workflow State — the error ledger
+
+Read when: you open `errors.jsonl` in the logs directory of the store and need to know what a row means, why two rows share a fingerprint, where a `code` came from, or why a source you expect is not in the file.
+
+## Purpose
+
+Before the ledger, a failed verb left only a timing row (`ok:false`, no reason), and most guard and hook denials left nothing. The ledger gives every error event one shape so a reader can count failures by cause without an LLM and without parsing prose. The reader side (grouping, `recovered`, feedback) is in [error-ledger-reader.md](error-ledger-reader.md); this concept owns the row and the rules that fill it.
+
+## The row
+
+One JSON object per line, schema `bee-error/1` (factory-p0b-error-ledger D1). The fields are `schema`, `ts`, `source`, `code`, `surface`, `fingerprint`, `feature`, `cell`, `session`, `role`, `job` and `detail`. A field the writer does not know is `null`, never a guess, so a `null` feature means "unknown", not "no feature". The typed struct and the one writer live in the crate-level `errors` module so hooks and verbs share them; find the field list there, not here.
+
+- `detail` keeps at most 200 characters, and each whitespace-separated token that the feedback secret detector flags becomes `[redacted]`. A row never holds tool input or file content (D3).
+- The writer is fail-open: a failed append never changes the exit code or output of the caller (D4). A missing row is therefore possible after a disk error; it never means the action was blocked.
+- Hook-side writers skip a root that has no `.bee` directory, so a hook fired from a scratch directory creates no store.
+
+## The eight sources
+
+`source` is one of eight kebab-case names (D1). Five are written when the event happens (D8, D5); three exist only as rows `bee report errors` builds at read time (D9), so no fact is stored twice.
+
+| Source | Written to `errors.jsonl`? | `surface` | `code` |
+|---|---|---|---|
+| `cli-refusal` | yes, by the timing writer when a verb ends `ok:false` | the verb | extracted from the refusal text (see below) |
+| `guard-deny` | yes for the write guard, worker guard and supply-chain hook; the model guard's deny rows stay in `hooks.jsonl` and are converted at read time | the hook name | the guard rule or deny kind |
+| `tool-failure` | yes, from PostToolUseFailure | the tool name | an error class |
+| `stop-block` | yes, from a Stop hook block | `Stop` | the block kind |
+| `worker-status` | yes, for a herded result that is not done | `herding result` | the status |
+| `hook-crash` | no, read from `hooks.jsonl` | the hook | fixed `hook_crash` |
+| `job-stall` | no, read from each job record with a stalled status | `herding job` | fixed `stalled` |
+| `detector` | no, read from the supervisor's `events.jsonl` | `supervisor` | the detector signal, dashes as underscores |
+
+`guard-deny` is the one source that is both: the same source name covers rows written by three hooks and rows converted from the model guard. A count by `source` mixes them; group by fingerprint to tell them apart.
+
+`worker-status` covers only the results a run actually parses. Subagent return tokens that no code reads (`HANDOFF`, `PARKED`, `NOOP`) have no row of their own; a herded `PARKED` arrives as a `question` result.
+
+## The fingerprint rule
+
+`fingerprint` is the first 12 hex characters of sha256 over `source`, `code` and `surface`, joined with a NUL byte (D2). Events with one fingerprint are one failure: the same cause on the same surface. Time, session, feature and detail are left out on purpose so a failure that spreads across features still groups together. The cost is that two different causes that fall into one `code` on one `surface` share a fingerprint; the `unclassified` code makes that worst, which is why its share is printed.
+
+## The refusal code rule
+
+A refusal emitter stores its text in a process-wide slot, and the timing writer takes the slot when the verb ends `ok:false` and writes one `cli-refusal` row (D5). The code comes from that text by one pure function, in this order:
+
+1. The first bracketed snake-case code in the text, such as a `handoff_due` style tag. An upper-case bracketed code is lowercased.
+2. Else the clause after `refused — `, cut at the first sentence or colon boundary, with quoted spans removed and only plain alphabetic words kept (so ids, numbers and paths drop out), at most six words, joined by underscores.
+3. Else `unclassified`.
+
+A failing verb with an empty slot still writes a row coded `unclassified`. This is deliberate: it lets the reader measure how many refusals no emitter has described yet, instead of hiding them. An emitter that returns a JSON result with a `reason` is folded into the bracketed form so rule 1 catches it. Feature for the row comes from the bound session first, then from the worktree lane that holds the current directory, else `null` (D6).
+
+Guard denials use a sibling rule: an upper-case token in the text, else a bracketed code, else the leading words of the denial; a hook may pass its own code when its text names none.
+
+## `bee report errors`
+
+`bee report errors [--since <7d|48h|ISO>] [--by fingerprint|feature|role|source] [--limit N] [--json]` reads the written file plus the three read-time sources and prints one line per group (D10). Defaults: `--by fingerprint`, `--limit 10`. Each group shows count, first and last seen, features touched, code and surface, and a `recovered` count. The report also prints the `unclassified` share and the share of `cli-refusal` rows that carry a feature. It is read-only apart from its own timing row. How `recovered` is decided and why a refusal with no session never counts is in [error-ledger-reader.md](error-ledger-reader.md).
+
+## Rejected options
+
+- **Keep reading timing rows only.** Rejected because a timing row has no refusal text and, before D6, most failing rows had no feature.
+- **Copy hook crashes, model-guard denies, detector events and stalls into `errors.jsonl` as well.** Rejected (D9): two copies would disagree the first time one writer changed, so those rows are derived at read time.
+- **Hash the whole message for the fingerprint.** Rejected because refusal text carries ids and paths, so every occurrence would be its own group.
+
+## Pointers (implementation)
+
+- Row type, the eight sources, fingerprint, redaction, code extraction and the writers: `packages/bee-rs/crates/bee/src/errors.rs` (`ErrorEvent`, `fingerprint`, `code_from_text`, `record`).
+- Where a failed verb becomes a `cli-refusal` row and where the refusal slot is filled and taken: `packages/bee-rs/crates/bee/src/verbs/mod.rs` (`record_timing`, `timing_feature`).
+- Read-time sources, grouping and output: `packages/bee-rs/crates/bee/src/verbs/report_errors.rs`.
+- Rows written by hooks, and the guard-side rules: [hook-runtime-the-worker-outward-guard.md](../hook-runtime/hook-runtime-the-worker-outward-guard.md).

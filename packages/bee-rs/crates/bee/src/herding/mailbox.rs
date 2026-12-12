@@ -1145,6 +1145,30 @@ pub(crate) fn mark_orphans_with_paseo(
     marked
 }
 
+pub(crate) fn record_worker_status(bee_dir: &Path, job_id: &str, result: &MailboxResult) {
+    let status = match result.status {
+        MailboxStatus::Done => return,
+        MailboxStatus::Blocked => "blocked",
+        MailboxStatus::Question => "question",
+    };
+    let Some(root) = bee_dir.parent() else { return };
+    let spec = match crate::fsutil::read_json(&job_path(bee_dir, job_id)) {
+        crate::fsutil::ReadJson::Parsed(Value::Object(m)) => m,
+        _ => serde_json::Map::new(),
+    };
+    let from_job = |key: &str| spec.get(key).and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_string);
+    let cell_id = from_job("cell_id");
+    let cell = cell_id
+        .as_deref()
+        .and_then(|id| crate::verbs::cells::read_cell(root, id).ok().flatten());
+    let from_cell = |key: &str| {
+        cell.as_ref().and_then(|c| c.get(key)).and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_string)
+    };
+    let feature = from_job("feature").or_else(|| from_cell("feature"));
+    let role = from_job("role").or_else(|| from_cell("role"));
+    crate::errors::record_worker_status(root, status, job_id, cell_id.as_deref(), feature.as_deref(), role.as_deref());
+}
+
 /// Write-on-transition helper for job status projection (D2 468c6cb8, plan Open Question 3).
 ///
 /// Reads `last_status` from `job.json`.
@@ -1247,6 +1271,59 @@ mod tests {
             found.push(word.to_string());
         }
         found
+    }
+
+    fn worker_status_fixture(job: serde_json::Value) -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join(".bee").join("mailbox").join("job-1");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("job.json"), job.to_string()).unwrap();
+        tmp
+    }
+
+    fn worker_status_rows(tmp: &tempfile::TempDir) -> Vec<Value> {
+        let raw = std::fs::read_to_string(tmp.path().join(".bee").join("logs").join("errors.jsonl")).unwrap_or_default();
+        raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+    }
+
+    fn worker_status_result(status: &str) -> MailboxResult {
+        let text = match status {
+            "question" => r#"{"status":"question","summary":"s","files_changed":[],"proof":"p","question":{"text":"why","kind":"technical"}}"#.to_string(),
+            other => format!(r#"{{"status":"{other}","summary":"s","files_changed":[],"proof":"p"}}"#),
+        };
+        parse_result_text(1, &text).unwrap()
+    }
+
+    #[test]
+    fn errors_a_blocked_or_question_result_writes_one_worker_status_row_and_done_writes_none() {
+        let tmp = worker_status_fixture(serde_json::json!({"job_id": "job-1", "cell_id": "c-1", "feature": "alpha", "role": "code"}));
+        let bee = tmp.path().join(".bee");
+        record_worker_status(&bee, "job-1", &worker_status_result("done"));
+        assert!(worker_status_rows(&tmp).is_empty());
+        record_worker_status(&bee, "job-1", &worker_status_result("blocked"));
+        record_worker_status(&bee, "job-1", &worker_status_result("question"));
+        let rows = worker_status_rows(&tmp);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["source"], "worker-status");
+        assert_eq!(rows[0]["code"], "blocked");
+        assert_eq!(rows[1]["code"], "question");
+        for row in &rows {
+            assert_eq!(row["job"], "job-1");
+            assert_eq!(row["cell"], "c-1");
+            assert_eq!(row["feature"], "alpha");
+            assert_eq!(row["role"], "code");
+        }
+    }
+
+    #[test]
+    fn errors_a_worker_status_row_keeps_null_for_what_the_job_record_lacks() {
+        let tmp = worker_status_fixture(serde_json::json!({"job_id": "job-1"}));
+        record_worker_status(&tmp.path().join(".bee"), "job-1", &worker_status_result("blocked"));
+        let rows = worker_status_rows(&tmp);
+        assert_eq!(rows[0]["job"], "job-1");
+        for key in ["cell", "feature", "role"] {
+            assert_eq!(rows[0][key], Value::Null, "{key}");
+        }
     }
 
     // ─── path layout ─────────────────────────────────────────────────────

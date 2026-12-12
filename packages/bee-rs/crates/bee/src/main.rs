@@ -16,6 +16,7 @@ mod comments;
 mod devtools;
 mod fsutil;
 mod doctor;
+mod errors;
 mod herding;
 mod hooks;
 mod integration_queue;

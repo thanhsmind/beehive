@@ -55,14 +55,12 @@ pub fn run(_argv: &[String], stdin: &str) -> Outcome {
         let mailbox = job_mailbox(&cwd, job);
         let input = payload.get("tool_input").and_then(Value::as_object);
         if let Some(reason) = evaluate_read_only(tool_name, input, &cwd, mailbox.as_deref()) {
-            eprintln!("{reason}");
-            return Outcome::Done(ExitCode::from(2));
+            return deny(&payload, &reason);
         }
     }
 
     if let Some(reason) = evaluate_mode_a_tool(mode_a, tool_name) {
-        eprintln!("{reason}");
-        return Outcome::Done(ExitCode::from(2));
+        return deny(&payload, &reason);
     }
 
     if tool_name != "Bash" {
@@ -89,24 +87,36 @@ pub fn run(_argv: &[String], stdin: &str) -> Outcome {
             .or_else(|| std::env::current_dir().ok())
             .unwrap_or_default();
         if let Some(reason) = evaluate_full_suite(command, &cwd, job) {
-            eprintln!("{reason}");
-            return Outcome::Done(ExitCode::from(2));
+            return deny(&payload, &reason);
         }
     }
 
     if mode_a
         && let Some(reason) = evaluate_mode_a(command) {
-            eprintln!("{reason}");
-            return Outcome::Done(ExitCode::from(2));
+            return deny(&payload, &reason);
         }
 
     if mode_b
         && let Some(reason) = evaluate_mode_b(command, &supervisor_allowed) {
-            eprintln!("{reason}");
-            return Outcome::Done(ExitCode::from(2));
+            return deny(&payload, &reason);
         }
 
     Outcome::Done(ExitCode::SUCCESS)
+}
+
+fn deny(payload: &Map<String, Value>, reason: &str) -> Outcome {
+    eprintln!("{reason}");
+    let cwd = payload
+        .get("cwd")
+        .and_then(Value::as_str)
+        .filter(|c| !c.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_default();
+    let root = store_root(&cwd);
+    let session = payload.get("session_id").and_then(Value::as_str);
+    crate::errors::record_guard_deny(&root, "worker-guard", None, reason, session);
+    Outcome::Done(ExitCode::from(2))
 }
 
 pub(crate) fn evaluate_mode_a(command: &str) -> Option<String> {
@@ -307,12 +317,15 @@ fn job_mailbox(cwd: &Path, job: &str) -> Option<PathBuf> {
     if job == "." || job == ".." || job.contains(['/', '\\']) {
         return None;
     }
-    let root = match crate::roots::resolve_roots_core(cwd) {
+    Some(store_root(cwd).join(".bee").join("mailbox").join(job))
+}
+
+fn store_root(cwd: &Path) -> PathBuf {
+    match crate::roots::resolve_roots_core(cwd) {
         crate::roots::Resolution::Ordinary { store_root, .. } => store_root,
         crate::roots::Resolution::LinkedValid { main_root, .. } => main_root,
         _ => cwd.to_path_buf(),
-    };
-    Some(root.join(".bee").join("mailbox").join(job))
+    }
 }
 
 fn settle(path: &Path) -> PathBuf {
@@ -940,6 +953,53 @@ mod tests {
             Some(v) => unsafe { std::env::set_var("BEE_SUPERVISOR_ALLOWED", v) },
             None => unsafe { std::env::remove_var("BEE_SUPERVISOR_ALLOWED") },
         }
+    }
+
+    #[test]
+    fn errors_a_worker_guard_deny_writes_one_guard_deny_row_and_an_allow_writes_none() {
+        let _guard = crate::hooks::herding_env_lock();
+        let keys = ["BEE_HERDING_WORKER", "PASEO_AGENT_ID", "BEE_SUPERVISOR_ALLOWED", "BEE_HERDING_READ_ONLY", "BEE_HERDING_JOB_ID"];
+        let prior: Vec<_> = keys.iter().map(|k| std::env::var_os(k)).collect();
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join(".bee")).unwrap();
+        for k in keys {
+            unsafe { std::env::remove_var(k) };
+        }
+        unsafe { std::env::set_var("BEE_HERDING_WORKER", "1") };
+        unsafe { std::env::set_var("PASEO_AGENT_ID", "agent-1") };
+        let fire = |command: &str| {
+            let payload = serde_json::json!({
+                "session_id": "s-9",
+                "tool_name": "Bash",
+                "cwd": tmp.path().display().to_string(),
+                "tool_input": { "command": command }
+            });
+            match run(&[], &payload.to_string()) {
+                Outcome::Done(code) => format!("{code:?}"),
+                Outcome::Delegate => "delegate".to_string(),
+            }
+        };
+        let allowed = fire("ls");
+        let log = tmp.path().join(".bee").join("logs").join("errors.jsonl");
+        let after_allow = log.exists();
+        let denied = fire("git push origin main");
+        for (k, v) in keys.iter().zip(prior) {
+            match v {
+                Some(v) => unsafe { std::env::set_var(k, v) },
+                None => unsafe { std::env::remove_var(k) },
+            }
+        }
+        let expected_two = format!("{:?}", std::process::ExitCode::from(2));
+        assert_ne!(allowed, expected_two);
+        assert!(!after_allow);
+        assert_eq!(denied, expected_two);
+        let raw = std::fs::read_to_string(&log).unwrap();
+        let rows: Vec<Value> = raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        assert_eq!(rows.len(), 1, "{raw}");
+        assert_eq!(rows[0]["source"], "guard-deny");
+        assert_eq!(rows[0]["surface"], "worker-guard");
+        assert_eq!(rows[0]["session"], "s-9");
+        assert_ne!(rows[0]["code"], crate::errors::UNCLASSIFIED);
     }
 
     #[test]

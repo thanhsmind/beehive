@@ -4134,15 +4134,15 @@ mod freshness_tests {
     }
 
     #[test]
-    fn timings_row_keeps_the_four_keys_and_adds_feature() {
+    fn timings_row_keeps_the_four_keys_and_adds_feature_code_and_session() {
         let tmp = tempfile::tempdir().unwrap();
         session_record(tmp.path(), "s-bound", Some("alpha"));
-        let row = crate::verbs::timing_row(tmp.path(), "knowledge show", 7, true, "2026-11-07T00:00:00.000Z", Some("s-bound"));
+        let row = crate::verbs::timing_row(tmp.path(), "knowledge show", 7, true, "2026-11-07T00:00:00.000Z", Some("s-bound"), None, tmp.path());
         assert_eq!(
             row,
-            json!({"ts": "2026-11-07T00:00:00.000Z", "cmd": "knowledge show", "ms": 7, "ok": true, "feature": "alpha"})
+            json!({"ts": "2026-11-07T00:00:00.000Z", "cmd": "knowledge show", "ms": 7, "ok": true, "code": null, "session": "s-bound", "feature": "alpha"})
         );
-        let bare = crate::verbs::timing_row(tmp.path(), "status", 3, true, "2026-11-07T00:00:00.000Z", None);
+        let bare = crate::verbs::timing_row(tmp.path(), "status", 3, true, "2026-11-07T00:00:00.000Z", None, None, tmp.path());
         assert_eq!(bare["feature"], Value::Null);
         assert_eq!(bare["cmd"], "status");
     }

@@ -284,7 +284,14 @@ fn record_session_context_if_bee_verb(
 }
 
 pub(crate) fn run_native(ctx: &HookContext) -> R<Emit> {
-    run_native_with_roots(ctx, &HarnessRoots::detect())
+    let emit = run_native_with_roots(ctx, &HarnessRoots::detect())?;
+    if emit.code == 2
+        && let Some(store) = ctx.store_root.as_ref().or(ctx.root.as_ref())
+    {
+        let session = ctx.payload.get("session_id").and_then(Value::as_str);
+        crate::errors::record_guard_deny(store, HOOK_NAME, None, &emit.stderr, session);
+    }
+    Ok(emit)
 }
 
 /// gh-1 (E1): the harness allowlist roots ride in as a parameter so tests can
