@@ -1,0 +1,123 @@
+{
+  "id": "rel21321-1",
+  "feature": "release-2-132-1",
+  "title": "Publish release 2.132.1 through the sanctioned script",
+  "lane": "small",
+  "role": "deploy",
+  "deps": [],
+  "decisions": [
+    "e7e55ee4-4e5a-4ba0-990e-474f83bb73fe"
+  ],
+  "files": [
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/release-2-132-1/CONTEXT.md",
+    "scripts/release.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run `scripts/release.sh 2.132.1` with BEE_DISPATCH_ID set to an authorized deployment dispatch and the CI-pinned opencode 1.18.16 (/mnt/data/Projects/goglbe/beehive/.bee/tmp/oc11816/bin) first on PATH and CARGO_TARGET_DIR=/home/thanhsmind/.cache/cargo-target-rel21321, so the opencode contract tests run green. The script bumps both plugin manifests, runs the regen chain (render-skill-trees, onboard --apply, release-manifest --write), runs the declared test suite before tagging, makes the release commit, tags v2.132.1, pushes main and the tag, waits for the release-binaries workflow and verifies the published assets. Never walk those steps by hand. Re-running at a version already committed is idempotent — it resumes the tail. The regen obligation on .claude-plugin/plugin.json is discharged INSIDE the script's own regen chain, which is why the release manifest rides this cell's files.",
+  "verify": "bash scripts/release.sh 2.132.1 && bee dev release-manifest --check",
+  "must_haves": {
+    "truths": [
+      "both plugin manifests report 2.132.1",
+      "tag v2.132.1 exists locally and on the remote",
+      "the GitHub release for v2.132.1 carries the binaries and SHA256SUMS",
+      "the script printed its final OK line"
+    ],
+    "artifacts": [
+      {
+        "path": ".claude-plugin/plugin.json",
+        "substantive": "version 2.132.1"
+      },
+      {
+        "path": ".codex-plugin/plugin.json",
+        "substantive": "version 2.132.1"
+      }
+    ],
+    "key_links": [
+      "the pushed tag is what triggers release-binaries.yml"
+    ],
+    "prohibitions": [
+      "Do not hand-walk bump, tag or push",
+      "Do not skip the test gate"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "deploy-rel21321",
+    "outcome": "Released bee 2.132.1: release.sh exit 0, main+tag pushed at ad6a394c4, Release binaries CI success, 5 binaries + SHA256SUMS verified",
+    "files_changed": [
+      ".agents/skills/.bee-skills-version.json",
+      ".bee/onboarding.json",
+      ".claude-plugin/plugin.json",
+      ".claude/skills/.bee-skills-version.json",
+      ".codex-plugin/plugin.json",
+      ".opencode/skills/.bee-skills-version.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "sync-ack: release cell: the script's own regen chain discharged the manifest sync"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T23:31:20.050Z",
+    "behavior_change": false,
+    "verification_evidence": "release-binaries run https://github.com/thanhsmind/beehive/actions/runs/49040106646 success; v2.132.1 carries 5 binaries and SHA256SUMS",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "e575e018-50af-4af1-8afa-b92ad0732e6d",
+    "verify_command": "bash scripts/release.sh 2.132.1 && bee dev release-manifest --check",
+    "claimed_at": "2026-12-12T23:15:30.562Z",
+    "knowledge_delta": [],
+    "sync_ack": "release cell: the script's own regen chain discharged the manifest sync",
+    "mistakes": [
+      {
+        "wrong": "Ran release.sh twice before it could pass: bee writes after the last commit dirtied the tree, then the shared cargo-target-vct cache turned two tests red",
+        "better": "keep the tree clean right up to dispatch and use the plan's fresh private CARGO_TARGET_DIR",
+        "fix_at": "doctrine"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "checked the published tag, CI run and assets with my own gh and git-ls-remote calls, not only the worker's report"
+      }
+    ],
+    "commit_pending": "release commit ad6a394c4 comes from scripts/release.sh and carries no cell trailer",
+    "changed_lines": 20,
+    "report": {
+      "outcome": "Released bee 2.132.1: release.sh exit 0, main+tag pushed at ad6a394c4, Release binaries CI success, 5 binaries + SHA256SUMS verified",
+      "commit": "ad6a394c4be61347462c004ab28eda2354572765",
+      "files": [
+        ".agents/skills/.bee-skills-version.json",
+        ".bee/onboarding.json",
+        ".claude-plugin/plugin.json",
+        ".claude/skills/.bee-skills-version.json",
+        ".codex-plugin/plugin.json",
+        ".opencode/skills/.bee-skills-version.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.132.1 && bee dev release-manifest --check — green:live — release-binaries run https://github.com/thanhsmind/beehive/actions/runs/49040106646 success; v2.132.1 carries 5 binaries and SHA256SUMS",
+      "deviations": [],
+      "reaction": "confirm",
+      "skipped": [
+        "supervisor-haiku onboarding skill not re-applied — script skipped it because .claude/skills/supervisor-haiku has bee-unwritten edits; needs a human decision"
+      ],
+      "patch_id": "6781fca43cab200003c5a67206d60a1748c75e69"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "supervisor-haiku onboarding skill not re-applied — script skipped it because .claude/skills/supervisor-haiku has bee-unwritten edits; needs a human decision"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

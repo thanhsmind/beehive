@@ -1,0 +1,102 @@
+{
+  "id": "rel21321-1c",
+  "feature": "release-2-132-1",
+  "title": "Check the published 2.132.1 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21321-1"
+  ],
+  "decisions": [
+    "e7e55ee4-4e5a-4ba0-990e-474f83bb73fe",
+    "92e22715-8759-4495-9a92-1520ff9884fc"
+  ],
+  "files": [
+    "docs/history/release-2-132-1/reports/rel21321-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-132-1/CONTEXT.md",
+    "docs/history/release-2-132-1/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.132.1; tag v2.132.1 exists locally and on origin (git ls-remote --tags origin v2.132.1); the GitHub release v2.132.1 lists the five binaries and SHA256SUMS (gh release view v2.132.1 --json assets); the release-binaries run for v2.132.1 concluded success. Write each check with its command and output to docs/history/release-2-132-1/reports/rel21321-1c.md and commit it with the trailer cell: rel21321-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.132.1 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "check-rel21321",
+    "outcome": "Checked published 2.132.1 read-only: manifests at 2.132.1, tag on origin, 5 binaries + SHA256SUMS, release-binaries run success; report committed 7797b4da3",
+    "files_changed": [
+      "docs/history/release-2-132-1/reports/rel21321-1c.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-12T23:32:39.425Z",
+    "behavior_change": false,
+    "verification_evidence": "read-only check of the published release https://github.com/thanhsmind/beehive/releases/tag/v2.132.1",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "e575e018-50af-4af1-8afa-b92ad0732e6d",
+    "verify_command": "gh release view v2.132.1 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-12T23:31:37.176Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "checked the live origin refs, release assets and SHA256SUMS contents, not the upstream cell's self-report"
+      }
+    ],
+    "changed_lines": 66,
+    "report": {
+      "outcome": "Checked published 2.132.1 read-only: manifests at 2.132.1, tag on origin, 5 binaries + SHA256SUMS, release-binaries run success; report committed 7797b4da3",
+      "commit": "7797b4da39e944f721ddab6b2b2b317f636b620f",
+      "files": [
+        "docs/history/release-2-132-1/reports/rel21321-1c.md"
+      ],
+      "tests": "gh release view v2.132.1 --json assets --jq '.assets | length' — green:live — read-only check of the published release https://github.com/thanhsmind/beehive/releases/tag/v2.132.1",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — checked the live origin refs, release assets and SHA256SUMS contents, not the upstream cell's self-report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy + cargo test --release proof — commit touches only a docs report, no source changed"
+      ],
+      "patch_id": "d1d19f0a88ecc18407e91cf0ba0cac30fe9b424d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy + cargo test --release proof — commit touches only a docs report, no source changed"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 22937,
+    "cached": 114623,
+    "total": 137560,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 22937,
+        "cached": 114623,
+        "total": 137560
+      }
+    },
+    "jobs": [
+      "job-1797118308918-1659937-1"
+    ]
+  }
+}
