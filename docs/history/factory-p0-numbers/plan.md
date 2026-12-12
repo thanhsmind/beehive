@@ -17,7 +17,7 @@ tutorial skipped: no other code calls these verbs as a library.
 |---|-------|-------|--------|-------------------|
 | 1 | Only the paseo path writes usage. | read | packages/bee-rs/crates/bee/src/herding/run.rs:4791 | `record_round_usage` |
 | 2 | The scorecard sums job usage per feature. | read | packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs:744 | `job_cost` |
-| 3 | The close usage record holds leader tokens per feature. | read | .bee/usage/factory-plan-r4.json | `"totals": {"main"` |
+| 3 | The scorecard already reads the close usage records. | read | packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs:685 | `for path in json_files(&bee.join("usage")) {` |
 
 ## Throughput checkpoint
 
