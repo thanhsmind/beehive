@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"team-profiles\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"team-profiles\" (lane).",
+  "next_action": "Merged into main at 532fd89; reload the product and test \"team-profiles\", then either approve uat (\"bee gate --name uat --approved true --lane team-profiles\") or fix it in the worktree and merge again.",
   "created_at": "2026-11-25T15:48:31.998Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: team-profiles",
+    "asked_at": "2026-12-12T08:09:34.401Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -866,12 +871,5 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-12T07:51:20.493Z"
-  },
-  "merge_ready": {
-    "since": "2026-11-25T17:23:03.844Z",
-    "branch": "wt/team-profiles",
-    "worktree_id": "beehive--wt--team-profiles",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
