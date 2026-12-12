@@ -45,4 +45,4 @@ None.
 
 ## Deferred Ideas
 
-- `blind-lanes-and-the-convergence-dossier.md` and `freshness-and-document-homes.md` are suspect and loaded 5 or more times. Trigger: the next upkeep run.
+None. The upkeep audit row names the concepts that this run did not pick.
