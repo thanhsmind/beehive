@@ -23,7 +23,9 @@ Read when: `bee report errors` shows a count you cannot place, a hook crash or s
 
 - The ledger file `errors.jsonl` (in the logs directory of the store) holds only what the writers in `errors.rs` record. Hook crashes and model-guard denies already live in `hooks.jsonl`, detector events in the supervisor's `events.jsonl`, stalls in each job's `job.json` (`last_status` is `stalled`). `bee report errors` converts those to `bee-error/1` rows at read time, so no fact is stored twice and the verb writes only its timing row. A guess: a stalled job carries no stall time, so its row uses the job's `created_at`.
 - Rows built at read time use fixed codes (`hook_crash`, `model_guard_deny`, the detector signal, `stalled`) and a surface of the hook or source name. Grouping by fingerprint therefore separates hooks, not crash messages.
+<!-- bee:not-a-deferral: this line states how bee report errors counts a recovered refusal now; it promises no later work -->
 - `recovered` needs the same verb and the same non-null session in a later `ok:true` timing row inside ten minutes. A refusal with no session never counts as recovered, because matching two unknown sessions would credit another person's success.
+<!-- /bee:not-a-deferral -->
 - The `unclassified` share and the share of `cli-refusal` rows carrying a feature are printed so the reader sees how much of the ledger it cannot explain; they are coverage numbers, not a verdict.
 
 ## Feedback

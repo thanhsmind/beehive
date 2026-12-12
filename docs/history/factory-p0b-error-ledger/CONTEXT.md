@@ -58,4 +58,4 @@ None.
 
 ## Deferred Ideas
 
-- A rotation or size cap for `errors.jsonl`. Trigger: the file passes 50 MB.
+- A rotation or size cap for `errors.jsonl`. Trigger: the file passes 50 MB (`errors-jsonl-passes-50-mb-then-add-a-rot__fe8f9d56`).
