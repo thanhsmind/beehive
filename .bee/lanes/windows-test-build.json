@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[2] `bee backlog pbi add` → p-c9d5ee52",
-    "asked_at": "2026-12-12T08:24:45.713Z",
+    "subject": "[1] Output của lần chạy nền bw879zchg: \"every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap ... FAILED\", \"15 pa",
+    "asked_at": "2026-12-12T08:35:41.935Z",
     "session": "dafc8853-0f48-490a-b1a9-a67aa688c034"
   },
   "route": {

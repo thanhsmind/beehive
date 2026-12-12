@@ -1,6 +1,6 @@
 {
   "request_id": "bee-handoff-cca6f49b-e10c-463e-87ce-61d451dfe8db-mark-mxk4kea8",
-  "run_id": "run-a30c8444558d26c1",
+  "run_id": "run-ca842b9c9f589a74",
   "project_id": "beehive",
   "session_id": "cca6f49b-e10c-463e-87ce-61d451dfe8db",
   "feature": "windows-test-build",
@@ -17,6 +17,14 @@
       "branch": "wt/factory-p0-numbers"
     }
   ],
-  "follow_ups": [],
+  "follow_ups": [
+    {
+      "run_id": "run-ca842b9c9f589a74",
+      "request_id": "bee-handoff-followup-run-a30c8444558d26c1-1",
+      "sent_at": "2026-12-12T08:35:41.850Z",
+      "reason": "branch wt/factory-p0-numbers is not merged into main",
+      "parent_status": "done"
+    }
+  ],
   "status": "open"
 }

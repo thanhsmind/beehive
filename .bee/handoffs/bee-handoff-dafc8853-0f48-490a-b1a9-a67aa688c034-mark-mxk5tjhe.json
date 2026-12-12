@@ -1,0 +1,26 @@
+{
+  "request_id": "bee-handoff-dafc8853-0f48-490a-b1a9-a67aa688c034-mark-mxk5tjhe",
+  "run_id": "run-baed355d22dadc31",
+  "project_id": "beehive",
+  "session_id": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-12T08:35:27.100Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-dafc8853-0f48-490a-b1a9-a67aa688c034-mark-mxk5tjhe.md",
+  "task_text": "Handoff from previous leader session (context 121k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nspec-drop sup-20261212-098d:r5 from waggledance. Owner request (2026-12-12, verbatim, Vietnamese): \"Làm tiếp việc tiếp theo\" = build P0 (honest cost numbers, PBI p-0bd55ea1) and P0b (error ledger, PBI p-2840f04f) of docs/history/research/warp-self-improving-factory-plan.md, in parallel. Both owner decisions are answered; full autopilot gate bypass is on.\n\nSTATE\nA) factory-p0-numbers (worktree /mnt/data/Projects/goglbe/beehive--wt--factory-p0-numbers, branch wt/factory-p0-numbers): ALL cells fpn-1..4 capped AND leader-checked. Main was merged into the branch (commit 9e70744f1, registry_payload.json resolved per command; only report.outcomes differs from main). A bee test was started at 9e70744f1 with CARGO_TARGET_DIR=/home/thanhsmind/.cache/cargo-target-fpn; read the worktree's .bee/logs/test-results.json (head must be 9e70744f1) or re-run it. The prior bee test at a7b434110 had clippy green and exactly 2 reds, both outside the feature: opencode_plugin_contracts browser_files_upload anchor (also red on main dfea92277, PBI p-c9d5ee52) and herding::tmux::tests::tmux_pane_split_sizes_the_child_as_the_complement_of_the_parent_s_ratio (flake under load, passes alone, tmux.rs untouched). NEXT: if the reds are the same, from main run: bee worktree merge --id beehive--wt--factory-p0-numbers --full-suite-waiver \"<those two reds with evidence>\". Then bee close (uat door: audit log uat-deferral under full bypass), reinstall .bee/bin/bee from $CARGO_TARGET_DIR/release/bee, mark PBI p-0bd55ea1, live proof: bee report outcomes --by-feature --outliers on the real store.\nB) factory-p0b-error-ledger (worktree /mnt/data/Projects/goglbe/beehive--wt--factory-p0b-error-ledger, branch wt/factory-p0b-error-ledger): feb-1 (c7775307b) and feb-2 (79390c833) capped, diffs reviewed. feb-2 writes worker-status rows only for blocked and question, because MailboxStatus has only Done/Blocked/Question (handoff/parked/noop are not parsed anywhere); accepted. feb-1 left allow(dead_code) on errors::Source for feb-2/feb-3. NEXT: dispatch feb-3 (bee report errors + feedback collect), then feb-4 (docs), then feb-5 (tester; its contract decision fe8f9d56 is already cited). Then leader-check each cell (payloads under .bee/workers/lc/<id>.json; helper .bee/tmp/disp/lc.py builds them, fix artifact picks by hand), git merge main into the branch if main moved, bee test, merge, close, mark PBI p-2840f04f. Live proof: bee report errors on the real store.\n\nHOW\n- Each cell: from main, bee dispatch prepare --runtime claude --kind cell --cell <id> --worker <id>-impl --claim --feature <f> --json > .bee/tmp/disp/<id>.json (never /tmp: write guard), then run payload.command with payload.stdin via python3 -I in background.\n- A worker that did not cap: if reaction is confirm or has stopped, bee cells finish --id <id> --from-job <job> --proof-result green:unit --no-mistakes --no-principle-used --sync-ack \"<reason>\". If reaction partial without stopped, use .bee/tmp/disp/settle.py <job> <cell> \"<stopped>\" <worktree> \"<proof note>\" to build a report, then cells finish --report-file --files <commit paths> --no-principle-used.\n- Write into a worktree only after EnterWorktree path=<wt>; ExitWorktree keep before control-plane verbs (dispatch prepare refuses in a worktree, and a cd in a compound command is refused by the write guard).\n- Filed follow-ups: PBI for audit KINDS waiting-on/owner-input (also in fpn CONTEXT Deferred Ideas), PBI p-c9d5ee52 (opencode anchor). Mistake reflected: herding run settle hint misses the stopped key and verify-shaped proof.\n\nSTANDING ORDERS: reply to owner in Vietnamese; docs in ASD-STE100; ask only via waggledance mail send --to wd --corr sup-20261212-098d --kind question if a new decision blocks; report with waggledance mail send --to wd --corr sup-20261212-098d --kind result including the completion-report block (docs/handbook/waggledance-completion-report.md, bee report usage --corr sup-20261212-098d).\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/factory-p0-numbers"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/factory-p0b-error-ledger"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
