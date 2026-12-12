@@ -1567,11 +1567,25 @@ mod tests {
         fn a_beehive_session_whose_board_says_supervisor_gets_the_leader_preamble() {
             let tmp = tempfile::tempdir().unwrap();
             vendored_repo(tmp.path());
+            std::fs::write(tmp.path().join(".bee").join("LEADER.md"), "# leader\n").unwrap();
             let board = FakeBoardBin::new(&mixed_project_board("beehive"));
             for source in ["startup", "clear", "compact"] {
                 let run = run_hook_child(tmp.path(), source, &board);
+                if source == "compact" {
+                    assert!(run.hook.contains("compact capsule"), "source={source}: {}", run.hook);
+                    assert!(run.hook.contains(".bee/LEADER.md, read in full"), "source={source}: {}", run.hook);
+                } else {
+                    assert!(!run.expected.is_empty(), "source={source}");
+                    assert_eq!(run.hook, run.expected, "source={source}");
+                    assert!(run.hook.contains("Leader doctrine: read .bee/LEADER.md in full now"), "source={source}: {}", run.hook);
+                }
+                assert!(!run.hook.contains("Supervisor session:"), "source={source}: {}", run.hook);
+                assert!(!run.hook.contains(".bee/playbooks/supervisor.md"), "source={source}: {}", run.hook);
                 assert!(!run.hook.contains("### Supervisor board"), "source={source}: {}", run.hook);
-                assert!(!run.hook.contains("goglbe-tools request"), "source={source}: {}", run.hook);
+                for p in MIXED_PROJECTS {
+                    assert!(!run.hook.contains(&format!("{p} request")), "source={source} shows {p}: {}", run.hook);
+                    assert!(!run.hook.contains(&format!("{p} ask")), "source={source} shows {p}: {}", run.hook);
+                }
                 assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("leader"), "source={source}");
             }
         }
@@ -1580,9 +1594,16 @@ mod tests {
         fn a_waggledance_supervisor_hook_keeps_every_project() {
             let tmp = tempfile::tempdir().unwrap();
             vendored_repo(tmp.path());
+            std::fs::write(tmp.path().join(".bee").join("LEADER.md"), "# leader\n").unwrap();
             let board = FakeBoardBin::new(&mixed_project_board("waggledance"));
-            for source in ["startup", "clear"] {
+            for source in ["startup", "clear", "compact"] {
                 let run = run_hook_child(tmp.path(), source, &board);
+                assert_eq!(run.hook, run.expected, "source={source}");
+                assert!(run.hook.contains("Supervisor session: read .bee/playbooks/supervisor.md in full now"), "source={source}: {}", run.hook);
+                assert!(!run.hook.contains("Leader doctrine:"), "source={source}: {}", run.hook);
+                assert!(run.hook.contains("- Project: waggledance"), "source={source}: {}", run.hook);
+                assert!(run.hook.contains("### Supervisor board"), "source={source}: {}", run.hook);
+                assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("supervisor"), "source={source}");
                 assert!(run.hook.contains("Open requests (3):"), "source={source}: {}", run.hook);
                 assert!(run.hook.contains("Asks waiting on the human (3):"), "source={source}: {}", run.hook);
                 for p in MIXED_PROJECTS {
@@ -1622,6 +1643,23 @@ mod tests {
             }
             let part1 = playbook_section(&text, "## Part 1");
             assert!(part1.contains("This session is in the waggledance project."), "Part 1 example is not set in waggledance");
+        }
+
+        #[test]
+        fn the_rendered_supervisor_playbook_matches_the_package_copy() {
+            let pkg = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../bee/playbooks/supervisor.md");
+            let rendered = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../.bee/playbooks/supervisor.md");
+            assert_eq!(std::fs::read_to_string(&rendered).unwrap(), std::fs::read_to_string(&pkg).unwrap());
+        }
+
+        #[test]
+        fn the_agents_block_puts_the_supervisor_session_in_the_waggledance_project_only() {
+            for rel in ["../../../bee/AGENTS.block.md", "../../../../AGENTS.md"] {
+                let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)).unwrap();
+                let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                assert!(flat.contains("A supervisor session exists only in the waggledance project;"), "{rel} lacks the waggledance-only rule");
+                assert!(flat.contains("Every other session is a leader"), "{rel} lacks the leader rule");
+            }
         }
 
         #[test]
