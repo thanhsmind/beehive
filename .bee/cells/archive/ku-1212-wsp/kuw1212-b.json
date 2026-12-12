@@ -1,0 +1,155 @@
+{
+  "id": "kuw1212-b",
+  "title": "Check the corrected workspace-protocol concept against its source",
+  "feature": "ku-1212-wsp",
+  "role": "test",
+  "lane": "tiny",
+  "deps": [
+    "kuw1212-a"
+  ],
+  "files": [
+    "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+  ],
+  "action": "Read the kuw1212-a diff. Check the new sentences against verify_dispatch in packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs:5625-5681. Check that the five concepts carry a verified_commit at the kuw1212-a commit or later. Run the verify. Edit nothing unless a sentence is wrong.",
+  "goal": "Independent proof that the new sentences match the code and the five concepts are confirmed.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(workflow-state/workspace-protocol|bee-herding/claude-session-transport|bee-herding/thin-peer-boot|project/overview|workflow-state/outcome-scorecard)\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+  ],
+  "must_haves": {
+    "why": "A docs cell never certifies itself.",
+    "out_of_scope": [
+      "other concepts",
+      "product code"
+    ],
+    "truths": [
+      "the new sentences match their cited source",
+      "no stale_anchor finding names the five concepts"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "1f293384-e2ab-4b0e-a377-75c21938246f"
+  ],
+  "trace": {
+    "worker": "kuw1212-b-worker",
+    "outcome": "kuw1212-a sentences match verify_dispatch prepare.rs:5625-5681; five concepts free of stale_anchor; no edits needed (reviewed 32e720379)",
+    "files_changed": [
+      "docs/history/ku-1212-wsp/CONTEXT.md",
+      "docs/history/ku-1212-wsp/plan.md",
+      "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+      "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-12T10:53:23.774Z",
+    "behavior_change": false,
+    "verification_evidence": "bee knowledge check && bee knowledge index --check && ! strict stale_anchor rg on five concepts — green:static — docs-only test cell",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "970d1980-4263-4b40-a014-18c79828853f",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(workflow-state/workspace-protocol|bee-herding/claude-session-transport|bee-herding/thin-peer-boot|project/overview|workflow-state/outcome-scorecard)\"",
+    "claimed_at": "2026-12-12T10:52:46.529Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+      "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "traced each sentence to code before confirming instead of editing"
+      }
+    ],
+    "commit_pending": "read-only test cell: checked kuw1212-a (32e720379) against verify_dispatch and found nothing to change, so no commit",
+    "changed_lines": 18,
+    "report": {
+      "outcome": "kuw1212-a sentences match verify_dispatch prepare.rs:5625-5681; five concepts free of stale_anchor; no edits needed (reviewed 32e720379)",
+      "commit": "32e720379fe6d2e3cb267aff79f4debcd060d160",
+      "files": [
+        "docs/history/ku-1212-wsp/CONTEXT.md",
+        "docs/history/ku-1212-wsp/plan.md",
+        "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+        "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+        "docs/knowledge/areas/project/overview.md",
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+        "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(workflow-state/workspace-protocol|bee-herding/claude-session-transport|bee-herding/thin-peer-boot|project/overview|workflow-state/outcome-scorecard)\" — green:static — bee knowledge check && bee knowledge index --check && ! strict stale_anchor rg on five concepts — green:static — docs-only test cell",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — traced each sentence to code before confirming instead of editing"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — no code or file changed"
+      ],
+      "unknowns": [
+        "verified_commit is 3b8ebbe1a (parent of kuw1212-a commit), not the commit itself; a commit cannot hold its own sha and the range touches no anchors"
+      ],
+      "patch_id": "651fa8365480333c5dfd497ff59bb9aea1111eea"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — no code or file changed"
+    ],
+    "unknowns": [
+      "verified_commit is 3b8ebbe1a (parent of kuw1212-a commit), not the commit itself; a commit cannot hold its own sha and the range touches no anchors"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "docs/knowledge/areas/workflow-state/workspace-protocol.md",
+            "artifact": "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+          },
+          {
+            "requirement": "the new sentences match their cited source",
+            "artifact": "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+          },
+          {
+            "requirement": "no stale_anchor finding names the five concepts",
+            "artifact": "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+          }
+        ],
+        "recorded_at": "2026-12-12T10:56:59.820Z",
+        "recorded_by": "970d1980-4263-4b40-a014-18c79828853f",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 20259,
+    "cached": 66235,
+    "total": 86494,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 20259,
+        "cached": 66235,
+        "total": 86494
+      }
+    },
+    "jobs": [
+      "job-1797072770151-3314686-1"
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "id": "kuw1212-a",
+  "title": "Name the prompt_file_unreadable refusal in the workspace-protocol verify rule and confirm four concepts that held",
+  "feature": "ku-1212-wsp",
+  "role": "docs",
+  "lane": "tiny",
+  "files": [
+    "docs/knowledge/areas/workflow-state/workspace-protocol.md",
+    "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+    "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+    "docs/knowledge/areas/project/overview.md",
+    "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/areas/workflow-state/index.md",
+    "docs/knowledge/areas/bee-herding/index.md",
+    "docs/knowledge/areas/project/index.md"
+  ],
+  "action": "Revise in place in ASD-STE100; never append a correction. In docs/knowledge/areas/workflow-state/workspace-protocol.md: (1) in the '**`bee dispatch verify` (D8).**' paragraph, replace the sentence 'Verify exits 0 whenever it finds the record.' with sentences that say: when --prompt-file is given, the record has a prompt_sha256, and the file cannot be read, verify returns the typed refusal prompt_file_unreadable and exits 1; its fix tells the leader to save the carried prompt field byte-exact and run again; in every other case where it finds the record, verify exits 0. (2) Replace R7 ('`bee dispatch verify` reports and never gates. It exits 0 for every record it finds (D8).') so it says verify reports and never gates, and exits 0 for every record it finds, except the prompt_file_unreadable refusal, which exits 1 (D8). Source: verify_dispatch in packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs:5625-5681 (refuse returns exit 1 at :5632; the unreadable branch at :5663-5668). Check the description frontmatter line and the 'Read when:' line; change them only if they state the exit rule. Then run .bee/bin/bee knowledge confirm --id for each of workflow-state-workspace-protocol, bee-herding-claude-session-transport, bee-herding-thin-peer-boot, area-project-overview, workflow-state-outcome-scorecard. Regenerate the indexes with .bee/bin/bee knowledge index.",
+  "goal": "The workspace-protocol concept states every verify exit path and all five concepts are confirmed at HEAD.",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+  ],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(workflow-state/workspace-protocol|bee-herding/claude-session-transport|bee-herding/thin-peer-boot|project/overview|workflow-state/outcome-scorecard)\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+  ],
+  "must_haves": {
+    "why": "A knowledge-upkeep run found one concept whose verify exit rule misses a refusal and four that held.",
+    "out_of_scope": [
+      "product code",
+      "other concepts",
+      "the pre-existing dangling_code_path findings"
+    ],
+    "truths": [
+      "the D8 paragraph and R7 name the prompt_file_unreadable refusal and its exit 1",
+      "no stale_anchor finding names the five concepts"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "Revise in place; never append a correction",
+      "Never hand-edit generated index.md files"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "deps": [],
+  "decisions": [],
+  "trace": {
+    "worker": "kuw1212-a-worker",
+    "outcome": "D8 paragraph and R7 now name prompt_file_unreadable exit 1; five concepts confirmed; commit 32e720379",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/workspace-protocol.md",
+      "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-12T10:52:23.557Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only cell",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "970d1980-4263-4b40-a014-18c79828853f",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(workflow-state/workspace-protocol|bee-herding/claude-session-transport|bee-herding/thin-peer-boot|project/overview|workflow-state/outcome-scorecard)\"",
+    "claimed_at": "2026-12-12T10:51:54.108Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/workspace-protocol.md",
+      "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "extended the existing verify paragraph and R7 in place"
+      }
+    ],
+    "changed_lines": 18,
+    "report": {
+      "outcome": "D8 paragraph and R7 now name prompt_file_unreadable exit 1; five concepts confirmed; commit 32e720379",
+      "commit": "32e720379fe6d2e3cb267aff79f4debcd060d160",
+      "files": [
+        "docs/knowledge/areas/workflow-state/workspace-protocol.md",
+        "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+        "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+        "docs/knowledge/areas/project/overview.md",
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(workflow-state/workspace-protocol|bee-herding/claude-session-transport|bee-herding/thin-peer-boot|project/overview|workflow-state/outcome-scorecard)\" — green:static — docs-only cell",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — extended the existing verify paragraph and R7 in place"
+      ],
+      "patch_id": "651fa8365480333c5dfd497ff59bb9aea1111eea"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "docs/knowledge/areas/workflow-state/workspace-protocol.md",
+            "artifact": "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+            "artifact": "docs/knowledge/areas/bee-herding/claude-session-transport.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+            "artifact": "docs/knowledge/areas/bee-herding/thin-peer-boot.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/project/overview.md",
+            "artifact": "docs/knowledge/areas/project/overview.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+            "artifact": "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+          },
+          {
+            "requirement": "docs/knowledge/index.md",
+            "artifact": "docs/knowledge/index.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/workflow-state/index.md",
+            "artifact": "docs/knowledge/areas/workflow-state/index.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/bee-herding/index.md",
+            "artifact": "docs/knowledge/areas/bee-herding/index.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/project/index.md",
+            "artifact": "docs/knowledge/areas/project/index.md"
+          },
+          {
+            "requirement": "the D8 paragraph and R7 name the prompt_file_unreadable refusal and its exit 1",
+            "artifact": "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+          },
+          {
+            "requirement": "no stale_anchor finding names the five concepts",
+            "artifact": "docs/knowledge/areas/workflow-state/workspace-protocol.md"
+          }
+        ],
+        "recorded_at": "2026-12-12T10:56:59.812Z",
+        "recorded_by": "970d1980-4263-4b40-a014-18c79828853f",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 28475,
+    "cached": 84343,
+    "total": 112818,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 28475,
+        "cached": 84343,
+        "total": 112818
+      }
+    },
+    "jobs": [
+      "job-1797072720143-3312333-1"
+    ]
+  }
+}

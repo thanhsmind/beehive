@@ -2753,5 +2753,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-12T09:52:47.230Z"
+  },
+  "ku-1212-wsp": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-12T10:57:13.126Z"
   }
 }
