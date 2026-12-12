@@ -1,0 +1,114 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "factory-scorers-plan",
+  "closed_at": "2026-12-12T03:45:42.862Z",
+  "sessions": [
+    {
+      "session_id": "94a439f1-a1b6-44d1-896e-5421cee2d53b",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 94,
+          "output": 23750,
+          "cache_write": 82152,
+          "cache_read": 2675062,
+          "new": 105996,
+          "cached": 2675062,
+          "total": 2781058
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797046796171,
+      "ended_ms": 1797047140713,
+      "totals": {
+        "new": 105996,
+        "cached": 2675062,
+        "total": 2781058
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 105996,
+      "cached": 2675062,
+      "total": 2781058
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 391030,
+      "cached": 6465315,
+      "total": 6856345
+    },
+    "herding": {
+      "new": 285034,
+      "cached": 3790253,
+      "total": 4075287,
+      "models": {
+        "claude-haiku-5-5": {
+          "input": 108,
+          "output": 45395,
+          "cache_write": 239531,
+          "cache_read": 3790253,
+          "new": 285034,
+          "cached": 3790253,
+          "total": 4075287
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "8edd99ae-b2dd-427f-9c1c-1e9cf92ae7ec",
+      "models": {
+        "claude-haiku-5-5": {
+          "input": 60,
+          "output": 25610,
+          "cache_write": 141443,
+          "cache_read": 2293157,
+          "new": 167113,
+          "cached": 2293157,
+          "total": 2460270
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797046855742,
+      "ended_ms": 1797046994245,
+      "totals": {
+        "new": 167113,
+        "cached": 2293157,
+        "total": 2460270
+      },
+      "job_id": "job-1797046855174-916089-1"
+    },
+    {
+      "session_id": "5ce6a8f5-7170-4072-85bd-5b5cf214d673",
+      "models": {
+        "claude-haiku-5-5": {
+          "input": 48,
+          "output": 19785,
+          "cache_write": 98088,
+          "cache_read": 1497096,
+          "new": 117921,
+          "cached": 1497096,
+          "total": 1615017
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797046857812,
+      "ended_ms": 1797046963004,
+      "totals": {
+        "new": 117921,
+        "cached": 1497096,
+        "total": 1615017
+      },
+      "job_id": "job-1797046856731-916440-1"
+    }
+  ]
+}
