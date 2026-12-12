@@ -56,6 +56,6 @@ Module and helper names, the slot type, the exact text layout of `bee report err
 
 None.
 
-## Deferred Ideas
+## Deferred Ideas — trigger `errors-jsonl-passes-50-mb-then-add-a-rot__fe8f9d56`
 
 - A rotation or size cap for `errors.jsonl`. Trigger: the file passes 50 MB (`errors-jsonl-passes-50-mb-then-add-a-rot__fe8f9d56`).
