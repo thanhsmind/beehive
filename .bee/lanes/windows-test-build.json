@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] `bee dispatch wave`: `herding run … --cell-id \"opl-c\" --role \"test\" --session-model opus`",
-    "asked_at": "2026-12-12T11:26:35.118Z",
-    "session": "b621de45-de3e-4103-a130-189645cbeaf7"
+    "subject": "[4] `waggledance hold` output — set_at 2026-12-12T11:46:38Z",
+    "asked_at": "2026-12-12T11:46:41.959Z",
+    "session": "94b7eac1-3404-4efd-a85e-e3f1c4db651d"
   },
   "route": {
     "class": "bugfix",

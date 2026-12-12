@@ -1093,6 +1093,7 @@
     "contract:ku-1212-wsp",
     "contract:supervisor-board-scope",
     "contract:own-project-leader",
-    "own-project-leader"
+    "own-project-leader",
+    "contract:ku-1212-hold"
   ]
 }
