@@ -265,6 +265,118 @@ function over `<runtime>.<role>` slots.
   "behavior_change": false,
   "tester_rule": true,
   "judge_obligation_ack": "Checker for tp-3."
+ },
+ {
+  "id": "tp-5",
+  "feature": "team-profiles",
+  "title": "Keep the command surface preamble section inside its 3000-character budget",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [],
+  "files": [
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs"
+  ],
+  "read_first": [
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "After the rebase on main, the two new verbs team profiles and team use make the command surface section 3013 characters, over COMMAND_SURFACE_BUDGET_CHARS (3000); the test the_command_surface_section_stays_inside_its_character_budget fails. Shorten the header sentence in budget.rs (the Names only ... line near line 161) so the section fits with room to spare, and keep every fact it gives: the verb name list, the wrong-flag refusal lists the flags, bee <verb> --help --brief, and the json flag count. Do not raise the budget. Update every test or fixture that pins the old header text. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_preamble",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "must_haves": {
+   "why": "The command surface section rides every session start; its budget catches verb growth.",
+   "out_of_scope": [
+    "raising COMMAND_SURFACE_BUDGET_CHARS",
+    "removing verbs from the list"
+   ],
+   "truths": [
+    "the_command_surface_section_stays_inside_its_character_budget passes with the team profiles and team use verbs present",
+    "the header still names --help --brief and the json flag count"
+   ],
+   "prohibitions": [
+    "No code comments"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "tp-6",
+  "feature": "team-profiles",
+  "title": "Clear the three new knowledge check findings in the team-profiles docs",
+  "lane": "standard",
+  "role": "docs",
+  "deps": [],
+  "decisions": [],
+  "files": [
+   "docs/knowledge/areas/onboarding/team-profiles.md",
+   "docs/knowledge/areas/rust-runtime/command-surface.md"
+  ],
+  "read_first": [
+   "docs/knowledge/areas/onboarding/team-profiles.md",
+   "docs/knowledge/areas/rust-runtime/command-surface.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "The knowledge ratchet test knowledge_check_findings_never_exceed_the_baseline fails with three new findings from this branch: (1) dangling_code_path in areas/onboarding/team-profiles.md for \".bee/config.local.json\" (a machine-local file that is not on disk in the repo; name it so the checker does not read it as a repo path, the same way sibling concepts name machine-local files); (2) dangling_code_path in areas/rust-runtime/command-surface.md for \"generated/registry_payload.json\" (write the full repo path packages/bee-rs/crates/bee/src/generated/registry_payload.json); (3) not_canonical in areas/onboarding/team-profiles.md (re-emit the frontmatter in canonical form). Do not raise any baseline. Run bee knowledge index if the index changes. Write in ASD-STE100 Simplified Technical English.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "must_haves": {
+   "why": "The ratchet keeps knowledge findings from growing.",
+   "out_of_scope": [
+    "code",
+    "editing the ratchet baseline"
+   ],
+   "truths": [
+    "bee knowledge check shows no dangling_code_path or not_canonical finding for team-profiles.md or for registry_payload.json in command-surface.md"
+   ],
+   "prohibitions": [
+    "No code comments"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "tp-7",
+  "feature": "team-profiles",
+  "title": "Test the trimmed command surface header and the cleared knowledge findings",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "tp-5",
+   "tp-6"
+  ],
+  "decisions": [],
+  "files": [
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs"
+  ],
+  "read_first": [
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs",
+   "docs/knowledge/areas/onboarding/team-profiles.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Independently check tp-5 and tp-6 without trusting their reports. Run the session_preamble unit tests and the knowledge_ratchet test. Add one unit test in session_preamble/tests.rs, name starting with command_surface_header_, that asserts the rendered command surface header still names bee <verb> --help --brief and the json flag count, and that the section stays under COMMAND_SURFACE_BUDGET_CHARS with the team profiles and team use verbs present. Run bee knowledge check and confirm no dangling_code_path or not_canonical finding names team-profiles.md, and none names generated/registry_payload.json in command-surface.md. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_preamble && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+  "must_haves": {
+   "why": "A code cell never certifies itself; a separate tester checks it.",
+   "out_of_scope": [
+    "changing budget.rs",
+    "editing knowledge docs"
+   ],
+   "truths": [
+    "a command_surface_header_ test pins the header facts and the budget"
+   ],
+   "prohibitions": [
+    "No code comments"
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
