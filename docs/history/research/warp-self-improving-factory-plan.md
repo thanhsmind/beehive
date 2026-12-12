@@ -5,13 +5,32 @@ depth: standard
 date: 2026-12-12
 mode: plan
 request: sup-20261212-098d
-revision: r2 (sup-20261212-098d:r2, 2026-12-12)
+revision: r3 (sup-20261212-098d:r3, 2026-12-12)
 sources: .bee/tmp/sup-20261212-098d-context.md (Warp "self-improving software factory", Learn Unit 3, checkpoint repo, demo data, cost-outlier note)
 ---
 
 # Plan: apply the Warp self-improving factory to bee
 
-## Revision 2 (2026-12-12)
+## Revision 3 (2026-12-12)
+
+The owner answered owner decision 1 (request `sup-20261212-098d:r3`,
+Vietnamese, summarized): the owner has no dollar figure yet, so the
+bound is frequency. L1 scorers run at most once per day.
+
+### Changes in r3
+
+| # | Change | Section |
+|---|---|---|
+| 1 | Owner decision 1 is answered: L1 scorers run at most once in 24 hours. There is no dollar cap yet. The owner can add a dollar cap later. | Owner decisions |
+| 2 | The eval config gets `l1_min_hours` (default 24, minimum 24). The L1 step runs only when the last L1 step is 24 hours old or more. A threshold that fires more often does not start more L1 runs. | Gap 3 |
+| 3 | The L1 text names the bound. Each L1 run writes one `eval-upkeep` audit row with `l1: true`, so the next run can find the last L1 step. | Gap 1 |
+| 4 | P3 no longer waits on the budget decision. It still waits on P1. | Revised phase order |
+| 5 | Owner decision 2 (unattended P4 drafts) stays open. | Owner decisions |
+
+The L0 checks are not bound. They spend no LLM tokens, so they run on
+each eval upkeep run.
+
+
 
 The owner read revision 1 and named three gaps (request
 `sup-20261212-098d:r2`, Vietnamese, summarized):
@@ -169,6 +188,10 @@ in revision 1, with these additions:
 4. Every rubric keeps the `insufficient_evidence` label at the passing
    score (decision `c03a77c0` is not reversed; this is a post-hoc score,
    not a cap door).
+5. (r3) L1 scorers run at most once in 24 hours. This is the owner
+   bound for owner decision 1. One L1 step scores the sample of all
+   features closed since the last L1 step. Calibration and backfill
+   runs (items 1 and 2) are also L1 runs, and they obey the same bound.
 
 **Report.** `bee report scores --by scope --window 7d` prints, per L0
 check and L1 scorer: pass rate, run count, and the spread over the last
@@ -199,13 +222,19 @@ Design:
    `eval-upkeep`, config block `eval`:
 
    ```json
-   {"eval": {"enabled": false, "cadence_hours": 24,
+   {"eval": {"enabled": false, "cadence_hours": 24, "l1_min_hours": 24,
      "thresholds": {"new_errors": 25, "unscored_closed_features": 3,
                     "clusters_at_threshold": 1, "after_merge_checks_due": 1}}}
    ```
 
    The kind is due when it is enabled, its cadence has elapsed, and at
    least one threshold is met. `bee upkeep due` names the met threshold.
+
+   (r3) `cadence_hours` 24 is the owner bound for L1. `l1_min_hours`
+   (default 24, minimum 24) keeps that bound when an operator sets a
+   lower `cadence_hours`. A run that starts less than `l1_min_hours`
+   after the last L1 step runs L0 only and records "L1 skipped: bound".
+   `bee config set` refuses an `l1_min_hours` value below 24.
 2. The skill `bee-eval-upkeep` is the dedicated role. One run does six
    steps, in this order:
    1. **Collect**: `bee report errors --since <last eval-upkeep row>`
@@ -215,8 +244,8 @@ Design:
       free-text feedback when P2 exists.
    3. **Score**: L0 checks for each feature closed since the last run;
       L1 scorers on a sample, each through
-      `bee dispatch prepare --kind reviewer --role scorer`, inside the
-      budget cap.
+      `bee dispatch prepare --kind reviewer --role scorer`, at most once
+      in `l1_min_hours` (r3: the owner bound, 24 hours).
    4. **Check**: list clusters at `failed_run_threshold` (P4) and run
       the due after-merge checks (`moved`, `not moved`, `too few runs`).
    5. **File**: each new candidate becomes one proposed PBI with its
@@ -226,7 +255,8 @@ Design:
       waggledance only when a candidate or a pass-rate drop appears.
 3. Boundaries. The eval upkeep run changes no source, skill or doctrine
    file. It approves no gate. It writes bee state only through the CLI.
-   It spends LLM tokens only in step 3 L1, inside the owner's budget cap.
+   It spends LLM tokens only in step 3 L1, at most once in 24 hours
+   (r3: the owner bound).
 4. bee builds no scheduler. waggledance stays the timer, as in
    revision 1.
 
@@ -249,7 +279,7 @@ fingerprint (1536 rows) or states why it is no longer present.
 | P0b error ledger | `p-2840f04f` | 2 | — | no | proposed (build first, parallel with P0) |
 | P1 eval upkeep | `p-f0d95798` | 3 | P0b | no (L0 only at first) | parked until P0b exit check |
 | P2 feedback clusters | `p-80c98fec` | 2 | P1 | cheap backfill | parked |
-| P3 scorers (L0 + L1, calibration) | `p-970b9f17` | 1 | P1 | yes | parked |
+| P3 scorers (L0 + L1, calibration) | `p-970b9f17` | 1 | P1 | yes (L1 once in 24 h, r3) | parked until P1 exit check |
 | P4 close the loop | `p-c59488e3` | 1, 3 | P3 | yes | parked |
 | P5 benchmarks | `p-29548507` | — | P0, P4 | yes | parked |
 
@@ -257,6 +287,8 @@ Why this order:
 
 - P0b and P1 need no LLM and no owner budget decision, so they can start
   at once.
+- (r3) P3 does not wait on an owner budget decision. The owner bound is
+  once in 24 hours. P3 waits on P1 only.
 - The ledger gives real cluster frequencies at once. The 5817 refused
   verb runs fall on 83 verbs, and 12 verbs hold 78 % of them (top:
   `cells finish` 1127, `cells add` 528, `dispatch prepare` 485).
@@ -508,17 +540,22 @@ spread, and a statement of what the result can and cannot show.
 | r2: one error ledger with a fingerprint | Free clusters with real frequency; ids on every row | New writers in hooks; one more log | **Yes** |
 | r2: LLM labels for error rows too | One clustering method | Spend and label noise on rows that already carry a code | No |
 | r2: score at `bee close` | Fresh result | Slower close; spend not batched | No |
-| r2: score in the eval upkeep run | Batched, bounded by cadence and budget | Result arrives up to one cadence later | **Yes** |
+| r2: score in the eval upkeep run | Batched, bounded by cadence and the L1 bound | Result arrives up to one cadence later | **Yes** |
+| r3: bound L1 by frequency (once in 24 h) | Owner can set it now without a dollar figure; easy to enforce from the audit rows | Spend per run is not capped; a large sample costs more | **Yes** (owner decision 1) |
+| r3: bound L1 by a dollar cap | Direct spend control | No figure yet; needs P0 cost data to enforce | Later, if the owner sets a figure |
 | r2: dedicated `eval` upkeep kind | Same door as knowledge upkeep; off by default; due only on a threshold | One more kind and skill to keep | **Yes** |
 
 ## Owner decisions
 
 These need the owner because they spend money or change a gate:
 
-1. A monthly budget cap for scorer and benchmark runs (r2: P3 L1
-   scorers inside eval upkeep, and P5). P0b, P1 and the L0 checks spend
-   no LLM tokens, so they do not wait for this decision.
-2. Agreement that P4 (r1: P3) drafts run unattended while Gate A and
+1. **Answered (r3, 2026-12-12).** The bound for scorer runs is
+   frequency: L1 scorers run at most once in 24 hours. There is no
+   dollar cap yet. The owner can add a monthly dollar cap later; P0 cost
+   data then makes that cap measurable. The answer names scorers only.
+   P5 benchmark runs are manual and parked behind P4. The P5 leader
+   asks the owner for a benchmark bound before the first benchmark run.
+2. **Open.** Agreement that P4 (r1: P3) drafts run unattended while Gate A and
    Gate B stay manual.
 
 Everything else is the leader's call and goes through the normal bee
@@ -532,7 +569,10 @@ chain.
 - Overfitting: one loud failure makes a doctrine edit that hurts other
   cases. The threshold and the after-merge check are the defense.
 - Cost of the loop itself: scorers and benchmarks spend tokens. P0 makes
-  this spend visible; the budget cap bounds it.
+  this spend visible. (r3) The once-in-24-hours bound limits how often
+  L1 runs, not the spend of one run. Keep the sampling rates in the
+  scorer files low, and report the spend per L1 step so the owner can
+  set a dollar cap later.
 - Label quality in P2 (r1: P1): a cheap model may mislabel. Check 50 labelled
   rows by hand before the rank uses them.
 - r2 ledger privacy: an error `detail` can carry a path or a value.
