@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "▸ 5 reader đang chạy nền: 3 concept bị nghi lệch và 2 pattern chưa từng dùng. Tôi đã đặt `waggledance hold` cho lần chờ này. Khi reader báo",
-    "asked_at": "2026-12-11T12:17:35.835Z",
-    "session": "b13f3bfd-2d25-4854-8837-8115e4271163"
+    "subject": "Khi leader gửi câu hỏi hoặc kế hoạch lên board, em sẽ chuyển lại cho anh.",
+    "asked_at": "2026-12-12T03:39:59.748Z",
+    "session": "1396572e-0503-45e7-b5a6-1da17c57c6e1"
   },
   "route": {
     "class": "bugfix",

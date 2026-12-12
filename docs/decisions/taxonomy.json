@@ -1074,6 +1074,7 @@
     "contract:merge-live-count",
     "concurrent-worker-git-guard",
     "talos-guards",
-    "contract:supply-chain-belts"
+    "contract:supply-chain-belts",
+    "scorers"
   ]
 }
