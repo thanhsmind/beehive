@@ -1081,6 +1081,11 @@
     "error-ledger",
     "factory-plan",
     "eval-upkeep",
-    "bee-evolving"
+    "bee-evolving",
+    "contract:preamble-command-surface",
+    "contract:factory-p0-numbers",
+    "factory-p0-numbers",
+    "contract:factory-p0b-error-ledger",
+    "factory-p0b-error-ledger"
   ]
 }

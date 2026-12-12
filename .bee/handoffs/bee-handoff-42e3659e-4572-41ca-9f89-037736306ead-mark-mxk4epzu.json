@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-42e3659e-4572-41ca-9f89-037736306ead-mark-mxk4epzu",
+  "run_id": "run-5c84e1c70faa50f4",
+  "project_id": "beehive",
+  "session_id": "42e3659e-4572-41ca-9f89-037736306ead",
+  "feature": "team-profiles",
+  "sent_at": "2026-12-12T07:55:56.076Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-42e3659e-4572-41ca-9f89-037736306ead-mark-mxk4epzu.md",
+  "task_text": "Handoff from previous leader session (context 126k tokens past 120k mark).\nCurrent feature: team-profiles\nOpen or claimed cells: tp-7\n\nSpec-drop sup-20261211-5c48 (owner: 'dọn worktree'). Owner answered q-491 with 'A': keep wt/team-profiles, rebase it on main, run the full suite, then merge under uat_stop=close and the repo gate rules. DONE so far: worktree cleanup (5 named worktrees were already gone; bee worktree prune removed factory-plan-r2/r3/r4 and factory-scorers-plan; ku-1211-drift, merge-guard-live-count, talos-guards were unregistered and their merged branches deleted, but their directories under /mnt/data/Projects/goglbe/ stay half-deleted because the guard refuses rm outside the repo, owner must delete them; factory-p0-numbers and factory-p0b-error-ledger kept, fresh live lanes; git worktree prune run). team-profiles rebased on main (10 commits, conflicts in registry_payload.json merged per command, knowledge index regenerated a6e1a7037). First bee test after rebase was red: session_preamble command-surface budget 3013>3000 and knowledge_ratchet (both branch-caused, green on main); drivers absent_probe test flaky (green alone); opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool test is red on main too (pre-existing, installed opencode binary). Fix slice plan_rev 2 approved under full bypass: tp-5 capped (1e0ba1578 shorter header, decision acae7405), tp-6 capped (55a652867 docs findings). NEXT: (1) dispatch tester tp-7 via bee dispatch prepare --kind cell --cell tp-7 --claim from main, cwd the worktree /mnt/data/Projects/goglbe/beehive--wt--team-profiles; (2) run bee test with CARGO_TARGET_DIR=/home/thanhsmind/.cache/cargo-target-tp in the worktree; (3) if only the pre-existing opencode test is red, merge with bee worktree merge --id beehive--wt--team-profiles and --full-suite-waiver naming that test as red on main; any other red stops and goes to the owner; (4) worktree .bee/onboarding.json has unrelated regen hash drift, keep it out of the merge (guard refuses git restore on it); (5) mail the result: waggledance mail send --to wd --corr sup-20261211-5c48 --kind result with per-worktree removed/kept and reason plus final git worktree list output, and the team-profiles merge outcome; reply in Vietnamese; then waggledance hold --release. Two bee defects already recorded via mailbox reflect: prune treats zero-commit fresh lanes as merged; prune leaves half-deleted dirs.\n",
+  "expects": [
+    {
+      "kind": "branch-merged",
+      "branch": "wt/team-profiles"
+    }
+  ],
+  "follow_ups": [],
+  "status": "met"
+}

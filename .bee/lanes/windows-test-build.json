@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `waggledance hold`: hold được đặt lúc 2026-12-12T04:48:55Z",
-    "asked_at": "2026-12-12T04:49:00.523Z",
-    "session": "c5ca7308-f384-4865-bd2c-40d19a4a08bd"
+    "subject": "[2] `bee backlog pbi add` → p-c9d5ee52",
+    "asked_at": "2026-12-12T08:24:45.713Z",
+    "session": "dafc8853-0f48-490a-b1a9-a67aa688c034"
   },
   "route": {
     "class": "bugfix",
