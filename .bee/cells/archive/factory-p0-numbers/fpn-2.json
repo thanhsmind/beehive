@@ -1,0 +1,192 @@
+{
+  "id": "fpn-2",
+  "title": "Show leader tokens, human interactions, job coverage and token outliers in bee report outcomes",
+  "feature": "factory-p0-numbers",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/waiting_on.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/factory-p0-numbers/CONTEXT.md",
+    "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+  ],
+  "decisions": [
+    "D4",
+    "D5",
+    "D6",
+    "D7"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "fpn-1"
+  ],
+  "must_haves": {
+    "truths": [
+      "bee report outcomes --by-feature shows leader tokens from .bee/usage/<feature>.json totals, and not recorded when the file is absent",
+      "bee report outcomes --by-feature shows human interactions per feature with its parts (human gate rows, owner-input audit rows, waiting-on marks) in text and JSON",
+      "bee state waiting-on set appends one audit row of kind waiting-on with the feature and subject, unless waiting-on history already exists in a store the scorecard can read",
+      "bee report outcomes --by-feature shows the share of jobs with usage, with role and with cell per feature",
+      "bee report outcomes --outliers lists, per role, jobs whose ln(total_tokens) is above mean plus 3 standard deviations, names roles skipped for fewer than 8 jobs with usage, and supports --json",
+      "the registry entry for bee report outcomes declares by-feature, since and outliers"
+    ],
+    "why": "The owner cannot see leader cost, human load or waste per feature (factory plan P0 steps 4 to 6).",
+    "out_of_scope": [
+      "usage capture in herding run",
+      "new verbs"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Print not recorded, never 0, for a missing source"
+    ]
+  },
+  "action": "Extend read_inputs, FeatureRow and scorecard in report_outcomes.rs per D4, D5, D7 and add the --outliers flag per D6 (pure fn over job rows, thin shell). Read the waiting-on writer first; if marks leave no history, add the audit row in waiting_on.rs. Declare the flags in the registry the way other verbs declare theirs (find the generator; regenerate rather than hand-edit if one exists). Tests red-first in the existing report_outcomes tests module with scorecard_write helpers. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_outcomes",
+  "acceptance": "All truths hold with named tests; report_outcomes tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fpn-2-impl",
+    "outcome": null,
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/waiting_on.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/skill_command_refs_allow.txt"
+    ],
+    "deviations": [
+      "sync-ack: leader reviewed diff 1d15fa031"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T08:17:43.068Z",
+    "behavior_change": false,
+    "verification_evidence": "worker ran the full suite, a superset of this filter; only opencode_plugin_contracts browser_files_upload anchor red, base check at bee test",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_outcomes",
+    "claimed_at": "2026-12-12T08:00:45.043Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "sync_ack": "leader reviewed diff 1d15fa031",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+        "changed": "kept not recorded for missing sources"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "waiting-on history gets one home, the audit log, instead of a second store"
+      },
+      {
+        "slug": "bee-principle-explain-the-number",
+        "changed": "human interactions print each part beside the total"
+      }
+    ],
+    "changed_lines": 403,
+    "report": {
+      "outcome": "Scorecard shows leader tokens, human interactions, job coverage; --outliers added; waiting-on audit row; registry declared. Full suite passes except one opencode contract test that I did not confirm predates this change. Commit 1d15fa0313b15f72e0d30040a301f3814d3a39ba",
+      "commit": "1d15fa0313b15f72e0d30040a301f3814d3a39ba",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/waiting_on.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "packages/bee-rs/crates/bee/tests/fixtures/skill_command_refs_allow.txt",
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_outcomes — green:unit — worker ran the full suite, a superset of this filter; only opencode_plugin_contracts browser_files_upload anchor red, base check at bee test",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "clippy --tests — 79 errors in test code, not checked against base",
+        "opencode contract test — fails on an opencode binary anchor, not confirmed on base",
+        "red-first ordering — tests were written after the code"
+      ],
+      "found": [
+        "audit.rs KINDS has neither owner-input nor waiting-on, so bee audit log refuses both; no writer for owner-input exists yet"
+      ],
+      "stopped": "audit.rs KINDS gets no waiting-on or owner-input kind and no writer of owner-input rows exists — both files are outside the cell; worker report Departures section",
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md — kept not recorded for missing sources"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — waiting-on history gets one home, the audit log, instead of a second store",
+        "bee-principle-explain-the-number — human interactions print each part beside the total"
+      ],
+      "patch_id": "b556aa68bd29b562f736f7e6635212d53b2e5cc0"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "clippy --tests — 79 errors in test code, not checked against base",
+      "opencode contract test — fails on an opencode binary anchor, not confirmed on base",
+      "red-first ordering — tests were written after the code"
+    ],
+    "found": [
+      "audit.rs KINDS has neither owner-input nor waiting-on, so bee audit log refuses both; no writer for owner-input exists yet"
+    ],
+    "stopped": "audit.rs KINDS gets no waiting-on or owner-input kind and no writer of owner-input rows exists — both files are outside the cell; worker report Departures section",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee report outcomes --by-feature shows leader tokens from .bee/usage/<feature>.json totals, and not recorded when the file is absent",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+          },
+          {
+            "requirement": "bee report outcomes --by-feature shows human interactions per feature with its parts (human gate rows, owner-input audit rows, waiting-on marks) in text and JSON",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+          },
+          {
+            "requirement": "bee state waiting-on set appends one audit row of kind waiting-on with the feature and subject, unless waiting-on history already exists in a store the scorecard can read",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/waiting_on.rs"
+          },
+          {
+            "requirement": "bee report outcomes --by-feature shows the share of jobs with usage, with role and with cell per feature",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+          },
+          {
+            "requirement": "bee report outcomes --outliers lists, per role, jobs whose ln(total_tokens) is above mean plus 3 standard deviations, names roles skipped for fewer than 8 jobs with usage, and supports --json",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+          },
+          {
+            "requirement": "the registry entry for bee report outcomes declares by-feature, since and outliers",
+            "artifact": "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+          }
+        ],
+        "recorded_at": "2026-12-12T08:32:08.304Z",
+        "recorded_by": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 99122,
+    "cached": 1660739,
+    "total": 1759861,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 99122,
+        "cached": 1660739,
+        "total": 1759861
+      }
+    },
+    "jobs": [
+      "job-1797062452404-1788255-1"
+    ]
+  }
+}

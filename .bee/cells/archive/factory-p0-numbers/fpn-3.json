@@ -1,0 +1,189 @@
+{
+  "id": "fpn-3",
+  "title": "Pin usage capture, job role and the new scorecard columns with independent tests",
+  "feature": "factory-p0-numbers",
+  "lane": "standard",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+  ],
+  "read_first": [
+    "docs/history/factory-p0-numbers/CONTEXT.md",
+    "docs/history/factory-p0-numbers/plan.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "0f17cc0d-b94d-49b6-8160-98e222ba8724"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding",
+    "workflow-state"
+  ],
+  "deps": [
+    "fpn-1",
+    "fpn-2",
+    "fpn-4"
+  ],
+  "must_haves": {
+    "truths": [
+      "a Claude transcript with known token rows sums to the expected usage and cost_usd stays null",
+      "a job without --role writes role null",
+      "a role with 7 jobs with usage is skipped by --outliers and a role with one 3-sigma job lists exactly that job",
+      "human interactions do not count a gate row with actor auto",
+      "running bee report outcomes --by-feature --json and --outliers --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0",
+      "bee knowledge check reports no error for docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code"
+    ]
+  },
+  "action": "You are the independent tester for fpn-1, fpn-2 and fpn-4. Read their diffs (git log -p on this branch). Add tests in the existing test modules for each truth. Run the built binary from this worktree against the real store read-only (--root /mnt/data/Projects/goglbe/beehive). If a truth fails, stop and report [BLOCKED] with the failing output. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_outcomes",
+  "acceptance": "All truths hold with named tests; report_outcomes and herding tests green.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fpn-3-impl",
+    "outcome": "Pinned transcript usage sum, role null on every writer, 7-job outlier skip with exact 3-sigma listing, and auto-gate exclusion; live store runs exit 0 — 5d98ea9b07f25f88406e0fdb1cdb67930cac3cc5",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests only; no bee-herding skill text changes with a test pin"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T08:27:32.628Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --bin bee -- report_outcomes (37 passed) and -- herding (983 passed) — green:unit — tests added in run.rs and report_outcomes.rs; live: report outcomes --by-feature/--outliers --json on real store exit 0 — green:live; full proof command: clippy clean, 3 unrelated failures (see report)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_outcomes",
+    "claimed_at": "2026-12-12T08:19:41.221Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only; no bee-herding skill text changes with a test pin",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "ran the new tests by name filter and checked each name in the output"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted job.json contents and report JSON, not internal calls"
+      },
+      {
+        "slug": "bee-principle-explain-the-number",
+        "changed": "used real-store gate note shapes so the auto exclusion test matches production rows"
+      }
+    ],
+    "changed_lines": 121,
+    "report": {
+      "outcome": "Pinned transcript usage sum, role null on every writer, 7-job outlier skip with exact 3-sigma listing, and auto-gate exclusion; live store runs exit 0 — 5d98ea9b07f25f88406e0fdb1cdb67930cac3cc5",
+      "commit": "5d98ea9b07f25f88406e0fdb1cdb67930cac3cc5",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- report_outcomes — green:unit — cargo test --release --bin bee -- report_outcomes (37 passed) and -- herding (983 passed) — green:unit — tests added in run.rs and report_outcomes.rs; live: report outcomes --by-feature/--outliers --json on real store exit 0 — green:live; full proof command: clippy clean, 3 unrelated failures (see report)",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — ran the new tests by name filter and checked each name in the output"
+      ],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — asserted job.json contents and report JSON, not internal calls",
+        "bee-principle-explain-the-number — used real-store gate note shapes so the auto exclusion test matches production rows"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite not green — 3 failures outside this cell: flaky drivers probe test (passes 3/3 alone), stale knowledge index from fpn-4, opencode binary contract"
+      ],
+      "unknowns": [
+        "the flaky drivers probe test's root cause under parallel load was not traced"
+      ],
+      "found": [
+        "fpn-4 added job-usage-and-cost-basis.md without regenerating the knowledge index: knowledge_ratchet knowledge_index_has_no_stale_generated_file fails; run bee knowledge index and commit",
+        "D6 with population SD cannot flag a lone outlier in a role of 8-10 jobs (max z = sqrt(n-1)); effective minimum is 11 — worth a line in outcome-scorecard.md"
+      ],
+      "patch_id": "ac08b3c9b5ffe8e43050512b7dc858da421af9b3"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite not green — 3 failures outside this cell: flaky drivers probe test (passes 3/3 alone), stale knowledge index from fpn-4, opencode binary contract"
+    ],
+    "unknowns": [
+      "the flaky drivers probe test's root cause under parallel load was not traced"
+    ],
+    "found": [
+      "fpn-4 added job-usage-and-cost-basis.md without regenerating the knowledge index: knowledge_ratchet knowledge_index_has_no_stale_generated_file fails; run bee knowledge index and commit",
+      "D6 with population SD cannot flag a lone outlier in a role of 8-10 jobs (max z = sqrt(n-1)); effective minimum is 11 — worth a line in outcome-scorecard.md"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a Claude transcript with known token rows sums to the expected usage and cost_usd stays null",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/run.rs"
+          },
+          {
+            "requirement": "a job without --role writes role null",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/run.rs"
+          },
+          {
+            "requirement": "a role with 7 jobs with usage is skipped by --outliers and a role with one 3-sigma job lists exactly that job",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+          },
+          {
+            "requirement": "human interactions do not count a gate row with actor auto",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+          },
+          {
+            "requirement": "running bee report outcomes --by-feature --json and --outliers --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+          },
+          {
+            "requirement": "bee knowledge check reports no error for docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs"
+          }
+        ],
+        "recorded_at": "2026-12-12T08:32:08.313Z",
+        "recorded_by": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 85094,
+    "cached": 1162334,
+    "total": 1247428,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 85094,
+        "cached": 1162334,
+        "total": 1247428
+      }
+    },
+    "jobs": [
+      "job-1797063584438-2239691-1"
+    ]
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "id": "fpn-4",
+  "title": "Explain the herded job cost number in a knowledge concept",
+  "feature": "factory-p0-numbers",
+  "lane": "standard",
+  "role": "docs",
+  "files": [
+    "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md",
+    "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+  ],
+  "read_first": [
+    "docs/history/factory-p0-numbers/CONTEXT.md",
+    "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+  ],
+  "decisions": [
+    "D2",
+    "D8"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding",
+    "workflow-state"
+  ],
+  "deps": [
+    "fpn-2"
+  ],
+  "must_haves": {
+    "truths": [
+      "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md explains the 1.76 billion tokens for $19.51 split by model and the cost_basis values, citing factory-p0-numbers D2 on one line",
+      "outcome-scorecard.md lists the new metrics (leader tokens, human interactions, coverage, --outliers) with their sources"
+    ],
+    "why": "A number nobody can explain is not used (factory plan P0 step 2).",
+    "out_of_scope": [
+      "code"
+    ],
+    "prohibitions": [
+      "ASD-STE100 prose"
+    ]
+  },
+  "action": "Write the concept with the same frontmatter shape as outcome-scorecard.md (type bee.area, bee.id, areas, decisions, sources, anchors). Update outcome-scorecard.md Metrics table. Run bee knowledge check on the two files.",
+  "verify": ".bee/bin/bee knowledge check",
+  "acceptance": "Both truths hold; knowledge check reports no new error for these files.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fpn-4-impl",
+    "outcome": "Wrote the job cost basis concept and the scorecard outliers row; knowledge check has 0 errors. Commit 14f7c3659",
+    "files_changed": [
+      "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-12T08:19:17.512Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only cell, 0 OKF and 0 profile errors; cargo not run because no code changed",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-12T08:17:50.272Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/outcome-scorecard.md",
+        "changed": "kept the table shape and added rows instead of a second metrics list"
+      },
+      {
+        "path": "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "changed": "linked to its cost_basis text instead of restating capture per transport"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "the concept covers the number's meaning only and links the capture and scorecard concepts"
+      },
+      {
+        "slug": "bee-principle-explain-the-number",
+        "changed": "split the 1.76 billion tokens by model so the $19.51 reads as one cheap model"
+      }
+    ],
+    "changed_lines": 67,
+    "report": {
+      "outcome": "Wrote the job cost basis concept and the scorecard outliers row; knowledge check has 0 errors. Commit 14f7c3659",
+      "commit": "14f7c36590732c478ef3c19994be6808be60e3cb",
+      "files": [
+        "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md",
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs-only cell, 0 OKF and 0 profile errors; cargo not run because no code changed",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md — kept the table shape and added rows instead of a second metrics list",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md — linked to its cost_basis text instead of restating capture per transport"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — the concept covers the number's meaning only and links the capture and scorecard concepts",
+        "bee-principle-explain-the-number — split the 1.76 billion tokens by model so the $19.51 reads as one cheap model"
+      ],
+      "skipped": [
+        "cargo clippy and cargo test — no code changed",
+        "bee knowledge index regeneration — not named in the brief"
+      ],
+      "found": [
+        "bee knowledge index --check reports 3 stale index files (docs/knowledge/index.md, areas/index.md, areas/bee-herding/index.md) until bee knowledge index runs"
+      ],
+      "patch_id": "e5a49b7c9987f89cff8ed87eaf9bf20eff5fffc7"
+    },
+    "skipped": [
+      "cargo clippy and cargo test — no code changed",
+      "bee knowledge index regeneration — not named in the brief"
+    ],
+    "found": [
+      "bee knowledge index --check reports 3 stale index files (docs/knowledge/index.md, areas/index.md, areas/bee-herding/index.md) until bee knowledge index runs"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md explains the 1.76 billion tokens for $19.51 split by model and the cost_basis values, citing factory-p0-numbers D2 on one line",
+            "artifact": "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md"
+          },
+          {
+            "requirement": "outcome-scorecard.md lists the new metrics (leader tokens, human interactions, coverage, --outliers) with their sources",
+            "artifact": "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+          }
+        ],
+        "recorded_at": "2026-12-12T08:32:08.322Z",
+        "recorded_by": "dafc8853-0f48-490a-b1a9-a67aa688c034",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 50560,
+    "cached": 613971,
+    "total": 664531,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 50560,
+        "cached": 613971,
+        "total": 664531
+      }
+    },
+    "jobs": [
+      "job-1797063473466-2230582-1"
+    ]
+  }
+}

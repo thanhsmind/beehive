@@ -2733,5 +2733,10 @@
     "capped": 3,
     "dropped": 0,
     "archived_at": "2026-12-11T12:32:28.574Z"
+  },
+  "factory-p0-numbers": {
+    "capped": 4,
+    "dropped": 0,
+    "archived_at": "2026-12-12T08:38:14.505Z"
   }
 }
