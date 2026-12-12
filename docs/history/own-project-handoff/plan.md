@@ -58,12 +58,6 @@ Change the no-door branches that still stop the leader (feature start
 after a merge, the merge directive, the prompt line) so the leader
 continues in the same session.
 
-## Role assignments
-
-- oph-a: code worker.
-- oph-b: docs worker.
-- oph-c: test worker; it shares no context with oph-a.
-
 ## Risk map
 
 - Host projects with older vendored doctrine still call
