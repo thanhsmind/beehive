@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] `bee cells list --feature factory-p0b-error-ledger --json`: feb-4 phụ thuộc feb-3, feb-5 phụ thuộc feb-1..4",
-    "asked_at": "2026-12-12T08:36:25.322Z",
-    "session": "545722f8-2c25-4be7-a631-858ab207bb4d"
+    "subject": "[6] `check.json` `.freshness`: `orphan: 0`, `suspect: 115`",
+    "asked_at": "2026-12-12T08:46:51.456Z",
+    "session": "643f24b8-c170-486b-b5a9-0dc5c80c3059"
   },
   "route": {
     "class": "bugfix",
