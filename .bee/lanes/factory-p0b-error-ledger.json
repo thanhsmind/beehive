@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"factory-p0b-error-ledger\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"factory-p0b-error-ledger\" (lane).",
+  "next_action": "Merged into main at 170911f; reload the product and test \"factory-p0b-error-ledger\", then either approve uat (\"bee gate --name uat --approved true --lane factory-p0b-error-ledger\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-12T07:36:44.484Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: factory-p0b-error-ledger",
+    "asked_at": "2026-12-12T09:08:52.984Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -567,12 +572,5 @@
         "acceptance": "All truths hold with named tests; errors and report_errors tests green."
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-12T09:04:36.977Z",
-    "branch": "wt/factory-p0b-error-ledger",
-    "worktree_id": "beehive--wt--factory-p0b-error-ledger",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
