@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Leader mới sẽ chạy song song fpn-2 và feb-1. Em sẽ báo anh khi có kết quả.",
-    "asked_at": "2026-12-12T08:00:48.072Z",
-    "session": "1396572e-0503-45e7-b5a6-1da17c57c6e1"
+    "subject": "[2] `bee backlog pbi add` → p-c9d5ee52",
+    "asked_at": "2026-12-12T08:24:45.713Z",
+    "session": "dafc8853-0f48-490a-b1a9-a67aa688c034"
   },
   "route": {
     "class": "bugfix",

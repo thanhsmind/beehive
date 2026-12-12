@@ -425,5 +425,12 @@
         "acceptance": "All truths hold with named tests; report_outcomes and herding tests green."
       }
     ]
+  },
+  "merge_ready": {
+    "since": "2026-12-12T08:27:32.683Z",
+    "branch": "wt/factory-p0-numbers",
+    "worktree_id": "beehive--wt--factory-p0-numbers",
+    "uat": "pending",
+    "blocked_by": []
   }
 }
