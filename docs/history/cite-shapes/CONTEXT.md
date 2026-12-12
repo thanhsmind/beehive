@@ -13,7 +13,7 @@ A scan of the local Claude transcripts found 2152 blocks with this text. In 44 o
 | D: numbered list | 14 | `Nguồn:` then `1. git log …` | yes, false block |
 | A: Sources list, no inline marker in the body | 15 | `Nguồn:` then `[1] …`, body has no `[1]` | no, true block, wrong message |
 
-Two other cases had a matching shape and still blocked. The cause is not known. A possible cause is that the hook read the transcript before the last message was written. This feature does not change them.
+Two other cases had a matching shape and still blocked (session 72b7ed4f, 2026-12-04). Their only `[n]` shared a line with an `[unverified` marker; decision dbb30e7b fixed that the same day.
 
 ## Locked Decisions
 
@@ -49,5 +49,4 @@ None.
 
 ## Deferred Ideas
 
-- The two unexplained blocks on a reply with a matching shape (session 72b7ed4f, 2026-12-04).
 - Interim progress lines with `[n]` and no Sources block in a long turn.
