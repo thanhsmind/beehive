@@ -462,5 +462,14 @@
         }
       ]
     }
+  },
+  "route": {
+    "class": "release",
+    "lane": "small",
+    "flags": [],
+    "product_files": 3,
+    "rationale": "release lane: one sanctioned script run",
+    "updated_at": "2026-12-12T23:15:43.069Z",
+    "feature": "release-2-132-1"
   }
 }
