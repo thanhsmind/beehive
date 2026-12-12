@@ -53,7 +53,7 @@ A dollar total over mixed bases adds a billed figure to zeros and nulls, so it c
 
 ## Rejected Options
 
-- **A Claude price table so every job gets dollars:** rejected for now (factory-p0-numbers deferred idea). A wrong price is worse than `null`. Trigger to revisit: the owner gives a dollar budget that needs a dollar figure for Claude jobs.
+- **A Claude price table so every job gets dollars:** rejected for now (factory-p0-numbers deferred idea). A wrong price is worse than `null`. Trigger to revisit: the owner gives a dollar budget that needs a dollar figure for Claude jobs (`the-owner-gives-a-dollar-budget-that-nee__0f17cc0d`).
 - **Writing `cost_usd: 0` for jobs with no price:** rejected because it reads as free. `null` plus `cost_basis` keeps unknown and unpriced apart.
 
 ## Pointers (implementation)

@@ -54,8 +54,8 @@ Struct names, how the transcript parser is shared, the exact column labels, and 
 
 None.
 
-## Deferred Ideas
+## Deferred Ideas — triggers `the-owner-gives-a-dollar-budget-that-nee__0f17cc0d`, `the-first-no-pane-herding-job-after-fact__0f17cc0d`, `the-next-feature-that-reads-human-intera__0f17cc0d`
 
-- A price table for Claude models. Trigger: the owner gives a dollar budget that needs a dollar figure for Claude jobs.
-- Usage capture for no-pane herding jobs. `execute_no_pane` writes the job role, but it writes no `usage` and no `usage_unavailable` field. The store has 0 no-pane jobs since 2026-11-15. Trigger: the first no-pane job after this feature merges.
-- `audit` kinds `waiting-on` and `owner-input`. `bee state waiting-on set` writes `waiting-on` rows, but `bee audit list --kind waiting-on` refuses the kind, and no command writes `owner-input` rows yet. Trigger: the next feature that reads human interactions.
+- A price table for Claude models. Trigger: the owner gives a dollar budget that needs a dollar figure for Claude jobs (`the-owner-gives-a-dollar-budget-that-nee__0f17cc0d`).
+- Usage capture for no-pane herding jobs. `execute_no_pane` writes the job role, but it writes no `usage` and no `usage_unavailable` field. The store has 0 no-pane jobs since 2026-11-15. Trigger: the first no-pane job after this feature merges (`the-first-no-pane-herding-job-after-fact__0f17cc0d`).
+- `audit` kinds `waiting-on` and `owner-input`. `bee state waiting-on set` writes `waiting-on` rows, but `bee audit list --kind waiting-on` refuses the kind, and no command writes `owner-input` rows yet. Trigger: the next feature that reads human interactions (`the-next-feature-that-reads-human-intera__0f17cc0d`).
