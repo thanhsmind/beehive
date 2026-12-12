@@ -12,8 +12,8 @@ bee:
   sources: [docs/history/parallel-session-unblock/CONTEXT.md, docs/history/leader-context-thrift/CONTEXT.md, docs/history/tool-call-thrift/CONTEXT.md, docs/history/token-thrift/CONTEXT.md, docs/history/token-thrift/reports/hat-wave-synthesis.md, "cell tt-1 (commit 3ca8a49fe, 2026-10-21)", "cell tt-2 (commit 646c14cff, 2026-10-21)", "cell tt-3 (commit 81f81b039, 2026-10-21)", "measured 2026-10-21: the session preamble on this repo was 11,041 to 11,161 bytes before tt-1", docs/history/lean-context/CONTEXT.md, cell lnc-1, docs/history/token-spend-cuts/CONTEXT.md, "token-spend-cuts cells tsc-1, tsc-2, tsc-4 (commits 5a9dae308, c4e633e93, 7674b3f4f, 2026-11-21)", docs/history/semantic-token-diet/CONTEXT.md, "semantic-token-diet cells stdi-1..stdi-6 (commits b519417c6, 66ca1f554, 73d8810d5, be207c310, c611721a7, 2026-11-16)"]
   authoritative_for: "hook-runtime: the size limits on injected session context and why they exist"
   anchors: [packages/bee-rs/crates/bee/src/hooks/prompt_context.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/verbs/fix_at.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/verbs/help.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json, packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs, packages/bee-rs/crates/bee/src/verbs/feature_group.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee/prompts/worker-cell.md, packages/bee/LEADER.md, packages/bee/playbooks/leader-detail.md, packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/verbs/report_context.rs, packages/bee-rs/crates/bee/src/verbs/workflow_store/handoff.rs, packages/bee/playbooks/handoff.md, packages/bee-rs/crates/bee/src/verbs/handoff_door.rs, packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs]
-  verified_at: 2026-12-01
-  verified_commit: 64fae3a9f2b260bf52c515f3322de6cc1e5d4514
+  verified_at: 2026-12-12
+  verified_commit: 701e040a635e5a192db2626afbbeb0aec7f32c9d
 ---
 
 # Hook Runtime — the token economy of injected context
@@ -50,7 +50,7 @@ makes the preamble smaller; it never pushes the stdout over the limit. All
 runtimes use the same builder, so the smallest host limit sets the budget
 for all of them.
 
-**Over budget, five optional sections drop in a fixed order.** The builder
+**Over budget, six optional sections drop in a fixed order.** The builder
 assembles the full preamble. While the text is over budget, it removes one
 whole section, in this order:
 
@@ -241,7 +241,7 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
 
 - When the sections that never drop are over budget alone, the stdout stays
   over budget. The builder drops every optional section (`DROPPABLE` now holds
-  five) and returns. Cell tt-1 first measured the pathological fixture with
+  six) and returns. Cell tt-1 first measured the pathological fixture with
   the four sections it had then removed, and the result was under 9500 bytes.
   A live render on this repo then measured 11,444 bytes with those four
   sections gone, because the promote
