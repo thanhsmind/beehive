@@ -632,7 +632,7 @@ fn parse_stamp(s: &str) -> Option<Stamp> {
     DateTime::parse_from_rfc3339(s).ok().map(|d| d.with_timezone(&Utc))
 }
 
-fn parse_since(s: &str, now: Stamp) -> Option<Stamp> {
+pub(crate) fn parse_since(s: &str, now: Stamp) -> Option<Stamp> {
     if let Some(stamp) = parse_stamp(s) {
         return Some(stamp);
     }
