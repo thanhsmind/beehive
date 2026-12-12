@@ -1,0 +1,136 @@
+{
+  "id": "opl-b",
+  "title": "Say in the knowledge bundle that only the waggledance project has a supervisor session",
+  "feature": "own-project-leader",
+  "role": "docs",
+  "lane": "standard",
+  "files": [
+    "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/areas/workflow-state/index.md",
+    "docs/knowledge/areas/doctrine-layer/index.md"
+  ],
+  "action": "Revise in place in ASD-STE100; never append a correction. Source: docs/history/own-project-leader/CONTEXT.md D1-D7 and decision f4cdce12. (1) sessions-lanes-and-identity.md: the three-roles paragraph (near line 717) says a supervisor session is the session a human opens in the waggledance project; in every other project the human session is that project's leader and uses waggledance only to give work to another project. The resolve_role paragraph (near 719) adds that board role supervisor gives supervisor session only when project_id is waggledance, and leader for every other project (own-project-leader D1); human_session_role=leader opts the waggledance project out. (2) router-triage-and-the-agents-md-duplication-boundary.md: replace the keep_own_project bullet (near line 204) with the rule that only the waggledance project has a supervisor board and it keeps every row (own-project-leader D4, supersedes board-own-project D1); rewrite the agents-human-session-is-supervisor row (near 260) so it says the supervisor session is the waggledance project's role and drops 'same project included'; check the line near 703 and change it only if it states the same-project rule. Then run .bee/bin/bee knowledge index.",
+  "goal": "The knowledge bundle states the new role rule and no concept says a same-project request routes through waggledance.",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+  ],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! rg -n 'keep_own_project|same project included' docs/knowledge",
+  "read_first": [
+    "docs/history/own-project-leader/CONTEXT.md"
+  ],
+  "must_haves": {
+    "why": "The knowledge bundle is the state layer and must move with the role rule.",
+    "out_of_scope": [
+      "product code",
+      "other concepts"
+    ],
+    "truths": [
+      "no concept names keep_own_project",
+      "the role concept says supervisor exists only in the waggledance project"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "Revise in place; never append a correction",
+      "Never hand-edit generated index.md files"
+    ]
+  },
+  "deps": [],
+  "decisions": [
+    "f4cdce12-62e1-4c2e-9dd6-4bb2a9c05a94"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-opl-b",
+    "outcome": "Knowledge bundle now says only the waggledance project has a supervisor session; 2c8fbd763",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-12T11:20:04.953Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change to two concepts",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "b621de45-de3e-4103-a130-189645cbeaf7",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! rg -n 'keep_own_project|same project included' docs/knowledge",
+    "claimed_at": "2026-12-12T11:19:13.630Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "revised the existing bullet and row in place instead of adding a correction beside them"
+      }
+    ],
+    "changed_lines": 8,
+    "report": {
+      "outcome": "Knowledge bundle now says only the waggledance project has a supervisor session; 2c8fbd763",
+      "commit": "2c8fbd763bb2b908340b5f1478bdca2e2edbd376",
+      "files": [
+        "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! rg -n 'keep_own_project|same project included' docs/knowledge — green:static — docs-only change to two concepts",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — revised the existing bullet and row in place instead of adding a correction beside them"
+      ],
+      "skipped": [
+        "cargo clippy and cargo test proof command — docs-only cell, and it would run on other cells' uncommitted Rust changes"
+      ],
+      "patch_id": "3225615e1fe8f05511dcd71d3cea43aad541ef45"
+    },
+    "skipped": [
+      "cargo clippy and cargo test proof command — docs-only cell, and it would run on other cells' uncommitted Rust changes"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "no concept names keep_own_project",
+            "artifact": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+          },
+          {
+            "requirement": "the role concept says supervisor exists only in the waggledance project",
+            "artifact": "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+          }
+        ],
+        "recorded_at": "2026-12-12T11:35:20.614Z",
+        "recorded_by": "b621de45-de3e-4103-a130-189645cbeaf7",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 33064,
+    "cached": 261506,
+    "total": 294570,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 33064,
+        "cached": 261506,
+        "total": 294570
+      }
+    },
+    "jobs": [
+      "job-1797074359581-3441430-1"
+    ]
+  }
+}

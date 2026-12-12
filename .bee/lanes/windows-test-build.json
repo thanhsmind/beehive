@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Leader phải in output lệnh tươi cho mỗi mục \"xong\" và nêu rõ mục nào bỏ qua. Tôi sẽ không báo xong cho đến khi có kết quả từ leader. Anh có",
-    "asked_at": "2026-12-12T12:14:57.994Z",
+    "subject": "[3] `.bee/tmp/sup-20261212-2f0b.md` (nội dung yêu cầu đã ghi)",
+    "asked_at": "2026-12-12T15:13:20.507Z",
     "session": "67487de4-e652-498a-a599-1c7e2d0cb55d"
   },
   "route": {
