@@ -41,6 +41,10 @@ pub(crate) fn unverified_agreement_warning(events: &[Value]) -> Option<String> {
 
 const UNCITED_WARNING: &str = "bee: this reply reports checked results from tool calls but cites no source — rule agents-verify-before-agreeing: cite each checked fact as [n] with a matching Sources line, or mark it [unverified].";
 
+const NO_MARKER_WARNING: &str = "bee: this reply lists Sources entries but no inline marker matches one — rule agents-verify-before-agreeing: put the [n] next to the claim it supports, with the same number as its Sources entry, or mark the claim [unverified].";
+
+const NO_SOURCES_WARNING: &str = "bee: this reply has inline [n] markers but no Sources entries — rule agents-verify-before-agreeing: add a Sources block under a Sources or Nguồn heading with one [n] entry for each marker, or mark the claim [unverified].";
+
 const UNCITED_MIN_CHARS: usize = 400;
 
 pub(crate) fn uncited_checked_reply_warning(events: &[Value]) -> Option<String> {
@@ -56,7 +60,10 @@ pub(crate) fn uncited_checked_reply_warning(events: &[Value]) -> Option<String> 
         .collect::<Vec<_>>()
         .join("\n");
     let long = unmarked.chars().count() >= UNCITED_MIN_CHARS;
-    (long && !is_cited(&reply)).then(|| UNCITED_WARNING.to_string())
+    if !long {
+        return None;
+    }
+    citation_gap(&reply).map(str::to_string)
 }
 
 fn ran_tool_call(event: &Value) -> bool {
@@ -75,15 +82,79 @@ fn ran_tool_call(event: &Value) -> bool {
     }
 }
 
-pub(crate) fn is_sources_heading(line: &str) -> bool {
-    let word = line.trim().trim_start_matches(['#', '*', ' ']).trim_end_matches(['*', ':', ' ']);
-    word.eq_ignore_ascii_case("sources") || word.to_lowercase() == "nguồn"
+fn heading_tail(line: &str) -> Option<&str> {
+    let t = line.trim().trim_start_matches(['#', '*', ' ']);
+    ["sources", "nguồn"].iter().find_map(|word| {
+        let end = t.char_indices().nth(word.chars().count()).map_or(t.len(), |(i, _)| i);
+        if t[..end].to_lowercase() != *word {
+            return None;
+        }
+        let rest = t[end..].trim_start_matches(['*', ' ']);
+        if rest.is_empty() {
+            return Some("");
+        }
+        rest.strip_prefix(':').map(|tail| tail.trim_start_matches(['*', ' ']))
+    })
 }
 
-pub(crate) fn leading_number(line: &str) -> Option<&str> {
-    let rest = line.trim().strip_prefix('[')?;
-    let (digits, _) = rest.split_once(']')?;
-    (!digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())).then_some(digits)
+fn digits_of(s: &str) -> Option<&str> {
+    (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).then_some(s)
+}
+
+fn entry_of(line: &str) -> Option<(String, String)> {
+    let mut t = line.trim();
+    if let Some(rest) = t.strip_prefix(['-', '*', '+']) {
+        t = rest.trim_start();
+    }
+    if let Some(after) = t.strip_prefix('[') {
+        let (n, rest) = after.split_once(']')?;
+        let rest = rest.strip_prefix(':').unwrap_or(rest);
+        return digits_of(n).map(|n| (n.to_string(), rest.trim().to_string()));
+    }
+    let end = t.find(|c: char| !c.is_ascii_digit())?;
+    let n = digits_of(&t[..end])?;
+    let rest = t[end..].strip_prefix(['.', ')'])?;
+    (rest.is_empty() || rest.starts_with(char::is_whitespace)).then(|| (n.to_string(), rest.trim().to_string()))
+}
+
+fn same_line_entries(tail: &str) -> Vec<(String, String)> {
+    let mut marks: Vec<(usize, usize, &str)> = Vec::new();
+    for (start, _) in tail.match_indices('[') {
+        if let Some((n, _)) = tail[start + 1..].split_once(']')
+            && let Some(n) = digits_of(n)
+        {
+            marks.push((start, start + n.len() + 2, n));
+        }
+    }
+    marks
+        .iter()
+        .enumerate()
+        .map(|(i, &(_, end, n))| {
+            let stop = marks.get(i + 1).map_or(tail.len(), |m| m.0);
+            let rest = tail[end..stop].trim_start_matches(':').trim().trim_end_matches(['·', ';', ',', '|', ' ']);
+            (n.to_string(), rest.to_string())
+        })
+        .collect()
+}
+
+pub(crate) fn parse_sources(text: &str) -> (Vec<&str>, Vec<(String, String)>) {
+    let mut in_sources = false;
+    let mut reply_lines = Vec::new();
+    let mut entries = Vec::new();
+    for line in text.lines() {
+        if in_sources {
+            if let Some(entry) = entry_of(line) {
+                entries.push(entry);
+                continue;
+            }
+        } else if let Some(tail) = heading_tail(line) {
+            in_sources = true;
+            entries.extend(same_line_entries(tail));
+            continue;
+        }
+        reply_lines.push(line);
+    }
+    (reply_lines, entries)
 }
 
 pub(crate) fn inline_numbers(line: &str) -> Vec<&str> {
@@ -94,23 +165,17 @@ pub(crate) fn inline_numbers(line: &str) -> Vec<&str> {
         .collect()
 }
 
-fn is_cited(text: &str) -> bool {
-    let mut in_sources = false;
-    let mut inline: Vec<&str> = Vec::new();
-    let mut listed: Vec<&str> = Vec::new();
-    for line in text.lines() {
-        if in_sources {
-            if let Some(n) = leading_number(line) {
-                listed.push(n);
-                continue;
-            }
-        } else if is_sources_heading(line) {
-            in_sources = true;
-            continue;
-        }
-        inline.extend(inline_numbers(line));
+fn citation_gap(text: &str) -> Option<&'static str> {
+    let (reply_lines, entries) = parse_sources(text);
+    let inline: Vec<&str> = reply_lines.iter().flat_map(|line| inline_numbers(line)).collect();
+    if entries.is_empty() {
+        return Some(if inline.is_empty() { UNCITED_WARNING } else { NO_SOURCES_WARNING });
     }
-    listed.iter().any(|n| inline.contains(n))
+    (!entries.iter().any(|(n, _)| inline.contains(&n.as_str()))).then_some(NO_MARKER_WARNING)
+}
+
+fn is_cited(text: &str) -> bool {
+    citation_gap(text).is_none()
 }
 
 const PRINCIPLE_WARNING: &str = "bee: this routed reply names no bee-principle- slug and states no principle changed anything — rule agents-name-applied-principles: name each applied principle and the decision it changed, or say plainly that none did.";
