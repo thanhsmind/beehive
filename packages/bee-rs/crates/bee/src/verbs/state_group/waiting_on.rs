@@ -220,6 +220,13 @@ fn no_session_refusal(verb: &str) -> String {
     )
 }
 
+fn audit_waiting_on(root: &Path, feature: &str, kind: &str, subject: &str) -> Result<(), Err2> {
+    let note = format!("waiting on \"{subject}\" (kind \"{kind}\")");
+    crate::audit::append(root, "waiting-on", feature, None, &note, "bee state waiting-on set", None)
+        .map(|_| ())
+        .map_err(|e| Err2::Msg(format!("state waiting-on set: the mark was set but its audit row could not be written ({e}).")))
+}
+
 // ─── state waiting-on set ───────────────────────────────────────────────────
 
 pub(crate) fn run_waiting_on_set(flags: Flags, use_json: bool, t0: Instant) -> Option<ExitCode> {
@@ -263,6 +270,7 @@ pub(crate) fn run_waiting_on_set(flags: Flags, use_json: bool, t0: Instant) -> O
                 let record = set_workflow_waiting_on(&ctx.root, &id, &kind, &subject, &session)?;
                 rebuild_lane_projection(&ctx.root, &feature)?;
                 rebuild_state_projection(&ctx.root)?;
+                audit_waiting_on(&ctx.root, &feature, &kind, &subject)?;
                 Ok(Out::Emit(
                     Value::Object(record),
                     format!(
@@ -273,6 +281,7 @@ pub(crate) fn run_waiting_on_set(flags: Flags, use_json: bool, t0: Instant) -> O
             }
             None => {
                 let record = set_default_state_waiting_on(&ctx.root, &kind, &subject, &session)?;
+                audit_waiting_on(&ctx.root, "", &kind, &subject)?;
                 Ok(Out::Emit(
                     Value::Object(record),
                     format!(
@@ -342,4 +351,20 @@ pub(crate) fn run_waiting_on_clear(flags: Flags, use_json: bool, t0: Instant) ->
         }
     })();
     finish(&ctx, out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audit_waiting_on_appends_one_waiting_on_row_with_feature_and_subject() {
+        let tmp = tempfile::tempdir().unwrap();
+        audit_waiting_on(tmp.path(), "feat-a", "question", "which approach?").unwrap();
+        let rows = crate::audit::rows(tmp.path(), Some("waiting-on"), Some("feat-a"));
+        assert_eq!(rows.len(), 1);
+        let note = rows[0]["note"].as_str().unwrap();
+        assert!(note.contains("which approach?") && note.contains("question"), "{note}");
+        assert_eq!(crate::audit::rows(tmp.path(), None, None).len(), 1);
+    }
 }
