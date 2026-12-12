@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-67487de4-e652-498a-a599-1c7e2d0cb55d-requested-mxklbyhj",
+  "run_id": "run-4786f1600c46a04c",
+  "project_id": "beehive",
+  "session_id": "67487de4-e652-498a-a599-1c7e2d0cb55d",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-12T15:49:40.587Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-67487de4-e652-498a-a599-1c7e2d0cb55d-requested-mxklbyhj.md",
+  "task_text": "Handoff from previous leader session (requested; no context reading).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request (2026-12-12, Vietnamese): \"Sao vẫn dùng waggledance để liên hệ leader qua lại\". Standing orders: the beehive session is a leader of its own project and manages beehive directly; waggledance is only for giving work to other projects. Owner rule (2026-12-12): supervisor sessions exist only in the waggledance project. Work on the fix in packages/bee/playbooks/supervisor.md and packages/bee-rs/crates/bee/src/hooks/session_role.rs (merged at aee614033) and verify that a fresh beehive session resolves to leader. Report with waggledance mail send --kind result to corr sup-20261212-1ea9 or a new corr. Ask the owner only through mail send --kind question.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    }
+  ],
+  "follow_ups": [],
+  "status": "met"
+}
