@@ -1,0 +1,155 @@
+{
+  "id": "kus1212-b",
+  "title": "Check the corrected output-spill concept against its source",
+  "feature": "ku-1212-spill",
+  "role": "test",
+  "lane": "tiny",
+  "deps": [
+    "kus1212-a"
+  ],
+  "files": [
+    "docs/knowledge/areas/rust-runtime/output-spill.md"
+  ],
+  "action": "Read the kus1212-a diff. Check the new sentence against engage in packages/bee-rs/crates/bee/src/output_spill.rs:85-120 and resolve_roots_core in packages/bee-rs/crates/bee/src/roots.rs:376. Check that the five concepts carry a verified_commit at the kus1212-a commit or later. Run the verify. Edit nothing unless a sentence is wrong.",
+  "goal": "Independent proof that the new sentence matches the code and the five concepts are confirmed.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(rust-runtime/output-spill|workflow-state/close-usage-record|advisor-protocol/blind-lanes-and-the-convergence-dossier|okf-profile/freshness-and-document-homes|workflow-state/prompt-work-record)\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/output_spill.rs",
+    "packages/bee-rs/crates/bee/src/roots.rs"
+  ],
+  "must_haves": {
+    "why": "A docs cell never certifies itself.",
+    "out_of_scope": [
+      "other concepts",
+      "product code"
+    ],
+    "truths": [
+      "the new sentence matches its cited source",
+      "no stale_anchor finding names the five concepts"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "6092ac93-dca9-461d-ae84-215f2d6353f7"
+  ],
+  "trace": {
+    "worker": "kus-test",
+    "outcome": "New work-root sentence matches engage (output_spill.rs:106-120) and resolve_roots_core; verify green, no stale_anchor on the five concepts; no edits, no commit — checked f2cefccf4",
+    "files_changed": [
+      "docs/history/ku-1212-spill/CONTEXT.md",
+      "docs/history/ku-1212-spill/plan.md",
+      "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/rust-runtime/output-spill.md",
+      "docs/knowledge/areas/workflow-state/close-usage-record.md",
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+    ],
+    "deviations": [
+      "sync-ack: test cell checks the knowledge sync of kus1212-a; it edits nothing"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T09:52:07.522Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check && index --check && ! strict|rg stale_anchor (five concepts) — green:static — docs-only test cell, exit 0",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "5ba7409b-c642-4638-9a94-27dd8660c34a",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(rust-runtime/output-spill|workflow-state/close-usage-record|advisor-protocol/blind-lanes-and-the-convergence-dossier|okf-profile/freshness-and-document-homes|workflow-state/prompt-work-record)\"",
+    "claimed_at": "2026-12-12T09:51:22.102Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/rust-runtime/output-spill.md",
+      "docs/knowledge/areas/workflow-state/close-usage-record.md",
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+    ],
+    "sync_ack": "test cell checks the knowledge sync of kus1212-a; it edits nothing",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "traced the verified_commit mismatch to a self-reference limit before reporting it, so it is an unknown, not a defect"
+      }
+    ],
+    "commit_pending": "read-only test cell: it found every sentence correct and changed no file, so it has no commit",
+    "changed_lines": 24,
+    "report": {
+      "outcome": "New work-root sentence matches engage (output_spill.rs:106-120) and resolve_roots_core; verify green, no stale_anchor on the five concepts; no edits, no commit — checked f2cefccf4",
+      "commit": "f2cefccf4c9ab7432697284692406bb4260b2f0d",
+      "files": [
+        "docs/history/ku-1212-spill/CONTEXT.md",
+        "docs/history/ku-1212-spill/plan.md",
+        "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+        "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+        "docs/knowledge/areas/rust-runtime/output-spill.md",
+        "docs/knowledge/areas/workflow-state/close-usage-record.md",
+        "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(rust-runtime/output-spill|workflow-state/close-usage-record|advisor-protocol/blind-lanes-and-the-convergence-dossier|okf-profile/freshness-and-document-homes|workflow-state/prompt-work-record)\" — green:static — .bee/bin/bee knowledge check && index --check && ! strict|rg stale_anchor (five concepts) — green:static — docs-only test cell, exit 0",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — traced the verified_commit mismatch to a self-reference limit before reporting it, so it is an unknown, not a defect"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — no product code touched"
+      ],
+      "unknowns": [
+        "verified_commit is 1c2e5bcac (parent of kus1212-a f2cefccf4), not f2cefccf4 itself; diff between them is only the five docs, so freshness is equivalent"
+      ],
+      "patch_id": "ff96ca53e0d8525b7296f639bfade315cff75ddd"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — no product code touched"
+    ],
+    "unknowns": [
+      "verified_commit is 1c2e5bcac (parent of kus1212-a f2cefccf4), not f2cefccf4 itself; diff between them is only the five docs, so freshness is equivalent"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the new sentence matches its cited source",
+            "artifact": "docs/knowledge/areas/rust-runtime/output-spill.md"
+          },
+          {
+            "requirement": "no stale_anchor finding names the five concepts",
+            "artifact": "docs/knowledge/areas/rust-runtime/output-spill.md"
+          }
+        ],
+        "recorded_at": "2026-12-12T09:52:32.190Z",
+        "recorded_by": "5ba7409b-c642-4638-9a94-27dd8660c34a",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 20492,
+    "cached": 93508,
+    "total": 114000,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 20492,
+        "cached": 93508,
+        "total": 114000
+      }
+    },
+    "jobs": [
+      "job-1797069085825-3168885-1"
+    ]
+  }
+}
