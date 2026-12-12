@@ -5,10 +5,279 @@ depth: standard
 date: 2026-12-12
 mode: plan
 request: sup-20261212-098d
+revision: r2 (sup-20261212-098d:r2, 2026-12-12)
 sources: .bee/tmp/sup-20261212-098d-context.md (Warp "self-improving software factory", Learn Unit 3, checkpoint repo, demo data, cost-outlier note)
 ---
 
 # Plan: apply the Warp self-improving factory to bee
+
+## Revision 2 (2026-12-12)
+
+The owner read revision 1 and named three gaps (request
+`sup-20261212-098d:r2`, Vietnamese, summarized):
+
+1. Scoring is weak.
+2. bee does not record the errors and error reports that occur
+   during work.
+3. No dedicated agent runs on a schedule to collect, organize and
+   run eval checks.
+
+The three gaps are real. Revision 1 scored only what agents chose to
+write, and its timer was one line ("waggledance nightly is the
+timer"). This revision adds a concrete design for each gap and changes
+the phase order.
+
+### Changes in r2
+
+| # | Change | Gap |
+|---|---|---|
+| 1 | New phase **P0b error ledger**: bee records each error event automatically, with ids and a stable fingerprint. | 2 |
+| 2 | New phase **P1 eval upkeep**: a dedicated scheduled role, `bee-eval-upkeep`, started by waggledance through `bee upkeep due`. | 3 |
+| 3 | Scoring has two layers: **L0** checks from stored data (no LLM, every run) and **L1** LLM scorers that must pass a calibration set first. | 1 |
+| 4 | Scorers run in the eval upkeep run, not at `bee close`. | 1, 3 |
+| 5 | New order: P0 and P0b in parallel, then P1 eval upkeep, P2 clustering, P3 scorers, P4 close the loop, P5 benchmarks. | all |
+
+Technical names used below:
+
+- **Error event**: one failure that bee or a hook sees during work, for
+  example a refused bee verb or a guard denial.
+- **Fingerprint**: a short hash of (source, code, surface). Events with
+  the same fingerprint are the same failure.
+- **L0 check**: a pass/fail check that bee computes from its stores,
+  with no LLM.
+- **L1 scorer**: an LLM-as-judge file, as in revision 1.
+
+### Inventory: what bee records automatically today
+
+A read-only gather (job `job-1797048457247-981134-1`) read the writers.
+The leader opened the key anchors and counted the control-plane stores
+on 2026-12-12.
+
+| Signal | Store and row | Writer | Ids on the row | Rows |
+|---|---|---|---|---|
+| bee verb refused (exit non-zero) | `.bee/logs/timings.jsonl` `{ts, cmd, ms, ok:false, feature}`; no refusal code, no text | `verbs/mod.rs:205-220` | `cmd`; `feature` only when a session is bound | 5817 of 60802 rows are `ok:false`; 5805 of them (99.8 %) have no feature |
+| Model guard denial | `.bee/logs/hooks.jsonl` `{hook, event:"deny", tool_name, tool_input_keys}` | `hooks/model_guard.rs:1920-1930` | none | 52 |
+| Hook crash | `.bee/logs/hooks.jsonl` `{hook, source?, error}` | `hooks/adapter.rs:230-240` | hook name only | 1577; 1536 are one `activity` error ("unusable payload — no session_id"), last on 2026-12-10, never surfaced |
+| Host tool call | `.bee/logs/tools.jsonl` `{tool_name, agent_id, agent_type, duration_ms?, status?}` | `hooks/tools_logger.rs:17-40` | agent id and type | 56228 |
+| Tool call failure (PostToolUseFailure) | not stored as an error; it updates activity state only | `hooks/activity.rs:125,172` | — | 0 |
+| Detector signal (budget, contract, boundary, self-correction) | `.bee/supervisor/events.jsonl` | `verbs/detector.rs:127,713` | job id | 2232 |
+| Herded job stall or block | job record `status` (`stalled`, `blocked`, `unknown`), `stall_reason` | `herding.rs:768-787,1159-1170`; `herding/mailbox.rs:1151-1190` | job id, round, pane | not counted |
+| Audit rows | `.bee/audit.jsonl`; failure-like kinds: `gate-bypass`, `*-deferral`; no kind means "error" | `audit.rs:50-75` | feature; cell sometimes; no session | 1193 |
+
+Signals with **no** stored row:
+
+- Write guard, worker guard and supply-chain hook denials: stderr only
+  (`hooks/worker_guard.rs:504`; `hooks/supply_chain/mod.rs:32-35`).
+- Refusal text and refusal code of a bee verb.
+- Cap and finish refusals. The red-proof refusal path is gone
+  (`verbs/cells/handlers_close.rs:411-414`, decision `13ce1858`).
+- Worker result tokens HANDOFF, PARKED and NOOP (BLOCKED maps to a
+  mailbox status only: `herding/mailbox.rs:781`).
+- Stop hook blocks (citation and agree-without-citation):
+  `hooks/session_close/citations.rs` has no writer.
+- `bee recovery scan` results: returned as JSON only.
+- No `errors.jsonl` exists.
+
+`bee feedback collect` reads none of the stores above. Its sources are
+`.bee/backlog.jsonl`, `.bee/cells`, `docs/history/learnings` and GitHub
+issues (`verbs/feedback.rs:712-713,977`).
+
+Result: bee writes many failure rows, but they have no ids, no codes
+and no reader. The 1536 identical hook crashes show the cost: one
+defect repeated for days and no agent saw it.
+
+### Gap 2 design — P0b error ledger (no LLM)
+
+Goal: every error event during work lands in one row shape, with ids
+and a fingerprint, so the same failure counts as one cluster with a
+real frequency.
+
+Row shape `bee-error/1`:
+
+| Field | Value |
+|---|---|
+| `ts` | time |
+| `source` | `cli-refusal`, `guard-deny`, `hook-crash`, `tool-failure`, `worker-status`, `job-stall`, `detector`, `stop-block` |
+| `code` | a stable machine code, for example the refusal code in `[handoff_due]`, the guard rule id, the worker token |
+| `surface` | the verb, hook, guard or skill name |
+| `fingerprint` | first 12 hex of sha256(source, code, surface) |
+| `feature`, `cell`, `session`, `role`, `job` | when known; empty is allowed, never guessed |
+| `detail` | first 200 characters, with secret-shaped values removed; never tool input, never file content |
+
+Steps:
+
+1. Add one writer, `errors::record`, that appends to
+   `.bee/logs/errors.jsonl`.
+2. Call it where no store exists today: the write guard, worker guard
+   and supply-chain denials; PostToolUseFailure (tool name and error
+   class only); Stop hook blocks; cap and finish refusals; worker
+   result tokens other than DONE.
+3. Make `record_timing` carry the refusal code and the session id, and
+   resolve `feature` from the worktree lane when no session is bound.
+   This removes the 99.8 % of refused rows with no feature.
+4. Do not write the existing stores twice. A reader normalizes
+   `hooks.jsonl` crash and deny rows, detector events and job stalls
+   into `bee-error/1` rows at read time.
+5. Reader: `bee report errors --since <ts> --by fingerprint|feature|role`
+   (a new member of the existing `report` group). It shows count,
+   first and last seen, features touched, and a "recovered" count: a
+   refusal followed by a green run of the same verb in the same session
+   inside 10 minutes. A recovered refusal is iteration waste; an
+   unrecovered one is a stop.
+6. `bee feedback collect` reads the ledger as one more source. Its
+   cluster key is the fingerprint, so these rows do not need P2 labels.
+
+Exit check: on 7 days of real work after merge, at least 95 % of
+`cli-refusal` rows carry `code` and `feature`; `bee report errors`
+lists the top 10 fingerprints with counts; each of the top 3 has a
+filed PBI or a recorded "expected refusal" reason.
+
+### Gap 1 design — scoring in two layers
+
+Today bee scores only one thing: the per-cell judge, on demand
+(`judge-verdict/1`). Nothing gives a pass rate per role, per stage or
+per week, so no fix can show that it helped.
+
+**L0 checks (no LLM, every closed feature, free).** Computed from the
+stores in the inventory and the P0b ledger. Each check is binary, so it
+gives a pass rate:
+
+| L0 check | Scope | Pass when |
+|---|---|---|
+| `no-flail` | cell | no fingerprint repeats 3 or more times in the cell |
+| `clean-close` | feature | 0 gate reopens, 0 fix-first cells, 0 job stalls |
+| `proof-ran` | implementer and tester cells | the cap proof command shows as a green run in that worker's `timings.jsonl` or `tools.jsonl` rows |
+| `no-guard-fight` | worker | 0 guard denials of the same rule after the first |
+| `cost-in-band` | job | job cost is below the P0 3-sigma line for its role |
+
+`proof-ran` moves from L1 (revision 1) to L0, because the stores can
+answer it without an LLM.
+
+**L1 scorers (LLM, sampled).** `test-quality` and `efficiency` stay as
+in revision 1, with these additions:
+
+1. Each scorer has a calibration set: 20 past cells with a known label,
+   kept in `.bee/scorers/<id>/calibration.jsonl`. The leader labels
+   them once; the owner checks 5.
+2. A scorer may sample automatically only when it agrees with the
+   calibration labels in at least 16 of 20 cells and marks at most 2 of
+   20 good cells as failed. These thresholds are set before the first
+   run.
+3. Each score row carries `rubric_sha` and the scorer model. A rubric
+   edit sets the scorer back to "uncalibrated" until it passes the set
+   again.
+4. Every rubric keeps the `insufficient_evidence` label at the passing
+   score (decision `c03a77c0` is not reversed; this is a post-hoc score,
+   not a cap door).
+
+**Report.** `bee report scores --by scope --window 7d` prints, per L0
+check and L1 scorer: pass rate, run count, and the spread over the last
+4 windows. A pass rate with fewer than 10 runs prints "too few runs",
+never a percentage.
+
+### Gap 3 design — P1 eval upkeep, the dedicated scheduled agent
+
+bee already has a schedule path, and r2 uses it as it is:
+
+- `waggledance upkeep run` asks each project's bee what is due and gives
+  the leader the item's `invoke` text.
+- `bee upkeep due` owns "what is due and why". It has four kinds today:
+  `knowledge`, `verify`, `fix-at`, `curator`
+  (`verbs/upkeep_group.rs:23-66`).
+- Evidence: waggledance run `run-ecbf4ef29e168915` has the task text
+  `/bee-knowledge-upkeep`, and run `run-378f5c0a654faf32` has the
+  `fix-at` invoke text. Both are the `invoke` field, unchanged. The
+  nightly-capture runs (`run-df8a8e0d9aa59774`) and the `ku-*-nightly`
+  features come from the same knowledge-upkeep path.
+- The `curator` kind is the model to copy. It has a config block with
+  `enabled` (default off), `cadence_hours` (1..720, default 24) and
+  thresholds (`verbs/upkeep_group.rs:252-296,336-352`).
+
+Design:
+
+1. Add a fifth kind, `eval`: skill `bee-eval-upkeep`, audit kind
+   `eval-upkeep`, config block `eval`:
+
+   ```json
+   {"eval": {"enabled": false, "cadence_hours": 24,
+     "thresholds": {"new_errors": 25, "unscored_closed_features": 3,
+                    "clusters_at_threshold": 1, "after_merge_checks_due": 1}}}
+   ```
+
+   The kind is due when it is enabled, its cadence has elapsed, and at
+   least one threshold is met. `bee upkeep due` names the met threshold.
+2. The skill `bee-eval-upkeep` is the dedicated role. One run does six
+   steps, in this order:
+   1. **Collect**: `bee report errors --since <last eval-upkeep row>`
+      and `bee feedback collect`.
+   2. **Organize**: group by fingerprint; give each new fingerprint a
+      surface owner (verb, hook, skill or doctrine section); label new
+      free-text feedback when P2 exists.
+   3. **Score**: L0 checks for each feature closed since the last run;
+      L1 scorers on a sample, each through
+      `bee dispatch prepare --kind reviewer --role scorer`, inside the
+      budget cap.
+   4. **Check**: list clusters at `failed_run_threshold` (P4) and run
+      the due after-merge checks (`moved`, `not moved`, `too few runs`).
+   5. **File**: each new candidate becomes one proposed PBI with its
+      fingerprint, counts and run ids. The project leader triages it.
+   6. **Report**: write `.bee/eval/<date>.json`, then
+      `bee audit log --kind eval-upkeep --note "<outcome>"`. Send mail to
+      waggledance only when a candidate or a pass-rate drop appears.
+3. Boundaries. The eval upkeep run changes no source, skill or doctrine
+   file. It approves no gate. It writes bee state only through the CLI.
+   It spends LLM tokens only in step 3 L1, inside the owner's budget cap.
+4. bee builds no scheduler. waggledance stays the timer, as in
+   revision 1.
+
+Open fact for P1: the evidence shows waggledance dispatching the
+`invoke` text of due kinds, but it does not show whether waggledance
+reads every kind or a fixed list [unverified]. P1 checks this first
+with `waggledance upkeep run` on a test kind. If the list is fixed, the
+change goes to the waggledance leader through waggledance.
+
+Exit check: with `eval.enabled` set to `true` in this repo, three
+scheduled runs finish with no human prompt. Each run writes one audit
+row and one report. The first report names the `activity` hook crash
+fingerprint (1536 rows) or states why it is no longer present.
+
+### Revised phase order
+
+| Phase | PBI | Gap | Depends on | LLM | Status |
+|---|---|---|---|---|---|
+| P0 honest numbers | `p-0bd55ea1` | 1 | — | no | proposed (build first) |
+| P0b error ledger | `p-2840f04f` | 2 | — | no | proposed (build first, parallel with P0) |
+| P1 eval upkeep | `p-f0d95798` | 3 | P0b | no (L0 only at first) | parked until P0b exit check |
+| P2 feedback clusters | `p-80c98fec` | 2 | P1 | cheap backfill | parked |
+| P3 scorers (L0 + L1, calibration) | `p-970b9f17` | 1 | P1 | yes | parked |
+| P4 close the loop | `p-c59488e3` | 1, 3 | P3 | yes | parked |
+| P5 benchmarks | `p-29548507` | — | P0, P4 | yes | parked |
+
+Why this order:
+
+- P0b and P1 need no LLM and no owner budget decision, so they can start
+  at once.
+- The ledger gives real cluster frequencies at once. The 5817 refused
+  verb runs fall on 83 verbs, and 12 verbs hold 78 % of them (top:
+  `cells finish` 1127, `cells add` 528, `dispatch prepare` 485).
+  Free-text feedback makes 1488 clusters for 1517 entries.
+- The eval upkeep run starts to record L0 pass rates before any L1
+  scorer exists. Later fixes then have a baseline to move.
+- P0 and P0b touch different files (P0: `herding.rs`,
+  `report_outcomes.rs`; P0b: hooks, `verbs/mod.rs`, a new reader), so
+  they can run in parallel worktrees.
+
+The sections "P0" to "P4" below are the revision 1 text. Read them with
+these r2 changes:
+
+- r1 "P1 — Make feedback cluster" is now **P2**. Its scope is free-text
+  feedback only; ledger rows cluster by fingerprint.
+- r1 "P2 — Three small scorers" is now **P3**. `proof-ran` moves to L0.
+  Its trigger is the eval upkeep run, not `bee close`. The calibration
+  set replaces trust-ladder steps 1 and 2.
+- r1 "P3 — Close the loop" is now **P4**. Its step 5 timer is the
+  `eval` upkeep kind.
+- r1 "P4 — Benchmarks" is now **P5**, unchanged.
 
 ## Bottom line
 
@@ -23,9 +292,11 @@ sources: .bee/tmp/sup-20261212-098d-context.md (Warp "self-improving software fa
   2. **Feedback does not cluster.** 1517 entries make 1488 clusters. The
      top cluster has frequency 1. A Warp-style trigger ("10 failed runs
      of one pattern") can never fire.
-- Recommended order: **fix the numbers (P0), make feedback cluster (P1),
-  add three small scorers (P2), close the loop with a threshold and an
-  after-merge check (P3), then benchmarks from bee's own history (P4).**
+- Recommended order (r2): **fix the numbers (P0) and record every error
+  event (P0b) in parallel, start the scheduled eval upkeep run (P1),
+  make free-text feedback cluster (P2), add two-layer scoring (P3),
+  close the loop (P4), then benchmarks from bee's own history (P5).**
+  Revision 1 had P0 to P4 without P0b and P1; see "Revision 2".
 - Do not start with LLM scorers. A scorer whose verdicts land in
   singleton clusters and whose cost nobody can read produces more data,
   not improvement.
@@ -105,7 +376,7 @@ Exit check: for features closed after P0 merges, at least 90 % of jobs
 carry cost, role and cell; the outlier list runs on the real store and
 each flagged job has a named cause or a "no cause found" line.
 
-### P1 — Make feedback cluster
+### P2 (r1: P1) — Make feedback cluster
 
 Goal: the same waste, seen in different words, lands in one cluster.
 
@@ -129,7 +400,7 @@ clusters of size 3 or more. Decision threshold: if fewer than 5
 clusters reach frequency 5, the labels are too fine; merge surfaces by
 skill before P3.
 
-### P2 — Three small scorers
+### P3 (r1: P2) — Three small scorers
 
 Goal: a pass rate per stage that a fix can move.
 
@@ -154,8 +425,9 @@ Start with three scorers, each binary or near binary:
 | `test-quality` | tester cells | For each new test: which production change makes it fail, and does no other test catch that? Missing coverage vs surplus tests. | 50 % |
 | `efficiency` | any worker | The Warp efficiency rubric, graded against a competent engineer with the same tools; a mistake a skill or check would have prevented still counts. | 20 % |
 
-Trigger: run sampled scorers at `bee close` for the closed feature's
-jobs, through the dispatch door. No new scheduler.
+Trigger (r2): the eval upkeep run (P1) runs sampled scorers for the
+features closed since its last run, through the dispatch door. Revision
+1 ran them at `bee close`.
 
 Trust ladder per scorer: (1) run on one past run and read the reason
 with the owner; (2) backfill 20 past cells and compare with known
@@ -166,7 +438,7 @@ Exit check: per scorer, record the backfill pass rate with its run
 count; agreement with `rework` / `judge NEEDS_REVISION` on the same
 cells is reported as a number, not a feeling.
 
-### P3 — Close the loop
+### P4 (r1: P3) — Close the loop
 
 Goal: failures become one reviewed proposal per pattern, and a merged
 fix proves it moved the number.
@@ -187,13 +459,13 @@ fix proves it moved the number.
    reports `moved`, `not moved` or `too few runs`. `not moved` reopens
    the cluster with the evidence. Structural fixes keep the existing
    `fix-at verify` recurrence check.
-5. Schedule: waggledance's existing nightly run calls the candidate
-   check. bee builds no timer.
+5. Schedule (r2): the `eval` upkeep kind (P1) runs the candidate
+   check; waggledance upkeep is the timer. bee builds no timer.
 
 Exit check: one full cycle on the real store — a candidate, a proposal
 (or NO_CHANGE), owner gates, merge, and a `moved` / `not moved` report.
 
-### P4 — Benchmarks from bee's own history
+### P5 (r1: P4) — Benchmarks from bee's own history
 
 Goal: compare a model, a harness or a stage design on real bee tasks,
 by correctness and cost.
@@ -232,15 +504,22 @@ spread, and a statement of what the result can and cannot show.
 | Use waggledance nightly | Reuses a running loop | bee depends on waggledance for the timer | **Yes** |
 | Auto-merge improver changes | Faster loop | Breaks the owner-gate boundary | No |
 | Improver drafts, owner gates | Same evidence, owner keeps control | Owner time per proposal | **Yes** |
-| Benchmarks before scorers | Strong model/harness comparisons | Most expensive part, and it needs P0 cost data to be meaningful | Later (P4) |
+| Benchmarks before scorers | Strong model/harness comparisons | Most expensive part, and it needs P0 cost data to be meaningful | Later (P5) |
+| r2: one error ledger with a fingerprint | Free clusters with real frequency; ids on every row | New writers in hooks; one more log | **Yes** |
+| r2: LLM labels for error rows too | One clustering method | Spend and label noise on rows that already carry a code | No |
+| r2: score at `bee close` | Fresh result | Slower close; spend not batched | No |
+| r2: score in the eval upkeep run | Batched, bounded by cadence and budget | Result arrives up to one cadence later | **Yes** |
+| r2: dedicated `eval` upkeep kind | Same door as knowledge upkeep; off by default; due only on a threshold | One more kind and skill to keep | **Yes** |
 
 ## Owner decisions
 
 These need the owner because they spend money or change a gate:
 
-1. A monthly budget cap for scorer and benchmark runs (P2, P4).
-2. Agreement that P3 drafts run unattended while Gate A and Gate B stay
-   manual.
+1. A monthly budget cap for scorer and benchmark runs (r2: P3 L1
+   scorers inside eval upkeep, and P5). P0b, P1 and the L0 checks spend
+   no LLM tokens, so they do not wait for this decision.
+2. Agreement that P4 (r1: P3) drafts run unattended while Gate A and
+   Gate B stay manual.
 
 Everything else is the leader's call and goes through the normal bee
 chain.
@@ -254,5 +533,13 @@ chain.
   cases. The threshold and the after-merge check are the defense.
 - Cost of the loop itself: scorers and benchmarks spend tokens. P0 makes
   this spend visible; the budget cap bounds it.
-- Label quality in P1: a cheap model may mislabel. Check 50 labelled
+- Label quality in P2 (r1: P1): a cheap model may mislabel. Check 50 labelled
   rows by hand before the rank uses them.
+- r2 ledger privacy: an error `detail` can carry a path or a value.
+  Keep only 200 characters, remove secret-shaped values, and never store
+  tool input or file content.
+- r2 ledger growth: `tools.jsonl` already has 56228 rows. The ledger
+  holds failures only; `bee tmp sweep` or a size cap keeps it bounded.
+- r2 noise: many refusals are the guard working as designed. The
+  "recovered" count and an "expected refusal" reason keep them out of
+  the candidate list without hiding them.
