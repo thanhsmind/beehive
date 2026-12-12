@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `waggledance hold`: hold được đặt lúc 2026-12-12T04:48:55Z",
-    "asked_at": "2026-12-12T04:49:00.523Z",
-    "session": "c5ca7308-f384-4865-bd2c-40d19a4a08bd"
+    "subject": "Leader mới sẽ chạy song song fpn-2 và feb-1. Em sẽ báo anh khi có kết quả.",
+    "asked_at": "2026-12-12T08:00:48.072Z",
+    "session": "1396572e-0503-45e7-b5a6-1da17c57c6e1"
   },
   "route": {
     "class": "bugfix",
