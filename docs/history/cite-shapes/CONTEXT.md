@@ -47,6 +47,6 @@ Function names, the exact message wording in ASD-STE100, and the test layout.
 
 None.
 
-## Deferred Ideas
+## Out of scope
 
-- Interim progress lines with `[n]` and no Sources block in a long turn.
+- Interim progress lines with `[n]` and no Sources block in a long turn. Backlog item `p-564fa7b4` holds it.
