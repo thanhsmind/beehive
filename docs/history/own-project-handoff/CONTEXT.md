@@ -46,6 +46,25 @@ that gap.
   the mark of a leader that waggledance started
   (docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md:721).
 
+## Read set
+
+### Knowledge
+
+| Concept | Grade at read | Why it matters |
+|---------|---------------|----------------|
+| docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md | confirmed @ 2026-12-12 | It states the handoff door, the context-mark refusal and the ledger check; D1-D5 change them. |
+| docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md | confirmed @ 2026-12-12 | It states the prompt handoff line; D2 changes it. |
+
+### Code
+
+| Path | What it decides |
+|------|-----------------|
+| `packages/bee-rs/crates/bee/src/verbs/handoff_door.rs` | The waggledance handoff door and dispatch. |
+| `packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs` | The handoff ledger and the follow-up check. |
+| `packages/bee-rs/crates/bee/src/verbs/feature_group.rs` | The second-feature refusal after a merge. |
+| `packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs` | The Stop owner-ask net. |
+| `packages/bee/playbooks/handoff.md` | The handoff doctrine. |
+
 ## Decisions
 
 - D1: The owner chose option B on 2026-12-13. No session hands off to
