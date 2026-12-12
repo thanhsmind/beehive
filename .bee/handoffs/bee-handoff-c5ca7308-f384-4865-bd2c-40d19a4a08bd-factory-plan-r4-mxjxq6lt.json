@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-c5ca7308-f384-4865-bd2c-40d19a4a08bd-factory-plan-r4-mxjxq6lt",
+  "run_id": "run-1d3ff64ede2003d2",
+  "project_id": "beehive",
+  "session_id": "c5ca7308-f384-4865-bd2c-40d19a4a08bd",
+  "feature": "factory-plan-r4",
+  "sent_at": "2026-12-12T04:48:53.502Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-c5ca7308-f384-4865-bd2c-40d19a4a08bd-factory-plan-r4-mxjxq6lt.md",
+  "task_text": "Handoff from previous leader session (merged feature: factory-plan-r3).\nRequested feature: factory-plan-r4\nRoute: class=research lane=docs files=1 flags=-\nRun: bee feature start --feature factory-plan-r4 --class research --lane docs --files 1\n\nspec-drop sup-20261212-098d:r4 from waggledance. Owner request (2026-12-12, verbatim, Vietnamese): \"Có\". Meaning: this answers owner decision 2 in docs/history/research/warp-self-improving-factory-plan.md. Supervisor asked: \"Có cho P4 tự soạn bản sửa khi không có người canh không? Gate A và Gate B vẫn do anh duyệt.\" Owner said yes: P4 (r1: P3, close the loop, PBI p-c59488e3) drafts proposals/fixes unattended; Gate A (pick) and Gate B (diff) stay with the owner. factory-plan-r3 (once-a-day L1 scorer bound, decision 1) is already merged (227892ec1) and closed, so do this as revision r4 in a new feature worktree: frontmatter revision r4 (sup-20261212-098d:r4); add a \"Revision 4\" section above \"Revision 3\"; section Owner decisions: mark decision 2 Answered (r4, 2026-12-12) and state both owner decisions are now answered; P4 section step 3 and Tradeoffs row \"Improver drafts, owner gates\" note the owner agreement; amend PBI p-c59488e3 (P4) to carry \"unattended drafting approved by owner; Gate A and Gate B stay manual\" and re-triage it (it still waits on P3); log the decision with relation supersedes the factory-plan-r3 decision (bee decisions search --text factory-plan-r3), rationale cites the owner answer; merge through bee worktree merge, bee close. Do not change the r3 scorer bound. Standing orders: reply to owner in Vietnamese; docs in ASD-STE100; ask only via waggledance mail send --to wd --corr sup-20261212-098d --kind question if a new decision blocks; report with waggledance mail send --to wd --corr sup-20261212-098d --kind result including the completion-report block (docs/handbook/waggledance-completion-report.md, bee report usage --corr sup-20261212-098d).\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/factory-plan-r4"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

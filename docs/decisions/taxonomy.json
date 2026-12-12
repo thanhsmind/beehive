@@ -1080,6 +1080,7 @@
     "scoring",
     "error-ledger",
     "factory-plan",
-    "eval-upkeep"
+    "eval-upkeep",
+    "bee-evolving"
   ]
 }
