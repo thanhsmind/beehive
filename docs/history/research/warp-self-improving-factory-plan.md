@@ -5,11 +5,26 @@ depth: standard
 date: 2026-12-12
 mode: plan
 request: sup-20261212-098d
-revision: r3 (sup-20261212-098d:r3, 2026-12-12)
+revision: r4 (sup-20261212-098d:r4, 2026-12-12)
 sources: .bee/tmp/sup-20261212-098d-context.md (Warp "self-improving software factory", Learn Unit 3, checkpoint repo, demo data, cost-outlier note)
 ---
 
 # Plan: apply the Warp self-improving factory to bee
+
+## Revision 4 (2026-12-12)
+
+The owner answered owner decision 2 (request `sup-20261212-098d:r4`,
+Vietnamese). The question was: "Can P4 draft fixes when no person
+watches? Gate A and Gate B stay with the owner." The owner said yes.
+
+### Changes in r4
+
+| # | Change | Section |
+|---|---|---|
+| 1 | Owner decision 2 is answered: P4 drafts proposals and fixes unattended. Gate A (pick) and Gate B (diff) stay manual. Both owner decisions are now answered. | Owner decisions |
+| 2 | P4 step 3 names the owner agreement. | P4 |
+| 3 | The tradeoff row "Improver drafts, owner gates" names the owner agreement. | Tradeoffs |
+| 4 | The r3 L1 bound (once in 24 hours) does not change. P4 still waits on P3. | Revised phase order |
 
 ## Revision 3 (2026-12-12)
 
@@ -485,7 +500,8 @@ fix proves it moved the number.
    broken main, a slow database). A NO_CHANGE retires the cluster until
    it recurs.
 3. Gates stay with the owner: Gate A (pick) and Gate B (diff) do not
-   change. Only the drafting runs unattended.
+   change. Only the drafting runs unattended. The owner agreed to this
+   (r4, owner decision 2).
 4. After merge: the proposal records the cluster pass rate before the
    fix. After the next K scored runs in that scope (default 10), bee
    reports `moved`, `not moved` or `too few runs`. `not moved` reopens
@@ -535,7 +551,7 @@ spread, and a statement of what the result can and cannot show.
 | New bee scheduler | Self-contained | Duplicates waggledance nightly runs; one more daemon to keep alive | No |
 | Use waggledance nightly | Reuses a running loop | bee depends on waggledance for the timer | **Yes** |
 | Auto-merge improver changes | Faster loop | Breaks the owner-gate boundary | No |
-| Improver drafts, owner gates | Same evidence, owner keeps control | Owner time per proposal | **Yes** |
+| Improver drafts, owner gates | Same evidence, owner keeps control | Owner time per proposal | **Yes** (owner decision 2, r4) |
 | Benchmarks before scorers | Strong model/harness comparisons | Most expensive part, and it needs P0 cost data to be meaningful | Later (P5) |
 | r2: one error ledger with a fingerprint | Free clusters with real frequency; ids on every row | New writers in hooks; one more log | **Yes** |
 | r2: LLM labels for error rows too | One clustering method | Spend and label noise on rows that already carry a code | No |
@@ -555,8 +571,11 @@ These need the owner because they spend money or change a gate:
    data then makes that cap measurable. The answer names scorers only.
    P5 benchmark runs are manual and parked behind P4. The P5 leader
    asks the owner for a benchmark bound before the first benchmark run.
-2. **Open.** Agreement that P4 (r1: P3) drafts run unattended while Gate A and
-   Gate B stay manual.
+2. **Answered (r4, 2026-12-12).** The owner agrees that P4 (r1: P3)
+   drafts proposals and fixes unattended. Gate A (pick) and Gate B
+   (diff) stay manual with the owner.
+
+Both owner decisions are now answered.
 
 Everything else is the leader's call and goes through the normal bee
 chain.
