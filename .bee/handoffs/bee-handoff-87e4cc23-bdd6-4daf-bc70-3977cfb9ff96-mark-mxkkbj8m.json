@@ -1,0 +1,22 @@
+{
+  "request_id": "bee-handoff-87e4cc23-bdd6-4daf-bc70-3977cfb9ff96-mark-mxkkbj8m",
+  "run_id": "run-13dbef13d53a2582",
+  "project_id": "beehive",
+  "session_id": "87e4cc23-bdd6-4daf-bc70-3977cfb9ff96",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-12T15:21:21.213Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-87e4cc23-bdd6-4daf-bc70-3977cfb9ff96-mark-mxkkbj8m.md",
+  "task_text": "Handoff from previous leader session (context 121k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nSupervisor drop sup-20261212-1ea9 from waggledance@0.5.8. Owner request (2026-12-12, verbatim): 'Vậy tại sao không chỉnh phần giúp làm đúng luôn từ đầu không bị lặp lại lỗi này nữa' — fix bee so the Stop hook bee hook session-close stops falsely blocking correctly cited replies with 'reports checked results from tool calls but cites no source', without weakening the rule for uncited replies. STATE: feature cite-shapes, worktree /mnt/data/Projects/goglbe/beehive--wt--cite-shapes (branch wt/cite-shapes), lane record cite-shapes, route bugfix/standard. Gates context+shape+execution auto-approved under full bypass. Root cause found and recorded in docs/history/cite-shapes/CONTEXT.md (D1-D5) and plan.md: claims.rs is_sources_heading/leading_number accept only 'Sources' alone then '[n]' lines; a scan of local transcripts found 44 cited-and-blocked replies: 10 same-line 'Sources: [1] a · [2] b', 5 bullet '- [1]', 14 numbered '1.', 15 Sources list with no inline marker (true block, misleading text). Contract decision 7807eeb0 (contract:stop-uncited-scope rev 3, supersedes dbb30e7b). Cells cshp-1 (code, open, unclaimed — dispatch it with bee dispatch prepare --runtime claude --kind cell --cell cshp-1 --worker cshp-1-impl --claim --json from main, then run the returned tool+payload exactly) and cshp-2 (test, deps cshp-1). NEXT: dispatch cshp-1, review diff, dispatch cshp-2, then bee test in the worktree with a private CARGO_TARGET_DIR, verify-app or hook test proof, bee worktree merge under uat_stop, reinstall .bee/bin/bee per LEADER.md build notes. STANDING ORDERS: do not edit .claude/settings.json; bee state only via CLI; red-first commit order; print fresh output for every done and name what was skipped. Ask the owner with: waggledance mail send --to wd --corr sup-20261212-1ea9 --kind question. Report the result or blocker with --kind result (corr sup-20261212-1ea9). Hold rule: waggledance hold --why while workers run.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/cite-shapes"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}
