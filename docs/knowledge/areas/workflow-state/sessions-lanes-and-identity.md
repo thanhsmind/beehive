@@ -12,8 +12,8 @@ bee:
   sources: ["fresh-session-handoff cells fsh-3/fsh-4 (lane store, resolvePipeline, lane-mode startFeature; validation-s2, 2026-07-13)", "multi-session-hardening cells msh-1..7 (traces in .bee/cells/, reports docs/history/multi-session-hardening/reports/, 2026-07-19)", hardening-1-7-10 cells 1710-1..1710-11 (2026-07-21), "docs/specs/workflow-state.md#B12", "docs/specs/workflow-state.md#B13", "docs/specs/workflow-state.md#B22", "docs/specs/workflow-state.md#B24", "docs/specs/workflow-state.md#R38", "docs/specs/workflow-state.md#R55", "docs/specs/workflow-state.md#E22", "docs/specs/workflow-state.md#P14", "i54-closeout cell i54-closeout-7 (resolveMutationTarget lane auto-resolve for state-write verbs; trace in .bee/cells/, 2026-07-24)", "multisession-native cell multisession-native-1 (trace .bee/cells/multisession-native-1.json, commit c794eda, 2026-07-24)", "multisession-native cell multisession-native-8 (activeWorkers derivation, trace .bee/cells/multisession-native-8.json, commit c435add, 2026-07-25)", "multisession-native cell multisession-native-10 (default-path mutation now also routes through its workflow record; trace .bee/cells/multisession-native-10.json, commit e7f365a, 2026-07-25)", "multisession-native cell multisession-native-19 (createSession/claimCellFile stamp workspace_id; bee-session-init.mjs re-roots onto resolveContext.controlRoot and lazily auto-registers the workspace; trace .bee/cells/multisession-native-19.json, commit 09e1ed0, 2026-07-25; see areas/worktree-parallelism/control-plane-topology.md)", "route-identity cell rti-1 (start_default drops the carried route, route --set stamps its feature, run_route gates the demote check by it; commit 68beab21, capped 2026-08-06)", "hook-teeth cell bh-5 (re-lane validation: downward once, highest-risk never, mandatory-ceremony flags block, promotion free; trace .bee/cells/archive/hook-teeth/bh-5.json, commit 95fe412d, 2026-08-04 — state_group 56 passed)", "counter-teeth cell ct-5 (per-(feature, session) no-route claim counter; warn once then refuse, contention refusal outranks it; trace .bee/cells/archive/counter-teeth/ct-5.json, commits 4a0d1b82 and 95ec0639, 2026-08-04 — cells 75 passed, concurrency 13 passed, full suite green)", "brief-intent-and-wip cells biw-3/biw-3t (feature_group.rs, 10 wip_limit tests; 2026-11-17)", "auto-handoff-on-due cell ahd-3 (docs/history/auto-handoff-on-due/plan.md, 2026-11-23)", "parallel-session-unblock (docs/history/parallel-session-unblock/CONTEXT.md, D2, D2a, D3)", "leader-self-handoff (docs/history/leader-self-handoff/CONTEXT.md, D1-D7)"]
   authoritative_for: "workflow-state: session identity, per-feature lanes, and heartbeat/lease renewal"
   anchors: [packages/bee-rs/crates/bee/src/hooks/session_init.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs, packages/bee-rs/crates/bee/src/hooks/prompt_context.rs, packages/bee-rs/crates/bee/src/state.rs, packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/verbs/cells/claims.rs, packages/bee-rs/crates/bee/src/verbs/feature_group.rs, packages/bee-rs/crates/bee/src/integration_queue.rs, packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs]
-  verified_at: 2026-11-23
-  verified_commit: 188cdecc94cc07a4023f46470802a9e80cb6444c
+  verified_at: 2026-12-12
+  verified_commit: 701e040a635e5a192db2626afbbeb0aec7f32c9d
 ---
 
 # Workflow State — working sessions, self-derived identity, lanes, and the renewing heartbeat
@@ -642,8 +642,9 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   `packages/bee-rs/crates/bee/src/verbs/cells/claims.rs` (formerly packages/bee/tests/test_claims.mjs), proven red-first against
   a reconstructed pre-fix build (10/10 rounds failing both directions).
   Evidence: trace cell multisession-native-1 (trace purged from .bee/cells/), commit c794eda.
-- Active workers (D6): `activeWorkers(root, {excludeSessionId})` in
-  `packages/bee-rs/crates/bee/src/verbs/cells/claims.rs` (formerly packages/bee/lib/claims.mjs); `startFeature`'s worker
+- Active workers (D6): `active_workers(root, exclude_session_id)` in
+  `packages/bee-rs/crates/bee/src/verbs/state_group/feature.rs`, and its status variant in
+  `packages/bee-rs/crates/bee/src/verbs/status_full/cells.rs`; `startFeature`'s worker
   precondition (default and `startLane`) reads it instead of
   `state.workers`; `buildStatus`/`renderStatusText` in `bee` gain a
   `workers` field/line sourced from it. `stateWorkerMutate` and
@@ -680,9 +681,10 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   `spike` and `high-risk` are off-ladder) and `HARD_GATE_ROUTE_FLAGS` (`auth`,
   `authorization`, `data-model`, `audit-security`, `external-systems`,
   `proof-weakening`) in
-  `packages/bee-rs/crates/bee/src/verbs/state_group/workflows.rs:311-413`; the
+  `packages/bee-rs/crates/bee/src/verbs/state_group/workflows.rs`; the
   once-ever bound is carried by the route record's `demoted_at` stamp, minted
-  on an allowed demotion and preserved otherwise (`workflows.rs:405-412`).
+  on an allowed demotion and preserved otherwise. The carry-forward is inside
+  `validate_route_lane_transition`.
   Red-first per hook-teeth D7: the classification tests landed against a stub
   before the refusals wired in. Evidence: trace `.bee/cells/archive/hook-teeth/bh-5.json`, commit
   95fe412d (state_group 56 passed, 2026-08-04).
