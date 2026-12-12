@@ -57,3 +57,5 @@ None.
 ## Deferred Ideas
 
 - A price table for Claude models. Trigger: the owner gives a dollar budget that needs a dollar figure for Claude jobs.
+- Usage capture for no-pane herding jobs. `execute_no_pane` writes the job role, but it writes no `usage` and no `usage_unavailable` field. The store has 0 no-pane jobs since 2026-11-15. Trigger: the first no-pane job after this feature merges.
+- `audit` kinds `waiting-on` and `owner-input`. `bee state waiting-on set` writes `waiting-on` rows, but `bee audit list --kind waiting-on` refuses the kind, and no command writes `owner-input` rows yet. Trigger: the next feature that reads human interactions.
