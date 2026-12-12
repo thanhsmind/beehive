@@ -669,4 +669,49 @@ mod tests {
         drop(_cwd);
         assert_eq!(last_row(&granted)["feature"], "lane-feat");
     }
+
+    #[test]
+    fn errors_refusal_code_ignores_the_id_the_path_and_the_number_it_carries() {
+        let a = code_from_text("capCell: cell \"feb-1\" refused — file src/a/b.rs is not in scope of 3 files. Fix it.");
+        let b = code_from_text("capCell: cell \"zz-42\" refused — file docs/x/y.md is not in scope of 17 files. Other.");
+        let c = code_from_text("capCell: cell `q-7` refused — file /tmp/q.txt is not in scope of 120 files");
+        assert_eq!(a, "file_is_not_in_scope_of");
+        assert_eq!(a, b);
+        assert_eq!(a, c);
+        assert_ne!(a, UNCLASSIFIED);
+    }
+
+    #[test]
+    fn errors_akia_token_in_a_refusal_never_reaches_the_ledger_file() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let _cwd = Cwd::enter(root);
+        let _ = take_refusal();
+        note_refusal("capCell: cell \"x-1\" refused — key AKIAIOSFODNN7EXAMPLE leaked in report");
+        crate::verbs::record_timing(root, "cells finish", std::time::Instant::now(), false);
+        record_guard_deny(root, "write-guard", None, "bee write guard denied this write: AKIAIOSFODNN7EXAMPLE", None);
+        record_tool_failure(root, "Bash", Some("exit code 1 AKIAIOSFODNN7EXAMPLE"), None);
+        drop(_cwd);
+        let raw = std::fs::read_to_string(root.join(".bee").join("logs").join("errors.jsonl")).unwrap();
+        assert_eq!(raw.lines().count(), 3);
+        assert!(!raw.contains("AKIA"), "{raw}");
+        assert!(raw.contains("[redacted]"));
+        let timings = std::fs::read_to_string(root.join(".bee").join("logs").join("timings.jsonl")).unwrap_or_default();
+        assert!(!timings.contains("AKIA"), "{timings}");
+    }
+
+    #[test]
+    fn errors_refused_cells_add_in_a_granted_worktree_writes_a_classified_row_with_the_lane_feature() {
+        let tmp = tempfile::tempdir().unwrap();
+        let granted = granted_worktree(tmp.path());
+        let file = write_cell_file(&granted, "d.json", "demo-3", "none");
+        assert_eq!(run_bee(&granted, &["cells", "add", "--file", &file]), Some(std::process::ExitCode::FAILURE));
+        let main = granted.parent().unwrap().join("main");
+        let ledger: Vec<Value> = rows(&granted).into_iter().chain(rows(&main)).collect();
+        let row = ledger.last().expect("a cli-refusal row");
+        assert_eq!(row["source"], "cli-refusal");
+        assert_eq!(row["surface"], "cells add");
+        assert_eq!(row["code"], "this_repo_has_not_declared_itself");
+        assert_eq!(row["feature"], "lane-feat");
+    }
 }

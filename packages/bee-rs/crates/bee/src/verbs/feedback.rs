@@ -1389,8 +1389,6 @@ fn build_entry(c: &RawCandidate, dropped: &mut Vec<Value>) -> Option<Value> {
     Some(Value::Object(m))
 }
 
-/// collectFeedback + buildEntry, i.e. buildDigest minus the sort and the
-/// wrapper object. None => delegate.
 fn group_ledger(rows: &[Value]) -> Vec<LedgerGroup> {
     let mut groups: Vec<LedgerGroup> = Vec::new();
     for row in rows {
@@ -1435,6 +1433,8 @@ fn ledger_entry(group: &LedgerGroup, dropped: &mut Vec<Value>) -> Option<Value> 
     Some(entry)
 }
 
+/// collectFeedback + buildEntry, i.e. buildDigest minus the sort and the
+/// wrapper object. None => delegate.
 fn collect_counts(root: &Path) -> Option<CountsData> {
     let data = collect_feedback(root)?;
     let mut dropped: Vec<Value> = Vec::new();
