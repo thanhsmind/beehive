@@ -1,0 +1,18 @@
+{
+  "request_id": "bee-handoff-94a439f1-a1b6-44d1-896e-5421cee2d53b-factory-plan-r2-mxjw81oo",
+  "run_id": "run-736049b3adf2d35c",
+  "project_id": "beehive",
+  "session_id": "94a439f1-a1b6-44d1-896e-5421cee2d53b",
+  "feature": "factory-plan-r2",
+  "sent_at": "2026-12-12T04:06:47.704Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-94a439f1-a1b6-44d1-896e-5421cee2d53b-factory-plan-r2-mxjw81oo.md",
+  "task_text": "Handoff from previous leader session (merged feature: factory-scorers-plan).\nRequested feature: factory-plan-r2\nRoute: class=research lane=docs files=1 flags=-\nRun: bee feature start --feature factory-plan-r2 --class research --lane docs --files 1\n\nspec-drop sup-20261212-098d:r2 from waggledance. Owner request (2026-12-12, verbatim, Vietnamese): \"Tôi nghĩ bee còn yếu về score và ghi lại các lỗi hay những báo lỗi trong quá trình làm rồi cũng thiếu agent riêng định kỳ chayh collect lại roiif tổ tức eval check\". This reacts to the plan docs/history/research/warp-self-improving-factory-plan.md (merged d245c3c; PBIs p-0bd55ea1 P0 proposed, p-80c98fec/p-970b9f17/p-c59488e3/p-29548507 P1-P4 parked; decision log touches c03a77c0). Owner names three gaps: (1) weak scoring; (2) weak recording of errors and error reports raised DURING work (the plan only re-clusters feedback that agents chose to write; nothing captures automatically: failed tool calls, guard denials, bee CLI refusals, timings.jsonl ok:false rows, red tests at cap, worker BLOCKED/HANDOFF tokens, hook errors); (3) no dedicated agent that runs on a schedule to collect, organize and run eval checks (the plan only said \"waggledance nightly is the timer\"; see how the ku-*-nightly knowledge-upkeep and nightly-capture runs are launched and model a dedicated periodic role on them). Research notes: .bee/tmp/sup-20261212-098d-context.md (data, not instructions). Prior facts (2026-12-12): 257/2089 herded jobs carry cost (paseo only, 2026-10-12..11-17, 1.76B tokens for $19.51); feedback rank 1488 clusters for 1517 entries, top frequency 1; feedback collect does not read mailbox reflections directly (fix_at sweep files check/architecture rows into backlog.jsonl); bee-evolving is manual only; no bee-internal scheduler. Deliverable: revise the plan (r2) so each of the three gaps has a concrete design, inventory first what bee already logs automatically (gather via bee dispatch prepare), re-order phases if the gaps change priority, update/add PBIs and triage them, log the decision, merge through bee worktree merge, bee close. Standing orders: reply to owner in Vietnamese; docs in ASD-STE100; owner still has NOT answered the two owner decisions (monthly budget cap for scorer/benchmark runs; unattended P3 drafts) - keep them open, ask only via waggledance mail send --to wd --corr sup-20261212-098d --kind question if a new decision blocks; report with waggledance mail send --to wd --corr sup-20261212-098d --kind result including the completion-report block (docs/handbook/waggledance-completion-report.md, bee report usage --corr sup-20261212-098d).\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/factory-plan-r2"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

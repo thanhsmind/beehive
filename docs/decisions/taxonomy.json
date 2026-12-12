@@ -1075,6 +1075,9 @@
     "concurrent-worker-git-guard",
     "talos-guards",
     "contract:supply-chain-belts",
-    "scorers"
+    "scorers",
+    "factory",
+    "scoring",
+    "error-ledger"
   ]
 }

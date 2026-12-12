@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "factory-scorers-plan",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"factory-scorers-plan\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at d245c3c; capture what settled, then bee close --feature factory-scorers-plan, then write the handoff and continue in a fresh leader session (one leader session per feature).",
+  "next_action": "bee close finished \"factory-scorers-plan\" — feature is closed.",
   "created_at": "2026-12-12T03:40:20.144Z",
-  "run_state": null,
+  "run_state": "awaiting-approval",
   "waiting_on": null,
   "route": {
     "class": "research",

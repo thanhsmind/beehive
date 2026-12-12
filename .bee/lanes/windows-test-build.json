@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Khi leader gửi câu hỏi hoặc kế hoạch lên board, em sẽ chuyển lại cho anh.",
-    "asked_at": "2026-12-12T03:39:59.748Z",
+    "subject": "Khi `run-736049b3adf2d35c` có kết quả, em sẽ báo anh.",
+    "asked_at": "2026-12-12T04:07:07.115Z",
     "session": "1396572e-0503-45e7-b5a6-1da17c57c6e1"
   },
   "route": {
