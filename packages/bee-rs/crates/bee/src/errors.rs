@@ -194,6 +194,88 @@ pub(crate) fn cli_refusal(
     event
 }
 
+fn screaming_code(text: &str) -> Option<String> {
+    text.split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'))
+        .find(|w| w.contains('_') && w.len() > 3 && w.starts_with(|c: char| c.is_ascii_uppercase()))
+        .map(str::to_ascii_lowercase)
+}
+
+fn guard_kind(text: &str) -> Option<String> {
+    let end = [" denied", ":"].iter().filter_map(|stop| text.find(stop)).min()?;
+    let head = text[..end].trim();
+    let head = head.strip_prefix("bee ").unwrap_or(head);
+    let words: Vec<String> = head.split_whitespace().filter_map(slug_word).take(SLUG_MAX_WORDS).collect();
+    (!words.is_empty()).then(|| words.join("_"))
+}
+
+pub(crate) fn guard_code(text: &str) -> String {
+    screaming_code(text)
+        .or_else(|| first_snake_code(text))
+        .or_else(|| guard_kind(text))
+        .unwrap_or_else(|| UNCLASSIFIED.to_string())
+}
+
+pub(crate) fn guard_deny(ts: &str, hook: &str, code: Option<&str>, text: &str, session: Option<&str>) -> ErrorEvent {
+    let code = code.map(str::to_string).unwrap_or_else(|| guard_code(text));
+    let mut event = ErrorEvent::new(ts, Source::GuardDeny, &code, hook);
+    event.session = session.map(str::to_string);
+    event.detail = Some(redact_detail(text)).filter(|d| !d.is_empty());
+    event
+}
+
+pub(crate) fn record_guard_deny(root: &Path, hook: &str, code: Option<&str>, text: &str, session: Option<&str>) {
+    if root.join(".bee").is_dir() {
+        record(root, &guard_deny(&crate::hooks::adapter::now_iso(), hook, code, text, session));
+    }
+}
+
+pub(crate) fn tool_failure(ts: &str, tool: &str, error: Option<&str>, session: Option<&str>) -> ErrorEvent {
+    let code = match error {
+        Some(text) if text.to_ascii_lowercase().contains("timed out") => "tool_timeout",
+        Some(text) if text.to_ascii_lowercase().contains("interrupt") => "tool_interrupted",
+        Some(text) if text.to_ascii_lowercase().contains("permission") => "tool_permission",
+        Some(text) if text.to_ascii_lowercase().contains("exit code") => "tool_exit_code",
+        _ => "tool_error",
+    };
+    let surface = if tool.is_empty() { UNCLASSIFIED } else { tool };
+    let mut event = ErrorEvent::new(ts, Source::ToolFailure, code, surface);
+    event.session = session.map(str::to_string);
+    event.detail = error.map(redact_detail).filter(|d| !d.is_empty());
+    event
+}
+
+pub(crate) fn record_tool_failure(root: &Path, tool: &str, error: Option<&str>, session: Option<&str>) {
+    if !root.join(".bee").is_dir() {
+        return;
+    }
+    record(root, &tool_failure(&crate::hooks::adapter::now_iso(), tool, error, session));
+}
+
+pub(crate) fn record_stop_block(root: &Path, kind: &str, session: Option<&str>) {
+    if !root.join(".bee").is_dir() {
+        return;
+    }
+    let mut event = ErrorEvent::new(&crate::hooks::adapter::now_iso(), Source::StopBlock, kind, "Stop");
+    event.session = session.map(str::to_string);
+    record(root, &event);
+}
+
+pub(crate) fn record_worker_status(
+    root: &Path,
+    status: &str,
+    job: &str,
+    cell: Option<&str>,
+    feature: Option<&str>,
+    role: Option<&str>,
+) {
+    let mut event = ErrorEvent::new(&crate::hooks::adapter::now_iso(), Source::WorkerStatus, status, "herding result");
+    event.job = Some(job.to_string());
+    event.cell = cell.map(str::to_string);
+    event.feature = feature.map(str::to_string);
+    event.role = role.map(str::to_string);
+    record(root, &event);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -307,6 +389,26 @@ mod tests {
         note_refusal("second");
         assert_eq!(take_refusal().as_deref(), Some("second"));
         assert_eq!(take_refusal(), None);
+    }
+
+    #[test]
+    fn errors_guard_code_prefers_a_screaming_code_then_a_bracket_then_the_guard_name() {
+        assert_eq!(guard_code("bee worktree guard denied this write: WORKTREE_LINK_INVALID — x"), "worktree_link_invalid");
+        assert_eq!(guard_code("bee x guard denied: [some_code] y"), "some_code");
+        assert_eq!(guard_code("bee write guard denied this write: a.rs"), "write_guard");
+        assert_eq!(guard_code("bee worker-guard denied this shell command: `git push`"), "worker_guard");
+        assert_eq!(guard_code("???"), UNCLASSIFIED);
+    }
+
+    #[test]
+    fn errors_tool_failure_code_is_a_class_of_the_error_string_and_detail_is_redacted() {
+        let event = tool_failure("t", "Bash", Some("Command timed out with AKIAIOSFODNN7EXAMPLE"), Some("s"));
+        assert_eq!(event.code, "tool_timeout");
+        assert_eq!(event.surface, "Bash");
+        assert_eq!(event.detail.as_deref(), Some("Command timed out with [redacted]"));
+        let bare = tool_failure("t", "", None, None);
+        assert_eq!(bare.code, "tool_error");
+        assert_eq!(bare.detail, None);
     }
 
     #[test]

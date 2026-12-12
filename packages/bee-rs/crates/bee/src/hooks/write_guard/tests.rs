@@ -2248,6 +2248,29 @@ use std::process::ExitCode;
         assert!(!eb.stderr.contains("open your session at"));
     }
 
+    fn error_rows(root: &Path) -> Vec<Value> {
+        let raw = std::fs::read_to_string(root.join(".bee").join("logs").join("errors.jsonl")).unwrap_or_default();
+        raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+    }
+
+    #[test]
+    fn errors_a_write_guard_deny_writes_one_guard_deny_row_and_an_allow_writes_none() {
+        let wtf = build_worktree_first("swarming", "standard", false);
+        assert_eq!(expect_done(edit("docs/notes/plan.md"), &wtf.root).code, 0);
+        assert!(error_rows(&wtf.root).is_empty());
+        let denied = expect_done(edit("src/app.js"), &wtf.root);
+        assert_eq!(denied.code, 2);
+        let rows = error_rows(&wtf.root);
+        assert_eq!(rows.len(), 1, "{rows:?}");
+        assert_eq!(rows[0]["schema"], "bee-error/1");
+        assert_eq!(rows[0]["source"], "guard-deny");
+        assert_eq!(rows[0]["surface"], "write-guard");
+        assert_eq!(rows[0]["code"], crate::errors::guard_code(&denied.stderr));
+        assert_eq!(rows[0]["code"], "worktree_first_guard");
+        assert!(rows[0]["detail"].as_str().unwrap().chars().count() <= 200);
+        assert!(!rows[0]["detail"].as_str().unwrap().contains("printf"));
+    }
+
     #[test]
     fn worktree_first_exemptions_hold() {
         let wtf = build_worktree_first("swarming", "standard", false);

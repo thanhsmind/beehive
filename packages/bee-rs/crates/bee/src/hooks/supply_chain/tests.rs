@@ -323,6 +323,27 @@ fn pinned_malware_from_osv_json_is_denied_with_reason_and_remedy() {
     assert_eq!(calls[0], vec![Query { ecosystem: "PyPI", name: "evilpkg".into(), version: Some("1.0.0".into()) }]);
 }
 
+fn error_rows(dir: &tempfile::TempDir) -> Vec<Value> {
+    let raw = std::fs::read_to_string(dir.path().join(".bee").join("logs").join("errors.jsonl")).unwrap_or_default();
+    raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+}
+
+#[test]
+fn errors_a_supply_chain_deny_writes_one_guard_deny_row_and_an_allow_writes_none() {
+    let dir = fixture();
+    let clean = Recording::json(CLEAN, 1);
+    assert_eq!(evaluate(&pre_bash(&dir, "pip install goodpkg==1.0.0"), &clean, 1_000).code, 0);
+    assert!(error_rows(&dir).is_empty());
+    let client = Recording::json(MALWARE, 1);
+    let out = evaluate(&pre_bash(&dir, "pip install evilpkg==1.0.0"), &client, 1_000);
+    assert_eq!(out.code, 2);
+    let rows = error_rows(&dir);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["source"], "guard-deny");
+    assert_eq!(rows[0]["surface"], "supply-chain");
+    assert_eq!(rows[0]["code"], "malware_advisory");
+}
+
 #[test]
 fn unpinned_malware_is_allowed_with_a_warning() {
     let dir = fixture();

@@ -2221,6 +2221,7 @@ fn read_result_for_round(bee_dir: &Path, job_id: &str, round: u32) -> RunOutcome
     match mailbox::parse_result_text(round, &text) {
         Ok(mut r) => {
             resolve_report(bee_dir, job_id, &mut r);
+            mailbox::record_worker_status(bee_dir, job_id, &r);
             RunOutcome::Result(Box::new(r))
         }
         // D1: the report is found even here — a broken result JSON is exactly

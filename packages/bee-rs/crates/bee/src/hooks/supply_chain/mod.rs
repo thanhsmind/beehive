@@ -94,7 +94,11 @@ pub fn evaluate(stdin: &str, client: &dyn OsvClient, now: u64) -> Output {
     }
     match decision {
         Decision::None => Output::default(),
-        Decision::Deny(reason) => Output { code: 2, stdout: String::new(), stderr: reason },
+        Decision::Deny(reason) => {
+            let session = ctx.payload.get("session_id").and_then(Value::as_str);
+            crate::errors::record_guard_deny(&store, HOOK_NAME, Some("malware_advisory"), &reason, session);
+            Output { code: 2, stdout: String::new(), stderr: reason }
+        }
         Decision::Allow(notes) => context_output("PreToolUse", &notes.join("\n")),
     }
 }
