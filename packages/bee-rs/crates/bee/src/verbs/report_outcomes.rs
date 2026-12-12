@@ -18,6 +18,7 @@ struct Opts {
     json: bool,
     by_feature: bool,
     since: Option<DateTime<Utc>>,
+    outliers: bool,
 }
 
 impl Opts {
@@ -36,6 +37,7 @@ fn parse(tokens: &[OsString]) -> Option<Opts> {
     let mut json = false;
     let mut by_feature = false;
     let mut since = None;
+    let mut outliers = false;
     let mut i = 0;
     while i < toks.len() {
         let tok = toks[i];
@@ -46,6 +48,11 @@ fn parse(tokens: &[OsString]) -> Option<Opts> {
         }
         if tok == "--by-feature" {
             by_feature = true;
+            i += 1;
+            continue;
+        }
+        if tok == "--outliers" {
+            outliers = true;
             i += 1;
             continue;
         }
@@ -84,7 +91,7 @@ fn parse(tokens: &[OsString]) -> Option<Opts> {
         }
         return None;
     }
-    Some(Opts { feature, root, json, by_feature, since })
+    Some(Opts { feature, root, json, by_feature, since, outliers })
 }
 
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
@@ -113,7 +120,15 @@ fn run(opts: &Opts, t0: Instant) -> ExitCode {
         }
     };
     let report = collect_outcomes(&ledger_root(&roots), opts.feature.as_deref());
-    if opts.by_feature {
+    if opts.outliers {
+        let jobs = read_inputs(&ledger_root(&roots)).jobs;
+        let found = outliers(&jobs, opts.feature.as_deref());
+        if opts.json {
+            println!("{}", jsjson::stringify_pretty(&found.to_json()));
+        } else {
+            println!("{}", found.to_text());
+        }
+    } else if opts.by_feature {
         let card = scorecard(&report, &read_inputs(&ledger_root(&roots)), opts.since, opts.feature.as_deref());
         if opts.json {
             println!("{}", jsjson::stringify_pretty(&card.to_json()));
@@ -615,9 +630,26 @@ struct GateRow {
 }
 
 struct JobUsage {
+    job_id: String,
     feature: String,
+    role: Option<String>,
+    has_cell: bool,
+    has_usage: bool,
     cost_usd: Option<f64>,
     total_tokens: Option<u64>,
+}
+
+#[derive(Default, Clone, Copy)]
+struct HumanCounts {
+    gates: usize,
+    owner_input: usize,
+    waiting_on: usize,
+}
+
+impl HumanCounts {
+    fn total(&self) -> usize {
+        self.gates + self.owner_input + self.waiting_on
+    }
 }
 
 #[derive(Default)]
@@ -626,6 +658,8 @@ struct ScoreInputs {
     closes: BTreeMap<String, Stamp>,
     gate_rows: Vec<GateRow>,
     jobs: Vec<JobUsage>,
+    leader_tokens: BTreeMap<String, u64>,
+    human: Option<BTreeMap<String, HumanCounts>>,
 }
 
 fn parse_stamp(s: &str) -> Option<Stamp> {
@@ -684,17 +718,33 @@ fn read_inputs(root: &Path) -> ScoreInputs {
     }
     for path in json_files(&bee.join("usage")) {
         let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default().to_string();
-        if let Some(at) = read_object(&path)
-            .and_then(|r| r.get("closed_at").and_then(Value::as_str).and_then(parse_stamp))
-        {
-            inputs.closes.insert(stem, at);
+        let Some(record) = read_object(&path) else { continue };
+        if let Some(at) = record.get("closed_at").and_then(Value::as_str).and_then(parse_stamp) {
+            inputs.closes.insert(stem.clone(), at);
+        }
+        let totals = record.get("totals");
+        let part = |who: &str| totals.and_then(|t| t.get(who)).and_then(|w| w.get("total")).and_then(Value::as_u64);
+        let (main, subagents) = (part("main"), part("subagents"));
+        if main.is_some() || subagents.is_some() {
+            inputs.leader_tokens.insert(stem, main.unwrap_or(0) + subagents.unwrap_or(0));
         }
     }
     if let Ok(raw) = std::fs::read_to_string(bee.join("audit.jsonl")) {
+        let mut human: BTreeMap<String, HumanCounts> = BTreeMap::new();
         for line in raw.lines() {
             let Ok(Value::Object(row)) = serde_json::from_str::<Value>(line) else { continue };
             let kind = row.get("kind").and_then(Value::as_str);
             let feature = row.get("feature").and_then(Value::as_str);
+            if let (Some(kind), Some(feature)) = (kind, feature) {
+                let note = row.get("note").and_then(Value::as_str).unwrap_or_default();
+                let counts = human.entry(feature.to_string()).or_default();
+                match kind {
+                    "gate" if human_actor(note) => counts.gates += 1,
+                    "owner-input" => counts.owner_input += 1,
+                    "waiting-on" => counts.waiting_on += 1,
+                    _ => {}
+                }
+            }
             if let (Some(kind @ ("gate" | "gate-bypass")), Some(feature)) = (kind, feature) {
                 let note = row.get("note").and_then(Value::as_str).unwrap_or_default();
                 inputs.gate_rows.push(GateRow {
@@ -704,22 +754,39 @@ fn read_inputs(root: &Path) -> ScoreInputs {
                 });
             }
         }
+        inputs.human = Some(human);
     }
     if let Ok(entries) = std::fs::read_dir(bee.join("mailbox")) {
         let mut jobs: Vec<PathBuf> = entries.flatten().map(|e| e.path().join("job.json")).collect();
         jobs.sort();
         for path in jobs {
             let Some(job) = read_object(&path) else { continue };
-            let Some(feature) = job.get("feature").and_then(Value::as_str) else { continue };
             let usage = job.get("usage").and_then(Value::as_object);
+            let text = |key: &str| job.get(key).and_then(Value::as_str).filter(|v| !v.is_empty());
             inputs.jobs.push(JobUsage {
-                feature: feature.to_string(),
+                job_id: path
+                    .parent()
+                    .and_then(Path::file_name)
+                    .and_then(|n| n.to_str())
+                    .unwrap_or_default()
+                    .to_string(),
+                feature: text("feature").unwrap_or_default().to_string(),
+                role: text("role").map(str::to_string),
+                has_cell: text("cell_id").is_some(),
+                has_usage: usage.is_some(),
                 cost_usd: usage.and_then(|u| u.get("cost_usd")).and_then(Value::as_f64),
                 total_tokens: usage.and_then(|u| u.get("total_tokens")).and_then(Value::as_u64),
             });
         }
     }
     inputs
+}
+
+fn human_actor(note: &str) -> bool {
+    note.rsplit_once(" by ").is_some_and(|(_, actor)| {
+        let actor = actor.trim();
+        !actor.is_empty() && actor != "auto"
+    })
 }
 
 fn pct(num: usize, den: usize) -> Option<f64> {
@@ -751,6 +818,11 @@ fn job_tokens(jobs: &[JobUsage], feature: &str) -> Option<u64> {
     (!tokens.is_empty()).then(|| tokens.iter().sum())
 }
 
+fn job_share(jobs: &[JobUsage], feature: &str, has: impl Fn(&JobUsage) -> bool) -> Option<f64> {
+    let mine: Vec<&JobUsage> = jobs.iter().filter(|j| j.feature == feature).collect();
+    pct(mine.iter().filter(|j| has(j)).count(), mine.len())
+}
+
 struct FeatureRow {
     feature: String,
     created_at: Option<Stamp>,
@@ -765,6 +837,11 @@ struct FeatureRow {
     fix_first: Option<usize>,
     cost_usd: Option<f64>,
     total_tokens: Option<u64>,
+    leader_tokens: Option<u64>,
+    human: Option<HumanCounts>,
+    usage_share: Option<f64>,
+    role_share: Option<f64>,
+    cell_share: Option<f64>,
 }
 
 struct Scorecard {
@@ -807,6 +884,11 @@ fn scorecard(
                 fix_first: fix_first(&report.fixes, f),
                 cost_usd: job_cost(&inputs.jobs, f),
                 total_tokens: job_tokens(&inputs.jobs, f),
+                leader_tokens: inputs.leader_tokens.get(f).copied(),
+                human: inputs.human.as_ref().map(|h| h.get(f).copied().unwrap_or_default()),
+                usage_share: job_share(&inputs.jobs, f, |j| j.has_usage),
+                role_share: job_share(&inputs.jobs, f, |j| j.role.is_some()),
+                cell_share: job_share(&inputs.jobs, f, |j| j.has_cell),
             })
         })
         .collect();
@@ -814,6 +896,105 @@ fn scorecard(
         (a.created_at.is_none(), a.created_at, &a.feature).cmp(&(b.created_at.is_none(), b.created_at, &b.feature))
     });
     Scorecard { rows }
+}
+
+const OUTLIER_MIN_JOBS: usize = 8;
+
+struct RoleOutliers {
+    role: String,
+    jobs: usize,
+    threshold_tokens: u64,
+    flagged: Vec<(String, String, u64)>,
+}
+
+struct Outliers {
+    roles: Vec<RoleOutliers>,
+    skipped: Vec<(String, usize)>,
+}
+
+fn outliers(jobs: &[JobUsage], feature_filter: Option<&str>) -> Outliers {
+    let mut by_role: BTreeMap<&str, Vec<(&JobUsage, u64)>> = BTreeMap::new();
+    for j in jobs.iter().filter(|j| feature_filter.is_none_or(|f| j.feature == f)) {
+        if let (Some(role), Some(tokens)) = (j.role.as_deref(), j.total_tokens.filter(|t| *t > 0)) {
+            by_role.entry(role).or_default().push((j, tokens));
+        }
+    }
+    let mut found = Outliers { roles: Vec::new(), skipped: Vec::new() };
+    for (role, rows) in by_role {
+        if rows.len() < OUTLIER_MIN_JOBS {
+            found.skipped.push((role.to_string(), rows.len()));
+            continue;
+        }
+        let logs: Vec<f64> = rows.iter().map(|(_, t)| (*t as f64).ln()).collect();
+        let n = logs.len() as f64;
+        let mean = logs.iter().sum::<f64>() / n;
+        let sd = (logs.iter().map(|l| (l - mean).powi(2)).sum::<f64>() / n).sqrt();
+        let limit = mean + 3.0 * sd;
+        let flagged = rows
+            .iter()
+            .zip(&logs)
+            .filter(|(_, l)| **l > limit)
+            .map(|((j, t), _)| (j.job_id.clone(), j.feature.clone(), *t))
+            .collect();
+        found.roles.push(RoleOutliers {
+            role: role.to_string(),
+            jobs: rows.len(),
+            threshold_tokens: limit.exp().round() as u64,
+            flagged,
+        });
+    }
+    found
+}
+
+impl Outliers {
+    fn to_text(&self) -> String {
+        let mut lines = vec![format!(
+            "token outliers: ln(total_tokens) above mean + 3 standard deviations per role, roles need {OUTLIER_MIN_JOBS} jobs with usage"
+        )];
+        for r in &self.roles {
+            lines.push(format!(
+                "{}: {} jobs with usage · threshold {} tokens · outliers {}",
+                r.role,
+                r.jobs,
+                r.threshold_tokens,
+                r.flagged.len()
+            ));
+            for (job, feature, tokens) in &r.flagged {
+                let feature = if feature.is_empty() { "no feature" } else { feature };
+                lines.push(format!("  {job} ({feature}): {tokens} tokens"));
+            }
+        }
+        if self.roles.is_empty() {
+            lines.push("no role has enough jobs with usage".to_string());
+        }
+        if !self.skipped.is_empty() {
+            let named: Vec<String> = self.skipped.iter().map(|(r, n)| format!("{r} ({n})")).collect();
+            lines.push(format!("skipped, fewer than {OUTLIER_MIN_JOBS} jobs with usage: {}", named.join(", ")));
+        }
+        lines.join("\n")
+    }
+
+    fn to_json(&self) -> Value {
+        let roles: Vec<Value> = self
+            .roles
+            .iter()
+            .map(|r| {
+                let flagged: Vec<Value> = r
+                    .flagged
+                    .iter()
+                    .map(|(job, feature, tokens)| json!({"job_id": job, "feature": feature, "total_tokens": tokens}))
+                    .collect();
+                json!({
+                    "role": r.role,
+                    "jobs_with_usage": r.jobs,
+                    "threshold_tokens": r.threshold_tokens,
+                    "outliers": flagged,
+                })
+            })
+            .collect();
+        let skipped: Vec<Value> = self.skipped.iter().map(|(r, n)| json!({"role": r, "jobs_with_usage": n})).collect();
+        json!({"min_jobs": OUTLIER_MIN_JOBS, "roles": roles, "skipped": skipped})
+    }
 }
 
 fn fmt_duration(secs: i64) -> String {
@@ -853,7 +1034,7 @@ impl Scorecard {
         for r in &self.rows {
             let percent = |v| or_missing(v, |p: f64| format!("{p}%"));
             lines.push(format!(
-                "{}: cells {} · rework {} · judge revisions {} · reactions {} · cycle {} · gate reopens {} · fix-first {} · cost {} · tokens {}",
+                "{}: cells {} · rework {} · judge revisions {} · reactions {} · cycle {} · gate reopens {} · fix-first {} · cost {} · tokens {} · leader tokens {} · human interactions {} · jobs with usage {} · role {} · cell {}",
                 r.feature,
                 r.cells,
                 percent(r.rework_rate),
@@ -864,6 +1045,17 @@ impl Scorecard {
                 or_missing(r.fix_first, |n| n.to_string()),
                 or_missing(r.cost_usd, |c| format!("${c:.2}")),
                 or_missing(r.total_tokens, |n| n.to_string()),
+                or_missing(r.leader_tokens, |n| n.to_string()),
+                or_missing(r.human, |h| format!(
+                    "{} (gates {}, owner input {}, waiting-on {})",
+                    h.total(),
+                    h.gates,
+                    h.owner_input,
+                    h.waiting_on
+                )),
+                percent(r.usage_share),
+                percent(r.role_share),
+                percent(r.cell_share),
             ));
         }
         lines.join("\n")
@@ -887,6 +1079,16 @@ impl Scorecard {
                     "fix_first_cells": r.fix_first,
                     "cost_usd": r.cost_usd,
                     "total_tokens": r.total_tokens,
+                    "leader_tokens": r.leader_tokens,
+                    "human_interactions": r.human.map(|h| json!({
+                        "total": h.total(),
+                        "human_gates": h.gates,
+                        "owner_input": h.owner_input,
+                        "waiting_on": h.waiting_on,
+                    })),
+                    "jobs_with_usage_pct": r.usage_share,
+                    "jobs_with_role_pct": r.role_share,
+                    "jobs_with_cell_pct": r.cell_share,
                 })
             })
             .collect();
@@ -1663,7 +1865,7 @@ mod tests {
         assert_eq!(lines.len(), 3);
         assert_eq!(
             lines[1],
-            "slp-article-gaps: cells 19 · rework 10.5% · judge revisions 33.3% · reactions 26.3% · cycle 2d 12h · gate reopens 2 · fix-first 1 · cost $0.75 · tokens 1500"
+            "slp-article-gaps: cells 19 · rework 10.5% · judge revisions 33.3% · reactions 26.3% · cycle 2d 12h · gate reopens 2 · fix-first 1 · cost $0.75 · tokens 1500 · leader tokens not recorded · human interactions 2 (gates 2, owner input 0, waiting-on 0) · jobs with usage 100% · role 0% · cell 0%"
         );
     }
 
@@ -1682,7 +1884,7 @@ mod tests {
         assert_eq!(bare.total_tokens, None);
         assert_eq!(
             card.to_text().lines().nth(1).unwrap(),
-            "bare: cells 1 · rework 0% · judge revisions not recorded · reactions 0% · cycle not recorded · gate reopens not recorded · fix-first not recorded · cost not recorded · tokens not recorded"
+            "bare: cells 1 · rework 0% · judge revisions not recorded · reactions 0% · cycle not recorded · gate reopens not recorded · fix-first not recorded · cost not recorded · tokens not recorded · leader tokens not recorded · human interactions not recorded · jobs with usage not recorded · role not recorded · cell not recorded"
         );
     }
 
@@ -1897,5 +2099,204 @@ mod tests {
         assert_eq!(render_json(&after), before_json);
         let after_json = render_json(&after);
         assert!(after_json.get("features").is_none() && after_json.get("header").is_none());
+    }
+    fn scorecard_job(root: &Path, id: &str, body: &str) {
+        scorecard_write(root, &format!(".bee/mailbox/{id}/job.json"), body);
+    }
+
+    #[test]
+    fn scorecard_leader_tokens_sum_main_and_subagents_and_print_not_recorded_without_a_file() {
+        let (_tmp, root) = scorecard_store();
+        scorecard_write(
+            &root,
+            ".bee/usage/slp-article-gaps.json",
+            r#"{"closed_at":"2026-11-03T12:00:00Z","totals":{"main":{"total":1000},"subagents":{"total":250},"total":{"total":1250}}}"#,
+        );
+        let card = scorecard_of(&root, None);
+        assert_eq!(scorecard_row(&card, "slp-article-gaps").leader_tokens, Some(1250));
+        assert_eq!(scorecard_row(&card, "other-feat").leader_tokens, None);
+        assert!(card.to_text().contains("leader tokens 1250"));
+        assert!(card.to_text().contains("leader tokens not recorded"));
+        let json = card.to_json();
+        assert_eq!(json["features"][0]["leader_tokens"], 1250);
+        assert!(json["features"][1]["leader_tokens"].is_null());
+    }
+
+    #[test]
+    fn scorecard_human_interactions_name_gate_owner_input_and_waiting_on_parts() {
+        let (_tmp, root) = scorecard_store();
+        let card = scorecard_of(&root, None);
+        let slp = scorecard_row(&card, "slp-article-gaps").human.unwrap();
+        assert_eq!((slp.gates, slp.owner_input, slp.waiting_on), (2, 0, 0));
+
+        let mut audit = std::fs::read_to_string(root.join(".bee/audit.jsonl")).unwrap();
+        audit.push_str("\n{\"kind\":\"owner-input\",\"feature\":\"slp-article-gaps\",\"note\":\"owner answered\"}");
+        audit.push_str("\n{\"kind\":\"waiting-on\",\"feature\":\"slp-article-gaps\",\"note\":\"waiting on x\"}");
+        audit.push_str("\n{\"kind\":\"waiting-on\",\"feature\":\"slp-article-gaps\",\"note\":\"waiting on y\"}\n");
+        std::fs::write(root.join(".bee/audit.jsonl"), audit).unwrap();
+        let card = scorecard_of(&root, None);
+        let slp = scorecard_row(&card, "slp-article-gaps");
+        assert_eq!(slp.human.unwrap().total(), 5);
+        assert!(card.to_text().contains("human interactions 5 (gates 2, owner input 1, waiting-on 2)"));
+        let part = &card.to_json()["features"][0]["human_interactions"];
+        assert_eq!(part["total"], 5);
+        assert_eq!(part["human_gates"], 2);
+        assert_eq!(part["owner_input"], 1);
+        assert_eq!(part["waiting_on"], 2);
+    }
+
+    #[test]
+    fn scorecard_human_interactions_print_not_recorded_without_an_audit_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        scorecard_write(tmp.path(), ".bee/cells/a.json", r#"{"id":"a","feature":"bare"}"#);
+        let card = scorecard_of(tmp.path(), None);
+        assert!(scorecard_row(&card, "bare").human.is_none());
+        assert!(card.to_text().contains("human interactions not recorded"));
+        assert!(card.to_json()["features"][0]["human_interactions"].is_null());
+    }
+
+    #[test]
+    fn scorecard_job_coverage_counts_usage_role_and_cell_per_feature() {
+        let tmp = tempfile::tempdir().unwrap();
+        scorecard_write(tmp.path(), ".bee/cells/a.json", r#"{"id":"a","feature":"f"}"#);
+        scorecard_job(tmp.path(), "j1", r#"{"feature":"f","role":"code","cell_id":"c-1","usage":{"total_tokens":10}}"#);
+        scorecard_job(tmp.path(), "j2", r#"{"feature":"f","role":null,"cell_id":null,"usage":null}"#);
+        scorecard_job(tmp.path(), "j3", r#"{"feature":"f","role":"review","cell_id":"c-2"}"#);
+        scorecard_job(tmp.path(), "j4", r#"{"feature":"f","cell_id":"c-3","usage":{"total_tokens":5}}"#);
+        let card = scorecard_of(tmp.path(), None);
+        let row = scorecard_row(&card, "f");
+        assert_eq!(row.usage_share, Some(50.0));
+        assert_eq!(row.role_share, Some(50.0));
+        assert_eq!(row.cell_share, Some(75.0));
+        assert!(card.to_text().contains("jobs with usage 50% · role 50% · cell 75%"));
+        let json = card.to_json();
+        assert_eq!(json["features"][0]["jobs_with_cell_pct"], 75.0);
+
+        scorecard_write(tmp.path(), ".bee/cells/b.json", r#"{"id":"b","feature":"jobless"}"#);
+        let card = scorecard_of(tmp.path(), None);
+        let none = scorecard_row(&card, "jobless");
+        assert_eq!((none.usage_share, none.role_share, none.cell_share), (None, None, None));
+    }
+
+    fn outlier_jobs(root: &Path, role: &str, tokens: &[u64]) {
+        for (n, t) in tokens.iter().enumerate() {
+            scorecard_job(
+                root,
+                &format!("{role}-{n}"),
+                &format!(r#"{{"feature":"f","role":"{role}","usage":{{"total_tokens":{t}}}}}"#),
+            );
+        }
+    }
+
+    #[test]
+    fn outliers_flag_a_job_above_mean_plus_three_deviations_within_its_role() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut code = vec![1000u64; 11];
+        code.push(10_000_000);
+        outlier_jobs(tmp.path(), "code", &code);
+        outlier_jobs(tmp.path(), "review", &[1_000_000; 12]);
+        let found = outliers(&read_inputs(tmp.path()).jobs, None);
+        assert_eq!(found.roles.len(), 2);
+        let code = found.roles.iter().find(|r| r.role == "code").unwrap();
+        assert_eq!(code.jobs, 12);
+        assert_eq!(code.flagged.len(), 1);
+        assert_eq!(code.flagged[0].0, "code-11");
+        assert_eq!(code.flagged[0].2, 10_000_000);
+        let review = found.roles.iter().find(|r| r.role == "review").unwrap();
+        assert!(review.flagged.is_empty());
+        assert!(found.skipped.is_empty());
+    }
+
+    #[test]
+    fn outliers_name_roles_skipped_for_fewer_than_eight_jobs_with_usage() {
+        let tmp = tempfile::tempdir().unwrap();
+        outlier_jobs(tmp.path(), "design", &[10, 20, 30, 10_000_000]);
+        outlier_jobs(tmp.path(), "code", &[100; 7]);
+        scorecard_job(tmp.path(), "code-nousage", r#"{"feature":"f","role":"code","usage":null}"#);
+        let found = outliers(&read_inputs(tmp.path()).jobs, None);
+        assert!(found.roles.is_empty());
+        assert_eq!(found.skipped, vec![("code".to_string(), 7), ("design".to_string(), 4)]);
+        let text = found.to_text();
+        assert!(text.contains("skipped, fewer than 8 jobs with usage: code (7), design (4)"));
+        let json = found.to_json();
+        assert_eq!(json["min_jobs"], 8);
+        assert_eq!(json["skipped"][0]["role"], "code");
+    }
+
+    #[test]
+    fn outliers_json_lists_the_flagged_job_under_its_role() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut code = vec![1000u64; 11];
+        code.push(10_000_000);
+        outlier_jobs(tmp.path(), "code", &code);
+        let json = outliers(&read_inputs(tmp.path()).jobs, None).to_json();
+        assert_eq!(json["roles"][0]["role"], "code");
+        assert_eq!(json["roles"][0]["outliers"][0]["job_id"], "code-11");
+        assert_eq!(json["roles"][0]["outliers"][0]["total_tokens"], 10_000_000);
+        assert!(outliers(&read_inputs(tmp.path()).jobs, Some("other")).roles.is_empty());
+    }
+
+    #[test]
+    fn outliers_flag_parses_beside_json() {
+        let opts = parse(&[OsString::from("--outliers"), OsString::from("--json")]).unwrap();
+        assert!(opts.outliers && opts.json && !opts.by_feature);
+        assert!(!parse(&[]).unwrap().outliers);
+    }
+
+    fn fpn3_job(root: &Path, id: &str, role: &str, tokens: u64) {
+        scorecard_write(
+            root,
+            &format!(".bee/mailbox/{id}/job.json"),
+            &format!(r#"{{"feature":"g","role":"{role}","cell_id":"c","usage":{{"total_tokens":{tokens}}}}}"#),
+        );
+    }
+
+    #[test]
+    fn fpn3_outliers_skip_a_seven_job_role_and_list_exactly_the_one_three_sigma_job() {
+        let tmp = tempfile::tempdir().unwrap();
+        for (n, t) in [500u64, 600, 700, 800, 900, 1000, 90_000_000].iter().enumerate() {
+            fpn3_job(tmp.path(), &format!("seven-{n}"), "seven", *t);
+        }
+        for n in 0..11u64 {
+            fpn3_job(tmp.path(), &format!("scout-{n:02}"), "scout", 1000 + n * 20);
+        }
+        fpn3_job(tmp.path(), "scout-big", "scout", 100_000_000);
+        for n in 0..8u64 {
+            fpn3_job(tmp.path(), &format!("eight-{n}"), "eight", 2000 + n);
+        }
+        scorecard_write(tmp.path(), ".bee/mailbox/roleless/job.json", r#"{"feature":"g","usage":{"total_tokens":999999999}}"#);
+        let found = outliers(&read_inputs(tmp.path()).jobs, None);
+        assert_eq!(found.skipped, vec![("seven".to_string(), 7)]);
+        let roles: Vec<&str> = found.roles.iter().map(|r| r.role.as_str()).collect();
+        assert_eq!(roles, vec!["eight", "scout"]);
+        let scout = found.roles.iter().find(|r| r.role == "scout").unwrap();
+        assert_eq!(scout.jobs, 12);
+        assert_eq!(scout.flagged, vec![("scout-big".to_string(), "g".to_string(), 100_000_000)]);
+        assert!(found.roles.iter().find(|r| r.role == "eight").unwrap().flagged.is_empty());
+        let json = found.to_json();
+        assert_eq!(json["skipped"], json!([{"role": "seven", "jobs_with_usage": 7}]));
+        let listed: Vec<&Value> = json["roles"].as_array().unwrap().iter().flat_map(|r| r["outliers"].as_array().unwrap()).collect();
+        assert_eq!(listed, vec![&json!({"job_id": "scout-big", "feature": "g", "total_tokens": 100_000_000})]);
+    }
+
+    #[test]
+    fn fpn3_human_interactions_do_not_count_a_gate_row_set_by_auto() {
+        let tmp = tempfile::tempdir().unwrap();
+        scorecard_write(tmp.path(), ".bee/cells/a.json", r#"{"id":"a","feature":"h"}"#);
+        let rows = [
+            r#"{"kind":"gate","feature":"h","note":"gate shape set to true by auto","source":"bee gate"}"#,
+            r#"{"kind":"gate","feature":"h","note":"gate context set to true by auto","source":"bee gate","bypass_level":"full"}"#,
+            r#"{"kind":"gate","feature":"h","note":"gate uat set to true by user","source":"bee gate"}"#,
+        ];
+        scorecard_write(tmp.path(), ".bee/audit.jsonl", &rows.join("\n"));
+        let card = scorecard_of(tmp.path(), None);
+        let human = scorecard_row(&card, "h").human.unwrap();
+        assert_eq!((human.gates, human.owner_input, human.waiting_on, human.total()), (1, 0, 0, 1));
+        assert_eq!(card.to_json()["features"][0]["human_interactions"]["human_gates"], 1);
+
+        scorecard_write(tmp.path(), ".bee/audit.jsonl", &rows[..2].join("\n"));
+        let card = scorecard_of(tmp.path(), None);
+        assert_eq!(scorecard_row(&card, "h").human.unwrap().total(), 0);
+        assert!(card.to_text().contains("human interactions 0 (gates 0, owner input 0, waiting-on 0)"));
     }
 }

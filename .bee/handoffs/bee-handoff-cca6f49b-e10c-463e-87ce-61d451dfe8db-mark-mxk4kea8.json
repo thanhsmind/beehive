@@ -1,0 +1,30 @@
+{
+  "request_id": "bee-handoff-cca6f49b-e10c-463e-87ce-61d451dfe8db-mark-mxk4kea8",
+  "run_id": "run-ca842b9c9f589a74",
+  "project_id": "beehive",
+  "session_id": "cca6f49b-e10c-463e-87ce-61d451dfe8db",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-12T08:00:20.840Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-cca6f49b-e10c-463e-87ce-61d451dfe8db-mark-mxk4kea8.md",
+  "task_text": "Handoff from previous leader session (context 158k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nspec-drop sup-20261212-098d:r5 from waggledance. Owner request (2026-12-12, verbatim, Vietnamese): \"Làm tiếp việc tiếp theo\" = build P0 (honest cost numbers, PBI p-0bd55ea1) and P0b (error ledger, PBI p-2840f04f) of docs/history/research/warp-self-improving-factory-plan.md, in parallel. Both owner decisions are answered; full autopilot gate bypass is on.\n\nSTATE (two feature worktrees, both gates approved with --actor auto, cells added):\nA) factory-p0-numbers at /mnt/data/Projects/goglbe/beehive--wt--factory-p0-numbers (branch wt/factory-p0-numbers). CONTEXT.md D1-D8 and plan.md in docs/history/factory-p0-numbers/. fpn-1 CAPPED (commit 6a7ee42ed: claude-transcript usage on paseo-claude, claude-session and pane paths, cost_basis, --role on herding run and dispatch prepare). Known gap from fpn-1: execute_no_pane writes role but no usage/usage_unavailable; 0 no-pane jobs since 2026-11-15, so add it to CONTEXT.md Deferred Ideas with trigger \"the first no-pane job after merge\" (do not reopen fpn-1). NEXT: dispatch fpn-2 (report outcomes: leader tokens, human interactions, coverage, --outliers), then fpn-4 (docs concept), then fpn-3 (independent tester).\nB) factory-p0b-error-ledger at /mnt/data/Projects/goglbe/beehive--wt--factory-p0b-error-ledger (branch wt/factory-p0b-error-ledger). CONTEXT.md D1-D11 and plan.md in docs/history/factory-p0b-error-ledger/. NEXT: dispatch feb-1 (errors module + cli-refusal rows; its files include verbs/drivers/prepare.rs, now released), then feb-2, feb-3, feb-4, feb-5 (tester) in series.\nRun fpn-2 and feb-1 at the same time (different worktrees). Each cell: from main, bee dispatch prepare --runtime claude --kind cell --cell <id> --worker <id>-impl --claim --feature <f> --json, run the returned Bash payload with its stdin (pipe the JSON through python3 -I that runs payload.command with payload.stdin, in background). Settle a worker that did not cap with bee cells finish --id <id> --from-job <job> --proof-result green:unit --no-mistakes --no-principle-used --sync-ack \"<reason>\". Review each diff yourself.\nGOTCHAS: a read-only herded gather was refused plain rg by worker-guard (reflected). In a worktree session, git commit -a is refused by the write guard: commit with explicit paths. EnterWorktree only switches after ExitWorktree keep. fpn-1 worker saw an unrelated red test tests/opencode_plugin_contracts.rs (browser_files_upload anchor); check it on main before bee test and treat it as base red if it fails there too.\nFINISH: bee test in each worktree with a private CARGO_TARGET_DIR, discard packages/bee-rs/crates/bee/.bee/logs/timings.jsonl, bee worktree merge, bee close (uat door: audit log uat-deferral under full bypass), reinstall .bee/bin/bee from $CARGO_TARGET_DIR/release/bee, mark PBIs p-0bd55ea1 and p-2840f04f, log decisions. Live proof: bee report outcomes --by-feature --outliers and bee report errors on the real store.\nSTANDING ORDERS: reply to owner in Vietnamese; docs in ASD-STE100; ask only via waggledance mail send --to wd --corr sup-20261212-098d --kind question if a new decision blocks; report with waggledance mail send --to wd --corr sup-20261212-098d --kind result including the completion-report block (docs/handbook/waggledance-completion-report.md, bee report usage --corr sup-20261212-098d).\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/factory-p0-numbers"
+    }
+  ],
+  "follow_ups": [
+    {
+      "run_id": "run-ca842b9c9f589a74",
+      "request_id": "bee-handoff-followup-run-a30c8444558d26c1-1",
+      "sent_at": "2026-12-12T08:35:41.850Z",
+      "reason": "branch wt/factory-p0-numbers is not merged into main",
+      "parent_status": "done"
+    }
+  ],
+  "status": "met"
+}

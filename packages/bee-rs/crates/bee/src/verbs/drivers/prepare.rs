@@ -789,6 +789,7 @@ fn claude_session_command(
     cwd: Option<&str>,
     cell_id: Option<&str>,
     feature: Option<&str>,
+    role: &str,
     read_only: bool,
     model: &str,
     effort: Option<&str>,
@@ -804,6 +805,7 @@ fn claude_session_command(
     if let Some(feature) = feature {
         command.push_str(&format!(" --feature \"{feature}\""));
     }
+    command.push_str(&format!(" --role \"{role}\""));
     command.push_str(&format!(" --session-model {}", shell_token(model)));
     if let Some(effort) = effort {
         command.push_str(&format!(" --session-effort {}", shell_token(effort)));
@@ -3093,6 +3095,9 @@ pub(crate) fn prepare_dispatch_wire_out(
                     command.push_str(feature);
                     command.push('"');
                 }
+                command.push_str(" --role \"");
+                command.push_str(marker_role);
+                command.push('"');
                 if (kind == "gather" || kind == "advisor") && !is_deployment {
                     command.push_str(" --read-only");
                 }
@@ -3315,6 +3320,7 @@ pub(crate) fn prepare_dispatch_wire_out(
                     cwd.as_deref(),
                     if kind == "cell" { cell_id } else { None },
                     resolved_feature.as_deref(),
+                    marker_role,
                     (kind == "gather" || kind == "advisor") && !is_deployment,
                     claude_session_model.unwrap_or_default(),
                     effort_choice.as_ref().and_then(|c| c.effort.as_deref()),
@@ -7217,9 +7223,9 @@ mod pi_native_door_tests {
                 let command = v["payload"]["command"].as_str().expect("command");
                 assert!(!command.contains("--no-pane"), "{runtime} {kind} herding command must not contain --no-pane: {command}");
                 let expected = match kind {
-                    "cell" => ".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --cell-id \"c-1\" --feature \"f\"",
-                    "gather" | "advisor" => ".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --read-only",
-                    _ => ".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\"",
+                    "cell" => format!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --cell-id \"c-1\" --feature \"f\" --role \"{role}\""),
+                    "gather" | "advisor" => format!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --role \"{role}\" --read-only"),
+                    _ => format!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --role \"{role}\""),
                 };
                 assert_eq!(
                     command,
@@ -7662,10 +7668,10 @@ mod claude_session_door_tests {
         let root = repo(&tmp, &config("", &bin));
         w_cell(&root, "c-1");
         for (kind, role, cell, model, flags) in [
-            ("cell", "generation", Some("c-1"), "sonnet", " --cell-id \"c-1\" --feature \"f\" --session-model sonnet"),
-            ("gather", "extraction", None, "haiku", " --session-model haiku --read-only"),
-            ("reviewer", "review", None, "opus", " --session-model opus"),
-            ("advisor", "advisor", None, "fable", " --session-model fable --read-only"),
+            ("cell", "generation", Some("c-1"), "sonnet", " --cell-id \"c-1\" --feature \"f\" --role \"generation\" --session-model sonnet"),
+            ("gather", "extraction", None, "haiku", " --role \"extraction\" --session-model haiku --read-only"),
+            ("reviewer", "review", None, "opus", " --role \"review\" --session-model opus"),
+            ("advisor", "advisor", None, "fable", " --role \"advisor\" --session-model fable --read-only"),
         ] {
             let v = dispatch(&root, "claude", kind, Some(role), cell);
             assert_eq!(v["tool"], json!("Bash"), "{kind}");
@@ -7713,12 +7719,12 @@ mod claude_session_door_tests {
     #[test]
     fn the_session_command_carries_cwd_effort_and_ceiling() {
         assert_eq!(
-            claude_session_command(Some("/w/t"), Some("c-1"), Some("feat"), true, "opus[1m]", Some("high"), Some(900)),
-            ".bee/bin/bee herding run --task-file - --json --cwd \"/w/t\" --cell-id \"c-1\" --feature \"feat\" --session-model 'opus[1m]' --session-effort high --read-only --ceiling 900"
+            claude_session_command(Some("/w/t"), Some("c-1"), Some("feat"), "worker", true, "opus[1m]", Some("high"), Some(900)),
+            ".bee/bin/bee herding run --task-file - --json --cwd \"/w/t\" --cell-id \"c-1\" --feature \"feat\" --role \"worker\" --session-model 'opus[1m]' --session-effort high --read-only --ceiling 900"
         );
         assert_eq!(
-            claude_session_command(None, None, None, false, "claude-sonnet-5-5", None, None),
-            ".bee/bin/bee herding run --task-file - --json --session-model claude-sonnet-5-5"
+            claude_session_command(None, None, None, "worker", false, "claude-sonnet-5-5", None, None),
+            ".bee/bin/bee herding run --task-file - --json --role \"worker\" --session-model claude-sonnet-5-5"
         );
     }
 
@@ -7841,7 +7847,7 @@ mod claude_session_door_tests {
         };
         assert_eq!(
             v["payload"]["command"],
-            json!(".bee/bin/bee herding run --task-file - --json --feature \"flag-feature\" --session-model fable --read-only")
+            json!(".bee/bin/bee herding run --task-file - --json --feature \"flag-feature\" --role \"advisor\" --session-model fable --read-only")
         );
 
         let tmp2 = tempfile::tempdir().unwrap();
@@ -7856,7 +7862,7 @@ mod claude_session_door_tests {
         };
         assert_eq!(
             v["payload"]["command"],
-            json!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --feature \"flag-feature\" --read-only")
+            json!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --feature \"flag-feature\" --role \"advisor\" --read-only")
         );
     }
 
@@ -7872,7 +7878,7 @@ mod claude_session_door_tests {
         let v = dispatch(&root, "claude", "advisor", Some("advisor"), None);
         assert_eq!(
             v["payload"]["command"],
-            json!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --read-only")
+            json!(".bee/bin/bee herding run --task-file - --json --agent \"pi-agent\" --role \"advisor\" --read-only")
         );
         assert_eq!(v["economics"]["channel"], json!("herding-exec"));
     }
