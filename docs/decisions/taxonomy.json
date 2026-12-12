@@ -1090,6 +1090,9 @@
     "contract:ku-1212-drift",
     "command-surface",
     "contract:ku-1212-spill",
-    "contract:ku-1212-wsp"
+    "contract:ku-1212-wsp",
+    "contract:supervisor-board-scope",
+    "contract:own-project-leader",
+    "own-project-leader"
   ]
 }
