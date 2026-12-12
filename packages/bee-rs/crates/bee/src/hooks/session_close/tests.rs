@@ -2527,6 +2527,60 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     #[test]
+    fn plus_bulleted_entry_with_a_colon_cites_a_checked_reply() {
+        assert!(cited_passes("Xem [3].\n\nSources:\n+ [3]: x"));
+        assert!(!cited_passes("Xem [4].\n\nSources:\n+ [3]: x"));
+    }
+
+    #[test]
+    fn semicolon_separated_nguon_entries_on_the_heading_line_cite_each_marker() {
+        assert!(cited_passes("Xem [1] và [2].\n\nNguồn: [1] a; [2] b"));
+        assert!(cited_passes("Xem [2].\n\nNguồn: [1] a; [2] b"));
+        assert!(!cited_passes("Xem [3].\n\nNguồn: [1] a; [2] b"));
+    }
+
+    #[test]
+    fn an_uppercase_sources_heading_with_entries_cites_a_checked_reply() {
+        assert!(cited_passes("Xem [1].\n\nSOURCES:\n[1] x"));
+        assert!(cited_passes("Xem [1].\n\nSOURCES: [1] x"));
+        assert!(!cited_passes("Xem [2].\n\nSOURCES:\n[1] x"));
+    }
+
+    #[test]
+    fn prose_after_a_mid_reply_sources_heading_still_carries_its_marker() {
+        assert!(cited_passes("Intro.\n\nSources:\n[1] x\n\nThe loader kept every row [1]."));
+        assert!(!cited_passes("Intro.\n\nSources:\n[1] x\n\nThe loader kept every row [2]."));
+    }
+
+    #[test]
+    fn a_reply_cited_for_one_claim_still_flags_the_weaker_shapes() {
+        assert!(cited_passes("The count is 42 [1].\n\nSources:\n[1] rows.csv"));
+        assert!(!cited_passes("The count is 42 [1].\n\n[1] rows.csv"));
+        assert!(!cited_passes("The count is 42 [1].\n\n- [1] rows.csv\n1. rows.csv"));
+        assert!(!cited_passes("The count is 42 [2].\n\nSources:\n[1] rows.csv"));
+        assert!(!cited_passes("The count is 42.\n\nSources: see the log"));
+        assert!(!cited_passes("The count is 42.\n\nSources say the count is 42 [1].\n[1] rows.csv"));
+        let short = "The count is 42 [1].";
+        assert!(uncited_checked_reply_warning(&tool_turn(short)).is_none());
+    }
+
+    #[test]
+    fn citation_source_reads_the_same_new_shapes_as_the_uncited_check() {
+        let fx = tempfile::tempdir().unwrap();
+        for reply in [
+            "See [3].\n\nSOURCES:\n+ [3]: missing/file.rs:3",
+            "See [1] [2].\n\nNguồn: [1] missing/file.rs:3; [2] other",
+            "Intro.\nSources:\n[1] missing/file.rs:3\n\nThe loader kept every row [1].",
+        ] {
+            let events = claude_turn("check", &[reply]);
+            let warning = citation_source_warning(fx.path(), &events).expect(reply);
+            assert!(warning.contains("missing/file.rs:3: file not found"), "{reply}: {warning}");
+            let long = format!("{} {reply}", long_reply());
+            assert!(uncited_checked_reply_warning(&tool_turn(&long)).is_none(), "{reply}");
+        }
+    }
+
+    #[test]
     fn a_tool_call_in_an_earlier_turn_does_not_make_this_reply_checked() {
         let mut events = tool_turn("Done, 42 rows.");
         events.extend(claude_turn("explain the loader", &[&long_reply()]));
@@ -2921,10 +2975,12 @@ so the next session can resume cleanly, or record a capture stub for what settle
     fn the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding() {
         let short = "ồ".repeat(399);
         let cited = format!("{} Xem [1].\n\nNguồn:\n[1] `.bee/config.json`", long_reply());
+        let same_line = format!("{} Xem [1].\n\nSources: [1] `.bee/config.json` · [2] `.bee/config.json`", long_reply());
         let cases = [
             ("u-5", tool_turn(&short)),
             ("u-6", claude_turn("count the rows", &[&long_reply()])),
             ("u-7", tool_turn(&cited)),
+            ("u-8", tool_turn(&same_line)),
         ];
         for (session, events) in cases {
             let out = run_stop_transcript(session, &events, json!({}), false);
