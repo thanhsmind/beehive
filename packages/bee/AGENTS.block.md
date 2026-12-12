@@ -5,8 +5,8 @@ for every agent: a worker, a leader or a supervisor session.
 
 - **Three roles.** A worker was dispatched with a brief (or runs with
   `BEE_HERDING_WORKER=1`). It does that one brief and never reads
-  `.bee/LEADER.md` or `.bee/playbooks/`. A supervisor session is one
-  whose SessionStart preamble says so. It reads
+  `.bee/LEADER.md` or `.bee/playbooks/`. A supervisor session exists
+  only in the waggledance project; its SessionStart preamble says so. It reads
   `.bee/playbooks/supervisor.md` in full, never `.bee/LEADER.md`, and
   skips the rest of this list: the other bullets are for leaders and
   workers. Every other session is a leader: read `.bee/LEADER.md` in full, then

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "bee_version": "2.131.0",
   "managed": {
-    "agents_block": "ede01d96933a937fe4eaf5db7974c688bb77f95e193cfaf2cbf35969d0aa68c1",
+    "agents_block": "33c6a85a0497a092baf94c8bd4ee29328735cde6ab3ee234308f042b2b429366",
     "gitignore_block": "f30cb5dd174055c18a3b067f5cb22b6ef6662c4c27357f3347ab26529cc4d117",
     "gitattributes_block": "bf8af2a075bfc5b44b2679bf03258aadcb6b3d40424ffa31427f00e7e971369b",
     "helpers": {},
@@ -54,7 +54,7 @@
       "handoff.md": "df915b3e7493c7d46648ec1151c0410f041beb38609ac872eb0e30bc16fc4d68",
       "leader-detail.md": "968b6109484fa6a8d303787ad94378a3f7ba9e8c37344ad83d9eebfe5e678540",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
-      "supervisor.md": "0e7fe9f28fae1ee8bb0efedc45138e0d271a28a1e0efac2e2ad4f122fcfdefc4",
+      "supervisor.md": "c891795bc697e0dd73ffaa30d6defb4d09f3861640cdfe87ba5f35a5532f039c",
       "verb-shapes.md": "1955b77b0bf3975da021f4ac2cda0fbff9154a4d0f48ea981b4adc2a8de9bedd"
     },
     "repo_hooks": {
@@ -219,5 +219,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-12T07:43:41.571Z"
+  "updated_at": "2026-12-12T11:21:31.626Z"
 }
