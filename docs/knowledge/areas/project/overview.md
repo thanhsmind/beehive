@@ -17,7 +17,7 @@ bee:
   owns.tests: []
   anchors: [README.md, packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs, packages/bee-rs/crates/fleet/Cargo.toml, .github/workflows/ci.yml, scripts/release.sh]
   verified_at: 2026-12-12
-  verified_commit: a9a4dbdb49c22d0a191bdf608c0ea6e9c6f39a64
+  verified_commit: 3b8ebbe1a51d356edfc50d3b618c3b1b4aadce46
 ---
 
 # Project map

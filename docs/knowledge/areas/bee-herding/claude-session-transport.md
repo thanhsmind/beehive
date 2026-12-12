@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/herding/claude_session.rs]
   anchors: [packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
   verified_at: 2026-12-12
-  verified_commit: a9a4dbdb49c22d0a191bdf608c0ea6e9c6f39a64
+  verified_commit: 3b8ebbe1a51d356edfc50d3b618c3b1b4aadce46
 ---
 
 # Bee Herding — the claude-session transport, and how a leader steers a Claude worker

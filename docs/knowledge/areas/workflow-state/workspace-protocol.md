@@ -13,7 +13,7 @@ bee:
   authoritative_for: "workflow-state: WORKSPACE_PROTOCOL.md, bee protocol, the prepare digests, bee dispatch verify, the purpose leaning lint"
   anchors: [packages/bee/prompts/worker-cell.md, packages/bee/prompts/advisor.md, packages/bee-rs/crates/bee/src/verbs/protocol.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/drivers/brief_lint.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/onboard/notices.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs]
   verified_at: 2026-12-12
-  verified_commit: a9a4dbdb49c22d0a191bdf608c0ea6e9c6f39a64
+  verified_commit: 3b8ebbe1a51d356edfc50d3b618c3b1b4aadce46
 ---
 
 # Workflow State — the workspace protocol file, dispatch receipts, and brief discipline
@@ -146,7 +146,10 @@ hasher. The leader saves the carried field byte-exact, for example with `jq -j
 went to a `--task-file`, it saves the bytes of that file instead. Verify reads the
 log and the file from the control root, from main or from a worktree alike.
 An unknown id is the typed refusal `dispatch_not_found`, and its fix names the
-control root that was searched. Verify exits 0 whenever it finds the record.
+control root that was searched. When `--prompt-file` is given, the record has a `prompt_sha256` and the file
+cannot be read, verify returns the typed refusal `prompt_file_unreadable` and
+exits 1. Its fix tells the leader to save the carried prompt field byte-exact
+and run again. In every other case where it finds the record, verify exits 0.
 A leader runs it after a resume to prove that the brief and the protocol are
 the same.
 
@@ -194,7 +197,8 @@ specialist reads one lens (`reviewer.md`).
 - R6 — Every prepare record carries `prompt_sha256` and `protocol_sha256`.
   Both are read from the control root (D7).
 - R7 — `bee dispatch verify` reports and never gates. It exits 0 for every
-  record it finds (D8).
+  record it finds, except the `prompt_file_unreadable` refusal, which exits 1
+  (D8).
 - R8 — The purpose lint warns and never refuses. It does not run for `hat-`
   roles or for other kinds (D11).
 - R9 — Onboard reports and never writes the protocol file. A true
