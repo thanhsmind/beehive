@@ -2243,4 +2243,60 @@ mod tests {
         assert!(!parse(&[]).unwrap().outliers);
     }
 
+    fn fpn3_job(root: &Path, id: &str, role: &str, tokens: u64) {
+        scorecard_write(
+            root,
+            &format!(".bee/mailbox/{id}/job.json"),
+            &format!(r#"{{"feature":"g","role":"{role}","cell_id":"c","usage":{{"total_tokens":{tokens}}}}}"#),
+        );
+    }
+
+    #[test]
+    fn fpn3_outliers_skip_a_seven_job_role_and_list_exactly_the_one_three_sigma_job() {
+        let tmp = tempfile::tempdir().unwrap();
+        for (n, t) in [500u64, 600, 700, 800, 900, 1000, 90_000_000].iter().enumerate() {
+            fpn3_job(tmp.path(), &format!("seven-{n}"), "seven", *t);
+        }
+        for n in 0..11u64 {
+            fpn3_job(tmp.path(), &format!("scout-{n:02}"), "scout", 1000 + n * 20);
+        }
+        fpn3_job(tmp.path(), "scout-big", "scout", 100_000_000);
+        for n in 0..8u64 {
+            fpn3_job(tmp.path(), &format!("eight-{n}"), "eight", 2000 + n);
+        }
+        scorecard_write(tmp.path(), ".bee/mailbox/roleless/job.json", r#"{"feature":"g","usage":{"total_tokens":999999999}}"#);
+        let found = outliers(&read_inputs(tmp.path()).jobs, None);
+        assert_eq!(found.skipped, vec![("seven".to_string(), 7)]);
+        let roles: Vec<&str> = found.roles.iter().map(|r| r.role.as_str()).collect();
+        assert_eq!(roles, vec!["eight", "scout"]);
+        let scout = found.roles.iter().find(|r| r.role == "scout").unwrap();
+        assert_eq!(scout.jobs, 12);
+        assert_eq!(scout.flagged, vec![("scout-big".to_string(), "g".to_string(), 100_000_000)]);
+        assert!(found.roles.iter().find(|r| r.role == "eight").unwrap().flagged.is_empty());
+        let json = found.to_json();
+        assert_eq!(json["skipped"], json!([{"role": "seven", "jobs_with_usage": 7}]));
+        let listed: Vec<&Value> = json["roles"].as_array().unwrap().iter().flat_map(|r| r["outliers"].as_array().unwrap()).collect();
+        assert_eq!(listed, vec![&json!({"job_id": "scout-big", "feature": "g", "total_tokens": 100_000_000})]);
+    }
+
+    #[test]
+    fn fpn3_human_interactions_do_not_count_a_gate_row_set_by_auto() {
+        let tmp = tempfile::tempdir().unwrap();
+        scorecard_write(tmp.path(), ".bee/cells/a.json", r#"{"id":"a","feature":"h"}"#);
+        let rows = [
+            r#"{"kind":"gate","feature":"h","note":"gate shape set to true by auto","source":"bee gate"}"#,
+            r#"{"kind":"gate","feature":"h","note":"gate context set to true by auto","source":"bee gate","bypass_level":"full"}"#,
+            r#"{"kind":"gate","feature":"h","note":"gate uat set to true by user","source":"bee gate"}"#,
+        ];
+        scorecard_write(tmp.path(), ".bee/audit.jsonl", &rows.join("\n"));
+        let card = scorecard_of(tmp.path(), None);
+        let human = scorecard_row(&card, "h").human.unwrap();
+        assert_eq!((human.gates, human.owner_input, human.waiting_on, human.total()), (1, 0, 0, 1));
+        assert_eq!(card.to_json()["features"][0]["human_interactions"]["human_gates"], 1);
+
+        scorecard_write(tmp.path(), ".bee/audit.jsonl", &rows[..2].join("\n"));
+        let card = scorecard_of(tmp.path(), None);
+        assert_eq!(scorecard_row(&card, "h").human.unwrap().total(), 0);
+        assert!(card.to_text().contains("human interactions 0 (gates 0, owner input 0, waiting-on 0)"));
+    }
 }

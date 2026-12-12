@@ -17174,6 +17174,71 @@ mod tests {
             "no retry may be invited while the agent runs: {envelope}"
         );
     }
+
+    #[test]
+    fn fpn3_a_claude_transcript_with_known_rows_sums_to_the_expected_usage_with_null_cost() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("known.jsonl");
+        let row = |req: Option<&str>, model: &str, i: u64, o: u64, cw: u64, cr: u64| {
+            let mut ev = serde_json::json!({"type":"assistant","message":{"model":model,"usage":{"input_tokens":i,"output_tokens":o,"cache_creation_input_tokens":cw,"cache_read_input_tokens":cr}}});
+            if let Some(r) = req {
+                ev["requestId"] = Value::from(r);
+            }
+            ev.to_string()
+        };
+        let lines = [
+            serde_json::json!({"type":"user","message":{"content":"go"}}).to_string(),
+            row(Some("req-a"), "claude-opus", 100, 1, 0, 0),
+            row(Some("req-a"), "claude-opus", 100, 40, 200, 1000),
+            row(Some("req-b"), "claude-haiku", 7, 3, 5, 11),
+            row(Some("req-s"), "<synthetic>", 999, 999, 999, 999),
+        ];
+        std::fs::write(&path, lines.join("\n")).unwrap();
+        let usage = Value::Object(claude_transcript_usage(&path).unwrap());
+        assert_eq!(
+            usage,
+            serde_json::json!({"input":107,"output":43,"cache_read":1011,"cache_write":205,"total_tokens":1366,"cost_usd":null,"cost_basis":"subscription","source":"claude-transcript"})
+        );
+
+        let tmp_bee = tmp.path().join(".bee");
+        let job_file = usage_job(&tmp_bee, "job-fpn3-sum");
+        let root = tmp.path().join("projects");
+        std::fs::create_dir_all(root.join("-repo")).unwrap();
+        std::fs::copy(&path, root.join("-repo").join("sess-fpn3.jsonl")).unwrap();
+        write_job_usage(&tmp_bee, "job-fpn3-sum", claude_session_usage("sess-fpn3", &root));
+        let job = read_job(&job_file);
+        assert_eq!(job["usage"]["total_tokens"], 1366);
+        assert!(job["usage"]["cost_usd"].is_null(), "{job}");
+        assert!(job.get("usage_unavailable").is_none(), "{job}");
+    }
+
+    #[test]
+    fn fpn3_every_job_writer_without_role_writes_role_null() {
+        let tmp = tempfile::tempdir().unwrap();
+        let parsed = parse_options(&["--task", "t", "--main-root", tmp.path().to_str().unwrap(), "--role", "  "]).unwrap();
+        assert_eq!(parsed.role, None);
+        let bee_dir = tmp.path().join(".bee");
+        let role_of = |job_id: &str| {
+            let job = read_job(&mailbox::job_path(&bee_dir, job_id));
+            assert!(job.as_object().unwrap().contains_key("role"), "{job}");
+            job["role"].clone()
+        };
+        let mut opts = test_options(tmp.path(), true);
+        assert_eq!(opts.role, None);
+        opts.job_id = "job-fpn3-new".to_string();
+        execute_new(&opts, &PanicHerdr);
+        assert_eq!(role_of("job-fpn3-new"), Value::Null);
+        opts.job_id = "job-fpn3-nopane".to_string();
+        execute_no_pane(&opts);
+        assert_eq!(role_of("job-fpn3-nopane"), Value::Null);
+        opts.job_id = "job-fpn3-cs".to_string();
+        execute_claude_session_paced(&opts, &claude_session_spec(), &FakeClaudeCli::new(FakeClaudeCli::listing("working", "busy")), Duration::from_millis(1), 1);
+        assert_eq!(role_of("job-fpn3-cs"), Value::Null);
+        opts.job_id = "job-fpn3-paseo".to_string();
+        let spec = PaseoSpec { provider: "claude".to_string(), model: None, thinking: None, mode: None, isolated_config: false };
+        execute_paseo(&opts, &spec, &inspect_fake("{}"));
+        assert_eq!(role_of("job-fpn3-paseo"), Value::Null);
+    }
 }
 
 #[cfg(test)]
