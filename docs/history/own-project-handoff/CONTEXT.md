@@ -3,8 +3,7 @@
 Lane: standard. Class: feature.
 Follows: own-project-leader (D1-D9, closed on main). Changes: the handoff
 paths of auto-handoff-on-due, parallel-session-unblock D2-D3,
-leader-self-handoff D1-D7 and handoff-done-follow-up D1-D3, for a session
-that the human opens.
+leader-self-handoff D1-D7 and handoff-done-follow-up D1-D3.
 
 ## Asked
 
@@ -49,31 +48,35 @@ that gap.
 
 ## Decisions
 
-- D1: The waggledance handoff door is present only for a leader that
-  waggledance started (`WAGGLEDANCE_ROLE=leader`) and whose main root
-  waggledance lists. For a session that the human opens, `probe_door`
-  gives `Absent` in every project. One seam changes; the callers do not.
-  **Open for the owner — option A (recommended).** Option B: the door is
-  absent for every session, and a later feature deletes the waggledance
-  handoff path (send, ledger, check, `--handoff-task`).
-- D2: A human-opened leader at or past the context mark is not refused
-  and opens no successor. At the next clean stop (a capped cell or a
-  merged worktree) it writes `.bee/HANDOFF.json` with
-  `bee state handoff write` (`planned-next` or `pause`, with
-  `--verified`, `--tree`, `--key-files`, `--gotchas`,
-  `--standing-orders`, `--ruled-out`) and continues in the same session.
-  The record carries the state across a compaction or a `/clear`.
-- D3: In a human-opened session, `bee feature start` after a merge opens
-  the next feature in the same session with no `--same-session` reason.
-  bee writes one `handoff-waived` audit row with the note
-  `own-project session`. The refusal and `--handoff-task` stay for a
-  leader that waggledance started.
-- D4: `bee state handoff send` in a human-opened session refuses and
-  names the remedy: write the handoff with `bee state handoff write` and
-  continue here. `bee state handoff check` reports open ledger rows and
-  dispatches nothing; the human-opened leader merges the work itself.
-- D5: The Stop net stays advisory for a human-opened session (Absent
-  door). It still blocks for a leader that waggledance started.
+- D1: The owner chose option B on 2026-12-13. No session hands off to
+  another session of the same project through waggledance. bee drops the
+  waggledance handoff door: `probe_door`, `execute_handoff` and the
+  follow-up dispatch of `handoff check` go. The rejected option A kept
+  the door for a leader that waggledance started.
+- D1a: The deletion runs in this feature, not in a later one. With the
+  door gone, the dispatch code has no caller, and the declared test
+  (`cargo clippy -- -D warnings`) refuses dead code.
+- D2: A leader at or past the context mark is not refused and opens no
+  successor. At the next clean stop (a capped cell or a merged worktree)
+  it writes `.bee/HANDOFF.json` with `bee state handoff write`
+  (`planned-next` or `pause`, with `--verified`, `--tree`, `--key-files`,
+  `--gotchas`, `--standing-orders`, `--ruled-out`) and continues in the
+  same session. The record carries the state across a compaction or a
+  `/clear`. The `handoff_context_tokens` mark stays; it only names when
+  to write the record.
+- D3: `bee feature start` after a merge opens the next feature in the
+  same session. It writes one `handoff-waived` audit row with the note
+  `own-project session`. The flags `--handoff-task` and `--same-session`
+  go.
+- D4: `bee state handoff send` stays as a verb that always refuses. Its
+  refusal names the remedy: write the handoff with
+  `bee state handoff write` and continue in this session. Host projects
+  with older vendored doctrine still call it. `bee state handoff check`
+  reads the open ledger rows and reports unmet merges; it dispatches
+  nothing. The SessionStart and Stop hooks print the same report.
+- D5: The Stop net that matches a reply asking the owner to open a
+  session or run `/clear` gives an advisory line and never blocks. Its
+  remedy names the handoff record, not `handoff send`.
 - D6: `packages/bee/playbooks/handoff.md` (rule
   agents-context-handoff-65) says: a session that the human opens hands
   off to itself through the handoff record and never through
@@ -87,16 +90,18 @@ that gap.
 - D8: The rendered copies (`.bee/playbooks/handoff.md`,
   `.bee/playbooks/cross-project.md`, the AGENTS block where it quotes
   the rule) change through `bee dev regen` in the same cell.
-- D9: The knowledge concept
-  `docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md`
-  (the handoff paragraphs near lines 707-711) changes in the same
-  feature. The memory pointer "Context-limit self handoff" changes to
-  point at the new rule.
+- D9: The knowledge concepts that state the waggledance handoff change in
+  the same feature: `workflow-state/sessions-lanes-and-identity.md`
+  (near lines 707-711), `workflow-state/dispatch.md`,
+  `workflow-state/error-ledger.md`,
+  `hook-runtime/token-economy-of-injected-context.md` and
+  `doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md`.
+  The memory pointer "Context-limit self handoff" changes to point at
+  the new rule.
 
 ## Out of scope
 
 - A bee verb that opens a second leader session in the same project.
   D2 makes it unneeded: the session continues itself.
 - A change to waggledance or its hub skill.
-- Deleting the waggledance handoff path (only under option B, in a
-  later feature).
+- The handoff ledger files under `.bee/handoffs/`; they stay as a record.
