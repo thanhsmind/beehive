@@ -106,6 +106,9 @@ impl Ctx {
         } else {
             println!("{text}");
         }
+        if exit != 0 {
+            crate::errors::note_emitted_refusal(result, text);
+        }
         record_timing(&self.root, self.cmd, self.t0, exit == 0);
         if exit == 0 {
             ExitCode::SUCCESS
@@ -121,6 +124,7 @@ impl Ctx {
         } else {
             eprintln!("{message}");
         }
+        crate::errors::note_refusal(message);
         record_timing(&self.root, self.cmd, self.t0, false);
         ExitCode::FAILURE
     }

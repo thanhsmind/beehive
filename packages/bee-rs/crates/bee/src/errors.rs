@@ -1,0 +1,570 @@
+use crate::fsutil::append_jsonl;
+use serde::Serialize;
+use std::cell::RefCell;
+use std::path::Path;
+
+pub(crate) const SCHEMA: &str = "bee-error/1";
+pub(crate) const UNCLASSIFIED: &str = "unclassified";
+const DETAIL_MAX_CHARS: usize = 200;
+const SLUG_MAX_WORDS: usize = 6;
+const FINGERPRINT_HEX: usize = 12;
+const REFUSED_MARK: &str = "refused — ";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+#[allow(dead_code)]
+pub(crate) enum Source {
+    CliRefusal,
+    GuardDeny,
+    HookCrash,
+    ToolFailure,
+    WorkerStatus,
+    JobStall,
+    Detector,
+    StopBlock,
+}
+
+impl Source {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Source::CliRefusal => "cli-refusal",
+            Source::GuardDeny => "guard-deny",
+            Source::HookCrash => "hook-crash",
+            Source::ToolFailure => "tool-failure",
+            Source::WorkerStatus => "worker-status",
+            Source::JobStall => "job-stall",
+            Source::Detector => "detector",
+            Source::StopBlock => "stop-block",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ErrorEvent {
+    pub schema: &'static str,
+    pub ts: String,
+    pub source: Source,
+    pub code: String,
+    pub surface: String,
+    pub fingerprint: String,
+    pub feature: Option<String>,
+    pub cell: Option<String>,
+    pub session: Option<String>,
+    pub role: Option<String>,
+    pub job: Option<String>,
+    pub detail: Option<String>,
+}
+
+impl ErrorEvent {
+    pub(crate) fn new(ts: &str, source: Source, code: &str, surface: &str) -> Self {
+        ErrorEvent {
+            schema: SCHEMA,
+            ts: ts.to_string(),
+            source,
+            code: code.to_string(),
+            surface: surface.to_string(),
+            fingerprint: fingerprint(source, code, surface),
+            feature: None,
+            cell: None,
+            session: None,
+            role: None,
+            job: None,
+            detail: None,
+        }
+    }
+}
+
+pub(crate) fn fingerprint(source: Source, code: &str, surface: &str) -> String {
+    let joined = format!("{}\0{}\0{}", source.as_str(), code, surface);
+    let mut hex = crate::devtools::sha256_hex(joined.as_bytes());
+    hex.truncate(FINGERPRINT_HEX);
+    hex
+}
+
+pub(crate) fn redact_detail(text: &str) -> String {
+    let redacted: Vec<&str> = text
+        .split_whitespace()
+        .map(|token| if crate::verbs::feedback::has_secret(token) { "[redacted]" } else { token })
+        .collect();
+    redacted.join(" ").chars().take(DETAIL_MAX_CHARS).collect()
+}
+
+fn snake_code_at(text: &str, open: usize) -> Option<String> {
+    let rest = &text[open + 1..];
+    let inner = &rest[..rest.find(']')?];
+    let lower = inner.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+    let upper = inner.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+    let shaped = inner.contains('_') && inner.starts_with(|c: char| c.is_ascii_alphabetic());
+    (shaped && (lower || upper)).then(|| inner.to_ascii_lowercase())
+}
+
+fn first_snake_code(text: &str) -> Option<String> {
+    text.match_indices('[').find_map(|(open, _)| snake_code_at(text, open))
+}
+
+fn strip_quoted(clause: &str) -> String {
+    let mut out = String::with_capacity(clause.len());
+    let mut closing: Option<char> = None;
+    for c in clause.chars() {
+        match closing {
+            Some(q) if c == q => {
+                closing = None;
+                out.push(' ');
+            }
+            Some(_) => {}
+            None if matches!(c, '"' | '`' | '“') => closing = Some(if c == '“' { '”' } else { c }),
+            None => out.push(c),
+        }
+    }
+    out
+}
+
+fn slug_word(token: &str) -> Option<String> {
+    let word = token.trim_matches(|c: char| !c.is_alphanumeric());
+    let keep = !word.is_empty()
+        && word.chars().all(|c| c.is_ascii_alphabetic() || c == '-')
+        && !word.starts_with('-')
+        && !word.ends_with('-');
+    keep.then(|| word.to_ascii_lowercase().replace('-', "_"))
+}
+
+fn clause_end(rest: &str) -> &str {
+    let line = rest.split(['\n', ';']).next().unwrap_or("");
+    let cut = [". ", ": "].iter().filter_map(|stop| line.find(stop)).min().unwrap_or(line.len());
+    line[..cut].trim_end_matches('.')
+}
+
+fn refused_slug(text: &str) -> Option<String> {
+    let start = text.find(REFUSED_MARK)? + REFUSED_MARK.len();
+    let clause = clause_end(&text[start..]);
+    let words: Vec<String> = strip_quoted(clause)
+        .split_whitespace()
+        .filter_map(slug_word)
+        .take(SLUG_MAX_WORDS)
+        .collect();
+    (!words.is_empty()).then(|| words.join("_"))
+}
+
+pub(crate) fn code_from_text(text: &str) -> String {
+    first_snake_code(text)
+        .or_else(|| refused_slug(text))
+        .unwrap_or_else(|| UNCLASSIFIED.to_string())
+}
+
+thread_local! {
+    static REFUSAL: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+pub(crate) fn note_refusal(text: &str) {
+    REFUSAL.with(|slot| *slot.borrow_mut() = Some(text.to_string()));
+}
+
+pub(crate) fn note_emitted_refusal(result: &serde_json::Value, text: &str) {
+    let reason = result.get("reason").and_then(serde_json::Value::as_str).filter(|r| !r.is_empty());
+    match reason {
+        Some(reason) => {
+            let fix = result.get("fix").and_then(serde_json::Value::as_str).unwrap_or("");
+            note_refusal(&format!("[{reason}] {fix}"));
+        }
+        None => note_refusal(text),
+    }
+}
+
+pub(crate) fn take_refusal() -> Option<String> {
+    REFUSAL.with(|slot| slot.borrow_mut().take())
+}
+
+pub(crate) fn record(root: &Path, event: &ErrorEvent) {
+    let Ok(row) = serde_json::to_value(event) else { return };
+    let _ = append_jsonl(&root.join(".bee").join("logs").join("errors.jsonl"), &row);
+}
+
+pub(crate) fn cli_refusal(
+    ts: &str,
+    cmd: &str,
+    refusal: Option<&str>,
+    feature: Option<String>,
+    session: Option<String>,
+) -> ErrorEvent {
+    let text = refusal.unwrap_or("");
+    let mut event = ErrorEvent::new(ts, Source::CliRefusal, &code_from_text(text), cmd);
+    event.feature = feature;
+    event.session = session;
+    event.detail = refusal.map(redact_detail).filter(|d| !d.is_empty());
+    event
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    fn rows(root: &Path) -> Vec<Value> {
+        let raw = std::fs::read_to_string(root.join(".bee").join("logs").join("errors.jsonl")).unwrap_or_default();
+        raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+    }
+
+    #[test]
+    fn errors_source_names_are_the_eight_kebab_sources() {
+        let all = [
+            Source::CliRefusal,
+            Source::GuardDeny,
+            Source::HookCrash,
+            Source::ToolFailure,
+            Source::WorkerStatus,
+            Source::JobStall,
+            Source::Detector,
+            Source::StopBlock,
+        ];
+        let names: Vec<&str> = all.iter().map(|s| s.as_str()).collect();
+        assert_eq!(
+            names,
+            ["cli-refusal", "guard-deny", "hook-crash", "tool-failure", "worker-status", "job-stall", "detector", "stop-block"]
+        );
+        for s in all {
+            assert_eq!(serde_json::to_value(s).unwrap(), Value::String(s.as_str().to_string()));
+        }
+    }
+
+    #[test]
+    fn errors_fingerprint_is_twelve_hex_of_the_nul_joined_triple() {
+        let want = &crate::devtools::sha256_hex(b"cli-refusal\0needs_report\0cells finish")[..12];
+        assert_eq!(fingerprint(Source::CliRefusal, "needs_report", "cells finish"), want);
+        assert_eq!(want.len(), 12);
+        assert!(want.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    #[test]
+    fn errors_events_with_the_same_triple_share_a_fingerprint() {
+        let a = ErrorEvent::new("t1", Source::CliRefusal, "x_y", "cells add");
+        let b = ErrorEvent::new("t2", Source::CliRefusal, "x_y", "cells add");
+        let c = ErrorEvent::new("t1", Source::CliRefusal, "x_y", "cells finish");
+        let d = ErrorEvent::new("t1", Source::GuardDeny, "x_y", "cells add");
+        assert_eq!(a.fingerprint, b.fingerprint);
+        assert_ne!(a.fingerprint, c.fingerprint);
+        assert_ne!(a.fingerprint, d.fingerprint);
+    }
+
+    #[test]
+    fn errors_detail_keeps_two_hundred_characters() {
+        let long = "word ".repeat(100);
+        assert_eq!(redact_detail(&long).chars().count(), 200);
+        let wide = "é".repeat(300);
+        assert_eq!(redact_detail(&wide).chars().count(), 200);
+        assert_eq!(redact_detail("short  text\nhere"), "short text here");
+    }
+
+    #[test]
+    fn errors_detail_replaces_a_secret_shaped_token() {
+        let out = redact_detail("cell refused with AKIAIOSFODNN7EXAMPLE inside the text");
+        assert_eq!(out, "cell refused with [redacted] inside the text");
+        assert!(!out.contains("AKIA"));
+    }
+
+    #[test]
+    fn errors_code_is_the_first_bracketed_snake_code() {
+        assert_eq!(code_from_text("bee x: [handoff_due] write the handoff. [other_code]"), "handoff_due");
+        assert_eq!(code_from_text("list [1] [bee] [Not_Snake] [real_one]"), "real_one");
+        assert_eq!(code_from_text("[WORKTREE_MERGE_UNKNOWN_ID] no granted worktree"), "worktree_merge_unknown_id");
+    }
+
+    #[test]
+    fn errors_code_is_a_slug_of_the_refused_clause_without_ids_numbers_quotes_or_paths() {
+        let a = code_from_text("capCell: cell \"feb-1\" refused — needs a report with 3 proofs. More text.");
+        let b = code_from_text("capCell: cell \"zzz-9\" refused — needs a report with 12 proofs. Other text.");
+        assert_eq!(a, "needs_a_report_with_proofs");
+        assert_eq!(a, b);
+        let c = code_from_text("capCell: cell \"x\" refused — file src/a/b.rs is not in demo-1 scope");
+        assert_eq!(c, "file_is_not_in_scope");
+    }
+
+    #[test]
+    fn errors_code_slug_has_at_most_six_words() {
+        let code = code_from_text("refused — one two three four five six seven eight");
+        assert_eq!(code, "one_two_three_four_five_six");
+    }
+
+    #[test]
+    fn errors_code_is_unclassified_when_nothing_matches() {
+        assert_eq!(code_from_text(""), UNCLASSIFIED);
+        assert_eq!(code_from_text("something failed"), UNCLASSIFIED);
+        assert_eq!(code_from_text("refused — 12 \"x\" /a/b"), UNCLASSIFIED);
+    }
+
+    #[test]
+    fn errors_emitted_refusal_takes_its_reason_as_the_code() {
+        let result = serde_json::json!({"ok": false, "type": "refused", "reason": "deploy_authorization_unknown", "fix": "use a UUID"});
+        note_emitted_refusal(&result, "{ pretty json }");
+        assert_eq!(take_refusal().as_deref(), Some("[deploy_authorization_unknown] use a UUID"));
+        note_emitted_refusal(&serde_json::json!({"ok": false}), "plain text");
+        assert_eq!(take_refusal().as_deref(), Some("plain text"));
+    }
+
+    #[test]
+    fn errors_refusal_slot_is_taken_once() {
+        assert_eq!(take_refusal(), None);
+        note_refusal("first");
+        note_refusal("second");
+        assert_eq!(take_refusal().as_deref(), Some("second"));
+        assert_eq!(take_refusal(), None);
+    }
+
+    #[test]
+    fn errors_record_appends_one_bee_error_row_with_null_unknowns() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut event = ErrorEvent::new("2026-12-12T00:00:00.000Z", Source::CliRefusal, "needs_report", "cells finish");
+        event.feature = Some("alpha".into());
+        record(tmp.path(), &event);
+        record(tmp.path(), &event);
+        let got = rows(tmp.path());
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[0]["schema"], "bee-error/1");
+        assert_eq!(got[0]["source"], "cli-refusal");
+        assert_eq!(got[0]["code"], "needs_report");
+        assert_eq!(got[0]["surface"], "cells finish");
+        assert_eq!(got[0]["feature"], "alpha");
+        assert_eq!(got[0]["fingerprint"], event.fingerprint.as_str());
+        for key in ["cell", "session", "role", "job", "detail"] {
+            assert_eq!(got[0][key], Value::Null, "{key}");
+        }
+    }
+
+    #[test]
+    fn errors_record_never_fails_the_caller_when_the_log_cannot_be_written() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join(".bee")).unwrap();
+        std::fs::write(tmp.path().join(".bee").join("logs"), "a file where the directory belongs").unwrap();
+        let event = ErrorEvent::new("t", Source::CliRefusal, "x_y", "cells add");
+        record(tmp.path(), &event);
+        assert!(rows(tmp.path()).is_empty());
+    }
+
+    #[test]
+    fn errors_cli_refusal_carries_code_surface_feature_session_and_redacted_detail() {
+        let event = cli_refusal(
+            "t",
+            "cells add",
+            Some("[no_files] refused with AKIAIOSFODNN7EXAMPLE"),
+            Some("alpha".into()),
+            Some("s-1".into()),
+        );
+        assert_eq!(event.code, "no_files");
+        assert_eq!(event.surface, "cells add");
+        assert_eq!(event.feature.as_deref(), Some("alpha"));
+        assert_eq!(event.session.as_deref(), Some("s-1"));
+        assert_eq!(event.detail.as_deref(), Some("[no_files] refused with [redacted]"));
+        let bare = cli_refusal("t", "cells add", None, None, None);
+        assert_eq!(bare.code, UNCLASSIFIED);
+        assert_eq!(bare.detail, None);
+    }
+
+    struct Cwd {
+        _lock: std::sync::MutexGuard<'static, ()>,
+        orig: std::path::PathBuf,
+    }
+
+    impl Cwd {
+        fn enter(target: &Path) -> Self {
+            let lock = crate::verbs::drivers::TEST_CWD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let orig = std::env::current_dir().unwrap();
+            std::env::set_current_dir(target).unwrap();
+            Cwd { _lock: lock, orig }
+        }
+    }
+
+    impl Drop for Cwd {
+        fn drop(&mut self) {
+            let _ = std::env::set_current_dir(&self.orig);
+        }
+    }
+
+    fn onboarded_repo() -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(tmp.path()).unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        std::fs::create_dir_all(root.join(".bee")).unwrap();
+        std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        tmp
+    }
+
+    fn run_bee(root: &Path, argv: &[&str]) -> Option<std::process::ExitCode> {
+        let _cwd = Cwd::enter(root);
+        let args: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
+        let _ = take_refusal();
+        crate::verbs::try_native(&args, std::time::Instant::now())
+    }
+
+    fn write_cell_file(root: &Path, name: &str, id: &str, verify: &str) -> String {
+        let path = root.join(name);
+        let cell = serde_json::json!({
+            "id": id, "feature": "demo", "title": "t", "lane": "standard", "role": "docs", "action": "act",
+            "files": ["docs/a.md"], "read_first": [], "must_haves": {"truths": ["ok"]},
+            "verify": verify, "affects_skills": [], "affects_specs": []
+        });
+        std::fs::write(&path, cell.to_string()).unwrap();
+        path.to_string_lossy().into_owned()
+    }
+
+    fn last_row(root: &Path) -> Value {
+        rows(root).pop().expect("an errors.jsonl row")
+    }
+
+    #[test]
+    fn errors_cells_finish_refusal_writes_a_classified_cli_refusal_row() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let file = write_cell_file(root, "c.json", "demo-1", "true");
+        assert_eq!(run_bee(root, &["cells", "add", "--file", &file]), Some(std::process::ExitCode::SUCCESS));
+        assert!(rows(root).is_empty());
+        assert_eq!(run_bee(root, &["cells", "finish", "--id", "demo-1"]), Some(std::process::ExitCode::FAILURE));
+        let row = last_row(root);
+        assert_eq!(row["source"], "cli-refusal");
+        assert_eq!(row["surface"], "cells finish");
+        assert_eq!(row["code"], "report_is_required");
+        assert_eq!(row["fingerprint"], fingerprint(Source::CliRefusal, "report_is_required", "cells finish").as_str());
+    }
+
+    #[test]
+    fn errors_cells_add_refusal_writes_a_classified_cli_refusal_row() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let file = write_cell_file(root, "d.json", "demo-2", "none");
+        assert_eq!(run_bee(root, &["cells", "add", "--file", &file]), Some(std::process::ExitCode::FAILURE));
+        let row = last_row(root);
+        assert_eq!(row["surface"], "cells add");
+        assert_eq!(row["code"], "this_repo_has_not_declared_itself");
+        assert!(row["detail"].as_str().unwrap().chars().count() <= 200);
+    }
+
+    #[test]
+    fn errors_state_gate_refusal_writes_a_classified_cli_refusal_row() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let argv = ["state", "gate", "--lane", "nope", "--name", "shape", "--approved", "true"];
+        assert_eq!(run_bee(root, &argv), Some(std::process::ExitCode::FAILURE));
+        let row = last_row(root);
+        assert_eq!(row["surface"], "state gate");
+        assert_eq!(row["code"], "lane_does_not_exist_no");
+    }
+
+    #[test]
+    fn errors_worktree_merge_refusal_keeps_its_bracketed_code() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        assert_eq!(run_bee(root, &["worktree", "merge", "--id", "x"]), Some(std::process::ExitCode::FAILURE));
+        let row = last_row(root);
+        assert_eq!(row["surface"], "worktree merge");
+        assert_eq!(row["code"], "worktree_merge_unknown_id");
+    }
+
+    #[test]
+    fn errors_dispatch_authorize_refusal_takes_the_reason_as_its_code() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let argv = ["dispatch", "authorize", "--id", "nope", "--release-version", "1.0.0", "--json"];
+        assert_eq!(run_bee(root, &argv), Some(std::process::ExitCode::FAILURE));
+        let row = last_row(root);
+        assert_eq!(row["surface"], "dispatch authorize");
+        assert_eq!(row["code"], "deploy_authorization_unknown");
+    }
+
+    #[test]
+    fn errors_refusal_without_a_pattern_is_unclassified_but_still_a_row() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        assert_eq!(run_bee(root, &["cells", "add", "--file", "nope.json"]), Some(std::process::ExitCode::FAILURE));
+        let row = last_row(root);
+        assert_eq!(row["code"], UNCLASSIFIED);
+        assert_eq!(row["surface"], "cells add");
+    }
+
+    #[test]
+    fn errors_failing_verb_with_no_noted_refusal_writes_an_unclassified_row() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let _ = take_refusal();
+        crate::verbs::record_timing(root, "some verb", std::time::Instant::now(), false);
+        let row = last_row(root);
+        assert_eq!(row["source"], "cli-refusal");
+        assert_eq!(row["surface"], "some verb");
+        assert_eq!(row["code"], UNCLASSIFIED);
+        assert_eq!(row["detail"], Value::Null);
+    }
+
+    #[test]
+    fn errors_successful_verb_writes_no_row_and_clears_a_stale_note() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        note_refusal("[stale_note] left over");
+        crate::verbs::record_timing(root, "some verb", std::time::Instant::now(), true);
+        assert!(rows(root).is_empty());
+        assert_eq!(take_refusal(), None);
+    }
+
+    #[test]
+    fn errors_timing_row_carries_code_and_session() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let file = write_cell_file(root, "c.json", "demo-1", "true");
+        run_bee(root, &["cells", "add", "--file", &file]);
+        run_bee(root, &["cells", "finish", "--id", "demo-1"]);
+        let raw = std::fs::read_to_string(root.join(".bee").join("logs").join("timings.jsonl")).unwrap();
+        let timings: Vec<Value> = raw.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let ok_row = timings.iter().find(|r| r["cmd"] == "cells add").unwrap();
+        assert_eq!(ok_row["ok"], true);
+        assert_eq!(ok_row["code"], Value::Null);
+        assert!(ok_row.get("session").is_some());
+        let refused = timings.iter().find(|r| r["cmd"] == "cells finish").unwrap();
+        assert_eq!(refused["ok"], false);
+        assert_eq!(refused["code"], "report_is_required");
+        assert!(refused.get("session").is_some());
+    }
+
+    fn git_ok(dir: &Path, args: &[&str]) {
+        let status = std::process::Command::new("git").current_dir(dir).args(args).status().unwrap();
+        assert!(status.success(), "git {args:?}");
+    }
+
+    fn granted_worktree(tmp: &Path) -> std::path::PathBuf {
+        let tmp = dunce::canonicalize(tmp).unwrap();
+        let main = tmp.join("main");
+        std::fs::create_dir_all(main.join(".bee").join("runtime")).unwrap();
+        std::fs::write(main.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        std::fs::write(main.join("f.txt"), "x").unwrap();
+        git_ok(&main, &["init", "-q", "-b", "main", "."]);
+        git_ok(&main, &["config", "user.email", "a@b.c"]);
+        git_ok(&main, &["config", "user.name", "t"]);
+        git_ok(&main, &["add", "-A"]);
+        git_ok(&main, &["commit", "-qm", "init"]);
+        let granted = tmp.join("wt-granted");
+        git_ok(&main, &["worktree", "add", "-q", granted.to_str().unwrap(), "-b", "wt/g"]);
+        std::fs::write(main.join(".bee").join("runtime").join("worktree-grants.json"), "{\"wt-granted\": true}\n").unwrap();
+        std::fs::create_dir_all(granted.join(".bee").join("runtime")).unwrap();
+        std::fs::write(granted.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        std::fs::write(
+            granted.join(".bee").join("runtime").join("worktree-identity.json"),
+            "{\"feature\":\"lane-feat\"}",
+        )
+        .unwrap();
+        granted
+    }
+
+    #[test]
+    fn errors_feature_resolves_from_the_granted_worktree_lane_when_no_session_is_bound() {
+        let tmp = tempfile::tempdir().unwrap();
+        let granted = granted_worktree(tmp.path());
+        let nested = granted.join("sub");
+        std::fs::create_dir_all(&nested).unwrap();
+        let row = crate::verbs::timing_row(&granted, "x y", 1, true, "t", None, None, &nested);
+        assert_eq!(row["feature"], "lane-feat");
+        let plain = onboarded_repo();
+        let none = crate::verbs::timing_row(plain.path(), "x y", 1, true, "t", None, None, plain.path());
+        assert_eq!(none["feature"], Value::Null);
+
+        let _cwd = Cwd::enter(&nested);
+        let _ = take_refusal();
+        crate::verbs::record_timing(&granted, "x y", std::time::Instant::now(), false);
+        drop(_cwd);
+        assert_eq!(last_row(&granted)["feature"], "lane-feat");
+    }
+}

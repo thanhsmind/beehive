@@ -285,6 +285,7 @@ fn run(verb: Verb, flags: Flags, t0: Instant) -> Option<ExitCode> {
             } else {
                 eprintln!("{message}");
             }
+            crate::errors::note_refusal(&message);
             record_timing(&root, verb.cmd(), t0, false);
             Some(ExitCode::FAILURE)
         }

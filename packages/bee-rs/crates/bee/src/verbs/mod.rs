@@ -206,8 +206,15 @@ pub(crate) fn record_timing(root: &Path, cmd: &str, t0: Instant, ok: bool) {
     let ms = t0.elapsed().as_millis() as u64;
     let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     let session = state_group::store::env_nonempty("BEE_SESSION_ID");
-    let row = timing_row(root, cmd, ms, ok, &ts, session.as_deref());
+    let cwd = std::env::current_dir().unwrap_or_else(|_| root.to_path_buf());
+    let refusal = crate::errors::take_refusal();
+    let code = (!ok).then(|| crate::errors::code_from_text(refusal.as_deref().unwrap_or("")));
+    let row = timing_row(root, cmd, ms, ok, &ts, session.as_deref(), code.as_deref(), &cwd);
     let _ = append_jsonl(&root.join(".bee").join("logs").join("timings.jsonl"), &row);
+    if !ok {
+        let feature = resolve_feature(root, session.as_deref(), &cwd);
+        crate::errors::record(root, &crate::errors::cli_refusal(&ts, cmd, refusal.as_deref(), feature, session));
+    }
     eprintln!("[bee] {cmd} {ms}ms");
 }
 
@@ -215,8 +222,32 @@ pub(crate) fn timing_feature(root: &Path, session_id: Option<&str>) -> Option<St
     state_group::store::session_binding(Some(session_id?), root).ok()?.1
 }
 
-pub(crate) fn timing_row(root: &Path, cmd: &str, ms: u64, ok: bool, ts: &str, session_id: Option<&str>) -> serde_json::Value {
-    json!({"ts": ts, "cmd": cmd, "ms": ms, "ok": ok, "feature": timing_feature(root, session_id)})
+fn resolve_feature(root: &Path, session_id: Option<&str>, cwd: &Path) -> Option<String> {
+    timing_feature(root, session_id).or_else(|| worktree_lane_feature(cwd))
+}
+
+fn worktree_lane_feature(cwd: &Path) -> Option<String> {
+    match crate::roots::resolve_store_root_worktree(cwd) {
+        crate::roots::RootsWt::Go(roots) if roots.linked.as_ref().is_some_and(|l| l.granted()) => {
+            status_full::read_worktree_feature(&roots.work_root.to_string_lossy())
+        }
+        _ => None,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn timing_row(
+    root: &Path,
+    cmd: &str,
+    ms: u64,
+    ok: bool,
+    ts: &str,
+    session_id: Option<&str>,
+    code: Option<&str>,
+    cwd: &Path,
+) -> serde_json::Value {
+    let feature = resolve_feature(root, session_id, cwd);
+    json!({"ts": ts, "cmd": cmd, "ms": ms, "ok": ok, "code": code, "session": session_id, "feature": feature})
 }
 
 /// CUTOVER: the shared emission for every `Roots::Unsupported` arm. There is
@@ -249,6 +280,7 @@ pub(crate) fn emit_unsupported_root(
             } else {
                 eprintln!("{msg}");
             }
+            crate::errors::note_refusal(&format!("[granted_worktree_control_plane] {msg}"));
             record_timing(cwd, cmd, t0, false);
             ExitCode::FAILURE
         }
@@ -263,6 +295,7 @@ pub(crate) fn emit_no_root_error(cwd: &Path, cmd: &str, use_json: bool, t0: Inst
     } else {
         eprintln!("{msg}");
     }
+    crate::errors::note_refusal(&format!("[no_bee_root] {msg}"));
     record_timing(cwd, cmd, t0, false);
     ExitCode::FAILURE
 }
