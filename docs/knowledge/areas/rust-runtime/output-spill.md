@@ -13,8 +13,8 @@ bee:
   sources: [docs/history/cli-output-spill/CONTEXT.md, packages/bee-rs/crates/bee/src/output_spill.rs, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/tests/output_spill.rs]
   authoritative_for: "rust-runtime: when a bee command's stdout is spilled to a file and what the caller sees instead"
   anchors: [packages/bee-rs/crates/bee/src/output_spill.rs, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/tests/output_spill.rs]
-  verified_at: 2026-11-25
-  verified_commit: f75c1c76556b610f03ae2100dfbf750d56b0c0b9
+  verified_at: 2026-12-12
+  verified_commit: 1c2e5bcac75577e2c9734294cd07595a62335e9a
 ---
 
 # Compiled runtime — output spill
@@ -42,6 +42,10 @@ All of these must be true (cli-output-spill D1, D2):
 - The argv carries no `--json`. JSON output is a machine contract, so it never
   spills.
 - stdout is not a terminal. A person at a terminal can scroll.
+- The current directory resolves to a bee work root: the main checkout or a
+  valid linked worktree (`resolve_roots_core` in `roots.rs`). The threshold
+  and the spill file come from that work root. Any other directory never
+  spills.
 - `BEE_OUTPUT_FULL` is not `1`. Set `BEE_OUTPUT_FULL=1` to get the full output
   for one run.
 
