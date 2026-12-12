@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"cite-shapes\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"cite-shapes\" (lane).",
+  "next_action": "Merged into main at 2f085d6; reload the product and test \"cite-shapes\", then either approve uat (\"bee gate --name uat --approved true --lane cite-shapes\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-12T15:18:50.828Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: cite-shapes",
+    "asked_at": "2026-12-12T15:41:55.528Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "bugfix",
     "lane": "standard",
@@ -173,12 +178,5 @@
         }
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-12T15:37:56.127Z",
-    "branch": "wt/cite-shapes",
-    "worktree_id": "beehive--wt--cite-shapes",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
