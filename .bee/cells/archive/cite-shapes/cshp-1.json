@@ -1,0 +1,146 @@
+{
+  "id": "cshp-1",
+  "title": "Accept bullet, numbered and same-line Sources entries in the Stop citation check",
+  "feature": "cite-shapes",
+  "role": "code",
+  "lane": "standard",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+    "docs/knowledge/areas/hook-runtime/overview.md"
+  ],
+  "action": "Follow docs/history/cite-shapes/CONTEXT.md D1-D5. Commit 1 (red): add tests in tests.rs next to a_vietnamese_nguon_sources_block_cites_a_checked_reply using tool_turn and long_reply: (B) `Sources: [1] `a.rs:1` · [2] `b.rs:2`` on one line with body markers [1] [2] passes; `**Nguồn:** [1] x` passes; (C) heading then `- [1] x` and `* [1] x` passes; (D) heading then `1. x` and `1) x` passes; true positives stay flagged: no markers and no Sources; a body `[2]` with entries only for 1 in each new shape; `[1] src/x.rs` with no heading; a numbered list `1. step` in the body with no Sources heading and no markers. Add message tests: Sources entries but no matching inline marker gives a warning that says to put the [n] next to the claim; inline markers but no Sources entries gives a warning that says to add a Sources block; neither gives the existing UNCITED_WARNING text. Add a citation_source_warning test that a `- [1] missing/file.rs:3` and a `1. missing/file.rs:3` entry each report `file not found`, and a same-line `Sources: [1] `cmdnotrun --x`` reports `command not run`. Run the filter and see them fail; commit. Commit 2 (green): in claims.rs replace leading_number-based parsing with one pub(crate) parser (for example `parse_sources(text) -> (Vec<&str> reply_lines, Vec<(String, String)> entries)`) that implements D1 and D2; is_sources_heading must also detect a heading word followed by `:` and more text (`Sources: …`, `**Nguồn:** …`), keeping plain `Sources`/`Nguồn` headings. Make is_cited use it. Make citation_source_warning in citations.rs use it instead of its own loop (no byte slicing by n.len()+2). Split the uncited warning per D4 into three texts; all keep the rule id agents-verify-before-agreeing. Keep unverified_agreement_warning behavior except that it uses the new parser through is_cited. No code comments. Then update docs/knowledge/areas/hook-runtime/overview.md B2 and B2c sentences that describe the accepted Sources shape and the block text, in ASD-STE100, citing cite-shapes D1-D4.",
+  "goal": "A reply cited in any of the four common shapes passes the Stop hook, and an uncited checked reply still blocks with a message that names what is missing.",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/hook-runtime/overview.md"
+  ],
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_close",
+  "read_first": [
+    "docs/history/cite-shapes/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+  ],
+  "must_haves": {
+    "why": "Supervisor drop sup-20261212-1ea9: the owner sees correctly cited replies blocked again and again.",
+    "out_of_scope": [
+      "the supervisor exemption",
+      "the 400-character floor",
+      ".claude/settings.json",
+      "the two unexplained blocks in CONTEXT.md Deferred Ideas"
+    ],
+    "truths": [
+      "An uncited checked reply still blocks",
+      "A cited reply in shapes B, C and D passes"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "deps": [],
+  "decisions": [
+    "7807eeb0-bc14-44ca-bbec-6606e70ecabc"
+  ],
+  "trace": {
+    "worker": "cshp-1-impl",
+    "outcome": "Shapes B, C, D now pass the Stop citation check and the block text names the missing part; commit 262971fa0",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "deviations": [
+      "sync-ack: The five suspect concepts do not describe Sources parsing (rg for sources/nguồn/leading_number found only frontmatter source lists); hook-runtime/overview.md B2 and B2c carry the change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T15:30:32.268Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings (exit 0) && cargo test --release --no-fail-fast — green:unit — touched session_close; hooks::session_close 182/182; one unrelated write_guard test failed once in the full run and passed alone",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "17fc165b-c400-4454-aa4a-ed2467d61993",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_close",
+    "claimed_at": "2026-12-12T15:21:36.430Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": [
+      "full-suite run was not fully green — one flaky write_guard test failed once, passed on rerun alone"
+    ],
+    "unknowns": null,
+    "found": [
+      "hooks::write_guard git_merge_counts_an_idle_session_still_inside_the_signal_window is flaky (NotFound at write_guard/tests.rs:3114) under the full parallel run"
+    ],
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/overview.md"
+    ],
+    "sync_ack": "The five suspect concepts do not describe Sources parsing (rg for sources/nguồn/leading_number found only frontmatter source lists); hook-runtime/overview.md B2 and B2c carry the change",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "committed failing tests first and saw 5 fail before the parser change"
+      }
+    ],
+    "changed_lines": 162,
+    "report": {
+      "outcome": "Shapes B, C, D now pass the Stop citation check and the block text names the missing part; commit 262971fa0",
+      "commit": "262971fa0df5e942811d20ded9803eedaad3c0a6",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "docs/knowledge/areas/hook-runtime/overview.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_close — green:unit — cargo clippy -D warnings (exit 0) && cargo test --release --no-fail-fast — green:unit — touched session_close; hooks::session_close 182/182; one unrelated write_guard test failed once in the full run and passed alone",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-red-before-green — committed failing tests first and saw 5 fail before the parser change"
+      ],
+      "skipped": [
+        "full-suite run was not fully green — one flaky write_guard test failed once, passed on rerun alone"
+      ],
+      "found": [
+        "hooks::write_guard git_merge_counts_an_idle_session_still_inside_the_signal_window is flaky (NotFound at write_guard/tests.rs:3114) under the full parallel run"
+      ],
+      "patch_id": "57f6b2d4017593d1e77cb834332a0800fd5cc984"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "An uncited checked reply still blocks",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs"
+          },
+          {
+            "requirement": "A cited reply in shapes B, C and D passes",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-12T15:41:51.224Z",
+        "recorded_by": "17fc165b-c400-4454-aa4a-ed2467d61993",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 70342,
+    "cached": 603160,
+    "total": 673502,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 70342,
+        "cached": 603160,
+        "total": 673502
+      }
+    },
+    "jobs": [
+      "job-1797088908079-120235-1"
+    ]
+  }
+}

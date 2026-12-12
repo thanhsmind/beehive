@@ -1,0 +1,135 @@
+{
+  "id": "cshp-2",
+  "title": "Check the Stop citation shapes against the locked decisions",
+  "feature": "cite-shapes",
+  "role": "test",
+  "lane": "standard",
+  "deps": [
+    "cshp-1"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "action": "Without reading cshp-1's reasoning, check CONTEXT.md D1-D5 against the code in claims.rs and citations.rs. Add any missing tests: a `+ [3]: x` entry; `Nguồn: [1] a; [2] b` with markers [1] [2]; uppercase `SOURCES:` with entries; a mid-reply Sources heading followed by more prose that carries the [n] marker; a reply that is cited for one claim with D5 cases still flagged. Drive the hook end to end once through the existing Stop-hook test helpers (the pattern of the_stop_hook_passes_short_toolless_and_nguon_cited_replies_without_a_finding) with a shape-B reply: no block. Run the session_close filter. Clippy runs once in the feature suite.",
+  "goal": "An independent tester confirms D1-D5 hold and adds the tests cshp-1 missed.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_close",
+  "read_first": [
+    "docs/history/cite-shapes/CONTEXT.md"
+  ],
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "changing claims.rs or citations.rs unless a test exposes a D1-D5 defect"
+    ],
+    "truths": [
+      "D1-D5 hold as written"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "7807eeb0-bc14-44ca-bbec-6606e70ecabc"
+  ],
+  "trace": {
+    "worker": "cshp-2-test",
+    "outcome": "D1-D5 hold in claims.rs/citations.rs; added 6 tests plus a shape-B Stop-hook e2e case, red on pre-fix code, green on 262971fa0 — 90f2e207aee95b957c9de3a2ed3a95f547262cb5",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests.rs only; the five suspect concepts do not describe Sources parsing; overview.md was updated in cshp-1"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-12T15:37:56.064Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_close — green:unit — touched tests.rs only (188 passed, 0 failed)",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "17fc165b-c400-4454-aa4a-ed2467d61993",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_close",
+    "claimed_at": "2026-12-12T15:30:36.101Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests.rs only; the five suspect concepts do not describe Sources parsing; overview.md was updated in cshp-1",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the new tests against the pre-fix claims.rs/citations.rs to prove the shape tests and e2e case go red"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted hook outcomes through uncited_checked_reply_warning, citation_source_warning and run_stop_transcript, not parser internals"
+      }
+    ],
+    "changed_lines": 56,
+    "report": {
+      "outcome": "D1-D5 hold in claims.rs/citations.rs; added 6 tests plus a shape-B Stop-hook e2e case, red on pre-fix code, green on 262971fa0 — 90f2e207aee95b957c9de3a2ed3a95f547262cb5",
+      "commit": "90f2e207aee95b957c9de3a2ed3a95f547262cb5",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_close — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_close — green:unit — touched tests.rs only (188 passed, 0 failed)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — ran the new tests against the pre-fix claims.rs/citations.rs to prove the shape tests and e2e case go red",
+        "bee-principle-test-behavior-not-structure — asserted hook outcomes through uncited_checked_reply_warning, citation_source_warning and run_stop_transcript, not parser internals"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy -D warnings and the full workspace test — cell says clippy runs once in the feature suite"
+      ],
+      "unknowns": [
+        "Whether D5 'a marker that matches no listed number still blocks' means per-marker matching; code (before and after cshp-1) passes when any one marker matches"
+      ],
+      "found": [
+        "Xem [1] và [3] with Sources: [1] a passes the uncited check: any-match, unchanged from pre-fix is_cited"
+      ],
+      "patch_id": "b0b84fc993bf106754ffcbe2b84a4ad96a966dbc"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy -D warnings and the full workspace test — cell says clippy runs once in the feature suite"
+    ],
+    "unknowns": [
+      "Whether D5 'a marker that matches no listed number still blocks' means per-marker matching; code (before and after cshp-1) passes when any one marker matches"
+    ],
+    "found": [
+      "Xem [1] và [3] with Sources: [1] a passes the uncited check: any-match, unchanged from pre-fix is_cited"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "D1-D5 hold as written",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-12T15:41:51.233Z",
+        "recorded_by": "17fc165b-c400-4454-aa4a-ed2467d61993",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 51045,
+    "cached": 462356,
+    "total": 513401,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 51045,
+        "cached": 462356,
+        "total": 513401
+      }
+    },
+    "jobs": [
+      "job-1797089439024-243710-1"
+    ]
+  }
+}
