@@ -1,0 +1,22 @@
+{
+  "request_id": "bee-handoff-37ec9134-5d3f-46fd-84f6-e91d3076f15a-mark-mxl44duz",
+  "run_id": "run-cccdcb6d5506c0be",
+  "project_id": "beehive",
+  "session_id": "37ec9134-5d3f-46fd-84f6-e91d3076f15a",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-13T00:35:39.966Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-37ec9134-5d3f-46fd-84f6-e91d3076f15a-mark-mxl44duz.md",
+  "task_text": "Handoff from previous leader session (context 125k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request 2026-12-13 (Vietnamese, verbatim): \"Tôi nghĩ cẫn dùng wagledance để làm cho xong nền tảng theo yêu cầu rồi release bản mơi. Bản mới đonsex chạy toàn bộ theo luật moeis\" — use waggledance this one time to finish the platform work, then release a new version; the new version runs fully by the new rules.\n\nState: feature own-project-handoff, worktree /mnt/data/Projects/goglbe/beehive--wt--own-project-handoff (branch wt/own-project-handoff). Gates approved by the owner. Commits on the branch: 4e540d842 (oph-a code), a55ddae5d e87040d64 2c81cf04d (oph-b docs), a5cb40143 (oph-c tests). oph-a and oph-c are capped. oph-b is REOPENED (round 4) and already updated with the fix action and verify; it is open, not claimed.\n\nWhy oph-b is open: bee test in the worktree (CARGO_TARGET_DIR=~/.cache/cargo-target-oph) was red. (1) knowledge_ratchet: dangling_code_path 351 > baseline 349. The 2 new findings are `.bee/HANDOFF.json` written as a repo path in docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md:268 and docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md:151. The oph-b action names the fix. (2) opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on the installed opencode binary (anchor browser_files_upload not found) — environment, not this feature; confirm it fails on main too, then name it as skipped. (3) the first bee test run also named tests/herdr_backend.rs; a rerun passed it (flake under load).\n\nDo: dispatch oph-b through bee dispatch prepare --claim from the main checkout (tell the worker in nothing extra; the action carries the fix), cap it (the sync door needs --sync-ack; the cap refuses reaction partial without stopped). Then bee test in the worktree with a private CARGO_TARGET_DIR, bee worktree merge, reinstall .bee/bin/bee from $CARGO_TARGET_DIR/release/bee and grep it for \"hands off to the same session\", supersede the 14 handoff decisions listed at the end of docs/history/own-project-handoff/plan.md (bee decisions supersede), bee close. Then release the next version with scripts/release.sh (LEADER.md § Release). Report each D1-D9 with fresh command output and name what was skipped.\n\nDone already: decision 8d437964 tagged contract:own-project-handoff (the claim door needed it). Memory pointer context-limit-self-handoff.md is updated (D9). Known leftover: token-economy-of-injected-context.md:345 names session_context_tokens, which oph-a deleted; fix it in oph-b round 4 if cheap, else name it.\n\nStanding orders: gates belong to the owner; stop at any open gate or owner decision. No code comments. Do not read or edit other projects code. Reply to the owner in Vietnamese. Written artifacts in ASD-STE100. Herding workers time out idle when they wait on a monitor during a cold cargo release build; warm the build first. After the release ships, no same-project handoff goes through waggledance.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/own-project-handoff"
+    }
+  ],
+  "follow_ups": [],
+  "status": "open"
+}

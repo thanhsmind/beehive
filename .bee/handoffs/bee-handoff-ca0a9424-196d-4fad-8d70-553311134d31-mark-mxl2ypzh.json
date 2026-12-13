@@ -1,0 +1,37 @@
+{
+  "request_id": "bee-handoff-ca0a9424-196d-4fad-8d70-553311134d31-mark-mxl2ypzh",
+  "run_id": "run-fd0401cef93760a1",
+  "project_id": "beehive",
+  "session_id": "ca0a9424-196d-4fad-8d70-553311134d31",
+  "feature": "windows-test-build",
+  "sent_at": "2026-12-13T00:03:16.128Z",
+  "task_file": "/mnt/data/Projects/goglbe/beehive/.bee/tmp/handoff-ca0a9424-196d-4fad-8d70-553311134d31-mark-mxl2ypzh.md",
+  "task_text": "Handoff from previous leader session (context 129k tokens past 120k mark).\nCurrent feature: windows-test-build\nOpen or claimed cells: none\n\nOwner request 2026-12-13 (Vietnamese, verbatim): \"Tôi nghĩ cẫn dùng wagledance để làm cho xong nền tảng theo yêu cầu rồi release bản mơi. Bản mới đonsex chạy toàn bộ theo luật moeis\" — use waggledance this one time to finish the platform work, then release a new version; the new version runs fully by the new rules.\n\nWork: feature own-project-handoff, worktree /mnt/data/Projects/goglbe/beehive--wt--own-project-handoff (branch wt/own-project-handoff). Read docs/history/own-project-handoff/CONTEXT.md (D1-D9, owner chose option B) and plan.md. Context gate and the merged shape+execution gate are APPROVED by the owner (recorded, actor user). Cells oph-a (code), oph-b (docs), oph-c (independent test) are loaded and open; none is claimed or started.\n\nDo: run oph-a, then oph-b, then oph-c through bee dispatch prepare (run dispatch prepare from the main checkout; it refuses inside the worktree). Then bee test with a private CARGO_TARGET_DIR, bee worktree merge, reinstall .bee/bin/bee from $CARGO_TARGET_DIR/release/bee and grep it for the new handoff send refusal text, supersede the 14 replaced handoff decisions listed at the end of plan.md (bee decisions supersede), update the memory pointer context-limit-self-handoff.md, bee close. Then release the next version with scripts/release.sh (LEADER.md § Release) — the owner asked for this release. Report each D1-D9 with fresh command output and name what was skipped.\n\nStanding orders: gates belong to the owner; stop at any open gate or owner decision. No code comments. Do not read or edit other projects' code. Reply to the owner in Vietnamese. Written artifacts in ASD-STE100. Known trap: this session hit [handoff_due] at 129k; the owner chose a waggledance handoff this once instead of setting handoff_auto false. After the release ships, no same-project handoff goes through waggledance.\n",
+  "expects": [
+    {
+      "kind": "branch-merged-if-created",
+      "branch": "wt/windows-test-build"
+    },
+    {
+      "kind": "branch-merged",
+      "branch": "wt/own-project-handoff"
+    }
+  ],
+  "follow_ups": [
+    {
+      "run_id": "run-f98204387afbd9a1",
+      "request_id": "bee-handoff-followup-run-854c3914b627593e-1",
+      "sent_at": "2026-12-13T00:36:42.732Z",
+      "reason": "branch wt/own-project-handoff is not merged into main",
+      "parent_status": "done"
+    },
+    {
+      "run_id": "run-fd0401cef93760a1",
+      "request_id": "bee-handoff-followup-run-f98204387afbd9a1-2",
+      "sent_at": "2026-12-13T00:38:32.617Z",
+      "reason": "branch wt/own-project-handoff is not merged into main",
+      "parent_status": "done"
+    }
+  ],
+  "status": "open"
+}

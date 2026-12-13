@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] `sed -n 1,40p .bee/mailbox/job-1797117729068-1588601-1/report-1.md` → `Onboarding skipped skill supervisor-haiku … has edits bee did not",
-    "asked_at": "2026-12-12T23:32:08.834Z",
-    "session": "e575e018-50af-4af1-8afa-b92ad0732e6d"
+    "subject": "Đang chờ bộ test đầy đủ chạy xong trong worktree. Khi có kết quả, tôi sẽ merge rồi release.",
+    "asked_at": "2026-12-13T00:39:21.052Z",
+    "session": "8e64487d-7fd0-4caa-a19e-3c8987373aa9"
   },
   "route": {
     "class": "bugfix",
