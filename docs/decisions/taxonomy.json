@@ -1097,6 +1097,9 @@
     "contract:ku-1212-hold",
     "own-project-handoff",
     "contract:release-2-133-0",
-    "contract:ku-1213-drift"
+    "contract:ku-1213-drift",
+    "contract:refusal-row-coverage",
+    "contract:hook-fallback-root",
+    "contract:error-ledger-concept-parity"
   ]
 }

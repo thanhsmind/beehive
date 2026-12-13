@@ -5,8 +5,8 @@
   "phase": "exploring",
   "approved_gates": {
     "context": true,
-    "shape": false,
-    "execution": false,
+    "shape": true,
+    "execution": true,
     "review": false,
     "uat": false
   },
@@ -23,5 +23,839 @@
     "rationale": null,
     "updated_at": "2026-12-13T02:49:03.544Z",
     "feature": "error-ledger-coverage"
+  },
+  "gate_preview": {
+    "feature": "error-ledger-coverage",
+    "plan_sha256": "928f907ed327fbfe7f9f183b6bc4cd293c29f08625d70197a4a234af58ab3cfc",
+    "previewed_at": "2026-12-13T02:58:09.040Z",
+    "cells": [
+      {
+        "id": "elc-1",
+        "feature": "error-ledger-coverage",
+        "title": "Give CLI refusal rows a session, a code and a filled refusal slot",
+        "lane": "standard",
+        "role": "code",
+        "status": "open",
+        "deps": [],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/errors.rs",
+          "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+          "packages/bee-rs/crates/bee/src/verbs/blind/mod.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+          "packages/bee-rs/crates/bee/src/verbs/backlog.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md",
+          "docs/knowledge/areas/workflow-state/error-ledger.md",
+          "packages/bee-rs/crates/bee/src/session_identity.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/workflow-state/error-ledger.md"
+        ],
+        "action": "Per D1, make `record_timing` in packages/bee-rs/crates/bee/src/verbs/mod.rs delegate to a sibling that takes the session as a parameter, and make `record_timing` pass `crate::session_identity::env_session_id()` instead of `state_group::store::env_nonempty(\"BEE_SESSION_ID\")`; the timing row and the cli-refusal row get the same value, and feature resolution stays `resolve_feature`. Per D2, give the code rule the surface: `code_from_text` in packages/bee-rs/crates/bee/src/errors.rs gains the surface (the verb `cmd`) as an input (change its signature or add a sibling; the timing row code at verbs/mod.rs and the ledger row code at `errors::cli_refusal` must stay equal), and a third rule after `first_snake_code` and `refused_slug` and before `UNCLASSIFIED`: drop a leading label only when the text before the first `: ` equals the surface or is one identifier token with no space (for example `capCell`); never drop a multi-word lead such as `missing required flag(s)`. Then take the text up to the first sentence or colon boundary, drop quoted spans, keep the words the existing `slug_word` filter keeps but also drop any token that contains a dash (a feature or cell slug must not enter the code), at most `SLUG_MAX_WORDS`, joined by underscores. A text with no kept word stays `unclassified`. Per D3, fill the refusal slot of three verbs: in `emit_refusal` in packages/bee-rs/crates/bee/src/verbs/blind/mod.rs call `crate::errors::note_emitted_refusal` with the refusal value (rule 1 then gives the code); for `knowledge check` find its refusing exit (it may be `Frame::fail` in packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs; if so put one `note_refusal(message)` there, which covers every knowledge verb; otherwise at the exit in verbs/knowledge/check.rs); for `backlog add` call `note_refusal` at its refusal exit in verbs/backlog.rs. Forced edits to existing tests that D2 flips by design, name each one in the cap: errors.rs `errors_code_is_unclassified_when_nothing_matches` (`something failed` becomes `something_failed`; check the `refused — 12` case), and the test near `run_bee(root, &[\"cells\", \"add\", \"--file\", \"nope.json\"])` that asserts `UNCLASSIFIED`. Change no other existing assertion. One commit.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee errors",
+        "must_haves": {
+          "why": "105 of 112 refusal rows have no session, so feature and recovered cannot resolve; 74 of 401 events are unclassified.",
+          "out_of_scope": [
+            "hooks/",
+            "report_errors.rs grouping",
+            "old ledger rows"
+          ],
+          "truths": [
+            "with only CLAUDE_CODE_SESSION_ID set, a refused verb writes a timing row and a cli-refusal row whose session is that id",
+            "code_from_text for the text `cells finish: --report key \"deviations\" must be an array.` on surface `cells finish` is not unclassified",
+            "a multi-word lead such as `missing required flag(s): --approved` keeps its lead words in the code",
+            "no code contains a dashed token",
+            "a text with a [snake_code] tag or a refused — clause keeps the code it had before",
+            "a refused blind check, knowledge check or backlog add writes a row whose detail is not empty"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/errors.rs",
+              "substantive": "code_from_text has three rules before unclassified"
+            },
+            {
+              "path": "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+              "substantive": "record_timing reads env_session_id"
+            }
+          ],
+          "key_links": [
+            "record_timing passes the resolved session to both timing_row and errors::cli_refusal"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No change to the fingerprint rule",
+            "No change to the bee-error/1 row fields"
+          ],
+          "open_choices": [
+            "Whether the surface reaches the rule by a new parameter on code_from_text or by a sibling function"
+          ]
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": true
+        }
+      },
+      {
+        "id": "elc-2",
+        "feature": "error-ledger-coverage",
+        "title": "Make the hook fallback directory an input and isolate the adversarial hook tests",
+        "lane": "standard",
+        "role": "code",
+        "status": "open",
+        "deps": [
+          "elc-1"
+        ],
+        "decisions": [
+          "D4"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+          "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+          "packages/bee-rs/crates/bee/src/hooks/model_guard.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Per D4, in packages/bee-rs/crates/bee/src/hooks/adapter.rs split `read_hook_context` so a sibling takes the fallback directory as a parameter; `read_hook_context` keeps its signature and passes `std::env::current_dir()` (the line `let mut cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from(\".\"));`). In hooks/activity.rs test `empty_garbage_and_huge_stdin_exit_zero_and_leave_a_log_line` (the loop `ok(run_inner(&[], raw));`) and in hooks/model_guard.rs test `rows11_16_unparseable_and_non_object_stdin_fail_open` (the line `let (code, _stdout, stderr) = run_inner(&[], &stdin).expect(\"must decide natively\");`), send each row through a path that uses the test's own fixture root as the fallback directory, so no row reaches the repository store; add the smallest test-reachable entry in each hook module that does this, built on the sibling. Correct the false test comment that says rows without a cwd resolve no root. The production hook path keeps the process directory fallback. Prove it red then green, counting BOTH stores: the worktree's own `.bee/logs/hooks.jsonl` (in a linked worktree `resolve_roots` gives the worktree as the work root, so the leak lands there) and the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/hooks.jsonl` (treat a missing file as 0 lines). First, before your edit, count both, run `cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::`, count again, and record that the sum grows. Then after the fix run the same and record that neither count changes. One commit.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::",
+        "must_haves": {
+          "why": "Two unit tests wrote 67 fake activity crash rows in 7 days into the real log, which hides real hook crashes.",
+          "out_of_scope": [
+            "errors.rs",
+            "verbs/",
+            "the hook log writer"
+          ],
+          "truths": [
+            "cargo test --bin bee hooks:: grows the worktree or main hooks.jsonl before the fix and changes neither after it",
+            "both adversarial tests still assert fail-open on every row",
+            "a real hook invocation with no payload cwd still resolves the root from the process directory"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+              "substantive": "a read_hook_context sibling that takes the fallback directory"
+            }
+          ],
+          "key_links": [
+            "read_hook_context delegates to the sibling with the process directory"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No change to resolve_roots",
+            "No skip of log writes under cfg(test)"
+          ],
+          "open_choices": [
+            "The name and placement of the test-reachable entry in each hook module"
+          ]
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      },
+      {
+        "id": "elc-3",
+        "feature": "error-ledger-coverage",
+        "title": "Test session, code and slot coverage of CLI refusal rows",
+        "lane": "standard",
+        "role": "test",
+        "status": "open",
+        "deps": [
+          "elc-1"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/errors.rs",
+          "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+          "packages/bee-rs/crates/bee/src/verbs/blind/mod.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+          "packages/bee-rs/crates/bee/src/verbs/backlog.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "As the independent tester of elc-1, judge the existing tests in errors.rs and verbs/mod.rs first (for example `errors_cli_refusal_carries_code_surface_feature_session_and_redacted_detail`, `errors_timing_row_carries_code_and_session`) and author only the gap. D1: through the session-taking sibling of `record_timing`, a session given from CLAUDE_CODE_SESSION_ID resolution lands on both rows; test `session_identity::resolve_env_session_id_from` order with a lookup closure (BEE_SESSION_ID wins when both are set); a session bound to feature A with the cwd in lane B gives feature A. D2: the third rule on real refusal texts (`cells finish: --report key \"deviations\" must be an array.` on surface `cells finish`; `missing required flag(s): --approved. Example: ...` keeps its lead words; `capCell: lane \"small\" cell \"x\" requires non-empty files_changed`); rule-1 and rule-2 texts keep their codes; an empty or symbol-only text stays unclassified; a dashed slug never appears in a code. Then replay: read the `detail` of every `unclassified` row of the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/errors.jsonl` through the new rule in a test-only run or a scratch binary call, and record in the cap the number of distinct codes per surface; name any surface with more than 3. D3: one refused path of each of the three verbs leaves a non-empty refusal slot. Tests only; one commit.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee errors",
+        "must_haves": {
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code"
+          ],
+          "truths": [
+            "each of D1, D2 and D3 has at least one test that fails on the pre-elc-1 code"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/errors.rs",
+              "substantive": "test cases for the third code rule"
+            }
+          ],
+          "key_links": [
+            "tests call code_from_text and record_timing, not copies of them"
+          ],
+          "prohibitions": [
+            "No production code edits",
+            "No code comments"
+          ],
+          "open_choices": []
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      },
+      {
+        "id": "elc-4",
+        "feature": "error-ledger-coverage",
+        "title": "Test hook fallback-directory isolation",
+        "lane": "standard",
+        "role": "test",
+        "status": "open",
+        "deps": [
+          "elc-2"
+        ],
+        "decisions": [
+          "D4"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+          "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+          "packages/bee-rs/crates/bee/src/hooks/model_guard.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "As the independent tester of elc-2, judge the existing adapter tests first and author only the gap: a test that sends a cwd-less malformed payload through the read_hook_context sibling with a temp fixture as the fallback directory and asserts the fixture's `.bee/logs/hooks.jsonl` got the malformed-payload gap row. Then re-run the repro: count the lines of both the worktree's `.bee/logs/hooks.jsonl` and the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/hooks.jsonl` (missing file = 0), run `cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::`, count both again; record all four numbers in the cap proof. Tests only; one commit.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::",
+        "must_haves": {
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code"
+          ],
+          "truths": [
+            "neither the worktree nor the main hooks.jsonl line count changes across the hooks:: run",
+            "a test pins that the sibling logs into the given fallback root"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+              "substantive": "a test of the fallback-directory sibling"
+            }
+          ],
+          "key_links": [
+            "the test calls the sibling elc-2 added"
+          ],
+          "prohibitions": [
+            "No production code edits",
+            "No code comments"
+          ],
+          "open_choices": []
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      },
+      {
+        "id": "elc-5",
+        "feature": "error-ledger-coverage",
+        "title": "Consolidate this feature's knowledge and write its delivery",
+        "lane": "standard",
+        "role": "writer",
+        "status": "open",
+        "deps": [
+          "elc-1",
+          "elc-2",
+          "elc-3",
+          "elc-4"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4"
+        ],
+        "files": [
+          "docs/knowledge/**",
+          "docs/history/error-ledger-coverage/delivery.md"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md",
+          "docs/knowledge/areas/workflow-state/error-ledger.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/workflow-state/error-ledger.md"
+        ],
+        "action": "Run the writer consolidation step on this feature: run `bee knowledge consolidate --feature error-ledger-coverage`. Update docs/knowledge/areas/workflow-state/error-ledger.md for D1 (session source) and D2 (the third code rule), and add the D4 test-root fact where hook tests are described. State that groups split at the merge: old rows keep `unclassified` and a null session, so a report across the merge shows one failure as two groups; measure with `bee report errors --since <merge time>`. Dedupe and trim, anchor each concept to the code it describes, never restate code, and write docs/history/error-ledger-coverage/delivery.md listing the concepts changed and why, one line each. Run `.bee/bin/bee knowledge check` green. One commit.",
+        "verify": ".bee/bin/bee knowledge check",
+        "must_haves": {
+          "why": "docs/knowledge is the state layer; a concept that lags the code misleads the next reader.",
+          "out_of_scope": [
+            "code",
+            "skills/"
+          ],
+          "truths": [
+            "error-ledger.md states the three code rules and the session source",
+            "docs/history/error-ledger-coverage/delivery.md lists every concept the feature changed"
+          ],
+          "artifacts": [
+            {
+              "path": "docs/history/error-ledger-coverage/delivery.md",
+              "substantive": "the feature's delivery record"
+            }
+          ],
+          "key_links": [
+            "the delivery lands in the same merge as the code"
+          ],
+          "prohibitions": [
+            "No restating of code in area concepts",
+            "No code comments"
+          ],
+          "open_choices": []
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      },
+      {
+        "id": "elc-6",
+        "feature": "error-ledger-coverage",
+        "title": "Check the knowledge delivery against the code",
+        "lane": "standard",
+        "role": "test",
+        "status": "open",
+        "deps": [
+          "elc-5"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4"
+        ],
+        "files": [
+          "docs/knowledge/areas/workflow-state/error-ledger.md",
+          "docs/history/error-ledger-coverage/delivery.md"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/delivery.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "As the independent checker of elc-5, run a parity and pointer check: every concept named in docs/history/error-ledger-coverage/delivery.md exists, each anchor path in the changed concepts exists, and docs/knowledge/areas/workflow-state/error-ledger.md states the three code rules in the order code_from_text in packages/bee-rs/crates/bee/src/errors.rs applies them and the session source record_timing in packages/bee-rs/crates/bee/src/verbs/mod.rs uses. Fix only a wrong or missing statement in those two files. Run `.bee/bin/bee knowledge check` green. One commit, or none when nothing needs a fix.",
+        "verify": ".bee/bin/bee knowledge check",
+        "must_haves": {
+          "why": "A docs cell never certifies itself.",
+          "out_of_scope": [
+            "code"
+          ],
+          "truths": [
+            "error-ledger.md matches code_from_text rule order and the record_timing session source"
+          ],
+          "artifacts": [
+            {
+              "path": "docs/knowledge/areas/workflow-state/error-ledger.md",
+              "substantive": "concept in parity with the code"
+            }
+          ],
+          "key_links": [
+            "delivery.md names the concepts the checker read"
+          ],
+          "prohibitions": [
+            "No code edits",
+            "No code comments"
+          ],
+          "open_choices": []
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      }
+    ]
+  },
+  "advisor_ref": {
+    "consulted_at": "2026-12-13T02:58:13.345Z",
+    "feature": "error-ledger-coverage",
+    "newest_decision_id": "76dbe91a-4851-4d1b-9551-a910ff8816d3",
+    "plan_sha256": "928f907ed327fbfe7f9f183b6bc4cd293c29f08625d70197a4a234af58ab3cfc",
+    "advisor": "hat-wave-3-seat",
+    "digest_head": "# Hat wave synthesis — error-ledger-coverage\n\nSeats: hat-facts-gaps (job-1797130499408-2901224-1), hat-alternatives (job-1797130500562-2901675-1), hat-user-impact (job-1797130501609-2902046-1). All three returned; none dropped.\n\n## Accepted\n\n- BLOCKER (facts-gaps): the D4 proof counted only the main hooks.jsonl; in a linked worktree the leak lands in the worktree store. elc-2 and elc-4 now count both stores and show red before green.\n- WARNING (all three): the D2 label rule was wider than CONTEX"
+  },
+  "gate_revoked_at": {
+    "execution": "2026-12-13T02:58:24.163Z"
+  },
+  "approved_cell_packet": {
+    "feature": "error-ledger-coverage",
+    "plan_sha256": "928f907ed327fbfe7f9f183b6bc4cd293c29f08625d70197a4a234af58ab3cfc",
+    "previewed_at": "2026-12-13T02:58:09.040Z",
+    "cells": [
+      {
+        "id": "elc-1",
+        "feature": "error-ledger-coverage",
+        "title": "Give CLI refusal rows a session, a code and a filled refusal slot",
+        "lane": "standard",
+        "role": "code",
+        "status": "open",
+        "deps": [],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/errors.rs",
+          "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+          "packages/bee-rs/crates/bee/src/verbs/blind/mod.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+          "packages/bee-rs/crates/bee/src/verbs/backlog.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md",
+          "docs/knowledge/areas/workflow-state/error-ledger.md",
+          "packages/bee-rs/crates/bee/src/session_identity.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/workflow-state/error-ledger.md"
+        ],
+        "action": "Per D1, make `record_timing` in packages/bee-rs/crates/bee/src/verbs/mod.rs delegate to a sibling that takes the session as a parameter, and make `record_timing` pass `crate::session_identity::env_session_id()` instead of `state_group::store::env_nonempty(\"BEE_SESSION_ID\")`; the timing row and the cli-refusal row get the same value, and feature resolution stays `resolve_feature`. Per D2, give the code rule the surface: `code_from_text` in packages/bee-rs/crates/bee/src/errors.rs gains the surface (the verb `cmd`) as an input (change its signature or add a sibling; the timing row code at verbs/mod.rs and the ledger row code at `errors::cli_refusal` must stay equal), and a third rule after `first_snake_code` and `refused_slug` and before `UNCLASSIFIED`: drop a leading label only when the text before the first `: ` equals the surface or is one identifier token with no space (for example `capCell`); never drop a multi-word lead such as `missing required flag(s)`. Then take the text up to the first sentence or colon boundary, drop quoted spans, keep the words the existing `slug_word` filter keeps but also drop any token that contains a dash (a feature or cell slug must not enter the code), at most `SLUG_MAX_WORDS`, joined by underscores. A text with no kept word stays `unclassified`. Per D3, fill the refusal slot of three verbs: in `emit_refusal` in packages/bee-rs/crates/bee/src/verbs/blind/mod.rs call `crate::errors::note_emitted_refusal` with the refusal value (rule 1 then gives the code); for `knowledge check` find its refusing exit (it may be `Frame::fail` in packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs; if so put one `note_refusal(message)` there, which covers every knowledge verb; otherwise at the exit in verbs/knowledge/check.rs); for `backlog add` call `note_refusal` at its refusal exit in verbs/backlog.rs. Forced edits to existing tests that D2 flips by design, name each one in the cap: errors.rs `errors_code_is_unclassified_when_nothing_matches` (`something failed` becomes `something_failed`; check the `refused — 12` case), and the test near `run_bee(root, &[\"cells\", \"add\", \"--file\", \"nope.json\"])` that asserts `UNCLASSIFIED`. Change no other existing assertion. One commit.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee errors",
+        "must_haves": {
+          "why": "105 of 112 refusal rows have no session, so feature and recovered cannot resolve; 74 of 401 events are unclassified.",
+          "out_of_scope": [
+            "hooks/",
+            "report_errors.rs grouping",
+            "old ledger rows"
+          ],
+          "truths": [
+            "with only CLAUDE_CODE_SESSION_ID set, a refused verb writes a timing row and a cli-refusal row whose session is that id",
+            "code_from_text for the text `cells finish: --report key \"deviations\" must be an array.` on surface `cells finish` is not unclassified",
+            "a multi-word lead such as `missing required flag(s): --approved` keeps its lead words in the code",
+            "no code contains a dashed token",
+            "a text with a [snake_code] tag or a refused — clause keeps the code it had before",
+            "a refused blind check, knowledge check or backlog add writes a row whose detail is not empty"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/errors.rs",
+              "substantive": "code_from_text has three rules before unclassified"
+            },
+            {
+              "path": "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+              "substantive": "record_timing reads env_session_id"
+            }
+          ],
+          "key_links": [
+            "record_timing passes the resolved session to both timing_row and errors::cli_refusal"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No change to the fingerprint rule",
+            "No change to the bee-error/1 row fields"
+          ],
+          "open_choices": [
+            "Whether the surface reaches the rule by a new parameter on code_from_text or by a sibling function"
+          ]
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": true
+        }
+      },
+      {
+        "id": "elc-2",
+        "feature": "error-ledger-coverage",
+        "title": "Make the hook fallback directory an input and isolate the adversarial hook tests",
+        "lane": "standard",
+        "role": "code",
+        "status": "open",
+        "deps": [
+          "elc-1"
+        ],
+        "decisions": [
+          "D4"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+          "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+          "packages/bee-rs/crates/bee/src/hooks/model_guard.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Per D4, in packages/bee-rs/crates/bee/src/hooks/adapter.rs split `read_hook_context` so a sibling takes the fallback directory as a parameter; `read_hook_context` keeps its signature and passes `std::env::current_dir()` (the line `let mut cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from(\".\"));`). In hooks/activity.rs test `empty_garbage_and_huge_stdin_exit_zero_and_leave_a_log_line` (the loop `ok(run_inner(&[], raw));`) and in hooks/model_guard.rs test `rows11_16_unparseable_and_non_object_stdin_fail_open` (the line `let (code, _stdout, stderr) = run_inner(&[], &stdin).expect(\"must decide natively\");`), send each row through a path that uses the test's own fixture root as the fallback directory, so no row reaches the repository store; add the smallest test-reachable entry in each hook module that does this, built on the sibling. Correct the false test comment that says rows without a cwd resolve no root. The production hook path keeps the process directory fallback. Prove it red then green, counting BOTH stores: the worktree's own `.bee/logs/hooks.jsonl` (in a linked worktree `resolve_roots` gives the worktree as the work root, so the leak lands there) and the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/hooks.jsonl` (treat a missing file as 0 lines). First, before your edit, count both, run `cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::`, count again, and record that the sum grows. Then after the fix run the same and record that neither count changes. One commit.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::",
+        "must_haves": {
+          "why": "Two unit tests wrote 67 fake activity crash rows in 7 days into the real log, which hides real hook crashes.",
+          "out_of_scope": [
+            "errors.rs",
+            "verbs/",
+            "the hook log writer"
+          ],
+          "truths": [
+            "cargo test --bin bee hooks:: grows the worktree or main hooks.jsonl before the fix and changes neither after it",
+            "both adversarial tests still assert fail-open on every row",
+            "a real hook invocation with no payload cwd still resolves the root from the process directory"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+              "substantive": "a read_hook_context sibling that takes the fallback directory"
+            }
+          ],
+          "key_links": [
+            "read_hook_context delegates to the sibling with the process directory"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No change to resolve_roots",
+            "No skip of log writes under cfg(test)"
+          ],
+          "open_choices": [
+            "The name and placement of the test-reachable entry in each hook module"
+          ]
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      },
+      {
+        "id": "elc-3",
+        "feature": "error-ledger-coverage",
+        "title": "Test session, code and slot coverage of CLI refusal rows",
+        "lane": "standard",
+        "role": "test",
+        "status": "open",
+        "deps": [
+          "elc-1"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/errors.rs",
+          "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+          "packages/bee-rs/crates/bee/src/verbs/blind/mod.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+          "packages/bee-rs/crates/bee/src/verbs/backlog.rs",
+          "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "As the independent tester of elc-1, judge the existing tests in errors.rs and verbs/mod.rs first (for example `errors_cli_refusal_carries_code_surface_feature_session_and_redacted_detail`, `errors_timing_row_carries_code_and_session`) and author only the gap. D1: through the session-taking sibling of `record_timing`, a session given from CLAUDE_CODE_SESSION_ID resolution lands on both rows; test `session_identity::resolve_env_session_id_from` order with a lookup closure (BEE_SESSION_ID wins when both are set); a session bound to feature A with the cwd in lane B gives feature A. D2: the third rule on real refusal texts (`cells finish: --report key \"deviations\" must be an array.` on surface `cells finish`; `missing required flag(s): --approved. Example: ...` keeps its lead words; `capCell: lane \"small\" cell \"x\" requires non-empty files_changed`); rule-1 and rule-2 texts keep their codes; an empty or symbol-only text stays unclassified; a dashed slug never appears in a code. Then replay: read the `detail` of every `unclassified` row of the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/errors.jsonl` through the new rule in a test-only run or a scratch binary call, and record in the cap the number of distinct codes per surface; name any surface with more than 3. D3: one refused path of each of the three verbs leaves a non-empty refusal slot. Tests only; one commit.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee errors",
+        "must_haves": {
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code"
+          ],
+          "truths": [
+            "each of D1, D2 and D3 has at least one test that fails on the pre-elc-1 code"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/errors.rs",
+              "substantive": "test cases for the third code rule"
+            }
+          ],
+          "key_links": [
+            "tests call code_from_text and record_timing, not copies of them"
+          ],
+          "prohibitions": [
+            "No production code edits",
+            "No code comments"
+          ],
+          "open_choices": []
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      },
+      {
+        "id": "elc-4",
+        "feature": "error-ledger-coverage",
+        "title": "Test hook fallback-directory isolation",
+        "lane": "standard",
+        "role": "test",
+        "status": "open",
+        "deps": [
+          "elc-2"
+        ],
+        "decisions": [
+          "D4"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+          "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+          "packages/bee-rs/crates/bee/src/hooks/model_guard.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "As the independent tester of elc-2, judge the existing adapter tests first and author only the gap: a test that sends a cwd-less malformed payload through the read_hook_context sibling with a temp fixture as the fallback directory and asserts the fixture's `.bee/logs/hooks.jsonl` got the malformed-payload gap row. Then re-run the repro: count the lines of both the worktree's `.bee/logs/hooks.jsonl` and the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/hooks.jsonl` (missing file = 0), run `cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::`, count both again; record all four numbers in the cap proof. Tests only; one commit.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::",
+        "must_haves": {
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code"
+          ],
+          "truths": [
+            "neither the worktree nor the main hooks.jsonl line count changes across the hooks:: run",
+            "a test pins that the sibling logs into the given fallback root"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+              "substantive": "a test of the fallback-directory sibling"
+            }
+          ],
+          "key_links": [
+            "the test calls the sibling elc-2 added"
+          ],
+          "prohibitions": [
+            "No production code edits",
+            "No code comments"
+          ],
+          "open_choices": []
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      },
+      {
+        "id": "elc-5",
+        "feature": "error-ledger-coverage",
+        "title": "Consolidate this feature's knowledge and write its delivery",
+        "lane": "standard",
+        "role": "writer",
+        "status": "open",
+        "deps": [
+          "elc-1",
+          "elc-2",
+          "elc-3",
+          "elc-4"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4"
+        ],
+        "files": [
+          "docs/knowledge/**",
+          "docs/history/error-ledger-coverage/delivery.md"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/plan.md",
+          "docs/knowledge/areas/workflow-state/error-ledger.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/workflow-state/error-ledger.md"
+        ],
+        "action": "Run the writer consolidation step on this feature: run `bee knowledge consolidate --feature error-ledger-coverage`. Update docs/knowledge/areas/workflow-state/error-ledger.md for D1 (session source) and D2 (the third code rule), and add the D4 test-root fact where hook tests are described. State that groups split at the merge: old rows keep `unclassified` and a null session, so a report across the merge shows one failure as two groups; measure with `bee report errors --since <merge time>`. Dedupe and trim, anchor each concept to the code it describes, never restate code, and write docs/history/error-ledger-coverage/delivery.md listing the concepts changed and why, one line each. Run `.bee/bin/bee knowledge check` green. One commit.",
+        "verify": ".bee/bin/bee knowledge check",
+        "must_haves": {
+          "why": "docs/knowledge is the state layer; a concept that lags the code misleads the next reader.",
+          "out_of_scope": [
+            "code",
+            "skills/"
+          ],
+          "truths": [
+            "error-ledger.md states the three code rules and the session source",
+            "docs/history/error-ledger-coverage/delivery.md lists every concept the feature changed"
+          ],
+          "artifacts": [
+            {
+              "path": "docs/history/error-ledger-coverage/delivery.md",
+              "substantive": "the feature's delivery record"
+            }
+          ],
+          "key_links": [
+            "the delivery lands in the same merge as the code"
+          ],
+          "prohibitions": [
+            "No restating of code in area concepts",
+            "No code comments"
+          ],
+          "open_choices": []
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      },
+      {
+        "id": "elc-6",
+        "feature": "error-ledger-coverage",
+        "title": "Check the knowledge delivery against the code",
+        "lane": "standard",
+        "role": "test",
+        "status": "open",
+        "deps": [
+          "elc-5"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4"
+        ],
+        "files": [
+          "docs/knowledge/areas/workflow-state/error-ledger.md",
+          "docs/history/error-ledger-coverage/delivery.md"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-coverage/CONTEXT.md",
+          "docs/history/error-ledger-coverage/delivery.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "As the independent checker of elc-5, run a parity and pointer check: every concept named in docs/history/error-ledger-coverage/delivery.md exists, each anchor path in the changed concepts exists, and docs/knowledge/areas/workflow-state/error-ledger.md states the three code rules in the order code_from_text in packages/bee-rs/crates/bee/src/errors.rs applies them and the session source record_timing in packages/bee-rs/crates/bee/src/verbs/mod.rs uses. Fix only a wrong or missing statement in those two files. Run `.bee/bin/bee knowledge check` green. One commit, or none when nothing needs a fix.",
+        "verify": ".bee/bin/bee knowledge check",
+        "must_haves": {
+          "why": "A docs cell never certifies itself.",
+          "out_of_scope": [
+            "code"
+          ],
+          "truths": [
+            "error-ledger.md matches code_from_text rule order and the record_timing session source"
+          ],
+          "artifacts": [
+            {
+              "path": "docs/knowledge/areas/workflow-state/error-ledger.md",
+              "substantive": "concept in parity with the code"
+            }
+          ],
+          "key_links": [
+            "delivery.md names the concepts the checker read"
+          ],
+          "prohibitions": [
+            "No code edits",
+            "No code comments"
+          ],
+          "open_choices": []
+        },
+        "trace": {
+          "worker": null,
+          "outcome": null,
+          "files_changed": [],
+          "deviations": [],
+          "friction": null,
+          "capped_at": null,
+          "behavior_change": false
+        }
+      }
+    ]
+  },
+  "merge_ready": {
+    "since": "2026-12-13T03:37:37.072Z",
+    "branch": "wt/error-ledger-coverage",
+    "worktree_id": "beehive--wt--error-ledger-coverage",
+    "uat": "pending",
+    "blocked_by": []
   }
 }

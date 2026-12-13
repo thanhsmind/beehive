@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[6] `docs/knowledge/areas/workflow-state/error-ledger-reader.md`",
-    "asked_at": "2026-12-13T02:45:38.400Z",
-    "session": "187cb79b-a82a-46d4-9ede-1deab593be17"
+    "subject": "[4] `bee knowledge check` exit 0, `bee knowledge index --check` exit 0, và lệnh `rg` tìm `stale_anchor` trả exit 1 (không có kết quả), chạy",
+    "asked_at": "2026-12-13T02:55:26.640Z",
+    "session": "ed34ac8e-56ed-4737-a8b6-6751649274de"
   },
   "route": {
     "class": "bugfix",
