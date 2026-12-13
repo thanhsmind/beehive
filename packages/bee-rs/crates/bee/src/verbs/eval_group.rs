@@ -1208,4 +1208,146 @@ mod tests {
         }
         assert!(entry.required.is_empty());
     }
+
+    #[test]
+    fn eval_run_proposal_no_change_key_stays_out_with_nine_later_events_and_returns_with_ten() {
+        let mut inp = inputs(repeated(10, "bad_flag"));
+        inp.min_count = 10;
+        let fp = inp.rows[0].fingerprint.clone();
+        assert_eq!(build(&inp)["candidates"], json!([fp.clone()]));
+        inp.proposals = vec![no_change(&fp, "2026-12-10T00:00:09.500Z")];
+        assert_eq!(build(&inp)["candidates"], json!([]));
+        inp.rows = repeated(19, "bad_flag");
+        let nine = build(&inp);
+        assert_eq!(nine["candidates"], json!([]));
+        assert_eq!(nine["proposals_due"], json!([]));
+        inp.rows = repeated(20, "bad_flag");
+        let ten = build(&inp);
+        assert_eq!(ten["candidates"], json!([fp.clone()]));
+        assert_eq!(ten["proposals_due"], json!([{"key": fp, "reason": "threshold", "count": 10}]));
+    }
+
+    struct Cycle {
+        _repo: tempfile::TempDir,
+        root: PathBuf,
+        fp: String,
+        before: Vec<String>,
+        old_timings: String,
+    }
+
+    impl Cycle {
+        fn bee(&self, words: &[&str]) -> (bool, Value) {
+            let out = std::process::Command::new(crate::test_support::built_bee())
+                .args(words)
+                .env_remove("BEE_HERDING_WORKER")
+                .current_dir(&self.root)
+                .output()
+                .unwrap();
+            let doc = serde_json::from_slice(&out.stdout)
+                .unwrap_or_else(|e| panic!("bee {words:?}: {e}\n{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)));
+            (out.status.success(), doc)
+        }
+
+        fn git(&self, args: &[&str], date: &str) {
+            let status = std::process::Command::new("git")
+                .current_dir(&self.root)
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"])
+                .args(args)
+                .env("GIT_COMMITTER_DATE", date)
+                .env("GIT_AUTHOR_DATE", date)
+                .status()
+                .unwrap();
+            assert!(status.success(), "git {args:?}");
+        }
+
+        fn after_merge(&self, merged_at: &str, timings: usize, errors: usize) {
+            let mut ledger = self.before.clone();
+            ledger.extend((0..errors).map(|_| ledger_line(merged_at, "bad_flag")));
+            write_ledger(&self.root, &ledger);
+            let rows: String = (0..timings).map(|_| format!("{{\"ts\":\"{merged_at}\",\"cmd\":\"status\",\"ms\":1,\"ok\":true}}\n")).collect();
+            std::fs::write(self.root.join(".bee").join("logs").join("timings.jsonl"), format!("{}{rows}", self.old_timings)).unwrap();
+        }
+
+        fn state(&self) -> String {
+            let (ok, doc) = self.bee(&["eval", "proposal", "list", "--json"]);
+            assert!(ok, "{doc}");
+            let entry = doc["proposals"].as_array().unwrap().iter().find(|p| p["key"] == json!(self.fp)).cloned().unwrap();
+            entry["state"].as_str().unwrap().to_string()
+        }
+    }
+
+    fn cycle_to_merged() -> (Cycle, String) {
+        let repo = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(repo.path()).unwrap();
+        std::fs::create_dir_all(root.join(".bee").join("logs")).unwrap();
+        std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        std::fs::write(root.join(".bee").join("config.json"), json!({"eval": {"after_merge_min_runs": 10}}).to_string()).unwrap();
+        let committed = Utc::now() - chrono::Duration::hours(1);
+        let earlier = stamp_text(committed - chrono::Duration::hours(1));
+        let before: Vec<String> = (0..10).map(|_| ledger_line(&earlier, "bad_flag")).collect();
+        let old_timings: String = (0..10).map(|_| format!("{{\"ts\":\"{earlier}\",\"cmd\":\"status\",\"ms\":1,\"ok\":true}}\n")).collect();
+        let fp = ErrorEvent::new(&earlier, Source::CliRefusal, "bad_flag", "cells add").fingerprint;
+        let cycle = Cycle { _repo: repo, root, fp: fp.clone(), before, old_timings };
+        write_ledger(&cycle.root, &cycle.before);
+        std::fs::write(cycle.root.join(".bee").join("logs").join("timings.jsonl"), &cycle.old_timings).unwrap();
+        cycle.git(&["init", "-q"], &stamp_text(committed));
+
+        let (ok, first) = cycle.bee(&["eval", "run", "--dry-run", "--json"]);
+        assert!(ok, "{first}");
+        assert_eq!(first["candidates"], json!([fp.clone()]));
+        assert_eq!(first["proposals_due"], json!([{"key": fp.clone(), "reason": "threshold", "count": 10}]));
+
+        let (ok, drafted) = cycle.bee(&["eval", "proposal", "add", "--key", &fp, "--outcome", "draft", "--reason", "cells add refuses a valid flag", "--json"]);
+        assert!(ok, "{drafted}");
+        assert_eq!(cycle.state(), "drafted");
+        let (ok, after_draft) = cycle.bee(&["eval", "run", "--dry-run", "--json"]);
+        assert!(ok, "{after_draft}");
+        assert_eq!(after_draft["proposals_due"], json!([]));
+
+        cycle.git(&["commit", "-q", "--allow-empty", "-m", "fix"], &stamp_text(committed));
+        let (ok, merged) = cycle.bee(&["eval", "proposal", "merged", "--key", &fp, "--commit", "HEAD", "--json"]);
+        assert!(ok, "{merged}");
+        assert_eq!(merged["kind"], "merged");
+        assert_eq!(merged["baseline"], json!(1000));
+        assert_eq!(cycle.state(), "merged");
+        let merged_at = merged["ts"].as_str().unwrap().to_string();
+        (cycle, merged_at)
+    }
+
+    #[test]
+    fn eval_run_proposal_full_cycle_with_the_built_binary_gives_too_few_runs_then_moved() {
+        let (cycle, merged_at) = cycle_to_merged();
+        cycle.after_merge(&merged_at, 9, 0);
+        let lines = proposal_lines(&cycle.root);
+        let (ok, few) = cycle.bee(&["eval", "run", "--json"]);
+        assert!(ok, "{few}");
+        assert_eq!(few["verdicts"], json!([{"key": cycle.fp.clone(), "verdict": "too_few_runs", "baseline": 1000, "after": 0, "runs": 9}]));
+        assert_eq!(proposal_lines(&cycle.root), lines);
+        assert_eq!(cycle.state(), "merged");
+
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        cycle.after_merge(&merged_at, 10, 1);
+        let (ok, moved) = cycle.bee(&["eval", "run", "--json"]);
+        assert!(ok, "{moved}");
+        assert_eq!(moved["verdicts"], json!([{"key": cycle.fp.clone(), "verdict": "moved", "baseline": 1000, "after": 100, "runs": 10}]));
+        assert_eq!(moved["proposals_due"], json!([]));
+        assert_eq!(proposal_lines(&cycle.root), lines + 1);
+        assert_eq!(cycle.state(), "moved");
+    }
+
+    #[test]
+    fn eval_run_proposal_full_cycle_with_the_built_binary_gives_not_moved_at_the_same_rate_and_puts_the_key_back_in_proposals_due() {
+        let (cycle, merged_at) = cycle_to_merged();
+        cycle.after_merge(&merged_at, 10, 10);
+        let lines = proposal_lines(&cycle.root);
+        let (ok, report) = cycle.bee(&["eval", "run", "--json"]);
+        assert!(ok, "{report}");
+        assert_eq!(report["verdicts"], json!([{"key": cycle.fp.clone(), "verdict": "not_moved", "baseline": 1000, "after": 1000, "runs": 10}]));
+        assert_eq!(
+            report["proposals_due"],
+            json!([{"key": cycle.fp.clone(), "reason": "not_moved", "baseline": 1000, "after": 1000, "runs": 10}])
+        );
+        assert_eq!(proposal_lines(&cycle.root), lines + 1);
+        assert_eq!(cycle.state(), "not_moved");
+    }
 }

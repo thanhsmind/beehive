@@ -900,4 +900,30 @@ mod tests {
         required.sort();
         assert_eq!(required, ["key", "outcome", "reason"]);
     }
+
+    #[test]
+    fn proposal_add_verb_with_the_built_binary_refuses_a_second_draft_for_one_key_and_writes_nothing() {
+        let repo = repo();
+        let root = dunce::canonicalize(repo.path()).unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        let add = || {
+            std::process::Command::new(crate::test_support::built_bee())
+                .args(["eval", "proposal", "add", "--key", "fp-1", "--outcome", "draft", "--reason", "the verb refuses a valid flag", "--json"])
+                .env_remove("BEE_HERDING_WORKER")
+                .current_dir(&root)
+                .output()
+                .unwrap()
+        };
+        let first = add();
+        assert!(first.status.success(), "{}", String::from_utf8_lossy(&first.stdout));
+        let before = std::fs::read(proposals_path(&root)).unwrap();
+        assert_eq!(String::from_utf8_lossy(&before).lines().count(), 1);
+        let second = add();
+        assert!(!second.status.success());
+        let out: Value = serde_json::from_slice(&second.stdout).unwrap();
+        assert!(out["error"].as_str().unwrap().contains("open draft"), "{out}");
+        assert_eq!(std::fs::read(proposals_path(&root)).unwrap(), before);
+        assert_eq!(state(&root, "fp-1"), Some(ProposalState::Drafted));
+    }
 }
