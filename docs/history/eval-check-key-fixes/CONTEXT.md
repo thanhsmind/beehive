@@ -18,3 +18,26 @@ The owner approved at Gate A the three drafted check-key proposals, `check:effic
 - D3: The clean-close check counts a gate set to false by a human actor as an owner rejection, reports it in its reason, and does not fail on it. A reopen by `auto` or with no actor still fails. The outcomes report keeps its own reopen count unchanged.
 - D4: The read-only worker guard treats `grep` like `rg`, and accepts a `for` loop whose body commands are all read-only commands it already accepts. Output redirection rules are unchanged.
 - D5: After merge, the leader records `bee eval proposal merged` for the three keys with the merge commit.
+
+## Read set
+
+### Knowledge
+
+| Concept | Why it matters |
+|---------|----------------|
+| `docs/knowledge/areas/workflow-state/eval-proposals.md` | Proposal states, baseline and verdict. |
+| `docs/knowledge/areas/workflow-state/eval-scores.md` | Score rows and calibration rows. |
+| `docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md` | The worker guard modes, read-only included. |
+
+### Code
+
+| Path | What it decides |
+|------|-----------------|
+| `packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs` | Window events, rates and verdicts. |
+| `packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs` | Gate reopen parsing. |
+| `packages/bee-rs/crates/bee/src/verbs/eval_l0.rs` | The clean-close check. |
+| `packages/bee-rs/crates/bee/src/hooks/worker_guard.rs` | The read-only command rules. |
+
+## Outstanding Questions
+
+None.
