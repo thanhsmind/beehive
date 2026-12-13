@@ -55,6 +55,6 @@ Module and helper names, the report field layout inside `bee-eval-report/1`, the
 
 None. The scheduler fact (does the waggledance tick dispatch every due kind) goes to the waggledance leader after merge; it decides how the P1 exit check runs, not what bee builds.
 
-## Deferred Ideas
+## Deferred Ideas — trigger `factory-p4-close-the-loop-pbi-p-c59488e3__101d1bac`
 
 - Clusters at threshold and after-merge checks as `eval` reasons: phase P4 (`p-c59488e3`), trigger `factory-p4-close-the-loop-pbi-p-c59488e3__101d1bac`.
