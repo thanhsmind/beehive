@@ -8,7 +8,7 @@
     "shape": true,
     "execution": true,
     "review": false,
-    "uat": false
+    "uat": true
   },
   "summary": "Feature \"factory-p3-scorers\" started at phase \"exploring\" (lane).",
   "next_action": "bee close finished \"factory-p3-scorers\" — feature is closed.",

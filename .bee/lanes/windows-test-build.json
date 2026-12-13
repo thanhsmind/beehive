@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[7] `docs/history/research/warp-self-improving-factory-plan.md:293-299` (phase table: P4 `p-c59488e3`, P5 `p-29548507` parked)",
-    "asked_at": "2026-12-13T06:58:13.508Z",
+    "subject": "[5] Output `bee eval run --dry-run --json`: \"proposals_due []\"",
+    "asked_at": "2026-12-13T09:57:48.799Z",
     "session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b"
   },
   "route": {

@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0",
+  "feature": "error-ledger-test-isolation",
+  "mode": null,
+  "phase": "exploring",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"error-ledger-test-isolation\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"error-ledger-test-isolation\" (lane).",
+  "created_at": "2026-12-13T10:04:41.616Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "bugfix",
+    "lane": "small",
+    "flags": [],
+    "product_files": 2,
+    "rationale": null,
+    "updated_at": "2026-12-13T10:04:39.345Z",
+    "feature": "error-ledger-test-isolation"
+  },
+  "gate_preview": {
+    "feature": "error-ledger-test-isolation",
+    "plan_sha256": "55135508313917b517467d2888edd8bd34e99cdb3e7d2b4f70ad2509f1592153",
+    "previewed_at": "2026-12-13T10:05:41.567Z",
+    "cells": [
+      {
+        "id": "elti-1",
+        "title": "Keep test builds from writing the error ledger of a real store",
+        "feature": "error-ledger-test-isolation",
+        "lane": "small",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/errors.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-test-isolation/CONTEXT.md",
+          "packages/bee-rs/crates/bee/src/errors.rs",
+          "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "fdb66d45-bead-4915-8ef6-728e6aede888"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "rust-runtime"
+        ],
+        "deps": [],
+        "must_haves": {
+          "truths": [
+            "in a cfg(test) build the error ledger writer appends nothing when the root is not under std::env::temp_dir()",
+            "in a cfg(test) build the writer still appends a row under a temporary root, so the existing ledger tests stay green",
+            "the release build writes the ledger for any root, unchanged"
+          ],
+          "why": "Unit tests wrote guard-deny rows into the main ledger and the eval loop read them as worker friction (eval proposal f614d2cac829).",
+          "out_of_scope": [
+            "cleaning existing ledger rows",
+            "worker_guard mode A rules"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Never edit .bee/*.jsonl by hand"
+          ]
+        },
+        "action": "Write the failing test first: a test that records an event under a root outside temp_dir (for example a tempdir path rebased under the crate's CARGO_MANIFEST_DIR target folder, cleaned after) and asserts no errors.jsonl appears. Watch it fail. Then gate record_with_job with cfg!(test) and a temp_dir prefix check on the canonical root. Run every errors and hook test. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+        "acceptance": "All truths hold with named tests; errors and hooks tests green; clippy clean."
+      },
+      {
+        "id": "elti-2",
+        "title": "Prove the worker_guard and errors tests leave the checkout ledger untouched",
+        "feature": "error-ledger-test-isolation",
+        "lane": "small",
+        "role": "test",
+        "files": [
+          "packages/bee-rs/crates/bee/src/errors.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-test-isolation/CONTEXT.md"
+        ],
+        "decisions": [
+          "D1",
+          "fdb66d45-bead-4915-8ef6-728e6aede888"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "rust-runtime"
+        ],
+        "deps": [
+          "elti-1"
+        ],
+        "must_haves": {
+          "truths": [
+            "running the worker_guard, write_guard and errors unit tests in this worktree adds zero rows to the ledger of the control checkout at /mnt/data/Projects/goglbe/beehive, measured as a line count before and after",
+            "a named test pins that a non-temporary root gets no ledger row in a test build"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code",
+            "Never write the real store"
+          ]
+        },
+        "action": "You are the independent tester for elti-1. Read its diff. Count lines of /mnt/data/Projects/goglbe/beehive/.bee/logs/errors.jsonl, run the worker_guard, write_guard and errors unit tests, count again, and report both numbers. Add any missing named test. If a truth fails, stop and report [BLOCKED] with the output. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+        "acceptance": "Both truths hold; the counts are in the report.",
+        "tester_rule": true
+      }
+    ]
+  },
+  "approved_cell_packet": {
+    "feature": "error-ledger-test-isolation",
+    "plan_sha256": "55135508313917b517467d2888edd8bd34e99cdb3e7d2b4f70ad2509f1592153",
+    "previewed_at": "2026-12-13T10:05:41.567Z",
+    "cells": [
+      {
+        "id": "elti-1",
+        "title": "Keep test builds from writing the error ledger of a real store",
+        "feature": "error-ledger-test-isolation",
+        "lane": "small",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/errors.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-test-isolation/CONTEXT.md",
+          "packages/bee-rs/crates/bee/src/errors.rs",
+          "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "fdb66d45-bead-4915-8ef6-728e6aede888"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "rust-runtime"
+        ],
+        "deps": [],
+        "must_haves": {
+          "truths": [
+            "in a cfg(test) build the error ledger writer appends nothing when the root is not under std::env::temp_dir()",
+            "in a cfg(test) build the writer still appends a row under a temporary root, so the existing ledger tests stay green",
+            "the release build writes the ledger for any root, unchanged"
+          ],
+          "why": "Unit tests wrote guard-deny rows into the main ledger and the eval loop read them as worker friction (eval proposal f614d2cac829).",
+          "out_of_scope": [
+            "cleaning existing ledger rows",
+            "worker_guard mode A rules"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Never edit .bee/*.jsonl by hand"
+          ]
+        },
+        "action": "Write the failing test first: a test that records an event under a root outside temp_dir (for example a tempdir path rebased under the crate's CARGO_MANIFEST_DIR target folder, cleaned after) and asserts no errors.jsonl appears. Watch it fail. Then gate record_with_job with cfg!(test) and a temp_dir prefix check on the canonical root. Run every errors and hook test. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+        "acceptance": "All truths hold with named tests; errors and hooks tests green; clippy clean."
+      },
+      {
+        "id": "elti-2",
+        "title": "Prove the worker_guard and errors tests leave the checkout ledger untouched",
+        "feature": "error-ledger-test-isolation",
+        "lane": "small",
+        "role": "test",
+        "files": [
+          "packages/bee-rs/crates/bee/src/errors.rs"
+        ],
+        "read_first": [
+          "docs/history/error-ledger-test-isolation/CONTEXT.md"
+        ],
+        "decisions": [
+          "D1",
+          "fdb66d45-bead-4915-8ef6-728e6aede888"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "rust-runtime"
+        ],
+        "deps": [
+          "elti-1"
+        ],
+        "must_haves": {
+          "truths": [
+            "running the worker_guard, write_guard and errors unit tests in this worktree adds zero rows to the ledger of the control checkout at /mnt/data/Projects/goglbe/beehive, measured as a line count before and after",
+            "a named test pins that a non-temporary root gets no ledger row in a test build"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code",
+            "Never write the real store"
+          ]
+        },
+        "action": "You are the independent tester for elti-1. Read its diff. Count lines of /mnt/data/Projects/goglbe/beehive/.bee/logs/errors.jsonl, run the worker_guard, write_guard and errors unit tests, count again, and report both numbers. Add any missing named test. If a truth fails, stop and report [BLOCKED] with the output. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+        "acceptance": "Both truths hold; the counts are in the report.",
+        "tester_rule": true
+      }
+    ]
+  },
+  "merge_ready": {
+    "since": "2026-12-13T10:20:00.891Z",
+    "branch": "wt/error-ledger-test-isolation",
+    "worktree_id": "beehive--wt--error-ledger-test-isolation",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}

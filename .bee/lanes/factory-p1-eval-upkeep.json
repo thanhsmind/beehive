@@ -8,7 +8,7 @@
     "shape": true,
     "execution": true,
     "review": false,
-    "uat": false
+    "uat": true
   },
   "summary": "Feature \"factory-p1-eval-upkeep\" started at phase \"exploring\" (lane).",
   "next_action": "bee close finished \"factory-p1-eval-upkeep\" — feature is closed.",

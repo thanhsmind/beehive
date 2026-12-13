@@ -22,3 +22,5 @@
 {"cell":"mgc-1","label":"wasteful","by":"leader","ts":"2026-12-13T07:02:43.596Z"}
 {"cell":"mgc-2","label":"wasteful","by":"leader","ts":"2026-12-13T07:02:43.599Z"}
 {"cell":"wrt-2","label":"wasteful","by":"leader","ts":"2026-12-13T07:02:43.601Z"}
+{"cell":"hrf-1","label":"efficient","by":"leader","ts":"2026-12-13T09:56:11.299Z"}
+{"cell":"elc-1","label":"wasteful","by":"leader","ts":"2026-12-13T09:56:11.301Z"}

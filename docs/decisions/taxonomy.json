@@ -1107,6 +1107,10 @@
     "contract:factory-p1-eval-upkeep",
     "contract:factory-p3-scorers",
     "calibration",
-    "contract:factory-p4-close-loop"
+    "contract:factory-p4-close-loop",
+    "gate-a",
+    "eval-proposals",
+    "contract:error-ledger-test-isolation",
+    "gate-b"
   ]
 }
