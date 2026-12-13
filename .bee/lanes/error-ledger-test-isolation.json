@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"error-ledger-test-isolation\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"error-ledger-test-isolation\" (lane).",
+  "next_action": "Merged into main at 57443d6; capture what settled, then bee close --feature error-ledger-test-isolation, then write the handoff and continue in this session.",
   "created_at": "2026-12-13T10:04:41.616Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -211,12 +211,5 @@
         "tester_rule": true
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-13T10:20:00.891Z",
-    "branch": "wt/error-ledger-test-isolation",
-    "worktree_id": "beehive--wt--error-ledger-test-isolation",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
