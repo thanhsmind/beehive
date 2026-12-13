@@ -149,7 +149,7 @@ fn timing_rows(root: &Path, from: Stamp, to: Stamp) -> usize {
 fn check_rate(root: &Path, check: &str, from: Stamp, to: Stamp) -> Rate {
     let rows: Vec<_> = scores::read_rows(root)
         .into_iter()
-        .filter(|row| row.check == check && row.label != scores::INSUFFICIENT)
+        .filter(|row| row.check == check && row.label != scores::INSUFFICIENT && !row.calibration)
         .filter(|row| parse_stamp(&row.ts).is_some_and(|at| at >= from && at < to))
         .collect();
     let events = rows.iter().filter(|row| !row.passed).count();
@@ -200,7 +200,7 @@ pub(crate) fn window_events(rows: &[Row], score_rows: &[ScoreRow], since: Option
     for row in rows.iter().filter(|r| since.is_none_or(|s| r.at > s)) {
         out.entry(row.fingerprint.clone()).or_default().push(row.at);
     }
-    for row in score_rows.iter().filter(|r| !r.passed && r.label != scores::INSUFFICIENT) {
+    for row in score_rows.iter().filter(|r| !r.passed && r.label != scores::INSUFFICIENT && !r.calibration) {
         let Some(at) = parse_stamp(&row.ts).filter(|at| since.is_none_or(|s| *at > s)) else { continue };
         out.entry(format!("{CHECK_PREFIX}{}", row.check)).or_default().push(at);
     }
@@ -270,14 +270,16 @@ impl Check {
     }
 }
 
-pub(crate) fn merged_checks(root: &Path, events: &[ProposalEvent], min_runs: usize, moved_ratio: f64, now: Stamp) -> Vec<Check> {
+pub(crate) fn merged_checks(root: &Path, events: &[ProposalEvent], min_runs: usize, min_scored: usize, moved_ratio: f64, now: Stamp) -> Vec<Check> {
     fold(events)
         .into_iter()
         .filter_map(|(key, state)| {
             let ProposalState::Merged { at, baseline } = state else { return None };
             let runs = timing_rows(root, at, now);
-            let after = rate(root, &key, at, now).value;
-            let verdict = (runs >= min_runs).then_some(if after <= moved_ratio * baseline { Verdict::Moved } else { Verdict::NotMoved });
+            let measured = rate(root, &key, at, now);
+            let after = measured.value;
+            let scored_ok = !key.starts_with(CHECK_PREFIX) || measured.exposure >= min_scored;
+            let verdict = (runs >= min_runs && scored_ok).then_some(if after <= moved_ratio * baseline { Verdict::Moved } else { Verdict::NotMoved });
             Some(Check { key, baseline, after, runs, verdict })
         })
         .collect()
@@ -640,6 +642,89 @@ mod tests {
             };
             scores::append(root, &row).unwrap();
         }
+    }
+
+    fn write_calibration_scores(root: &Path, check: &str, rows: &[(&str, bool)]) {
+        for (i, (ts, passed)) in rows.iter().enumerate() {
+            let row = scores::ScoreRow {
+                schema: scores::SCHEMA.to_string(),
+                ts: ts.to_string(),
+                layer: scores::Layer::L0,
+                check: check.to_string(),
+                scope: scores::Scope::Cell,
+                subject: format!("cal-{i}"),
+                feature: None,
+                label: if *passed { "pass" } else { "fail" }.to_string(),
+                score: if *passed { 1.0 } else { 0.0 },
+                passed: *passed,
+                reason: String::new(),
+                rubric_sha: None,
+                model: None,
+                run: "cal".to_string(),
+                calibration: true,
+            };
+            scores::append(root, &row).unwrap();
+        }
+    }
+
+    fn merged_check_fixture(root: &Path, key: &str, timing: usize, scored: usize) {
+        let stamps: Vec<String> = (0..timing).map(|i| format!("2026-12-10T00:{:02}:{:02}Z", i / 60 % 60, i % 60)).collect();
+        let refs: Vec<&str> = stamps.iter().map(String::as_str).collect();
+        write_timings(root, &refs);
+        let after: Vec<(&str, bool)> = (0..scored).map(|_| ("2026-12-10T00:00:00Z", true)).collect();
+        write_scores(root, key.trim_start_matches("check:"), &after);
+        let merged = event_at(key, "2026-12-09T00:00:00Z", Body::Merged { commit: "abc".into(), baseline: 0.5 });
+        crate::fsutil::append_jsonl(&proposals_path(root), &serde_json::to_value(&merged).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn proposal_check_key_with_many_timing_rows_but_too_few_scored_rows_has_no_verdict() {
+        let repo = repo();
+        let root = repo.path();
+        merged_check_fixture(root, "check:efficiency", 500, 19);
+        let checks = merged_checks(root, &read_events(root), 500, 20, 0.5, at("2026-12-11T00:00:00Z"));
+        assert_eq!(checks.len(), 1);
+        assert_eq!(checks[0].runs, 500);
+        assert_eq!(checks[0].verdict, None);
+        assert_eq!(checks[0].word(), "too_few_runs");
+    }
+
+    #[test]
+    fn proposal_check_key_with_enough_timing_and_scored_rows_gets_a_verdict_by_the_ratio() {
+        let first = repo();
+        let root = first.path();
+        merged_check_fixture(root, "check:efficiency", 500, 20);
+        let checks = merged_checks(root, &read_events(root), 500, 20, 0.5, at("2026-12-11T00:00:00Z"));
+        assert_eq!(checks[0].verdict, Some(Verdict::Moved));
+        let other = repo();
+        let root = other.path();
+        merged_check_fixture(root, "check:efficiency", 500, 0);
+        let mut failing = vec![("2026-12-10T00:00:00Z", false); 20];
+        failing.push(("2026-12-10T00:00:00Z", true));
+        write_scores(root, "efficiency", &failing);
+        let checks = merged_checks(root, &read_events(root), 500, 20, 0.5, at("2026-12-11T00:00:00Z"));
+        assert_eq!(checks[0].verdict, Some(Verdict::NotMoved));
+    }
+
+    #[test]
+    fn proposal_scored_floor_does_not_gate_a_fingerprint_key() {
+        let repo = repo();
+        let root = repo.path();
+        merged_check_fixture(root, "fp-1", 500, 0);
+        let checks = merged_checks(root, &read_events(root), 500, 20, 0.5, at("2026-12-11T00:00:00Z"));
+        assert_eq!(checks[0].verdict, Some(Verdict::Moved));
+    }
+
+    #[test]
+    fn proposal_calibration_rows_add_nothing_to_window_events_or_check_rate() {
+        let repo = repo();
+        let root = repo.path();
+        write_calibration_scores(root, "efficiency", &[("2026-12-10T00:00:00Z", false), ("2026-12-10T00:00:01Z", false)]);
+        write_scores(root, "efficiency", &[("2026-12-10T00:00:02Z", false), ("2026-12-10T00:00:03Z", true)]);
+        let windowed = window_events(&[], &scores::read_rows(root), None);
+        assert_eq!(windowed["check:efficiency"].len(), 1);
+        let measured = rate(root, "check:efficiency", at("2026-12-01T00:00:00Z"), at("2026-12-11T00:00:00Z"));
+        assert_eq!(measured, Rate { events: 1, exposure: 2, value: 0.5 });
     }
 
     fn event_at(key: &str, ts: &str, body: Body) -> ProposalEvent {

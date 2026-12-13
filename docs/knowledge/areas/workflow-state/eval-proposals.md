@@ -9,7 +9,7 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/workflow-state/overview.md, areas/workflow-state/eval-upkeep.md]
-  decisions: ["factory-p4-close-loop D1, D2, D3, D4, D5, D6, D7, D8 (docs/history/factory-p4-close-loop/CONTEXT.md)"]
+  decisions: ["eval-check-key-fixes D1, D2 (docs/history/eval-check-key-fixes/CONTEXT.md)", "factory-p4-close-loop D1, D2, D3, D4, D5, D6, D7, D8 (docs/history/factory-p4-close-loop/CONTEXT.md)"]
   sources: [docs/history/factory-p4-close-loop/CONTEXT.md, docs/history/factory-p4-close-loop/plan.md, docs/history/research/warp-self-improving-factory-plan.md]
   authoritative_for: "workflow-state: the proposal record and its fold, proposals_due, the baseline and the after-merge verdict, the drafting entry of bee-evolving and the check step of bee-eval-upkeep"
   anchors: [packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, skills/bee-evolving/SKILL.md, skills/bee-eval-upkeep/SKILL.md]
@@ -38,7 +38,7 @@ A repeated failure gets one append-only record in the proposals file under the e
 
 `merged` stores the rate over the 7 days before the commit time read from git, not the clock of the call, so a late record still measures the window before the fix: error events per 1000 rows of the timings log for a fingerprint, failed rows per scored row for a check key (an `insufficient_evidence` row is not scored). With no exposure in the window the baseline is 0; that default is a guess, not a measured fact.
 
-The verdict pass measures from the time `merged` was recorded and gates on timing rows for every key kind, a check key too, so one knob (`eval.after_merge_min_runs`) governs both; the rate itself is per key kind. Under that many rows the report shows `too_few_runs` and writes no event. At or over it, the verdict is `moved` when the after rate is at most `eval.moved_ratio` times the baseline and `not_moved` otherwise. A dry run reports the verdict and writes no event. The upkeep reason `after_merge_checks_due` counts merged keys that already have the runs, which the next run turns into a verdict.
+The verdict pass measures from the time `merged` was recorded and gates on timing rows for every key kind, a check key too, so one knob (`eval.after_merge_min_runs`) governs both; the rate itself is per key kind. Under that many rows the report shows `too_few_runs` and writes no event. At or over it, the verdict is `moved` when the after rate is at most `eval.moved_ratio` times the baseline and `not_moved` otherwise. A dry run reports the verdict and writes no event. A check key also needs `eval.thresholds.min_scored_after_merge` scored rows of its own check after the merge (default 20): a check with timing rows and no scored rows used to read as rate 0.0 and so as `moved`, which is exposure-free and proves nothing (eval-check-key-fixes D1). Calibration score rows count toward neither the window events nor the check rate (D2), because a calibration run's deliberate failures are not the live failure rate; they stay in `.bee/scores.jsonl` for `scores calibration status`. Fingerprint keys keep the timing-only gate. The upkeep reason `after_merge_checks_due` counts merged keys that already have the runs, which the next run turns into a verdict.
 
 ## The drafting entry and the check step
 

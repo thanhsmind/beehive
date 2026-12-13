@@ -266,7 +266,7 @@ fn gather(root: &Path, now: Stamp) -> Inputs {
     let run = now.format(STAMP_FORMAT).to_string();
     let l0 = new_l0(root, &facts, &rows, &features, &Window { since, until: now }, &run, now);
     let events = proposals::read_events(root);
-    let checks = proposals::merged_checks(root, &events, cfg.after_merge_min_runs, cfg.moved_ratio, now);
+    let checks = proposals::merged_checks(root, &events, cfg.after_merge_min_runs, cfg.min_scored_after_merge, cfg.moved_ratio, now);
     let mut all_events = events;
     all_events.extend(checks.iter().filter_map(|c| c.event(now)));
     let mut all_scores = scores::read_rows(root);
