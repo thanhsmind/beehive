@@ -1,7 +1,7 @@
 use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt, StoreRoots};
-use crate::scores;
-use crate::verbs::report_errors::error_rows;
+use crate::scores::{self, ScoreRow};
+use crate::verbs::report_errors::{error_rows, Row};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use chrono::{DateTime, Duration, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
@@ -170,6 +170,117 @@ pub(crate) fn rate(root: &Path, key: &str, from: Stamp, to: Stamp) -> Rate {
         Some(check) => check_rate(root, check, from, to),
         None => fingerprint_rate(root, key, from, to),
     }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Why {
+    Threshold { count: usize },
+    NotMoved { baseline: f64, after: f64, runs: usize },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Due {
+    pub key: String,
+    pub why: Why,
+}
+
+impl Due {
+    pub(crate) fn json(&self) -> Value {
+        match &self.why {
+            Why::Threshold { count } => json!({"key": self.key, "reason": "threshold", "count": count}),
+            Why::NotMoved { baseline, after, runs } => {
+                json!({"key": self.key, "reason": "not_moved", "baseline": baseline, "after": after, "runs": runs})
+            }
+        }
+    }
+}
+
+pub(crate) fn window_events(rows: &[Row], score_rows: &[ScoreRow], since: Option<Stamp>) -> BTreeMap<String, Vec<Stamp>> {
+    let mut out: BTreeMap<String, Vec<Stamp>> = BTreeMap::new();
+    for row in rows.iter().filter(|r| since.is_none_or(|s| r.at > s)) {
+        out.entry(row.fingerprint.clone()).or_default().push(row.at);
+    }
+    for row in score_rows.iter().filter(|r| !r.passed && r.label != scores::INSUFFICIENT) {
+        let Some(at) = parse_stamp(&row.ts).filter(|at| since.is_none_or(|s| *at > s)) else { continue };
+        out.entry(format!("{CHECK_PREFIX}{}", row.check)).or_default().push(at);
+    }
+    out
+}
+
+pub(crate) fn recurred_count(state: Option<&ProposalState>, times: &[Stamp]) -> usize {
+    match state {
+        Some(ProposalState::Retired { at }) => times.iter().filter(|t| *t > at).count(),
+        _ => times.len(),
+    }
+}
+
+pub(crate) fn is_quiet_retired(state: Option<&ProposalState>, times: &[Stamp], min: usize) -> bool {
+    matches!(state, Some(ProposalState::Retired { .. })) && recurred_count(state, times) < min
+}
+
+fn last_verdict(events: &[ProposalEvent], key: &str) -> Option<(f64, f64, usize)> {
+    events.iter().rev().filter(|e| e.key == key).find_map(|e| match &e.body {
+        Body::Verdict { baseline, after, runs, .. } => Some((*baseline, *after, *runs)),
+        _ => None,
+    })
+}
+
+pub(crate) fn due_keys(events: &[ProposalEvent], windowed: &BTreeMap<String, Vec<Stamp>>, min: usize) -> Vec<Due> {
+    let states = fold(events);
+    let mut due: Vec<Due> = windowed
+        .iter()
+        .filter(|(key, _)| !matches!(states.get(*key), Some(ProposalState::NotMoved)))
+        .filter_map(|(key, times)| {
+            let state = states.get(key);
+            let open = matches!(state, None | Some(ProposalState::Retired { .. }));
+            let count = recurred_count(state, times);
+            (open && count >= min).then(|| Due { key: key.clone(), why: Why::Threshold { count } })
+        })
+        .collect();
+    for (key, state) in &states {
+        if *state == ProposalState::NotMoved {
+            let (baseline, after, runs) = last_verdict(events, key).unwrap_or((0.0, 0.0, 0));
+            due.push(Due { key: key.clone(), why: Why::NotMoved { baseline, after, runs } });
+        }
+    }
+    due
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Check {
+    pub key: String,
+    pub baseline: f64,
+    pub after: f64,
+    pub runs: usize,
+    pub verdict: Option<Verdict>,
+}
+
+impl Check {
+    pub(crate) fn word(&self) -> &'static str {
+        match self.verdict {
+            Some(Verdict::Moved) => "moved",
+            Some(Verdict::NotMoved) => "not_moved",
+            None => "too_few_runs",
+        }
+    }
+
+    pub(crate) fn event(&self, now: Stamp) -> Option<ProposalEvent> {
+        let verdict = self.verdict?;
+        Some(event(&self.key, now, Body::Verdict { verdict, baseline: self.baseline, after: self.after, runs: self.runs }))
+    }
+}
+
+pub(crate) fn merged_checks(root: &Path, events: &[ProposalEvent], min_runs: usize, moved_ratio: f64, now: Stamp) -> Vec<Check> {
+    fold(events)
+        .into_iter()
+        .filter_map(|(key, state)| {
+            let ProposalState::Merged { at, baseline } = state else { return None };
+            let runs = timing_rows(root, at, now);
+            let after = rate(root, &key, at, now).value;
+            let verdict = (runs >= min_runs).then_some(if after <= moved_ratio * baseline { Verdict::Moved } else { Verdict::NotMoved });
+            Some(Check { key, baseline, after, runs, verdict })
+        })
+        .collect()
 }
 
 fn commit_time(root: &Path, commit: &str) -> Option<Stamp> {

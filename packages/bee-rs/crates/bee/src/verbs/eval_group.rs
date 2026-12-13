@@ -2,6 +2,7 @@ use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt, StoreRoots};
 use crate::scores::{self, ScoreRow};
 use crate::verbs::eval_l0::{self, Facts, Window};
+use crate::verbs::eval_proposals::{self as proposals, Check, ProposalEvent};
 use crate::verbs::report_errors::{error_rows, Row};
 use crate::verbs::upkeep_group::{eval_l1, EvalConfig};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
@@ -54,6 +55,9 @@ struct Inputs {
     l1: Value,
     l0: Vec<ScoreRow>,
     run: String,
+    scores: Vec<ScoreRow>,
+    proposals: Vec<ProposalEvent>,
+    checks: Vec<Check>,
 }
 
 fn share(count: usize, total: usize) -> Value {
@@ -96,10 +100,25 @@ fn build(inputs: &Inputs) -> Value {
         })
         .collect();
     fingerprints.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1["fingerprint"].as_str().cmp(&b.1["fingerprint"].as_str())));
-    let candidates: Vec<Value> = fingerprints
+    let states = proposals::fold(&inputs.proposals);
+    let windowed = proposals::window_events(&inputs.rows, &inputs.scores, inputs.since);
+    let quiet = |key: &str| windowed.get(key).is_some_and(|times| proposals::is_quiet_retired(states.get(key), times, inputs.min_count));
+    let mut candidates: Vec<Value> = fingerprints
         .iter()
-        .filter(|(count, _, filed)| *count >= inputs.min_count && !filed)
+        .filter(|(count, entry, filed)| *count >= inputs.min_count && !filed && !quiet(entry["fingerprint"].as_str().unwrap_or_default()))
         .map(|(_, entry, _)| entry["fingerprint"].clone())
+        .collect();
+    candidates.extend(
+        windowed
+            .iter()
+            .filter(|(key, times)| key.starts_with("check:") && times.len() >= inputs.min_count && !quiet(key))
+            .map(|(key, _)| json!(key)),
+    );
+    let proposals_due: Vec<Value> = proposals::due_keys(&inputs.proposals, &windowed, inputs.min_count).iter().map(proposals::Due::json).collect();
+    let verdicts: Vec<Value> = inputs
+        .checks
+        .iter()
+        .map(|c| json!({"key": c.key, "verdict": c.word(), "baseline": c.baseline, "after": c.after, "runs": c.runs}))
         .collect();
     let refusals: Vec<&&Row> = rows.iter().filter(|r| r.source == CLI_REFUSAL).collect();
     let classified = refusals.iter().filter(|r| r.code != crate::errors::UNCLASSIFIED).count();
@@ -113,6 +132,8 @@ fn build(inputs: &Inputs) -> Value {
         "events": rows.len(),
         "fingerprints": fingerprints.into_iter().map(|(_, entry, _)| entry).collect::<Vec<_>>(),
         "candidates": candidates,
+        "proposals_due": proposals_due,
+        "verdicts": verdicts,
         "closed_features": closed,
         "p0b": {
             "cli_refusals": refusals.len(),
@@ -244,7 +265,16 @@ fn gather(root: &Path, now: Stamp) -> Inputs {
     let facts = eval_l0::read_facts(root);
     let run = now.format(STAMP_FORMAT).to_string();
     let l0 = new_l0(root, &facts, &rows, &features, &Window { since, until: now }, &run, now);
+    let events = proposals::read_events(root);
+    let checks = proposals::merged_checks(root, &events, cfg.after_merge_min_runs, cfg.moved_ratio, now);
+    let mut all_events = events;
+    all_events.extend(checks.iter().filter_map(|c| c.event(now)));
+    let mut all_scores = scores::read_rows(root);
+    all_scores.extend(l0.iter().cloned());
     Inputs {
+        scores: all_scores,
+        proposals: all_events,
+        checks,
         l1: l1_block(root, &cfg, &facts, &features),
         rows,
         since,
@@ -299,6 +329,12 @@ fn execute(root: &Path, opts: &Opts, now: Stamp) -> Result<(Value, Option<String
     }
     let relative = write_report(root, &report, now)?;
     append_scores(root, &inputs.l0).map_err(|e| format!("report written to {relative} but the score rows failed: {e}"))?;
+    inputs
+        .checks
+        .iter()
+        .filter_map(|c| c.event(now))
+        .try_for_each(|e| proposals::append(root, &e))
+        .map_err(|e| format!("report written to {relative} but the verdict events failed: {e}"))?;
     crate::audit::append(root, AUDIT_KIND, AUDIT_FEATURE, None, &audit_note(&report, &relative), "bee eval run", None)
         .map_err(|e| format!("report written to {relative} but the audit row failed: {e}"))?;
     Ok((report, Some(relative)))
@@ -324,6 +360,12 @@ fn render_text(report: &Value, written: &Option<String>) -> String {
                 item["surface"].as_str().unwrap_or_default(),
             ));
         }
+    }
+    for due in report["proposals_due"].as_array().into_iter().flatten() {
+        lines.push(format!("  proposal due {}  {}", due["key"].as_str().unwrap_or_default(), due["reason"].as_str().unwrap_or_default()));
+    }
+    for check in report["verdicts"].as_array().into_iter().flatten() {
+        lines.push(format!("  verdict {}  {}  runs {}", check["key"].as_str().unwrap_or_default(), check["verdict"].as_str().unwrap_or_default(), check["runs"]));
     }
     lines.push(format!("scores: {} new L0 row(s), run {}", report["scores"]["new_rows"], report["scores"]["run"].as_str().unwrap_or_default()));
     lines.push(match written {
@@ -512,6 +554,9 @@ mod tests {
             l1: json!({"min_hours": 24, "last_at": null, "allowed": true, "next_at": null}),
             l0: Vec::new(),
             run: "20261213T120000Z".to_string(),
+            scores: Vec::new(),
+            proposals: Vec::new(),
+            checks: Vec::new(),
         }
     }
 
@@ -786,6 +831,153 @@ mod tests {
             assert_eq!(rows, 1);
         }
         assert_eq!(std::fs::read(eval_dir(&root).join(&name)).unwrap(), before);
+    }
+
+    fn proposal(key: &str, ts: &str, body: proposals::Body) -> ProposalEvent {
+        ProposalEvent { schema: "bee-proposal/1".to_string(), ts: ts.to_string(), key: key.to_string(), body }
+    }
+
+    fn no_change(key: &str, ts: &str) -> ProposalEvent {
+        proposal(key, ts, proposals::Body::NoChange { reason: "noise".to_string(), evidence: Vec::new() })
+    }
+
+    fn draft(key: &str, ts: &str) -> ProposalEvent {
+        proposal(key, ts, proposals::Body::Draft { reason: "r".to_string(), change: None, evidence: Vec::new(), pbi: None, branch: None })
+    }
+
+    fn score(check: &str, ts: &str, passed: bool) -> ScoreRow {
+        ScoreRow {
+            schema: scores::SCHEMA.to_string(),
+            ts: ts.to_string(),
+            layer: scores::Layer::L0,
+            check: check.to_string(),
+            scope: scores::Scope::Cell,
+            subject: ts.to_string(),
+            feature: None,
+            label: if passed { "pass" } else { "fail" }.to_string(),
+            score: if passed { 1.0 } else { 0.0 },
+            passed,
+            reason: String::new(),
+            rubric_sha: None,
+            model: None,
+            run: "r".to_string(),
+            calibration: false,
+        }
+    }
+
+    #[test]
+    fn eval_run_a_retired_key_returns_as_a_candidate_when_its_window_count_after_the_retire_reaches_the_minimum() {
+        let mut inp = inputs(repeated(4, "bad_flag"));
+        inp.min_count = 3;
+        let fp = inp.rows[0].fingerprint.clone();
+        assert_eq!(build(&inp)["candidates"], json!([fp.clone()]));
+        inp.proposals = vec![no_change(&fp, "2026-12-10T00:00:01Z")];
+        let quiet = build(&inp);
+        assert_eq!(quiet["candidates"], json!([]));
+        assert_eq!(quiet["proposals_due"], json!([]));
+        inp.rows = repeated(5, "bad_flag");
+        let back = build(&inp);
+        assert_eq!(back["candidates"], json!([fp.clone()]));
+        assert_eq!(back["proposals_due"], json!([{"key": fp, "reason": "threshold", "count": 3}]));
+    }
+
+    #[test]
+    fn eval_run_an_l0_check_with_failed_rows_at_the_threshold_is_a_candidate_keyed_check() {
+        let mut inp = inputs(Vec::new());
+        inp.min_count = 3;
+        inp.scores = vec![
+            score("tests-ran", "2026-12-10T00:00:01Z", false),
+            score("tests-ran", "2026-12-10T00:00:02Z", false),
+            score("tests-ran", "2026-12-10T00:00:03Z", true),
+            score("other", "2026-12-10T00:00:04Z", false),
+        ];
+        assert_eq!(build(&inp)["candidates"], json!([]));
+        inp.scores.push(score("tests-ran", "2026-12-10T00:00:05Z", false));
+        let report = build(&inp);
+        assert_eq!(report["candidates"], json!(["check:tests-ran"]));
+        assert_eq!(report["outcome"], "candidates");
+        assert_eq!(report["proposals_due"], json!([{"key": "check:tests-ran", "reason": "threshold", "count": 3}]));
+        inp.since = Some(at("2026-12-10T00:00:02Z"));
+        assert_eq!(build(&inp)["candidates"], json!([]));
+    }
+
+    #[test]
+    fn eval_run_proposals_due_lists_filed_keys_without_a_record_and_not_moved_keys_with_the_numbers() {
+        let mut inp = inputs(repeated(3, "bad_flag"));
+        let fp = inp.rows[0].fingerprint.clone();
+        inp.backlog.push(format!("Fix refusal {fp} on cells add"));
+        let filed = build(&inp);
+        assert_eq!(filed["candidates"], json!([]));
+        assert_eq!(filed["proposals_due"], json!([{"key": fp, "reason": "threshold", "count": 3}]));
+        inp.proposals = vec![draft(&fp, "2026-12-09T00:00:00Z")];
+        assert_eq!(build(&inp)["proposals_due"], json!([]));
+        let merged = proposals::Body::Merged { commit: "abc".to_string(), baseline: 4.0 };
+        let verdict = proposals::Body::Verdict { verdict: proposals::Verdict::NotMoved, baseline: 4.0, after: 3.5, runs: 600 };
+        inp.proposals.push(proposal(&fp, "2026-12-09T01:00:00Z", merged));
+        inp.proposals.push(proposal(&fp, "2026-12-09T02:00:00Z", verdict));
+        assert_eq!(
+            build(&inp)["proposals_due"],
+            json!([{"key": fp, "reason": "not_moved", "baseline": 4.0, "after": 3.5, "runs": 600}])
+        );
+    }
+
+    fn merged_repo(timings: usize, errors: usize) -> (tempfile::TempDir, PathBuf, String) {
+        let repo = onboarded_repo();
+        let root = dunce::canonicalize(repo.path()).unwrap();
+        std::fs::write(root.join(".bee").join("config.json"), json!({"eval": {"after_merge_min_runs": 10}}).to_string()).unwrap();
+        let ledger: Vec<String> = (0..errors).map(|i| ledger_line(&format!("2026-12-11T00:00:0{i}Z"), "bad_flag")).collect();
+        write_ledger(&root, &ledger);
+        let fp = ErrorEvent::new("2026-12-11T00:00:00Z", Source::CliRefusal, "bad_flag", "cells add").fingerprint;
+        let rows: String = (0..timings).map(|i| format!("{{\"ts\":\"2026-12-11T01:00:{i:02}Z\",\"cmd\":\"status\",\"ms\":1,\"ok\":true}}\n")).collect();
+        std::fs::write(root.join(".bee").join("logs").join("timings.jsonl"), rows).unwrap();
+        proposals::append(&root, &draft(&fp, "2026-12-09T00:00:00Z")).unwrap();
+        proposals::append(&root, &proposal(&fp, "2026-12-10T00:00:00Z", proposals::Body::Merged { commit: "abc".to_string(), baseline: 400.0 })).unwrap();
+        (repo, root, fp)
+    }
+
+    fn proposal_lines(root: &Path) -> usize {
+        std::fs::read_to_string(proposals::proposals_path(root)).unwrap_or_default().lines().count()
+    }
+
+    #[test]
+    fn eval_run_appends_a_moved_verdict_when_the_after_rate_is_at_most_the_ratio_times_the_baseline() {
+        let (_repo, root, fp) = merged_repo(10, 1);
+        let (report, _) = execute(&root, &live(false), at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(report["verdicts"], json!([{"key": fp, "verdict": "moved", "baseline": 400.0, "after": 100.0, "runs": 10}]));
+        assert_eq!(proposal_lines(&root), 3);
+        assert_eq!(proposals::fold(&proposals::read_events(&root))[&fp], proposals::ProposalState::Moved);
+        assert_eq!(report["proposals_due"], json!([]));
+    }
+
+    #[test]
+    fn eval_run_appends_a_not_moved_verdict_and_lists_the_key_in_proposals_due() {
+        let (_repo, root, fp) = merged_repo(10, 4);
+        let (report, _) = execute(&root, &live(false), at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(report["verdicts"][0]["verdict"], "not_moved");
+        assert_eq!(proposals::fold(&proposals::read_events(&root))[&fp], proposals::ProposalState::NotMoved);
+        assert_eq!(report["proposals_due"], json!([{"key": fp, "reason": "not_moved", "baseline": 400.0, "after": 400.0, "runs": 10}]));
+        let (again, _) = execute(&root, &live(false), at("2026-12-13T09:15:31Z")).unwrap();
+        assert_eq!(again["verdicts"], json!([]));
+        assert_eq!(proposal_lines(&root), 3);
+    }
+
+    #[test]
+    fn eval_run_with_too_few_timing_rows_shows_too_few_runs_and_writes_no_verdict() {
+        let (_repo, root, fp) = merged_repo(9, 1);
+        let (report, _) = execute(&root, &live(false), at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(report["verdicts"][0]["verdict"], "too_few_runs");
+        assert_eq!(report["verdicts"][0]["runs"], 9);
+        assert_eq!(proposal_lines(&root), 2);
+        assert!(matches!(proposals::fold(&proposals::read_events(&root))[&fp], proposals::ProposalState::Merged { .. }));
+    }
+
+    #[test]
+    fn eval_run_dry_run_reports_a_verdict_and_writes_no_verdict_event() {
+        let (_repo, root, _) = merged_repo(10, 1);
+        let (report, written) = execute(&root, &live(true), at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(written, None);
+        assert_eq!(report["verdicts"][0]["verdict"], "moved");
+        assert_eq!(proposal_lines(&root), 2);
     }
 
     fn put(root: &Path, relative: &str, body: &str) {

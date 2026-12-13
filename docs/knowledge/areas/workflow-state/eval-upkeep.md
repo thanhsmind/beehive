@@ -67,6 +67,10 @@ A repeated failure gets one append-only record in the proposals file under the e
 
 `add` refuses an empty reason, a key with an open draft (a no_change too, so one key never holds two live proposals) and a key merged without a verdict; `merged` refuses a key that is not `drafted`. A refusal writes nothing. `merged` stores the rate over the 7 days before the commit time read from git, not the clock of the call, so a late record still measures the window before the fix: error events per 1000 rows of the timings log for a fingerprint, failed rows per scored row for a check key (an `insufficient_evidence` row is not scored). With no exposure in the window the baseline is 0; that default is a guess, not a measured fact. Decisions: factory-p4-close-loop D1 and D2 (`docs/history/factory-p4-close-loop/CONTEXT.md`).
 
+Read when: `bee eval run` lists `proposals_due` or `verdicts`, or `bee upkeep due` gives `clusters_at_threshold` or `after_merge_checks_due`.
+
+`proposals_due` is one pure fold shared by the run and by `bee upkeep due`, so the item and the report cannot disagree: a key is due when its window count reaches `eval.candidate_min_count` and it has no record or a `no_change` that has recurred, or when its state is `not_moved`. A `no_change` counts only events after the retire time, so a retired key stays quiet until it recurs. `drafted`, `merged` and `moved` keys are never due. A filed fingerprint is due without a record because the PBI that holds it is not a proposal. The verdict pass measures from the time `merged` was recorded and gates on timing rows for every key kind, a check key too, so one knob (`eval.after_merge_min_runs`) governs both; the rate itself is per key kind. A dry run reports the verdict and writes no event. The upkeep reason `after_merge_checks_due` counts merged keys that already have the runs, which the next run turns into a verdict. Decisions: factory-p4-close-loop D3 to D6.
+
 ## Decisions
 
 - factory-p1-eval-upkeep D1 — a fifth kind `eval`, skill `bee-eval-upkeep`, audit kind `eval-upkeep`.

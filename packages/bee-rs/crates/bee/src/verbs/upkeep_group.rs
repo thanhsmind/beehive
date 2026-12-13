@@ -374,6 +374,10 @@ pub(crate) struct EvalConfig {
     pub(crate) new_errors: usize,
     pub(crate) unscored_closed_features: usize,
     pub(crate) candidate_min_count: usize,
+    pub(crate) after_merge_min_runs: usize,
+    pub(crate) moved_ratio: f64,
+    pub(crate) clusters_at_threshold: usize,
+    pub(crate) after_merge_checks_due: usize,
 }
 
 impl EvalConfig {
@@ -398,6 +402,10 @@ impl EvalConfig {
             new_errors: threshold("new_errors", 25),
             unscored_closed_features: threshold("unscored_closed_features", 3),
             candidate_min_count: count(field("candidate_min_count"), 10),
+            after_merge_min_runs: count(field("after_merge_min_runs"), 500),
+            moved_ratio: field("moved_ratio").and_then(Value::as_f64).filter(|r| *r > 0.0 && *r <= 1.0).unwrap_or(0.5),
+            clusters_at_threshold: threshold("clusters_at_threshold", 1),
+            after_merge_checks_due: threshold("after_merge_checks_due", 1),
         }
     }
 }
@@ -431,7 +439,30 @@ fn eval_debt(root: &Path, cfg: &EvalConfig, last: &Option<LastRun>) -> Vec<Entry
             format!("{closed} feature(s) closed since the last eval run (threshold {})", cfg.unscored_closed_features),
         ));
     }
+    proposal_debt(root, cfg, cut, &mut debt);
     debt
+}
+
+fn proposal_debt(root: &Path, cfg: &EvalConfig, cut: Option<i64>, debt: &mut Vec<Entry>) {
+    use crate::verbs::eval_proposals as proposals;
+    let now = chrono::Utc::now();
+    let events = proposals::read_events(root);
+    let since = cut.and_then(|c| DateTime::from_timestamp(c, 0));
+    let windowed = proposals::window_events(&crate::verbs::report_errors::error_rows(root), &crate::scores::read_rows(root), since);
+    let due = proposals::due_keys(&events, &windowed, cfg.candidate_min_count).len();
+    if due >= cfg.clusters_at_threshold {
+        debt.push((
+            "clusters_at_threshold",
+            format!("{due} key(s) need a proposal (threshold {})", cfg.clusters_at_threshold),
+        ));
+    }
+    let ready = proposals::merged_checks(root, &events, cfg.after_merge_min_runs, cfg.moved_ratio, now).iter().filter(|c| c.verdict.is_some()).count();
+    if ready >= cfg.after_merge_checks_due {
+        debt.push((
+            "after_merge_checks_due",
+            format!("{ready} merged key(s) have the runs for a verdict (threshold {})", cfg.after_merge_checks_due),
+        ));
+    }
 }
 
 fn eval_signals(root: &Path, cfg: &EvalConfig, last: &Option<LastRun>, reasons: &mut Vec<Entry>, info: &mut Vec<Entry>) {
@@ -1085,6 +1116,78 @@ mod tests {
         let ok = EvalConfig::from_value(&json!({"eval": {"cadence_hours": 720, "l1_min_hours": 48, "thresholds": {"new_errors": 5}}}));
         assert_eq!((ok.cadence_hours, ok.l1_min_hours, ok.new_errors), (720, 48, 5));
         assert_eq!(EvalConfig::from_value(&json!({"eval": {"cadence_hours": 0}})).cadence_hours, 24);
+    }
+
+    #[test]
+    fn eval_proposal_config_defaults_and_falls_back_on_bad_values() {
+        let cfg = EvalConfig::from_value(&json!({}));
+        assert_eq!((cfg.after_merge_min_runs, cfg.moved_ratio, cfg.clusters_at_threshold, cfg.after_merge_checks_due), (500, 0.5, 1, 1));
+        let bad = EvalConfig::from_value(&json!({"eval": {"after_merge_min_runs": 0, "moved_ratio": 2.0, "thresholds": {"clusters_at_threshold": 0, "after_merge_checks_due": "x"}}}));
+        assert_eq!((bad.after_merge_min_runs, bad.moved_ratio, bad.clusters_at_threshold, bad.after_merge_checks_due), (500, 0.5, 1, 1));
+        assert_eq!(EvalConfig::from_value(&json!({"eval": {"moved_ratio": 0.0}})).moved_ratio, 0.5);
+        let ok = EvalConfig::from_value(&json!({"eval": {"after_merge_min_runs": 20, "moved_ratio": 0.25, "thresholds": {"clusters_at_threshold": 3, "after_merge_checks_due": 2}}}));
+        assert_eq!((ok.after_merge_min_runs, ok.moved_ratio, ok.clusters_at_threshold, ok.after_merge_checks_due), (20, 0.25, 3, 2));
+    }
+
+    fn same_fingerprint_errors(root: &Path, n: usize, ts: &str) {
+        let path = root.join(".bee/logs/errors.jsonl");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let row = json!({"schema": "bee-error/1", "ts": ts, "source": "cli-refusal", "code": "unclassified", "surface": "verb", "fingerprint": "same"});
+        std::fs::write(path, format!("{row}\n").repeat(n)).unwrap();
+    }
+
+    fn put_proposal(root: &Path, key: &str, ts: &str, body: Value) {
+        let path = root.join(".bee/eval/proposals.jsonl");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut row = json!({"schema": "bee-proposal/1", "ts": ts, "key": key});
+        row.as_object_mut().unwrap().extend(body.as_object().unwrap().clone());
+        let mut text = std::fs::read_to_string(&path).unwrap_or_default();
+        text.push_str(&format!("{row}\n"));
+        std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn eval_is_due_clusters_at_threshold_when_proposals_due_reaches_the_threshold() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true}));
+        same_fingerprint_errors(tmp.path(), 9, "2026-12-01T00:00:00.000Z");
+        let (_, v, _) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert!(reason_codes(item(&v, "eval"), "reasons").is_empty());
+        same_fingerprint_errors(tmp.path(), 10, "2026-12-01T00:00:00.000Z");
+        let before = snapshot(tmp.path());
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(reason_codes(item(&v, "eval"), "reasons"), vec!["clusters_at_threshold"]);
+        assert_eq!(snapshot(tmp.path()), before);
+        put_proposal(tmp.path(), "same", "2026-12-02T00:00:00Z", json!({"kind": "draft", "reason": "r"}));
+        let (code, _, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        enable_eval(tmp.path(), json!({"enabled": true, "thresholds": {"clusters_at_threshold": 2}}));
+        put_proposal(tmp.path(), "other", "2026-12-02T00:00:00Z", json!({"kind": "draft", "reason": "r"}));
+        let (code, _, _) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0));
+    }
+
+    #[test]
+    fn eval_is_due_after_merge_checks_due_when_a_merged_key_has_the_runs_for_a_verdict() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true, "after_merge_min_runs": 3}));
+        put_proposal(tmp.path(), "k", "2026-12-01T00:00:00Z", json!({"kind": "draft", "reason": "r"}));
+        put_proposal(tmp.path(), "k", "2026-12-02T00:00:00Z", json!({"kind": "merged", "commit": "abc", "baseline": 4.0}));
+        let timings = |n: usize| {
+            let rows: String = (0..n).map(|i| format!("{{\"ts\":\"2026-12-03T00:00:0{i}Z\",\"cmd\":\"status\",\"ms\":1,\"ok\":true}}\n")).collect();
+            std::fs::create_dir_all(tmp.path().join(".bee/logs")).unwrap();
+            std::fs::write(tmp.path().join(".bee/logs/timings.jsonl"), rows).unwrap();
+        };
+        timings(2);
+        let (code, _, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        timings(3);
+        let before = snapshot(tmp.path());
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(reason_codes(item(&v, "eval"), "reasons"), vec!["after_merge_checks_due"]);
+        assert_eq!(snapshot(tmp.path()), before);
     }
 
     #[test]
