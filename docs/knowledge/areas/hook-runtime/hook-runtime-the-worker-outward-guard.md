@@ -112,6 +112,13 @@ Read when: a read-only gather or advisor job burned calls on Bash forms the guar
 - The refused forms are prose in the brief builder and are not derived from the guard, so a new refused form needs a line there too. Find them in `herding/mailbox.rs` beside the `shell_rules_block` binding.
 - The read-only ack step needs no command substitution: the worker runs `date` alone as its own command and pastes the output. Rejected: telling the worker to substitute the timestamp inline, because the guard refuses `$(...)`.
 
+## A read-only run may grep and loop over read-only commands (eval-check-key-fixes D4)
+
+Read when: a read-only advisor was refused `grep` or a `for k in ...; do rg ...; done` search and the refusal counted as a guard fight.
+
+- `grep` sits in `READ_ONLY_ALLOWED` beside `rg`. A `for NAME in WORDS; do ...; done` loop is accepted only after the loop keywords are stripped and every body segment passes the same prefix list and redirect rules as a plain command, so a body that writes a file or a redirect outside the job mailbox is still refused.
+- Any other loop shape (`while`, `until`, a missing `do` or `done`) is refused as before. Rejected: allowing every shell keyword, because `while` and `if` conditions run arbitrary commands the prefix check never sees.
+
 ## Business Rules
 
 - One arm inside the existing git bash check, after the git invocations are found and before the empty-invocation return, so one fence and one tokenize pass serve both checks (hat wave, alternatives seat).

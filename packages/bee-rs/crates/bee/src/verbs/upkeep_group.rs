@@ -375,6 +375,7 @@ pub(crate) struct EvalConfig {
     pub(crate) unscored_closed_features: usize,
     pub(crate) candidate_min_count: usize,
     pub(crate) after_merge_min_runs: usize,
+    pub(crate) min_scored_after_merge: usize,
     pub(crate) moved_ratio: f64,
     pub(crate) clusters_at_threshold: usize,
     pub(crate) after_merge_checks_due: usize,
@@ -403,6 +404,7 @@ impl EvalConfig {
             unscored_closed_features: threshold("unscored_closed_features", 3),
             candidate_min_count: count(field("candidate_min_count"), 10),
             after_merge_min_runs: count(field("after_merge_min_runs"), 500),
+            min_scored_after_merge: threshold("min_scored_after_merge", 20),
             moved_ratio: field("moved_ratio").and_then(Value::as_f64).filter(|r| *r > 0.0 && *r <= 1.0).unwrap_or(0.5),
             clusters_at_threshold: threshold("clusters_at_threshold", 1),
             after_merge_checks_due: threshold("after_merge_checks_due", 1),
@@ -456,7 +458,7 @@ fn proposal_debt(root: &Path, cfg: &EvalConfig, cut: Option<i64>, debt: &mut Vec
             format!("{due} key(s) need a proposal (threshold {})", cfg.clusters_at_threshold),
         ));
     }
-    let ready = proposals::merged_checks(root, &events, cfg.after_merge_min_runs, cfg.moved_ratio, now).iter().filter(|c| c.verdict.is_some()).count();
+    let ready = proposals::merged_checks(root, &events, cfg.after_merge_min_runs, cfg.min_scored_after_merge, cfg.moved_ratio, now).iter().filter(|c| c.verdict.is_some()).count();
     if ready >= cfg.after_merge_checks_due {
         debt.push((
             "after_merge_checks_due",
@@ -1122,11 +1124,15 @@ mod tests {
     fn eval_proposal_config_defaults_and_falls_back_on_bad_values() {
         let cfg = EvalConfig::from_value(&json!({}));
         assert_eq!((cfg.after_merge_min_runs, cfg.moved_ratio, cfg.clusters_at_threshold, cfg.after_merge_checks_due), (500, 0.5, 1, 1));
+        assert_eq!(cfg.min_scored_after_merge, 20);
         let bad = EvalConfig::from_value(&json!({"eval": {"after_merge_min_runs": 0, "moved_ratio": 2.0, "thresholds": {"clusters_at_threshold": 0, "after_merge_checks_due": "x"}}}));
         assert_eq!((bad.after_merge_min_runs, bad.moved_ratio, bad.clusters_at_threshold, bad.after_merge_checks_due), (500, 0.5, 1, 1));
         assert_eq!(EvalConfig::from_value(&json!({"eval": {"moved_ratio": 0.0}})).moved_ratio, 0.5);
         let ok = EvalConfig::from_value(&json!({"eval": {"after_merge_min_runs": 20, "moved_ratio": 0.25, "thresholds": {"clusters_at_threshold": 3, "after_merge_checks_due": 2}}}));
         assert_eq!((ok.after_merge_min_runs, ok.moved_ratio, ok.clusters_at_threshold, ok.after_merge_checks_due), (20, 0.25, 3, 2));
+        assert_eq!(bad.min_scored_after_merge, 20);
+        let tuned = EvalConfig::from_value(&json!({"eval": {"thresholds": {"min_scored_after_merge": 7}}}));
+        assert_eq!(tuned.min_scored_after_merge, 7);
     }
 
     fn same_fingerprint_errors(root: &Path, n: usize, ts: &str) {

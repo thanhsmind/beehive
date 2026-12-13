@@ -59,6 +59,7 @@ pub(crate) struct Facts {
     pub cells: Vec<Cell>,
     pub jobs: Vec<Job>,
     pub reopens: BTreeMap<String, usize>,
+    pub rejections: BTreeMap<String, usize>,
     pub lines: BTreeMap<String, u64>,
 }
 
@@ -84,11 +85,15 @@ pub(crate) fn no_flail(cell: &str, rows: &[Row], jobs: &[Job]) -> Scored {
     }
 }
 
-pub(crate) fn clean_close(feature: &str, reopens: usize, cells: &[Cell], jobs: &[Job]) -> Scored {
+pub(crate) fn clean_close(feature: &str, reopens: usize, rejections: usize, cells: &[Cell], jobs: &[Job]) -> Scored {
     let fix_first = cells.iter().filter(|c| c.feature == feature && c.fix_first).count();
     let stalled = jobs.iter().filter(|j| j.feature == feature && j.stalled).count();
-    let detail = format!("{reopens} gate reopen(s), {fix_first} fix-first cell(s), {stalled} stalled job(s)");
-    if reopens + fix_first + stalled == 0 {
+    let reworked = reopens.saturating_sub(rejections);
+    let mut detail = format!("{reworked} gate reopen(s), {fix_first} fix-first cell(s), {stalled} stalled job(s)");
+    if rejections > 0 {
+        detail.push_str(&format!(", {rejections} owner rejection(s) not counted"));
+    }
+    if reworked + fix_first + stalled == 0 {
         (Verdict::Pass, detail)
     } else {
         (Verdict::Fail, detail)
@@ -184,7 +189,7 @@ pub(crate) fn read_facts(root: &Path) -> Facts {
         }
     }
     let facts = l0_facts(root);
-    Facts { cells, jobs, reopens: facts.reopens, lines: facts.lines }
+    Facts { cells, jobs, reopens: facts.reopens, rejections: facts.rejections, lines: facts.lines }
 }
 
 fn l0_row(check: &str, scope: Scope, subject: &str, feature: Option<&str>, scored: Scored, run: &str, ts: &str) -> ScoreRow {
@@ -214,7 +219,8 @@ pub(crate) fn candidates(facts: &Facts, rows: &[Row], features: &[String], windo
     let mut out = Vec::new();
     for feature in &wanted {
         let reopens = facts.reopens.get(*feature).copied().unwrap_or(0);
-        let scored = clean_close(feature, reopens, &facts.cells, &facts.jobs);
+        let rejections = facts.rejections.get(*feature).copied().unwrap_or(0);
+        let scored = clean_close(feature, reopens, rejections, &facts.cells, &facts.jobs);
         out.push(l0_row("clean-close", Scope::Feature, feature, Some(feature), scored, run, ts));
     }
     for cell in facts.cells.iter().filter(|c| wanted.contains(c.feature.as_str())) {
@@ -342,6 +348,23 @@ mod tests {
     }
 
     #[test]
+    fn l0_clean_close_passes_when_the_only_reopen_is_an_owner_rejection_and_names_it() {
+        let clean = [Cell { id: "a".into(), feature: "f".into(), ..Cell::default() }];
+        let jobs = [Job { feature: "f".into(), ..Job::default() }];
+        let (verdict, reason) = clean_close("f", 1, 1, &clean, &jobs);
+        assert_eq!(verdict, Verdict::Pass);
+        assert!(reason.contains("1 owner rejection"), "{reason}");
+    }
+
+    #[test]
+    fn l0_clean_close_still_fails_on_a_reopen_that_is_not_an_owner_rejection() {
+        let clean = [Cell { id: "a".into(), feature: "f".into(), ..Cell::default() }];
+        let jobs = [Job { feature: "f".into(), ..Job::default() }];
+        assert_eq!(clean_close("f", 2, 1, &clean, &jobs).0, Verdict::Fail);
+        assert_eq!(clean_close("f", 1, 0, &clean, &jobs).0, Verdict::Fail);
+    }
+
+    #[test]
     fn l0_no_flail_has_insufficient_evidence_for_a_cell_with_no_herded_job() {
         assert_eq!(no_flail("c1", &repeats(5, "bad_flag", "c1"), &[herded("c2")]).0, Verdict::Insufficient);
     }
@@ -350,13 +373,13 @@ mod tests {
     fn l0_clean_close_passes_with_no_trouble_and_fails_on_each_kind() {
         let clean = [Cell { id: "a".into(), feature: "f".into(), ..Cell::default() }];
         let jobs = [Job { feature: "f".into(), ..Job::default() }];
-        assert_eq!(clean_close("f", 0, &clean, &jobs).0, Verdict::Pass);
-        assert_eq!(clean_close("f", 1, &clean, &jobs).0, Verdict::Fail);
+        assert_eq!(clean_close("f", 0, 0, &clean, &jobs).0, Verdict::Pass);
+        assert_eq!(clean_close("f", 1, 0, &clean, &jobs).0, Verdict::Fail);
         let fixed = [Cell { id: "a".into(), feature: "f".into(), fix_first: true, ..Cell::default() }];
-        assert_eq!(clean_close("f", 0, &fixed, &jobs).0, Verdict::Fail);
+        assert_eq!(clean_close("f", 0, 0, &fixed, &jobs).0, Verdict::Fail);
         let stalled = [Job { feature: "f".into(), stalled: true, ..Job::default() }];
-        assert_eq!(clean_close("f", 0, &clean, &stalled).0, Verdict::Fail);
-        assert_eq!(clean_close("g", 0, &fixed, &stalled).0, Verdict::Pass);
+        assert_eq!(clean_close("f", 0, 0, &clean, &stalled).0, Verdict::Fail);
+        assert_eq!(clean_close("g", 0, 0, &fixed, &stalled).0, Verdict::Pass);
     }
 
     #[test]
@@ -475,6 +498,30 @@ mod tests {
     fn l0_sample_pick_depends_on_the_cell_and_scorer_pair() {
         let picks = |scorer: &str| -> Vec<bool> { (0..64).map(|i| in_sample(&format!("c{i}"), scorer, 0.5)).collect() };
         assert_ne!(picks("one"), picks("two"));
+    }
+
+    #[test]
+    fn l0_clean_close_row_from_the_audit_passes_an_owner_rejection_and_fails_an_auto_reopen() {
+        let tmp = tempfile::tempdir().unwrap();
+        write(
+            tmp.path(),
+            ".bee/audit.jsonl",
+            concat!(
+                "{\"kind\":\"gate\",\"feature\":\"f\",\"note\":\"gate shape set to false by user\"}\n",
+                "{\"kind\":\"gate\",\"feature\":\"g\",\"note\":\"gate shape set to false by auto\"}\n",
+                "{\"kind\":\"gate\",\"feature\":\"h\",\"note\":\"gate shape set to false\"}\n",
+            ),
+        );
+        let facts = read_facts(tmp.path());
+        let window = Window { since: None, until: at("2026-12-13T00:00:00Z") };
+        let features = ["f".to_string(), "g".to_string(), "h".to_string()];
+        let rows = candidates(&facts, &[], &features, &window, "r1", "t");
+        let close = |feature: &str| rows.iter().find(|r| r.check == "clean-close" && r.subject == feature).unwrap().clone();
+        let owner = close("f");
+        assert!(owner.passed, "{}", owner.reason);
+        assert!(owner.reason.contains("1 owner rejection"), "{}", owner.reason);
+        assert!(!close("g").passed, "{}", close("g").reason);
+        assert!(!close("h").passed, "{}", close("h").reason);
     }
 
     #[test]
