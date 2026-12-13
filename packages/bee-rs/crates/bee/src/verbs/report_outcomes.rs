@@ -627,6 +627,7 @@ struct GateRow {
     feature: String,
     bypass: bool,
     reopen: bool,
+    human: bool,
 }
 
 struct JobUsage {
@@ -751,6 +752,7 @@ fn read_inputs(root: &Path) -> ScoreInputs {
                     feature: feature.to_string(),
                     bypass: kind == "gate-bypass",
                     reopen: note.contains(" set to false"),
+                    human: human_actor(note),
                 });
             }
         }
@@ -802,6 +804,12 @@ fn gate_reopens(rows: &[GateRow], feature: &str) -> Option<usize> {
     let mine: Vec<&GateRow> = rows.iter().filter(|r| r.feature == feature).collect();
     let audited = mine.iter().any(|r| !r.bypass);
     (!mine.is_empty()).then(|| mine.iter().filter(|r| r.reopen && (!audited || !r.bypass)).count())
+}
+
+fn owner_rejections(rows: &[GateRow], feature: &str) -> usize {
+    let mine: Vec<&GateRow> = rows.iter().filter(|r| r.feature == feature).collect();
+    let audited = mine.iter().any(|r| !r.bypass);
+    mine.iter().filter(|r| r.reopen && r.human && !r.bypass && audited).count()
 }
 
 fn fix_first(fixes: &BTreeMap<String, usize>, feature: &str) -> Option<usize> {
@@ -948,18 +956,20 @@ fn outliers(jobs: &[JobUsage], feature_filter: Option<&str>) -> Outliers {
 
 pub(crate) struct L0Facts {
     pub reopens: BTreeMap<String, usize>,
+    pub rejections: BTreeMap<String, usize>,
     pub lines: BTreeMap<String, u64>,
 }
 
 pub(crate) fn l0_facts(root: &Path) -> L0Facts {
     let inputs = read_inputs(root);
     let features: BTreeSet<&str> = inputs.gate_rows.iter().map(|r| r.feature.as_str()).collect();
+    let rejections = features.iter().map(|f| (f.to_string(), owner_rejections(&inputs.gate_rows, f))).collect();
     let reopens = features
         .into_iter()
         .map(|f| (f.to_string(), gate_reopens(&inputs.gate_rows, f).unwrap_or(0)))
         .collect();
     let lines = outliers(&inputs.jobs, None).roles.into_iter().map(|r| (r.role, r.threshold_tokens)).collect();
-    L0Facts { reopens, lines }
+    L0Facts { reopens, rejections, lines }
 }
 
 impl Outliers {
@@ -2221,6 +2231,27 @@ mod tests {
         let review = found.roles.iter().find(|r| r.role == "review").unwrap();
         assert!(review.flagged.is_empty());
         assert!(found.skipped.is_empty());
+    }
+
+    #[test]
+    fn l0_facts_count_owner_rejections_apart_and_keep_the_reopen_count() {
+        let tmp = tempfile::tempdir().unwrap();
+        scorecard_write(
+            tmp.path(),
+            ".bee/audit.jsonl",
+            concat!(
+                "{\"kind\":\"gate\",\"feature\":\"f\",\"note\":\"gate shape set to false by user\"}\n",
+                "{\"kind\":\"gate\",\"feature\":\"g\",\"note\":\"gate shape set to false by auto\"}\n",
+                "{\"kind\":\"gate\",\"feature\":\"h\",\"note\":\"gate shape set to false\"}\n",
+            ),
+        );
+        let facts = l0_facts(tmp.path());
+        assert_eq!(facts.reopens.get("f"), Some(&1));
+        assert_eq!(facts.rejections.get("f"), Some(&1));
+        assert_eq!(facts.reopens.get("g"), Some(&1));
+        assert_eq!(facts.rejections.get("g"), Some(&0));
+        assert_eq!(facts.reopens.get("h"), Some(&1));
+        assert_eq!(facts.rejections.get("h"), Some(&0));
     }
 
     #[test]
