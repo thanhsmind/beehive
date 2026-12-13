@@ -113,6 +113,8 @@ pub(crate) struct Row {
     pub(crate) feature: Option<String>,
     pub(crate) role: Option<String>,
     pub(crate) session: Option<String>,
+    pub(crate) cell: Option<String>,
+    pub(crate) job: Option<String>,
 }
 
 #[derive(Default, Debug)]
@@ -165,6 +167,8 @@ fn from_event(event: ErrorEvent) -> Option<Row> {
         feature: event.feature,
         role: event.role,
         session: event.session,
+        cell: event.cell,
+        job: event.job,
     })
 }
 
@@ -182,6 +186,8 @@ fn ledger_rows(text: &str) -> Vec<Row> {
                 feature: text_field(&v, "feature"),
                 role: text_field(&v, "role"),
                 session: text_field(&v, "session"),
+                cell: text_field(&v, "cell"),
+                job: text_field(&v, "job"),
             })
         })
         .collect()
@@ -413,13 +419,34 @@ fn read_text(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_default()
 }
 
-fn stalled_job_rows(mailbox: &Path) -> Vec<Row> {
-    let mut rows = Vec::new();
-    for entry in std::fs::read_dir(mailbox).into_iter().flatten().flatten() {
-        let Ok(job) = serde_json::from_str::<Value>(&read_text(&entry.path().join("job.json"))) else { continue };
-        rows.extend(stall_row(&job));
+fn job_records(mailbox: &Path) -> Vec<Value> {
+    std::fs::read_dir(mailbox)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| serde_json::from_str::<Value>(&read_text(&entry.path().join("job.json"))).ok())
+        .collect()
+}
+
+fn stalled_job_rows(jobs: &[Value]) -> Vec<Row> {
+    jobs.iter().filter_map(stall_row).collect()
+}
+
+fn fill_from_jobs(rows: &mut [Row], jobs: &[Value]) {
+    let by_id: HashMap<String, &Value> =
+        jobs.iter().filter_map(|job| Some((text_field(job, "job_id")?, job))).collect();
+    for row in rows.iter_mut() {
+        let Some(job) = row.job.as_deref().and_then(|id| by_id.get(id)) else { continue };
+        if row.cell.is_none() {
+            row.cell = text_field(job, "cell_id");
+        }
+        if row.role.is_none() {
+            row.role = text_field(job, "role");
+        }
+        if row.feature.is_none() {
+            row.feature = text_field(job, "feature");
+        }
     }
-    rows
 }
 
 fn read_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
@@ -428,7 +455,9 @@ fn read_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
     let mut rows = ledger_rows(&read_text(&logs.join("errors.jsonl")));
     rows.extend(hook_rows(&read_text(&logs.join("hooks.jsonl"))));
     rows.extend(detector_rows(&read_text(&bee.join("supervisor").join("events.jsonl"))));
-    rows.extend(stalled_job_rows(&bee.join("mailbox")));
+    let jobs = job_records(&bee.join("mailbox"));
+    rows.extend(stalled_job_rows(&jobs));
+    fill_from_jobs(&mut rows, &jobs);
     (rows, recovery_index(&read_text(&logs.join("timings.jsonl"))))
 }
 
@@ -494,6 +523,8 @@ mod tests {
             feature: feature.map(str::to_string),
             role: None,
             session: None,
+            cell: None,
+            job: None,
         }
     }
 
@@ -601,6 +632,51 @@ mod tests {
         assert_eq!(rows[0].feature.as_deref(), Some("f"));
         assert_eq!(rows[0].role, None);
         assert_eq!(rows[0].session.as_deref(), Some("s"));
+    }
+
+    #[test]
+    fn report_errors_fills_cell_role_and_feature_from_the_job_record_when_a_row_lacks_them() {
+        let text = concat!(
+            "{\"ts\":\"2026-12-05T00:00:00.000Z\",\"source\":\"cli-refusal\",\"code\":\"x_y\",\"surface\":\"s\",\"fingerprint\":\"abcdef012345\",\"job\":\"job-1\"}\n",
+            "{\"ts\":\"2026-12-05T00:00:01.000Z\",\"source\":\"cli-refusal\",\"code\":\"x_y\",\"surface\":\"s\",\"fingerprint\":\"abcdef012345\",\"job\":\"job-1\",\"feature\":\"own\",\"role\":\"docs\",\"cell\":\"c-own\"}\n",
+            "{\"ts\":\"2026-12-05T00:00:02.000Z\",\"source\":\"cli-refusal\",\"code\":\"x_y\",\"surface\":\"s\",\"fingerprint\":\"abcdef012345\"}\n",
+            "{\"ts\":\"2026-12-05T00:00:03.000Z\",\"source\":\"cli-refusal\",\"code\":\"x_y\",\"surface\":\"s\",\"fingerprint\":\"abcdef012345\",\"job\":\"job-gone\"}\n",
+        );
+        let jobs = vec![json!({"job_id": "job-1", "cell_id": "c-1", "role": "code", "feature": "feat"})];
+        let mut rows = ledger_rows(text);
+        fill_from_jobs(&mut rows, &jobs);
+        assert_eq!(rows[0].cell.as_deref(), Some("c-1"));
+        assert_eq!(rows[0].role.as_deref(), Some("code"));
+        assert_eq!(rows[0].feature.as_deref(), Some("feat"));
+        assert_eq!(rows[0].job.as_deref(), Some("job-1"));
+        assert_eq!(rows[1].cell.as_deref(), Some("c-own"));
+        assert_eq!(rows[1].role.as_deref(), Some("docs"));
+        assert_eq!(rows[1].feature.as_deref(), Some("own"));
+        assert_eq!(rows[2].cell, None);
+        assert_eq!(rows[3].cell, None);
+    }
+
+    #[test]
+    fn report_errors_read_rows_maps_a_ledger_job_through_the_mailbox_job_record() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join(".bee/logs")).unwrap();
+        std::fs::create_dir_all(root.join(".bee/mailbox/job-7")).unwrap();
+        std::fs::write(
+            root.join(".bee/mailbox/job-7/job.json"),
+            r#"{"job_id":"job-7","cell_id":"c-7","role":"test","feature":"f7"}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            root.join(".bee/logs/errors.jsonl"),
+            "{\"ts\":\"2026-12-05T00:00:00.000Z\",\"source\":\"guard-deny\",\"code\":\"x_y\",\"surface\":\"s\",\"fingerprint\":\"abcdef012345\",\"job\":\"job-7\"}\n",
+        )
+        .unwrap();
+        let rows = error_rows(root);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].cell.as_deref(), Some("c-7"));
+        assert_eq!(rows[0].role.as_deref(), Some("test"));
+        assert_eq!(rows[0].feature.as_deref(), Some("f7"));
     }
 
     fn refusal_in_session(ts: &str) -> Row {

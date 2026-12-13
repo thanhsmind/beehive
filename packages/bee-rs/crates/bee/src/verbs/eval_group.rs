@@ -333,6 +333,8 @@ mod tests {
             feature: event.feature,
             role: None,
             session: None,
+            cell: None,
+            job: None,
         }
     }
 

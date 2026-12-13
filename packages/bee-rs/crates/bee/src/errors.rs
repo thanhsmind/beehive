@@ -203,7 +203,16 @@ pub(crate) fn take_refusal() -> Option<String> {
 }
 
 pub(crate) fn record(root: &Path, event: &ErrorEvent) {
-    let Ok(row) = serde_json::to_value(event) else { return };
+    record_with_job(root, event, std::env::var("BEE_HERDING_JOB_ID").ok().as_deref());
+}
+
+fn record_with_job(root: &Path, event: &ErrorEvent, env_job: Option<&str>) {
+    let Ok(mut row) = serde_json::to_value(event) else { return };
+    if event.job.is_none()
+        && let Some(job) = env_job.filter(|j| !j.is_empty())
+    {
+        row["job"] = serde_json::Value::String(job.to_string());
+    }
     let _ = append_jsonl(&root.join(".bee").join("logs").join("errors.jsonl"), &row);
 }
 
@@ -444,8 +453,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let mut event = ErrorEvent::new("2026-12-12T00:00:00.000Z", Source::CliRefusal, "needs_report", "cells finish");
         event.feature = Some("alpha".into());
-        record(tmp.path(), &event);
-        record(tmp.path(), &event);
+        record_with_job(tmp.path(), &event, None);
+        record_with_job(tmp.path(), &event, None);
         let got = rows(tmp.path());
         assert_eq!(got.len(), 2);
         assert_eq!(got[0]["schema"], "bee-error/1");
@@ -920,5 +929,31 @@ mod tests {
                 assert!(!code.contains(slug), "{text:?} -> {code}");
             }
         }
+    }
+
+    #[test]
+    fn errors_record_fills_a_missing_job_from_the_herding_job_id() {
+        let tmp = tempfile::tempdir().unwrap();
+        let event = ErrorEvent::new("2026-12-13T00:00:00.000Z", Source::GuardDeny, "x_y", "Bash");
+        record_with_job(tmp.path(), &event, Some("job-42"));
+        assert_eq!(rows(tmp.path())[0]["job"], "job-42");
+    }
+
+    #[test]
+    fn errors_record_leaves_the_job_null_without_the_herding_job_id() {
+        let tmp = tempfile::tempdir().unwrap();
+        let event = ErrorEvent::new("2026-12-13T00:00:00.000Z", Source::GuardDeny, "x_y", "Bash");
+        record_with_job(tmp.path(), &event, None);
+        record_with_job(tmp.path(), &event, Some(""));
+        assert!(rows(tmp.path()).iter().all(|r| r["job"].is_null()));
+    }
+
+    #[test]
+    fn errors_record_keeps_a_job_the_row_already_has() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut event = ErrorEvent::new("2026-12-13T00:00:00.000Z", Source::WorkerStatus, "x_y", "herding result");
+        event.job = Some("job-own".to_string());
+        record_with_job(tmp.path(), &event, Some("job-env"));
+        assert_eq!(rows(tmp.path())[0]["job"], "job-own");
     }
 }

@@ -33,6 +33,7 @@ mod situations;
 mod registry;
 mod roots;
 mod router;
+mod scores;
 mod session_identity;
 mod shell;
 mod state;
