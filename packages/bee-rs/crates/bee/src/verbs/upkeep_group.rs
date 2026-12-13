@@ -373,7 +373,6 @@ pub(crate) struct EvalConfig {
     pub(crate) l1_min_hours: u64,
     pub(crate) new_errors: usize,
     pub(crate) unscored_closed_features: usize,
-    #[allow(dead_code)]
     pub(crate) candidate_min_count: usize,
 }
 
@@ -439,7 +438,7 @@ fn eval_signals(root: &Path, cfg: &EvalConfig, last: &Option<LastRun>, reasons: 
     apply_cadence("eval", cfg.cadence_hours, last, eval_debt(root, cfg, last), reasons, info);
 }
 
-fn eval_l1(root: &Path, cfg: &EvalConfig) -> Value {
+pub(crate) fn eval_l1(root: &Path, cfg: &EvalConfig) -> Value {
     let last_at = audit::rows(root, Some("eval-l1"), None)
         .pop()
         .and_then(|row| row.get("ts").and_then(Value::as_str).map(str::to_string));

@@ -8,10 +8,10 @@ bee:
   id: workflow-state-error-ledger-reader
   lifecycle: active
   areas: [workflow-state]
-  decisions: ["factory-p0b-error-ledger D9, D10, D11 (docs/history/factory-p0b-error-ledger/CONTEXT.md)"]
+  decisions: ["factory-p0b-error-ledger D9, D10, D11 (docs/history/factory-p0b-error-ledger/CONTEXT.md)", "factory-p1-eval-upkeep D6, D7 (docs/history/factory-p1-eval-upkeep/CONTEXT.md)"]
   sources: [docs/history/factory-p0b-error-ledger/CONTEXT.md, docs/history/factory-p0b-error-ledger/plan.md]
   authoritative_for: "workflow-state: how the error ledger is read, grouped and fed to feedback"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs]
   verified_at: 2026-12-12
 ---
 
@@ -34,9 +34,14 @@ Read when: `bee report errors` shows a count you cannot place, a hook crash or s
 
 `bee upkeep due --kind eval` counts error events through `report_errors::error_event_times`, which returns the timestamps of the same merged row set `report errors` prints. A second reader of the sources would let the eval threshold and the report disagree, so the sources stay read in one place.
 
+## Eval run
+
+`bee eval run` (`eval_group.rs`) is the one deterministic step of the eval upkeep: it takes the merged rows from `report_errors::error_rows`, so it never reads the four sources itself, and groups the window after the newest `eval-upkeep` audit row by fingerprint. `new` means no earlier `.bee/eval/*.json` report lists the fingerprint; `filed` means a backlog PBI title or condition of satisfaction contains it, which is how a candidate stops being a candidate once the skill files it. It writes only the report and the audit row; `--dry-run` writes neither. It runs with `eval.enabled` false because the flag gates the schedule, not the measurement. The report stamp has second resolution and the file is created with create-new, so two runs in one second refuse instead of overwriting; the second run's window would otherwise start at the audit row of a report it could not write.
+
 ## Pitfalls
 
 - Adding a flag to `report errors` changes the distinct flag-name count pinned in `catalog.rs`; `--by` was the only new name, so the pin moved once.
 - A new command name lengthens the session preamble's command-surface section; it sat 6 characters over its budget when `report errors` landed, so the budget constant was raised once, as an earlier verb did.
 - The registry payload has no generator in this tree; the entry is edited in `registry_payload.json` and checked by the registry tests.
+- `eval run` added no new flag name (`--json` and `--dry-run` already existed), so the `catalog.rs` pin did not move; the entry did need hand edits in `registry_payload.json` for `eval.run`, and the `audit.log` and `upkeep.due` enums there list kinds by hand.
 - `bee upkeep due` counts error events for the `eval` item through `error_event_times` in `report_errors.rs`, the same merged read set; a second reader of the four sources would drift from this verb's count. `bee config set` refuses `eval.l1_min_hours` below 24 (`eval_refusal` in `config.rs`), so the L1 token bound cannot be loosened by a config write.
