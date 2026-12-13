@@ -153,7 +153,7 @@ pub(crate) use self::leader_read::*;
 pub(crate) use self::memory_note::*;
 pub(crate) use self::supervisor_session::supervisor_write_refusal;
 pub(crate) use self::cross_project::{
-    cross_project_denial, waggledance_binary_for_root, waggledance_list_projects,
+    cross_project_denial, waggledance_binary_for_root,
 };
 #[cfg(test)]
 pub(crate) use self::cross_project::cross_project_denial_with_registry;

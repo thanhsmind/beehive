@@ -841,132 +841,10 @@ pub(crate) fn run_handoff_send(flags: Flags, use_json: bool, t0: Instant) -> Opt
         Ok(c) => c,
         Err(code) => return Some(code),
     };
-    let out = (|| -> R2<Out> {
-        let task_raw = match require_flag(&flags, "task") {
-            Ok(v) => v,
-            Err(Err2::Msg(m)) => return Ok(Out::Thrown(m)),
-            Err(Err2::Ex) => return Err(Err2::Ex),
-        };
-        let task_text = js_trim(&task_raw).to_string();
-        if task_text.is_empty() {
-            return Ok(Out::Thrown(
-                "state handoff send: --task must be a non-empty string.".to_string(),
-            ));
-        }
-        let sid = resolve_release_session_id(flag_value(&flags, "session-id").as_deref())
-            .or_else(|| {
-                crate::verbs::reservations::resolve_session_id(
-                    None,
-                    &ctx.root.to_string_lossy(),
-                )
-                .ok()
-                .flatten()
-            });
-        let Some(sid) = sid else {
-            return Ok(Out::Thrown(
-                "state handoff send: no session id resolved — pass --session-id, or run \
-                 inside a session exporting BEE_SESSION_ID / CLAUDE_CODE_SESSION_ID."
-                    .to_string(),
-            ));
-        };
-        let door = crate::verbs::handoff_door::probe_door(&ctx.root);
-        if !matches!(door, crate::verbs::handoff_door::HandoffDoor::Present { .. }) {
-            return Ok(Out::Thrown(
-                "state handoff send: refused — no waggledance door is present for this repository."
-                    .to_string(),
-            ));
-        }
-        let scope = resolve_mutation_lock_scope(&ctx.root, None, false)?;
-        let feature = scope.feature.unwrap_or_else(|| "none".to_string());
-        let feature_filter = if feature == "none" {
-            None
-        } else {
-            Some(feature.as_str())
-        };
-        let open_cells: Vec<String> =
-            crate::verbs::cells::list_cells(&ctx.root, feature_filter, None)
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|c| {
-                    matches!(
-                        c.get("status").and_then(Value::as_str),
-                        Some("open" | "claimed")
-                    )
-                })
-                .filter_map(|c| c.get("id").and_then(Value::as_str).map(str::to_string))
-                .collect();
-        let config = crate::state::read_config_raw(&ctx.root);
-        let mark = crate::verbs::handoff_door::handoff_mark(&config);
-        let tokens = read_session(&ctx.root, &sid)
-            .ok()
-            .flatten()
-            .and_then(|r| crate::verbs::handoff_door::session_context_tokens(&r));
-        let reason = match tokens {
-            Some(t) if mark != 0 && t >= mark => {
-                crate::verbs::handoff_door::HandoffReason::ContextMark { tokens: t, mark }
-            }
-            _ => match crate::integration_queue::merged_feature_of(&ctx.root, &sid) {
-                Some(merged) => crate::verbs::handoff_door::HandoffReason::AfterMerge { merged },
-                None => crate::verbs::handoff_door::HandoffReason::Requested { tokens, mark },
-            },
-        };
-        let follow_up_of = flag_value(&flags, "follow-up-of")
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty());
-        let mut expect_merge = Vec::new();
-        for v in flags.get_all("expect-merge") {
-            if let FlagV::S(raw) = v {
-                for part in raw.split(',') {
-                    let b = part.trim();
-                    if !b.is_empty() {
-                        expect_merge.push(b.to_string());
-                    }
-                }
-            }
-        }
-        match crate::verbs::handoff_door::execute_handoff(
-            &door,
-            &ctx.root,
-            &sid,
-            &reason,
-            &feature,
-            None,
-            None,
-            None,
-            None,
-            &open_cells,
-            &task_text,
-            follow_up_of.as_deref(),
-            &expect_merge,
-        ) {
-            crate::verbs::handoff_door::HandoffOutcome::Sent { run_id, request_id } => {
-                let _ = release_session_record(&ctx.root, &sid);
-                let note = format!("run {run_id} request {request_id}");
-                if let Err(e) = crate::audit::append(
-                    &ctx.root,
-                    "handoff-dispatched",
-                    &feature,
-                    None,
-                    &note,
-                    "state handoff send",
-                    None,
-                ) {
-                    eprintln!("warning: could not write the handoff-dispatched audit row: {e}");
-                }
-                Ok(Out::Thrown(format!(
-                    "[handoff_sent] run {run_id}: this session is released; tell the owner in one line and stop."
-                )))
-            }
-            crate::verbs::handoff_door::HandoffOutcome::Deduped { run_id, status } => {
-                Ok(Out::Thrown(format!(
-                    "[handoff_deduped] run {run_id} was already {status}; nothing new was dispatched — rerun bee state handoff send"
-                )))
-            }
-            crate::verbs::handoff_door::HandoffOutcome::Failed { reason } => {
-                Ok(Out::Thrown(format!("[handoff_failed] {reason}")))
-            }
-        }
-    })();
+    let out: R2<Out> = Ok(Out::Thrown(
+        "state handoff send: refused — bee hands off to the same session: write the record with bee state handoff write (see .bee/playbooks/handoff.md) and continue here"
+            .to_string(),
+    ));
     finish(&ctx, out)
 }
 
@@ -979,7 +857,6 @@ pub(crate) fn run_handoff_check(flags: Flags, use_json: bool, t0: Instant) -> Op
         Err(code) => return Some(code),
     };
     let out = (|| -> R2<Out> {
-        let door = crate::verbs::handoff_door::probe_door(&ctx.root);
         let run_flag = flag_value(&flags, "run")
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
@@ -998,14 +875,6 @@ pub(crate) fn run_handoff_check(flags: Flags, use_json: bool, t0: Instant) -> Op
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "none".to_string());
-        let no_dispatch = match flags.get("no-dispatch") {
-            Some(FlagV::Present) => true,
-            Some(FlagV::S(s)) => {
-                matches!(s.trim().to_ascii_lowercase().as_str(), "true" | "1" | "yes")
-            }
-            None => false,
-        };
-
         if let Some(run_id) = run_flag {
             if expect_merge.is_empty() {
                 return Ok(Out::Thrown(
@@ -1017,17 +886,6 @@ pub(crate) fn run_handoff_check(flags: Flags, use_json: bool, t0: Instant) -> Op
             let row_path = crate::verbs::handoff_ledger::ledger_dir(&ctx.root)
                 .join(format!("{req_id}.json"));
             if !row_path.exists() {
-                let (project_id, task_text) = match &door {
-                    crate::verbs::handoff_door::HandoffDoor::Present { binary, project_id } => {
-                        let task = crate::verbs::handoff_ledger::read_run_info(binary, &run_id)
-                            .map(|info| info.task_text)
-                            .unwrap_or_default();
-                        (project_id.clone(), task)
-                    }
-                    crate::verbs::handoff_door::HandoffDoor::Absent => {
-                        (String::new(), String::new())
-                    }
-                };
                 let expects = expect_merge
                     .into_iter()
                     .map(|branch| crate::verbs::handoff_ledger::Expectation::BranchMerged { branch })
@@ -1035,13 +893,13 @@ pub(crate) fn run_handoff_check(flags: Flags, use_json: bool, t0: Instant) -> Op
                 let adopted = crate::verbs::handoff_ledger::HandoffLedgerRow {
                     request_id: req_id,
                     run_id,
-                    project_id,
+                    project_id: String::new(),
                     session_id: "adopted".to_string(),
                     feature,
                     sent_at: chrono::Utc::now()
                         .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
                     task_file: String::new(),
-                    task_text,
+                    task_text: String::new(),
                     expects,
                     follow_ups: Vec::new(),
                     status: crate::verbs::handoff_ledger::LedgerStatus::Open,
@@ -1054,7 +912,7 @@ pub(crate) fn run_handoff_check(flags: Flags, use_json: bool, t0: Instant) -> Op
             }
         }
 
-        let reports = crate::verbs::handoff_ledger::check_all(&ctx.root, &door, !no_dispatch);
+        let reports = crate::verbs::handoff_ledger::check_all(&ctx.root);
         let text = if reports.is_empty() {
             "No open handoff ledger rows.".to_string()
         } else {

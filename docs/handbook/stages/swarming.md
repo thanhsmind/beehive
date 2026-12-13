@@ -94,12 +94,11 @@ unwound and nothing is left half-done),
   execution is complete, capture is recorded as *pending*, and landing is
   `bee worktree merge` from main. Before declaring done: no active reservations, no
   in-flight workers.
-- A context mark never stops work: the session finishes the user's task. Write
-  `.bee/HANDOFF.json` only when the user asks for a switch, or at feature close.
-  Then hand the rest to a fresh leader through the host's leader door when one
-  exists (waggledance: `waggledance dispatch --project <this project id> --leader --follow-up-of <current run> --handoff --request-id <id>` with the task through `--task`, `--task-file` or stdin; the MCP fallback follows rule `agents-other-project-to-its-leader`), and release the
-  session — never tell the user to open a new session. Show the handoff and wait only when a gate or
-  decision the user owns is pending, or when the host has no leader door.
+- A context mark never stops work: the session finishes the user's task. At
+  the next clean stop past the mark, write `.bee/HANDOFF.json` with
+  `bee state handoff write` and continue in the same session. Never hand off
+  through waggledance and never tell the user to open a new session. Show the
+  handoff and wait only when a gate or decision the user owns is pending.
   Finishing a unit is never on its own a reason to stop.
 - **The doors here have teeth.** A claim onto a red base, a `small`+ cap with no
   registered execution worker, a cap with no `cell: <id>` commit trailer, and an

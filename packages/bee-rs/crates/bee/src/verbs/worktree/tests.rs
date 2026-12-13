@@ -5690,7 +5690,7 @@ use std::time::Instant;
     }
 
     #[test]
-    fn handoff_mark_a_green_merge_next_action_names_the_fresh_leader_session() {
+    fn handoff_mark_a_green_merge_next_action_continues_in_this_session() {
         let tmp = tempfile::tempdir().unwrap();
         let main = main_repo(tmp.path());
         std::fs::write(main.join(".bee").join("config.json"), r#"{"uat_stop": "merge"}"#).unwrap();
@@ -5707,7 +5707,7 @@ use std::time::Instant;
         let next_action = answer.result["next_action"].as_str().unwrap_or_default().to_string();
         assert!(
             next_action.ends_with(
-                "then write the handoff and continue in a fresh leader session (one leader session per feature)."
+                "then write the handoff and continue in this session."
             ),
             "{next_action}"
         );

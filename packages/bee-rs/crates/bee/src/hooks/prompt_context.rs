@@ -376,7 +376,7 @@ fn compute_handoff_warning(config: &Map<String, Value>, payload: &Map<String, Va
         let n_k = ctx / 1000;
         let t_k = threshold / 1000;
         Some(format!(
-            "context {n_k}k tokens (mark {t_k}k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in a fresh leader session"
+            "context {n_k}k tokens (mark {t_k}k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in this session"
         ))
     } else {
         None
@@ -3257,7 +3257,7 @@ mod tests {
         });
         let payload = parse_payload(&payload_val.to_string());
         let p = plan(tmp.path(), &payload).ok().flatten().unwrap();
-        let expected_line = "context 310k tokens (mark 120k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in a fresh leader session";
+        let expected_line = "context 310k tokens (mark 120k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in this session";
         assert_eq!(p.handoff_warning.as_deref(), Some(expected_line));
 
         let ctx = read_hook_context(HOOK_NAME, &[], &payload_val.to_string());
@@ -3342,7 +3342,7 @@ mod tests {
     fn handoff_mark_absent_key_at_exactly_120000_tokens_adds_the_directive_line() {
         assert_eq!(
             handoff_mark_warning(None, 60_000).as_deref(),
-            Some("context 120k tokens (mark 120k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in a fresh leader session")
+            Some("context 120k tokens (mark 120k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in this session")
         );
     }
 

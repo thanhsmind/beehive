@@ -1,7 +1,7 @@
 ---
 type: bee.area
-title: "Hook Runtime — advisories, session-stop output, and the three loop-guarded turn-end blocks"
-description: "Why close-time, compaction and child-stop checkpoints only ever inform, what a session-stop handler is allowed to emit, and the three loop-guarded turn-end blocks — the gate-bypass net, the owner-ask net that refuses a reply asking the owner to open a session or run a step, and the claim-citation net."
+title: "Hook Runtime — advisories, session-stop output, and the two loop-guarded turn-end blocks"
+description: "Why close-time, compaction and child-stop checkpoints only ever inform, what a session-stop handler is allowed to emit, and the two loop-guarded turn-end blocks (the gate-bypass net and the claim-citation net), and the owner-ask net, which gives an advisory when a reply asks the owner to open a session or run a step."
 timestamp: 2026-07-28
 bee:
   id: hook-runtime-advisories-and-turn-control
@@ -10,13 +10,13 @@ bee:
   required_context: [areas/hook-runtime/overview.md]
   decisions: ["codex-runtime-parity D1, D2", "4c1c5921 (GitHub #18 — the gate-bypass net mechanized at runtime as a loop-guarded turn-control block)", "validation-diet D1-D3 (docs/history/validation-diet/CONTEXT.md, 2026-07-28)", "knowledge-first-lean-decisions D1, D2 (docs/history/knowledge-first-lean-decisions/plan.md, 2026-11-07)", "job-worker-adopt D3 (docs/history/job-worker-adopt/plan.md, 2026-11-25)"]
   sources: ["codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", "post-advisor-hardening cells pah-1/pah-3 (onboarding-generator drift check + B15 consult instruction, 2026-07-18)", "docs/specs/hook-runtime.md#B2", "docs/specs/hook-runtime.md#B10", "docs/specs/hook-runtime.md#B15", "docs/specs/hook-runtime.md#R4", "docs/specs/hook-runtime.md#R10", "docs/specs/hook-runtime.md#R14", "docs/specs/hook-runtime.md#P4", "docs/specs/hook-runtime.md#P5", "codex-loop-p0 cell clp-1 (the prompt reminder threads sessionId and stops reporting the on-demand review gate outside a review session; trace in `.bee/cells/`, 2026-07-23)", "loop-seams-1112 cell ls-1 (advisor issue #54 — both surfaces, terminal owes no gate, per-session dedup; trace in `.bee/cells/`, 2026-07-23)", "validation-diet cell vd-1 (trace in .bee/cells/, report docs/history/validation-diet/reports/vd-1.md, 2026-07-28 — the bypass net's fire matrix narrowed to the single phase now carrying the merged approval, since the standalone feasibility phase it used to also cover is retired)", "knowledge-first-lean-decisions cell kbc-1 (trace in .bee/cells/, 2026-11-07 — the knowledge-before-code nudge)"]
-  authoritative_for: "hook-runtime: the advisory contract and the three turn-end blocks (gate-bypass, owner-ask, claim-citation)"
+  authoritative_for: "hook-runtime: the advisory contract, the two turn-end blocks (gate-bypass, claim-citation) and the owner-ask advisory"
   anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs, packages/bee-rs/crates/bee/src/hooks/prompt_context.rs, packages/bee-rs/crates/bee/tests/knowledge_first_nudge.rs, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs]
   verified_at: 2026-12-01
   verified_commit: 28c7c0a4cd2c52a2f1dde45140e3502c2ca9edb4
 ---
 
-# Hook Runtime — advisories, session-stop output, and the three loop-guarded turn-end blocks
+# Hook Runtime — advisories, session-stop output, and the two loop-guarded turn-end blocks
 
 Read when: a turn end is refused or a session-stop check must inform, block, or stay silent.
 
@@ -24,10 +24,10 @@ A checkpoint that fires when a turn is ending has a dangerous power: emitting a
 turn-control verdict there would resume a stopped child or loop the main turn.
 So the rule is that those checkpoints inform and nothing more — and the rule is
 stated with its exceptions attached. The session-stop event of the main session
-can block a turn end for three reasons only: the gate-bypass net (R14), the
-owner-ask net (R15), and the claim-citation net (R16). Each one is deliberate,
-scoped, and loop-guarded: none fires on a continuation stop or for a dispatched
-worker.
+can block a turn end for two reasons only: the gate-bypass net (R14) and the
+claim-citation net (R16). Each one is deliberate, scoped, and loop-guarded:
+none fires on a continuation stop or for a dispatched worker. The owner-ask net
+(R15) never blocks; it gives an advisory (own-project-handoff D5).
 
 **`R14` here is the surviving half of a duplicated id.** The source carried
 `R14` twice; every citation of `hook-runtime R14` — this area's own `R4` and
@@ -139,13 +139,13 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
   throttle to nearly every turn.
 
 - R4 — Advisory events never emit turn-control verdicts (codex-runtime-parity D2),
-  with three scoped exceptions on the session-stop event: the gate-bypass net
-  (B15, R14), the owner-ask net (R15) and the claim-citation net (R16) —
-  turn-control there is the intended, loop-guarded behavior.
+  with two scoped exceptions on the session-stop event: the gate-bypass net
+  (B15, R14) and the claim-citation net (R16) — turn-control there is the
+  intended, loop-guarded behavior. The owner-ask net (R15) gives an advisory.
 
 - R10 — Every session-stop handler exits success; any non-empty output from
   it parses as a single JSON object carrying a summary field and — except for
-  the three turn-end nets (R14, R15, R16) — never a block verdict
+  the two turn-end nets (R14, R16) — never a block verdict
   (codex-runtime-parity cell 6b).
 
 - R14 — The gate-bypass net (B15) blocks a turn end only on the session-stop event, only in an approval-gate phase whose
@@ -154,17 +154,17 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
   ordinary advisory. It never fires on compaction, child-stop, a missing event,
   the exploring/Gate-1 phase, or a `normal`-lane hard-gate change (GitHub #18).
 
-- R15 — The owner-ask net: a leader hands off and follows up through the
-  cross-project leader door itself, and never asks the owner to open a
-  session, clear the chat, or run a step the agent can run (owner rule
-  2026-11-24). When the closing reply of a main-session turn contains an
-  owner-ask phrase (English or Vietnamese, matched case-insensitively), the
-  session-stop event blocks the turn end when the leader door exists. The block
-  reason names the phrase and the remedy: send the handoff, or run the handoff
-  check that dispatches the follow-up leader. With no leader door, the net
-  emits an advisory that points at the written handoff file instead. The net
-  passes a continuation stop, a dispatched worker, and a reply that names an
-  owner-only target from the same turn (see Edge Cases Settled).
+- R15 — The owner-ask net: a leader hands off to itself and continues in the
+  same session, and never asks the owner to open a session, clear the chat, or
+  run a step the agent can run (owner rule 2026-11-24). When the closing reply
+  of a main-session turn contains an owner-ask phrase (English or Vietnamese,
+  matched case-insensitively), the session-stop event emits an advisory that
+  tells the leader to write the handoff with `bee state handoff write` and
+  continue in this session. The net never blocks and has no door probe
+  (own-project-handoff D5, which supersedes the earlier block when a leader
+  door existed). The net passes a continuation stop, a dispatched worker, and
+  a reply that names an owner-only target from the same turn (see Edge Cases
+  Settled).
 
 - R16 — The claim-citation net: the session-stop event blocks once when the
   closing reply agrees with a proposal or reports checked work and carries no
@@ -184,7 +184,7 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
   marker `[owner-only: <target>]`. The Stop owner-ask check reads the turn's
   tool results for that marker. An owner-ask in the closing message passes
   when it names a marked target, as written or in its `~/` form; any other
-  owner-ask keeps its block, or its advisory when no handoff door exists
+  owner-ask still gets its advisory
   (job-worker-adopt D3, `hooks/session_close/owner_ask_net.rs`).
 
 ## Pointers (implementation)
@@ -202,8 +202,7 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
 
 - Owner-ask net (R15): `packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs`
   (`PHRASES`, `evaluate_with`), called first in the Stop path of
-  `packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs`; the door probe is
-  `crate::verbs::handoff_door::probe_door`.
+  `packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs`.
 
 - Claim-citation net (R16): `claims_block_applies` and the `claims_block` emit in
   `packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs`.

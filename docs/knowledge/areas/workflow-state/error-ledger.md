@@ -59,7 +59,7 @@ One JSON object per line, schema `bee-error/1` (factory-p0b-error-ledger D1). Th
 
 A refusal emitter stores its text in a process-wide slot, and the timing writer takes the slot when the verb ends `ok:false` and writes one `cli-refusal` row (D5). The code comes from that text by one pure function, in this order:
 
-1. The first bracketed snake-case code in the text, such as a `handoff_due` style tag. An upper-case bracketed code is lowercased.
+1. The first bracketed snake-case code in the text, such as a `handoff_check` style tag. An upper-case bracketed code is lowercased.
 2. Else the clause after `refused — `, cut at the first sentence or colon boundary, with quoted spans removed and only plain alphabetic words kept (so ids, numbers and paths drop out), at most six words, joined by underscores.
 3. Else `unclassified`.
 
