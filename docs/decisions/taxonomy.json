@@ -1113,6 +1113,8 @@
     "contract:error-ledger-test-isolation",
     "gate-b",
     "contract:eval-check-key-fixes",
-    "contract:citation-refusal-delta"
+    "contract:citation-refusal-delta",
+    "parked",
+    "contract:opencode-parked"
   ]
 }
