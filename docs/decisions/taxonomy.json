@@ -1102,6 +1102,8 @@
     "contract:hook-fallback-root",
     "contract:error-ledger-concept-parity",
     "contract:skillstation-program-override",
-    "contract:ku-1213c-drift"
+    "contract:ku-1213c-drift",
+    "phase-order",
+    "contract:factory-p1-eval-upkeep"
   ]
 }

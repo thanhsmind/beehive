@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] lệnh `git show f307214af --stat`",
-    "asked_at": "2026-12-13T04:48:21.121Z",
+    "subject": "[6] lệnh `bee upkeep due --kind knowledge --json`",
+    "asked_at": "2026-12-13T04:53:46.544Z",
     "session": "0065dfde-d96b-4cff-a9ee-13492e747785"
   },
   "route": {
