@@ -2497,6 +2497,29 @@ so the next session can resume cleanly, or record a capture stub for what settle
     }
 
     #[test]
+    fn every_citation_refusal_ends_with_the_shared_reply_with_only_the_fix_sentence() {
+        let agreement = claude_turn("use a cache?", &["You're right, a cache is the way to go."]);
+        let no_marker = format!("{}\n\nSources:\n[1] rows.csv", long_reply());
+        let no_sources = format!("{} See [1].", long_reply());
+        let uncited = long_reply();
+        let fx = tempfile::tempdir().unwrap();
+        let missing = claude_turn("check missing", &["See [1].\n\nSources:\n[1] src/missing.rs:10 — `nope`"]);
+        let refusals = [
+            ("agreement", unverified_agreement_warning(&agreement)),
+            ("uncited", uncited_checked_reply_warning(&tool_turn(&uncited))),
+            ("no marker", uncited_checked_reply_warning(&tool_turn(&no_marker))),
+            ("no sources", uncited_checked_reply_warning(&tool_turn(&no_sources))),
+            ("failed citation", citation_source_warning(fx.path(), &missing)),
+        ];
+        for (name, warning) in refusals {
+            let warning = warning.unwrap_or_else(|| panic!("{name} refusal did not fire"));
+            assert!(warning.ends_with(REPLY_WITH_ONLY_THE_FIX), "{name}: {warning}");
+            assert_eq!(warning.matches(REPLY_WITH_ONLY_THE_FIX).count(), 1, "{name}: {warning}");
+            assert!(!warning.contains('\n'), "{name}: {warning}");
+        }
+    }
+
+    #[test]
     fn the_uncited_message_names_what_is_missing() {
         let no_marker = format!("{}\n\nSources:\n[1] rows.csv", long_reply());
         let warning = uncited_checked_reply_warning(&tool_turn(&no_marker)).expect("warns");
