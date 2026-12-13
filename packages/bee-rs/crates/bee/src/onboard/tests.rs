@@ -646,21 +646,18 @@ fn the_plan_withholds_the_publish_when_the_skill_sync_is_off() {
 
 #[test]
 fn an_absent_skillstation_cli_is_a_loud_skip_and_the_onboard_still_applies() {
-    struct RestorePath(Option<std::ffi::OsString>);
-    impl Drop for RestorePath {
+    struct ClearProgram;
+    impl Drop for ClearProgram {
         fn drop(&mut self) {
-            match &self.0 {
-                Some(v) => unsafe { std::env::set_var("PATH", v) },
-                None => unsafe { std::env::remove_var("PATH") },
-            }
+            super::apply::set_skillstation_program(None);
         }
     }
 
     let fx = fixture();
     with_bee_deploying(&fx);
-    let empty_path = tempfile::tempdir().unwrap();
-    let _restore = RestorePath(std::env::var_os("PATH"));
-    unsafe { std::env::set_var("PATH", empty_path.path()) };
+    let scratch = tempfile::tempdir().unwrap();
+    let _clear = ClearProgram;
+    super::apply::set_skillstation_program(Some(scratch.path().join("absent").join("skillstation")));
 
     let a = apply(&fx, &["--skillstation"]);
 
