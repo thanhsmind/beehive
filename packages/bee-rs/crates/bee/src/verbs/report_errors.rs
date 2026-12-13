@@ -432,6 +432,10 @@ fn read_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
     (rows, recovery_index(&read_text(&logs.join("timings.jsonl"))))
 }
 
+pub(crate) fn error_event_times(root: &Path) -> Vec<Stamp> {
+    read_rows(root).0.into_iter().map(|row| row.at).collect()
+}
+
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     if args.first()?.to_str()? != "report" || args.get(1)?.to_str()? != "errors" {
         return None;

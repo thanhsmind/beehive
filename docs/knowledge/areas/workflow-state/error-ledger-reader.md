@@ -11,7 +11,7 @@ bee:
   decisions: ["factory-p0b-error-ledger D9, D10, D11 (docs/history/factory-p0b-error-ledger/CONTEXT.md)"]
   sources: [docs/history/factory-p0b-error-ledger/CONTEXT.md, docs/history/factory-p0b-error-ledger/plan.md]
   authoritative_for: "workflow-state: how the error ledger is read, grouped and fed to feedback"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs]
   verified_at: 2026-12-12
 ---
 
@@ -32,8 +32,11 @@ Read when: `bee report errors` shows a count you cannot place, a hook crash or s
 
 `feedback collect` reads only `errors.jsonl` (the read-time sources stay in `report errors`). Each fingerprint becomes one `friction` candidate whose `source` is `errors.jsonl#<fingerprint>` and whose `count` is the row count, so ranking frequency equals the row count. A ledger line that is not JSON adds to `skipped`.
 
+`bee upkeep due --kind eval` counts error events through `report_errors::error_event_times`, which returns the timestamps of the same merged row set `report errors` prints. A second reader of the sources would let the eval threshold and the report disagree, so the sources stay read in one place.
+
 ## Pitfalls
 
 - Adding a flag to `report errors` changes the distinct flag-name count pinned in `catalog.rs`; `--by` was the only new name, so the pin moved once.
 - A new command name lengthens the session preamble's command-surface section; it sat 6 characters over its budget when `report errors` landed, so the budget constant was raised once, as an earlier verb did.
 - The registry payload has no generator in this tree; the entry is edited in `registry_payload.json` and checked by the registry tests.
+- `bee upkeep due` counts error events for the `eval` item through `error_event_times` in `report_errors.rs`, the same merged read set; a second reader of the four sources would drift from this verb's count. `bee config set` refuses `eval.l1_min_hours` below 24 (`eval_refusal` in `config.rs`), so the L1 token bound cannot be loosened by a config write.

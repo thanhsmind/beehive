@@ -3,7 +3,7 @@ use crate::verbs::decisions::read_jsonl;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
-pub(crate) const KINDS: [&str; 24] = [
+pub(crate) const KINDS: [&str; 26] = [
     "gate-bypass",
     "gate",
     "close",
@@ -25,6 +25,8 @@ pub(crate) const KINDS: [&str; 24] = [
     "verify-upkeep",
     "fix-at-upkeep",
     "curator-run",
+    "eval-upkeep",
+    "eval-l1",
     "handoff-waived",
     "handoff-dispatched",
     "policy",
