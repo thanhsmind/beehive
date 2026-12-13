@@ -120,6 +120,9 @@ impl GCtx {
         } else {
             println!("{text}");
         }
+        if exit_code != 0 {
+            crate::errors::note_refusal(text);
+        }
         self.record(exit_code == 0);
         ExitCode::from(exit_code)
     }
@@ -132,6 +135,7 @@ impl GCtx {
         } else {
             eprintln!("{message}");
         }
+        crate::errors::note_refusal(message);
         self.record(false);
         ExitCode::FAILURE
     }

@@ -157,7 +157,10 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
 }
 
 fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
-    let ctx = read_hook_context(HOOK_NAME, argv, stdin);
+    run_with(read_hook_context(HOOK_NAME, argv, stdin))
+}
+
+fn run_with(ctx: HookContext) -> ExitCode {
     let Some(root) = ctx.root.clone() else {
         return ExitCode::SUCCESS; // not in a bee repo — decide nothing
     };
@@ -1300,6 +1303,7 @@ fn cap_log(file: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hooks::adapter::read_hook_context_in;
 
     struct Repo {
         _dir: tempfile::TempDir,
@@ -1837,10 +1841,8 @@ mod tests {
         let cwd = repo.root.to_string_lossy().into_owned();
         let huge = serde_json::json!({ "cwd": cwd, "blob": "a".repeat(64 * 1024) }).to_string();
         for raw in ["", "not json at all {{{", "null", "[]", &huge] {
-            ok(run_inner(&[], raw));
+            ok(run_with(read_hook_context_in(HOOK_NAME, &[], raw, repo.root.clone())));
         }
-        // The rows without a cwd resolve no root, so only the huge one logs;
-        // fire the empty case from inside the repo explicitly.
         ok(fire(&repo, serde_json::json!({ "hook_event_name": "PreToolUse" })));
         let log = std::fs::read_to_string(repo.root.join(".bee").join("logs").join("hook-activity.log"))
             .expect("the hook wrote its own log");

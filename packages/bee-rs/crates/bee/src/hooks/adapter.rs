@@ -275,6 +275,11 @@ pub struct HookContext {
 /// full stdin, read ONCE by the hook dispatcher (hooks/mod.rs) so a native
 /// hook that bails can re-feed the identical bytes to the Node wrapper.
 pub fn read_hook_context(hook_name: &str, argv: &[String], raw: &str) -> HookContext {
+    let fallback = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    read_hook_context_in(hook_name, argv, raw, fallback)
+}
+
+pub fn read_hook_context_in(hook_name: &str, argv: &[String], raw: &str, fallback_dir: PathBuf) -> HookContext {
     let mut gaps: Vec<Gap> = Vec::new();
     let mut payload: Map<String, Value> = Map::new();
     if !raw.trim().is_empty() {
@@ -308,7 +313,7 @@ pub fn read_hook_context(hook_name: &str, argv: &[String], raw: &str) -> HookCon
         payload.insert("tool_name".into(), Value::String("spawn_agent".into()));
     }
 
-    let mut cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let mut cwd = fallback_dir;
     match payload.get("cwd") {
         Some(Value::String(s)) if !s.trim().is_empty() => cwd = PathBuf::from(s),
         None => {}
@@ -418,4 +423,29 @@ pub(crate) fn write_hook_stdout(text: &str) {
     }
     use std::io::Write;
     let _ = std::io::stdout().write_all(text.as_bytes());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cwd_less_malformed_payload_logs_its_gap_into_the_given_fallback_root() {
+        let fixture = tempfile::tempdir().unwrap();
+        let bee = fixture.path().join(".bee");
+        std::fs::create_dir_all(&bee).unwrap();
+        std::fs::write(bee.join("onboarding.json"), "{}").unwrap();
+
+        let ctx = read_hook_context_in("adapter-test", &[], "not json at all {{{", fixture.path().to_path_buf());
+
+        let root = std::fs::canonicalize(fixture.path()).unwrap();
+        assert_eq!(ctx.root.as_deref(), Some(root.as_path()));
+        let log = std::fs::read_to_string(bee.join("logs").join("hooks.jsonl"))
+            .expect("the gap row lands in the fallback root's hook log");
+        let rows: Vec<Value> = log.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        assert_eq!(rows.len(), 1, "got: {log}");
+        assert_eq!(rows[0]["hook"], "adapter-test");
+        assert_eq!(rows[0]["event"], "coverage-gap");
+        assert_eq!(rows[0]["gap"], "malformed-payload");
+    }
 }

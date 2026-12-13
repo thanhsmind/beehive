@@ -11,7 +11,7 @@
 // native.
 
 use crate::fsutil::{read_json, ReadJson};
-use crate::hooks::adapter::{append_hook_log, now_iso, read_hook_context};
+use crate::hooks::adapter::{append_hook_log, now_iso, read_hook_context, HookContext};
 use crate::hooks::Outcome;
 use crate::textutil::truncate_chars_head;
 use crate::jsjson;
@@ -43,7 +43,10 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
 
 /// Returns (exit code, stdout bytes, stderr bytes) or Err(()) => delegate.
 fn run_inner(argv: &[String], stdin: &str) -> Result<(u8, String, String), ()> {
-    let ctx = read_hook_context(HOOK_NAME, argv, stdin);
+    run_with(read_hook_context(HOOK_NAME, argv, stdin))
+}
+
+fn run_with(ctx: HookContext) -> Result<(u8, String, String), ()> {
     let Some(root) = ctx.root.clone() else {
         return Ok((0, String::new(), String::new()));
     };
@@ -1935,6 +1938,7 @@ fn log_deny(root: &Path, tool_name: &str, tool_input: &Map<String, Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hooks::adapter::read_hook_context_in;
     use serde_json::json;
     use std::path::PathBuf;
 
@@ -3201,7 +3205,8 @@ mod tests {
                     .to_string(),
             ),
         ] {
-            let (code, _stdout, stderr) = run_inner(&[], &stdin).expect("must decide natively");
+            let ctx = read_hook_context_in(HOOK_NAME, &[], &stdin, fx.path().to_path_buf());
+            let (code, _stdout, stderr) = run_with(ctx).expect("must decide natively");
             assert_eq!(code, 0, "{row} must fail open");
             assert_eq!(stderr, "", "{row} must stay silent");
         }
