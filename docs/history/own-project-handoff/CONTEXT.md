@@ -72,7 +72,7 @@ that gap.
   waggledance handoff door: `probe_door`, `execute_handoff` and the
   follow-up dispatch of `handoff check` go. The rejected option A kept
   the door for a leader that waggledance started.
-- D1a: The deletion runs in this feature, not in a later one. With the
+- D1a: The deletion runs in this feature. With the
   door gone, the dispatch code has no caller, and the declared test
   (`cargo clippy -- -D warnings`) refuses dead code.
 - D2: A leader at or past the context mark is not refused and opens no
