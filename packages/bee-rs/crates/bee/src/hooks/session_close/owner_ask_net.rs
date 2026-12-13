@@ -1,7 +1,5 @@
 use crate::hooks::adapter::HookContext;
-use crate::verbs::handoff_door::{probe_door, HandoffDoor};
 use serde_json::Value;
-use std::path::Path;
 
 const PHRASES: &[&str] = &[
     "open a new session",
@@ -32,7 +30,6 @@ const PHRASES: &[&str] = &[
 
 pub(crate) enum OwnerAskOutcome {
     Pass,
-    Block(String),
     Advisory(String),
 }
 
@@ -41,20 +38,10 @@ pub(crate) fn owner_ask_match(text: &str) -> Option<&'static str> {
     PHRASES.iter().copied().find(|phrase| lower.contains(phrase))
 }
 
-fn block_reason(phrase: &str) -> String {
-    format!(
-        "bee turn-end refused: the reply asks the owner to {phrase}. \
-The owner never opens sessions or re-runs steps the agent can run. \
-Run it yourself: bee state handoff send --task \"<owner request in their words; standing orders>\" \
-(add --follow-up-of <run> when a finished run left work undone), \
-or bee state handoff check to dispatch the follow-up for a handed-off run; then end the turn with one line."
-    )
-}
-
 fn advisory_line(phrase: &str) -> String {
     format!(
-        "bee: the reply asks the owner to {phrase}, and no waggledance door exists — \
-write .bee/HANDOFF.json per the handoff playbook."
+        "bee: the reply asks the owner to {phrase}. The owner never opens sessions; \
+write the handoff with bee state handoff write and continue in this session."
     )
 }
 
@@ -139,7 +126,6 @@ pub(crate) fn evaluate_with(
     ctx: &HookContext,
     events: &[Value],
     is_herding_worker: bool,
-    probe: impl FnOnce() -> HandoffDoor,
 ) -> OwnerAskOutcome {
     if ctx.event != "Stop" {
         return OwnerAskOutcome::Pass;
@@ -157,20 +143,11 @@ pub(crate) fn evaluate_with(
     if reply_names_owner_only_target(&text, events) {
         return OwnerAskOutcome::Pass;
     }
-    match probe() {
-        HandoffDoor::Present { .. } => OwnerAskOutcome::Block(block_reason(phrase)),
-        HandoffDoor::Absent => OwnerAskOutcome::Advisory(advisory_line(phrase)),
-    }
+    OwnerAskOutcome::Advisory(advisory_line(phrase))
 }
 
-pub(crate) fn evaluate(root: &Path, ctx: &HookContext, events: &[Value]) -> OwnerAskOutcome {
-    let door_root = super::control_root(root, ctx);
-    evaluate_with(
-        ctx,
-        events,
-        crate::hooks::herding_worker_marker_set(),
-        || probe_door(&door_root),
-    )
+pub(crate) fn evaluate(ctx: &HookContext, events: &[Value]) -> OwnerAskOutcome {
+    evaluate_with(ctx, events, crate::hooks::herding_worker_marker_set())
 }
 
 #[cfg(test)]
@@ -178,8 +155,6 @@ mod tests {
     use super::*;
     use crate::hooks::adapter::read_hook_context;
     use serde_json::json;
-    use std::cell::Cell;
-    use std::path::PathBuf;
 
     fn stop_ctx(extra: Value) -> HookContext {
         let mut body = json!({
@@ -194,13 +169,6 @@ mod tests {
         }
         let stdin = serde_json::to_string(&body).unwrap();
         read_hook_context("session-close", &[], &stdin)
-    }
-
-    fn present_door() -> HandoffDoor {
-        HandoffDoor::Present {
-            binary: PathBuf::from("/usr/local/bin/waggledance"),
-            project_id: "demo".to_string(),
-        }
     }
 
     #[test]
@@ -240,79 +208,21 @@ mod tests {
         assert_eq!(owner_ask_match("Đã hoàn thành và gộp nhánh vào main."), None);
     }
 
-    #[test]
-    fn stop_with_match_and_door_present_blocks() {
-        let ctx = stop_ctx(json!({}));
-        let events = vec![json!({
+    fn ask_events() -> Vec<Value> {
+        vec![json!({
             "type": "assistant",
             "message": { "content": [{ "type": "text", "text": "Please open a new session to finish." }] }
-        })];
-        let probed = Cell::new(false);
-        let outcome = evaluate_with(&ctx, &events, false, || {
-            probed.set(true);
-            present_door()
-        });
-        assert!(probed.get());
-        match outcome {
-            OwnerAskOutcome::Block(reason) => {
-                assert!(reason.contains("bee turn-end refused: the reply asks the owner to open a new session."));
-                assert!(reason.contains("bee state handoff send --task"));
-                assert!(reason.contains("bee state handoff check"));
-            }
-            _ => panic!("expected Block"),
-        }
+        })]
     }
 
     #[test]
-    fn stop_hook_active_passes_without_probing() {
-        let ctx = stop_ctx(json!({ "stop_hook_active": true }));
-        let events = vec![json!({
-            "type": "assistant",
-            "message": { "content": [{ "type": "text", "text": "Please open a new session." }] }
-        })];
-        let probed = Cell::new(false);
-        let outcome = evaluate_with(&ctx, &events, false, || {
-            probed.set(true);
-            present_door()
-        });
-        assert!(!probed.get());
-        assert!(matches!(outcome, OwnerAskOutcome::Pass));
-    }
-
-    #[test]
-    fn herding_worker_passes_without_probing() {
-        let ctx = stop_ctx(json!({}));
-        let events = vec![json!({
-            "type": "assistant",
-            "message": { "content": [{ "type": "text", "text": "Please open a new session." }] }
-        })];
-        let probed = Cell::new(false);
-        let outcome = evaluate_with(&ctx, &events, true, || {
-            probed.set(true);
-            present_door()
-        });
-        assert!(!probed.get());
-        assert!(matches!(outcome, OwnerAskOutcome::Pass));
-    }
-
-    #[test]
-    fn door_absent_returns_advisory_without_blocking() {
-        let ctx = stop_ctx(json!({}));
-        let events = vec![json!({
-            "type": "assistant",
-            "message": { "content": [{ "type": "text", "text": "Anh mở phiên mới nhé." }] }
-        })];
-        let probed = Cell::new(false);
-        let outcome = evaluate_with(&ctx, &events, false, || {
-            probed.set(true);
-            HandoffDoor::Absent
-        });
-        assert!(probed.get());
+    fn stop_with_match_gives_an_advisory_that_names_the_handoff_record() {
+        let outcome = evaluate_with(&stop_ctx(json!({})), &ask_events(), false);
         match outcome {
             OwnerAskOutcome::Advisory(line) => {
-                assert!(line.contains("mở phiên mới"));
-                assert!(line.contains("no waggledance door exists"));
-                assert!(line.contains(".bee/HANDOFF.json"));
+                assert!(line.contains("open a new session"));
+                assert!(line.contains("write the handoff with bee state handoff write and continue in this session"));
+                assert!(!line.contains("handoff send"));
                 assert!(!line.contains('\n'));
             }
             _ => panic!("expected Advisory"),
@@ -320,8 +230,33 @@ mod tests {
     }
 
     #[test]
-    fn tool_output_only_does_not_match_or_probe() {
-        let ctx = stop_ctx(json!({}));
+    fn vietnamese_match_gives_an_advisory() {
+        let events = vec![json!({
+            "type": "assistant",
+            "message": { "content": [{ "type": "text", "text": "Anh mở phiên mới nhé." }] }
+        })];
+        let outcome = evaluate_with(&stop_ctx(json!({})), &events, false);
+        match outcome {
+            OwnerAskOutcome::Advisory(line) => assert!(line.contains("mở phiên mới")),
+            _ => panic!("expected Advisory"),
+        }
+    }
+
+    #[test]
+    fn stop_hook_active_passes() {
+        let ctx = stop_ctx(json!({ "stop_hook_active": true }));
+        let outcome = evaluate_with(&ctx, &ask_events(), false);
+        assert!(matches!(outcome, OwnerAskOutcome::Pass));
+    }
+
+    #[test]
+    fn herding_worker_passes() {
+        let outcome = evaluate_with(&stop_ctx(json!({})), &ask_events(), true);
+        assert!(matches!(outcome, OwnerAskOutcome::Pass));
+    }
+
+    #[test]
+    fn tool_output_only_does_not_match() {
         let events = vec![
             json!({
                 "type": "user",
@@ -332,12 +267,7 @@ mod tests {
                 "message": { "content": [{ "type": "text", "text": "Done." }] }
             }),
         ];
-        let probed = Cell::new(false);
-        let outcome = evaluate_with(&ctx, &events, false, || {
-            probed.set(true);
-            present_door()
-        });
-        assert!(!probed.get());
+        let outcome = evaluate_with(&stop_ctx(json!({})), &events, false);
         assert!(matches!(outcome, OwnerAskOutcome::Pass));
     }
 
@@ -358,25 +288,25 @@ mod tests {
         ]
     }
 
-    fn evaluate_present(events: &[Value]) -> OwnerAskOutcome {
-        evaluate_with(&stop_ctx(json!({})), events, false, present_door)
+    fn evaluate_events(events: &[Value]) -> OwnerAskOutcome {
+        evaluate_with(&stop_ctx(json!({})), events, false)
     }
 
     #[test]
-    fn owner_only_marker_for_named_target_passes_with_door_present() {
-        let outcome = evaluate_present(&owner_only_events(Some(".bee/team.json")));
+    fn owner_only_marker_for_named_target_passes() {
+        let outcome = evaluate_events(&owner_only_events(Some(".bee/team.json")));
         assert!(matches!(outcome, OwnerAskOutcome::Pass));
     }
 
     #[test]
-    fn owner_ask_without_owner_only_marker_blocks() {
-        let outcome = evaluate_present(&owner_only_events(None));
-        assert!(matches!(outcome, OwnerAskOutcome::Block(_)));
+    fn owner_ask_without_owner_only_marker_gives_an_advisory() {
+        let outcome = evaluate_events(&owner_only_events(None));
+        assert!(matches!(outcome, OwnerAskOutcome::Advisory(_)));
     }
 
     #[test]
-    fn owner_only_marker_for_another_target_blocks() {
-        let outcome = evaluate_present(&owner_only_events(Some(".bee/state.json")));
-        assert!(matches!(outcome, OwnerAskOutcome::Block(_)));
+    fn owner_only_marker_for_another_target_gives_an_advisory() {
+        let outcome = evaluate_events(&owner_only_events(Some(".bee/state.json")));
+        assert!(matches!(outcome, OwnerAskOutcome::Advisory(_)));
     }
 }

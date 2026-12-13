@@ -179,22 +179,11 @@ fn handoff_check_lines(root: &Path) -> Vec<String> {
     if crate::verbs::handoff_ledger::read_open_rows(&main_root).is_empty() {
         return Vec::new();
     }
-    let door = crate::verbs::handoff_door::probe_door(&main_root);
-    let reports = crate::verbs::handoff_ledger::check_all(&main_root, &door, true);
-    let mut lines = Vec::new();
-    for r in &reports {
-        match &r.outcome {
-            crate::verbs::handoff_ledger::CheckOutcome::FollowUpSent { .. }
-            | crate::verbs::handoff_ledger::CheckOutcome::NeedsOwner { .. } => {
-                lines.push(crate::verbs::handoff_ledger::format_report_line(r));
-            }
-            crate::verbs::handoff_ledger::CheckOutcome::DispatchFailed { error, .. } => {
-                log_crash(Some(root), HOOK_NAME, error, Some("handoff-check"));
-            }
-            _ => {}
-        }
-    }
-    lines
+    crate::verbs::handoff_ledger::check_all(&main_root)
+        .iter()
+        .filter(|r| matches!(r.outcome, crate::verbs::handoff_ledger::CheckOutcome::Unmet { .. }))
+        .map(crate::verbs::handoff_ledger::format_report_line)
+        .collect()
 }
 
 fn belt_contract_line(root: &Path, payload: &Map<String, Value>) -> Option<String> {

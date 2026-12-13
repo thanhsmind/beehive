@@ -345,7 +345,7 @@ mod tests {
 
     #[test]
     fn errors_code_is_the_first_bracketed_snake_code() {
-        assert_eq!(code_from_text("bee x: [handoff_due] write the handoff. [other_code]"), "handoff_due");
+        assert_eq!(code_from_text("bee x: [stale_note] write the note. [other_code]"), "stale_note");
         assert_eq!(code_from_text("list [1] [bee] [Not_Snake] [real_one]"), "real_one");
         assert_eq!(code_from_text("[WORKTREE_MERGE_UNKNOWN_ID] no granted worktree"), "worktree_merge_unknown_id");
     }
