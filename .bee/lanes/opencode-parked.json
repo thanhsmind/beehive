@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"opencode-parked\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"opencode-parked\" (lane).",
+  "next_action": "Merged into main at 38dc292; capture what settled, then bee close --feature opencode-parked, then write the handoff and continue in this session.",
   "created_at": "2026-12-13T11:06:54.368Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -118,15 +118,6 @@
         "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts",
         "acceptance": "0 run, 22 ignored, exit 0."
       }
-    ]
-  },
-  "merge_ready": {
-    "since": "2026-12-13T11:12:54.280Z",
-    "branch": "wt/opencode-parked",
-    "worktree_id": "beehive--wt--opencode-parked",
-    "uat": "pending",
-    "blocked_by": [
-      "leader-check"
     ]
   }
 }
