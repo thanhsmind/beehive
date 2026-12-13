@@ -1,0 +1,11 @@
+{
+  "id": "a-host-project-other-than-beehive-sets-e__101d1bac",
+  "decision": "101d1bac",
+  "condition": "a host project other than beehive sets eval.enabled true and needs the scorer files",
+  "tier": "manual",
+  "predicate": null,
+  "status": "waiting",
+  "created_at": "2026-12-13T05:38:52.882Z",
+  "updated_at": "2026-12-13T05:38:52.882Z",
+  "outcome": null
+}

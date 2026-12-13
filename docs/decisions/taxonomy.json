@@ -1104,6 +1104,7 @@
     "contract:skillstation-program-override",
     "contract:ku-1213c-drift",
     "phase-order",
-    "contract:factory-p1-eval-upkeep"
+    "contract:factory-p1-eval-upkeep",
+    "contract:factory-p3-scorers"
   ]
 }

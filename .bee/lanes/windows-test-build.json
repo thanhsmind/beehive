@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[6] lệnh `bee upkeep due --kind knowledge --json`",
-    "asked_at": "2026-12-13T04:53:46.544Z",
-    "session": "0065dfde-d96b-4cff-a9ee-13492e747785"
+    "subject": "[12] `.bee/tmp/ku/run13-1.json`: \"spawn_failed\"",
+    "asked_at": "2026-12-13T05:50:00.163Z",
+    "session": "9c62948b-6cf7-45e2-beaa-cec016e18976"
   },
   "route": {
     "class": "bugfix",

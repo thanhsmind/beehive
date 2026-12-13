@@ -1,0 +1,11 @@
+{
+  "id": "the-owner-adds-a-scorer-role-to-the-gove__101d1bac",
+  "decision": "101d1bac",
+  "condition": "the owner adds a scorer role to the governed team config",
+  "tier": "manual",
+  "predicate": null,
+  "status": "waiting",
+  "created_at": "2026-12-13T05:38:52.952Z",
+  "updated_at": "2026-12-13T05:38:52.952Z",
+  "outcome": null
+}
