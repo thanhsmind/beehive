@@ -263,7 +263,7 @@ guess.
 ## Adversarial-stdin tests and the fallback directory
 
 Read when: a hook unit test feeds empty, garbage, `null` or array stdin and
-the repository `.bee/logs/hooks.jsonl` grows after `cargo test`.
+the `hooks.jsonl` file in the repository's logs directory grows after `cargo test`.
 
 A row with no usable `cwd` does not resolve no root: `read_hook_context`
 falls back to the process directory, and under `cargo test` that is the
@@ -273,5 +273,6 @@ checkout, so the hook logged a real crash row there (67 fake activity rows in
 `std::env::current_dir()`. The `activity` and `model_guard` adversarial tests
 build their context with the fixture root as fallback and call `run_with`.
 Skipping log writes under `cfg(test)` was rejected because it would hide the
-very writes these tests exist to exercise. Check a new hook test by counting
-the lines of both the worktree and main-checkout `hooks.jsonl` around a run.
+very writes these tests exist to exercise. A test in `adapter.rs` pins the contract: a cwd-less malformed payload logs
+its gap into the given fallback root. Check a new hook test by counting the
+lines of both the worktree and main-checkout `hooks.jsonl` around a run.
