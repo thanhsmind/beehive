@@ -2818,5 +2818,10 @@
     "capped": 4,
     "dropped": 0,
     "archived_at": "2026-12-13T05:38:34.658Z"
+  },
+  "factory-p3-scorers": {
+    "capped": 5,
+    "dropped": 0,
+    "archived_at": "2026-12-13T06:45:52.013Z"
   }
 }

@@ -1,0 +1,182 @@
+{
+  "id": "fs3-2",
+  "title": "Score the five L0 checks from bee eval run and bee eval backfill and add the L1 sample to the eval report",
+  "feature": "factory-p3-scorers",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs",
+    "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/factory-p3-scorers/CONTEXT.md",
+    "docs/history/factory-p3-scorers/plan.md",
+    "packages/bee-rs/crates/bee/src/scores.rs"
+  ],
+  "decisions": [
+    "D3",
+    "D4",
+    "D8",
+    "12b4630f-9b58-45fc-ae99-2badbc3209f1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "fs3-1"
+  ],
+  "must_haves": {
+    "truths": [
+      "no-flail fails a cell with one fingerprint at 3 or more ledger rows tied to it, passes one below, and gives insufficient_evidence for a cell with no herded job",
+      "clean-close passes a feature with 0 gate reopens, 0 fix_first cells and 0 stalled jobs, and fails it on any one of them",
+      "proof-recorded passes a code or test cell whose trace has verify_passed true, verify_command equal to the cell verify and a non-empty verify_output, and fails it otherwise; other roles are not scored",
+      "no-guard-fight fails a session with two guard-deny rows of one code and passes a session whose codes all differ",
+      "tokens-in-band passes a job at or below its role's outlier line, fails one above, and gives insufficient_evidence when the role has fewer than 8 jobs with usage or the job has no usage; the line comes from the outlier code in report_outcomes, not a copy",
+      "bee eval run appends L0 rows for the window's closed features, never a second row for a (check, subject) pair, writes nothing with --dry-run, and its report carries a scores summary",
+      "bee eval backfill --since <ts> scores features closed since ts with run backfill-<stamp>; a second call adds no row; --dry-run writes nothing",
+      "the report l1 block lists per scorer id, rubric_sha, status and sample; sample picks cells by sha256(cell id, scorer id) below sampling_rate from the window's closed features with a role in scope, and is empty when l1.allowed is false or the scorer is not calibrated",
+      "bee eval backfill is in the command registry and its help lists its flags"
+    ],
+    "why": "L0 rates give a baseline every run without tokens, and the sample makes the L1 step bounded and repeatable (factory plan Gap 1, P3).",
+    "out_of_scope": [
+      "bee report scores",
+      "dispatching L1 reviewers (the skill does it)"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No LLM call",
+      "Never copy the outlier math; expose and call it"
+    ]
+  },
+  "action": "Create verbs/eval_l0.rs with one pure function per check over parsed inputs (cells of a feature from .bee/cells and .bee/cells/archive, audit gate rows, job records, ledger rows from report_errors), returning Verdict with a one-line reason. Expose the outlier line from report_outcomes as a pub(crate) function returning the per-role token threshold. Wire L0 into eval_group's gather and shell (dedupe by reading scores.jsonl), add 'eval backfill', and add the l1 scorer list and sample using scores.rs (scorer files, calibration status). Register the verb. Tests red-first with temp stores. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval",
+  "acceptance": "All truths hold with named tests; eval and report_outcomes tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fs3-2-impl",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs",
+      "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+    ],
+    "deviations": [
+      "red-first run before implementation — tests written with the code",
+      "sync-ack: eval-upkeep concept updated in the cell commit; eval-scores concept lands in fs3-4"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T06:10:57.774Z",
+    "behavior_change": false,
+    "verification_evidence": "63 eval and 38 report_outcomes tests pass on a fresh leader run; clippy clean",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval",
+    "claimed_at": "2026-12-13T05:54:17.256Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+    ],
+    "sync_ack": "eval-upkeep concept updated in the cell commit; eval-scores concept lands in fs3-4",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 996,
+    "report": {
+      "outcome": "L0 checks, eval run/backfill scoring and L1 sample added; clippy clean, tests green except one unrelated opencode test; commit acb54b4f9",
+      "commit": "acb54b4f9bbc7c81e19fcae7e7d00105f9ccad3f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs",
+        "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval — green:unit — 63 eval and 38 report_outcomes tests pass on a fresh leader run; clippy clean",
+      "deviations": [
+        "red-first run before implementation — tests written with the code"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool fails on the browser_files_upload anchor, unrelated"
+      ],
+      "patch_id": "2d909cffc4fd0ba50005019460775b18545b0cb9"
+    },
+    "reaction": "confirm",
+    "found": [
+      "opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool fails on the browser_files_upload anchor, unrelated"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 996 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "no-flail fails a cell with one fingerprint at 3 or more ledger rows tied to it, passes one below, and gives insufficient_evidence for a cell with no herded job",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "clean-close passes a feature with 0 gate reopens, 0 fix_first cells and 0 stalled jobs, and fails it on any one of them",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "proof-recorded passes a code or test cell whose trace has verify_passed true, verify_command equal to the cell verify and a non-empty verify_output, and fails it otherwise; other roles are not scored",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "no-guard-fight fails a session with two guard-deny rows of one code and passes a session whose codes all differ",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "tokens-in-band passes a job at or below its role's outlier line, fails one above, and gives insufficient_evidence when the role has fewer than 8 jobs with usage or the job has no usage; the line comes from the outlier code in report_outcomes, not a copy",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "bee eval run appends L0 rows for the window's closed features, never a second row for a (check, subject) pair, writes nothing with --dry-run, and its report carries a scores summary",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "bee eval backfill --since <ts> scores features closed since ts with run backfill-<stamp>; a second call adds no row; --dry-run writes nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "the report l1 block lists per scorer id, rubric_sha, status and sample; sample picks cells by sha256(cell id, scorer id) below sampling_rate from the window's closed features with a role in scope, and is empty when l1.allowed is false or the scorer is not calibrated",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "bee eval backfill is in the command registry and its help lists its flags",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T06:43:53.494Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 181354,
+    "cached": 4975279,
+    "total": 5156633,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 181354,
+        "cached": 4975279,
+        "total": 5156633
+      }
+    },
+    "jobs": [
+      "job-1797141258094-377015-1"
+    ]
+  }
+}

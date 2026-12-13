@@ -1,0 +1,201 @@
+{
+  "id": "fs3-1",
+  "title": "Add the score store, the scorer file parser, bee scores record and the calibration verbs",
+  "feature": "factory-p3-scorers",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/errors.rs",
+    "packages/bee-rs/crates/bee/src/scores.rs",
+    "packages/bee-rs/crates/bee/src/main.rs",
+    "packages/bee-rs/crates/bee/src/verbs/scores_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/factory-p3-scorers/CONTEXT.md",
+    "docs/history/factory-p3-scorers/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D5",
+    "D6",
+    "D7",
+    "12b4630f-9b58-45fc-ae99-2badbc3209f1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "an error-ledger row written with no job while BEE_HERDING_JOB_ID is set carries that job id; with the variable unset the job stays null",
+      "the merged error rows read by report errors and eval run fill cell, role and feature from .bee/mailbox/<job>/job.json when a row has a job and lacks them",
+      "one module owns the bee-score/1 row type with typed Layer and Scope enums and the one append writer to .bee/scores.jsonl",
+      "a scorer file .bee/scorers/<id>.md parses into id, scope roles, labels with scores, passing_score, sampling_rate and self_improvement, and rubric_sha is the first 12 hex of sha256 over the file bytes; a file with no insufficient_evidence label at the passing score is refused by name",
+      "bee scores record appends one L1 row with score from the label, passed from passing_score and the current rubric_sha, and refuses an unknown scorer, an unknown label or an empty reason with nothing written",
+      "bee scores record --from-text records every fenced json score block in a reviewer reply in one call and refuses the whole call when one block is invalid",
+      "bee scores calibration add writes {cell, label, by, ts} to .bee/scorers/<id>/calibration.jsonl; bee scores calibration status reports labeled, scored, agree, false_fail, owner_labels and calibrated, and calibrated is true only with 20 current-sha rows, at least 16 agreeing and at most 2 false fails",
+      "a rubric edit changes rubric_sha and the calibration status stops counting rows with the old sha",
+      "bee scores record, calibration add and calibration status are in the command registry and their help lists their flags"
+    ],
+    "why": "L1 scores need one typed store and a calibrated trust gate before any sample runs (factory plan Gap 1 items 1 to 4).",
+    "out_of_scope": [
+      "L0 checks",
+      "bee report scores",
+      "the scorer files themselves (fs3-4)"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No LLM call",
+      "Write only .bee/scores.jsonl and calibration.jsonl"
+    ]
+  },
+  "action": "Fill the job in the one ledger writer (errors::record or the ErrorEvent constructor) from BEE_HERDING_JOB_ID; map job to cell, role and feature in report_errors read_rows through the job record reader report_outcomes already uses. Create crate-level scores.rs with ScoreRow, Layer, Scope, the scorer file parser (frontmatter YAML via the crate's existing frontmatter parser; rg serde_yaml or frontmatter), rubric_sha (reuse the crate sha256 helper) and the append writer. Create verbs/scores_group.rs for 'scores record' (including --from-text with fenced ```json score blocks) and 'scores calibration add|status', modeled on eval_group.rs (own try_native, hand parser, pure fns, thin shell). Register in verbs/mod.rs and the registry by hand as eval run was added; run the registry and command-count tests. Use temp scorer fixtures in tests. Tests red-first. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- scores",
+  "acceptance": "All truths hold with named tests; scores, errors and registry tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fs3-1-impl",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/errors.rs",
+      "packages/bee-rs/crates/bee/src/scores.rs",
+      "packages/bee-rs/crates/bee/src/main.rs",
+      "packages/bee-rs/crates/bee/src/verbs/scores_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "deviations": [
+      "opencode_plugin_contracts failure not re-run on a clean tree",
+      "red-first run before the implementation not done",
+      "sync-ack: error-ledger concept line updated in the cell commit; eval-scores concept lands in fs3-4"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T05:54:11.648Z",
+    "behavior_change": false,
+    "verification_evidence": "32 scores tests pass, clippy clean; only full-suite red is the opencode binary anchor test",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- scores",
+    "claimed_at": "2026-12-13T05:41:09.453Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "sync_ack": "error-ledger concept line updated in the cell commit; eval-scores concept lands in fs3-4",
+    "mistakes": [
+      {
+        "wrong": "implementation before the failing test",
+        "better": "run the test red first",
+        "fix_at": "none"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 1337,
+    "report": {
+      "outcome": "Score store, scorer parser, scores record and calibration verbs plus ledger job fill added; scores tests and clippy green, one unrelated opencode test fails; commit 9f9f1fe49",
+      "commit": "9f9f1fe4937731de87e067f5ef3ab4d53464877d",
+      "files": [
+        "packages/bee-rs/crates/bee/src/errors.rs",
+        "packages/bee-rs/crates/bee/src/scores.rs",
+        "packages/bee-rs/crates/bee/src/main.rs",
+        "packages/bee-rs/crates/bee/src/verbs/scores_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+        "docs/knowledge/areas/workflow-state/error-ledger.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- scores — green:unit — 32 scores tests pass, clippy clean; only full-suite red is the opencode binary anchor test",
+      "deviations": [
+        "opencode_plugin_contracts failure not re-run on a clean tree",
+        "red-first run before the implementation not done"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "verb_doctrine_home_allowlist.txt holds three scores lines that fs3-4 should remove once the skill names the verbs"
+      ],
+      "patch_id": "98f5824d17ae60d0698b183c6dcbce24032838ed"
+    },
+    "reaction": "confirm",
+    "found": [
+      "verb_doctrine_home_allowlist.txt holds three scores lines that fs3-4 should remove once the skill names the verbs"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "an error-ledger row written with no job while BEE_HERDING_JOB_ID is set carries that job id; with the variable unset the job stays null",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "the merged error rows read by report errors and eval run fill cell, role and feature from .bee/mailbox/<job>/job.json when a row has a job and lacks them",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+          },
+          {
+            "requirement": "one module owns the bee-score/1 row type with typed Layer and Scope enums and the one append writer to .bee/scores.jsonl",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "a scorer file .bee/scorers/<id>.md parses into id, scope roles, labels with scores, passing_score, sampling_rate and self_improvement, and rubric_sha is the first 12 hex of sha256 over the file bytes; a file with no insufficient_evidence label at the passing score is refused by name",
+            "artifact": "packages/bee-rs/crates/bee/src/scores.rs"
+          },
+          {
+            "requirement": "bee scores record appends one L1 row with score from the label, passed from passing_score and the current rubric_sha, and refuses an unknown scorer, an unknown label or an empty reason with nothing written",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/scores_group.rs"
+          },
+          {
+            "requirement": "bee scores record --from-text records every fenced json score block in a reviewer reply in one call and refuses the whole call when one block is invalid",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/scores_group.rs"
+          },
+          {
+            "requirement": "bee scores calibration add writes {cell, label, by, ts} to .bee/scorers/<id>/calibration.jsonl; bee scores calibration status reports labeled, scored, agree, false_fail, owner_labels and calibrated, and calibrated is true only with 20 current-sha rows, at least 16 agreeing and at most 2 false fails",
+            "artifact": "packages/bee-rs/crates/bee/src/scores.rs"
+          },
+          {
+            "requirement": "a rubric edit changes rubric_sha and the calibration status stops counting rows with the old sha",
+            "artifact": "packages/bee-rs/crates/bee/src/scores.rs"
+          },
+          {
+            "requirement": "bee scores record, calibration add and calibration status are in the command registry and their help lists their flags",
+            "artifact": "packages/bee-rs/crates/bee/src/scores.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T06:43:53.481Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 172514,
+    "cached": 3468531,
+    "total": 3641045,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 172514,
+        "cached": 3468531,
+        "total": 3641045
+      }
+    },
+    "jobs": [
+      "job-1797140470440-247811-1"
+    ]
+  }
+}

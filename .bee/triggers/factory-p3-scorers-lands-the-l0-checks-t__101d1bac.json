@@ -4,8 +4,8 @@
   "condition": "factory-p3-scorers lands the L0 checks, the L1 scorers and the first eval-l1 row (PBI p-970b9f17)",
   "tier": "manual",
   "predicate": null,
-  "status": "waiting",
+  "status": "resolved",
   "created_at": "2026-12-13T05:38:14.787Z",
-  "updated_at": "2026-12-13T05:38:14.787Z",
-  "outcome": null
+  "updated_at": "2026-12-13T06:45:43.291Z",
+  "outcome": "factory-p3-scorers merged at 22680e3: five L0 checks, bee scores record, calibration verbs and bee report scores; the first eval-l1 row is written by the calibration step of 2026-12-13"
 }

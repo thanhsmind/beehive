@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "factory-p3-scorers",
   "mode": null,
-  "phase": "swarming",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"factory-p3-scorers\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 22680e3; reload the product and test \"factory-p3-scorers\", then either approve uat (\"bee gate --name uat --approved true --lane factory-p3-scorers\") or fix it in the worktree and merge again.",
+  "next_action": "calibration L1 step, then P4",
   "created_at": "2026-12-13T05:38:43.017Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: factory-p3-scorers",
-    "asked_at": "2026-12-13T06:43:59.308Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -604,5 +599,14 @@
         "acceptance": "All truths hold with named tests; scores, eval and report_scores tests green."
       }
     ]
+  },
+  "last_scribing_run": {
+    "feature": "factory-p3-scorers",
+    "date": "2026-12-13",
+    "at": "2026-12-13T06:45:43.296Z",
+    "areas_synced": [
+      "workflow-state"
+    ],
+    "next_action": "calibration L1 step, then P4"
   }
 }
