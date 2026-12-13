@@ -21,13 +21,12 @@ Evidence from `bee report errors --since 7d` on 2026-12-13 in the main checkout:
 
 ## Read set
 
-- docs/knowledge/areas/workflow-state/error-ledger.md — the row, the eight sources, the code rule.
-- docs/knowledge/areas/workflow-state/error-ledger-reader.md — `recovered`, the report and the feedback source.
-- docs/history/factory-p0b-error-ledger/CONTEXT.md — the locked D1–D11 this feature touches.
-- packages/bee-rs/crates/bee/src/errors.rs — `code_from_text`, `note_refusal`, `cli_refusal`.
-- packages/bee-rs/crates/bee/src/verbs/mod.rs — `record_timing`, `resolve_feature`.
-- packages/bee-rs/crates/bee/src/session_identity.rs — `env_session_id`.
-- packages/bee-rs/crates/bee/src/hooks/adapter.rs — `read_hook_context`, `resolve_roots`.
+| Concept | Why |
+|---|---|
+| `docs/knowledge/areas/workflow-state/error-ledger.md` | the row, the eight sources, the code rule |
+| `docs/knowledge/areas/workflow-state/error-ledger-reader.md` | `recovered`, the report and the feedback source |
+
+Code read: `errors.rs` (`code_from_text`, `note_refusal`, `cli_refusal`), `verbs/mod.rs` (`record_timing`, `resolve_feature`), `session_identity.rs` (`env_session_id`), `hooks/adapter.rs` (`read_hook_context`, `resolve_roots`), and docs/history/factory-p0b-error-ledger/CONTEXT.md (D1–D11).
 
 ## Decisions
 
