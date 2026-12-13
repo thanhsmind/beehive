@@ -695,6 +695,25 @@ fn an_absent_skillstation_cli_is_a_loud_skip_and_the_onboard_still_applies() {
 }
 
 #[test]
+fn run_skillstation_with_a_missing_program_says_it_is_not_on_path() {
+    struct ClearProgram;
+    impl Drop for ClearProgram {
+        fn drop(&mut self) {
+            super::apply::set_skillstation_program(None);
+        }
+    }
+
+    let scratch = tempfile::tempdir().unwrap();
+    let _clear = ClearProgram;
+    super::apply::set_skillstation_program(Some(scratch.path().join("absent").join("skillstation")));
+
+    let err = super::apply::run_skillstation(scratch.path(), &["skill", "list", "--json"])
+        .expect_err("a missing program never yields a value");
+
+    assert_eq!(err, "skillstation is not on PATH");
+}
+
+#[test]
 fn design_offer_flag_is_listed_in_onboard_help() {
     let raw = include_str!("../generated/registry_payload.json");
     let payload: Value = serde_json::from_str(raw).expect("the embedded registry payload parses");
