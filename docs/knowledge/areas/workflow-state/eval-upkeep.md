@@ -12,7 +12,7 @@ bee:
   decisions: ["factory-p1-eval-upkeep D1, D2, D3, D4, D5, D6, D7, D8, D9 (docs/history/factory-p1-eval-upkeep/CONTEXT.md)"]
   sources: [docs/history/factory-p1-eval-upkeep/CONTEXT.md, docs/history/factory-p1-eval-upkeep/plan.md, docs/history/research/warp-self-improving-factory-plan.md]
   authoritative_for: "workflow-state: the eval upkeep kind, its reasons, the L1 bound, the eval-l1 audit kind, bee eval run and the eval report"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_l0.rs, packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, packages/bee-rs/crates/bee/src/verbs/report_scores.rs, skills/bee-eval-upkeep/SKILL.md]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_l0.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, packages/bee-rs/crates/bee/src/verbs/report_scores.rs, skills/bee-eval-upkeep/SKILL.md]
   verified_at: 2026-12-13
 ---
 
@@ -57,19 +57,11 @@ The field layout of the report is in `eval_group.rs`; read the code, not this co
 
 ## The skill
 
-`bee-eval-upkeep` is started by a scheduler or the owner and runs the verb, runs the L1 step when it is allowed, names a surface owner for each candidate from the code that emits the failure, files one proposed PBI per candidate, and sends waggledance mail only when a candidate exists. It edits no source, skill, scorer or doctrine file, approves no gate, and writes bee state only through the CLI. The calibration procedure is in the skill. Whether the waggledance tick dispatches every due kind, `eval` included, is waggledance code and was not known when this was written: check `waggledance upkeep daily --dry-run` before relying on the schedule.
+`bee-eval-upkeep` is started by a scheduler or the owner and runs the verb, runs the L1 step when it is allowed, names a surface owner for each candidate from the code that emits the failure, files one proposed PBI per candidate, and sends waggledance mail only when a candidate exists or a verdict is `not_moved`. Its check step starts the drafting entry of `bee-evolving` for `proposals_due`. It edits no source, skill, scorer or doctrine file, approves no gate, and writes bee state only through the CLI. The calibration procedure is in the skill. Whether the waggledance tick dispatches every due kind, `eval` included, is waggledance code and was not known when this was written: check `waggledance upkeep daily --dry-run` before relying on the schedule.
 
-## Proposal records
+## Proposals
 
-Read when: you record or read a proposal with `bee eval proposal add`, `bee eval proposal merged` or `bee eval proposal list`, or you need to know where a baseline rate came from.
-
-A repeated failure gets one append-only record in the proposals file under the eval store before the owner picks it at Gate A, and a baseline before anyone says a fix moved a number. The key is a ledger fingerprint, or `check:<id>` for an L0 check. No event stores a state: the state of a key is the last event that names it (a draft is `drafted`, a no_change `retired`, a merged `merged`, a verdict `moved` or `not_moved`), because a stored field would have to be kept in step with the events and would drift. The verbs write the text a caller gives them and call no model.
-
-`add` refuses an empty reason, a key with an open draft (a no_change too, so one key never holds two live proposals) and a key merged without a verdict; `merged` refuses a key that is not `drafted`. A refusal writes nothing. `merged` stores the rate over the 7 days before the commit time read from git, not the clock of the call, so a late record still measures the window before the fix: error events per 1000 rows of the timings log for a fingerprint, failed rows per scored row for a check key (an `insufficient_evidence` row is not scored). With no exposure in the window the baseline is 0; that default is a guess, not a measured fact. Decisions: factory-p4-close-loop D1 and D2 (`docs/history/factory-p4-close-loop/CONTEXT.md`).
-
-Read when: `bee eval run` lists `proposals_due` or `verdicts`, or `bee upkeep due` gives `clusters_at_threshold` or `after_merge_checks_due`.
-
-`proposals_due` is one pure fold shared by the run and by `bee upkeep due`, so the item and the report cannot disagree: a key is due when its window count reaches `eval.candidate_min_count` and it has no record or a `no_change` that has recurred, or when its state is `not_moved`. A `no_change` counts only events after the retire time, so a retired key stays quiet until it recurs. `drafted`, `merged` and `moved` keys are never due. A filed fingerprint is due without a record because the PBI that holds it is not a proposal. The verdict pass measures from the time `merged` was recorded and gates on timing rows for every key kind, a check key too, so one knob (`eval.after_merge_min_runs`) governs both; the rate itself is per key kind. A dry run reports the verdict and writes no event. The upkeep reason `after_merge_checks_due` counts merged keys that already have the runs, which the next run turns into a verdict. Decisions: factory-p4-close-loop D3 to D6.
+What happens to a candidate after the PBI is filed (one proposal record per repeated failure, `proposals_due`, the baseline and the after-merge verdict, the drafting entry and the check step) is in [eval-proposals.md](eval-proposals.md). Read it when `bee eval run` lists `proposals_due` or `verdicts`, or `bee upkeep due` gives `clusters_at_threshold` or `after_merge_checks_due`.
 
 ## Decisions
 
