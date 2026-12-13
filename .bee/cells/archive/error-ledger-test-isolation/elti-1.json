@@ -1,0 +1,134 @@
+{
+  "id": "elti-1",
+  "title": "Keep test builds from writing the error ledger of a real store",
+  "feature": "error-ledger-test-isolation",
+  "lane": "small",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/errors.rs"
+  ],
+  "read_first": [
+    "docs/history/error-ledger-test-isolation/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/errors.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "fdb66d45-bead-4915-8ef6-728e6aede888"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "rust-runtime"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "in a cfg(test) build the error ledger writer appends nothing when the root is not under std::env::temp_dir()",
+      "in a cfg(test) build the writer still appends a row under a temporary root, so the existing ledger tests stay green",
+      "the release build writes the ledger for any root, unchanged"
+    ],
+    "why": "Unit tests wrote guard-deny rows into the main ledger and the eval loop read them as worker friction (eval proposal f614d2cac829).",
+    "out_of_scope": [
+      "cleaning existing ledger rows",
+      "worker_guard mode A rules"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Never edit .bee/*.jsonl by hand"
+    ]
+  },
+  "action": "Write the failing test first: a test that records an event under a root outside temp_dir (for example a tempdir path rebased under the crate's CARGO_MANIFEST_DIR target folder, cleaned after) and asserts no errors.jsonl appears. Watch it fail. Then gate record_with_job with cfg!(test) and a temp_dir prefix check on the canonical root. Run every errors and hook test. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+  "acceptance": "All truths hold with named tests; errors and hooks tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "elti-1-fix",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/errors.rs",
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "deviations": [
+      "worker reported partial only for opencode_plugin_contracts, an environmental red outside this cell",
+      "sync-ack: suspect concepts outside the ledger writer"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T10:12:43.051Z",
+    "behavior_change": false,
+    "verification_evidence": "all pass except opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap (installed opencode binary lacks anchor browser_files_upload; not touched by this change)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+    "claimed_at": "2026-12-13T10:05:53.029Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "sync_ack": "suspect concepts outside the ledger writer",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 31,
+    "report": {
+      "outcome": "Test builds no longer write the error ledger outside temp_dir; clippy clean, full suite green except one unrelated opencode-binary contract test; commit a54f0bc48",
+      "commit": "a54f0bc48fca2712de9fbf999f8a3ff4462b978d",
+      "files": [
+        "packages/bee-rs/crates/bee/src/errors.rs",
+        "docs/knowledge/areas/workflow-state/error-ledger.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors — green:unit — all pass except opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap (installed opencode binary lacks anchor browser_files_upload; not touched by this change)",
+      "deviations": [
+        "worker reported partial only for opencode_plugin_contracts, an environmental red outside this cell"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "opencode_plugin_contracts fails on the installed opencode binary (anchor browser_files_upload missing), independent of errors.rs"
+      ],
+      "patch_id": "7daeb464fccf527776c2a757d3dd142a2495c284"
+    },
+    "reaction": "confirm",
+    "found": [
+      "opencode_plugin_contracts fails on the installed opencode binary (anchor browser_files_upload missing), independent of errors.rs"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "in a cfg(test) build the error ledger writer appends nothing when the root is not under std::env::temp_dir()",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "in a cfg(test) build the writer still appends a row under a temporary root, so the existing ledger tests stay green",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "the release build writes the ledger for any root, unchanged",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T10:19:54.715Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 45478,
+    "cached": 353599,
+    "total": 399077,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 45478,
+        "cached": 353599,
+        "total": 399077
+      }
+    },
+    "jobs": [
+      "job-1797156353491-1866426-1"
+    ]
+  }
+}

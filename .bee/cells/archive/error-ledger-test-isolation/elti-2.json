@@ -1,0 +1,161 @@
+{
+  "id": "elti-2",
+  "title": "Prove the worker_guard and errors tests leave the checkout ledger untouched",
+  "feature": "error-ledger-test-isolation",
+  "lane": "small",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/errors.rs"
+  ],
+  "read_first": [
+    "docs/history/error-ledger-test-isolation/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "fdb66d45-bead-4915-8ef6-728e6aede888"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "rust-runtime"
+  ],
+  "deps": [
+    "elti-1"
+  ],
+  "must_haves": {
+    "truths": [
+      "running the worker_guard, write_guard and errors unit tests in this worktree adds zero rows to the ledger of the control checkout at /mnt/data/Projects/goglbe/beehive, measured as a line count before and after",
+      "a named test pins that a non-temporary root gets no ledger row in a test build"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code",
+      "Never write the real store"
+    ]
+  },
+  "action": "You are the independent tester for elti-1. Read its diff. Count lines of /mnt/data/Projects/goglbe/beehive/.bee/logs/errors.jsonl, run the worker_guard, write_guard and errors unit tests, count again, and report both numbers. Add any missing named test. If a truth fails, stop and report [BLOCKED] with the output. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+  "acceptance": "Both truths hold; the counts are in the report.",
+  "tester_rule": true,
+  "status": "capped",
+  "trace": {
+    "worker": "elti-2-test",
+    "outcome": "Both truths hold: control ledger 579->579 across worker_guard/write_guard/errors and full suite; named non-temp-root test exists and goes red without the guard; no files changed, tested commit a54f0bc48",
+    "files_changed": [
+      "docs/history/error-ledger-test-isolation/CONTEXT.md",
+      "docs/history/error-ledger-test-isolation/plan.md",
+      "docs/knowledge/areas/workflow-state/error-ledger.md",
+      "packages/bee-rs/crates/bee/src/errors.rs"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the ledger writer"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T10:20:00.827Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --bin bee -- errors (82 passed) + full proof (clippy clean, unit 6359 passed) — green:unit — tester cell for errors.rs ledger gating; one plugin-contracts integration test red on the installed third-party CLI",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors",
+    "claimed_at": "2026-12-13T10:12:45.636Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "sync_ack": "suspect concepts are outside the ledger writer",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "disabled the guard to watch the named test fail before trusting it"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "measured real ledger line counts and diffed content instead of trusting elti-1's report"
+      }
+    ],
+    "commit_pending": "tester cell: elti-1 already ships the named test; tester changed no file",
+    "changed_lines": 31,
+    "report": {
+      "outcome": "Both truths hold: control ledger 579->579 across worker_guard/write_guard/errors and full suite; named non-temp-root test exists and goes red without the guard; no files changed, tested commit a54f0bc48",
+      "commit": "a54f0bc48fca2712de9fbf999f8a3ff4462b978d",
+      "files": [
+        "docs/history/error-ledger-test-isolation/CONTEXT.md",
+        "docs/history/error-ledger-test-isolation/plan.md",
+        "docs/knowledge/areas/workflow-state/error-ledger.md",
+        "packages/bee-rs/crates/bee/src/errors.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- errors — green:red-first — cargo test --release --bin bee -- errors (82 passed) + full proof (clippy clean, unit 6359 passed) — green:unit — tester cell for errors.rs ledger gating; one plugin-contracts integration test red on the installed third-party CLI",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — disabled the guard to watch the named test fail before trusting it",
+        "bee-principle-prove-it-works — measured real ledger line counts and diffed content instead of trusting elti-1's report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "new named test — elti-1 already ships errors_record_in_a_test_build_writes_nothing_under_a_root_outside_temp_dir"
+      ],
+      "unknowns": [
+        "write_guard herded_worker_guard_allows_git_merge_with_a_supervisor_plus_a_leader failed once in full suite, passed 6 reruns; flake cause unproven"
+      ],
+      "found": [
+        "plugin-contracts tool-anchor test red against the installed third-party CLI 2.5.x (browser_files_upload)",
+        "release-binary cli-refusal rows (dossier_dispatch_unlogged, blind check) land in the worktree ledger during the leader's session",
+        "worker guard denied a heredoc that merely named the plugin CLI in prose text"
+      ],
+      "patch_id": "7daeb464fccf527776c2a757d3dd142a2495c284"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "new named test — elti-1 already ships errors_record_in_a_test_build_writes_nothing_under_a_root_outside_temp_dir"
+    ],
+    "unknowns": [
+      "write_guard herded_worker_guard_allows_git_merge_with_a_supervisor_plus_a_leader failed once in full suite, passed 6 reruns; flake cause unproven"
+    ],
+    "found": [
+      "plugin-contracts tool-anchor test red against the installed third-party CLI 2.5.x (browser_files_upload)",
+      "release-binary cli-refusal rows (dossier_dispatch_unlogged, blind check) land in the worktree ledger during the leader's session",
+      "worker guard denied a heredoc that merely named the plugin CLI in prose text"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "running the worker_guard, write_guard and errors unit tests in this worktree adds zero rows to the ledger of the control checkout at /mnt/data/Projects/goglbe/beehive, measured as a line count before and after",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          },
+          {
+            "requirement": "a named test pins that a non-temporary root gets no ledger row in a test build",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T10:20:01.121Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 44390,
+    "cached": 322737,
+    "total": 367127,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 44390,
+        "cached": 322737,
+        "total": 367127
+      }
+    },
+    "jobs": [
+      "job-1797156765906-1968515-1"
+    ]
+  }
+}
