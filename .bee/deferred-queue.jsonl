@@ -1634,3 +1634,13 @@
 {"ts":"2026-12-12T11:56:02.066Z","event":"add","id":"e153f4e3-6f01-498b-90bb-b3462c7d7d4b","kind":"worktree-cleanup","feature":"ku-1212-hold","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--ku-1212-hold"],"reason":"Worktree beehive--wt--ku-1212-hold (branch wt/ku-1212-hold) merged into main at 2acf429221a2ada2cf0895085889cb4c9c3d019e and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-12T15:41:55.578Z","event":"add","id":"62612ad0-166e-48af-9d95-3bd75c7d90d1","kind":"worktree-cleanup","feature":"cite-shapes","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--cite-shapes"],"reason":"Worktree beehive--wt--cite-shapes (branch wt/cite-shapes) merged into main at 2f085d6defd06227a0dd6a82eed287e897855a29 and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-13T00:42:20.782Z","event":"add","id":"82d7fa82-11f5-4c72-9d4e-d365d41b2df8","kind":"worktree-cleanup","feature":"own-project-handoff","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--own-project-handoff"],"reason":"Worktree beehive--wt--own-project-handoff (branch wt/own-project-handoff) merged into main at c2202df32aa30921217ec057660c572521d7cb73 and kept per default (D1) — remove it with `bee worktree prune`."}
+{"ts":"2026-12-13T02:09:45.956Z","event":"complete","id":"62612ad0-166e-48af-9d95-3bd75c7d90d1"}
+{"ts":"2026-12-13T02:09:49.863Z","event":"complete","id":"9ed6bb40-6435-40c3-8c77-9356e2eded9a"}
+{"ts":"2026-12-13T02:09:53.454Z","event":"complete","id":"ed6b045c-a910-43ba-8e6a-d6cf57ce9501"}
+{"ts":"2026-12-13T02:09:57.686Z","event":"complete","id":"ab70f7db-f0b1-4f40-955b-8e30f2536a84"}
+{"ts":"2026-12-13T02:10:01.948Z","event":"complete","id":"e153f4e3-6f01-498b-90bb-b3462c7d7d4b"}
+{"ts":"2026-12-13T02:10:05.566Z","event":"complete","id":"9595f6a4-2f4d-4059-88e2-7bab0958feed"}
+{"ts":"2026-12-13T02:10:09.078Z","event":"complete","id":"d92d0bfa-b458-4d2b-b9c1-67e9fdde6d57"}
+{"ts":"2026-12-13T02:10:12.668Z","event":"complete","id":"82d7fa82-11f5-4c72-9d4e-d365d41b2df8"}
+{"ts":"2026-12-13T02:10:16.668Z","event":"complete","id":"c91b96ae-7868-4fcb-9301-e1b7df467ca8"}
+{"ts":"2026-12-13T02:10:20.012Z","event":"complete","id":"f2ca0608-498d-49f8-a044-5d04a53428c5"}
