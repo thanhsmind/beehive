@@ -1044,6 +1044,7 @@ fn expected_opencode_payload(session_id: &str, cwd: &Path, tool_name: &str, tool
 // ═════════════════════════════════════════════════════════════════════════
 
 #[cfg(unix)]
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn every_blocking_mapped_row_denies_allows_crashes_and_reports_a_missing_binary() {
     node_or_skip!("every_blocking_mapped_row_denies_allows_crashes_and_reports_a_missing_binary");
@@ -1260,6 +1261,7 @@ const TWO_X_BLOCKING_TOOLS: &[&str] =
     &["shell", "patch", "subagent", "write", "edit", "read", "grep", "glob", "question"];
 
 #[cfg(unix)]
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn every_blocking_row_denies_allows_crashes_and_reports_a_missing_binary_through_the_2x_entry() {
     node_or_skip!("every_blocking_row_denies_allows_crashes_and_reports_a_missing_binary_through_the_2x_entry");
@@ -1338,6 +1340,7 @@ fn every_blocking_row_denies_allows_crashes_and_reports_a_missing_binary_through
     assert!(failures.is_empty(), "2.x entry failures:\n{}", failures.join("\n"));
 }
 
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn the_2x_entry_reuses_the_one_rule_core_without_a_second_mapping_table() {
     assert!(PLUGIN_SOURCE.contains("export default { id: \"bee-guard\", server, setup }"));
@@ -1348,6 +1351,7 @@ fn the_2x_entry_reuses_the_one_rule_core_without_a_second_mapping_table() {
 }
 
 #[cfg(unix)]
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn advisory_surfaces_never_throw_regardless_of_the_bee_binarys_behavior() {
     node_or_skip!("advisory_surfaces_never_throw_regardless_of_the_bee_binarys_behavior");
@@ -1406,6 +1410,7 @@ fn advisory_surfaces_never_throw_regardless_of_the_bee_binarys_behavior() {
 }
 
 #[cfg(unix)]
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn shell_env_hook_exports_session_id_and_runtime_when_session_id_present() {
     node_or_skip!("shell_env_hook_exports_session_id_and_runtime_when_session_id_present");
@@ -1480,6 +1485,7 @@ fn shell_env_hook_exports_session_id_and_runtime_when_session_id_present() {
 }
 
 #[cfg(not(unix))]
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn opencode_plugin_fixtures_skip_on_non_unix() {
     eprintln!(
@@ -1810,6 +1816,7 @@ fn opencode_belt_shape_marker(shape: &str) -> &'static str {
     }
 }
 
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn three_belt_parity_every_blocking_rule_hits_helper_claude_codex_and_opencode() {
     let catalog = derive_catalog();
@@ -2058,6 +2065,7 @@ fn discovery_doc_names_as_a_gap(name: &str, markers: &[&str]) -> bool {
 /// ADVISORY hook the catalog gains that a belt does not wire, and that
 /// is not named as a gap (on that rule's own line — F5), fails here
 /// rather than shipping silently.
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn advisory_gaps_the_plugin_does_not_wire_are_named_not_silent() {
     let catalog = derive_catalog();
@@ -2260,6 +2268,7 @@ fn path_ok(path: PathBuf) -> Result<PathBuf, String> {
 
 /// The resolver's own contract, pinned without needing an opencode install:
 /// a shebang script and a `.cmd` stub are wrappers; an ELF payload is not.
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn a_wrapper_script_is_never_mistaken_for_the_bundled_payload() {
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -2280,6 +2289,7 @@ fn a_wrapper_script_is_never_mistaken_for_the_bundled_payload() {
     assert!(!is_wrapper_script(&missing), "an unreadable path is not a wrapper claim");
 }
 
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn plain_exec_target_follows_only_a_single_absolute_exec() {
     let wrapper = b"#!/bin/sh\nexport OPENCODE_DISABLE_AUTOUPDATE=1\nexec /usr/lib/opencode/opencode \"$@\"\n";
@@ -2346,6 +2356,7 @@ impl FakePath {
 }
 
 #[cfg(unix)]
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn the_path_walk_falls_through_a_silent_manager_shim_to_an_exec_wrappers_payload() {
     let exec_wrapper = |payload: &Path| {
@@ -2585,6 +2596,7 @@ fn derive_opencode_tool_registry(text: &str) -> Result<BTreeMap<String, Option<b
     Ok(registry)
 }
 
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn the_registry_derivation_reads_both_the_1_18_and_the_2_x_set_literal() {
     let pad = " ".repeat(FILEPATH_SCAN_WINDOW + 1);
@@ -2617,6 +2629,7 @@ fn the_registry_derivation_reads_both_the_1_18_and_the_2_x_set_literal() {
     assert!(derive_opencode_tool_registry("no set literal here").is_err());
 }
 
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn the_2_5_marker_selects_automation_create_and_its_absence_still_requires_schedule_create() {
     let pad = " ".repeat(FILEPATH_SCAN_WINDOW + 1);
@@ -2638,6 +2651,7 @@ fn the_2_5_marker_selects_automation_create_and_its_absence_still_requires_sched
 }
 
 #[cfg(unix)]
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn an_automation_create_prompt_or_code_action_calls_no_hook() {
     node_or_skip!("an_automation_create_prompt_or_code_action_calls_no_hook");
@@ -2666,6 +2680,7 @@ fn an_automation_create_prompt_or_code_action_calls_no_hook() {
 /// `discovery_doc_names_as_a_gap`, reused here rather than a second
 /// document-global check) — the exact discipline that would have caught
 /// `apply_patch` before oc-3, and now catches the next such tool by name.
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap() {
     let text = match opencode_binary_text() {
@@ -2749,6 +2764,7 @@ fn every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_
 ///
 /// `bee hook <name>` decides an unknown name from argv alone, before it reads stdin, so this
 /// stays cheap and cannot hang.
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn every_advisory_hook_the_opencode_belt_calls_is_a_hook_bee_serves() {
     use std::io::Write;
@@ -2796,6 +2812,7 @@ fn every_advisory_hook_the_opencode_belt_calls_is_a_hook_bee_serves() {
 }
 
 #[cfg(unix)]
+#[ignore = "opencode support parked: decision 8c2fe638, resume with PBI p-f892c9f4"]
 #[test]
 fn session_init_carries_the_belt_contract_and_a_mismatch_line_is_toasted() {
     node_or_skip!("session_init_carries_the_belt_contract_and_a_mismatch_line_is_toasted");
