@@ -671,4 +671,177 @@ mod tests {
         assert!(score_blocks("```json score\n{}\n").is_err());
         assert!(score_blocks("nothing here").unwrap().is_empty());
     }
+
+    fn onboarded() -> (tempfile::TempDir, PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(tmp.path()).unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        std::fs::create_dir_all(root.join(".bee").join("logs")).unwrap();
+        std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        (tmp, root)
+    }
+
+    fn bee(root: &Path, words: &[&str]) -> std::process::Output {
+        std::process::Command::new(crate::test_support::built_bee())
+            .args(words)
+            .env_remove("BEE_HERDING_WORKER")
+            .env_remove("BEE_HERDING_JOB_ID")
+            .current_dir(root)
+            .output()
+            .unwrap()
+    }
+
+    fn bee_json(root: &Path, words: &[&str]) -> (bool, Value) {
+        let out = bee(root, words);
+        let doc = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stdout)));
+        (out.status.success(), doc)
+    }
+
+    fn put_scorer(root: &Path, id: &str, text: &str) {
+        std::fs::create_dir_all(scorers_dir(root)).unwrap();
+        std::fs::write(scorers_dir(root).join(format!("{id}.md")), text).unwrap();
+    }
+
+    fn calibration_set(root: &Path, good_agree: usize, false_fail: usize, weak_agree: usize) {
+        let s = Scorer::load(root, "test-quality").unwrap();
+        for i in 0..10 {
+            let cell = format!("g-{i}");
+            append_calibration(root, "test-quality", &calibration_row(&s, &cell, "good", "leader", "t").unwrap()).unwrap();
+            let given = if i < good_agree {
+                "good"
+            } else if i < good_agree + false_fail {
+                "weak"
+            } else {
+                INSUFFICIENT
+            };
+            append(root, &l1(&cell, given, &s, true)).unwrap();
+        }
+        for i in 0..10 {
+            let cell = format!("w-{i}");
+            let by = if i == 0 { "owner" } else { "leader" };
+            append_calibration(root, "test-quality", &calibration_row(&s, &cell, "weak", by, "t").unwrap()).unwrap();
+            append(root, &l1(&cell, if i < weak_agree { "weak" } else { "good" }, &s, true)).unwrap();
+        }
+    }
+
+    fn status_doc(root: &Path) -> Value {
+        let (ok, doc) = bee_json(root, &["scores", "calibration", "status", "--scorer", "test-quality", "--json"]);
+        assert!(ok, "{doc}");
+        doc
+    }
+
+    #[test]
+    fn scores_binary_calibration_status_holds_at_sixteen_agreeing_and_two_false_fails() {
+        let (_tmp, root) = onboarded();
+        put_scorer(&root, "test-quality", FIXTURE);
+        calibration_set(&root, 8, 2, 8);
+        let doc = status_doc(&root);
+        assert_eq!(
+            (&doc["labeled"], &doc["scored"], &doc["agree"], &doc["false_fail"], &doc["owner_labels"]),
+            (&serde_json::json!(20), &serde_json::json!(20), &serde_json::json!(16), &serde_json::json!(2), &serde_json::json!(1)),
+            "{doc}"
+        );
+        assert_eq!(doc["calibrated"], true, "{doc}");
+        assert_eq!(doc["status"], "calibrated");
+    }
+
+    #[test]
+    fn scores_binary_calibration_status_fails_at_fifteen_agreeing() {
+        let (_tmp, root) = onboarded();
+        put_scorer(&root, "test-quality", FIXTURE);
+        calibration_set(&root, 8, 2, 7);
+        let doc = status_doc(&root);
+        assert_eq!((doc["agree"].as_u64(), doc["false_fail"].as_u64()), (Some(15), Some(2)), "{doc}");
+        assert_eq!(doc["calibrated"], false, "{doc}");
+        assert_eq!(doc["status"], "uncalibrated");
+    }
+
+    #[test]
+    fn scores_binary_calibration_status_fails_at_three_false_fails_with_sixteen_agreeing() {
+        let (_tmp, root) = onboarded();
+        put_scorer(&root, "test-quality", FIXTURE);
+        calibration_set(&root, 7, 3, 9);
+        let doc = status_doc(&root);
+        assert_eq!((doc["agree"].as_u64(), doc["false_fail"].as_u64()), (Some(16), Some(3)), "{doc}");
+        assert_eq!(doc["calibrated"], false, "{doc}");
+    }
+
+    #[test]
+    fn scores_binary_calibration_status_drops_to_uncalibrated_after_the_scorer_file_is_edited() {
+        let (_tmp, root) = onboarded();
+        put_scorer(&root, "test-quality", FIXTURE);
+        calibration_set(&root, 8, 2, 8);
+        let before = status_doc(&root);
+        assert_eq!(before["calibrated"], true, "{before}");
+        put_scorer(&root, "test-quality", &format!("{FIXTURE}Name the waste.\n"));
+        let after = status_doc(&root);
+        assert_ne!(after["rubric_sha"], before["rubric_sha"]);
+        assert_eq!((after["labeled"].as_u64(), after["scored"].as_u64()), (Some(20), Some(0)), "{after}");
+        assert_eq!(after["calibrated"], false, "{after}");
+        assert_eq!(after["status"], "uncalibrated");
+    }
+
+    #[test]
+    fn scores_binary_record_from_text_with_one_invalid_block_writes_no_row() {
+        let (_tmp, root) = onboarded();
+        put_scorer(&root, "test-quality", FIXTURE);
+        let good = r#"{"scorer":"test-quality","subject":"c-1","label":"good","reason":"every test names its change"}"#;
+        for bad in [
+            r#"{"scorer":"test-quality","subject":"c-2","label":"great","reason":"x"}"#,
+            r#"{"scorer":"test-quality","subject":"c-2","label":"good","reason":"   "}"#,
+            r#"{"scorer":"test-quality","subject":"c-2","label":"good"}"#,
+            "{\"scorer\": ",
+        ] {
+            for order in [[good, bad], [bad, good]] {
+                let reply: String = order.iter().map(|b| format!("Verdict:\n```json score\n{b}\n```\n")).collect();
+                let file = root.join("reply.md");
+                std::fs::write(&file, reply).unwrap();
+                let (ok, doc) =
+                    bee_json(&root, &["scores", "record", "--from-text", file.to_str().unwrap(), "--model", "m", "--json"]);
+                assert!(!ok, "{doc}");
+                assert!(doc["error"].as_str().unwrap().contains("nothing was written"), "{doc}");
+                assert!(!scores_path(&root).exists(), "a row was written for {bad}");
+            }
+        }
+        std::fs::write(root.join("reply.md"), format!("```json score\n{good}\n```\n")).unwrap();
+        let (ok, doc) = bee_json(&root, &["scores", "record", "--from-text", root.join("reply.md").to_str().unwrap(), "--model", "m", "--json"]);
+        assert!(ok, "{doc}");
+        assert_eq!(read_rows(&root).len(), 1);
+    }
+
+    fn shipped_scorers() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.bee/scorers")
+    }
+
+    #[test]
+    fn scores_shipped_scorer_files_parse_with_their_scope_and_sampling_rate() {
+        for (id, scope, rate) in [("test-quality", vec!["test"], 0.5), ("efficiency", vec!["code", "test", "docs"], 0.2)] {
+            let bytes = std::fs::read(shipped_scorers().join(format!("{id}.md"))).unwrap();
+            let s = Scorer::parse(&bytes).unwrap_or_else(|e| panic!("{id}: {e}"));
+            assert_eq!(s.id, id);
+            assert_eq!(s.scope, scope);
+            assert_eq!(s.sampling_rate, rate);
+            assert!(!s.self_improvement);
+            assert_eq!(s.label(INSUFFICIENT).unwrap().score, s.passing_score);
+            assert_eq!(s.rubric_sha, rubric_sha(&bytes));
+        }
+    }
+
+    #[test]
+    fn scores_binary_reports_both_shipped_scorers_uncalibrated_before_any_label() {
+        let (_tmp, root) = onboarded();
+        for id in ["test-quality", "efficiency"] {
+            let text = std::fs::read_to_string(shipped_scorers().join(format!("{id}.md"))).unwrap();
+            put_scorer(&root, id, &text);
+            let (ok, doc) = bee_json(&root, &["scores", "calibration", "status", "--scorer", id, "--json"]);
+            assert!(ok, "{doc}");
+            assert_eq!(doc["scorer"], id);
+            assert_eq!(doc["status"], "uncalibrated", "{doc}");
+            assert_eq!(doc["calibrated"], false);
+            assert_eq!((doc["labeled"].as_u64(), doc["scored"].as_u64()), (Some(0), Some(0)), "{doc}");
+            assert_eq!(doc["rubric_sha"], rubric_sha(text.as_bytes()));
+        }
+        assert!(!calibration_path(&root, "test-quality").exists());
+        assert!(!scores_path(&root).exists());
+    }
 }

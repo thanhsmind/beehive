@@ -488,4 +488,101 @@ mod tests {
         assert_eq!(sum["checks"]["proof-recorded"]["pass"], 1);
         assert_eq!(sum["checks"]["tokens-in-band"]["insufficient"], 1);
     }
+
+    const SAMPLE_SCORER: &str = "---\nid: test-quality\nscope: [test]\nlabels:\n  - value: good\n    description: d\n    score: 1\n  - value: weak\n    description: d\n    score: 0\n  - value: insufficient_evidence\n    description: d\n    score: 1\npassing_score: 1\nsampling_rate: 0.5\nself_improvement: false\n---\nGrade.\n";
+
+    fn write(root: &Path, relative: &str, body: &str) {
+        let path = root.join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    fn sample_store() -> (tempfile::TempDir, std::path::PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(tmp.path()).unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        write(&root, ".bee/onboarding.json", "{}\n");
+        write(&root, ".bee/usage/feat-s.json", r#"{"closed_at":"2026-12-12T00:00:00Z"}"#);
+        write(&root, ".bee/usage/feat-open.json", "{}");
+        for i in 0..40 {
+            let role = if i % 4 == 0 { "code" } else { "test" };
+            write(&root, &format!(".bee/cells/archive/feat-s/s-{i}.json"), &json!({"id": format!("s-{i}"), "feature": "feat-s", "role": role}).to_string());
+        }
+        write(&root, ".bee/cells/t-open.json", &json!({"id": "t-open", "feature": "feat-open", "role": "test"}).to_string());
+        write(&root, ".bee/scorers/test-quality.md", SAMPLE_SCORER);
+        let scorer = Scorer::parse(SAMPLE_SCORER.as_bytes()).unwrap();
+        for i in 0..20 {
+            let cell = format!("cal-{i}");
+            crate::scores::append_calibration(&root, "test-quality", &crate::scores::calibration_row(&scorer, &cell, "good", "owner", "t").unwrap()).unwrap();
+            let input = crate::scores::L1Input { subject: &cell, label: "good", reason: "r", model: "m", run: "cal", calibration: true, ts: "t" };
+            crate::scores::append(&root, &crate::scores::l1_row(&scorer, &input).unwrap()).unwrap();
+        }
+        (tmp, root)
+    }
+
+    fn eval_l1_of(root: &Path) -> Value {
+        let out = std::process::Command::new(crate::test_support::built_bee())
+            .args(["eval", "run", "--dry-run", "--json"])
+            .env_remove("BEE_HERDING_WORKER")
+            .env_remove("BEE_HERDING_JOB_ID")
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+        doc["l1"].clone()
+    }
+
+    fn sample_of(l1: &Value) -> Vec<String> {
+        let entry = l1["scorers"].as_array().unwrap().iter().find(|s| s["id"] == "test-quality").unwrap();
+        entry["sample"].as_array().unwrap().iter().map(|c| c["cell"].as_str().unwrap().to_string()).collect()
+    }
+
+    fn eval_l1_row(root: &Path, hours_ago: i64) {
+        let ts = (Utc::now() - chrono::Duration::hours(hours_ago)).format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+        write(root, ".bee/audit.jsonl", &format!("{}\n", json!({"ts": ts, "kind": "eval-l1", "feature": "upkeep", "note": "scored"})));
+    }
+
+    #[test]
+    fn l1_scores_sample_from_the_binary_is_identical_across_two_runs_of_one_window() {
+        let (_tmp, root) = sample_store();
+        let first = eval_l1_of(&root);
+        assert_eq!(first["allowed"], true, "{first}");
+        let picked = sample_of(&first);
+        let test_cells: Vec<String> = (0..40).filter(|i| i % 4 != 0).map(|i| format!("s-{i}")).collect();
+        assert!(picked.len() >= 5 && picked.len() < test_cells.len(), "{picked:?}");
+        assert!(picked.iter().all(|c| test_cells.contains(c)), "{picked:?}");
+        let mut sorted = picked.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(sorted, picked);
+        assert_eq!(sample_of(&eval_l1_of(&root)), picked);
+    }
+
+    #[test]
+    fn l1_scores_sample_is_empty_while_an_eval_l1_row_is_younger_than_l1_min_hours() {
+        let (_tmp, root) = sample_store();
+        let open = sample_of(&eval_l1_of(&root));
+        assert!(!open.is_empty());
+        eval_l1_row(&root, 23);
+        let young = eval_l1_of(&root);
+        assert_eq!(young["allowed"], false, "{young}");
+        assert_eq!(young["min_hours"], 24);
+        assert!(sample_of(&young).is_empty(), "{young}");
+        eval_l1_row(&root, 25);
+        let old = eval_l1_of(&root);
+        assert_eq!(old["allowed"], true, "{old}");
+        assert_eq!(sample_of(&old), open);
+    }
+
+    #[test]
+    fn l1_scores_sample_honours_a_raised_l1_min_hours() {
+        let (_tmp, root) = sample_store();
+        write(&root, ".bee/config.json", &json!({"eval": {"l1_min_hours": 48}}).to_string());
+        eval_l1_row(&root, 30);
+        let l1 = eval_l1_of(&root);
+        assert_eq!(l1["min_hours"], 48, "{l1}");
+        assert_eq!(l1["allowed"], false, "{l1}");
+        assert!(sample_of(&l1).is_empty());
+    }
 }

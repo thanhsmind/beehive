@@ -640,4 +640,160 @@ mod tests {
         assert!(render_text(&report).contains(NO_SCORES));
         assert_eq!(render_json(&report)["recorded"], false);
     }
+
+    fn bee_in(root: &Path, words: &[&str]) -> std::process::Output {
+        std::process::Command::new(crate::test_support::built_bee())
+            .args(words)
+            .env_remove("BEE_HERDING_WORKER")
+            .env_remove("BEE_HERDING_JOB_ID")
+            .current_dir(root)
+            .output()
+            .unwrap()
+    }
+
+    fn ledger(ts: &str, source: crate::errors::Source, code: &str, key: &str, value: &str) -> String {
+        let event = crate::errors::ErrorEvent::new(ts, source, code, "pre-tool-use");
+        let mut row = serde_json::to_value(&event).unwrap();
+        row[key] = json!(value);
+        format!("{row}\n")
+    }
+
+    fn onboarded_closed_feature() -> (tempfile::TempDir, std::path::PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(tmp.path()).unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        put(&root, ".bee/onboarding.json", "{}\n");
+        put(&root, ".bee/usage/feat-e2e.json", r#"{"closed_at":"2026-12-12T00:00:00Z"}"#);
+        put(
+            &root,
+            ".bee/cells/archive/feat-e2e/e2e-1.json",
+            &json!({"id": "e2e-1", "feature": "feat-e2e", "role": "code", "verify": "cargo test",
+                "trace": {"verify_passed": true, "verify_command": "cargo test", "verify_output": "ok"}})
+            .to_string(),
+        );
+        put(
+            &root,
+            ".bee/cells/archive/feat-e2e/e2e-2.json",
+            &json!({"id": "e2e-2", "feature": "feat-e2e", "role": "test", "verify": "cargo test -- x",
+                "trace": {"verify_passed": true, "verify_command": "cargo test", "verify_output": "ok"}})
+            .to_string(),
+        );
+        put(
+            &root,
+            ".bee/mailbox/job-e1/job.json",
+            &json!({"job_id": "job-e1", "feature": "feat-e2e", "role": "code", "cell_id": "e2e-1", "usage": {"total_tokens": 500}})
+                .to_string(),
+        );
+        put(&root, ".bee/mailbox/job-e2/job.json", &json!({"job_id": "job-e2", "feature": "feat-e2e", "role": "test", "cell_id": "e2e-2"}).to_string());
+        let mut lines = String::new();
+        for i in 0..3 {
+            lines.push_str(&ledger(&format!("2026-12-12T01:00:0{i}Z"), crate::errors::Source::CliRefusal, "bad_flag", "job", "job-e1"));
+        }
+        for i in 0..2 {
+            lines.push_str(&ledger(&format!("2026-12-12T02:00:0{i}Z"), crate::errors::Source::GuardDeny, "no_secret", "session", "s-e2e"));
+        }
+        put(&root, ".bee/logs/errors.jsonl", &lines);
+        (tmp, root)
+    }
+
+    const FIVE_CHECKS: [&str; 5] = ["clean-close", "no-flail", "proof-recorded", "no-guard-fight", "tokens-in-band"];
+
+    #[test]
+    fn report_scores_binary_eval_run_writes_l0_rows_once_and_the_report_lists_the_five_checks() {
+        let (_tmp, root) = onboarded_closed_feature();
+        let first = bee_in(&root, &["eval", "run", "--json"]);
+        assert!(first.status.success(), "{}{}", String::from_utf8_lossy(&first.stdout), String::from_utf8_lossy(&first.stderr));
+        let rows = scores::read_rows(&root);
+        let pairs: std::collections::BTreeSet<(String, String)> = rows.iter().map(|r| (r.check.clone(), r.subject.clone())).collect();
+        assert_eq!(pairs.len(), rows.len(), "{rows:?}");
+        for pair in [
+            ("clean-close", "feat-e2e"),
+            ("no-flail", "e2e-1"),
+            ("no-flail", "e2e-2"),
+            ("proof-recorded", "e2e-1"),
+            ("proof-recorded", "e2e-2"),
+            ("tokens-in-band", "job-e1"),
+            ("tokens-in-band", "job-e2"),
+            ("no-guard-fight", "s-e2e"),
+        ] {
+            assert!(pairs.contains(&(pair.0.to_string(), pair.1.to_string())), "{pair:?} in {pairs:?}");
+        }
+        let label = |check: &str, subject: &str| rows.iter().find(|r| r.check == check && r.subject == subject).unwrap().label.clone();
+        assert_eq!(label("no-flail", "e2e-1"), "fail");
+        assert_eq!(label("no-flail", "e2e-2"), "pass");
+        assert_eq!(label("proof-recorded", "e2e-1"), "pass");
+        assert_eq!(label("proof-recorded", "e2e-2"), "fail");
+        assert_eq!(label("no-guard-fight", "s-e2e"), "fail");
+        assert_eq!(label("tokens-in-band", "job-e2"), scores::INSUFFICIENT);
+        assert!(rows.iter().all(|r| r.layer == Layer::L0));
+        let before = std::fs::read(scores::scores_path(&root)).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        let second = bee_in(&root, &["eval", "run", "--json"]);
+        assert!(second.status.success(), "{}", String::from_utf8_lossy(&second.stdout));
+        let doc: Value = serde_json::from_slice(&second.stdout).unwrap();
+        assert_eq!(doc["scores"]["new_rows"], 0, "{doc}");
+        assert_eq!(std::fs::read(scores::scores_path(&root)).unwrap(), before);
+        let backfill = bee_in(&root, &["eval", "backfill", "--json"]);
+        assert!(backfill.status.success(), "{}", String::from_utf8_lossy(&backfill.stdout));
+        let doc: Value = serde_json::from_slice(&backfill.stdout).unwrap();
+        assert_eq!(doc["features"], json!(["feat-e2e"]), "{doc}");
+        assert_eq!(doc["scores"]["new_rows"], 0, "{doc}");
+        assert_eq!(std::fs::read(scores::scores_path(&root)).unwrap(), before);
+        let report = bee_in(&root, &["report", "scores", "--json"]);
+        assert!(report.status.success());
+        let doc: Value = serde_json::from_slice(&report.stdout).unwrap();
+        assert_eq!(doc["schema"], SCHEMA);
+        assert_eq!(doc["recorded"], true);
+        let listed: Vec<&str> = doc["scores"].as_array().unwrap().iter().map(|e| e["check"].as_str().unwrap()).collect();
+        for check in FIVE_CHECKS {
+            assert!(listed.contains(&check), "{check} in {listed:?}");
+        }
+        let flail = doc["scores"].as_array().unwrap().iter().find(|e| e["check"] == "no-flail").unwrap();
+        assert_eq!((flail["layer"].as_str(), flail["runs"].as_u64(), flail["failed"].as_u64()), (Some("L0"), Some(2), Some(1)), "{flail}");
+        assert_eq!(flail["too_few_runs"], true);
+        assert!(flail["agreement"].is_object(), "{flail}");
+    }
+
+    const REAL_STORE: &str = "/mnt/data/Projects/goglbe/beehive";
+
+    fn store_fingerprint(root: &Path) -> Vec<(String, Option<Vec<u8>>)> {
+        let mut paths = vec![scores::scores_path(root)];
+        let mut stack = vec![scores::scorers_dir(root), root.join(".bee").join("eval")];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    stack.push(path);
+                } else {
+                    paths.push(path);
+                }
+            }
+        }
+        paths.sort();
+        let mut out: Vec<(String, Option<Vec<u8>>)> = paths.iter().map(|p| (p.display().to_string(), std::fs::read(p).ok())).collect();
+        for kind in ["eval-upkeep", "eval-l1"] {
+            out.push((kind.to_string(), Some(crate::audit::rows(root, Some(kind), None).len().to_string().into_bytes())));
+        }
+        out
+    }
+
+    #[test]
+    fn report_scores_and_eval_backfill_dry_run_on_the_real_store_exit_zero_and_write_no_score_state() {
+        let root = Path::new(REAL_STORE);
+        if !root.join(".bee").join("onboarding.json").is_file() {
+            eprintln!("skipped: no store at {REAL_STORE}");
+            return;
+        }
+        let before = store_fingerprint(root);
+        let backfill = bee_in(root, &["eval", "backfill", "--dry-run", "--json"]);
+        assert!(backfill.status.success(), "{}{}", String::from_utf8_lossy(&backfill.stdout), String::from_utf8_lossy(&backfill.stderr));
+        let doc: Value = serde_json::from_slice(&backfill.stdout).unwrap();
+        assert_eq!(doc["schema"], "bee-eval-backfill/1");
+        assert_eq!(doc["dry_run"], true);
+        let report = bee_in(root, &["report", "scores", "--json"]);
+        assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
+        let doc: Value = serde_json::from_slice(&report.stdout).unwrap();
+        assert_eq!(doc["schema"], SCHEMA);
+        assert_eq!(store_fingerprint(root), before);
+    }
 }
