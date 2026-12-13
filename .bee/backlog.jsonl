@@ -2270,3 +2270,8 @@
 {"ts":"2026-12-13T05:47:13.075Z","kind":"pbi","event":"add","id":"p-dc644a5f","title":"errors.rs code_from_text: unclassified on state gate (2e1a1a6bd77a, 11×)","status":"proposed","cos":"state gate refusals carry a real code; rows after the error-ledger-coverage merge show approval_refused codes, confirm and close."}
 {"ts":"2026-12-13T06:45:39.918Z","kind":"pbi","event":"add","id":"p-cd4ffedd","title":"bee report scores: backfill rows carry the backfill time, so the 4-window spread puts all backfilled history in the newest window","status":"proposed","cos":"bee report scores windows L0 rows by the scored feature closed_at (or the row ts when none), and a backfill over 90 days of closed features shows runs in more than one window"}
 {"ts":"2026-12-13T06:45:51.977Z","type":"finding","title":"bound the session to the P1 lane for its merge, then started P3 without rebinding, so the P3 context and merged gate approvals landed on the closed P1 lane","detail":"after bee feature start, bind the session to the new lane before any state or gate write (from run cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b)","severity":"P3","layer":"fix-at:check","feature":"factory-p3-scorers"}
+{"ts":"2026-12-13T06:45:55.553Z","kind":"pbi","event":"status","id":"p-970b9f17","status":"done","feature":"factory-p3-scorers"}
+{"ts":"2026-12-13T07:03:11.170Z","kind":"pbi","event":"status","id":"p-c59488e3","status":"in-flight","feature":"factory-p4-close-loop"}
+{"ts":"2026-12-13T07:04:57.958Z","kind":"pbi","event":"status","id":"p-2c331736","status":"declined"}
+{"ts":"2026-12-13T07:04:57.968Z","kind":"pbi","event":"status","id":"p-65f180bc","status":"declined"}
+{"ts":"2026-12-13T07:04:57.977Z","kind":"pbi","event":"status","id":"p-9667164f","status":"declined"}

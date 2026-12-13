@@ -1,0 +1,11 @@
+{
+  "id": "free-text-feedback-clusters-land-factory__101d1bac",
+  "decision": "101d1bac",
+  "condition": "free-text feedback clusters land (factory P2, PBI p-80c98fec) and can feed eval candidates",
+  "tier": "manual",
+  "predicate": null,
+  "status": "waiting",
+  "created_at": "2026-12-13T07:03:15.454Z",
+  "updated_at": "2026-12-13T07:03:15.454Z",
+  "outcome": null
+}

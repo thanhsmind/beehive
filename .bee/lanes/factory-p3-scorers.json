@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "factory-p3-scorers",
   "mode": null,
-  "phase": "compounding",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,7 +11,7 @@
     "uat": false
   },
   "summary": "Feature \"factory-p3-scorers\" started at phase \"exploring\" (lane).",
-  "next_action": "calibration L1 step, then P4",
+  "next_action": "bee close finished \"factory-p3-scorers\" — feature is closed.",
   "created_at": "2026-12-13T05:38:43.017Z",
   "run_state": "awaiting-approval",
   "waiting_on": null,
