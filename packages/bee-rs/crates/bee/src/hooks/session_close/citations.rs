@@ -173,9 +173,9 @@ fn check_path_source(
     if found {
         None
     } else if let Some((start, _)) = tok.range {
-        Some(format!("text not found near line {start}: {}", tokens[0]))
+        Some(format!("text not found near line {start}: `{}`", tokens[0]))
     } else {
-        Some(format!("text not found: {}", tokens[0]))
+        Some(format!("text not found: `{}`", tokens[0]))
     }
 }
 
@@ -190,10 +190,58 @@ fn collect_tokens(
     push_backtick_tokens(rest, source_label, path_part, &mut tokens);
     for line in reply_lines {
         if inline_numbers(line).contains(&n) {
-            push_backtick_tokens(line, source_label, path_part, &mut tokens);
+            for sentence in marker_sentences(line) {
+                if inline_numbers(sentence).contains(&n) {
+                    push_backtick_tokens(sentence, source_label, path_part, &mut tokens);
+                }
+            }
         }
     }
     tokens
+}
+
+fn marker_sentences(line: &str) -> Vec<&str> {
+    let mut sentences = Vec::new();
+    let mut start = 0;
+    let mut in_span = false;
+    let mut chars = line.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if c == '`' {
+            in_span = !in_span;
+            continue;
+        }
+        let stop = !in_span && matches!(c, '.' | '?' | '!' | ';');
+        if stop && chars.peek().is_none_or(|(_, next)| next.is_whitespace()) {
+            let end = skip_trailing_markers(line, i + c.len_utf8());
+            sentences.push(&line[start..end]);
+            start = end;
+            while chars.peek().is_some_and(|(j, _)| *j < end) {
+                chars.next();
+            }
+        }
+    }
+    if start < line.len() {
+        sentences.push(&line[start..]);
+    }
+    sentences
+}
+
+fn skip_trailing_markers(line: &str, from: usize) -> usize {
+    let mut end = from;
+    loop {
+        let rest = &line[end..];
+        let trimmed = rest.trim_start();
+        let Some(after_open) = trimmed.strip_prefix('[') else {
+            return end;
+        };
+        let Some((inner, _)) = after_open.split_once(']') else {
+            return end;
+        };
+        if inner.is_empty() || !inner.bytes().all(|b| b.is_ascii_digit()) {
+            return end;
+        }
+        end += (rest.len() - trimmed.len()) + inner.len() + 2;
+    }
 }
 
 fn push_backtick_tokens(text: &str, source_label: &str, path_part: &str, out: &mut Vec<String>) {

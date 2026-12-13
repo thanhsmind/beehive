@@ -2983,6 +2983,24 @@ so the next session can resume cleanly, or record a capture stub for what settle
         }
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_wrong_citation_in_the_markers_own_sentence_still_blocks_beside_a_correct_neighbour() {
+        let root = crate::hooks::own_root();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("src/loader.rs"), "fn init() {}\nfn load_cache() {}\n").unwrap();
+        let wrong = "The loader calls `load_cache` [1]. It also calls `warm_pool` [2].\n\nSources:\n[1] src/loader.rs\n[2] src/loader.rs";
+        let out = run_stop_transcript("cms-wrong", &claude_turn("check", &[wrong]), json!({}), false);
+        let block: Value = serde_json::from_str(out.trim()).unwrap_or_else(|e| panic!("{e}: {out}"));
+        assert_eq!(block["decision"], "block", "{out}");
+        let reason = block["reason"].as_str().unwrap();
+        assert!(reason.contains("[2] src/loader.rs: text not found: `warm_pool`"), "{reason}");
+        assert!(!reason.contains("[1] src/loader.rs"), "{reason}");
+        let right = "Landed in commit `abc1234` [1]. The loader calls `load_cache` [2].\n\nSources:\n[1] https://example.com/commit\n[2] src/loader.rs";
+        let out = run_stop_transcript("cms-right", &claude_turn("check", &[right]), json!({}), false);
+        assert!(!out.contains("\"decision\":\"block\""), "{out}");
+    }
+
     fn run_stop_transcript_as_role(session: &str, role: &str, events: &[Value]) -> (String, Value) {
         let root = crate::hooks::own_root();
         write_json_file(
@@ -3287,7 +3305,86 @@ Nguồn:
             &["Found `target_symbol` [1].\n\nSources:\n[1] src/long.rs:5"],
         );
         let warning = citation_source_warning(root, &events).expect("warns");
-        assert!(warning.contains("[1] src/long.rs:5: text not found near line 5: target_symbol"), "{warning}");
+        assert!(warning.contains("[1] src/long.rs:5: text not found near line 5: `target_symbol`"), "{warning}");
+    }
+
+    fn sentence_scope_fixture() -> tempfile::TempDir {
+        let fx = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(fx.path().join("src")).unwrap();
+        std::fs::write(fx.path().join("src/loader.rs"), "fn init() {}\nfn load_cache() {}\n").unwrap();
+        fx
+    }
+
+    fn sentence_scope_warning(fx: &tempfile::TempDir, reply: &str) -> Option<String> {
+        let events = claude_turn("check", &[reply]);
+        citation_source_warning(fx.path(), &events)
+    }
+
+    #[test]
+    fn a_neighbouring_sentence_span_is_not_a_token_for_the_marker() {
+        let fx = sentence_scope_fixture();
+        let reply = "Landed in commit `abc1234` [1]. Eleven of twelve runs went red [2].\n\nSources:\n[1] https://example.com/commit\n[2] src/loader.rs";
+        assert_eq!(sentence_scope_warning(&fx, reply), None);
+    }
+
+    #[test]
+    fn a_marker_sentence_span_still_needs_to_sit_in_the_cited_file() {
+        let fx = sentence_scope_fixture();
+        let absent = "Eleven runs went red in `abc1234` [2]. Other [1].\n\nSources:\n[1] https://example.com/x\n[2] src/loader.rs";
+        let warning = sentence_scope_warning(&fx, absent).expect("warns");
+        assert!(warning.contains("[2] src/loader.rs: text not found"), "{warning}");
+        let present = "Eleven runs went red in `load_cache` [2]. Other [1].\n\nSources:\n[1] https://example.com/x\n[2] src/loader.rs";
+        assert_eq!(sentence_scope_warning(&fx, present), None);
+    }
+
+    #[test]
+    fn a_marker_after_the_final_stop_belongs_to_the_sentence_before_it() {
+        let fx = sentence_scope_fixture();
+        let reply = "The run went red in `abc1234`. [1] Next sentence.\n\nSources:\n[1] src/loader.rs";
+        let warning = sentence_scope_warning(&fx, reply).expect("warns");
+        assert!(warning.contains("text not found"), "{warning}");
+    }
+
+    #[test]
+    fn a_semicolon_ends_the_sentence_for_the_marker() {
+        let fx = sentence_scope_fixture();
+        let reply = "Commit `abc1234` landed; eleven runs went red [1].\n\nSources:\n[1] src/loader.rs";
+        assert_eq!(sentence_scope_warning(&fx, reply), None);
+    }
+
+    #[test]
+    fn a_question_or_exclamation_mark_ends_the_sentence_for_the_marker() {
+        let fx = sentence_scope_fixture();
+        for stop in ["?", "!"] {
+            let reply = format!("Did `abc1234` land{stop} Eleven runs went red [1].\n\nSources:\n[1] src/loader.rs");
+            assert_eq!(sentence_scope_warning(&fx, &reply), None, "{stop}");
+        }
+    }
+
+    #[test]
+    fn a_period_inside_a_backtick_span_does_not_end_the_sentence() {
+        let fx = sentence_scope_fixture();
+        let reply = "The run read `abc. 1234` [1].\n\nSources:\n[1] src/loader.rs";
+        let warning = sentence_scope_warning(&fx, reply).expect("warns");
+        assert!(warning.contains("text not found: `abc. 1234`"), "{warning}");
+    }
+
+    #[test]
+    fn a_sources_entry_span_still_counts_as_a_token() {
+        let fx = sentence_scope_fixture();
+        let absent = "Eleven runs went red [1].\n\nSources:\n[1] src/loader.rs — `abc1234`";
+        let warning = sentence_scope_warning(&fx, absent).expect("warns");
+        assert!(warning.contains("text not found: `abc1234`"), "{warning}");
+        let present = "Eleven runs went red [1].\n\nSources:\n[1] src/loader.rs — `load_cache`";
+        assert_eq!(sentence_scope_warning(&fx, present), None);
+    }
+
+    #[test]
+    fn the_not_found_text_quotes_its_token_in_backticks() {
+        let fx = sentence_scope_fixture();
+        let reply = "Found `abc1234` [1].\n\nSources:\n[1] src/loader.rs";
+        let warning = sentence_scope_warning(&fx, reply).expect("warns");
+        assert!(warning.contains("[1] src/loader.rs: text not found: `abc1234`"), "{warning}");
     }
 
     #[test]
@@ -3558,7 +3655,7 @@ Nguồn:
             assert_eq!(citation_source_warning(fx.path(), &near), None, "{shape:?}");
             let far = cited_turn(shape, &[], "The loader calls `target_symbol` [1].\n\nSources:\n[1] src/long.rs:5");
             let warning = citation_source_warning(fx.path(), &far).expect("warns");
-            assert!(warning.contains("[1] src/long.rs:5: text not found near line 5: target_symbol"), "{shape:?}: {warning}");
+            assert!(warning.contains("[1] src/long.rs:5: text not found near line 5: `target_symbol`"), "{shape:?}: {warning}");
         }
     }
 
