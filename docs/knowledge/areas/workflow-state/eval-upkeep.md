@@ -22,7 +22,7 @@ Read when: `bee upkeep due` shows an `eval` item and you need to know why it is 
 
 ## Purpose
 
-The error ledger ([error-ledger.md](error-ledger.md), [error-ledger-reader.md](error-ledger-reader.md)) counts failures, and nobody reads it on a schedule. The `eval` kind is the fifth kind of `bee upkeep due`: it says when the ledger has grown enough to be worth a pass, and the skill `bee-eval-upkeep` is the pass. Phase P1 of the factory plan uses no model. The checks and scorers that would need one are later phases, and the report and the L1 bound are built now so those phases add a writer and no reader.
+The error ledger ([error-ledger.md](error-ledger.md), [error-ledger-reader.md](error-ledger-reader.md)) counts failures, and nobody reads it on a schedule. The `eval` kind is the fifth kind of `bee upkeep due`: it says when the ledger has grown enough to be worth a pass, and the skill `bee-eval-upkeep` is the pass. Phase P1 of the factory plan uses no model. The checks and scorers that would need one are later phases (trigger `factory-p3-scorers-lands-the-l0-checks-t__101d1bac`), and the report and the L1 bound are built now so those phases add a writer and no reader.
 
 ## The kind and its reasons
 
@@ -39,7 +39,7 @@ The last run of a kind is the newest audit row of its audit kind, so the `eval-u
 
 The `eval` item JSON carries `l1: {min_hours, last_at, allowed, next_at}`. `allowed` is true when there is no `eval-l1` audit row or the newest is `min_hours` or more old. The floor on `min_hours` is 24: the reader treats a lower value as 24, and `bee config set` refuses a lower value, or one that is not a whole number, so a model-scored step cannot be put on a tight loop by a config typo.
 
-The bound is a separate audit kind and not a flag on an `eval-upkeep` row because an audit row holds a note and no typed fields; a typed home keeps the bound a query and not a string match. Rejected: one `eval-upkeep` row carrying `l1: true`. The P1 code writes no `eval-l1` row. Only the L1 scorer of a later phase does, so `allowed` is always true until then.
+The bound is a separate audit kind and not a flag on an `eval-upkeep` row because an audit row holds a note and no typed fields; a typed home keeps the bound a query and not a string match. Rejected: one `eval-upkeep` row carrying `l1: true`. The P1 code writes no `eval-l1` row. Only the L1 scorer of a later phase does (trigger `factory-p3-scorers-lands-the-l0-checks-t__101d1bac`), so `allowed` is always true until then.
 
 ## bee eval run and the report
 

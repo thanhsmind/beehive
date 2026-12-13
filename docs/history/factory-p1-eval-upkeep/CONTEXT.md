@@ -57,4 +57,4 @@ None. The scheduler fact (does the waggledance tick dispatch every due kind) goe
 
 ## Deferred Ideas
 
-- Clusters at threshold and after-merge checks as `eval` reasons: phase P4 (`p-c59488e3`).
+- Clusters at threshold and after-merge checks as `eval` reasons: phase P4 (`p-c59488e3`), trigger `factory-p4-close-the-loop-pbi-p-c59488e3__101d1bac`.
