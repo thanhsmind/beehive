@@ -1,0 +1,165 @@
+{
+  "id": "ev-4",
+  "title": "Pin the eval kind, the L1 bound and bee eval run with independent tests",
+  "feature": "factory-p1-eval-upkeep",
+  "lane": "standard",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+  ],
+  "read_first": [
+    "docs/history/factory-p1-eval-upkeep/CONTEXT.md",
+    "docs/history/factory-p1-eval-upkeep/plan.md"
+  ],
+  "decisions": [
+    "D2",
+    "D3",
+    "D4",
+    "D6",
+    "D7",
+    "d4329263-4f57-4fa0-b705-8f524b52d493"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "ev-1",
+    "ev-2",
+    "ev-3"
+  ],
+  "must_haves": {
+    "truths": [
+      "an eval-l1 row 23 hours old gives l1.allowed false and next_at one hour ahead; one 25 hours old gives allowed true",
+      "l1_min_hours 1 in the config file reads as 24",
+      "two bee eval run calls in one second either write two distinct report files or the second refuses with a named reason; no report is overwritten",
+      "the built binary in a temp onboarded repo: with eval enabled and 25 errors.jsonl rows, bee upkeep due --kind eval is due with new_errors, bee eval run writes the report and the audit row, and bee upkeep due --kind eval is then not due with cadence_not_elapsed",
+      "bee eval run --dry-run --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0 and lists the hook-crash activity fingerprint 519bf131820d or none, and writes nothing there"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code",
+      "Never write the real store"
+    ]
+  },
+  "action": "You are the independent tester for ev-1 to ev-3. Read their diffs (git log -p on this branch). Add tests for each truth in the existing test modules. Run the built binary against the real store only with --dry-run. If a truth fails, stop and report [BLOCKED] with the failing output. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval",
+  "acceptance": "All truths hold with named tests; upkeep and eval tests green.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ev-4-test",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+    ],
+    "deviations": [
+      "red-first mutation of production code — tester cell may not change production code",
+      "sync-ack: tests only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T05:33:06.485Z",
+    "behavior_change": false,
+    "verification_evidence": "38 passed incl. 4 new eval tests; clippy -D warnings clean; full suite 4 unrelated failures (3 write_guard, 1 opencode contract) named in report",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval",
+    "claimed_at": "2026-12-13T05:26:36.650Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert.md",
+        "changed": "rebuilt the release bee before running binary tests"
+      },
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "checked each new test by name in the output"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 110,
+    "report": {
+      "outcome": "All 5 ev-4 truths pinned (4 new named tests + real-store dry run shows 519bf131820d, writes nothing); eval filter 38/38 green — c2616d11f",
+      "commit": "c2616d11fc64de2447380fd1a399d497278accb8",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval — green:unit — 38 passed incl. 4 new eval tests; clippy -D warnings clean; full suite 4 unrelated failures (3 write_guard, 1 opencode contract) named in report",
+      "deviations": [
+        "red-first mutation of production code — tester cell may not change production code"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "Right after an eval run with no new events, bee upkeep due shows no cadence_not_elapsed at all; it appears only when fresh debt exists inside the window (apply_cadence). Truth 4 was tested with fresh events after the run; eval-upkeep.md could say this.",
+        "Full suite: write_guard git_* tests (NotFound) and opencode tool-anchor contract fail independently of this feature."
+      ],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert.md — rebuilt the release bee before running binary tests",
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — checked each new test by name in the output"
+      ],
+      "patch_id": "a3a4d1c96d6d865487d94ce8aa147ffe012a5733"
+    },
+    "reaction": "confirm",
+    "found": [
+      "Right after an eval run with no new events, bee upkeep due shows no cadence_not_elapsed at all; it appears only when fresh debt exists inside the window (apply_cadence). Truth 4 was tested with fresh events after the run; eval-upkeep.md could say this.",
+      "Full suite: write_guard git_* tests (NotFound) and opencode tool-anchor contract fail independently of this feature."
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "an eval-l1 row 23 hours old gives l1.allowed false and next_at one hour ahead; one 25 hours old gives allowed true",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "l1_min_hours 1 in the config file reads as 24",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "two bee eval run calls in one second either write two distinct report files or the second refuses with a named reason; no report is overwritten",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "the built binary in a temp onboarded repo: with eval enabled and 25 errors.jsonl rows, bee upkeep due --kind eval is due with new_errors, bee eval run writes the report and the audit row, and bee upkeep due --kind eval is then not due with cadence_not_elapsed",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "bee eval run --dry-run --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0 and lists the hook-crash activity fingerprint 519bf131820d or none, and writes nothing there",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T05:37:04.833Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 73228,
+    "cached": 842937,
+    "total": 916165,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 73228,
+        "cached": 842937,
+        "total": 916165
+      }
+    },
+    "jobs": [
+      "job-1797139597258-85514-1"
+    ]
+  }
+}

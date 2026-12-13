@@ -1,0 +1,191 @@
+{
+  "id": "ev-3",
+  "title": "Write the bee-eval-upkeep skill and document the eval kind",
+  "feature": "factory-p1-eval-upkeep",
+  "lane": "standard",
+  "role": "docs",
+  "files": [
+    "skills/bee-eval-upkeep/SKILL.md",
+    "docs/config-reference.md",
+    "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+    "packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/factory-p1-eval-upkeep/CONTEXT.md",
+    "skills/bee-curating/SKILL.md",
+    "docs/knowledge/areas/workflow-state/error-ledger.md"
+  ],
+  "decisions": [
+    "D8",
+    "D9",
+    "d4329263-4f57-4fa0-b705-8f524b52d493"
+  ],
+  "affects_skills": [
+    "skills/bee-eval-upkeep/SKILL.md"
+  ],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "ev-2"
+  ],
+  "must_haves": {
+    "truths": [
+      "skills/bee-eval-upkeep/SKILL.md states the run in order: bee eval run --json, name a surface owner per candidate, file one proposed PBI per candidate with the fingerprint, count, code and surface in its title or condition of satisfaction, send waggledance mail only when a candidate exists",
+      "the skill states its boundaries: no source, skill or doctrine edit, no gate approval, bee state through the CLI only, no LLM scoring step in this phase",
+      "bee-eval-upkeep is registered everywhere bee-curating is (registry payload, skill trigger fixtures) and bee dev regen plus the skill tree tests pass",
+      "docs/config-reference.md lists eval.enabled, eval.cadence_hours, eval.l1_min_hours, eval.thresholds.new_errors, eval.thresholds.unscored_closed_features and eval.candidate_min_count with defaults and fallbacks",
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md states the kind, its reasons, the L1 bound and the eval-l1 audit kind, bee eval run and the report, citing factory-p1-eval-upkeep D-numbers one per line, and bee knowledge check reports no error for it"
+    ],
+    "why": "The scheduler starts the skill, and the next reader needs the rules without the code (factory plan P1 step 2).",
+    "out_of_scope": [
+      "code beyond registration"
+    ],
+    "prohibitions": [
+      "ASD-STE100 prose",
+      "No code comments"
+    ]
+  },
+  "action": "Write the skill with the frontmatter shape of skills/bee-curating/SKILL.md and pass the bee-writing-skills checks the repo runs in tests. Find every place bee-curating is registered (rg bee-curating outside docs/history) and add bee-eval-upkeep the same way; run the full regen chain inside this cell (bee dev regen: render-skill-trees, onboard --repo-root . --apply, release-manifest --write) and restore .claude/skills after it per the beehive build notes. Write the concept with the frontmatter shape of error-ledger.md; anchors list upkeep_group.rs and eval_group.rs. Run bee knowledge check.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- skill && .bee/bin/bee dev release-manifest --check",
+  "acceptance": "All truths hold; skill and registry tests green; knowledge check reports no new error for the concept.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ev-3-impl",
+    "outcome": null,
+    "files_changed": [
+      "skills/bee-eval-upkeep/SKILL.md",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+      "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/index.md",
+      "packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      ".agents/skills/bee-eval-upkeep",
+      ".opencode/skills/bee-eval-upkeep",
+      ".claude-plugin/skills/bee-eval-upkeep",
+      ".codex-plugin/skills/bee-eval-upkeep"
+    ],
+    "deviations": [
+      "full suite re-run after the not_canonical fix — only knowledge_ratchet and skill_triggers were re-run",
+      "sync-ack: eval-upkeep concept and config reference written in the cell commit"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T05:25:43.805Z",
+    "behavior_change": false,
+    "verification_evidence": "127 passed and 1002 manifest files match; full suite had 2 unrelated failures (cli_shape on plan.md, opencode browser_files_upload), clippy exit 0",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- skill && .bee/bin/bee dev release-manifest --check",
+    "claimed_at": "2026-12-13T05:17:50.809Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+      "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/index.md"
+    ],
+    "sync_ack": "eval-upkeep concept and config reference written in the cell commit",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+        "changed": "already held the eval run paragraph, so the new concept links to it and keeps to kind, reasons and L1"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 593,
+    "report": {
+      "outcome": "bee-eval-upkeep skill, eval config rows, eval-upkeep concept and registrations added; skill, trigger, manifest, knowledge checks green, 2 unrelated full-suite failures remain; commit d1f0e3fce",
+      "commit": "d1f0e3fced8a019c25983885d6b55694821ea5a4",
+      "files": [
+        "skills/bee-eval-upkeep/SKILL.md",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+        "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+        "docs/knowledge/areas/workflow-state/index.md",
+        "docs/knowledge/areas/index.md",
+        "docs/knowledge/index.md",
+        "packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        ".agents/skills/bee-eval-upkeep",
+        ".opencode/skills/bee-eval-upkeep",
+        ".claude-plugin/skills/bee-eval-upkeep",
+        ".codex-plugin/skills/bee-eval-upkeep"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- skill && .bee/bin/bee dev release-manifest --check — green:unit — 127 passed and 1002 manifest files match; full suite had 2 unrelated failures (cli_shape on plan.md, opencode browser_files_upload), clippy exit 0",
+      "deviations": [
+        "full suite re-run after the not_canonical fix — only knowledge_ratchet and skill_triggers were re-run"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "docs/history/factory-p1-eval-upkeep/plan.md trips the cli_shape shipped-spelling test on a quoted bee audit log line",
+        "opencode_plugin_contracts fails on the browser_files_upload anchor, unrelated to this feature"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/error-ledger-reader.md — already held the eval run paragraph, so the new concept links to it and keeps to kind, reasons and L1"
+      ],
+      "patch_id": "343be559571e39d5cb59dca603129290de8a0170"
+    },
+    "reaction": "confirm",
+    "found": [
+      "docs/history/factory-p1-eval-upkeep/plan.md trips the cli_shape shipped-spelling test on a quoted bee audit log line",
+      "opencode_plugin_contracts fails on the browser_files_upload anchor, unrelated to this feature"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "skills/bee-eval-upkeep/SKILL.md states the run in order: bee eval run --json, name a surface owner per candidate, file one proposed PBI per candidate with the fingerprint, count, code and surface in its title or condition of satisfaction, send waggledance mail only when a candidate exists",
+            "artifact": "skills/bee-eval-upkeep/SKILL.md"
+          },
+          {
+            "requirement": "the skill states its boundaries: no source, skill or doctrine edit, no gate approval, bee state through the CLI only, no LLM scoring step in this phase",
+            "artifact": "skills/bee-eval-upkeep/SKILL.md"
+          },
+          {
+            "requirement": "bee-eval-upkeep is registered everywhere bee-curating is (registry payload, skill trigger fixtures) and bee dev regen plus the skill tree tests pass",
+            "artifact": "skills/bee-eval-upkeep/SKILL.md"
+          },
+          {
+            "requirement": "docs/config-reference.md lists eval.enabled, eval.cadence_hours, eval.l1_min_hours, eval.thresholds.new_errors, eval.thresholds.unscored_closed_features and eval.candidate_min_count with defaults and fallbacks",
+            "artifact": "docs/config-reference.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/workflow-state/eval-upkeep.md states the kind, its reasons, the L1 bound and the eval-l1 audit kind, bee eval run and the report, citing factory-p1-eval-upkeep D-numbers one per line, and bee knowledge check reports no error for it",
+            "artifact": "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+          }
+        ],
+        "recorded_at": "2026-12-13T05:37:04.820Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 108012,
+    "cached": 2994126,
+    "total": 3102138,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 108012,
+        "cached": 2994126,
+        "total": 3102138
+      }
+    },
+    "jobs": [
+      "job-1797139071698-12419-1"
+    ]
+  }
+}

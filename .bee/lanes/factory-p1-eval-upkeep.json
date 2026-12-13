@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "factory-p1-eval-upkeep",
   "mode": null,
-  "phase": "swarming",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"factory-p1-eval-upkeep\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 867ca2e; reload the product and test \"factory-p1-eval-upkeep\", then either approve uat (\"bee gate --name uat --approved true --lane factory-p1-eval-upkeep\") or fix it in the worktree and merge again.",
+  "next_action": "factory-p3-scorers",
   "created_at": "2026-12-13T04:54:36.738Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: factory-p1-eval-upkeep",
-    "asked_at": "2026-12-13T05:37:08.735Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -473,5 +468,15 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-13T05:25:50.386Z"
+  },
+  "last_scribing_run": {
+    "feature": "factory-p1-eval-upkeep",
+    "date": "2026-12-13",
+    "at": "2026-12-13T05:38:03.430Z",
+    "areas_synced": [
+      "workflow-state",
+      "decision-memory"
+    ],
+    "next_action": "factory-p3-scorers"
   }
 }

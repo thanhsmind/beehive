@@ -1,0 +1,11 @@
+{
+  "id": "factory-p3-scorers-lands-the-l0-checks-t__101d1bac",
+  "decision": "101d1bac",
+  "condition": "factory-p3-scorers lands the L0 checks, the L1 scorers and the first eval-l1 row (PBI p-970b9f17)",
+  "tier": "manual",
+  "predicate": null,
+  "status": "waiting",
+  "created_at": "2026-12-13T05:38:14.787Z",
+  "updated_at": "2026-12-13T05:38:14.787Z",
+  "outcome": null
+}

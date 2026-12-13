@@ -1,0 +1,194 @@
+{
+  "id": "ev-2",
+  "title": "Add bee eval run to write one eval report and its audit row",
+  "feature": "factory-p1-eval-upkeep",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/factory-p1-eval-upkeep/CONTEXT.md",
+    "docs/history/factory-p1-eval-upkeep/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+  ],
+  "decisions": [
+    "D6",
+    "D7"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "ev-1"
+  ],
+  "must_haves": {
+    "truths": [
+      "bee eval run --json prints a bee-eval-report/1 object with window, events, fingerprints (count, code, surface, source, first, last, features, new, filed), candidates, closed_features, p0b shares and l1",
+      "a fingerprint listed in an earlier .bee/eval/*.json report has new false; one listed nowhere has new true",
+      "a fingerprint that appears in a backlog PBI title or condition of satisfaction has filed true and is never a candidate",
+      "a candidate is a fingerprint with count at least eval.candidate_min_count in the window and not filed",
+      "without --dry-run the verb writes .bee/eval/<YYYYMMDDTHHMMSSZ>.json and one eval-upkeep audit row whose note starts with candidates or clean and names the report path; a second run counts only events after that row",
+      "with --dry-run the verb writes no file and no audit row",
+      "bee eval run works with eval.enabled false, and with no error source and no usage file it exits 0 with outcome clean",
+      "bee eval run is in the command registry and its help lists its flags"
+    ],
+    "why": "The eval run needs one deterministic step that collects, groups and reports, so the skill spends judgment only on owners and filing (factory plan P1 steps 1, 2, 5, 6).",
+    "out_of_scope": [
+      "L0 checks and L1 scorers (P3)",
+      "filing PBIs (the skill files them)"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No LLM call",
+      "Write only the report file and the audit row"
+    ]
+  },
+  "action": "Create verbs/eval_group.rs modeled on report_errors.rs (own try_native for 'eval run', hand flag parser, a pure build function over parsed inputs, a thin shell that writes). Reuse EvalConfig and the l1 bound from upkeep_group (ev-1) and the merged error rows from report_errors. Read the backlog through the existing PBI reader (rg pbi list). Write the audit row through crate::audit, not by hand. Register the verb in verbs/mod.rs and in the command registry the way report errors was added (find the generator; regenerate when one exists; run the registry and command-count tests and update counts). Tests red-first. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval",
+  "acceptance": "All truths hold with named tests; eval and registry tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ev-2-impl",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "docs/knowledge/areas/workflow-state/error-ledger-reader.md"
+    ],
+    "deviations": [
+      "tests written with the code in one pass, not red-first",
+      "sync-ack: error-ledger-reader concept updated in the cell commit; eval-upkeep concept lands in ev-3"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T05:17:28.649Z",
+    "behavior_change": false,
+    "verification_evidence": "34 eval tests pass, clippy -D warnings clean; full-suite reds are outside the cell (plan.md prose, opencode env anchor, one flaky write_guard test)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval",
+    "claimed_at": "2026-12-13T05:07:01.482Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/error-ledger-reader.md"
+    ],
+    "sync_ack": "error-ledger-reader concept updated in the cell commit; eval-upkeep concept lands in ev-3",
+    "mistakes": [
+      {
+        "wrong": "tests written with the code in one pass, not red-first",
+        "better": "write the failing test first",
+        "fix_at": "none"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+        "changed": "reuse the merged error rows instead of a second reader"
+      }
+    ],
+    "changed_lines": 636,
+    "report": {
+      "outcome": "bee eval run added with report, audit row, registry entry and enums; eval tests and clippy green, 3 unrelated full-suite failures named in report; commit 0a86aeb3d51b53e8ea4ef22bd2c7e470e221bc6b",
+      "commit": "0a86aeb3d51b53e8ea4ef22bd2c7e470e221bc6b",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "docs/knowledge/areas/workflow-state/error-ledger-reader.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval — green:unit — 34 eval tests pass, clippy -D warnings clean; full-suite reds are outside the cell (plan.md prose, opencode env anchor, one flaky write_guard test)",
+      "deviations": [
+        "tests written with the code in one pass, not red-first"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "docs/history/factory-p1-eval-upkeep/plan.md fenced text 'bee audit log accepts --kind ...' fails hooks::cli_shape no_shipped_command_spelling test",
+        "opencode_plugin_contracts browser_files_upload anchor failure is environmental",
+        "hooks::write_guard git_merge_allows_a_leader_plus_an_idle_no_signal_session is flaky in the full run, passes alone",
+        "ev-1 left audit.log and upkeep.due kind enums out of the registry; fixed here"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/error-ledger-reader.md — reuse the merged error rows instead of a second reader"
+      ],
+      "patch_id": "0dffa4baa5e903da9ea4c1c769a5d6539721ad63"
+    },
+    "reaction": "confirm",
+    "found": [
+      "docs/history/factory-p1-eval-upkeep/plan.md fenced text 'bee audit log accepts --kind ...' fails hooks::cli_shape no_shipped_command_spelling test",
+      "opencode_plugin_contracts browser_files_upload anchor failure is environmental",
+      "hooks::write_guard git_merge_allows_a_leader_plus_an_idle_no_signal_session is flaky in the full run, passes alone",
+      "ev-1 left audit.log and upkeep.due kind enums out of the registry; fixed here"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 636 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee eval run --json prints a bee-eval-report/1 object with window, events, fingerprints (count, code, surface, source, first, last, features, new, filed), candidates, closed_features, p0b shares and l1",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "a fingerprint listed in an earlier .bee/eval/*.json report has new false; one listed nowhere has new true",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "a fingerprint that appears in a backlog PBI title or condition of satisfaction has filed true and is never a candidate",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "a candidate is a fingerprint with count at least eval.candidate_min_count in the window and not filed",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "without --dry-run the verb writes .bee/eval/<YYYYMMDDTHHMMSSZ>.json and one eval-upkeep audit row whose note starts with candidates or clean and names the report path; a second run counts only events after that row",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "with --dry-run the verb writes no file and no audit row",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "bee eval run works with eval.enabled false, and with no error source and no usage file it exits 0 with outcome clean",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "bee eval run is in the command registry and its help lists its flags",
+            "artifact": "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+          }
+        ],
+        "recorded_at": "2026-12-13T05:37:04.807Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 123118,
+    "cached": 2456309,
+    "total": 2579427,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 123118,
+        "cached": 2456309,
+        "total": 2579427
+      }
+    },
+    "jobs": [
+      "job-1797138422201-4090046-1"
+    ]
+  }
+}

@@ -2251,3 +2251,4 @@
 {"ts":"2026-12-13T04:21:45.236Z","kind":"pbi","event":"status","id":"p-67b4de89","status":"done","feature":"path-race-onboard-test"}
 {"ts":"2026-12-13T04:54:36.952Z","kind":"pbi","event":"status","id":"p-f0d95798","status":"in-flight","feature":"factory-p1-eval-upkeep"}
 {"ts":"2026-12-13T05:36:19.123Z","kind":"pbi","event":"add","id":"p-c389bdaf","title":"opencode_plugin_contracts: browser_files_upload anchor not found in the installed opencode v2.5.1 binary","status":"proposed","cos":"every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap passes against opencode v2.5.1; red seen in factory-p1-eval-upkeep bee test 2026-12-13, no opencode code changed there"}
+{"ts":"2026-12-13T05:38:00.758Z","kind":"pbi","event":"status","id":"p-f0d95798","status":"done","feature":"factory-p1-eval-upkeep"}

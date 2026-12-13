@@ -1,0 +1,195 @@
+{
+  "id": "ev-1",
+  "title": "Add the eval upkeep kind with its config block, L1 bound and audit kinds",
+  "feature": "factory-p1-eval-upkeep",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/audit.rs",
+    "packages/bee-rs/crates/bee/src/verbs/config.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+  ],
+  "read_first": [
+    "docs/history/factory-p1-eval-upkeep/CONTEXT.md",
+    "docs/history/factory-p1-eval-upkeep/plan.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state",
+    "decision-memory"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "bee upkeep due lists a fifth item eval with skill bee-eval-upkeep and invoke /bee-eval-upkeep; it is not present unless eval.enabled is true",
+      "EvalConfig parses the eval block once with the D2 defaults; cadence_hours outside 1..720, a threshold below 1 and an l1_min_hours below 24 fall back to the default or floor",
+      "with eval enabled and no eval-upkeep row, 25 error events make eval due with reason new_errors, and 3 usage files with closed_at make it due with reason unscored_closed_features",
+      "an eval-upkeep row inside cadence_hours moves the reasons to info with cadence_not_elapsed; an older row makes the item due again and only events and closed features after that row count",
+      "the eval item JSON carries l1 {min_hours, last_at, allowed, next_at}; allowed is true with no eval-l1 row and false when the newest eval-l1 row is younger than min_hours",
+      "bee audit log accepts --kind eval-upkeep and --kind eval-l1",
+      "bee config set eval.l1_min_hours 12 refuses with 'refused, nothing changed.' and names the floor 24; 24 and 48 are accepted",
+      "a bad --kind refusal names all five kinds"
+    ],
+    "why": "The scheduler needs one place that says when the eval run is due and whether the L1 step may spend tokens (factory plan P1, owner bound r3).",
+    "out_of_scope": [
+      "bee eval run",
+      "the skill",
+      "docs"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Write no store from bee upkeep due"
+    ]
+  },
+  "action": "Copy the curator model in upkeep_group.rs: Kind::Eval, an EvalConfig struct with from_value (pub(crate), so ev-2 reuses it), eval_signals with the two reasons and the cadence window, and the l1 object on the item JSON. Count error events through the same merged read set bee report errors uses: expose one pub(crate) function from report_errors.rs that returns the merged rows (or their timestamps) for a root, and do not duplicate the source readers. Count .bee/usage/*.json files with closed_at after the last eval-upkeep row. Add eval-upkeep and eval-l1 to audit::KINDS. Add the l1_min_hours floor to the config set refusal path in config.rs (a dotted key and a whole eval object). Tests red-first in the existing test modules. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep",
+  "acceptance": "All truths hold with named tests; upkeep, audit and config tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ev-1-impl",
+    "outcome": "Eval upkeep kind, EvalConfig, L1 bound, audit kinds and the l1_min_hours floor are in; commit 7feec3bee",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+      "packages/bee-rs/crates/bee/src/audit.rs",
+      "packages/bee-rs/crates/bee/src/verbs/config.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+      "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md"
+    ],
+    "deviations": [
+      "sync-ack: audit-log and error-ledger-reader concepts updated in the cell commit; eval-upkeep concept lands in ev-3"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T05:06:53.067Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings clean; cargo test --release --no-fail-fast — green:unit for upkeep/config/audit; full suite 6218 pass, 2 unrelated failures (plan.md prose vs installed binary in cli_shape guard; one flaky write_guard test that passed on rerun)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep",
+    "claimed_at": "2026-12-13T04:57:18.350Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md"
+    ],
+    "sync_ack": "audit-log and error-ledger-reader concepts updated in the cell commit; eval-upkeep concept lands in ev-3",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+        "changed": "reused the merged read set through one exposed function instead of a second reader"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "error counts come from report_errors rows, not a duplicate reader"
+      }
+    ],
+    "changed_lines": 398,
+    "report": {
+      "outcome": "Eval upkeep kind, EvalConfig, L1 bound, audit kinds and the l1_min_hours floor are in; commit 7feec3bee",
+      "commit": "13e05acd8b639ccbf2578fa5df06e6a3bd1d7b79",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+        "packages/bee-rs/crates/bee/src/audit.rs",
+        "packages/bee-rs/crates/bee/src/verbs/config.rs",
+        "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+        "docs/knowledge/areas/workflow-state/error-ledger-reader.md",
+        "docs/knowledge/areas/decision-memory/audit-log.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep — green:unit — cargo clippy -D warnings clean; cargo test --release --no-fail-fast — green:unit for upkeep/config/audit; full suite 6218 pass, 2 unrelated failures (plan.md prose vs installed binary in cli_shape guard; one flaky write_guard test that passed on rerun)",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/error-ledger-reader.md — reused the merged read set through one exposed function instead of a second reader"
+      ],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — error counts come from report_errors rows, not a duplicate reader"
+      ],
+      "skipped": [
+        "full suite not fully green — cli_shape no_shipped_command_spelling fails on docs/history/factory-p1-eval-upkeep/plan.md prose, out of scope"
+      ],
+      "found": [
+        "plan.md line quoting 'bee audit log accepts --kind eval-upkeep and --kind eval-l1' trips the CLI-shape guard until the binary is reinstalled or the line is reworded"
+      ],
+      "patch_id": "ee8ee96619f7bce5b8a83ac1e2e6031a96162f9b"
+    },
+    "skipped": [
+      "full suite not fully green — cli_shape no_shipped_command_spelling fails on docs/history/factory-p1-eval-upkeep/plan.md prose, out of scope"
+    ],
+    "found": [
+      "plan.md line quoting 'bee audit log accepts --kind eval-upkeep and --kind eval-l1' trips the CLI-shape guard until the binary is reinstalled or the line is reworded"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 398 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee upkeep due lists a fifth item eval with skill bee-eval-upkeep and invoke /bee-eval-upkeep; it is not present unless eval.enabled is true",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "EvalConfig parses the eval block once with the D2 defaults; cadence_hours outside 1..720, a threshold below 1 and an l1_min_hours below 24 fall back to the default or floor",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "with eval enabled and no eval-upkeep row, 25 error events make eval due with reason new_errors, and 3 usage files with closed_at make it due with reason unscored_closed_features",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "an eval-upkeep row inside cadence_hours moves the reasons to info with cadence_not_elapsed; an older row makes the item due again and only events and closed features after that row count",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "the eval item JSON carries l1 {min_hours, last_at, allowed, next_at}; allowed is true with no eval-l1 row and false when the newest eval-l1 row is younger than min_hours",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "bee audit log accepts --kind eval-upkeep and --kind eval-l1",
+            "artifact": "packages/bee-rs/crates/bee/src/audit.rs"
+          },
+          {
+            "requirement": "bee config set eval.l1_min_hours 12 refuses with 'refused, nothing changed.' and names the floor 24; 24 and 48 are accepted",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/config.rs"
+          },
+          {
+            "requirement": "a bad --kind refusal names all five kinds",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T05:37:04.795Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 143922,
+    "cached": 2370336,
+    "total": 2514258,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 143922,
+        "cached": 2370336,
+        "total": 2514258
+      }
+    },
+    "jobs": [
+      "job-1797137848769-3928953-1",
+      "job-1797138016220-3936321-1"
+    ]
+  }
+}
