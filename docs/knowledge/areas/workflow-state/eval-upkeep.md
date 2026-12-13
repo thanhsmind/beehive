@@ -12,7 +12,7 @@ bee:
   decisions: ["factory-p1-eval-upkeep D1, D2, D3, D4, D5, D6, D7, D8, D9 (docs/history/factory-p1-eval-upkeep/CONTEXT.md)"]
   sources: [docs/history/factory-p1-eval-upkeep/CONTEXT.md, docs/history/factory-p1-eval-upkeep/plan.md, docs/history/research/warp-self-improving-factory-plan.md]
   authoritative_for: "workflow-state: the eval upkeep kind, its reasons, the L1 bound, the eval-l1 audit kind, bee eval run and the eval report"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, skills/bee-eval-upkeep/SKILL.md]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_l0.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, skills/bee-eval-upkeep/SKILL.md]
   verified_at: 2026-12-13
 ---
 
@@ -50,6 +50,16 @@ A candidate is a group in the window with a count at least `eval.candidate_min_c
 Without `--dry-run` the verb writes one report, `bee-eval-report/1`, to a file named by the UTC stamp (`YYYYMMDDTHHMMSSZ`, so three runs in one day do not collide), and appends one `eval-upkeep` row whose note starts with `candidates` or `clean`, then the counts and the report path. A second run in the same second refuses and overwrites nothing. With `--dry-run` it writes nothing. It works when `eval.enabled` is `false`: the flag gates the schedule, not the verb, so the owner can measure on demand.
 
 The field layout of the report is in `eval_group.rs`; read the code, not this concept, for a field name.
+
+## L0 scoring inside the run (factory-p3-scorers D3, D4, D8)
+
+Read when: a re-run of `bee eval run` or `bee eval backfill` adds no score row, a check has no row for a subject, or the `l1` block shows an empty sample.
+
+- `eval_l0.rs` holds one pure function per check and the (check, subject) dedupe. The run reads the score store before it appends, and it appends only after the report file is created, so a refused same-second run writes no score row.
+- The per-role token line is `report_outcomes::l0_facts`, which calls the same `outliers()` as `bee report outcomes --outliers`. The line is the rounded threshold, so a job a hair above the unrounded line can pass. Never copy the math into a second place.
+- Rejected: scoring the sessions of closed features only. Guard rows carry no job and often no feature, so that rule would leave `no-guard-fight` empty; the run scores the sessions of ledger rows inside the window.
+- An `insufficient_evidence` L0 row stores score 0 and passed false. Count by `label`, never by `passed`, or insufficient rows enter a pass rate.
+- The `l1` sample is empty when the bound is closed or the scorer is not calibrated; a scorer file that does not parse shows status `invalid` with its error.
 
 ## The skill
 

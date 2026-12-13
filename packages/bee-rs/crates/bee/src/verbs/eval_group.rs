@@ -1,5 +1,7 @@
 use crate::jsjson;
-use crate::roots::{resolve_store_root_worktree, RootsWt};
+use crate::roots::{resolve_store_root_worktree, RootsWt, StoreRoots};
+use crate::scores::{self, ScoreRow};
+use crate::verbs::eval_l0::{self, Facts, Window};
 use crate::verbs::report_errors::{error_rows, Row};
 use crate::verbs::upkeep_group::{eval_l1, EvalConfig};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
@@ -13,6 +15,8 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 const CMD: &str = "eval run";
+const BACKFILL_CMD: &str = "eval backfill";
+const BACKFILL_SCHEMA: &str = "bee-eval-backfill/1";
 const SCHEMA: &str = "bee-eval-report/1";
 const AUDIT_KIND: &str = "eval-upkeep";
 const AUDIT_FEATURE: &str = "upkeep";
@@ -48,6 +52,8 @@ struct Inputs {
     closed: Vec<(Stamp, String)>,
     min_count: usize,
     l1: Value,
+    l0: Vec<ScoreRow>,
+    run: String,
 }
 
 fn share(count: usize, total: usize) -> Value {
@@ -98,9 +104,7 @@ fn build(inputs: &Inputs) -> Value {
     let refusals: Vec<&&Row> = rows.iter().filter(|r| r.source == CLI_REFUSAL).collect();
     let classified = refusals.iter().filter(|r| r.code != crate::errors::UNCLASSIFIED).count();
     let featured = refusals.iter().filter(|r| r.feature.is_some()).count();
-    let mut closed: Vec<&str> =
-        inputs.closed.iter().filter(|(at, _)| inputs.since.is_none_or(|s| *at > s)).map(|(_, f)| f.as_str()).collect();
-    closed.sort();
+    let closed = closed_in(&inputs.closed, inputs.since);
     json!({
         "schema": SCHEMA,
         "ts": stamp_text(inputs.until),
@@ -116,7 +120,14 @@ fn build(inputs: &Inputs) -> Value {
             "feature_share": share(featured, refusals.len()),
         },
         "l1": inputs.l1,
+        "scores": eval_l0::summary(&inputs.l0, &inputs.run),
     })
+}
+
+fn closed_in(closed: &[(Stamp, String)], since: Option<Stamp>) -> Vec<String> {
+    let mut names: Vec<String> = closed.iter().filter(|(at, _)| since.is_none_or(|s| *at > s)).map(|(_, f)| f.clone()).collect();
+    names.sort();
+    names
 }
 
 fn parse_stamp(text: &str) -> Option<Stamp> {
@@ -181,18 +192,74 @@ fn last_run_at(root: &Path) -> Option<Stamp> {
     parse_stamp(row.get("ts")?.as_str()?)
 }
 
+fn status_word(calibrated: bool) -> &'static str {
+    if calibrated {
+        "calibrated"
+    } else {
+        "uncalibrated"
+    }
+}
+
+fn l1_scorers(root: &Path, allowed: bool, facts: &Facts, features: &[String]) -> Vec<Value> {
+    let mut ids: Vec<String> = std::fs::read_dir(scores::scorers_dir(root))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().to_str()?.strip_suffix(".md").map(str::to_string))
+        .collect();
+    ids.sort();
+    let history = scores::read_rows(root);
+    ids.iter()
+        .map(|id| match scores::Scorer::load(root, id) {
+            Err(why) => json!({"id": id, "rubric_sha": null, "status": "invalid", "sample": [], "error": why}),
+            Ok(scorer) => {
+                let status = scores::calibration_status(&scorer, &scores::read_calibration(root, id), &history);
+                let sample = if allowed && status.calibrated { eval_l0::l1_sample(&facts.cells, features, &scorer) } else { Vec::new() };
+                json!({"id": id, "rubric_sha": scorer.rubric_sha, "status": status_word(status.calibrated), "sample": sample})
+            }
+        })
+        .collect()
+}
+
+fn l1_block(root: &Path, cfg: &EvalConfig, facts: &Facts, features: &[String]) -> Value {
+    let mut l1 = eval_l1(root, cfg);
+    let allowed = l1["allowed"].as_bool().unwrap_or(false);
+    if let Some(map) = l1.as_object_mut() {
+        map.insert("scorers".to_string(), json!(l1_scorers(root, allowed, facts, features)));
+    }
+    l1
+}
+
+fn new_l0(root: &Path, facts: &Facts, rows: &[Row], features: &[String], window: &Window, run: &str, now: Stamp) -> Vec<ScoreRow> {
+    let all = eval_l0::candidates(facts, rows, features, window, run, &stamp_text(now));
+    eval_l0::fresh(&scores::read_rows(root), all)
+}
+
 fn gather(root: &Path, now: Stamp) -> Inputs {
     let cfg = EvalConfig::read(root);
+    let rows = error_rows(root);
+    let since = last_run_at(root);
+    let closed = closed_features(root);
+    let features = closed_in(&closed, since);
+    let facts = eval_l0::read_facts(root);
+    let run = now.format(STAMP_FORMAT).to_string();
+    let l0 = new_l0(root, &facts, &rows, &features, &Window { since, until: now }, &run, now);
     Inputs {
-        rows: error_rows(root),
-        since: last_run_at(root),
+        l1: l1_block(root, &cfg, &facts, &features),
+        rows,
+        since,
         until: now,
         earlier: earlier_fingerprints(root),
         backlog: backlog_texts(root),
-        closed: closed_features(root),
+        closed,
         min_count: cfg.candidate_min_count,
-        l1: eval_l1(root, &cfg),
+        l0,
+        run,
     }
+}
+
+fn append_scores(root: &Path, rows: &[ScoreRow]) -> Result<(), String> {
+    rows.iter().try_for_each(|row| scores::append(root, row))
 }
 
 fn write_report(root: &Path, report: &Value, now: Stamp) -> Result<String, String> {
@@ -225,11 +292,13 @@ fn audit_note(report: &Value, relative: &str) -> String {
 }
 
 fn execute(root: &Path, opts: &Opts, now: Stamp) -> Result<(Value, Option<String>), String> {
-    let report = build(&gather(root, now));
+    let inputs = gather(root, now);
+    let report = build(&inputs);
     if opts.dry_run {
         return Ok((report, None));
     }
     let relative = write_report(root, &report, now)?;
+    append_scores(root, &inputs.l0).map_err(|e| format!("report written to {relative} but the score rows failed: {e}"))?;
     crate::audit::append(root, AUDIT_KIND, AUDIT_FEATURE, None, &audit_note(&report, &relative), "bee eval run", None)
         .map_err(|e| format!("report written to {relative} but the audit row failed: {e}"))?;
     Ok((report, Some(relative)))
@@ -256,6 +325,7 @@ fn render_text(report: &Value, written: &Option<String>) -> String {
             ));
         }
     }
+    lines.push(format!("scores: {} new L0 row(s), run {}", report["scores"]["new_rows"], report["scores"]["run"].as_str().unwrap_or_default()));
     lines.push(match written {
         Some(path) => format!("report: {path}"),
         None => "dry run: nothing written".to_string(),
@@ -263,26 +333,99 @@ fn render_text(report: &Value, written: &Option<String>) -> String {
     lines.join("\n")
 }
 
+struct BackfillOpts {
+    json: bool,
+    dry_run: bool,
+    since: Option<String>,
+}
+
+fn parse_backfill(tokens: &[OsString]) -> Option<BackfillOpts> {
+    let mut opts = BackfillOpts { json: false, dry_run: false, since: None };
+    let mut iter = tokens.iter();
+    while let Some(token) = iter.next() {
+        match token.to_str()? {
+            "--json" => opts.json = true,
+            "--dry-run" => opts.dry_run = true,
+            "--since" => opts.since = Some(iter.next()?.to_str()?.to_string()),
+            _ => return None,
+        }
+    }
+    Some(opts)
+}
+
+fn backfill(root: &Path, since: Option<Stamp>, dry_run: bool, now: Stamp) -> Result<Value, String> {
+    let features = closed_in(&closed_features(root), since);
+    let rows = error_rows(root);
+    let run = format!("backfill-{}", now.format(STAMP_FORMAT));
+    let facts = eval_l0::read_facts(root);
+    let l0 = new_l0(root, &facts, &rows, &features, &Window { since, until: now }, &run, now);
+    if !dry_run {
+        append_scores(root, &l0)?;
+    }
+    Ok(json!({
+        "schema": BACKFILL_SCHEMA,
+        "ts": stamp_text(now),
+        "since": since.map(stamp_text),
+        "dry_run": dry_run,
+        "features": features,
+        "scores": eval_l0::summary(&l0, &run),
+    }))
+}
+
+fn render_backfill(report: &Value) -> String {
+    let features = report["features"].as_array().map_or(0, Vec::len);
+    let mut lines = vec![format!(
+        "eval backfill: {features} feature(s) closed since {} — {} new L0 row(s), run {}",
+        report["since"].as_str().unwrap_or("the start"),
+        report["scores"]["new_rows"],
+        report["scores"]["run"].as_str().unwrap_or_default(),
+    )];
+    if report["dry_run"] == true {
+        lines.push("dry run: nothing written".to_string());
+    }
+    lines.join("\n")
+}
+
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
-    if args.first()?.to_str()? != "eval" || args.get(1)?.to_str()? != "run" {
+    if args.first()?.to_str()? != "eval" {
         return None;
     }
-    let opts = parse(&args[2..])?;
-    Some(run(&opts, t0))
+    match args.get(1)?.to_str()? {
+        "run" => Some(run(&parse(&args[2..])?, t0)),
+        "backfill" => Some(run_backfill(&parse_backfill(&args[2..])?, t0)),
+        _ => None,
+    }
+}
+
+fn store(cmd: &str, json: bool, t0: Instant) -> Result<StoreRoots, ExitCode> {
+    let Ok(cwd) = std::env::current_dir() else {
+        eprintln!("bee {cmd}: no current directory");
+        return Err(ExitCode::FAILURE);
+    };
+    match resolve_store_root_worktree(&cwd) {
+        RootsWt::Go(r) => Ok(r),
+        RootsWt::Unsupported(why) => Err(emit_unsupported_root(&cwd, cmd, json, t0, &why)),
+        RootsWt::None => Err(emit_no_root_error(&cwd, cmd, json, t0)),
+    }
+}
+
+fn fail(cmd: &str, json: bool, why: &str) -> ExitCode {
+    if json {
+        let mut doc = Map::new();
+        doc.insert("error".into(), json!(why));
+        println!("{}", jsjson::stringify_pretty(&Value::Object(doc)));
+    } else {
+        eprintln!("bee {cmd}: {why}");
+    }
+    ExitCode::FAILURE
 }
 
 fn run(opts: &Opts, t0: Instant) -> ExitCode {
-    let Ok(cwd) = std::env::current_dir() else {
-        eprintln!("bee {CMD}: no current directory");
-        return ExitCode::FAILURE;
+    let roots = match store(CMD, opts.json, t0) {
+        Ok(r) => r,
+        Err(code) => return code,
     };
-    let roots = match resolve_store_root_worktree(&cwd) {
-        RootsWt::Go(r) => r,
-        RootsWt::Unsupported(why) => return emit_unsupported_root(&cwd, CMD, opts.json, t0, &why),
-        RootsWt::None => return emit_no_root_error(&cwd, CMD, opts.json, t0),
-    };
-    let root = roots.main_root();
-    match execute(&root, opts, Utc::now()) {
+    match execute(&roots.main_root(), opts, Utc::now()) {
         Ok((report, written)) => {
             if opts.json {
                 println!("{}", jsjson::stringify_pretty(&report));
@@ -294,16 +437,35 @@ fn run(opts: &Opts, t0: Instant) -> ExitCode {
             }
             ExitCode::SUCCESS
         }
-        Err(why) => {
+        Err(why) => fail(CMD, opts.json, &why),
+    }
+}
+
+fn run_backfill(opts: &BackfillOpts, t0: Instant) -> ExitCode {
+    let since = match opts.since.as_deref() {
+        None => None,
+        Some(text) => match parse_stamp(text) {
+            Some(at) => Some(at),
+            None => return fail(BACKFILL_CMD, opts.json, "--since needs an ISO-8601 timestamp, for example 2026-12-01T00:00:00Z"),
+        },
+    };
+    let roots = match store(BACKFILL_CMD, opts.json, t0) {
+        Ok(r) => r,
+        Err(code) => return code,
+    };
+    match backfill(&roots.main_root(), since, opts.dry_run, Utc::now()) {
+        Ok(report) => {
             if opts.json {
-                let mut doc = Map::new();
-                doc.insert("error".into(), json!(why));
-                println!("{}", jsjson::stringify_pretty(&Value::Object(doc)));
+                println!("{}", jsjson::stringify_pretty(&report));
             } else {
-                eprintln!("bee {CMD}: {why}");
+                println!("{}", render_backfill(&report));
             }
-            ExitCode::FAILURE
+            if !opts.dry_run {
+                record_timing(&roots.root, BACKFILL_CMD, t0, true);
+            }
+            ExitCode::SUCCESS
         }
+        Err(why) => fail(BACKFILL_CMD, opts.json, &why),
     }
 }
 
@@ -348,6 +510,8 @@ mod tests {
             closed: Vec::new(),
             min_count: 2,
             l1: json!({"min_hours": 24, "last_at": null, "allowed": true, "next_at": null}),
+            l0: Vec::new(),
+            run: "20261213T120000Z".to_string(),
         }
     }
 
@@ -622,5 +786,234 @@ mod tests {
             assert_eq!(rows, 1);
         }
         assert_eq!(std::fs::read(eval_dir(&root).join(&name)).unwrap(), before);
+    }
+
+    fn put(root: &Path, relative: &str, body: &str) {
+        let path = root.join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    fn closed_store() -> (tempfile::TempDir, PathBuf) {
+        let repo = onboarded_repo();
+        let root = dunce::canonicalize(repo.path()).unwrap();
+        put(&root, ".bee/usage/feat-a.json", "{\"closed_at\":\"2026-12-12T00:00:00Z\"}");
+        put(&root, ".bee/usage/feat-old.json", "{\"closed_at\":\"2026-11-01T00:00:00Z\"}");
+        let cell = |id: &str, feature: &str| {
+            json!({"id": id, "feature": feature, "role": "code", "verify": "cargo test",
+                "trace": {"verify_passed": true, "verify_command": "cargo test", "verify_output": "ok"}})
+                .to_string()
+        };
+        put(&root, ".bee/cells/archive/feat-a/c1.json", &cell("c1", "feat-a"));
+        put(&root, ".bee/cells/archive/feat-old/c9.json", &cell("c9", "feat-old"));
+        put(
+            &root,
+            ".bee/mailbox/job-1/job.json",
+            &json!({"job_id": "job-1", "feature": "feat-a", "role": "code", "cell_id": "c1", "usage": {"total_tokens": 100}}).to_string(),
+        );
+        put(
+            &root,
+            ".bee/audit.jsonl",
+            "{\"ts\":\"2026-12-05T00:00:00.000Z\",\"kind\":\"eval-upkeep\",\"feature\":\"upkeep\",\"note\":\"clean\"}\n",
+        );
+        (repo, root)
+    }
+
+    fn l0_rows(root: &Path) -> Vec<ScoreRow> {
+        scores::read_rows(root)
+    }
+
+    fn pairs(rows: &[ScoreRow]) -> BTreeSet<(String, String)> {
+        rows.iter().map(|r| (r.check.clone(), r.subject.clone())).collect()
+    }
+
+    #[test]
+    fn eval_run_appends_l0_rows_for_closed_features_once_per_check_and_subject() {
+        let (_repo, root) = closed_store();
+        let (first, _) = execute(&root, &live(false), at("2026-12-13T09:15:30Z")).unwrap();
+        let rows = l0_rows(&root);
+        let found = pairs(&rows);
+        for pair in [("clean-close", "feat-a"), ("no-flail", "c1"), ("proof-recorded", "c1"), ("tokens-in-band", "job-1")] {
+            assert!(found.contains(&(pair.0.to_string(), pair.1.to_string())), "{pair:?} in {found:?}");
+        }
+        assert!(!found.iter().any(|(_, subject)| subject == "c9" || subject == "feat-old"), "{found:?}");
+        assert_eq!(rows.len(), found.len());
+        assert!(rows.iter().all(|r| r.run == "20261213T091530Z"));
+        assert_eq!(first["scores"]["new_rows"], rows.len());
+        assert_eq!(first["scores"]["run"], "20261213T091530Z");
+        assert_eq!(first["scores"]["checks"]["proof-recorded"]["pass"], 1);
+        let before = std::fs::read_to_string(scores::scores_path(&root)).unwrap();
+        let (second, _) = execute(&root, &live(false), at("2026-12-13T09:16:30Z")).unwrap();
+        assert_eq!(second["scores"]["new_rows"], 0);
+        assert_eq!(std::fs::read_to_string(scores::scores_path(&root)).unwrap(), before);
+    }
+
+    #[test]
+    fn eval_run_never_scores_a_pair_that_scores_jsonl_already_holds() {
+        let (_repo, root) = closed_store();
+        backfill(&root, Some(at("2026-12-01T00:00:00Z")), false, at("2026-12-13T09:00:00Z")).unwrap();
+        let held = l0_rows(&root).len();
+        assert!(held > 0);
+        let (report, _) = execute(&root, &live(false), at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(report["scores"]["new_rows"], 0);
+        assert_eq!(l0_rows(&root).len(), held);
+    }
+
+    #[test]
+    fn eval_run_dry_run_reports_scores_and_writes_no_score_row() {
+        let (_repo, root) = closed_store();
+        let (report, written) = execute(&root, &live(true), at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(written, None);
+        assert!(report["scores"]["new_rows"].as_u64().unwrap() > 0);
+        assert!(!scores::scores_path(&root).exists());
+    }
+
+    #[test]
+    fn eval_run_refused_same_second_report_writes_no_score_row() {
+        let (_repo, root) = closed_store();
+        let now = at("2026-12-13T09:15:30Z");
+        execute(&root, &live(false), now).unwrap();
+        std::fs::remove_file(scores::scores_path(&root)).unwrap();
+        assert!(execute(&root, &live(false), now).is_err());
+        assert!(!scores::scores_path(&root).exists());
+    }
+
+    #[test]
+    fn eval_backfill_scores_features_closed_since_the_timestamp_under_a_backfill_run() {
+        let (_repo, root) = closed_store();
+        let out = backfill(&root, Some(at("2026-12-01T00:00:00Z")), false, at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(out["schema"], "bee-eval-backfill/1");
+        assert_eq!(out["features"], json!(["feat-a"]));
+        assert_eq!(out["scores"]["run"], "backfill-20261213T091530Z");
+        let rows = l0_rows(&root);
+        assert!(!rows.is_empty() && rows.iter().all(|r| r.run == "backfill-20261213T091530Z"));
+        let again = backfill(&root, Some(at("2026-12-01T00:00:00Z")), false, at("2026-12-13T09:16:30Z")).unwrap();
+        assert_eq!(again["scores"]["new_rows"], 0);
+        assert_eq!(l0_rows(&root).len(), rows.len());
+        let wide = backfill(&root, Some(at("2026-10-01T00:00:00Z")), false, at("2026-12-13T09:17:30Z")).unwrap();
+        assert_eq!(wide["features"], json!(["feat-a", "feat-old"]));
+        assert!(pairs(&l0_rows(&root)).contains(&("proof-recorded".to_string(), "c9".to_string())));
+    }
+
+    #[test]
+    fn eval_backfill_dry_run_writes_nothing_and_writes_no_report_or_audit_row() {
+        let (_repo, root) = closed_store();
+        let out = backfill(&root, Some(at("2026-12-01T00:00:00Z")), true, at("2026-12-13T09:15:30Z")).unwrap();
+        assert!(out["scores"]["new_rows"].as_u64().unwrap() > 0);
+        assert_eq!(out["dry_run"], true);
+        assert!(!scores::scores_path(&root).exists());
+        backfill(&root, Some(at("2026-12-01T00:00:00Z")), false, at("2026-12-13T09:15:30Z")).unwrap();
+        assert!(!eval_dir(&root).exists());
+        assert_eq!(crate::audit::rows(&root, Some("eval-upkeep"), None).len(), 1);
+    }
+
+    #[test]
+    fn eval_backfill_without_since_scores_every_closed_feature() {
+        let (_repo, root) = closed_store();
+        let out = backfill(&root, None, true, at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(out["features"], json!(["feat-a", "feat-old"]));
+        assert_eq!(out["since"], Value::Null);
+    }
+
+    #[test]
+    fn eval_backfill_parses_its_flags_and_refuses_a_missing_since() {
+        let opts = parse_backfill(&args(&["--since", "2026-12-01T00:00:00Z", "--dry-run", "--json"])).unwrap();
+        assert!(opts.json && opts.dry_run);
+        assert_eq!(opts.since.as_deref(), Some("2026-12-01T00:00:00Z"));
+        assert!(parse_backfill(&args(&["--bogus"])).is_none());
+        assert!(parse_backfill(&args(&["--since"])).is_none());
+        assert!(parse_backfill(&args(&[])).unwrap().since.is_none());
+        assert!(try_native(&args(&["eval", "backfill", "--bogus"]), Instant::now()).is_none());
+    }
+
+    #[test]
+    fn eval_backfill_with_the_built_binary_refuses_a_bad_since_and_writes_nothing() {
+        let repo = onboarded_repo();
+        let root = dunce::canonicalize(repo.path()).unwrap();
+        for extra in [vec!["--since", "yesterday"]] {
+            let out = std::process::Command::new(crate::test_support::built_bee())
+                .args(["eval", "backfill", "--json"])
+                .args(&extra)
+                .env_remove("BEE_HERDING_WORKER")
+                .current_dir(&root)
+                .output()
+                .unwrap();
+            assert!(!out.status.success());
+            let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+            assert!(doc["error"].as_str().unwrap().contains("--since"), "{doc}");
+        }
+        assert!(!scores::scores_path(&root).exists());
+    }
+
+    const SCORER: &str = "---\nid: test-quality\nscope: [code]\nlabels:\n  - value: good\n    description: d\n    score: 1\n  - value: bad\n    description: d\n    score: 0\n  - value: insufficient_evidence\n    description: d\n    score: 1\npassing_score: 1\nsampling_rate: 1\nself_improvement: false\n---\nbody\n";
+
+    fn calibrate(root: &Path) {
+        let scorer = scores::Scorer::parse(SCORER.as_bytes()).unwrap();
+        for i in 0..20 {
+            let cell = format!("cal-{i}");
+            let row = scores::calibration_row(&scorer, &cell, "good", "leader", "t").unwrap();
+            scores::append_calibration(root, "test-quality", &row).unwrap();
+            let l1 = scores::l1_row(
+                &scorer,
+                &scores::L1Input { subject: &cell, label: "good", reason: "r", model: "m", run: "cal", calibration: true, ts: "t" },
+            )
+            .unwrap();
+            scores::append(root, &l1).unwrap();
+        }
+    }
+
+    fn scorer_entry(report: &Value) -> Value {
+        report["l1"]["scorers"].as_array().unwrap().iter().find(|s| s["id"] == "test-quality").unwrap().clone()
+    }
+
+    #[test]
+    fn eval_run_l1_block_lists_each_scorer_with_sha_status_and_an_empty_sample_until_calibrated() {
+        let (_repo, root) = closed_store();
+        put(&root, ".bee/scorers/test-quality.md", SCORER);
+        put(&root, ".bee/scorers/broken.md", "no front matter");
+        let (report, _) = execute(&root, &live(true), at("2026-12-13T09:15:30Z")).unwrap();
+        let entry = scorer_entry(&report);
+        assert_eq!(entry["status"], "uncalibrated");
+        assert_eq!(entry["rubric_sha"].as_str().unwrap().len(), 12);
+        assert_eq!(entry["sample"], json!([]));
+        let broken = report["l1"]["scorers"].as_array().unwrap().iter().find(|s| s["id"] == "broken").unwrap();
+        assert_eq!(broken["status"], "invalid");
+        assert!(broken["error"].is_string());
+    }
+
+    #[test]
+    fn eval_run_l1_sample_lists_window_cells_once_calibrated_and_allowed_and_is_stable() {
+        let (_repo, root) = closed_store();
+        put(&root, ".bee/scorers/test-quality.md", SCORER);
+        calibrate(&root);
+        let (first, _) = execute(&root, &live(true), at("2026-12-13T09:15:30Z")).unwrap();
+        let entry = scorer_entry(&first);
+        assert_eq!(entry["status"], "calibrated");
+        assert_eq!(entry["sample"], json!([{"cell": "c1", "feature": "feat-a", "role": "code"}]));
+        let (second, _) = execute(&root, &live(true), at("2026-12-13T09:16:30Z")).unwrap();
+        assert_eq!(scorer_entry(&second)["sample"], entry["sample"]);
+    }
+
+    #[test]
+    fn eval_run_l1_sample_is_empty_while_the_l1_bound_is_closed() {
+        let (_repo, root) = closed_store();
+        put(&root, ".bee/scorers/test-quality.md", SCORER);
+        calibrate(&root);
+        crate::audit::append(&root, "eval-l1", "upkeep", None, "scored", "test", None).unwrap();
+        let (report, _) = execute(&root, &live(true), at("2026-12-13T09:15:30Z")).unwrap();
+        assert_eq!(report["l1"]["allowed"], false);
+        let entry = scorer_entry(&report);
+        assert_eq!(entry["status"], "calibrated");
+        assert_eq!(entry["sample"], json!([]));
+    }
+
+    #[test]
+    fn eval_backfill_is_in_the_registry_and_its_help_lists_its_flags() {
+        let entry = crate::catalog::entries().iter().find(|e| e.name == "eval.backfill").expect("eval.backfill entry");
+        assert_eq!(entry.invoke, "bee eval backfill");
+        for flag in ["since", "json", "dry-run"] {
+            assert!(entry.properties.contains_key(flag), "{flag}");
+        }
+        assert!(entry.required.is_empty());
     }
 }

@@ -42,6 +42,7 @@ pub mod protocol;
 pub mod report;
 pub mod policy;
 pub mod eval_group;
+pub mod eval_l0;
 pub mod scores_group;
 pub mod report_errors;
 pub mod report_outcomes;

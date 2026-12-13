@@ -4,7 +4,7 @@ use crate::verbs::knowledge::{cwd_store_root, emit_no_root_error_at};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use serde_json::{json, Map, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -385,7 +385,7 @@ struct OutcomesReport {
     fixes: BTreeMap<String, usize>,
 }
 
-fn find_cell_files(root: &Path) -> Vec<PathBuf> {
+pub(crate) fn find_cell_files(root: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     let cells_dir = root.join(".bee").join("cells");
     if let Ok(entries) = std::fs::read_dir(&cells_dir) {
@@ -944,6 +944,22 @@ fn outliers(jobs: &[JobUsage], feature_filter: Option<&str>) -> Outliers {
         });
     }
     found
+}
+
+pub(crate) struct L0Facts {
+    pub reopens: BTreeMap<String, usize>,
+    pub lines: BTreeMap<String, u64>,
+}
+
+pub(crate) fn l0_facts(root: &Path) -> L0Facts {
+    let inputs = read_inputs(root);
+    let features: BTreeSet<&str> = inputs.gate_rows.iter().map(|r| r.feature.as_str()).collect();
+    let reopens = features
+        .into_iter()
+        .map(|f| (f.to_string(), gate_reopens(&inputs.gate_rows, f).unwrap_or(0)))
+        .collect();
+    let lines = outliers(&inputs.jobs, None).roles.into_iter().map(|r| (r.role, r.threshold_tokens)).collect();
+    L0Facts { reopens, lines }
 }
 
 impl Outliers {
@@ -2205,6 +2221,27 @@ mod tests {
         let review = found.roles.iter().find(|r| r.role == "review").unwrap();
         assert!(review.flagged.is_empty());
         assert!(found.skipped.is_empty());
+    }
+
+    #[test]
+    fn l0_facts_expose_the_per_role_token_line_the_outlier_flag_uses_and_the_gate_reopens() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut code = vec![1000u64; 11];
+        code.push(10_000_000);
+        outlier_jobs(tmp.path(), "code", &code);
+        outlier_jobs(tmp.path(), "docs", &[5; 3]);
+        scorecard_write(
+            tmp.path(),
+            ".bee/audit.jsonl",
+            "{\"kind\":\"gate\",\"feature\":\"f\",\"note\":\"gate shape set to false by user\"}\n{\"kind\":\"gate\",\"feature\":\"g\",\"note\":\"gate shape set to true by user\"}\n",
+        );
+        let facts = l0_facts(tmp.path());
+        let found = outliers(&read_inputs(tmp.path()).jobs, None);
+        let code_role = found.roles.iter().find(|r| r.role == "code").unwrap();
+        assert_eq!(facts.lines.get("code"), Some(&code_role.threshold_tokens));
+        assert!(!facts.lines.contains_key("docs"));
+        assert_eq!(facts.reopens.get("f"), Some(&1));
+        assert_eq!(facts.reopens.get("g"), Some(&0));
     }
 
     #[test]
