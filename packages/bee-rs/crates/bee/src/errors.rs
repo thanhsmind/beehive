@@ -819,4 +819,106 @@ mod tests {
         assert_eq!(row["surface"], "knowledge check");
         assert!(row["detail"].as_str().is_some_and(|d| !d.is_empty()), "{row}");
     }
+
+    #[test]
+    fn errors_claude_code_session_lands_on_the_timing_row_and_the_refusal_row() {
+        let claude_only = crate::session_identity::resolve_env_session_id_from(|k| match k {
+            "CLAUDE_CODE_SESSION_ID" => Some("claude-sess-7".into()),
+            _ => None,
+        });
+        assert_eq!(claude_only.as_deref(), Some("claude-sess-7"));
+        let both = crate::session_identity::resolve_env_session_id_from(|k| match k {
+            "BEE_SESSION_ID" => Some("bee-sess-7".into()),
+            "CLAUDE_CODE_SESSION_ID" => Some("claude-sess-7".into()),
+            _ => None,
+        });
+        assert_eq!(both.as_deref(), Some("bee-sess-7"));
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let _cwd = Cwd::enter(root);
+        let _ = take_refusal();
+        note_refusal("capCell: lane \"small\" cell \"x\" requires non-empty files_changed");
+        crate::verbs::record_timing_for(root, "cells finish", std::time::Instant::now(), false, claude_only);
+        drop(_cwd);
+        let row = last_row(root);
+        assert_eq!(row["source"], "cli-refusal");
+        assert_eq!(row["session"], "claude-sess-7");
+        assert_eq!(row["code"], "lane_cell_requires");
+        let raw = std::fs::read_to_string(root.join(".bee").join("logs").join("timings.jsonl")).unwrap();
+        let timing: Value = serde_json::from_str(raw.lines().last().unwrap()).unwrap();
+        assert_eq!(timing["session"], "claude-sess-7");
+        assert_eq!(timing["code"], row["code"]);
+    }
+
+    #[test]
+    fn errors_bound_session_feature_wins_over_the_worktree_lane_feature() {
+        let tmp = tempfile::tempdir().unwrap();
+        let granted = granted_worktree(tmp.path());
+        let nested = granted.join("sub");
+        std::fs::create_dir_all(&nested).unwrap();
+        let sessions = granted.join(".bee").join("sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+        std::fs::write(sessions.join("sess-a.json"), "{\"id\":\"sess-a\",\"lane\":\"feat-a\"}\n").unwrap();
+        let _cwd = Cwd::enter(&nested);
+        let _ = take_refusal();
+        note_refusal("cells finish: --report key \"deviations\" must be an array.");
+        crate::verbs::record_timing_for(&granted, "cells finish", std::time::Instant::now(), false, Some("sess-a".into()));
+        drop(_cwd);
+        let row = last_row(&granted);
+        assert_eq!(row["session"], "sess-a");
+        assert_eq!(row["feature"], "feat-a");
+        let raw = std::fs::read_to_string(granted.join(".bee").join("logs").join("timings.jsonl")).unwrap();
+        let timing: Value = serde_json::from_str(raw.lines().last().unwrap()).unwrap();
+        assert_eq!(timing["feature"], "feat-a");
+    }
+
+    #[test]
+    fn errors_third_rule_classifies_real_refusal_texts() {
+        assert_eq!(
+            code_from_text("cells finish: --report key \"deviations\" must be an array.", "cells finish"),
+            "key_must_be_an_array"
+        );
+        assert_eq!(
+            code_from_text(
+                "missing required flag(s): --approved. Example: bee gate approve --gate x --approved true",
+                "gate approve"
+            ),
+            "missing_required"
+        );
+        assert_eq!(
+            code_from_text("capCell: lane \"small\" cell \"x\" requires non-empty files_changed", "cells finish"),
+            "lane_cell_requires"
+        );
+        assert_eq!(code_from_text("Something Failed Badly", "x y"), "something_failed_badly");
+    }
+
+    #[test]
+    fn errors_third_rule_never_overrides_rule_one_or_two_and_leaves_empty_text_unclassified() {
+        assert_eq!(code_from_text("cells finish: [no_report] write a report", "cells finish"), "no_report");
+        assert_eq!(
+            code_from_text("capCell: cell \"feb-1\" refused — needs a report with 3 proofs. More.", "cells finish"),
+            "needs_a_report_with_proofs"
+        );
+        for text in ["", "   ", "--- ::: 12", "cells finish: ", "cells finish: 42 \"x\" /a/b.rs", "x: --flag"] {
+            assert_eq!(code_from_text(text, "cells finish"), UNCLASSIFIED, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn errors_third_rule_code_never_holds_a_dashed_slug() {
+        let texts = [
+            "cells finish: cell elc-3 has no claim for error-ledger-coverage",
+            "feature error-ledger-coverage is not approved",
+            "bee cells finish: worker w-elc-3 lost its lease",
+            "capCell: lane small-lane requires non-empty files_changed",
+        ];
+        for text in texts {
+            let code = code_from_text(text, "cells finish");
+            assert_ne!(code, UNCLASSIFIED, "{text:?}");
+            assert!(!code.contains('-'), "{text:?} -> {code}");
+            for slug in ["elc", "error_ledger", "ledger_coverage", "small_lane", "non_empty", "w_elc"] {
+                assert!(!code.contains(slug), "{text:?} -> {code}");
+            }
+        }
+    }
 }
