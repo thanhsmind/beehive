@@ -501,6 +501,30 @@ mod tests {
     }
 
     #[test]
+    fn l0_clean_close_row_from_the_audit_passes_an_owner_rejection_and_fails_an_auto_reopen() {
+        let tmp = tempfile::tempdir().unwrap();
+        write(
+            tmp.path(),
+            ".bee/audit.jsonl",
+            concat!(
+                "{\"kind\":\"gate\",\"feature\":\"f\",\"note\":\"gate shape set to false by user\"}\n",
+                "{\"kind\":\"gate\",\"feature\":\"g\",\"note\":\"gate shape set to false by auto\"}\n",
+                "{\"kind\":\"gate\",\"feature\":\"h\",\"note\":\"gate shape set to false\"}\n",
+            ),
+        );
+        let facts = read_facts(tmp.path());
+        let window = Window { since: None, until: at("2026-12-13T00:00:00Z") };
+        let features = ["f".to_string(), "g".to_string(), "h".to_string()];
+        let rows = candidates(&facts, &[], &features, &window, "r1", "t");
+        let close = |feature: &str| rows.iter().find(|r| r.check == "clean-close" && r.subject == feature).unwrap().clone();
+        let owner = close("f");
+        assert!(owner.passed, "{}", owner.reason);
+        assert!(owner.reason.contains("1 owner rejection"), "{}", owner.reason);
+        assert!(!close("g").passed, "{}", close("g").reason);
+        assert!(!close("h").passed, "{}", close("h").reason);
+    }
+
+    #[test]
     fn l0_summary_counts_labels_per_check() {
         let window = Window { since: None, until: at("2026-12-13T00:00:00Z") };
         let facts = Facts { cells: vec![proven("code")], jobs: vec![herded("c1")], ..Facts::default() };
