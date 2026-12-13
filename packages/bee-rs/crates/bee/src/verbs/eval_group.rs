@@ -589,4 +589,36 @@ mod tests {
         }
         assert!(entry.required.is_empty());
     }
+
+    #[test]
+    fn eval_run_twice_in_one_second_with_the_built_binary_never_overwrites_a_report() {
+        let repo = onboarded_repo();
+        let root = dunce::canonicalize(repo.path()).unwrap();
+        write_ledger(&root, &[ledger_line("2026-12-10T00:00:00Z", "bad_flag")]);
+        let run = || {
+            std::process::Command::new(crate::test_support::built_bee())
+                .args(["eval", "run", "--json"])
+                .env_remove("BEE_HERDING_WORKER")
+                .current_dir(&root)
+                .output()
+                .unwrap()
+        };
+        let first = run();
+        assert!(first.status.success(), "{}", String::from_utf8_lossy(&first.stderr));
+        let name = reports(&root).pop().unwrap();
+        let before = std::fs::read(eval_dir(&root).join(&name)).unwrap();
+        let second = run();
+        let files = reports(&root);
+        let rows = crate::audit::rows(&root, Some("eval-upkeep"), None).len();
+        if second.status.success() {
+            assert_eq!(files.len(), 2, "{files:?}");
+            assert_eq!(rows, 2);
+        } else {
+            let out: Value = serde_json::from_slice(&second.stdout).unwrap();
+            assert!(out["error"].as_str().unwrap().contains("already exists"), "{out}");
+            assert_eq!(files, vec![name.clone()]);
+            assert_eq!(rows, 1);
+        }
+        assert_eq!(std::fs::read(eval_dir(&root).join(&name)).unwrap(), before);
+    }
 }

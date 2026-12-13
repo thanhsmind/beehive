@@ -1204,4 +1204,82 @@ mod tests {
             assert_eq!(audit::rows(tmp.path(), Some(kind), None).len(), 1);
         }
     }
+
+    fn l1_with_row_hours_old(hours: i64) -> (Value, chrono::DateTime<chrono::Utc>) {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true}));
+        let row_at = chrono::Utc::now() - chrono::Duration::hours(hours);
+        log_row(tmp.path(), "eval-l1", &row_at.to_rfc3339(), "scored");
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code.map(|c| c == 0 || c == 10), Some(true), "{text}");
+        (item(&v, "eval")["l1"].clone(), row_at)
+    }
+
+    #[test]
+    fn eval_l1_row_23_hours_old_is_blocked_until_one_hour_ahead_and_25_hours_old_is_allowed() {
+        let (young, row_at) = l1_with_row_hours_old(23);
+        assert_eq!(young["min_hours"], 24, "{young}");
+        assert_eq!(young["allowed"], false, "{young}");
+        let next_at = chrono::DateTime::parse_from_rfc3339(young["next_at"].as_str().unwrap()).unwrap();
+        let expected = row_at + chrono::Duration::hours(24);
+        assert!((next_at.timestamp() - expected.timestamp()).abs() <= 1, "{young}");
+        let ahead = next_at.timestamp() - chrono::Utc::now().timestamp();
+        assert!((3540..=3600).contains(&ahead), "next_at is {ahead}s ahead: {young}");
+        let (old, _) = l1_with_row_hours_old(25);
+        assert_eq!(old["allowed"], true, "{old}");
+    }
+
+    #[test]
+    fn eval_l1_min_hours_1_in_the_config_file_reads_as_24() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true, "l1_min_hours": 1}));
+        let (_, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(item(&v, "eval")["l1"]["min_hours"], 24, "{text}");
+        assert_eq!(EvalConfig::read(tmp.path()).l1_min_hours, 24);
+        let two = (chrono::Utc::now() - chrono::Duration::hours(2)).to_rfc3339();
+        log_row(tmp.path(), "eval-l1", &two, "scored");
+        let (_, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(item(&v, "eval")["l1"]["allowed"], false, "{text}");
+    }
+
+    #[test]
+    fn eval_built_binary_is_due_then_eval_run_writes_report_and_row_then_cadence_not_elapsed() {
+        let tmp = store();
+        let root = tmp.path();
+        enable_eval(root, json!({"enabled": true}));
+        add_errors(root, 25, &(chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339());
+        let (code, v, text) = due(root, &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(item(&v, "eval")["due"], true, "{text}");
+        assert_eq!(reason_codes(item(&v, "eval"), "reasons"), vec!["new_errors"]);
+        let out = Command::new(crate::test_support::built_bee())
+            .args(["eval", "run", "--json"])
+            .env_remove("BEE_HERDING_WORKER")
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(report["schema"], "bee-eval-report/1");
+        assert_eq!(report["events"], 25);
+        let files: Vec<String> = std::fs::read_dir(root.join(".bee/eval")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(files.len(), 1, "{files:?}");
+        let rows = audit::rows(root, Some("eval-upkeep"), None);
+        assert_eq!(rows.len(), 1);
+        let note = rows[0]["note"].as_str().unwrap();
+        assert!(note.contains(&format!(".bee/eval/{}", files[0])), "{note}");
+        let (code, v, text) = due(root, &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        let i = item(&v, "eval");
+        assert_eq!(i["due"], false, "{text}");
+        assert!(reason_codes(i, "reasons").is_empty(), "{text}");
+        assert!(reason_codes(i, "info").is_empty(), "{text}");
+        add_errors(root, 25, &(chrono::Utc::now() + chrono::Duration::seconds(2)).to_rfc3339());
+        let (code, v, text) = due(root, &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        let i = item(&v, "eval");
+        assert_eq!(i["due"], false, "{text}");
+        assert!(reason_codes(i, "reasons").is_empty(), "{text}");
+        assert_eq!(reason_codes(i, "info"), vec!["new_errors", "cadence_not_elapsed"], "{text}");
+    }
 }
