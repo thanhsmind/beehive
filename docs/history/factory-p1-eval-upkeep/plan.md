@@ -66,7 +66,7 @@ tutorial skipped: no code calls these verbs as a library; the skill is the only 
         "with eval enabled and no eval-upkeep row, 25 error events make eval due with reason new_errors, and 3 usage files with closed_at make it due with reason unscored_closed_features",
         "an eval-upkeep row inside cadence_hours moves the reasons to info with cadence_not_elapsed; an older row makes the item due again and only events and closed features after that row count",
         "the eval item JSON carries l1 {min_hours, last_at, allowed, next_at}; allowed is true with no eval-l1 row and false when the newest eval-l1 row is younger than min_hours",
-        "bee audit log accepts --kind eval-upkeep and --kind eval-l1",
+        "the audit log verb accepts the kinds eval-upkeep and eval-l1",
         "bee config set eval.l1_min_hours 12 refuses with 'refused, nothing changed.' and names the floor 24; 24 and 48 are accepted",
         "a bad --kind refusal names all five kinds"
       ],
