@@ -160,6 +160,7 @@ fn handoff_send_refuses_with_the_remedy_and_writes_nothing() {
     );
     assert!(fx.ledger_files().is_empty());
     assert!(fx.argv_log().is_empty(), "{:?}", fx.argv_log());
+    assert_no_dispatch(&fx);
 }
 
 #[test]
@@ -262,4 +263,129 @@ fn stop_net_passes_a_second_stop_in_the_same_turn() {
     write_transcript(&fx, OWNER_ASK);
     let out = stop_hook(&fx, true);
     assert_ne!(out["decision"], "block", "{out}");
+}
+
+fn assert_no_dispatch(fx: &Fixture) {
+    let log = fx.argv_log();
+    assert!(
+        log.iter().all(|line| !line.split_whitespace().any(|w| w == "dispatch")),
+        "{log:?}"
+    );
+}
+
+#[test]
+fn a_claim_past_the_context_mark_succeeds_without_waggledance() {
+    let fx = fixture();
+    let bee = fx.repo.join(".bee");
+    std::fs::create_dir_all(bee.join("cells")).unwrap();
+    std::fs::create_dir_all(bee.join("lanes")).unwrap();
+    std::fs::create_dir_all(bee.join("sessions")).unwrap();
+    std::fs::write(
+        bee.join("config.json"),
+        r#"{"commands":{"test":"none"},"handoff_context_tokens":1000,"handoff_auto":true}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        bee.join("lanes/feat-x.json"),
+        r#"{"feature":"feat-x","approved_gates":{"execution":true},"route":true}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        bee.join("cells/fx-a.json"),
+        r#"{"id":"fx-a","feature":"feat-x","status":"open","title":"t","lane":"tiny","deps":[],"verify":"echo ok"}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        bee.join("sessions/sess-big.json"),
+        json!({
+            "id": "sess-big",
+            "started_at": "2026-12-13T00:00:00.000Z",
+            "last_heartbeat": "2026-12-13T00:00:00.000Z",
+            "context": {"tokens": 900_000}
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    let (code, out) = fx.bee(&[
+        "cells", "claim", "--id", "fx-a", "--worker", "w1", "--session-id", "sess-big",
+    ]);
+
+    assert_eq!(code, Some(0), "{out}");
+    assert!(!out.contains("handoff_due"), "{out}");
+    let cell = std::fs::read_to_string(bee.join("cells/fx-a.json")).unwrap();
+    assert!(cell.contains("\"claimed\""), "{cell}");
+    assert_no_dispatch(&fx);
+}
+
+#[test]
+fn feature_start_after_a_merge_opens_the_second_feature_and_audits_the_waiver() {
+    let fx = fixture();
+    let bee = fx.repo.join(".bee");
+    std::fs::create_dir_all(bee.join("lanes")).unwrap();
+    std::fs::create_dir_all(bee.join("workflows")).unwrap();
+    std::fs::write(bee.join("worktrees.json"), "{}\n").unwrap();
+    std::fs::write(
+        bee.join("state.json"),
+        r#"{"schema_version":"1.0","phase":"idle","feature":null,"approved_gates":{}}"#,
+    )
+    .unwrap();
+    std::fs::write(fx.repo.join(".gitignore"), ".bee/*\n").unwrap();
+    git(&fx.repo, &["add", ".gitignore"]);
+    git(&fx.repo, &["commit", "-q", "-m", "ignore bee"]);
+    let merged_by = bee.join("runtime").join("merged-by");
+    std::fs::create_dir_all(&merged_by).unwrap();
+    std::fs::write(
+        merged_by.join("sess-merged.json"),
+        json!({"session_id": "sess-merged", "feature": "feat-x", "merged_at": "2026-12-13T00:00:00.000Z"})
+            .to_string(),
+    )
+    .unwrap();
+
+    let out = fx
+        .cmd()
+        .env("BEE_SESSION_ID", "sess-merged")
+        .args([
+            "feature", "start", "--feature", "feat-y", "--class", "feature", "--lane", "standard",
+            "--files", "3",
+        ])
+        .output()
+        .unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    assert_eq!(out.status.code(), Some(0), "{text}");
+    assert!(!text.contains("handoff_due"), "{text}");
+    assert!(fx.repo.parent().unwrap().join("repo--wt--feat-y").exists(), "{text}");
+    let rows: Vec<Value> = std::fs::read_to_string(bee.join("audit.jsonl"))
+        .unwrap_or_default()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    let waived: Vec<&Value> = rows.iter().filter(|r| r["kind"] == "handoff-waived").collect();
+    assert_eq!(waived.len(), 1, "{rows:?}");
+    assert_eq!(waived[0]["feature"], "feat-y");
+    assert!(waived[0].to_string().contains("own-project session"), "{}", waived[0]);
+    assert_no_dispatch(&fx);
+}
+
+#[test]
+fn stop_net_never_blocks_a_reply_that_asks_the_owner_to_run_clear() {
+    let fx = fixture();
+    write_transcript(
+        &fx,
+        "Context is heavy. Please run /clear and then tell me to continue with the next cell.",
+    );
+    let out = stop_hook(&fx, false);
+    assert_ne!(out["decision"], "block", "{out}");
+    let message = out["systemMessage"].as_str().unwrap_or_default();
+    assert!(
+        message.contains("write the handoff with bee state handoff write and continue in this session"),
+        "{out}"
+    );
+    assert!(!message.contains("handoff send"), "{out}");
+    assert_no_dispatch(&fx);
 }
