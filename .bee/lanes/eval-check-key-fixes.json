@@ -11,14 +11,14 @@
     "uat": false
   },
   "summary": "Feature \"eval-check-key-fixes\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"eval-check-key-fixes\" (lane).",
+  "next_action": "Merged into main at e960236; reload the product and test \"eval-check-key-fixes\", then either approve uat (\"bee gate --name uat --approved true --lane eval-check-key-fixes\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-13T10:37:13.963Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
-    "kind": "turn-end",
-    "subject": "[2] `/mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1797160238877-2738440-1/progress.jsonl:4`",
-    "asked_at": "2026-12-13T11:38:48.891Z",
-    "session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b"
+    "kind": "gate",
+    "subject": "uat: eval-check-key-fixes",
+    "asked_at": "2026-12-13T11:56:22.925Z",
+    "session": "bee-worktree-merge-sessionless"
   },
   "route": {
     "class": "bugfix",
@@ -390,12 +390,5 @@
         "acceptance": "Truths hold; reports carry the red runs."
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-13T11:34:19.306Z",
-    "branch": "wt/eval-check-key-fixes",
-    "worktree_id": "beehive--wt--eval-check-key-fixes",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
