@@ -42,6 +42,8 @@ The exact wording of the corrected sentences, in ASD-STE100.
 
 None.
 
+<!-- bee:not-a-deferral: template heading; this feature defers nothing -->
 ## Deferred Ideas
 
 None. The upkeep audit row names the concepts that this run did not pick.
+<!-- /bee:not-a-deferral -->

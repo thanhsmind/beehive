@@ -27,7 +27,7 @@ The cost is paid by every reader, quietly, for as long as it takes
 someone to notice.
 
 A worker prompt carried one sentence saying the cap door runs the
-project's declared test command. That had been true; a later change
+project's declared test command. That had been true; the next change
 made the door RECORD a proof line the worker hands it and run nothing.
 The sentence stayed. Every dispatched worker read it and ran the whole
 release-profile suite as insurance before capping — a full build of
@@ -68,9 +68,9 @@ That one is absent-but-right; this one is present-and-wrong.
 The first `bee-verify-upkeep` run found the same failure in a place
 built to prevent it. `.bee/verify/verify-app/features/cells-and-proof.md`
 told a driver to cap with a bare `green` result. That form had been
-correct; `proof-strength-and-expiry` later closed the result segment over
+correct; then `proof-strength-and-expiry` closed the result segment over
 `green:live` / `green:unit` / `green:static` and made a bare `green` a
-refusal on write. A later change added `green:red-first`, so `PROOF_RESULT_VALUES` in `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs` now holds four values. The sentence stayed. Driving it returned exit 1.
+refusal on write. A change after that added `green:red-first`, so `PROOF_RESULT_VALUES` in `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs` now holds four values. The sentence stayed. Driving it returned exit 1.
 
 Two details make this recurrence worth its lines. The map is a
 *verification* artifact — the thing whose whole job is to be executed —
