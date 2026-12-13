@@ -44,5 +44,8 @@
     "limits": {
       "concurrency": 12
     }
+  },
+  "eval": {
+    "enabled": true
   }
 }
