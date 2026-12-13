@@ -19,6 +19,16 @@ Evidence from `bee report errors --since 7d` on 2026-12-13 in the main checkout:
 - G2 (code): `code_from_text` knows two shapes: a `[snake_code]` tag and a `refused — ` clause. Most refusal texts in the 7-day window use a third shape, `<verb>: <reason>` or `<reason>` (for example `cells finish: --report key "deviations" must be an array.`). The emitter calls `note_refusal`, but the text matches no rule, so the code is `unclassified`. Some verbs (`blind check`, `knowledge check`, `backlog add`) fail with an empty slot.
 - G3 (activity crash): no host sends these payloads. Two unit tests send them: `empty_garbage_and_huge_stdin_exit_zero_and_leave_a_log_line` in `hooks/activity.rs` and `rows11_16_unparseable_and_non_object_stdin_fail_open` in `hooks/model_guard.rs`. Each calls `run_inner` with stdin that has no usable `cwd`. `read_hook_context` in `hooks/adapter.rs` then falls back to the process current directory. In a test run that directory is the crate directory, so `resolve_roots` finds the repository and the hooks write to its `.bee/logs`. Repro: `cargo test --release --bin bee hooks::` moved the main `.bee/logs/hooks.jsonl` from 4442 to 4454 lines (4 activity crash rows, 3 activity gap rows, 5 model-guard gap rows). The test comment "the rows without a cwd resolve no root" is false. The process-directory fallback is correct for a real host, which starts the hook in the project directory.
 
+## Read set
+
+- docs/knowledge/areas/workflow-state/error-ledger.md — the row, the eight sources, the code rule.
+- docs/knowledge/areas/workflow-state/error-ledger-reader.md — `recovered`, the report and the feedback source.
+- docs/history/factory-p0b-error-ledger/CONTEXT.md — the locked D1–D11 this feature touches.
+- packages/bee-rs/crates/bee/src/errors.rs — `code_from_text`, `note_refusal`, `cli_refusal`.
+- packages/bee-rs/crates/bee/src/verbs/mod.rs — `record_timing`, `resolve_feature`.
+- packages/bee-rs/crates/bee/src/session_identity.rs — `env_session_id`.
+- packages/bee-rs/crates/bee/src/hooks/adapter.rs — `read_hook_context`, `resolve_roots`.
+
 ## Decisions
 
 - D1: The timing writer takes the session from `session_identity::env_session_id()`, not from `BEE_SESSION_ID` alone. The timing row and the `cli-refusal` row get the same value. Feature resolution (factory-p0b D6) does not change; it now gets a session to resolve.
