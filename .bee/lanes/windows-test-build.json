@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Đang chờ bộ test đầy đủ chạy xong trong worktree. Khi có kết quả, tôi sẽ merge rồi release.",
-    "asked_at": "2026-12-13T00:39:21.052Z",
-    "session": "8e64487d-7fd0-4caa-a19e-3c8987373aa9"
+    "subject": "[10] https://github.com/thanhsmind/beehive/issues/195",
+    "asked_at": "2026-12-13T00:49:43.531Z",
+    "session": "4b389c6b-1796-4eeb-9275-75f3cf3dbf5f"
   },
   "route": {
     "class": "bugfix",

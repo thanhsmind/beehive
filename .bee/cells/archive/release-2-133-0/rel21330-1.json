@@ -1,0 +1,97 @@
+{
+  "id": "rel21330-1",
+  "feature": "release-2-133-0",
+  "title": "Publish release 2.133.0 through the sanctioned script",
+  "lane": "small",
+  "role": "deploy",
+  "deps": [],
+  "decisions": [
+    "f1c792ff-3f28-4554-b05d-558ee7d5c429"
+  ],
+  "files": [
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/release-2-133-0/CONTEXT.md",
+    "scripts/release.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run `scripts/release.sh 2.133.0` with BEE_DISPATCH_ID set to an authorized deployment dispatch and the CI-pinned opencode 1.18.16 (/mnt/data/Projects/goglbe/beehive/.bee/tmp/oc11816/bin) first on PATH and CARGO_TARGET_DIR=/home/thanhsmind/.cache/cargo-target-rel21330, so the opencode contract tests run green. The script bumps both plugin manifests, runs the regen chain (render-skill-trees, onboard --apply, release-manifest --write), runs the declared test suite before tagging, makes the release commit, tags v2.133.0, pushes main and the tag, waits for the release-binaries workflow and verifies the published assets. Never walk those steps by hand. Re-running at a version already committed is idempotent — it resumes the tail. The regen obligation on .claude-plugin/plugin.json is discharged INSIDE the script's own regen chain, which is why the release manifest rides this cell's files.",
+  "verify": "bash scripts/release.sh 2.133.0 && bee dev release-manifest --check",
+  "must_haves": {
+    "truths": [
+      "both plugin manifests report 2.133.0",
+      "tag v2.133.0 exists locally and on the remote",
+      "the GitHub release for v2.133.0 carries the binaries and SHA256SUMS",
+      "the script printed its final OK line"
+    ],
+    "artifacts": [
+      {
+        "path": ".claude-plugin/plugin.json",
+        "substantive": "version 2.133.0"
+      },
+      {
+        "path": ".codex-plugin/plugin.json",
+        "substantive": "version 2.133.0"
+      }
+    ],
+    "key_links": [
+      "the pushed tag is what triggers release-binaries.yml"
+    ],
+    "prohibitions": [
+      "Do not hand-walk bump, tag or push",
+      "Do not skip the test gate"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel21330-deploy",
+    "outcome": null,
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "First run stopped on a bin-bee load flake before any tag; a fresh permit reran it green.",
+      "sync-ack: release only; no knowledge change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T01:03:05.444Z",
+    "behavior_change": false,
+    "verification_evidence": "script printed 'release OK: bee 2.133.0 is live'; CI https://github.com/thanhsmind/beehive/actions/runs/49048435190 success",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "7b4320f4-ed4b-47bf-b865-eb4ef116b790",
+    "verify_command": "bash scripts/release.sh 2.133.0 && bee dev release-manifest --check",
+    "claimed_at": "2026-12-13T00:45:01.960Z",
+    "knowledge_delta": [],
+    "sync_ack": "release only; no knowledge change",
+    "no_mistakes": true,
+    "commit_pending": "release commit 4af38f865 carries no cell trailer by design",
+    "changed_lines": 64,
+    "report": {
+      "outcome": "Released 2.133.0 through scripts/release.sh: release commit 4af38f865, tag v2.133.0 pushed, release-binaries CI success, six assets published.",
+      "commit": "4af38f865",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.133.0 && bee dev release-manifest --check — green:live — script printed 'release OK: bee 2.133.0 is live'; CI https://github.com/thanhsmind/beehive/actions/runs/49048435190 success",
+      "deviations": [
+        "First run stopped on a bin-bee load flake before any tag; a fresh permit reran it green."
+      ],
+      "patch_id": "8c596964cce5eecb47397bfa30c4a0f13acba1cd"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

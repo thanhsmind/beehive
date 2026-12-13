@@ -1,0 +1,93 @@
+{
+  "id": "rel21330-1c",
+  "feature": "release-2-133-0",
+  "title": "Check the published 2.133.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21330-1"
+  ],
+  "decisions": [
+    "f1c792ff-3f28-4554-b05d-558ee7d5c429",
+    "c818da39-67e6-412e-85f7-7e2ec1ce956d"
+  ],
+  "files": [
+    "docs/history/release-2-133-0/reports/rel21330-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-133-0/CONTEXT.md",
+    "docs/history/release-2-133-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.133.0; tag v2.133.0 exists locally and on origin (git ls-remote --tags origin v2.133.0); the GitHub release v2.133.0 lists the five binaries and SHA256SUMS (gh release view v2.133.0 --json assets); the release-binaries run for v2.133.0 concluded success. Write each check with its command and output to docs/history/release-2-133-0/reports/rel21330-1c.md and commit it with the trailer cell: rel21330-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.133.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel21330-check",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/release-2-133-0/reports/rel21330-1c.md"
+    ],
+    "deviations": [
+      "sync-ack: read-only release check; no knowledge change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T01:04:57.655Z",
+    "behavior_change": false,
+    "verification_evidence": "6 assets; report at /mnt/data/Projects/goglbe/beehive/docs/history/release-2-133-0/reports/rel21330-1c.md; CI https://github.com/thanhsmind/beehive/actions/runs/49048435190",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "7b4320f4-ed4b-47bf-b865-eb4ef116b790",
+    "verify_command": "gh release view v2.133.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-13T01:03:09.370Z",
+    "knowledge_delta": [],
+    "sync_ack": "read-only release check; no knowledge change",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 56,
+    "report": {
+      "outcome": "All four checks pass for v2.133.0: manifests, local and origin tag, six release assets, release-binaries run succeeded.",
+      "commit": "d9d98ba0f",
+      "files": [
+        "docs/history/release-2-133-0/reports/rel21330-1c.md"
+      ],
+      "tests": "gh release view v2.133.0 --json assets --jq '.assets | length' — green:live — 6 assets; report at /mnt/data/Projects/goglbe/beehive/docs/history/release-2-133-0/reports/rel21330-1c.md; CI https://github.com/thanhsmind/beehive/actions/runs/49048435190",
+      "deviations": [],
+      "skipped": [
+        "hashing the downloaded binaries against SHA256SUMS: not asked by the cell"
+      ],
+      "patch_id": "380f2d6bc1ec5c5beb1b35ef16c3868989220481"
+    },
+    "skipped": [
+      "hashing the downloaded binaries against SHA256SUMS: not asked by the cell"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 27194,
+    "cached": 190224,
+    "total": 217418,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 27194,
+        "cached": 190224,
+        "total": 217418
+      }
+    },
+    "jobs": [
+      "job-1797123791965-2434733-1"
+    ]
+  }
+}

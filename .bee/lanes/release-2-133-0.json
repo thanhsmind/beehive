@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] `bee dispatch prepare --kind gather --role deploy --release-version 2.133.0` → dispatch_id 86908a0c, expires_at 02:45Z.",
-    "asked_at": "2026-12-13T00:47:31.325Z",
+    "subject": "[8] `.bee/bin/bee version` → `bee 2.133.0`. `rg -c -a 'hands off to the same session'` → 4.",
+    "asked_at": "2026-12-13T01:03:20.706Z",
     "session": "7b4320f4-ed4b-47bf-b865-eb4ef116b790"
   },
   "gate_preview": {
