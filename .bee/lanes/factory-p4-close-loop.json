@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"factory-p4-close-loop\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"factory-p4-close-loop\" (lane).",
+  "next_action": "Merged into main at 9c0e91a; reload the product and test \"factory-p4-close-loop\", then either approve uat (\"bee gate --name uat --approved true --lane factory-p4-close-loop\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-13T07:03:10.953Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: factory-p4-close-loop",
+    "asked_at": "2026-12-13T07:50:54.777Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -451,12 +456,5 @@
         "acceptance": "All truths hold with named tests; proposal and eval tests green."
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-13T07:46:02.301Z",
-    "branch": "wt/factory-p4-close-loop",
-    "worktree_id": "beehive--wt--factory-p4-close-loop",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
