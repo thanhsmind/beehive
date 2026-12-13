@@ -1,0 +1,221 @@
+{
+  "id": "oph-a",
+  "title": "Drop the waggledance handoff door so a leader continues its own project in the same session",
+  "feature": "own-project-handoff",
+  "role": "code",
+  "lane": "standard",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+    "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_select.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+    "packages/bee-rs/crates/bee/src/errors.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/tests.rs",
+    "packages/bee-rs/crates/bee/tests/handoff_self_drive.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "action": "Implement docs/history/own-project-handoff/CONTEXT.md D1-D5. (1) handoff_door.rs: delete HandoffDoor, probe_door, HandoffRequest, HandoffOutcome, build_request, is_deduped_run, dispatch_argv, find_follow_up, execute_handoff, parse_dispatch_run_id and their tests; delete context_mark_refusal and its three callers (drivers/prepare.rs:4497 and :4927, cells/handlers_select.rs:688, cells/handlers_write.rs:987) so no claim, wave or feature start refuses [handoff_due] for the context mark. Keep handoff_mark, session_context_tokens and context_mark_due only if a caller stays (the prompt line); delete what has no caller. Keep compose_task_text only if a caller stays. (2) feature_group.rs: after a merge, feature start opens the next feature in the same session with no refusal and writes one handoff-waived audit row with note 'own-project session'; delete the --handoff-task and --same-session flags, the context-mark branch and their tests; replace the handoff_after_merge_door_* tests with a test that a second feature after a merge opens in the same session and writes the audit row. (3) state_group/sessions.rs: bee state handoff send always refuses with exit non-zero and the text 'state handoff send: refused — bee hands off to the same session: write the record with bee state handoff write (see .bee/playbooks/handoff.md) and continue here'; keep its flags so old callers get the refusal and not a flag error. bee state handoff check reads open ledger rows and reports unmet merges with no dispatch. (4) handoff_ledger.rs: check_all loses the door argument and the dispatch branch; delete follow-up dispatch, needs-owner counting by follow-ups and the DispatchFailed and FollowUpSent variants if no caller stays; keep read_open_rows and the report line. session_init.rs and session_close/mod.rs call the report-only check. (5) owner_ask_net.rs: delete the Block outcome and the door probe; a match gives Advisory; the advisory line names 'write the handoff with bee state handoff write and continue in this session', never handoff send. (6) worktree/phases.rs:1022 and prompt_context.rs:379: replace 'continue in a fresh leader session' with 'continue in this session' (merge directive keeps 'write the handoff'); update the tests that pin the text (worktree/tests.rs, prompt_context transcript_past_handoff_mark_carries_warning_line). (7) errors.rs and status_full/tests.rs: keep handoff_due as a parsed code only if a producer stays; else update the fixtures. (8) tests/handoff_self_drive.rs: delete the waggledance dispatch tests; keep or add one integration test that handoff send refuses with the remedy and writes no ledger row, and one that handoff check with an open row and a fake waggledance on PATH reports and dispatches nothing (assert the fake argv log is empty). (9) Run bee dev regen for registry_payload.json; restore .claude/skills with git restore and git clean -fd .claude/skills before commit; do not commit packages/bee-rs/crates/bee/.bee/logs/timings.jsonl. No code comments.",
+  "goal": "No bee code path opens or contacts a leader of the same project through waggledance; a leader past the mark or after a merge continues in its own session.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff feature_group owner_ask session_init session_close prompt_context worktree errors status_full && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test handoff_self_drive && ! rg -n 'probe_door|execute_handoff|HandoffDoor' packages/bee-rs/crates/bee/src",
+  "read_first": [
+    "docs/history/own-project-handoff/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+    "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+  ],
+  "must_haves": {
+    "why": "Owner request 2026-12-12, option B chosen 2026-12-13: the session the owner opens manages its own project; waggledance only gives work to another project.",
+    "out_of_scope": [
+      "doctrine, skills and knowledge text (cell oph-b)",
+      "the cross-project write guard and the waggledance board role resolution",
+      "the .bee/handoffs ledger files"
+    ],
+    "truths": [
+      "no claim, wave or feature start refuses handoff_due for the context mark",
+      "feature start after a merge opens the next feature in the same session",
+      "bee state handoff send refuses and names bee state handoff write",
+      "bee state handoff check never runs waggledance",
+      "the Stop owner-ask net never blocks"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "Never hand-edit .bee/*.json(l)",
+      "Do not change session_role.rs or the cross-project write guard"
+    ]
+  },
+  "deps": [],
+  "decisions": [
+    "8d437964"
+  ],
+  "full_suite_reason": "clippy -D warnings over the crate is the proof that the deleted handoff door leaves no dead code; the cargo tests stay filtered",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "oph-a-worker",
+    "outcome": null,
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/src/errors.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_select.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs",
+      "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+      "packages/bee-rs/crates/bee/tests/handoff_self_drive.rs"
+    ],
+    "deviations": [
+      "write_guard/cross_project.rs and mod.rs lose waggledance_list_projects and RegistryProject: their last caller was handoff_door; clippy -D warnings refuses dead code (CONTEXT D1a); guard behavior unchanged",
+      "sync-ack: skill and doctrine text for this change is cell oph-b (deps: oph-a), which runs next in the same feature"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T00:18:56.051Z",
+    "behavior_change": false,
+    "verification_evidence": "912 passed bin filters, 5 passed handoff_self_drive, clippy clean, rg no match; the cell touches only the handoff paths",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "37ec9134-5d3f-46fd-84f6-e91d3076f15a",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff feature_group owner_ask session_init session_close prompt_context worktree errors status_full && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test handoff_self_drive && ! rg -n 'probe_door|execute_handoff|HandoffDoor' packages/bee-rs/crates/bee/src",
+    "claimed_at": "2026-12-13T00:03:46.704Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "sync_ack": "skill and doctrine text for this change is cell oph-b (deps: oph-a), which runs next in the same feature",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-the-deletion-test",
+        "changed": "deleted the door and its pass-through helpers, leaving clippy -D warnings as dead-code proof"
+      }
+    ],
+    "changed_lines": 3591,
+    "report": {
+      "outcome": "Handoff door deleted; send refuses, check reports only, feature start continues in-session, Stop net advisory; commit 4e540d842",
+      "commit": "4e540d842588a5b9fd5c444c938ecd64405d6708",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/handoff_door.rs",
+        "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+        "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_select.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs",
+        "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+        "packages/bee-rs/crates/bee/src/errors.rs",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "packages/bee-rs/crates/bee/tests/handoff_self_drive.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- handoff feature_group owner_ask session_init session_close prompt_context worktree errors status_full && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test handoff_self_drive && ! rg -n 'probe_door|execute_handoff|HandoffDoor' packages/bee-rs/crates/bee/src — green:unit — 912 passed bin filters, 5 passed handoff_self_drive, clippy clean, rg no match; the cell touches only the handoff paths",
+      "deviations": [
+        "write_guard/cross_project.rs and mod.rs lose waggledance_list_projects and RegistryProject: their last caller was handoff_door; clippy -D warnings refuses dead code (CONTEXT D1a); guard behavior unchanged"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "full unfiltered cargo test --release — skill_command_refs, opencode_plugin_contracts and a parallel-only status_full flake fail outside this cell"
+      ],
+      "found": [
+        "skills/bee-hive/references/go-mode.md, skills/bee-swarming/SKILL.md, skills/bee-swarming/references/swarming-reference.md still quote bee feature start --handoff-task (oph-b)",
+        "opencode_plugin_contracts fails on missing opencode binary anchor browser_files_upload (environment)",
+        "status_full orient_recommended_next_selection_and_packet flakes under parallel run, passes alone"
+      ],
+      "stopped": "full unfiltered suite not run in the cell — doctrine runs it once per feature through bee test before merge; skill_command_refs waits on oph-b skill text",
+      "principles_used": [
+        "bee-principle-the-deletion-test — deleted the door and its pass-through helpers, leaving clippy -D warnings as dead-code proof"
+      ],
+      "patch_id": "6a5292573463f6450a0db56e50827ac478f3aab9"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "full unfiltered cargo test --release — skill_command_refs, opencode_plugin_contracts and a parallel-only status_full flake fail outside this cell"
+    ],
+    "found": [
+      "skills/bee-hive/references/go-mode.md, skills/bee-swarming/SKILL.md, skills/bee-swarming/references/swarming-reference.md still quote bee feature start --handoff-task (oph-b)",
+      "opencode_plugin_contracts fails on missing opencode binary anchor browser_files_upload (environment)",
+      "status_full orient_recommended_next_selection_and_packet flakes under parallel run, passes alone"
+    ],
+    "stopped": "full unfiltered suite not run in the cell — doctrine runs it once per feature through bee test before merge; skill_command_refs waits on oph-b skill text",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "no claim, wave or feature start refuses handoff_due for the context mark",
+            "artifact": "packages/bee-rs/crates/bee/tests/handoff_self_drive.rs"
+          },
+          {
+            "requirement": "feature start after a merge opens the next feature in the same session",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/feature_group.rs"
+          },
+          {
+            "requirement": "bee state handoff send refuses and names bee state handoff write",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs"
+          },
+          {
+            "requirement": "bee state handoff check never runs waggledance",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs"
+          },
+          {
+            "requirement": "the Stop owner-ask net never blocks",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T00:42:07.760Z",
+        "recorded_by": "7b4320f4-ed4b-47bf-b865-eb4ef116b790",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 248480,
+    "cached": 8269376,
+    "total": 8517856,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 248480,
+        "cached": 8269376,
+        "total": 8517856
+      }
+    },
+    "jobs": [
+      "job-1797120233516-1735982-1",
+      "job-1797120653089-1765983-1"
+    ]
+  }
+}

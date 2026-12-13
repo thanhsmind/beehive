@@ -2783,5 +2783,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-12T23:32:55.258Z"
+  },
+  "own-project-handoff": {
+    "capped": 3,
+    "dropped": 0,
+    "archived_at": "2026-12-13T00:43:40.947Z"
   }
 }

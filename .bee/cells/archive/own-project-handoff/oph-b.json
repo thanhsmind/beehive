@@ -1,0 +1,157 @@
+{
+  "id": "oph-b",
+  "title": "Say in doctrine, skills and knowledge that a leader hands off to itself and uses waggledance only for another project",
+  "feature": "own-project-handoff",
+  "role": "docs",
+  "lane": "standard",
+  "files": [
+    "packages/bee/playbooks/handoff.md",
+    "packages/bee/playbooks/cross-project.md",
+    ".bee/playbooks/handoff.md",
+    ".bee/playbooks/cross-project.md",
+    "skills/bee-swarming/SKILL.md",
+    "skills/bee-swarming/references/swarming-reference.md",
+    "skills/bee-hive/references/routing-and-contracts.md",
+    "skills/bee-hive/references/go-mode.md",
+    "docs/handbook/stages/swarming.md",
+    "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+    "docs/knowledge/areas/workflow-state/dispatch.md",
+    "docs/knowledge/areas/workflow-state/error-ledger.md",
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+    "AGENTS.md",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    "README.md",
+    "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+  ],
+  "action": "Implement CONTEXT.md D6-D9 in ASD-STE100; revise in place, never append a correction. (1) packages/bee/playbooks/handoff.md rule agents-context-handoff-65: at or past the mark, at the next clean stop, the leader writes .bee/HANDOFF.json with bee state handoff write (the six fields), probes it once with a cold read, and continues in the same session; nothing refuses; never hands off through waggledance; never tells the owner to open a session or run /clear. bee feature start after a merge opens the next feature in the same session. Delete every handoff send, --handoff-task, --same-session, [handoff_sent], [handoff_deduped], follow-up dispatch and 'leader door' step; a [handoff_check] line is a report of unmet merges the leader finishes itself. (2) cross-project.md: drop 'Add --handoff for a handoff.' and 'handoff: true'; keep --follow-up-of for the same cross-project work. (3) skills and handbook files in the list: same change wherever they name handoff send, --handoff-task, --same-session or a fresh leader through waggledance. (4) knowledge concepts in the list: revise the handoff paragraphs (sessions-lanes-and-identity.md near 707-711) to the D1-D5 behavior with own-project-handoff D-numbers; mark the removed behavior as superseded in place. Run .bee/bin/bee knowledge index. (5) Run bee dev regen and bee onboard --repo-root . --apply so .bee/playbooks/*, AGENTS.md and the release manifest match; restore .claude/skills (git restore + git clean -fd .claude/skills) before commit. Rework round: fix only README.md:526 (the leader writes .bee/HANDOFF.json and continues in the same session; drop 'continues in a fresh leader session' and the stale mark number) and docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md near line 206 (the owner-ask net R15 has no door probe; it is advisory only, D5). The rest of the cell is committed in a55ddae5d. Rework round 3: docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md still says the owner-ask net is one of three turn-end blocks (frontmatter title, description, authoritative_for at line 13, body lines near 28 and 143). Under D5 the owner-ask net is advisory only: say there are two loop-guarded turn-end blocks (gate-bypass net, claim-citation net) and the owner-ask net gives an advisory. Change every such line in that file; nothing else. Then run bee knowledge index if the index needs it. Rework round 4: the knowledge_ratchet test fails (dangling_code_path 351, baseline 349). The two new findings: docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md:268 and docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md:151 write `.bee/HANDOFF.json` as a repo path that does not exist on disk. Rewrite those two mentions so the checker does not read a repo path (for example 'the handoff record that bee state handoff write writes'), keep the meaning, change nothing else. Prove with: cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet (run cargo in the foreground).",
+  "goal": "No doctrine, skill or knowledge text tells a leader to hand off or contact a leader of its own project through waggledance.",
+  "affects_skills": [
+    "skills/bee-swarming/SKILL.md",
+    "skills/bee-hive/SKILL.md"
+  ],
+  "affects_specs": [
+    "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+  ],
+  "verify": ".bee/bin/bee onboard --repo-root . --json && .bee/bin/bee dev release-manifest --check && .bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! rg -n 'handoff send --task|--handoff-task|--same-session|handoff: true|Add `--handoff`' packages/bee skills docs/handbook .bee/playbooks && ! rg -n 'fresh leader session|probe_door' README.md docs/knowledge/areas && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+  "read_first": [
+    "docs/history/own-project-handoff/CONTEXT.md",
+    "packages/bee/playbooks/handoff.md"
+  ],
+  "must_haves": {
+    "why": "Doctrine and knowledge must move with the code; an old line sends the leader back through waggledance.",
+    "out_of_scope": [
+      "product code",
+      "docs/history of earlier features"
+    ],
+    "truths": [
+      "handoff.md says the leader continues in the same session",
+      "cross-project.md has no handoff flag"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments",
+      "Never hand-edit generated index.md files"
+    ]
+  },
+  "deps": [
+    "oph-a"
+  ],
+  "decisions": [
+    "8d437964"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "oph-b-r4",
+    "outcome": "Rewrote the two .bee/HANDOFF.json repo-path mentions in knowledge text; knowledge_ratchet passes 2/2; 338cab0de9959821e127f8647c8139777a8824a9",
+    "files_changed": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "deviations": [
+      "sync-ack: knowledge text only; sessions-lanes-and-identity sync landed in a55ddae5d"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T00:38:26.511Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:static — knowledge text only; 2 passed, 0 failed; cell verify chain also passed",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "7b4320f4-ed4b-47bf-b865-eb4ef116b790",
+    "verify_command": ".bee/bin/bee onboard --repo-root . --json && .bee/bin/bee dev release-manifest --check && .bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! rg -n 'handoff send --task|--handoff-task|--same-session|handoff: true|Add `--handoff`' packages/bee skills docs/handbook .bee/playbooks && ! rg -n 'fresh leader session|probe_door' README.md docs/knowledge/areas && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+    "claimed_at": "2026-12-13T00:36:00.167Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "sync_ack": "knowledge text only; sessions-lanes-and-identity sync landed in a55ddae5d",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "changed_lines": 4,
+    "report": {
+      "outcome": "Rewrote the two .bee/HANDOFF.json repo-path mentions in knowledge text; knowledge_ratchet passes 2/2; 338cab0de9959821e127f8647c8139777a8824a9",
+      "commit": "338cab0de9959821e127f8647c8139777a8824a9",
+      "files": [
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+      ],
+      "tests": ".bee/bin/bee onboard --repo-root . --json && .bee/bin/bee dev release-manifest --check && .bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! rg -n 'handoff send --task|--handoff-task|--same-session|handoff: true|Add `--handoff`' packages/bee skills docs/handbook .bee/playbooks && ! rg -n 'fresh leader session|probe_door' README.md docs/knowledge/areas && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:static — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet — green:static — knowledge text only; 2 passed, 0 failed; cell verify chain also passed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "patch_id": "42748e03d58bf0535178893c3832cdf91f1ee77a"
+    },
+    "found": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-13T00:35:17.453Z",
+    "reopened_reason": "full suite red: knowledge_ratchet dangling_code_path 351 > baseline 349; the two new findings are .bee/HANDOFF.json written as a repo path in router-triage-and-the-agents-md-duplication-boundary.md:268 and token-economy-of-injected-context.md:151",
+    "no_principles_used": true,
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "handoff.md says the leader continues in the same session",
+            "artifact": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+          },
+          {
+            "requirement": "cross-project.md has no handoff flag",
+            "artifact": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+          }
+        ],
+        "recorded_at": "2026-12-13T00:42:16.241Z",
+        "recorded_by": "7b4320f4-ed4b-47bf-b865-eb4ef116b790",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 172194,
+    "cached": 2304891,
+    "total": 2477085,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 172194,
+        "cached": 2304891,
+        "total": 2477085
+      }
+    },
+    "jobs": [
+      "job-1797121145283-1929302-1",
+      "job-1797121410784-1940055-1",
+      "job-1797121534614-1950484-1",
+      "job-1797122180017-2067711-1"
+    ]
+  }
+}
