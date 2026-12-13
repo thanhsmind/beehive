@@ -423,6 +423,7 @@ The **top-level** `advisor` key (old "advisor mode") was removed in v0.1.23 (dec
 | `gate_bypass` | opt-in autopilot with levels `false` · `"normal"` · `"full"` · `"total"` (legacy `true` = normal); set via `bee-hive`'s "Gates" section (gate-bypass levels) | `false` |
 | `hooks` | per-hook kill switch — nine hooks: `session-init`, `prompt-context`, `write-guard`, `model-guard`, `state-sync`, `chain-nudge`, `session-close`, `tools-logger`, `codex-subagent-audit` | all `true` (an absent key also reads `true`) |
 | `guards` | `idle_gate` (`false` disables the idle intake gate) · `worker_outward` (`false` disables the worker-outward guard — see the section below) · `max_read_lines` (line cap a single inbound file read may pull before the read guard trims it; number > 0) · `memory_root` (one absolute path the write guard will let the agent write — see below) · `cross_project_allow` (list of paths the guard lets this session read although another project owns them — see below) · `supervises` (`"waggledance"` lets this session read the bee store and knowledge of the projects waggledance manages — see below) · `supply_chain` · `supply_chain_allow` · `role_brief_guard` (all three — see the section below) | idle gate on · worker-outward guard on · `800` · no memory root · empty list · off · supply-chain check on · empty list · role-brief check on |
+| `bench` | the bounds `bee bench run` holds, one object of numbers — see [`bench`](#bench--the-bounds-bee-bench-run-holds) | the owner's defaults below |
 | `cells_archive_on_close` | whether a green `bee close` retires the feature's cells into `.bee/cells/archive/<feature>/`, out of the scan path `status`/`orient` parse on every call. Only fires when every one of the feature's cells is capped or dropped; reverse with `bee cells unarchive --feature <f>`. Set `false` for a repo whose own tooling reads `.bee/cells/*.json` by path | `true` |
 | `ship_visibility` | how finished work is surfaced — `"off"` or `"draft-pr"`. An unrecognized value normalizes to `"off"` and says so once, by name | `"off"` |
 | `worktree_first` | code-touching feature work lives in its own worktree and the write guard refuses feature edits made in the main checkout; the exact string `"off"` disables that refusal — see [specs/worktree-first.md](specs/worktree-first.md) | on |
@@ -587,6 +588,36 @@ them. Only the exact string `"waggledance"` grants anything; any other value gra
 // .bee/config.local.json
 { "guards": { "supply_chain": "off", "supply_chain_allow": ["npm:left-pad"], "role_brief_guard": "off" } }
 ```
+
+### `bench` — the bounds `bee bench run` holds
+
+The owner's bounds on a benchmark batch (decision `40f1da30`). Every key is a whole number; an absent or non-numeric key reads as its default. Both setups of a batch get the same caps.
+
+```jsonc
+{
+  "bench": {
+    "run_output": 100000,
+    "run_cache_read": 8500000,
+    "run_secs": 2700,
+    "idle_secs": 900,
+    "batch_output": 1500000,
+    "batch_cache_read": 125000000,
+    "max_capped": 3
+  }
+}
+```
+
+| Key | What it bounds | Default |
+|---|---|---|
+| `run_output` | output tokens one run may spend; past it the run is cancelled and recorded `capped` with this key's name | `100000` |
+| `run_cache_read` | cache-read tokens one run may spend; same refusal | `8500000` |
+| `run_secs` | seconds one run may last; passed to `bee herding run` as `--ceiling` and checked by the runner | `2700` |
+| `idle_secs` | seconds without worker activity before the run ends; passed as `--idle-timeout` | `900` |
+| `batch_output` | output tokens a whole batch may spend; the batch stops before a launch when the remainder is below `run_output` | `1500000` |
+| `batch_cache_read` | cache-read tokens a whole batch may spend; the batch stops before a launch when the remainder is below `run_cache_read` | `125000000` |
+| `max_capped` | capped runs after which the batch stops for the owner | `3` |
+
+Tokens are counted from the live transcript, one usage per message id. A capped run counts as not correct.
 
 ### `dogfood_repos` (P18, evolving loop)
 
