@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"path-race-onboard-test\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"path-race-onboard-test\" (lane).",
+  "next_action": "Merged into main at df57ca3; capture what settled, then bee close --feature path-race-onboard-test, then write the handoff and continue in this session.",
   "created_at": "2026-12-13T04:02:08.139Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -23,12 +23,5 @@
     "rationale": null,
     "updated_at": "2026-12-13T04:02:06.095Z",
     "feature": "path-race-onboard-test"
-  },
-  "merge_ready": {
-    "since": "2026-12-13T04:17:23.141Z",
-    "branch": "wt/path-race-onboard-test",
-    "worktree_id": "beehive--wt--path-race-onboard-test",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
