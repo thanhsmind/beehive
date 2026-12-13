@@ -1,0 +1,157 @@
+{
+  "feature": "eval-check-key-fixes",
+  "lane": "standard",
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "read_first": [
+    "docs/history/eval-check-key-fixes/CONTEXT.md"
+  ],
+  "id": "eck-4",
+  "title": "Pin the check-key verdict floor, calibration skip, owner rejection and read-only search with independent tests",
+  "role": "test",
+  "tester_rule": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs",
+    "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "33e557ca-28e5-445a-a3bc-fb89c495d535"
+  ],
+  "deps": [
+    "eck-1",
+    "eck-2",
+    "eck-3"
+  ],
+  "must_haves": {
+    "truths": [
+      "the eval run with --dry-run --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0, lists no check:efficiency key, and writes nothing there",
+      "each truth of eck-1 to eck-3 has a named test that fails when its change is reverted"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code",
+      "Never write the real store"
+    ]
+  },
+  "action": "You are the independent tester for eck-1 to eck-3. Read their diffs, revert each change locally to see its test fail, restore, and add any missing test. Run the built binary on the real store only with --dry-run. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval",
+  "acceptance": "Truths hold; reports carry the red runs.",
+  "status": "capped",
+  "trace": {
+    "worker": "eck-4-test",
+    "outcome": "Real-store dry run exits 0 with no check:efficiency key and writes nothing; 11 of 12 reverts go red, and the new eval_l0 wiring test covers the one gap (M8); 409d05981",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the eval and guard rules"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T11:34:19.243Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast — green:unit except one environment failure (opencode_plugin_contracts: browser_files_upload anchor missing from the installed opencode CLI); --bin bee -- eval 107 passed — eck-4 adds one test in eval_l0.rs and reverts eck-1..3 locally",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval",
+    "claimed_at": "2026-12-13T11:10:38.244Z",
+    "knowledge_delta": [],
+    "sync_ack": "suspect concepts are outside the eval and guard rules",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "every claimed test was made to go red by reverting its change, which exposed the M8 wiring gap"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the added test goes from an audit file to the score row instead of calling clean_close with counts"
+      }
+    ],
+    "changed_lines": 24,
+    "report": {
+      "outcome": "Real-store dry run exits 0 with no check:efficiency key and writes nothing; 11 of 12 reverts go red, and the new eval_l0 wiring test covers the one gap (M8); 409d05981",
+      "commit": "409d05981d7806d935339491131e6d612f5a090b",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- eval — green:red-first — cargo clippy -D warnings && cargo test --release --no-fail-fast — green:unit except one environment failure (opencode_plugin_contracts: browser_files_upload anchor missing from the installed opencode CLI); --bin bee -- eval 107 passed — eck-4 adds one test in eval_l0.rs and reverts eck-1..3 locally",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — every claimed test was made to go red by reverting its change, which exposed the M8 wiring gap",
+        "bee-principle-test-behavior-not-structure — the added test goes from an audit file to the score row instead of calling clean_close with counts"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "red-on-revert for eck-3 truths 3 and 4 — these truths keep existing behavior, so reverting eck-3 cannot turn them red; the deny list in read_only_allows_grep_and_a_for_loop_of_read_only_commands pins them instead"
+      ],
+      "unknowns": [
+        "whether eck-3's stripped.contains('>') check falsely refuses a quoted '>' such as rg \"a>b\" src"
+      ],
+      "found": [
+        "eck-3's stripped.contains('>') check in read_only_bash_blocked is never exercised by any test (removing it kept 50 tests green); it may duplicate strip_redirects",
+        "opencode_plugin_contracts::every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on this machine: the browser_files_upload anchor is missing from the installed opencode 2.5.x"
+      ],
+      "patch_id": "2f6c2db9459e794d42e4de54a475392242134645"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "red-on-revert for eck-3 truths 3 and 4 — these truths keep existing behavior, so reverting eck-3 cannot turn them red; the deny list in read_only_allows_grep_and_a_for_loop_of_read_only_commands pins them instead"
+    ],
+    "unknowns": [
+      "whether eck-3's stripped.contains('>') check falsely refuses a quoted '>' such as rg \"a>b\" src"
+    ],
+    "found": [
+      "eck-3's stripped.contains('>') check in read_only_bash_blocked is never exercised by any test (removing it kept 50 tests green); it may duplicate strip_redirects",
+      "opencode_plugin_contracts::every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap fails on this machine: the browser_files_upload anchor is missing from the installed opencode 2.5.x"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the eval run with --dry-run --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0, lists no check:efficiency key, and writes nothing there",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "each truth of eck-1 to eck-3 has a named test that fails when its change is reverted",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T11:35:16.520Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 85527,
+    "cached": 2335032,
+    "total": 2420559,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 85527,
+        "cached": 2335032,
+        "total": 2420559
+      }
+    },
+    "jobs": [
+      "job-1797160238877-2738440-1"
+    ]
+  }
+}

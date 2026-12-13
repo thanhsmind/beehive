@@ -1,0 +1,136 @@
+{
+  "feature": "eval-check-key-fixes",
+  "lane": "standard",
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "read_first": [
+    "docs/history/eval-check-key-fixes/CONTEXT.md"
+  ],
+  "id": "eck-2",
+  "title": "Stop the clean-close check failing a feature on an owner gate rejection",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+    "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+  ],
+  "decisions": [
+    "D3",
+    "33e557ca-28e5-445a-a3bc-fb89c495d535"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "a feature whose only gate reopen is a gate set to false by a human actor passes clean-close and its reason names the owner rejection",
+      "a feature with a gate set to false by auto or with no actor still fails clean-close",
+      "the outcomes report reopen count is unchanged"
+    ],
+    "why": "An owner saying no at a gate is not rework by the agent (PBI p-0dd67b79).",
+    "out_of_scope": [
+      "stalled job and fix-first rules"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "action": "Tests red-first. Carry the human-actor flag on GateRow (reuse human_actor), count owner rejections apart in the clean-close input, keep the existing reopen count for the outcomes report. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- clean_close",
+  "acceptance": "All truths hold with named tests; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "eck-2-fix",
+    "outcome": "clean-close no longer fails on a human-actor gate rejection and names it; outcomes reopen count unchanged; commit 562d8d6cd",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+      "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs",
+      "docs/knowledge/areas/workflow-state/eval-scores.md"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the clean-close rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T11:05:12.899Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — touched clean-close and gate row reading",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- clean_close",
+    "claimed_at": "2026-12-13T10:50:46.801Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/eval-scores.md"
+    ],
+    "sync_ack": "suspect concepts are outside the clean-close rule",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "watched the owner-rejection test fail with rejections ignored before restoring the fix"
+      },
+      {
+        "slug": "bee-principle-laziness-protocol",
+        "changed": "reused human_actor and kept the reopen count, adding one count map"
+      }
+    ],
+    "changed_lines": 77,
+    "report": {
+      "outcome": "clean-close no longer fails on a human-actor gate rejection and names it; outcomes reopen count unchanged; commit 562d8d6cd",
+      "commit": "562d8d6cdd9de083a9740c1f69978748b5858058",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs",
+        "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs",
+        "docs/knowledge/areas/workflow-state/eval-scores.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- clean_close — green:unit — cargo clippy -- -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — touched clean-close and gate row reading",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — watched the owner-rejection test fail with rejections ignored before restoring the fix",
+        "bee-principle-laziness-protocol — reused human_actor and kept the reopen count, adding one count map"
+      ],
+      "patch_id": "3c465a4858a642b34d2b79be3d9686c9ec2b0ba2"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a feature whose only gate reopen is a gate set to false by a human actor passes clean-close and its reason names the owner rejection",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "a feature with a gate set to false by auto or with no actor still fails clean-close",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          },
+          {
+            "requirement": "the outcomes report reopen count is unchanged",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_l0.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T11:35:16.494Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 48703,
+    "cached": 577149,
+    "total": 625852,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 48703,
+        "cached": 577149,
+        "total": 625852
+      }
+    },
+    "jobs": [
+      "job-1797159047343-2418684-1"
+    ]
+  }
+}

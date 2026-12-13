@@ -1,0 +1,140 @@
+{
+  "feature": "eval-check-key-fixes",
+  "lane": "standard",
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "read_first": [
+    "docs/history/eval-check-key-fixes/CONTEXT.md"
+  ],
+  "id": "eck-3",
+  "title": "Let read-only herded runs use grep and read-only for loops",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+  ],
+  "decisions": [
+    "D4",
+    "33e557ca-28e5-445a-a3bc-fb89c495d535"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "in read-only mode grep -rn \"waiting-on\" src | head is allowed",
+      "in read-only mode for k in a b; do rg -c \"$k\" src; done is allowed",
+      "in read-only mode a for loop whose body writes a file is still refused",
+      "a redirect to a file outside the job mailbox is still refused"
+    ],
+    "why": "Read-only advisors were refused plain searches, which no-guard-fight counts as guard fights (PBI p-7bbd21dc).",
+    "out_of_scope": [
+      "mode A rules",
+      "write_guard"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "action": "Tests red-first in the worker_guard test module. Add grep to the read-only command set and accept a for loop whose body segments pass the existing read-only check. Keep every existing refusal. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- worker_guard",
+  "acceptance": "All truths hold with named tests; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "eck-3-fix",
+    "outcome": "Read-only runs allow grep and read-only for loops; all four truths tested, clippy clean, full suite green; commit 849a90a9b",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "deviations": [
+      "sync-ack: read-only command set change needs no herding skill text change; suspect concepts are outside this rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T11:10:35.006Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — full suite after touching worker_guard.rs and a count in mailbox.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- worker_guard",
+    "claimed_at": "2026-12-13T10:58:32.787Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "sync_ack": "read-only command set change needs no herding skill text change; suspect concepts are outside this rule",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the new test against HEAD code and saw it fail before the fix"
+      }
+    ],
+    "changed_lines": 132,
+    "report": {
+      "outcome": "Read-only runs allow grep and read-only for loops; all four truths tested, clippy clean, full suite green; commit 849a90a9b",
+      "commit": "849a90a9b0314c52774381b8d485688bbb5b6123",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- worker_guard — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — full suite after touching worker_guard.rs and a count in mailbox.rs",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-red-before-green — ran the new test against HEAD code and saw it fail before the fix"
+      ],
+      "found": [
+        "herding/mailbox.rs test hard-coded the read-only command count; bumped 23 to 24"
+      ],
+      "patch_id": "12d9345876521552cfee77e3ac281d7c01fae6a9"
+    },
+    "found": [
+      "herding/mailbox.rs test hard-coded the read-only command count; bumped 23 to 24"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "in read-only mode grep -rn \"waiting-on\" src | head is allowed",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          },
+          {
+            "requirement": "in read-only mode for k in a b; do rg -c \"$k\" src; done is allowed",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          },
+          {
+            "requirement": "in read-only mode a for loop whose body writes a file is still refused",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          },
+          {
+            "requirement": "a redirect to a file outside the job mailbox is still refused",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T11:35:16.507Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 56644,
+    "cached": 714330,
+    "total": 770974,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 56644,
+        "cached": 714330,
+        "total": 770974
+      }
+    },
+    "jobs": [
+      "job-1797159513298-2562021-1"
+    ]
+  }
+}

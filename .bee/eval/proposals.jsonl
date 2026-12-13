@@ -5,3 +5,6 @@
 {"schema":"bee-proposal/1","ts":"2026-12-13T09:57:26.525Z","key":"check:no-flail","kind":"no_change","reason":"the 14 rows name fingerprint b65d474e6b05 (boundary_approach, supervisor detector), last seen 2026-10-23; a lifetime backfill count of a stale cause","evidence":["backfill-20261213T064435Z"]}
 {"schema":"bee-proposal/1","ts":"2026-12-13T09:57:26.528Z","key":"check:proof-recorded","kind":"no_change","reason":"70 historical cells with all three trace proof fields missing; 61 of 62 dated cells capped 2026-08-28 to 2026-09-11 before cap required the proof line, one on 2026-11-06; no current cause","evidence":["backfill-20261213T064435Z"]}
 {"schema":"bee-proposal/1","ts":"2026-12-13T10:35:07.376Z","key":"f614d2cac829","kind":"merged","commit":"57443d6","baseline":25.403466826060967}
+{"schema":"bee-proposal/1","ts":"2026-12-13T11:56:57.210Z","key":"check:efficiency","kind":"merged","commit":"e960236","baseline":0}
+{"schema":"bee-proposal/1","ts":"2026-12-13T11:56:57.221Z","key":"check:clean-close","kind":"merged","commit":"e960236","baseline":0.08997429305912596}
+{"schema":"bee-proposal/1","ts":"2026-12-13T11:56:57.231Z","key":"check:no-guard-fight","kind":"merged","commit":"e960236","baseline":0.4675324675324675}
