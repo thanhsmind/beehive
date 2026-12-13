@@ -2833,5 +2833,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-13T10:35:16.122Z"
+  },
+  "citation-refusal-delta": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-13T11:05:00.331Z"
   }
 }

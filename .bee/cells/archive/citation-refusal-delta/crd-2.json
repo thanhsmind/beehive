@@ -1,0 +1,144 @@
+{
+  "id": "crd-2",
+  "title": "Pin the reply-with-only-the-fix sentence on all four refusals with an independent test",
+  "feature": "citation-refusal-delta",
+  "lane": "small",
+  "role": "test",
+  "tester_rule": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/citation-refusal-delta/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "3c45515f-13e1-4ebd-8dc0-16ecdeb240bf"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "hook-runtime"
+  ],
+  "deps": [
+    "crd-1"
+  ],
+  "judge_obligation_ack": "test-only cell over a message text change",
+  "must_haves": {
+    "truths": [
+      "each of the four refusals, produced through the hook with a transcript that triggers it, ends with the shared sentence",
+      "reverting the sentence makes a named test fail"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code"
+    ]
+  },
+  "action": "You are the independent tester for crd-1. Read its diff, drive each refusal through the hook entry with a transcript that triggers it, revert the sentence locally to see a test fail, restore. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "acceptance": "Truths hold; the report carries the red run.",
+  "status": "capped",
+  "trace": {
+    "worker": "crd-2-w",
+    "outcome": "Hook-entry test pins the literal D1 sentence on all four citation refusals; red on empty and reworded sentence, green restored — 47ea2c5cb",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the refusal texts"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T10:59:29.880Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close (190 passed) — green:unit — touched session_close tests.rs only; full suite green except opencode_plugin_contracts tool-anchor test tied to the local opencode 2.5.x binary",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-13T10:48:57.131Z",
+    "knowledge_delta": [],
+    "sync_ack": "suspect concepts are outside the refusal texts",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the new test against an empty and a reworded sentence and saw it fail before calling it green"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted the literal sentence in the Stop hook's emitted block reason instead of comparing against the production constant"
+      }
+    ],
+    "changed_lines": 26,
+    "report": {
+      "outcome": "Hook-entry test pins the literal D1 sentence on all four citation refusals; red on empty and reworded sentence, green restored — 47ea2c5cb",
+      "commit": "47ea2c5cb5bd9e318643230d9392120f6892f1ee",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:red-first — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close (190 passed) — green:unit — touched session_close tests.rs only; full suite green except opencode_plugin_contracts tool-anchor test tied to the local opencode 2.5.x binary",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — ran the new test against an empty and a reworded sentence and saw it fail before calling it green",
+        "bee-principle-test-behavior-not-structure — asserted the literal sentence in the Stop hook's emitted block reason instead of comparing against the production constant"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "knowledge delta — test-only cell adds no new why beyond crd-1's concept update",
+        "opencode_plugin_contracts failure not investigated — depends on the local opencode binary, outside this cell"
+      ],
+      "found": [
+        "When no-marker and failed-citation co-fire (Sources entry naming a missing file), the one block reason carries the D1 sentence twice; appending it once per block would avoid the visible duplicate"
+      ],
+      "patch_id": "3eb313dcea7e012acc9c8ad442c09f0522268b61"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "knowledge delta — test-only cell adds no new why beyond crd-1's concept update",
+      "opencode_plugin_contracts failure not investigated — depends on the local opencode binary, outside this cell"
+    ],
+    "found": [
+      "When no-marker and failed-citation co-fire (Sources entry naming a missing file), the one block reason carries the D1 sentence twice; appending it once per block would avoid the visible duplicate"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each of the four refusals, produced through the hook with a transcript that triggers it, ends with the shared sentence",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "reverting the sentence makes a named test fail",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T10:59:37.810Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 40418,
+    "cached": 505898,
+    "total": 546316,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 40418,
+        "cached": 505898,
+        "total": 546316
+      }
+    },
+    "jobs": [
+      "job-1797158937418-2371151-1"
+    ]
+  }
+}

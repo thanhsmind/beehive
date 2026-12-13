@@ -1,0 +1,148 @@
+{
+  "id": "crd-1",
+  "title": "End every citation refusal with a reply-with-only-the-fix sentence",
+  "feature": "citation-refusal-delta",
+  "lane": "small",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/citation-refusal-delta/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "3c45515f-13e1-4ebd-8dc0-16ecdeb240bf"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "hook-runtime"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "the four citation refusal texts each end with the one shared reply-with-only-the-fix sentence from a single constant",
+      "the checks and their triggers are unchanged: every existing session_close test stays green"
+    ],
+    "why": "The owner saw every reply twice because the agent re-sent the whole answer after a refusal.",
+    "out_of_scope": [
+      "citation check logic"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "action": "Test red-first: assert each of the four refusal texts ends with the shared sentence. Add the constant and append it. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "acceptance": "Truths hold with named tests; clippy clean.",
+  "judge_obligation_ack": "changes only the text of four refusal messages; no check, trigger or allow/deny decision changes",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "crd-1-w",
+    "outcome": "Four citation refusals (plus the sibling no-sources one) now end with one shared reply-with-only-the-fix constant; commit 3703879e6",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the refusal texts"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T10:48:53.790Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — touched session_close refusal texts; new test red before, green after",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-13T10:40:56.295Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+    ],
+    "sync_ack": "suspect concepts are outside the refusal texts",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "wrote the test first and saw it fail for the missing sentence before appending"
+      },
+      {
+        "slug": "bee-principle-laziness-protocol",
+        "changed": "append at the three emit points with one constant instead of editing each text"
+      }
+    ],
+    "changed_lines": 40,
+    "report": {
+      "outcome": "Four citation refusals (plus the sibling no-sources one) now end with one shared reply-with-only-the-fix constant; commit 3703879e6",
+      "commit": "3703879e623596c47e20639a0f02cb75590439a0",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — touched session_close refusal texts; new test red before, green after",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — wrote the test first and saw it fail for the missing sentence before appending",
+        "bee-principle-laziness-protocol — append at the three emit points with one constant instead of editing each text"
+      ],
+      "skipped": [
+        "cargo fmt --check — cargo fmt found no targets in this workspace"
+      ],
+      "found": [
+        "NO_SOURCES_WARNING is a fifth refusal sharing citation_gap; D1 lists four, I included it for uniformity"
+      ],
+      "patch_id": "11129003f26eb7bd1780727edd7e769236575802"
+    },
+    "skipped": [
+      "cargo fmt --check — cargo fmt found no targets in this workspace"
+    ],
+    "found": [
+      "NO_SOURCES_WARNING is a fifth refusal sharing citation_gap; D1 lists four, I included it for uniformity"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the four citation refusal texts each end with the one shared reply-with-only-the-fix sentence from a single constant",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs"
+          },
+          {
+            "requirement": "the checks and their triggers are unchanged: every existing session_close test stays green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T10:59:37.796Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 38645,
+    "cached": 451929,
+    "total": 490574,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 38645,
+        "cached": 451929,
+        "total": 490574
+      }
+    },
+    "jobs": [
+      "job-1797158457201-2168573-1"
+    ]
+  }
+}
