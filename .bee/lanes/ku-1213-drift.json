@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"ku-1213-drift\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"ku-1213-drift\" (lane).",
+  "next_action": "Merged into main at 9fda047; capture what settled, then bee close --feature ku-1213-drift, then write the handoff and continue in this session.",
   "created_at": "2026-12-13T02:49:39.769Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "docs",
@@ -213,12 +213,5 @@
         }
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-13T02:53:31.546Z",
-    "branch": "wt/ku-1213-drift",
-    "worktree_id": "beehive--wt--ku-1213-drift",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
