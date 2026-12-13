@@ -43,6 +43,7 @@ pub mod report;
 pub mod policy;
 pub mod eval_group;
 pub mod eval_l0;
+pub mod eval_proposals;
 pub mod scores_group;
 pub mod report_errors;
 pub mod report_outcomes;
@@ -137,6 +138,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(code);
     }
     if let Some(code) = policy::try_native(args, t0) {
+        return Some(code);
+    }
+    if let Some(code) = eval_proposals::try_native(args, t0) {
         return Some(code);
     }
     if let Some(code) = eval_group::try_native(args, t0) {
