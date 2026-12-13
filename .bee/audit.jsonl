@@ -1434,3 +1434,4 @@
 {"id":"cf2e73f6-e3c7-4cbe-b4d0-dcfce03977ab","ts":"2026-12-13T12:00:04.430Z","kind":"gate","feature":"citation-matcher-scope","note":"gate shape set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"567db58c-58dd-4660-acba-182ef3b8e9e7","ts":"2026-12-13T12:00:04.430Z","kind":"gate","feature":"citation-matcher-scope","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"b934c86b-35d8-414c-95e0-b4dd17752793","ts":"2026-12-13T12:00:04.430Z","kind":"gate-bypass","feature":"citation-matcher-scope","note":"gate shape, execution set to true by auto: gate_bypass=full; owner Gate A 72cac794; preview clean","source":"bee gate","bypass_level":"full"}
+{"id":"58612d43-f830-45a2-bcb6-55fbfdcfa3b8","ts":"2026-12-13T12:28:43.989Z","kind":"uat-deferral","feature":"citation-matcher-scope","note":"owner approved Gate B; live check is fewer claims stop-blocks, read by the after-merge verdict","source":"bee audit log"}

@@ -1,0 +1,136 @@
+{
+  "feature": "citation-matcher-scope",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/citation-matcher-scope/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "hook-runtime"
+  ],
+  "id": "cms-2",
+  "title": "Pin sentence-scoped citation tokens with independent tests",
+  "role": "test",
+  "tester_rule": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "decisions": [
+    "D1",
+    "D3",
+    "fc04473b-a892-49d3-93ba-8136051e76f1"
+  ],
+  "deps": [
+    "cms-1"
+  ],
+  "must_haves": {
+    "truths": [
+      "each cms-1 truth has a named test that fails when its change is reverted",
+      "a reply with a wrong citation still blocks"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code"
+    ]
+  },
+  "action": "You are the independent tester for cms-1. Read its diff, revert it locally to see tests fail, restore, add missing tests. Run reverts in a scratch copy, never leave production files changed. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "acceptance": "Truths hold; the report carries the red runs.",
+  "status": "capped",
+  "trace": {
+    "worker": "cms-2-w",
+    "outcome": "Each cms-1 truth is pinned by a test that a revert or mutant turns red (M0-M7), and a new e2e test shows a wrong own-sentence citation still blocks; a5fd225a91e276eec56911ce9dad2645c92d524f",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the citation token rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T12:24:13.866Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast (bee-rs) — green:unit — 7077 passed 0 failed; touched session_close/tests.rs, reverts red in scratch",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-13T12:06:57.840Z",
+    "knowledge_delta": [],
+    "sync_ack": "suspect concepts are outside the citation token rule",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "every pinned test was watched failing under a revert or mutant before I counted it"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the wrong-citation case asserts the Stop hook's block output, not the helper's internals"
+      }
+    ],
+    "changed_lines": 27,
+    "report": {
+      "outcome": "Each cms-1 truth is pinned by a test that a revert or mutant turns red (M0-M7), and a new e2e test shows a wrong own-sentence citation still blocks; a5fd225a91e276eec56911ce9dad2645c92d524f",
+      "commit": "a5fd225a91e276eec56911ce9dad2645c92d524f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:red-first — cargo clippy -- -D warnings && cargo test --release --no-fail-fast (bee-rs) — green:unit — 7077 passed 0 failed; touched session_close/tests.rs, reverts red in scratch",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — every pinned test was watched failing under a revert or mutant before I counted it",
+        "bee-principle-test-behavior-not-structure — the wrong-citation case asserts the Stop hook's block output, not the helper's internals"
+      ],
+      "reaction": "confirm",
+      "unknowns": [
+        "Truths 2 and 3 are about preserving behaviour, so a plain revert keeps them green; they were proven with targeted mutants M1/M2"
+      ],
+      "patch_id": "dcec9e54f72d3858d4f98b9cda0d79aed50c82bb"
+    },
+    "reaction": "confirm",
+    "unknowns": [
+      "Truths 2 and 3 are about preserving behaviour, so a plain revert keeps them green; they were proven with targeted mutants M1/M2"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each cms-1 truth has a named test that fails when its change is reverted",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          },
+          {
+            "requirement": "a reply with a wrong citation still blocks",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T12:24:17.297Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 50656,
+    "cached": 651611,
+    "total": 702267,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 50656,
+        "cached": 651611,
+        "total": 702267
+      }
+    },
+    "jobs": [
+      "job-1797163618469-3140529-1"
+    ]
+  }
+}

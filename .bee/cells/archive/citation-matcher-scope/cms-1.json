@@ -1,0 +1,138 @@
+{
+  "feature": "citation-matcher-scope",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/citation-matcher-scope/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "hook-runtime"
+  ],
+  "id": "cms-1",
+  "title": "Take citation tokens from the marker's own sentence",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "fc04473b-a892-49d3-93ba-8136051e76f1"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "a line 'commit `abc1234` [1]. Eleven of twelve runs went red [2].' checks [2] without the abc1234 token",
+      "a sentence holding [n] with a backtick span still needs that span in the cited window",
+      "the Sources entry spans still count as tokens",
+      "the not-found text quotes its token in backticks"
+    ],
+    "why": "Spans from a neighbouring claim failed correct citations and caused 59 stop-blocks in a day (proposal b7ed0604a9f5).",
+    "out_of_scope": [
+      "which markers are required"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "action": "Tests red-first in session_close tests. Split each reply line into sentences per D1 and collect spans only from sentences that hold [n]. Quote the token in the not-found text. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+  "acceptance": "Truths hold with named tests; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "cms-1-w",
+    "outcome": "Citation tokens come from the marker's own sentence and not-found text quotes the token in backticks; commit b95e6694b",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the citation token rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T12:06:56.829Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — touched session_close citations; clippy exit 0, 6377 bee tests passed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close",
+    "claimed_at": "2026-12-13T12:00:08.872Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+    ],
+    "sync_ack": "suspect concepts are outside the citation token rule",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "wrote the tests first and saw 7 fail before the fix"
+      }
+    ],
+    "changed_lines": 130,
+    "report": {
+      "outcome": "Citation tokens come from the marker's own sentence and not-found text quotes the token in backticks; commit b95e6694b",
+      "commit": "b95e6694b8d557da2001e372d83dad85b55d4d92",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+        "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- session_close — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — touched session_close citations; clippy exit 0, 6377 bee tests passed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — wrote the tests first and saw 7 fail before the fix"
+      ],
+      "patch_id": "7ea974161f22d64abf648288b52261a6271c0f56"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a line 'commit `abc1234` [1]. Eleven of twelve runs went red [2].' checks [2] without the abc1234 token",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "a sentence holding [n] with a backtick span still needs that span in the cited window",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "the Sources entry spans still count as tokens",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "the not-found text quotes its token in backticks",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T12:24:17.284Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 48624,
+    "cached": 474494,
+    "total": 523118,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 48624,
+        "cached": 474494,
+        "total": 523118
+      }
+    },
+    "jobs": [
+      "job-1797163209528-3034069-1"
+    ]
+  }
+}
