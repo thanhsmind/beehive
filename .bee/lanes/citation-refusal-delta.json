@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"citation-refusal-delta\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"citation-refusal-delta\" (lane).",
+  "next_action": "Merged into main at 5490e26; capture what settled, then bee close --feature citation-refusal-delta, then write the handoff and continue in this session.",
   "created_at": "2026-12-13T10:39:51.804Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -23,12 +23,5 @@
     "rationale": null,
     "updated_at": "2026-12-13T10:39:49.318Z",
     "feature": "citation-refusal-delta"
-  },
-  "merge_ready": {
-    "since": "2026-12-13T10:59:29.938Z",
-    "branch": "wt/citation-refusal-delta",
-    "worktree_id": "beehive--wt--citation-refusal-delta",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
