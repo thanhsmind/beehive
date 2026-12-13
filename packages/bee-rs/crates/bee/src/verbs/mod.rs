@@ -46,6 +46,7 @@ pub mod eval_l0;
 pub mod scores_group;
 pub mod report_errors;
 pub mod report_outcomes;
+pub mod report_scores;
 pub mod report_context;
 pub mod report_usage;
 pub mod reservations;
@@ -145,6 +146,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(code);
     }
     if let Some(code) = report_errors::try_native(args, t0) {
+        return Some(code);
+    }
+    if let Some(code) = report_scores::try_native(args, t0) {
         return Some(code);
     }
     if let Some(code) = report_outcomes::try_native(args, t0) {

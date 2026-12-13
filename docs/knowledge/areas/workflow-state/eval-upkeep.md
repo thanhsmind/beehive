@@ -12,7 +12,7 @@ bee:
   decisions: ["factory-p1-eval-upkeep D1, D2, D3, D4, D5, D6, D7, D8, D9 (docs/history/factory-p1-eval-upkeep/CONTEXT.md)"]
   sources: [docs/history/factory-p1-eval-upkeep/CONTEXT.md, docs/history/factory-p1-eval-upkeep/plan.md, docs/history/research/warp-self-improving-factory-plan.md]
   authoritative_for: "workflow-state: the eval upkeep kind, its reasons, the L1 bound, the eval-l1 audit kind, bee eval run and the eval report"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_l0.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, skills/bee-eval-upkeep/SKILL.md]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/eval_l0.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, packages/bee-rs/crates/bee/src/verbs/report_scores.rs, skills/bee-eval-upkeep/SKILL.md]
   verified_at: 2026-12-13
 ---
 
@@ -60,6 +60,15 @@ Read when: a re-run of `bee eval run` or `bee eval backfill` adds no score row, 
 - Rejected: scoring the sessions of closed features only. Guard rows carry no job and often no feature, so that rule would leave `no-guard-fight` empty; the run scores the sessions of ledger rows inside the window.
 - An `insufficient_evidence` L0 row stores score 0 and passed false. Count by `label`, never by `passed`, or insufficient rows enter a pass rate.
 - The `l1` sample is empty when the bound is closed or the scorer is not calibrated; a scorer file that does not parse shows status `invalid` with its error.
+
+## Reading the scores (factory-p3-scorers D9)
+
+Read when: `bee report scores` prints `too few runs`, an agreement share looks wrong, or a calibration row seems missing from a pass rate.
+
+- A pass rate needs 10 counted runs (passed plus failed), in the total and again in each window; below that the report prints `too few runs`, never a percentage. The 4 windows are consecutive spans of `--window`, newest first, ending now.
+- Calibration rows (`calibration: true`) are left out of every count and of agreement: they grade hand-picked cells, so they would skew a pass rate and make agreement circular. This is the reader's choice, not a locked decision; revisit it if calibration runs should show.
+- Agreement compares one row per cell (the newest) with known rework. A cell absent from the cell store is skipped, because its label is unknown. Known bad reads `trace.reopened_for_rework` truthy or any `NEEDS_REVISION` in `trace.semantic_judge`, in live and archived cells; `reopened_at` is not counted, as D9 names only the first.
+- Agreement is shown only for a check whose rows are all cell-scope.
 
 ## The skill
 
