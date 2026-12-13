@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"factory-p3-scorers\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"factory-p3-scorers\" (lane).",
+  "next_action": "Merged into main at 22680e3; reload the product and test \"factory-p3-scorers\", then either approve uat (\"bee gate --name uat --approved true --lane factory-p3-scorers\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-13T05:38:43.017Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: factory-p3-scorers",
+    "asked_at": "2026-12-13T06:43:59.308Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -599,12 +604,5 @@
         "acceptance": "All truths hold with named tests; scores, eval and report_scores tests green."
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-13T06:42:18.887Z",
-    "branch": "wt/factory-p3-scorers",
-    "worktree_id": "beehive--wt--factory-p3-scorers",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
