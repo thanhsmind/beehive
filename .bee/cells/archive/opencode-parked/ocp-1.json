@@ -1,0 +1,155 @@
+{
+  "id": "ocp-1",
+  "title": "Ignore the opencode plugin contract tests while opencode support is parked",
+  "feature": "opencode-parked",
+  "lane": "small",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs"
+  ],
+  "read_first": [
+    "docs/history/opencode-parked/CONTEXT.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "8c2fe638-dd97-4102-a3c4-946ab4daf289",
+    "3f9a9d7e-5446-48af-a6fd-231425c0c3b8"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "hook-runtime"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "every test in tests/opencode_plugin_contracts.rs carries the ignore reason naming decision 8c2fe638 and PBI p-f892c9f4",
+      "the opencode_plugin_contracts target runs 0 tests and 22 ignored, and exits 0",
+      "no test body and no file outside that test file changes"
+    ],
+    "why": "The owner parked opencode support; its contract target was the only red target in every full suite.",
+    "out_of_scope": [
+      "opencode source, projections, onboarding"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change test bodies"
+    ]
+  },
+  "action": "Add the D1 ignore attribute above every #[test] in tests/opencode_plugin_contracts.rs. Run the cell verify and report the passed/ignored counts. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts",
+  "acceptance": "0 run, 22 ignored, exit 0.",
+  "judge_obligation_ack": "test attributes only",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ocp-1-w",
+    "outcome": "Added the D1 ignore reason to all 17 opencode contract tests (16 compiled on unix); target 0 run, 16 ignored, exit 0; full suite 7059 passed 0 failed — 47a50d473",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs"
+    ],
+    "deviations": [
+      "sync-ack: test attributes only; the target holds 16 tests, not the 22 my rg count of #[test] text gave; 0 run 16 ignored"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T11:12:54.217Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts — green:unit — touched only this test target; clippy -D warnings and the full --no-fail-fast suite also exit 0 (7059 passed, 0 failed, 51 ignored)",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts",
+    "claimed_at": "2026-12-13T11:07:41.921Z",
+    "knowledge_delta": [],
+    "sync_ack": "test attributes only; the target holds 16 tests, not the 22 my rg count of #[test] text gave; 0 run 16 ignored",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-reproduce-first",
+        "changed": "ran the verify before editing; that exposed the 16-test count against the claimed 22"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the full proof command, not only the target"
+      }
+    ],
+    "changed_lines": 17,
+    "report": {
+      "outcome": "Added the D1 ignore reason to all 17 opencode contract tests (16 compiled on unix); target 0 run, 16 ignored, exit 0; full suite 7059 passed 0 failed — 47a50d473",
+      "commit": "47a50d473e248b13b5f8e08811579677ddaa9fe6",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test opencode_plugin_contracts — green:unit — touched only this test target; clippy -D warnings and the full --no-fail-fast suite also exit 0 (7059 passed, 0 failed, 51 ignored)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-reproduce-first — ran the verify before editing; that exposed the 16-test count against the claimed 22",
+        "bee-principle-prove-it-works — ran the full proof command, not only the target"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "knowledge delta — the cell forbids changes outside the test file"
+      ],
+      "unknowns": [
+        "the cfg(not(unix)) test was not compiled or run here; its ignore attribute was checked by reading the source only"
+      ],
+      "found": [
+        "CONTEXT.md and plan.md for opencode-parked state 22 tests; the real count is 17"
+      ],
+      "stopped": "acceptance '22 ignored' — the file holds 17 #[test] fns, one cfg(not(unix)), so 16 are ignored on Linux; 22 in CONTEXT/plan is a miscount",
+      "patch_id": "510f3dbfd82e470f8f5055c92b3b27ceedbfcdf6"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "knowledge delta — the cell forbids changes outside the test file"
+    ],
+    "unknowns": [
+      "the cfg(not(unix)) test was not compiled or run here; its ignore attribute was checked by reading the source only"
+    ],
+    "found": [
+      "CONTEXT.md and plan.md for opencode-parked state 22 tests; the real count is 17"
+    ],
+    "stopped": "acceptance '22 ignored' — the file holds 17 #[test] fns, one cfg(not(unix)), so 16 are ignored on Linux; 22 in CONTEXT/plan is a miscount",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "every test in tests/opencode_plugin_contracts.rs carries the ignore reason naming decision 8c2fe638 and PBI p-f892c9f4",
+            "artifact": "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs"
+          },
+          {
+            "requirement": "the opencode_plugin_contracts target runs 0 tests and 22 ignored, and exits 0",
+            "artifact": "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs"
+          },
+          {
+            "requirement": "no test body and no file outside that test file changes",
+            "artifact": "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T11:17:05.809Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 28723,
+    "cached": 403309,
+    "total": 432032,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 28723,
+        "cached": 403309,
+        "total": 432032
+      }
+    },
+    "jobs": [
+      "job-1797160062947-2680369-1"
+    ]
+  }
+}

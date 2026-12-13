@@ -2838,5 +2838,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-13T11:05:00.331Z"
+  },
+  "opencode-parked": {
+    "capped": 1,
+    "dropped": 0,
+    "archived_at": "2026-12-13T11:17:18.570Z"
   }
 }

@@ -1,0 +1,90 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "opencode-parked",
+  "closed_at": "2026-12-13T11:17:18.820Z",
+  "sessions": [
+    {
+      "session_id": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 1170,
+          "output": 287531,
+          "cache_write": 686825,
+          "cache_read": 104790436,
+          "new": 975526,
+          "cached": 104790436,
+          "total": 105765962
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797136055271,
+      "ended_ms": 1797160633769,
+      "totals": {
+        "new": 975526,
+        "cached": 104790436,
+        "total": 105765962
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 975526,
+      "cached": 104790436,
+      "total": 105765962
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 1004249,
+      "cached": 105193745,
+      "total": 106197994
+    },
+    "herding": {
+      "new": 28723,
+      "cached": 403309,
+      "total": 432032,
+      "models": {
+        "claude-opus-5-5": {
+          "input": 36,
+          "output": 5162,
+          "cache_write": 23525,
+          "cache_read": 403309,
+          "new": 28723,
+          "cached": 403309,
+          "total": 432032
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "ad8e33e1-e4cf-4220-99cc-8b33f270f5b1",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 36,
+          "output": 5162,
+          "cache_write": 23525,
+          "cache_read": 403309,
+          "new": 28723,
+          "cached": 403309,
+          "total": 432032
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797160063883,
+      "ended_ms": 1797160319384,
+      "totals": {
+        "new": 28723,
+        "cached": 403309,
+        "total": 432032
+      },
+      "job_id": "job-1797160062947-2680369-1"
+    }
+  ]
+}
