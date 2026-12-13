@@ -43,3 +43,6 @@ supervisor pending :: mailbox read that the supervisor's session hook makes at t
 supervisor presence :: read-only presence mark for the supervisor, outside agent doctrine
 supervisor report :: read-only wake report for the supervisor, outside agent doctrine
 timings report :: read-only slowest-command rank of the self-timing log for the bee maintainer, outside agent doctrine
+scores calibration add :: label step of the scorer calibration run, named in the bee-eval-upkeep skill once its score step lands (factory-p3-scorers fs3-4)
+scores calibration status :: trust gate read of the scorer calibration run, named in the bee-eval-upkeep skill once its score step lands (factory-p3-scorers fs3-4)
+scores record :: L1 score writer the bee-eval-upkeep skill calls once its score step lands (factory-p3-scorers fs3-4)

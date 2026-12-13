@@ -31,6 +31,7 @@ One JSON object per line, schema `bee-error/1` (factory-p0b-error-ledger D1). Th
 - `detail` keeps at most 200 characters, and each whitespace-separated token that the feedback secret detector flags becomes `[redacted]`. A row never holds tool input or file content (D3).
 - The writer is fail-open: a failed append never changes the exit code or output of the caller (D4). A missing row is therefore possible after a disk error; it never means the action was blocked.
 - Hook-side writers skip a root that has no `.bee` directory, so a hook fired from a scratch directory creates no store.
+- A row written with no `job` takes it from `BEE_HERDING_JOB_ID` when a herded worker's environment sets it (factory-p3-scorers D1). The writer cannot know the cell, so the reader maps a row's `job` to `cell`, `role` and `feature` through the job record in the mailbox when the row lacks them; old rows stay as written, and a job id with no record leaves the row as it is. `cell` on a row therefore means "the cell of the herded job", which is how a check ties ledger rows to a cell.
 
 ## The eight sources
 
