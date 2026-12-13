@@ -12,8 +12,8 @@ bee:
   sources: [docs/history/owner-brief/CONTEXT.md, docs/history/owner-brief/spec.md, docs/briefs/owner-brief.md]
   authoritative_for: "decision-memory: the owner brief contract"
   anchors: [packages/bee-rs/crates/bee/src/verbs/brief.rs, packages/bee-rs/crates/bee/src/verbs/backlog.rs, packages/bee-rs/crates/bee/src/doctor.rs, skills/bee-shaping/SKILL.md, skills/bee-planning/SKILL.md, skills/bee-capturing/SKILL.md]
-  verified_at: 2026-11-29
-  verified_commit: 6a6771288231030f9a08d5eaf09c441683e0d26b
+  verified_at: 2026-12-13
+  verified_commit: da5b78d6c80702038b71b4cd9144255ed56a417c
 ---
 
 # Decision Memory — The Owner Brief Contract
@@ -50,7 +50,8 @@ agent-works (`mirror.mjs`) parse it byte for byte, so the format below never cha
 
   Keys and enum values stay English in every owner language.
 - **Owner language** — `brief.language` in `.bee/config.json`: `vi` (the default when the key is
-  absent) or `en`. An unknown value validates with the `vi` labels, and the check names the
+  absent) or `en`. An unknown value validates with the `vi` labels. Only `bee backlog briefs`
+  without `--id` names the unknown value, in a warning line. With `--id`, the verb names no
   unknown value.
 - **Body** — everything after the closing `---`: exactly six paragraphs, in this order, each
   opening with its bold label on its own line start:
