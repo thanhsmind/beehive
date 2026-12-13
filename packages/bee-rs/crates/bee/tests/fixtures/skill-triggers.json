@@ -152,6 +152,11 @@
   {"brief": "The capture queue has piled up stubs and several closed features never got their promote proposals settled — drain that debt in one bounded pass.", "expect": ["bee-curating"], "near": "bee-capturing"},
   {"brief": "The scheduled job fired for this project: run the curator pass that settles the flagged knowledge debt.", "expect": ["bee-curating"], "near": "bee-knowledge-upkeep"},
   {"brief": "Nhiều tính năng đã đóng mà chưa chạy bước ghi lại kiến thức, và hàng đợi ghi nhận còn đầy — dọn nợ tri thức đó theo lịch.", "expect": ["bee-curating"]},
+  {"brief": "The scheduled job fired for this project: read the error ledger since the last eval run and file the failures that repeat as owned backlog items.", "expect": ["bee-eval-upkeep"], "near": "bee-curating"},
+  {"brief": "The same cli-refusal fingerprint keeps showing up in the error ledger and nobody has filed it — measure the new errors and propose a PBI per repeating failure.", "expect": ["bee-eval-upkeep"], "near": "bee-curating"},
+  {"brief": "Nhiều lỗi lặp lại trong sổ lỗi từ lần đánh giá trước và chưa ai ghi nhận — chạy lượt đánh giá và lập mục backlog cho từng lỗi lặp lại.", "expect": ["bee-eval-upkeep"]},
+  {"brief": "The same refusal keeps biting us and I want the lesson written down as a knowledge entry so agents stop repeating it.", "expect": ["bee-capturing"], "near": "bee-eval-upkeep"},
+  {"brief": "Review this session transcript and route what we learned into recorded edits.", "expect": ["bee-reflect"], "near": "bee-eval-upkeep"},
   {"brief": "Check whether the existing concepts still match the code after this release and fix the ones that drifted.", "expect": ["bee-knowledge-upkeep"], "near": "bee-curating"},
   {"brief": "We just decided the retry cap lives in the loop — write that decision down and queue a stub for it.", "expect": ["bee-capturing"], "near": "bee-curating"},
 
