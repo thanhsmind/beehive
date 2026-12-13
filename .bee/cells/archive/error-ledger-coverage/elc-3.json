@@ -1,0 +1,147 @@
+{
+  "id": "elc-3",
+  "feature": "error-ledger-coverage",
+  "title": "Test session, code and slot coverage of CLI refusal rows",
+  "lane": "standard",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "elc-1"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "dc5bfa71-6212-421d-bb0a-660d8bf2c310"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/errors.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/blind/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+    "packages/bee-rs/crates/bee/src/verbs/backlog.rs",
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs"
+  ],
+  "read_first": [
+    "docs/history/error-ledger-coverage/CONTEXT.md",
+    "docs/history/error-ledger-coverage/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "As the independent tester of elc-1, judge the existing tests in errors.rs and verbs/mod.rs first (for example `errors_cli_refusal_carries_code_surface_feature_session_and_redacted_detail`, `errors_timing_row_carries_code_and_session`) and author only the gap. D1: through the session-taking sibling of `record_timing`, a session given from CLAUDE_CODE_SESSION_ID resolution lands on both rows; test `session_identity::resolve_env_session_id_from` order with a lookup closure (BEE_SESSION_ID wins when both are set); a session bound to feature A with the cwd in lane B gives feature A. D2: the third rule on real refusal texts (`cells finish: --report key \"deviations\" must be an array.` on surface `cells finish`; `missing required flag(s): --approved. Example: ...` keeps its lead words; `capCell: lane \"small\" cell \"x\" requires non-empty files_changed`); rule-1 and rule-2 texts keep their codes; an empty or symbol-only text stays unclassified; a dashed slug never appears in a code. Then replay: read the `detail` of every `unclassified` row of the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/errors.jsonl` through the new rule in a test-only run or a scratch binary call, and record in the cap the number of distinct codes per surface; name any surface with more than 3. D3: one refused path of each of the three verbs leaves a non-empty refusal slot. Tests only; one commit.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee errors",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code"
+    ],
+    "truths": [
+      "each of D1, D2 and D3 has at least one test that fails on the pre-elc-1 code"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/errors.rs",
+        "substantive": "test cases for the third code rule"
+      }
+    ],
+    "key_links": [
+      "tests call code_from_text and record_timing, not copies of them"
+    ],
+    "prohibitions": [
+      "No production code edits",
+      "No code comments"
+    ],
+    "open_choices": []
+  },
+  "trace": {
+    "worker": "w-elc-3",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/errors.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T03:32:57.814Z",
+    "behavior_change": false,
+    "verification_evidence": "red: 9 failed, 65 passed with rule 3 disabled in a scratch worktree at ba47f2fe6; green: 74 passed, 0 failed at ba47f2fe6 (worker job job-1797131718998-3093667-1)",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "187cb79b-a82a-46d4-9ede-1deab593be17",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee errors",
+    "claimed_at": "2026-12-13T03:15:18.206Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 102,
+    "report": {
+      "outcome": "Added 5 gap tests pinning D1 (Claude Code session on both rows, bound feature beats lane) and D2 (third code rule on real texts, rule order, empty, dashed slugs); D3 already covered; replay: cells add 4 and cells finish 10 distinct codes; commit ba47f2fe6",
+      "commit": "ba47f2fe6",
+      "files": [
+        "packages/bee-rs/crates/bee/src/errors.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee errors — green:red-first — red: 9 failed, 65 passed with rule 3 disabled in a scratch worktree at ba47f2fe6; green: 74 passed, 0 failed at ba47f2fe6 (worker job job-1797131718998-3093667-1)",
+      "deviations": [],
+      "mistakes": [],
+      "reaction": "confirm",
+      "skipped": [
+        "knowledge delta — tests-only cell; elc-5 owns error-ledger.md",
+        "new D3 test — elc-1 tests already pin one refused path per verb and go red without the fix"
+      ],
+      "unknowns": [],
+      "found": [
+        "knowledge_ratchet red before this cell: dangling_code_path 350 vs baseline 349, maybe from elc-1's error-ledger.md edit",
+        "opencode_plugin_contracts red on HEAD: installed opencode 2.5.x lacks browser_files_upload anchor",
+        "rule 2 (refused —) still keeps dashed slugs as underscores; D2 dash filter covers rule 3 only",
+        "replay splits addCells/addCell into two codes because the label sits mid-text"
+      ],
+      "patch_id": "da31d014fffb4b6e27f65556159110f0ff27a8c2"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "knowledge delta — tests-only cell; elc-5 owns error-ledger.md",
+      "new D3 test — elc-1 tests already pin one refused path per verb and go red without the fix"
+    ],
+    "unknowns": [],
+    "found": [
+      "knowledge_ratchet red before this cell: dangling_code_path 350 vs baseline 349, maybe from elc-1's error-ledger.md edit",
+      "opencode_plugin_contracts red on HEAD: installed opencode 2.5.x lacks browser_files_upload anchor",
+      "rule 2 (refused —) still keeps dashed slugs as underscores; D2 dash filter covers rule 3 only",
+      "replay splits addCells/addCell into two codes because the label sits mid-text"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each of D1, D2 and D3 has at least one test that fails on the pre-elc-1 code",
+            "artifact": "packages/bee-rs/crates/bee/src/errors.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T03:34:00.790Z",
+        "recorded_by": "187cb79b-a82a-46d4-9ede-1deab593be17",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 71448,
+    "cached": 1105518,
+    "total": 1176966,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 71448,
+        "cached": 1105518,
+        "total": 1176966
+      }
+    },
+    "jobs": [
+      "job-1797131718998-3093667-1"
+    ]
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "id": "elc-4",
+  "feature": "error-ledger-coverage",
+  "title": "Test hook fallback-directory isolation",
+  "lane": "standard",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "elc-2"
+  ],
+  "decisions": [
+    "D4",
+    "b6a05613-4ebd-49d3-806f-377ec3f52542"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+    "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+    "packages/bee-rs/crates/bee/src/hooks/model_guard.rs"
+  ],
+  "read_first": [
+    "docs/history/error-ledger-coverage/CONTEXT.md",
+    "docs/history/error-ledger-coverage/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "As the independent tester of elc-2, judge the existing adapter tests first and author only the gap: a test that sends a cwd-less malformed payload through the read_hook_context sibling with a temp fixture as the fallback directory and asserts the fixture's `.bee/logs/hooks.jsonl` got the malformed-payload gap row. Then re-run the repro: count the lines of both the worktree's `.bee/logs/hooks.jsonl` and the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/hooks.jsonl` (missing file = 0), run `cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::`, count both again; record all four numbers in the cap proof. Tests only; one commit.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code"
+    ],
+    "truths": [
+      "neither the worktree nor the main hooks.jsonl line count changes across the hooks:: run",
+      "a test pins that the sibling logs into the given fallback root"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+        "substantive": "a test of the fallback-directory sibling"
+      }
+    ],
+    "key_links": [
+      "the test calls the sibling elc-2 added"
+    ],
+    "prohibitions": [
+      "No production code edits",
+      "No code comments"
+    ],
+    "open_choices": []
+  },
+  "trace": {
+    "worker": "w-elc-4",
+    "outcome": "Added adapter test pinning that read_hook_context_in logs a cwd-less malformed-payload gap into the given fallback root; hooks:: green, worktree 28->28 and main 4454->4454 hooks.jsonl lines; commit 400b95e78",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/adapter.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T03:31:09.907Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks:: — green:unit — 1272 passed 0 failed; new test seen red under a temporary fallback mutation; hooks.jsonl worktree 28 before/28 after, main 4454 before/4454 after. Full proof: clippy clean; full suite red only in knowledge_ratchet (dangling_code_path 350>349) and opencode_plugin_contracts (installed opencode binary anchor), neither touches adapter.rs",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "187cb79b-a82a-46d4-9ede-1deab593be17",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::",
+    "claimed_at": "2026-12-13T03:25:09.890Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "temporarily mutated the fallback to prove the new test fails for the right reason before trusting its green"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted the observable hooks.jsonl row in the fallback root, not how the root is resolved internally"
+      }
+    ],
+    "changed_lines": 25,
+    "report": {
+      "outcome": "Added adapter test pinning that read_hook_context_in logs a cwd-less malformed-payload gap into the given fallback root; hooks:: green, worktree 28->28 and main 4454->4454 hooks.jsonl lines; commit 400b95e78",
+      "commit": "400b95e78d47aa419c325b9f8512fdf1db146a31",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/adapter.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks:: — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks:: — green:unit — 1272 passed 0 failed; new test seen red under a temporary fallback mutation; hooks.jsonl worktree 28 before/28 after, main 4454 before/4454 after. Full proof: clippy clean; full suite red only in knowledge_ratchet (dangling_code_path 350>349) and opencode_plugin_contracts (installed opencode binary anchor), neither touches adapter.rs",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — temporarily mutated the fallback to prove the new test fails for the right reason before trusting its green",
+        "bee-principle-test-behavior-not-structure — asserted the observable hooks.jsonl row in the fallback root, not how the root is resolved internally"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "baseline rerun of the 2 failing integration targets without my change — restoring the file to HEAD was refused by the concurrent-worker git guard"
+      ],
+      "found": [
+        "knowledge_ratchet fails: dangling_code_path 350 findings vs baseline 349, a docs/knowledge finding from another change on this branch",
+        "opencode_plugin_contracts fails: anchor for browser_files_upload not found in the installed @opencode/cli 2.5.x binary"
+      ],
+      "patch_id": "0ce014bc9de558a816e57fea7ff1dd22c975fefb"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "baseline rerun of the 2 failing integration targets without my change — restoring the file to HEAD was refused by the concurrent-worker git guard"
+    ],
+    "found": [
+      "knowledge_ratchet fails: dangling_code_path 350 findings vs baseline 349, a docs/knowledge finding from another change on this branch",
+      "opencode_plugin_contracts fails: anchor for browser_files_upload not found in the installed @opencode/cli 2.5.x binary"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "neither the worktree nor the main hooks.jsonl line count changes across the hooks:: run",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/adapter.rs"
+          },
+          {
+            "requirement": "a test pins that the sibling logs into the given fallback root",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/adapter.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T03:34:00.799Z",
+        "recorded_by": "187cb79b-a82a-46d4-9ede-1deab593be17",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 48905,
+    "cached": 587037,
+    "total": 635942,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 48905,
+        "cached": 587037,
+        "total": 635942
+      }
+    },
+    "jobs": [
+      "job-1797132310486-3165831-1"
+    ]
+  }
+}

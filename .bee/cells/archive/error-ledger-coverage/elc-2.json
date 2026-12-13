@@ -1,0 +1,160 @@
+{
+  "id": "elc-2",
+  "feature": "error-ledger-coverage",
+  "title": "Make the hook fallback directory an input and isolate the adversarial hook tests",
+  "lane": "standard",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "elc-1"
+  ],
+  "decisions": [
+    "D4"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+    "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+    "packages/bee-rs/crates/bee/src/hooks/model_guard.rs"
+  ],
+  "read_first": [
+    "docs/history/error-ledger-coverage/CONTEXT.md",
+    "docs/history/error-ledger-coverage/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Per D4, in packages/bee-rs/crates/bee/src/hooks/adapter.rs split `read_hook_context` so a sibling takes the fallback directory as a parameter; `read_hook_context` keeps its signature and passes `std::env::current_dir()` (the line `let mut cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from(\".\"));`). In hooks/activity.rs test `empty_garbage_and_huge_stdin_exit_zero_and_leave_a_log_line` (the loop `ok(run_inner(&[], raw));`) and in hooks/model_guard.rs test `rows11_16_unparseable_and_non_object_stdin_fail_open` (the line `let (code, _stdout, stderr) = run_inner(&[], &stdin).expect(\"must decide natively\");`), send each row through a path that uses the test's own fixture root as the fallback directory, so no row reaches the repository store; add the smallest test-reachable entry in each hook module that does this, built on the sibling. Correct the false test comment that says rows without a cwd resolve no root. The production hook path keeps the process directory fallback. Prove it red then green, counting BOTH stores: the worktree's own `.bee/logs/hooks.jsonl` (in a linked worktree `resolve_roots` gives the worktree as the work root, so the leak lands there) and the main checkout's `/mnt/data/Projects/goglbe/beehive/.bee/logs/hooks.jsonl` (treat a missing file as 0 lines). First, before your edit, count both, run `cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::`, count again, and record that the sum grows. Then after the fix run the same and record that neither count changes. One commit.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::",
+  "must_haves": {
+    "why": "Two unit tests wrote 67 fake activity crash rows in 7 days into the real log, which hides real hook crashes.",
+    "out_of_scope": [
+      "errors.rs",
+      "verbs/",
+      "the hook log writer"
+    ],
+    "truths": [
+      "cargo test --bin bee hooks:: grows the worktree or main hooks.jsonl before the fix and changes neither after it",
+      "both adversarial tests still assert fail-open on every row",
+      "a real hook invocation with no payload cwd still resolves the root from the process directory"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+        "substantive": "a read_hook_context sibling that takes the fallback directory"
+      }
+    ],
+    "key_links": [
+      "read_hook_context delegates to the sibling with the process directory"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No change to resolve_roots",
+      "No skip of log writes under cfg(test)"
+    ],
+    "open_choices": [
+      "The name and placement of the test-reachable entry in each hook module"
+    ]
+  },
+  "trace": {
+    "worker": "w-elc-2",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+      "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+      "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+      "docs/knowledge/areas/hook-runtime/agent-activity-record.md"
+    ],
+    "deviations": [
+      "knowledge delta written to docs/knowledge/areas/hook-runtime/agent-activity-record.md",
+      "sync-ack: test isolation only; no hook behavior a skill describes changes"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T03:15:01.049Z",
+    "behavior_change": false,
+    "verification_evidence": "1271 passed; worker run before the fix grew the worktree hooks.jsonl 13->25, after the fix 26->26; leader rerun wt 27->27, main 4454->4454",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "187cb79b-a82a-46d4-9ede-1deab593be17",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks::",
+    "claimed_at": "2026-12-13T03:07:12.392Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/agent-activity-record.md"
+    ],
+    "sync_ack": "test isolation only; no hook behavior a skill describes changes",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-crash-site-versus-fault-site",
+        "changed": "the fix makes the fallback directory an input where the root is chosen, not a log-writer skip"
+      }
+    ],
+    "changed_lines": 46,
+    "report": {
+      "outcome": "read_hook_context delegates to read_hook_context_in with the process directory; the adversarial activity and model-guard tests pass their fixture as the fallback, so hooks:: no longer writes a real store",
+      "commit": "22dd55de6",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+        "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+        "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+        "docs/knowledge/areas/hook-runtime/agent-activity-record.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee hooks:: — green:red-first — 1271 passed; worker run before the fix grew the worktree hooks.jsonl 13->25, after the fix 26->26; leader rerun wt 27->27, main 4454->4454",
+      "deviations": [
+        "knowledge delta written to docs/knowledge/areas/hook-runtime/agent-activity-record.md"
+      ],
+      "mistakes": [],
+      "reaction": "confirm",
+      "skipped": [],
+      "unknowns": [],
+      "found": [
+        "a full cargo test run still appends 1 activity row to the worktree hooks.jsonl from a test outside hooks:: (not located)"
+      ],
+      "patch_id": "8c5ea5a2d6f5840cea8965c4dc00a74a2958131d"
+    },
+    "reaction": "confirm",
+    "skipped": [],
+    "unknowns": [],
+    "found": [
+      "a full cargo test run still appends 1 activity row to the worktree hooks.jsonl from a test outside hooks:: (not located)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "cargo test --bin bee hooks:: grows the worktree or main hooks.jsonl before the fix and changes neither after it",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/adapter.rs"
+          },
+          {
+            "requirement": "both adversarial tests still assert fail-open on every row",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/activity.rs"
+          },
+          {
+            "requirement": "a real hook invocation with no payload cwd still resolves the root from the process directory",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/adapter.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T03:34:00.780Z",
+        "recorded_by": "187cb79b-a82a-46d4-9ede-1deab593be17",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 44150,
+    "cached": 566366,
+    "total": 610516,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 44150,
+        "cached": 566366,
+        "total": 610516
+      }
+    },
+    "jobs": [
+      "job-1797131232975-2977203-1"
+    ]
+  }
+}

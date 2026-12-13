@@ -1,0 +1,144 @@
+{
+  "id": "elc-6",
+  "feature": "error-ledger-coverage",
+  "title": "Check the knowledge delivery against the code",
+  "lane": "standard",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "elc-5"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "c5f5f26f-2d1e-48e0-ae1c-81734e60905a"
+  ],
+  "files": [
+    "docs/knowledge/areas/workflow-state/error-ledger.md",
+    "docs/history/error-ledger-coverage/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/error-ledger-coverage/CONTEXT.md",
+    "docs/history/error-ledger-coverage/delivery.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "As the independent checker of elc-5, run a parity and pointer check: every concept named in docs/history/error-ledger-coverage/delivery.md exists, each anchor path in the changed concepts exists, and docs/knowledge/areas/workflow-state/error-ledger.md states the three code rules in the order code_from_text in packages/bee-rs/crates/bee/src/errors.rs applies them and the session source record_timing in packages/bee-rs/crates/bee/src/verbs/mod.rs uses. Fix only a wrong or missing statement in those two files. Run `.bee/bin/bee knowledge check` green. One commit, or none when nothing needs a fix.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "A docs cell never certifies itself.",
+    "out_of_scope": [
+      "code"
+    ],
+    "truths": [
+      "error-ledger.md matches code_from_text rule order and the record_timing session source"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/error-ledger.md",
+        "substantive": "concept in parity with the code"
+      }
+    ],
+    "key_links": [
+      "delivery.md names the concepts the checker read"
+    ],
+    "prohibitions": [
+      "No code edits",
+      "No code comments"
+    ],
+    "open_choices": []
+  },
+  "trace": {
+    "worker": "w-elc-6",
+    "outcome": "Parity holds (rule order, record_timing session source, anchors); fixed rule-2 dash wording and record_timing pointer in error-ledger.md; f44d47b4a8a80189ae3aee45cd2783cf2d7f0001",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-13T03:37:36.197Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change to error-ledger.md; full cargo proof exit 101 on 2 tests unrelated to this docs-only change (see report)",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "187cb79b-a82a-46d4-9ede-1deab593be17",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-13T03:35:07.626Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "read code_from_text, record_timing and SESSION_ENV_VARS before judging each statement, which surfaced the rule-2 dash imprecision"
+      }
+    ],
+    "changed_lines": 4,
+    "report": {
+      "outcome": "Parity holds (rule order, record_timing session source, anchors); fixed rule-2 dash wording and record_timing pointer in error-ledger.md; f44d47b4a8a80189ae3aee45cd2783cf2d7f0001",
+      "commit": "f44d47b4a8a80189ae3aee45cd2783cf2d7f0001",
+      "files": [
+        "docs/knowledge/areas/workflow-state/error-ledger.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs-only change to error-ledger.md; full cargo proof exit 101 on 2 tests unrelated to this docs-only change (see report)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — read code_from_text, record_timing and SESSION_ENV_VARS before judging each statement, which surfaced the rule-2 dash imprecision"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full cargo proof not green — write_guard git_commit_bookkeeping test fails only in the full parallel run (passes alone); opencode_plugin_contracts needs a newer local opencode binary"
+      ],
+      "found": [
+        "agent-activity-record.md keeps knowledge-check warnings: missing_read_when, directory anchor .pi/extensions/bee-guard/, two dangling_code_path, stale_anchor",
+        "hooks::write_guard::tests::git_commit_bookkeeping_exemption_and_source_refusal is flaky under the full parallel test run"
+      ],
+      "patch_id": "66c0334039ce6b65eb5df85cc010a4ac46a27c93"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full cargo proof not green — write_guard git_commit_bookkeeping test fails only in the full parallel run (passes alone); opencode_plugin_contracts needs a newer local opencode binary"
+    ],
+    "found": [
+      "agent-activity-record.md keeps knowledge-check warnings: missing_read_when, directory anchor .pi/extensions/bee-guard/, two dangling_code_path, stale_anchor",
+      "hooks::write_guard::tests::git_commit_bookkeeping_exemption_and_source_refusal is flaky under the full parallel test run"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "error-ledger.md matches code_from_text rule order and the record_timing session source",
+            "artifact": "docs/knowledge/areas/workflow-state/error-ledger.md"
+          }
+        ],
+        "recorded_at": "2026-12-13T03:37:59.931Z",
+        "recorded_by": "187cb79b-a82a-46d4-9ede-1deab593be17",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 44876,
+    "cached": 488554,
+    "total": 533430,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 44876,
+        "cached": 488554,
+        "total": 533430
+      }
+    },
+    "jobs": [
+      "job-1797132908148-3279847-1"
+    ]
+  }
+}

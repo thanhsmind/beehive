@@ -1,0 +1,141 @@
+{
+  "id": "elc-5",
+  "feature": "error-ledger-coverage",
+  "title": "Consolidate this feature's knowledge and write its delivery",
+  "lane": "standard",
+  "role": "writer",
+  "status": "capped",
+  "deps": [
+    "elc-1",
+    "elc-2",
+    "elc-3",
+    "elc-4"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4"
+  ],
+  "files": [
+    "docs/knowledge/**",
+    "docs/history/error-ledger-coverage/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/error-ledger-coverage/CONTEXT.md",
+    "docs/history/error-ledger-coverage/plan.md",
+    "docs/knowledge/areas/workflow-state/error-ledger.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/workflow-state/error-ledger.md"
+  ],
+  "action": "Run the writer consolidation step on this feature: run `bee knowledge consolidate --feature error-ledger-coverage`. Update docs/knowledge/areas/workflow-state/error-ledger.md for D1 (session source) and D2 (the third code rule), and add the D4 test-root fact where hook tests are described. State that groups split at the merge: old rows keep `unclassified` and a null session, so a report across the merge shows one failure as two groups; measure with `bee report errors --since <merge time>`. Dedupe and trim, anchor each concept to the code it describes, never restate code, and write docs/history/error-ledger-coverage/delivery.md listing the concepts changed and why, one line each. Run `.bee/bin/bee knowledge check` green. Also clear the dangling_code_path finding elc-2 added in docs/knowledge/areas/hook-runtime/agent-activity-record.md (it names the runtime path .bee/logs/hooks.jsonl, which is not a repo file); write the log file name without a path shape so cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet passes again (baseline dangling_code_path 349). One commit.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "docs/knowledge is the state layer; a concept that lags the code misleads the next reader.",
+    "out_of_scope": [
+      "code",
+      "skills/"
+    ],
+    "truths": [
+      "error-ledger.md states the three code rules and the session source",
+      "docs/history/error-ledger-coverage/delivery.md lists every concept the feature changed"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/error-ledger-coverage/delivery.md",
+        "substantive": "the feature's delivery record"
+      }
+    ],
+    "key_links": [
+      "the delivery lands in the same merge as the code"
+    ],
+    "prohibitions": [
+      "No restating of code in area concepts",
+      "No code comments"
+    ],
+    "open_choices": []
+  },
+  "trace": {
+    "worker": "w-elc-5",
+    "outcome": "Consolidated error-ledger and hook-test concepts, wrote delivery.md, cleared dangling path; commit 3563c4b82",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md",
+      "docs/knowledge/areas/hook-runtime/agent-activity-record.md",
+      "docs/history/error-ledger-coverage/delivery.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-13T03:35:06.445Z",
+    "behavior_change": false,
+    "verification_evidence": "0 errors; knowledge_ratchet 2 passed; clippy clean; full cargo test has 1 unrelated failure (opencode_plugin_contracts, installed opencode binary lacks anchor browser_files_upload)",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "187cb79b-a82a-46d4-9ede-1deab593be17",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-13T03:33:01.107Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/error-ledger.md",
+      "docs/knowledge/areas/hook-runtime/agent-activity-record.md"
+    ],
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 38,
+    "report": {
+      "outcome": "Consolidated error-ledger and hook-test concepts, wrote delivery.md, cleared dangling path; commit 3563c4b82",
+      "commit": "3563c4b8215d82f95aa7476f53eeafa8e040eb30",
+      "files": [
+        "docs/knowledge/areas/workflow-state/error-ledger.md",
+        "docs/knowledge/areas/hook-runtime/agent-activity-record.md",
+        "docs/history/error-ledger-coverage/delivery.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — 0 errors; knowledge_ratchet 2 passed; clippy clean; full cargo test has 1 unrelated failure (opencode_plugin_contracts, installed opencode binary lacks anchor browser_files_upload)",
+      "deviations": [],
+      "principles_used": [],
+      "skipped": [
+        "live refused-verb check from a Claude Code shell — needs the merged binary"
+      ],
+      "patch_id": "23b4bba02bfbf739970c312206cf19226e7ebe20"
+    },
+    "skipped": [
+      "live refused-verb check from a Claude Code shell — needs the merged binary"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "error-ledger.md states the three code rules and the session source",
+            "artifact": "docs/knowledge/areas/workflow-state/error-ledger.md"
+          },
+          {
+            "requirement": "docs/history/error-ledger-coverage/delivery.md lists every concept the feature changed",
+            "artifact": "docs/history/error-ledger-coverage/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-13T03:37:59.921Z",
+        "recorded_by": "187cb79b-a82a-46d4-9ede-1deab593be17",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 37436,
+    "cached": 291049,
+    "total": 328485,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 37436,
+        "cached": 291049,
+        "total": 328485
+      }
+    },
+    "jobs": [
+      "job-1797132781660-3226397-1"
+    ]
+  }
+}
