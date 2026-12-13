@@ -8,7 +8,7 @@
     "shape": true,
     "execution": true,
     "review": false,
-    "uat": false
+    "uat": true
   },
   "summary": "Feature \"factory-p4-close-loop\" started at phase \"exploring\" (lane).",
   "next_action": "bee close finished \"factory-p4-close-loop\" — feature is closed.",

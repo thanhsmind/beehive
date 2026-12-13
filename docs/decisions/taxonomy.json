@@ -1111,6 +1111,8 @@
     "gate-a",
     "eval-proposals",
     "contract:error-ledger-test-isolation",
-    "gate-b"
+    "gate-b",
+    "contract:eval-check-key-fixes",
+    "contract:citation-refusal-delta"
   ]
 }
