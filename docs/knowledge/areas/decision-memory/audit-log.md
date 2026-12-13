@@ -13,7 +13,7 @@ bee:
   authoritative_for: "decision-memory: what belongs in the audit log and what stays a decision"
   anchors: [packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs]
   verified_at: 2026-12-13
-  verified_commit: 98ab1b762d05960bb8b95fca58a889a1a471d364
+  verified_commit: cfe1b2806e4aacc81fd367ce6e6376dd44cb7bc1
 ---
 
 # Decision Memory — the audit log for bookkeeping
