@@ -1,0 +1,131 @@
+{
+  "id": "ku1213-b",
+  "title": "Check the two corrected concepts against their sources",
+  "feature": "ku-1213-drift",
+  "role": "test",
+  "lane": "tiny",
+  "deps": [
+    "ku1213-a"
+  ],
+  "files": [
+    "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+    "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+  ],
+  "action": "Read the ku1213-a diff. Check each new sentence against its source: run.rs absent_reads and liveness_died, claude_session.rs seen_in, tests/proof_gate.rs every_site_teaching_the_proof_line_shows_a_qualified_result and TEACHING_SITES, session_init.rs the_supervisor_playbook_gives_every_steer_command_the_leader_flag. Check that the two area concepts carry a verified_commit at the ku1213-a commit or later. Run the verify. Edit nothing unless a sentence is wrong.",
+  "goal": "Independent proof that the new sentences match the code and the two area concepts are confirmed.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(bee-herding/claude-session-transport|advisor-protocol/blind-lanes-and-the-convergence-dossier)\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+  ],
+  "must_haves": {
+    "why": "A docs cell never certifies itself.",
+    "out_of_scope": [
+      "other concepts",
+      "product code"
+    ],
+    "truths": [
+      "the new sentences match their cited source",
+      "no stale_anchor finding names the two area concepts"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "55828f0b-21b8-4955-ac03-82cbc30dbdaa"
+  ],
+  "trace": {
+    "worker": "ku1213-b-test",
+    "outcome": "All ku1213-a sentences match run.rs, claude_session.rs, proof_gate.rs, hooks/session_init.rs; verify green; no edits, no commit (checked 1b4d6390a)",
+    "files_changed": [
+      "docs/history/ku-1213-drift/CONTEXT.md",
+      "docs/history/ku-1213-drift/plan.md",
+      "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+      "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-13T02:53:30.673Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check && index --check && no stale_anchor for the two concepts — green:static — docs-only check, nothing changed",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "ed34ac8e-56ed-4737-a8b6-6751649274de",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(bee-herding/claude-session-transport|advisor-protocol/blind-lanes-and-the-convergence-dossier)\"",
+    "claimed_at": "2026-12-13T02:52:41.085Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+      "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "traced Gone->Absent mapping at run.rs:4291 before confirming the died sentence"
+      }
+    ],
+    "commit_pending": "read-only check cell; the tester changed no file, so there is nothing to commit",
+    "changed_lines": 162,
+    "report": {
+      "outcome": "All ku1213-a sentences match run.rs, claude_session.rs, proof_gate.rs, hooks/session_init.rs; verify green; no edits, no commit (checked 1b4d6390a)",
+      "commit": "d122b0649dace4c8047aa8c2750a9628830a0534",
+      "files": [
+        "docs/history/ku-1213-drift/CONTEXT.md",
+        "docs/history/ku-1213-drift/plan.md",
+        "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+        "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+        "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(bee-herding/claude-session-transport|advisor-protocol/blind-lanes-and-the-convergence-dossier)\" — green:static — .bee/bin/bee knowledge check && index --check && no stale_anchor for the two concepts — green:static — docs-only check, nothing changed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — traced Gone->Absent mapping at run.rs:4291 before confirming the died sentence"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof — no code or file changed"
+      ],
+      "found": [
+        "verified_commit on both area concepts is c76ebc68b, parent of 1b4d6390a, not at-or-later as the cell wording asks; expected since a commit cannot cite itself",
+        "brief cites src/session_init.rs; the test lives in src/hooks/session_init.rs"
+      ],
+      "patch_id": "694b189d8f3eac495306a6a6fd18240f4bf4846e"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof — no code or file changed"
+    ],
+    "found": [
+      "verified_commit on both area concepts is c76ebc68b, parent of 1b4d6390a, not at-or-later as the cell wording asks; expected since a commit cannot cite itself",
+      "brief cites src/session_init.rs; the test lives in src/hooks/session_init.rs"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 22765,
+    "cached": 190024,
+    "total": 212789,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 22765,
+        "cached": 190024,
+        "total": 212789
+      }
+    },
+    "jobs": [
+      "job-1797130364249-2889573-1"
+    ]
+  }
+}
