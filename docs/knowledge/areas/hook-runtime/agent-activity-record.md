@@ -11,7 +11,7 @@ bee:
   decisions: [b17bfa89, 2f782f51, 40c707ba, 2d4e3900, b4f21f29]
   sources: [docs/history/agent-activity-hook/CONTEXT.md, docs/history/agent-activity-hook/plan.md, docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md]
   authoritative_for: "hook-runtime: the agent activity record, its states, and the read-time signal"
-  anchors: [.codex/hooks.json, .pi/extensions/bee-guard/]
+  anchors: [.codex/hooks.json, .pi/extensions/bee-guard/, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs]
   verified_at: 2026-10-03
   verified_commit: a424a53fd96daaa2df5709c3006f9b5865accd9e
 ---
@@ -259,3 +259,19 @@ guess.
 - Nothing sweeps a `waiting_input` or `blocked` state left behind by a
   session that vanished without a turn boundary. Its heartbeat going stale,
   and then the session being swept, is what retires it.
+
+## Adversarial-stdin tests and the fallback directory
+
+Read when: a hook unit test feeds empty, garbage, `null` or array stdin and
+the repository `.bee/logs/hooks.jsonl` grows after `cargo test`.
+
+A row with no usable `cwd` does not resolve no root: `read_hook_context`
+falls back to the process directory, and under `cargo test` that is the
+checkout, so the hook logged a real crash row there (67 fake activity rows in
+7 days, hiding real hook crashes). The fallback directory is now an input:
+`read_hook_context_in` takes it and `read_hook_context` passes
+`std::env::current_dir()`. The `activity` and `model_guard` adversarial tests
+build their context with the fixture root as fallback and call `run_with`.
+Skipping log writes under `cfg(test)` was rejected because it would hide the
+very writes these tests exist to exercise. Check a new hook test by counting
+the lines of both the worktree and main-checkout `hooks.jsonl` around a run.

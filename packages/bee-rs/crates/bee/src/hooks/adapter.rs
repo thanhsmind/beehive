@@ -275,6 +275,11 @@ pub struct HookContext {
 /// full stdin, read ONCE by the hook dispatcher (hooks/mod.rs) so a native
 /// hook that bails can re-feed the identical bytes to the Node wrapper.
 pub fn read_hook_context(hook_name: &str, argv: &[String], raw: &str) -> HookContext {
+    let fallback = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    read_hook_context_in(hook_name, argv, raw, fallback)
+}
+
+pub fn read_hook_context_in(hook_name: &str, argv: &[String], raw: &str, fallback_dir: PathBuf) -> HookContext {
     let mut gaps: Vec<Gap> = Vec::new();
     let mut payload: Map<String, Value> = Map::new();
     if !raw.trim().is_empty() {
@@ -308,7 +313,7 @@ pub fn read_hook_context(hook_name: &str, argv: &[String], raw: &str) -> HookCon
         payload.insert("tool_name".into(), Value::String("spawn_agent".into()));
     }
 
-    let mut cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let mut cwd = fallback_dir;
     match payload.get("cwd") {
         Some(Value::String(s)) if !s.trim().is_empty() => cwd = PathBuf::from(s),
         None => {}
