@@ -2823,5 +2823,10 @@
     "capped": 5,
     "dropped": 0,
     "archived_at": "2026-12-13T06:45:52.013Z"
+  },
+  "factory-p4-close-loop": {
+    "capped": 4,
+    "dropped": 0,
+    "archived_at": "2026-12-13T07:51:35.411Z"
   }
 }

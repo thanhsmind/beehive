@@ -1,0 +1,171 @@
+{
+  "id": "fp4-4",
+  "title": "Pin the proposal fold, the retire and recur rule and the after-merge verdicts with independent tests",
+  "feature": "factory-p4-close-loop",
+  "lane": "standard",
+  "role": "test",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs",
+    "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+  ],
+  "read_first": [
+    "docs/history/factory-p4-close-loop/CONTEXT.md",
+    "docs/history/factory-p4-close-loop/plan.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D5",
+    "D6",
+    "e99dd370-5593-4845-be0e-19ffbb152881"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "fp4-1",
+    "fp4-2",
+    "fp4-3"
+  ],
+  "must_haves": {
+    "truths": [
+      "the built binary in a temp onboarded repo runs one full cycle: errors at the threshold give a candidate and proposals_due, a draft removes it from proposals_due, merged records a baseline, too few timing rows give too_few_runs, enough rows with fewer events give moved, and a second case with the same rate gives not_moved and puts the key back in proposals_due",
+      "a no_change key stays out of candidates with 9 later events and returns with 10",
+      "the eval proposal add verb refuses a second draft for one key and writes nothing",
+      "the eval run with --dry-run --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0, lists proposals_due, and writes nothing there"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code",
+      "Never write the real store"
+    ]
+  },
+  "action": "You are the independent tester for fp4-1 to fp4-3. Read their diffs. Add tests for each truth in the existing test modules. Run the built binary against the real store only with --dry-run. If a truth fails, stop and report [BLOCKED] with the failing output. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- proposal",
+  "acceptance": "All truths hold with named tests; proposal and eval tests green.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fp4-4-test",
+    "outcome": "All four fp4-4 truths hold with named tests (full binary cycle moved/not_moved/too_few_runs, 9-vs-10 recur, second-draft refusal) and a real-store dry-run that writes nothing; commit ecc44af32",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside eval proposals; confirmation is separate knowledge upkeep"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T07:46:02.228Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --bin bee -- proposal — green:unit — 40 passed incl. 4 new tests touching eval_group.rs and eval_proposals.rs; full suite 6355 passed, 2 failed from skill projection drift introduced by b5cbb90ad",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- proposal",
+    "claimed_at": "2026-12-13T07:39:08.289Z",
+    "knowledge_delta": [],
+    "sync_ack": "suspect concepts are outside eval proposals; confirmation is separate knowledge upkeep",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "checked each new test by name in the output, not by the green count"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "drove the cycle through the built binary verbs and their JSON, not the internal fold"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "kept the first red run (number encoding) as evidence that the cycle test reaches the merged step"
+      }
+    ],
+    "changed_lines": 168,
+    "report": {
+      "outcome": "All four fp4-4 truths hold with named tests (full binary cycle moved/not_moved/too_few_runs, 9-vs-10 recur, second-draft refusal) and a real-store dry-run that writes nothing; commit ecc44af32",
+      "commit": "ecc44af328077625bd63c525bec88a61ff1382c4",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- proposal — green:unit — cargo test --release --bin bee -- proposal — green:unit — 40 passed incl. 4 new tests touching eval_group.rs and eval_proposals.rs; full suite 6355 passed, 2 failed from skill projection drift introduced by b5cbb90ad",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — checked each new test by name in the output, not by the green count"
+      ],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — drove the cycle through the built binary verbs and their JSON, not the internal fold",
+        "bee-principle-red-before-green — kept the first red run (number encoding) as evidence that the cycle test reaches the merged step"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "knowledge delta — cell files are the two test modules only"
+      ],
+      "found": [
+        "Commit b5cbb90ad edited skills/bee-evolving/references/provenance.md without re-rendering projections; render_matches_the_committed_trees and opencode_projection_matches_the_committed_tree fail until bee dev render-skill-trees and the opencode regen run"
+      ],
+      "patch_id": "fc636f628af93c1abf44f48eb27d78a4d84efd5e"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "knowledge delta — cell files are the two test modules only"
+    ],
+    "found": [
+      "Commit b5cbb90ad edited skills/bee-evolving/references/provenance.md without re-rendering projections; render_matches_the_committed_trees and opencode_projection_matches_the_committed_tree fail until bee dev render-skill-trees and the opencode regen run"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 168 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the built binary in a temp onboarded repo runs one full cycle: errors at the threshold give a candidate and proposals_due, a draft removes it from proposals_due, merged records a baseline, too few timing rows give too_few_runs, enough rows with fewer events give moved, and a second case with the same rate gives not_moved and puts the key back in proposals_due",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+          },
+          {
+            "requirement": "a no_change key stays out of candidates with 9 later events and returns with 10",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          },
+          {
+            "requirement": "the eval proposal add verb refuses a second draft for one key and writes nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+          },
+          {
+            "requirement": "the eval run with --dry-run --json on the real store at /mnt/data/Projects/goglbe/beehive exits 0, lists proposals_due, and writes nothing there",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T07:46:51.290Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 100379,
+    "cached": 1157226,
+    "total": 1257605,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 100379,
+        "cached": 1157226,
+        "total": 1257605
+      }
+    },
+    "jobs": [
+      "job-1797147548885-1460340-1"
+    ]
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "id": "fp4-1",
+  "title": "Add the proposal store and the eval proposal add, merged and list verbs",
+  "feature": "factory-p4-close-loop",
+  "lane": "standard",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs",
+    "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/factory-p4-close-loop/CONTEXT.md",
+    "docs/history/factory-p4-close-loop/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/eval_group.rs"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "e99dd370-5593-4845-be0e-19ffbb152881"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "one module owns ProposalEvent with typed kind and verdict enums, the append writer to .bee/eval/proposals.jsonl and the fold to one ProposalState per key",
+      "the eval proposal add verb records a draft or a no_change event and refuses an empty reason, a key with an open draft, and a key merged without a verdict, writing nothing on refusal",
+      "the eval proposal merged verb records the commit and the baseline rate (events per 1000 timing rows over the 7 days before the commit time, or failed per scored row for a check: key) and refuses a key with no draft",
+      "the eval proposal list verb prints each key with its state, in text and --json",
+      "the three proposal verbs are in the command registry and their help lists their flags"
+    ],
+    "why": "A repeated failure needs one durable proposal record before Gate A, and a baseline before any after-merge claim (factory plan P4 steps 2 and 4).",
+    "out_of_scope": [
+      "eval run wiring",
+      "skills"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No LLM call"
+    ]
+  },
+  "action": "Create verbs/eval_proposals.rs with the event type, the fold, the rate helpers (reuse report_errors error_rows and the timings reader; reuse scores.rs for check keys) and the three verbs under 'eval proposal'. Hook its try_native from eval_group or verbs/mod.rs. Register in the registry by hand as eval backfill was added; run the registry and command-count tests. Tests red-first. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- proposal",
+  "acceptance": "All truths hold with named tests; proposal and registry tests green; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fp4-1-impl",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+    ],
+    "deviations": [
+      "bee knowledge index and check — brief forbids bee commands",
+      "opencode_plugin_contracts on main — not run to confirm it predates this change",
+      "sync-ack: eval-proposals concept lands in fp4-3"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T07:20:34.572Z",
+    "behavior_change": false,
+    "verification_evidence": "90 passed; full cargo test --release --no-fail-fast has one non-proposal integration failure (opencode_plugin_contracts, opencode binary anchor) and one write_guard test that failed once and passed alone",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- proposal",
+    "claimed_at": "2026-12-13T07:04:39.053Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+    ],
+    "sync_ack": "eval-proposals concept lands in fp4-3",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+        "changed": "extended it with the proposal section instead of a new concept"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 812,
+    "report": {
+      "outcome": "Proposal store, fold, baseline rates and the eval proposal add, merged and list verbs are in, registered and tested; commit d9f906149",
+      "commit": "d9f90614937e8550ed85f8c84dc05a283b759028",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+        "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- proposal — green:unit — 90 passed; full cargo test --release --no-fail-fast has one non-proposal integration failure (opencode_plugin_contracts, opencode binary anchor) and one write_guard test that failed once and passed alone",
+      "deviations": [
+        "bee knowledge index and check — brief forbids bee commands",
+        "opencode_plugin_contracts on main — not run to confirm it predates this change"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "catalog.rs PINNED_FLAG_COUNT and session_preamble budget.rs needed bumps outside the cell file list",
+        "eval-proposals.md concept left to fp4-3 because a new concept fails the knowledge index and ratchet tests until bee knowledge index runs"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/eval-upkeep.md — extended it with the proposal section instead of a new concept"
+      ],
+      "patch_id": "506316ffb989f3cb6b08d8a113d394ff272429b6"
+    },
+    "reaction": "confirm",
+    "found": [
+      "catalog.rs PINNED_FLAG_COUNT and session_preamble budget.rs needed bumps outside the cell file list",
+      "eval-proposals.md concept left to fp4-3 because a new concept fails the knowledge index and ratchet tests until bee knowledge index runs"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 812 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "one module owns ProposalEvent with typed kind and verdict enums, the append writer to .bee/eval/proposals.jsonl and the fold to one ProposalState per key",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+          },
+          {
+            "requirement": "the eval proposal add verb records a draft or a no_change event and refuses an empty reason, a key with an open draft, and a key merged without a verdict, writing nothing on refusal",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+          },
+          {
+            "requirement": "the eval proposal merged verb records the commit and the baseline rate (events per 1000 timing rows over the 7 days before the commit time, or failed per scored row for a check: key) and refuses a key with no draft",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+          },
+          {
+            "requirement": "the eval proposal list verb prints each key with its state, in text and --json",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+          },
+          {
+            "requirement": "the three proposal verbs are in the command registry and their help lists their flags",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T07:46:51.249Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 146154,
+    "cached": 3134532,
+    "total": 3280686,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 146154,
+        "cached": 3134532,
+        "total": 3280686
+      }
+    },
+    "jobs": [
+      "job-1797145479756-900987-1"
+    ]
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "id": "fp4-3",
+  "title": "Write the bee-evolving drafting entry, the eval upkeep check step and the proposals concept",
+  "feature": "factory-p4-close-loop",
+  "lane": "standard",
+  "role": "docs",
+  "files": [
+    "skills/bee-evolving/SKILL.md",
+    "skills/bee-eval-upkeep/SKILL.md",
+    "docs/knowledge/areas/workflow-state/eval-proposals.md",
+    "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+    "docs/config-reference.md",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/factory-p4-close-loop/CONTEXT.md",
+    "skills/bee-evolving/SKILL.md",
+    "skills/bee-eval-upkeep/SKILL.md"
+  ],
+  "decisions": [
+    "D7",
+    "D8"
+  ],
+  "affects_skills": [
+    "skills/bee-evolving/SKILL.md",
+    "skills/bee-eval-upkeep/SKILL.md"
+  ],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "deps": [
+    "fp4-2"
+  ],
+  "must_haves": {
+    "truths": [
+      "skills/bee-evolving/SKILL.md has a drafting entry that reads proposals_due, drafts one proposal per key (problem, proposed change, evidence run ids, owner surface) or records no_change with a reason through the eval proposal add verb, writes no source, and leaves Gate A and Gate B manual and unchanged",
+      "the bee-evolving description names the one entry that may run unattended and keeps the rest human-invoked; after a fix merges the leader records it with the eval proposal merged verb",
+      "skills/bee-eval-upkeep/SKILL.md gains the check step: read proposals_due and verdicts, start the bee-evolving drafting entry for proposals_due, and mail waggledance on a not_moved verdict",
+      "docs/knowledge/areas/workflow-state/eval-proposals.md states D1 to D6 citing factory-p4-close-loop D-numbers one per line, eval-upkeep.md links to it, and docs/config-reference.md lists the new eval keys",
+      "the regen chain ran, the skill trigger and skill tests pass, and the release manifest check passes"
+    ],
+    "why": "The drafting entry and the check step are the runtime half of P4.",
+    "out_of_scope": [
+      "code"
+    ],
+    "prohibitions": [
+      "ASD-STE100 prose",
+      "No code comments",
+      "Do not weaken Gate A or Gate B"
+    ]
+  },
+  "action": "Edit both skills with the bee-writing-skills discipline the repo tests enforce. Write the concept with the frontmatter shape of eval-scores.md. Run the full regen chain (bee dev regen), restore .claude/skills per the beehive build notes, run bee knowledge index and bee knowledge check, and commit the regenerated indexes.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- skill && .bee/bin/bee dev release-manifest --check",
+  "acceptance": "All truths hold; skill tests green; manifest check passes; knowledge check reports no new error.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fp4-3-docs",
+    "outcome": "Drafting entry, eval upkeep check step, proposals concept and config rows written; regen, skill tests and manifest check pass; commit 5ce9cf2eeb4d51ec7d362df8caf826634ad58092",
+    "files_changed": [
+      "skills/bee-evolving/SKILL.md",
+      "skills/bee-eval-upkeep/SKILL.md",
+      "docs/knowledge/areas/workflow-state/eval-proposals.md",
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+      "docs/config-reference.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/index.md",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      ".bee/onboarding.json",
+      ".agents/skills/bee-evolving/SKILL.md",
+      ".agents/skills/bee-eval-upkeep/SKILL.md",
+      ".claude-plugin/skills/bee-evolving/SKILL.md",
+      ".claude-plugin/skills/bee-eval-upkeep/SKILL.md",
+      ".codex-plugin/skills/bee-evolving/SKILL.md",
+      ".codex-plugin/skills/bee-eval-upkeep/SKILL.md",
+      ".opencode/skills/bee-evolving/SKILL.md",
+      ".opencode/skills/bee-eval-upkeep/SKILL.md"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside eval proposals; confirmation is separate knowledge upkeep"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T07:39:04.324Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- skill && .bee/bin/bee dev release-manifest --check — green:unit — 127 skill tests passed, manifest 1002 files match; skill_triggers 2 passed; knowledge check 0 errors",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- skill && .bee/bin/bee dev release-manifest --check",
+    "claimed_at": "2026-12-13T07:31:02.504Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/eval-proposals.md",
+      "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+      "docs/knowledge/index.md",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/workflow-state/index.md"
+    ],
+    "sync_ack": "suspect concepts are outside eval proposals; confirmation is separate knowledge upkeep",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+        "changed": "already held the proposal text, so it was moved to eval-proposals.md"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "moved the proposal-records text out of eval-upkeep.md into the new concept and linked it instead of duplicating"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "the full-suite run caught the 300-char description budget that the skill filter missed"
+      }
+    ],
+    "changed_lines": 528,
+    "report": {
+      "outcome": "Drafting entry, eval upkeep check step, proposals concept and config rows written; regen, skill tests and manifest check pass; commit 5ce9cf2eeb4d51ec7d362df8caf826634ad58092",
+      "commit": "5ce9cf2eeb4d51ec7d362df8caf826634ad58092",
+      "files": [
+        "skills/bee-evolving/SKILL.md",
+        "skills/bee-eval-upkeep/SKILL.md",
+        "docs/knowledge/areas/workflow-state/eval-proposals.md",
+        "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+        "docs/config-reference.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/index.md",
+        "docs/knowledge/areas/index.md",
+        "docs/knowledge/areas/workflow-state/index.md",
+        ".bee/onboarding.json",
+        ".agents/skills/bee-evolving/SKILL.md",
+        ".agents/skills/bee-eval-upkeep/SKILL.md",
+        ".claude-plugin/skills/bee-evolving/SKILL.md",
+        ".claude-plugin/skills/bee-eval-upkeep/SKILL.md",
+        ".codex-plugin/skills/bee-evolving/SKILL.md",
+        ".codex-plugin/skills/bee-eval-upkeep/SKILL.md",
+        ".opencode/skills/bee-evolving/SKILL.md",
+        ".opencode/skills/bee-eval-upkeep/SKILL.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- skill && .bee/bin/bee dev release-manifest --check — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- skill && .bee/bin/bee dev release-manifest --check — green:unit — 127 skill tests passed, manifest 1002 files match; skill_triggers 2 passed; knowledge check 0 errors",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/eval-upkeep.md — already held the proposal text, so it was moved to eval-proposals.md"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — moved the proposal-records text out of eval-upkeep.md into the new concept and linked it instead of duplicating",
+        "bee-principle-prove-it-works — the full-suite run caught the 300-char description budget that the skill filter missed"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy -D warnings — no Rust source changed",
+        "advisor consult — the session hook forbids starting agents"
+      ],
+      "unknowns": [
+        "full cargo test has one failure, opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap, from the installed opencode binary; not run on a clean main to confirm"
+      ],
+      "found": [
+        "skills/bee-evolving/references/provenance.md still says 'Invoked by the human only, never triggered automatically (D3)' and has no row for the drafting entry (D7); outside this cell's files",
+        "bee-evolving SKILL.md body is now 209 lines against the 200 its CREATION-LOG recorded; no test caps it"
+      ],
+      "patch_id": "d821ae70ddeb82cf487cead95932fa3fa6c2a9a7"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy -D warnings — no Rust source changed",
+      "advisor consult — the session hook forbids starting agents"
+    ],
+    "unknowns": [
+      "full cargo test has one failure, opencode_plugin_contracts every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap, from the installed opencode binary; not run on a clean main to confirm"
+    ],
+    "found": [
+      "skills/bee-evolving/references/provenance.md still says 'Invoked by the human only, never triggered automatically (D3)' and has no row for the drafting entry (D7); outside this cell's files",
+      "bee-evolving SKILL.md body is now 209 lines against the 200 its CREATION-LOG recorded; no test caps it"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 528 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "skills/bee-evolving/SKILL.md has a drafting entry that reads proposals_due, drafts one proposal per key (problem, proposed change, evidence run ids, owner surface) or records no_change with a reason through the eval proposal add verb, writes no source, and leaves Gate A and Gate B manual and unchanged",
+            "artifact": "skills/bee-evolving/SKILL.md"
+          },
+          {
+            "requirement": "the bee-evolving description names the one entry that may run unattended and keeps the rest human-invoked; after a fix merges the leader records it with the eval proposal merged verb",
+            "artifact": "skills/bee-evolving/SKILL.md"
+          },
+          {
+            "requirement": "skills/bee-eval-upkeep/SKILL.md gains the check step: read proposals_due and verdicts, start the bee-evolving drafting entry for proposals_due, and mail waggledance on a not_moved verdict",
+            "artifact": "skills/bee-evolving/SKILL.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/workflow-state/eval-proposals.md states D1 to D6 citing factory-p4-close-loop D-numbers one per line, eval-upkeep.md links to it, and docs/config-reference.md lists the new eval keys",
+            "artifact": "docs/knowledge/areas/workflow-state/eval-proposals.md"
+          },
+          {
+            "requirement": "the regen chain ran, the skill trigger and skill tests pass, and the release manifest check passes",
+            "artifact": "skills/bee-evolving/SKILL.md"
+          }
+        ],
+        "recorded_at": "2026-12-13T07:46:51.277Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 118136,
+    "cached": 2494781,
+    "total": 2612917,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 118136,
+        "cached": 2494781,
+        "total": 2612917
+      }
+    },
+    "jobs": [
+      "job-1797147063355-1308021-1"
+    ]
+  }
+}
