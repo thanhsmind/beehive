@@ -1,4 +1,4 @@
-use super::claims::{inline_numbers, last_turn_assistant_text, parse_sources};
+use super::claims::{inline_numbers, last_turn_assistant_text, parse_sources, REPLY_WITH_ONLY_THE_FIX};
 use serde_json::Value;
 use std::path::Path;
 
@@ -48,7 +48,7 @@ pub(crate) fn citation_source_warning(root: &Path, events: &[Value]) -> Option<S
         .collect();
 
     Some(format!(
-        "bee: {count} cited source(s) did not check out — rule agents-verify-before-agreeing: {}",
+        "bee: {count} cited source(s) did not check out — rule agents-verify-before-agreeing: {} {REPLY_WITH_ONLY_THE_FIX}",
         shown.join("; ")
     ))
 }

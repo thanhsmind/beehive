@@ -29,6 +29,8 @@ const CONDITIONAL_MARKERS: &[&str] = &[
     "để tôi kiểm tra",
 ];
 
+pub(crate) const REPLY_WITH_ONLY_THE_FIX: &str = "Reply with only the corrected [n] markers and the Sources list; the human already has the answer, so do not repeat it.";
+
 const WARNING: &str = "bee: this reply agrees with a proposal but cites no source — rule agents-verify-before-agreeing: cite the key assumption as [1] with a Sources line, then agree with what the check showed.";
 
 pub(crate) fn unverified_agreement_warning(events: &[Value]) -> Option<String> {
@@ -36,7 +38,7 @@ pub(crate) fn unverified_agreement_warning(events: &[Value]) -> Option<String> {
     let agrees = AGREEMENT_PHRASES.iter().any(|p| text.contains(p));
     let checked = text.contains("[verified") || is_cited(&text);
     let conditional = CONDITIONAL_MARKERS.iter().any(|m| text.contains(m));
-    (agrees && !checked && !conditional).then(|| WARNING.to_string())
+    (agrees && !checked && !conditional).then(|| format!("{WARNING} {REPLY_WITH_ONLY_THE_FIX}"))
 }
 
 const UNCITED_WARNING: &str = "bee: this reply reports checked results from tool calls but cites no source — rule agents-verify-before-agreeing: cite each checked fact as [n] with a matching Sources line, or mark it [unverified].";
@@ -63,7 +65,7 @@ pub(crate) fn uncited_checked_reply_warning(events: &[Value]) -> Option<String> 
     if !long {
         return None;
     }
-    citation_gap(&reply).map(str::to_string)
+    citation_gap(&reply).map(|gap| format!("{gap} {REPLY_WITH_ONLY_THE_FIX}"))
 }
 
 fn ran_tool_call(event: &Value) -> bool {
