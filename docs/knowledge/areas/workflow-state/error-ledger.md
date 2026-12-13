@@ -60,7 +60,7 @@ One JSON object per line, schema `bee-error/1` (factory-p0b-error-ledger D1). Th
 A refusal emitter stores its text in a process-wide slot, and the timing writer takes the slot when the verb ends `ok:false` and writes one `cli-refusal` row (D5). The code comes from that text by one pure function, in this order:
 
 1. The first bracketed snake-case code in the text, such as a `handoff_check` style tag. An upper-case bracketed code is lowercased.
-2. Else the clause after `refused — `, cut at the first sentence or colon boundary, with quoted spans removed and only plain alphabetic words kept (so ids, numbers and paths drop out), at most six words, joined by underscores.
+2. Else the clause after `refused — `, cut at the first sentence or colon boundary, with quoted spans removed and only alphabetic words kept (so ids, numbers and paths drop out; a dashed word stays, its dashes turned to underscores), at most six words, joined by underscores.
 3. Else, unless the text holds a `refused — ` mark, the text after a leading `<label>: ` (D2 of error-ledger-coverage). The label is dropped only when it equals the verb (with or without a `bee ` prefix) or is one identifier token; a multi-word lead such as `missing required flag(s)` stays as part of the clause. The clause cut, quote removal and six-word limit of rule 2 apply, and any token with a dash is dropped so a feature or cell slug never enters a code. The surface is an input to the function for this rule.
 4. Else `unclassified`: the slot is empty or holds no plain word.
 
@@ -83,6 +83,6 @@ Guard denials use a sibling rule: an upper-case token in the text, else a bracke
 ## Pointers (implementation)
 
 - Row type, the eight sources, fingerprint, redaction, code extraction and the writers: `packages/bee-rs/crates/bee/src/errors.rs` (`ErrorEvent`, `fingerprint`, `code_from_text`, `record`).
-- Where a failed verb becomes a `cli-refusal` row and where the refusal slot is filled and taken: `packages/bee-rs/crates/bee/src/verbs/mod.rs` (`record_timing_for`, `timing_feature`), with the session from `packages/bee-rs/crates/bee/src/session_identity.rs` (`env_session_id`).
+- Where a failed verb becomes a `cli-refusal` row and where the refusal slot is filled and taken: `packages/bee-rs/crates/bee/src/verbs/mod.rs` (`record_timing`, `record_timing_for`, `timing_feature`); `record_timing` takes the session from `packages/bee-rs/crates/bee/src/session_identity.rs` (`env_session_id`).
 - Read-time sources, grouping and output: `packages/bee-rs/crates/bee/src/verbs/report_errors.rs`.
 - Rows written by hooks, and the guard-side rules: [hook-runtime-the-worker-outward-guard.md](../hook-runtime/hook-runtime-the-worker-outward-guard.md).
