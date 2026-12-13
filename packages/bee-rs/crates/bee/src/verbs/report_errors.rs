@@ -103,16 +103,16 @@ fn parse(tokens: &[OsString]) -> Option<Opts> {
 }
 
 #[derive(Clone, Debug)]
-struct Row {
-    at: Stamp,
-    ts: String,
-    source: String,
-    code: String,
-    surface: String,
-    fingerprint: String,
-    feature: Option<String>,
-    role: Option<String>,
-    session: Option<String>,
+pub(crate) struct Row {
+    pub(crate) at: Stamp,
+    pub(crate) ts: String,
+    pub(crate) source: String,
+    pub(crate) code: String,
+    pub(crate) surface: String,
+    pub(crate) fingerprint: String,
+    pub(crate) feature: Option<String>,
+    pub(crate) role: Option<String>,
+    pub(crate) session: Option<String>,
 }
 
 #[derive(Default, Debug)]
@@ -430,6 +430,14 @@ fn read_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
     rows.extend(detector_rows(&read_text(&bee.join("supervisor").join("events.jsonl"))));
     rows.extend(stalled_job_rows(&bee.join("mailbox")));
     (rows, recovery_index(&read_text(&logs.join("timings.jsonl"))))
+}
+
+pub(crate) fn error_rows(root: &Path) -> Vec<Row> {
+    read_rows(root).0
+}
+
+pub(crate) fn error_event_times(root: &Path) -> Vec<Stamp> {
+    error_rows(root).into_iter().map(|row| row.at).collect()
 }
 
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {

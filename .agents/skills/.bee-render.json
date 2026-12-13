@@ -31,6 +31,10 @@
       "sha256": "0ea13e21113d8a77a1ae29468536ed8bfd92f4ca04c667b3727d7b5e9d2f8a94"
     },
     {
+      "name": "bee-eval-upkeep",
+      "sha256": "273df1584ebeb3786406e47536908813300130cb95a043acced67acaf86db283"
+    },
+    {
       "name": "bee-evolving",
       "sha256": "2c6e0319b63d5db0b918e38a431ef2e89963efd71d67410a4d201cf4eb1680bc"
     },

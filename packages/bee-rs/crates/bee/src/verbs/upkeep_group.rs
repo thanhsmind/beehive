@@ -26,9 +26,10 @@ enum Kind {
     Verify,
     FixAt,
     Curator,
+    Eval,
 }
 
-const ALL_KINDS: [Kind; 4] = [Kind::Knowledge, Kind::Verify, Kind::FixAt, Kind::Curator];
+const ALL_KINDS: [Kind; 5] = [Kind::Knowledge, Kind::Verify, Kind::FixAt, Kind::Curator, Kind::Eval];
 
 impl Kind {
     fn name(self) -> &'static str {
@@ -37,6 +38,7 @@ impl Kind {
             Kind::Verify => "verify",
             Kind::FixAt => "fix-at",
             Kind::Curator => "curator",
+            Kind::Eval => "eval",
         }
     }
 
@@ -46,6 +48,7 @@ impl Kind {
             Kind::Verify => Some("bee-verify-upkeep"),
             Kind::FixAt => None,
             Kind::Curator => Some("bee-curating"),
+            Kind::Eval => Some("bee-eval-upkeep"),
         }
     }
 
@@ -62,6 +65,7 @@ impl Kind {
             Kind::Verify => "verify-upkeep",
             Kind::FixAt => "fix-at-upkeep",
             Kind::Curator => "curator-run",
+            Kind::Eval => "eval-upkeep",
         }
     }
 }
@@ -333,12 +337,18 @@ fn curator_debt(root: &Path, cfg: &CuratorConfig) -> Vec<Entry> {
     debt
 }
 
-fn curator_signals(root: &Path, cfg: &CuratorConfig, last: &Option<LastRun>, reasons: &mut Vec<Entry>, info: &mut Vec<Entry>) {
-    let debt = curator_debt(root, cfg);
+fn apply_cadence(
+    label: &str,
+    cadence_hours: u64,
+    last: &Option<LastRun>,
+    debt: Vec<Entry>,
+    reasons: &mut Vec<Entry>,
+    info: &mut Vec<Entry>,
+) {
     if debt.is_empty() {
         return;
     }
-    let cadence_secs = cfg.cadence_hours as i64 * 3600;
+    let cadence_secs = cadence_hours as i64 * 3600;
     let next = last.as_ref().and_then(|run| epoch(&run.at)).map(|at| at + cadence_secs);
     match next {
         Some(at) if at > chrono::Utc::now().timestamp() => {
@@ -346,11 +356,96 @@ fn curator_signals(root: &Path, cfg: &CuratorConfig, last: &Option<LastRun>, rea
             info.extend(debt);
             info.push((
                 "cadence_not_elapsed",
-                format!("last curator run is inside the {}h cadence; next eligible at {when}", cfg.cadence_hours),
+                format!("last {label} run is inside the {cadence_hours}h cadence; next eligible at {when}"),
             ));
         }
         _ => reasons.extend(debt),
     }
+}
+
+fn curator_signals(root: &Path, cfg: &CuratorConfig, last: &Option<LastRun>, reasons: &mut Vec<Entry>, info: &mut Vec<Entry>) {
+    apply_cadence("curator", cfg.cadence_hours, last, curator_debt(root, cfg), reasons, info);
+}
+
+pub(crate) struct EvalConfig {
+    pub(crate) enabled: bool,
+    pub(crate) cadence_hours: u64,
+    pub(crate) l1_min_hours: u64,
+    pub(crate) new_errors: usize,
+    pub(crate) unscored_closed_features: usize,
+    pub(crate) candidate_min_count: usize,
+}
+
+impl EvalConfig {
+    pub(crate) fn read(root: &Path) -> Self {
+        Self::from_value(&crate::state::read_config_value(root))
+    }
+
+    pub(crate) fn from_value(cfg: &Value) -> Self {
+        let block = cfg.get("eval");
+        let field = |name: &str| block.and_then(|b| b.get(name));
+        let count = |value: Option<&Value>, default: usize| {
+            value.and_then(Value::as_u64).filter(|n| *n >= 1).map_or(default, |n| n as usize)
+        };
+        let threshold = |name: &str, default: usize| count(field("thresholds").and_then(|t| t.get(name)), default);
+        EvalConfig {
+            enabled: field("enabled").and_then(Value::as_bool).unwrap_or(false),
+            cadence_hours: field("cadence_hours")
+                .and_then(Value::as_u64)
+                .filter(|n| (1..=720).contains(n))
+                .unwrap_or(24),
+            l1_min_hours: field("l1_min_hours").and_then(Value::as_u64).map_or(EVAL_L1_FLOOR, |n| n.max(EVAL_L1_FLOOR)),
+            new_errors: threshold("new_errors", 25),
+            unscored_closed_features: threshold("unscored_closed_features", 3),
+            candidate_min_count: count(field("candidate_min_count"), 10),
+        }
+    }
+}
+
+const EVAL_L1_FLOOR: u64 = 24;
+
+fn closed_feature_epochs(root: &Path) -> Vec<i64> {
+    std::fs::read_dir(root.join(".bee").join("usage"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .filter_map(|p| serde_json::from_str::<Value>(&std::fs::read_to_string(p).ok()?).ok())
+        .filter_map(|v| epoch(v.get("closed_at")?.as_str()?))
+        .collect()
+}
+
+fn eval_debt(root: &Path, cfg: &EvalConfig, last: &Option<LastRun>) -> Vec<Entry> {
+    let cut = last.as_ref().and_then(|run| epoch(&run.at));
+    let after = |t: i64| cut.is_none_or(|c| t > c);
+    let mut debt = Vec::new();
+    let errors = crate::verbs::report_errors::error_event_times(root).into_iter().filter(|t| after(t.timestamp())).count();
+    if errors >= cfg.new_errors {
+        debt.push(("new_errors", format!("{errors} error event(s) since the last eval run (threshold {})", cfg.new_errors)));
+    }
+    let closed = closed_feature_epochs(root).into_iter().filter(|t| after(*t)).count();
+    if closed >= cfg.unscored_closed_features {
+        debt.push((
+            "unscored_closed_features",
+            format!("{closed} feature(s) closed since the last eval run (threshold {})", cfg.unscored_closed_features),
+        ));
+    }
+    debt
+}
+
+fn eval_signals(root: &Path, cfg: &EvalConfig, last: &Option<LastRun>, reasons: &mut Vec<Entry>, info: &mut Vec<Entry>) {
+    apply_cadence("eval", cfg.cadence_hours, last, eval_debt(root, cfg, last), reasons, info);
+}
+
+pub(crate) fn eval_l1(root: &Path, cfg: &EvalConfig) -> Value {
+    let last_at = audit::rows(root, Some("eval-l1"), None)
+        .pop()
+        .and_then(|row| row.get("ts").and_then(Value::as_str).map(str::to_string));
+    let next = last_at.as_deref().and_then(epoch).map(|at| at + cfg.l1_min_hours as i64 * 3600);
+    let allowed = next.is_none_or(|at| at <= chrono::Utc::now().timestamp());
+    let next_at = next.and_then(|at| DateTime::from_timestamp(at, 0)).map(|d| d.to_rfc3339());
+    json!({"min_hours": cfg.l1_min_hours, "last_at": last_at, "allowed": allowed, "next_at": next_at})
 }
 
 struct Item {
@@ -360,6 +455,7 @@ struct Item {
     reasons: Vec<Entry>,
     info: Vec<Entry>,
     last: Option<LastRun>,
+    l1: Option<Value>,
 }
 
 impl Item {
@@ -368,7 +464,7 @@ impl Item {
     }
 
     fn json(&self) -> Value {
-        json!({
+        let mut item = json!({
             "kind": self.kind.name(),
             "skill": self.kind.skill(),
             "invoke": self.kind.invoke(),
@@ -378,7 +474,11 @@ impl Item {
             "info": entries_json(&self.info),
             "cadence_hours": self.cadence_hours,
             "last_run": self.last.as_ref().map(LastRun::json),
-        })
+        });
+        if let (Some(l1), Some(map)) = (&self.l1, item.as_object_mut()) {
+            map.insert("l1".to_string(), l1.clone());
+        }
+        item
     }
 
     fn lines(&self) -> Vec<String> {
@@ -407,7 +507,9 @@ fn assess(root: &Path, kind: Kind) -> Item {
     let last = last_run(root, kind);
     let ledger = (kind == Kind::FixAt).then(|| fix_at::Ledger::load(root)).flatten();
     let curator = (kind == Kind::Curator).then(|| CuratorConfig::read(root));
+    let eval = (kind == Kind::Eval).then(|| EvalConfig::read(root));
     let present = match kind {
+        Kind::Eval => eval.as_ref().is_some_and(|c| c.enabled),
         Kind::Curator => curator.as_ref().is_some_and(|c| c.enabled),
         Kind::Knowledge => root.join("docs").join("knowledge").join("index.md").is_file(),
         Kind::Verify => root.join(".bee").join("verify").join("verify-app").join("SKILL.md").is_file(),
@@ -417,6 +519,8 @@ fn assess(root: &Path, kind: Kind) -> Item {
     let mut info = Vec::new();
     if let (true, Some(cfg)) = (present, curator.as_ref()) {
         curator_signals(root, cfg, &last, &mut reasons, &mut info);
+    } else if let (true, Some(cfg)) = (present, eval.as_ref()) {
+        eval_signals(root, cfg, &last, &mut reasons, &mut info);
     } else if present && kind == Kind::FixAt {
         fix_at_signals(ledger.as_ref(), &last, &mut reasons);
     } else if present {
@@ -425,7 +529,9 @@ fn assess(root: &Path, kind: Kind) -> Item {
             knowledge_signals(root, &last, &mut reasons, &mut info);
         }
     }
-    Item { kind, cadence_hours: curator.map(|c| c.cadence_hours), present, reasons, info, last }
+    let l1 = eval.as_ref().filter(|_| present).map(|cfg| eval_l1(root, cfg));
+    let cadence_hours = curator.map(|c| c.cadence_hours).or(eval.map(|c| c.cadence_hours));
+    Item { kind, cadence_hours, present, reasons, info, last, l1 }
 }
 
 pub(crate) fn knowledge_due_codes(root: &Path) -> Option<Vec<&'static str>> {
@@ -478,10 +584,11 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         Some("verify") => vec![Kind::Verify],
         Some("fix-at") => vec![Kind::FixAt],
         Some("curator") => vec![Kind::Curator],
+        Some("eval") => vec![Kind::Eval],
         Some(other) => {
             return Some(refuse(
                 json,
-                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, verify, fix-at or curator."),
+                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, verify, fix-at, curator or eval."),
             ));
         }
     };
@@ -711,14 +818,6 @@ mod tests {
     }
 
     #[test]
-    fn a_bad_kind_refuses_and_names_all_four_kinds() {
-        let tmp = store();
-        let (code, _, text) = due(tmp.path(), &["--kind", "vibes"]);
-        assert_eq!(code, Some(1), "{text}");
-        assert!(text.contains("knowledge") && text.contains("verify") && text.contains("fix-at") && text.contains("curator") && text.contains("vibes"), "{text}");
-    }
-
-    #[test]
     fn text_output_names_the_invoke_command_for_a_due_item() {
         let tmp = store();
         add_bundle(tmp.path());
@@ -914,7 +1013,7 @@ mod tests {
         let tmp = store();
         let (_, v, text) = due(tmp.path(), &["--json"]);
         let items = v["items"].as_array().unwrap();
-        assert_eq!(items.len(), 4, "{text}");
+        assert_eq!(items.len(), 5, "{text}");
         for i in items {
             assert!(i.get("cadence_hours").is_some(), "{i}");
         }
@@ -933,5 +1032,254 @@ mod tests {
             .unwrap();
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
         assert_eq!(audit::rows(tmp.path(), Some("curator-run"), None).len(), 1);
+    }
+
+    fn enable_eval(root: &Path, block: Value) {
+        std::fs::write(root.join(".bee/config.json"), json!({"eval": block}).to_string()).unwrap();
+    }
+
+    fn add_errors(root: &Path, n: usize, ts: &str) {
+        let path = root.join(".bee/logs/errors.jsonl");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut text = std::fs::read_to_string(&path).unwrap_or_default();
+        for i in 0..n {
+            let row = json!({"schema": "bee-error/1", "ts": ts, "source": "cli-refusal", "code": "unclassified", "surface": format!("verb {i}"), "fingerprint": format!("fp{i}")});
+            text.push_str(&format!("{row}\n"));
+        }
+        std::fs::write(path, text).unwrap();
+    }
+
+    fn add_closed(root: &Path, n: usize, closed_at: &str) {
+        let dir = root.join(".bee/usage");
+        std::fs::create_dir_all(&dir).unwrap();
+        for i in 0..n {
+            std::fs::write(dir.join(format!("f{i}.json")), json!({"feature": format!("f{i}"), "closed_at": closed_at}).to_string()).unwrap();
+        }
+    }
+
+    #[test]
+    fn eval_is_absent_unless_enabled_and_names_its_skill() {
+        let tmp = store();
+        add_errors(tmp.path(), 30, "2026-12-01T00:00:00.000Z");
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        let i = item(&v, "eval");
+        assert_eq!(i["present"], false);
+        assert_eq!(i["due"], false);
+        assert_eq!(i["skill"], "bee-eval-upkeep");
+        assert_eq!(i["invoke"], "/bee-eval-upkeep");
+        assert!(i.get("l1").is_none());
+        enable_eval(tmp.path(), json!({"enabled": false}));
+        let (_, v, _) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(item(&v, "eval")["present"], false);
+    }
+
+    #[test]
+    fn eval_config_defaults_and_fallbacks() {
+        let cfg = EvalConfig::from_value(&json!({}));
+        assert!(!cfg.enabled);
+        assert_eq!((cfg.cadence_hours, cfg.l1_min_hours, cfg.new_errors, cfg.unscored_closed_features, cfg.candidate_min_count), (24, 24, 25, 3, 10));
+        let bad = EvalConfig::from_value(&json!({"eval": {"enabled": true, "cadence_hours": 721, "l1_min_hours": 12, "thresholds": {"new_errors": 0, "unscored_closed_features": 1.5}, "candidate_min_count": 0}}));
+        assert!(bad.enabled);
+        assert_eq!((bad.cadence_hours, bad.l1_min_hours, bad.new_errors, bad.unscored_closed_features, bad.candidate_min_count), (24, 24, 25, 3, 10));
+        let ok = EvalConfig::from_value(&json!({"eval": {"cadence_hours": 720, "l1_min_hours": 48, "thresholds": {"new_errors": 5}}}));
+        assert_eq!((ok.cadence_hours, ok.l1_min_hours, ok.new_errors), (720, 48, 5));
+        assert_eq!(EvalConfig::from_value(&json!({"eval": {"cadence_hours": 0}})).cadence_hours, 24);
+    }
+
+    #[test]
+    fn eval_with_enough_errors_and_no_row_is_due_new_errors_and_writes_nothing() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true}));
+        add_errors(tmp.path(), 24, "2026-12-01T00:00:00.000Z");
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        assert!(reason_codes(item(&v, "eval"), "reasons").is_empty());
+        add_errors(tmp.path(), 1, "2026-12-01T00:00:00.000Z");
+        let before = snapshot(tmp.path());
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(reason_codes(item(&v, "eval"), "reasons"), vec!["new_errors"]);
+        assert_eq!(snapshot(tmp.path()), before);
+    }
+
+    #[test]
+    fn eval_with_three_closed_features_is_due_unscored_closed_features() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true}));
+        add_closed(tmp.path(), 2, "2026-12-01T00:00:00Z");
+        let (_, v, _) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert!(reason_codes(item(&v, "eval"), "reasons").is_empty());
+        add_closed(tmp.path(), 3, "2026-12-01T00:00:00Z");
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(reason_codes(item(&v, "eval"), "reasons"), vec!["unscored_closed_features"]);
+    }
+
+    #[test]
+    fn eval_row_inside_cadence_moves_reasons_to_info() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true, "cadence_hours": 6}));
+        let now = chrono::Utc::now().to_rfc3339();
+        add_errors(tmp.path(), 30, &chrono::Utc::now().to_rfc3339());
+        let earlier = (chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339();
+        log_row(tmp.path(), "eval-upkeep", &earlier, "clean — 0 candidates");
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text} {now}");
+        let i = item(&v, "eval");
+        assert!(reason_codes(i, "reasons").is_empty());
+        assert_eq!(reason_codes(i, "info"), vec!["new_errors", "cadence_not_elapsed"]);
+        assert_eq!(i["cadence_hours"], 6);
+    }
+
+    #[test]
+    fn eval_older_row_is_due_again_and_counts_only_what_came_after() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true}));
+        add_errors(tmp.path(), 30, "2026-12-01T00:00:00.000Z");
+        add_closed(tmp.path(), 3, "2026-12-01T00:00:00Z");
+        log_row(tmp.path(), "eval-upkeep", "2026-12-02T00:00:00.000Z", "clean — 0 candidates");
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        assert!(reason_codes(item(&v, "eval"), "reasons").is_empty());
+        add_errors(tmp.path(), 25, "2026-12-03T00:00:00.000Z");
+        add_closed(tmp.path(), 3, "2026-12-04T00:00:00Z");
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(reason_codes(item(&v, "eval"), "reasons"), vec!["new_errors", "unscored_closed_features"]);
+        assert_eq!(item(&v, "eval")["last_run"]["at"], "2026-12-02T00:00:00.000Z");
+    }
+
+    #[test]
+    fn eval_l1_is_allowed_without_a_row_and_blocked_while_the_newest_row_is_young() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true}));
+        let (_, v, _) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        let l1 = &item(&v, "eval")["l1"];
+        assert_eq!(l1["min_hours"], 24);
+        assert_eq!(l1["allowed"], true);
+        assert!(l1["last_at"].is_null());
+        assert!(l1["next_at"].is_null());
+        let young = (chrono::Utc::now() - chrono::Duration::hours(2)).to_rfc3339();
+        log_row(tmp.path(), "eval-l1", "2020-01-01T00:00:00.000Z", "scored");
+        log_row(tmp.path(), "eval-l1", &young, "scored");
+        let (_, v, _) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        let l1 = &item(&v, "eval")["l1"];
+        assert_eq!(l1["allowed"], false);
+        assert_eq!(l1["last_at"], young);
+        assert!(l1["next_at"].is_string());
+    }
+
+    #[test]
+    fn eval_l1_opens_when_the_newest_row_is_older_than_min_hours() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true, "l1_min_hours": 48}));
+        let old = (chrono::Utc::now() - chrono::Duration::hours(50)).to_rfc3339();
+        log_row(tmp.path(), "eval-l1", &old, "scored");
+        let (_, v, _) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        let l1 = &item(&v, "eval")["l1"];
+        assert_eq!(l1["min_hours"], 48);
+        assert_eq!(l1["allowed"], true);
+    }
+
+    #[test]
+    fn a_bad_kind_refusal_names_all_five_kinds() {
+        let tmp = store();
+        let (code, _, text) = due(tmp.path(), &["--kind", "nope"]);
+        assert_eq!(code, Some(1), "{text}");
+        assert!(text.contains("knowledge") && text.contains("verify") && text.contains("fix-at") && text.contains("curator") && text.contains("eval") && text.contains("nope"), "{text}");
+    }
+
+    #[test]
+    fn audit_log_accepts_the_eval_kinds() {
+        let tmp = store();
+        for kind in ["eval-upkeep", "eval-l1"] {
+            let out = Command::new(crate::test_support::built_bee())
+                .args(["audit", "log", "--kind", kind, "--feature", "eval", "--note", "clean — nothing"])
+                .env_remove("BEE_HERDING_WORKER")
+                .current_dir(tmp.path())
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            assert_eq!(audit::rows(tmp.path(), Some(kind), None).len(), 1);
+        }
+    }
+
+    fn l1_with_row_hours_old(hours: i64) -> (Value, chrono::DateTime<chrono::Utc>) {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true}));
+        let row_at = chrono::Utc::now() - chrono::Duration::hours(hours);
+        log_row(tmp.path(), "eval-l1", &row_at.to_rfc3339(), "scored");
+        let (code, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(code.map(|c| c == 0 || c == 10), Some(true), "{text}");
+        (item(&v, "eval")["l1"].clone(), row_at)
+    }
+
+    #[test]
+    fn eval_l1_row_23_hours_old_is_blocked_until_one_hour_ahead_and_25_hours_old_is_allowed() {
+        let (young, row_at) = l1_with_row_hours_old(23);
+        assert_eq!(young["min_hours"], 24, "{young}");
+        assert_eq!(young["allowed"], false, "{young}");
+        let next_at = chrono::DateTime::parse_from_rfc3339(young["next_at"].as_str().unwrap()).unwrap();
+        let expected = row_at + chrono::Duration::hours(24);
+        assert!((next_at.timestamp() - expected.timestamp()).abs() <= 1, "{young}");
+        let ahead = next_at.timestamp() - chrono::Utc::now().timestamp();
+        assert!((3540..=3600).contains(&ahead), "next_at is {ahead}s ahead: {young}");
+        let (old, _) = l1_with_row_hours_old(25);
+        assert_eq!(old["allowed"], true, "{old}");
+    }
+
+    #[test]
+    fn eval_l1_min_hours_1_in_the_config_file_reads_as_24() {
+        let tmp = store();
+        enable_eval(tmp.path(), json!({"enabled": true, "l1_min_hours": 1}));
+        let (_, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(item(&v, "eval")["l1"]["min_hours"], 24, "{text}");
+        assert_eq!(EvalConfig::read(tmp.path()).l1_min_hours, 24);
+        let two = (chrono::Utc::now() - chrono::Duration::hours(2)).to_rfc3339();
+        log_row(tmp.path(), "eval-l1", &two, "scored");
+        let (_, v, text) = due(tmp.path(), &["--kind", "eval", "--json"]);
+        assert_eq!(item(&v, "eval")["l1"]["allowed"], false, "{text}");
+    }
+
+    #[test]
+    fn eval_built_binary_is_due_then_eval_run_writes_report_and_row_then_cadence_not_elapsed() {
+        let tmp = store();
+        let root = tmp.path();
+        enable_eval(root, json!({"enabled": true}));
+        add_errors(root, 25, &(chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339());
+        let (code, v, text) = due(root, &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(10), "{text}");
+        assert_eq!(item(&v, "eval")["due"], true, "{text}");
+        assert_eq!(reason_codes(item(&v, "eval"), "reasons"), vec!["new_errors"]);
+        let out = Command::new(crate::test_support::built_bee())
+            .args(["eval", "run", "--json"])
+            .env_remove("BEE_HERDING_WORKER")
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(report["schema"], "bee-eval-report/1");
+        assert_eq!(report["events"], 25);
+        let files: Vec<String> = std::fs::read_dir(root.join(".bee/eval")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(files.len(), 1, "{files:?}");
+        let rows = audit::rows(root, Some("eval-upkeep"), None);
+        assert_eq!(rows.len(), 1);
+        let note = rows[0]["note"].as_str().unwrap();
+        assert!(note.contains(&format!(".bee/eval/{}", files[0])), "{note}");
+        let (code, v, text) = due(root, &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        let i = item(&v, "eval");
+        assert_eq!(i["due"], false, "{text}");
+        assert!(reason_codes(i, "reasons").is_empty(), "{text}");
+        assert!(reason_codes(i, "info").is_empty(), "{text}");
+        add_errors(root, 25, &(chrono::Utc::now() + chrono::Duration::seconds(2)).to_rfc3339());
+        let (code, v, text) = due(root, &["--kind", "eval", "--json"]);
+        assert_eq!(code, Some(0), "{text}");
+        let i = item(&v, "eval");
+        assert_eq!(i["due"], false, "{text}");
+        assert!(reason_codes(i, "reasons").is_empty(), "{text}");
+        assert_eq!(reason_codes(i, "info"), vec!["new_errors", "cadence_not_elapsed"], "{text}");
     }
 }

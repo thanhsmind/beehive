@@ -148,7 +148,7 @@
     },
     {
       "path": ".claude-plugin/skills/.bee-render.json",
-      "sha256": "d80e92d7e8cfe353239647f4585a1a9c0a56490832127e3941405729c00c7432",
+      "sha256": "5777f6e8567acd8d69bfec04f230215f5602a809c3d8797777ca65eca9a146f3",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/.bee-render.json"
@@ -313,6 +313,13 @@
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-deploying/SKILL.md"
+    },
+    {
+      "path": ".claude-plugin/skills/bee-eval-upkeep/SKILL.md",
+      "sha256": "14b63ceff1bf4f44649e72850c7d1e32d0fc7e51d5b05aa38941ed49cd111ee0",
+      "mode": "644",
+      "role": "plugin_skill_claude_render",
+      "packagePath": ".claude-plugin/skills/bee-eval-upkeep/SKILL.md"
     },
     {
       "path": ".claude-plugin/skills/bee-evolving/agents/openai.yaml",
@@ -1912,7 +1919,7 @@
     },
     {
       "path": ".codex-plugin/skills/.bee-render.json",
-      "sha256": "0087e104cfb686a2f9a3a8a37eb9b89de6c74a71ed9e752196a4def5fe137eac",
+      "sha256": "1a06b9041df961392d482f87d07f529a15f6362db4863d833dd3b561a5c68f8e",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/.bee-render.json"
@@ -2077,6 +2084,13 @@
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-deploying/SKILL.md"
+    },
+    {
+      "path": ".codex-plugin/skills/bee-eval-upkeep/SKILL.md",
+      "sha256": "14b63ceff1bf4f44649e72850c7d1e32d0fc7e51d5b05aa38941ed49cd111ee0",
+      "mode": "644",
+      "role": "plugin_skill_codex_render",
+      "packagePath": ".codex-plugin/skills/bee-eval-upkeep/SKILL.md"
     },
     {
       "path": ".codex-plugin/skills/bee-evolving/agents/openai.yaml",
@@ -5373,6 +5387,13 @@
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-deploying/SKILL.md"
+    },
+    {
+      "path": "skills/bee-eval-upkeep/SKILL.md",
+      "sha256": "14b63ceff1bf4f44649e72850c7d1e32d0fc7e51d5b05aa38941ed49cd111ee0",
+      "mode": "644",
+      "role": "plugin_skill",
+      "packagePath": "skills/bee-eval-upkeep/SKILL.md"
     },
     {
       "path": "skills/bee-evolving/agents/openai.yaml",

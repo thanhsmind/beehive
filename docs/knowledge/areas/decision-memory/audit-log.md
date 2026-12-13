@@ -34,6 +34,10 @@ whether the cadence window has elapsed. Adding a kind means the `KINDS` array, t
 of `audit.log` and its description move together. No test ties the array to the enum, so the
 author keeps them in step.
 
+`eval-upkeep` is the fifth upkeep row and `eval-l1` is not an upkeep row: it is the typed home of the
+last L1 scoring step (factory-p1-eval-upkeep D4), because an audit row holds a note, not typed
+fields. `bee upkeep due` reads the newest `eval-l1` row to set `l1.allowed`; P1 writes none.
+
 **B1 — Gate auto-approval has one home** (plan D3). `bee gate --actor auto`
 stamps the gate record and appends one `gate-bypass` row to the audit log
 itself. The agent logs no decision for an auto-approval, and no doctrine, skill,
@@ -44,10 +48,10 @@ tracked file with `merge=union`, written by `bee audit log --kind <k> --feature
 <f> --note "<text>"` and read by `bee audit list`. It is tracked on purpose:
 `.bee/logs/` is git-ignored, so rows there would never reach main through a
 worktree merge, and the close doors run on main. The kind set is closed
-at 24 kinds (`KINDS` in `audit.rs`): `gate`, `gate-bypass`, `close`, `merge`,
+at 26 kinds (`KINDS` in `audit.rs`): `gate`, `gate-bypass`, `close`, `merge`,
 `release`, `scribing`, `promote`, `handoff`, `handoff-waived`,
 `handoff-dispatched`, `policy`, the four upkeep kinds (`knowledge-upkeep`,
-`verify-upkeep`, `fix-at-upkeep`, `curator-run`) and nine `*-deferral` kinds
+`verify-upkeep`, `fix-at-upkeep`, `curator-run`), `eval-upkeep`, `eval-l1` and nine `*-deferral` kinds
 (judge, uat, capture, knowledge-freshness, impact, routing, doc, leader-check,
 dissent).
 
@@ -86,3 +90,5 @@ beside it for auto. A refused set writes nothing. Find the writer by searching
 
 - Untagged bookkeeping written with `bee decisions log` is not refused; only the
   doctrine line steers it to the audit log.
+
+`eval-upkeep` is the fifth upkeep row (the last run of the `eval` kind). `eval-l1` is a separate kind because an audit row holds a note, not typed fields: `bee upkeep due --kind eval` reads its newest row for the `l1` bound. Nothing in the P1 code writes `eval-l1`.

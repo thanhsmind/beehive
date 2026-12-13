@@ -171,6 +171,18 @@ fn model_refusal(before: &Value, after: &Value) -> Option<String> {
     ))
 }
 
+fn eval_refusal(before: &Value, after: &Value) -> Option<String> {
+    let value = |v: &Value| v.get("eval").and_then(|e| e.get("l1_min_hours")).cloned();
+    let now = value(after)?;
+    if value(before).as_ref() == Some(&now) || now.as_u64().is_some_and(|n| n >= 24) {
+        return None;
+    }
+    Some(format!(
+        "refused, nothing changed. eval.l1_min_hours must be a whole number of at least 24 (the floor is 24 hours); got {}.",
+        jsjson::stringify(&now)
+    ))
+}
+
 fn write_edit(
     ctx: &GCtx,
     key: &str,
@@ -188,7 +200,7 @@ fn write_edit(
     }
     let before = merged_value(&set);
     let after = merged_value(&with_layer(&set, layer, Some(edited.clone())));
-    if let Some(reason) = governed_refusal(key, target, &before, &after).or_else(|| model_refusal(&before, &after)) {
+    if let Some(reason) = governed_refusal(key, target, &before, &after).or_else(|| eval_refusal(&before, &after)).or_else(|| model_refusal(&before, &after)) {
         return Err(reason);
     }
     write_json_atomic(&ctx.root.join(target), &Value::Object(edited))
@@ -791,5 +803,59 @@ mod layered_tests {
         let p = plan(global, real_table(), json!({}), false).unwrap();
         assert!(p.dropped.is_empty());
         assert_eq!(Value::Object(p.team)["herding"]["agent_command"], json!("a"));
+    }
+}
+
+#[cfg(test)]
+mod eval_floor_tests {
+    use super::eval_refusal;
+    use serde_json::json;
+
+    #[test]
+    fn l1_min_hours_below_the_floor_or_fractional_is_refused_with_the_floor() {
+        for bad in [json!(12), json!(23), json!(0), json!(24.5), json!("x")] {
+            let after = json!({ "eval": { "l1_min_hours": bad } });
+            let reason = eval_refusal(&json!({}), &after).expect("refused");
+            assert!(reason.starts_with("refused, nothing changed."), "{reason}");
+            assert!(reason.contains("24"), "{reason}");
+        }
+    }
+
+    #[test]
+    fn l1_min_hours_at_or_above_the_floor_is_accepted() {
+        for ok in [json!(24), json!(48)] {
+            assert!(eval_refusal(&json!({}), &json!({ "eval": { "l1_min_hours": ok } })).is_none());
+        }
+        assert!(eval_refusal(&json!({}), &json!({ "eval": { "enabled": true } })).is_none());
+    }
+
+    #[test]
+    fn a_whole_eval_object_with_a_low_floor_is_refused() {
+        let after = json!({ "eval": { "enabled": true, "l1_min_hours": 12 } });
+        assert!(eval_refusal(&json!({}), &after).is_some());
+    }
+
+    #[test]
+    fn config_set_refuses_through_the_cli_and_writes_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join(".bee")).unwrap();
+        std::fs::write(tmp.path().join(".bee/onboarding.json"), r#"{"schema_version":"1.0","bee_version":"0.1.0"}"#).unwrap();
+        let run = |value: &str| {
+            assert_cmd::Command::new(crate::test_support::built_bee())
+                .args(["config", "set", "--key", "eval.l1_min_hours", "--value", value])
+                .env_remove("BEE_HERDING_WORKER")
+                .current_dir(tmp.path())
+                .output()
+                .unwrap()
+        };
+        let out = run("12");
+        let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success(), "{text}");
+        assert!(text.contains("refused, nothing changed."), "{text}");
+        assert!(!tmp.path().join(".bee/config.json").exists());
+        for ok in ["24", "48"] {
+            let out = run(ok);
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        }
     }
 }
