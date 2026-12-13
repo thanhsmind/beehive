@@ -154,17 +154,17 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
   ordinary advisory. It never fires on compaction, child-stop, a missing event,
   the exploring/Gate-1 phase, or a `normal`-lane hard-gate change (GitHub #18).
 
-- R15 — The owner-ask net: a leader hands off and follows up through the
-  cross-project leader door itself, and never asks the owner to open a
-  session, clear the chat, or run a step the agent can run (owner rule
-  2026-11-24). When the closing reply of a main-session turn contains an
-  owner-ask phrase (English or Vietnamese, matched case-insensitively), the
-  session-stop event blocks the turn end when the leader door exists. The block
-  reason names the phrase and the remedy: send the handoff, or run the handoff
-  check that dispatches the follow-up leader. With no leader door, the net
-  emits an advisory that points at the written handoff file instead. The net
-  passes a continuation stop, a dispatched worker, and a reply that names an
-  owner-only target from the same turn (see Edge Cases Settled).
+- R15 — The owner-ask net: a leader hands off to itself and continues in the
+  same session, and never asks the owner to open a session, clear the chat, or
+  run a step the agent can run (owner rule 2026-11-24). When the closing reply
+  of a main-session turn contains an owner-ask phrase (English or Vietnamese,
+  matched case-insensitively), the session-stop event emits an advisory that
+  tells the leader to write the handoff with `bee state handoff write` and
+  continue in this session. The net never blocks and has no door probe
+  (own-project-handoff D5, which supersedes the earlier block when a leader
+  door existed). The net passes a continuation stop, a dispatched worker, and
+  a reply that names an owner-only target from the same turn (see Edge Cases
+  Settled).
 
 - R16 — The claim-citation net: the session-stop event blocks once when the
   closing reply agrees with a proposal or reports checked work and carries no
@@ -184,7 +184,7 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
   marker `[owner-only: <target>]`. The Stop owner-ask check reads the turn's
   tool results for that marker. An owner-ask in the closing message passes
   when it names a marked target, as written or in its `~/` form; any other
-  owner-ask keeps its block, or its advisory when no handoff door exists
+  owner-ask still gets its advisory
   (job-worker-adopt D3, `hooks/session_close/owner_ask_net.rs`).
 
 ## Pointers (implementation)
@@ -202,8 +202,7 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
 
 - Owner-ask net (R15): `packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs`
   (`PHRASES`, `evaluate_with`), called first in the Stop path of
-  `packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs`; the door probe is
-  `crate::verbs::handoff_door::probe_door`.
+  `packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs`.
 
 - Claim-citation net (R16): `claims_block_applies` and the `claims_block` emit in
   `packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs`.
