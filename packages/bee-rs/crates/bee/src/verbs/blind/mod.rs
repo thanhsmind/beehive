@@ -1158,6 +1158,7 @@ fn emit_refusal(root: &Path, cmd: &str, use_json: bool, refusal: &Value, t0: Ins
         let reason = refusal.get("reason").and_then(Value::as_str).unwrap_or("refused");
         eprintln!("bee {cmd}: {reason} — {fix}");
     }
+    crate::errors::note_emitted_refusal(refusal, &refusal.to_string());
     record_timing(root, cmd, t0, false);
     ExitCode::FAILURE
 }

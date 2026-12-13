@@ -9,10 +9,10 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/workflow-state/overview.md]
-  decisions: ["factory-p0b-error-ledger D1, D2, D3, D4, D5, D8, D9, D10 (docs/history/factory-p0b-error-ledger/CONTEXT.md)"]
+  decisions: ["factory-p0b-error-ledger D1, D2, D3, D4, D5, D8, D9, D10 (docs/history/factory-p0b-error-ledger/CONTEXT.md)", "error-ledger-coverage D1, D2, D3 (docs/history/error-ledger-coverage/CONTEXT.md)"]
   sources: [docs/history/factory-p0b-error-ledger/CONTEXT.md, docs/history/factory-p0b-error-ledger/plan.md, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs]
   authoritative_for: "workflow-state: the bee-error/1 row shape, the eight error sources, the fingerprint rule, the refusal code extraction rule"
-  anchors: [packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs]
+  anchors: [packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs, packages/bee-rs/crates/bee/src/verbs/blind/mod.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs, packages/bee-rs/crates/bee/src/verbs/backlog.rs]
   verified_at: 2026-12-12
 ---
 
@@ -61,9 +61,10 @@ A refusal emitter stores its text in a process-wide slot, and the timing writer 
 
 1. The first bracketed snake-case code in the text, such as a `handoff_check` style tag. An upper-case bracketed code is lowercased.
 2. Else the clause after `refused — `, cut at the first sentence or colon boundary, with quoted spans removed and only plain alphabetic words kept (so ids, numbers and paths drop out), at most six words, joined by underscores.
-3. Else `unclassified`.
+3. Else, unless the text holds a `refused — ` mark, the text after a leading label (D2 of error-ledger-coverage): the label is dropped only when it equals the verb (with or without a `bee ` prefix) or is one identifier token such as `capCell`; a multi-word lead such as `missing required flag(s)` stays. The same clause cut, quote removal and six-word limit apply, and any token with a dash is dropped so a feature or cell slug never enters a code.
+4. Else `unclassified`: the slot is empty or holds no plain word.
 
-A failing verb with an empty slot still writes a row coded `unclassified`. This is deliberate: it lets the reader measure how many refusals no emitter has described yet, instead of hiding them. An emitter that returns a JSON result with a `reason` is folded into the bracketed form so rule 1 catches it. Feature for the row comes from the bound session first, then from the worktree lane that holds the current directory, else `null` (D6).
+The timing row and the ledger row take the session from the shared session resolver (all four session variables, not `BEE_SESSION_ID` alone), so a Claude Code shell gets a session on both. `blind check`, `backlog add` and every failing knowledge verb fill the slot at their refusal exit. A failing verb with an empty slot still writes a row coded `unclassified`. This is deliberate: it lets the reader measure how many refusals no emitter has described yet, instead of hiding them. An emitter that returns a JSON result with a `reason` is folded into the bracketed form so rule 1 catches it. Feature for the row comes from the bound session first, then from the worktree lane that holds the current directory, else `null` (D6).
 
 Guard denials use a sibling rule: an upper-case token in the text, else a bracketed code, else the leading words of the denial; a hook may pass its own code when its text names none.
 

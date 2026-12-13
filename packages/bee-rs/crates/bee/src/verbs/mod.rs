@@ -210,12 +210,15 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
 /// bee.mjs's direct-run timing wrapper: fail-open append to
 /// .bee/logs/timings.jsonl + the always-printed stderr line.
 pub(crate) fn record_timing(root: &Path, cmd: &str, t0: Instant, ok: bool) {
+    record_timing_for(root, cmd, t0, ok, crate::session_identity::env_session_id());
+}
+
+pub(crate) fn record_timing_for(root: &Path, cmd: &str, t0: Instant, ok: bool, session: Option<String>) {
     let ms = t0.elapsed().as_millis() as u64;
     let ts = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
-    let session = state_group::store::env_nonempty("BEE_SESSION_ID");
     let cwd = std::env::current_dir().unwrap_or_else(|_| root.to_path_buf());
     let refusal = crate::errors::take_refusal();
-    let code = (!ok).then(|| crate::errors::code_from_text(refusal.as_deref().unwrap_or("")));
+    let code = (!ok).then(|| crate::errors::code_from_text(refusal.as_deref().unwrap_or(""), cmd));
     let row = timing_row(root, cmd, ms, ok, &ts, session.as_deref(), code.as_deref(), &cwd);
     let _ = append_jsonl(&root.join(".bee").join("logs").join("timings.jsonl"), &row);
     if !ok {

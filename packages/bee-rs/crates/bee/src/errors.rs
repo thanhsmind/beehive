@@ -145,9 +145,37 @@ fn refused_slug(text: &str) -> Option<String> {
     (!words.is_empty()).then(|| words.join("_"))
 }
 
-pub(crate) fn code_from_text(text: &str) -> String {
+fn is_identifier_token(lead: &str) -> bool {
+    !lead.is_empty() && lead.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn lead_label_slug(text: &str, surface: &str) -> Option<String> {
+    if text.contains(REFUSED_MARK) {
+        return None;
+    }
+    let body = match text.split_once(": ") {
+        Some((lead, rest))
+            if lead == surface
+                || lead.strip_prefix("bee ") == Some(surface)
+                || is_identifier_token(lead) =>
+        {
+            rest
+        }
+        _ => text,
+    };
+    let words: Vec<String> = strip_quoted(clause_end(body))
+        .split_whitespace()
+        .filter(|token| !token.contains('-'))
+        .filter_map(slug_word)
+        .take(SLUG_MAX_WORDS)
+        .collect();
+    (!words.is_empty()).then(|| words.join("_"))
+}
+
+pub(crate) fn code_from_text(text: &str, surface: &str) -> String {
     first_snake_code(text)
         .or_else(|| refused_slug(text))
+        .or_else(|| lead_label_slug(text, surface))
         .unwrap_or_else(|| UNCLASSIFIED.to_string())
 }
 
@@ -187,7 +215,7 @@ pub(crate) fn cli_refusal(
     session: Option<String>,
 ) -> ErrorEvent {
     let text = refusal.unwrap_or("");
-    let mut event = ErrorEvent::new(ts, Source::CliRefusal, &code_from_text(text), cmd);
+    let mut event = ErrorEvent::new(ts, Source::CliRefusal, &code_from_text(text, cmd), cmd);
     event.feature = feature;
     event.session = session;
     event.detail = refusal.map(redact_detail).filter(|d| !d.is_empty());
@@ -345,32 +373,32 @@ mod tests {
 
     #[test]
     fn errors_code_is_the_first_bracketed_snake_code() {
-        assert_eq!(code_from_text("bee x: [stale_note] write the note. [other_code]"), "stale_note");
-        assert_eq!(code_from_text("list [1] [bee] [Not_Snake] [real_one]"), "real_one");
-        assert_eq!(code_from_text("[WORKTREE_MERGE_UNKNOWN_ID] no granted worktree"), "worktree_merge_unknown_id");
+        assert_eq!(code_from_text("bee x: [stale_note] write the note. [other_code]", ""), "stale_note");
+        assert_eq!(code_from_text("list [1] [bee] [Not_Snake] [real_one]", ""), "real_one");
+        assert_eq!(code_from_text("[WORKTREE_MERGE_UNKNOWN_ID] no granted worktree", ""), "worktree_merge_unknown_id");
     }
 
     #[test]
     fn errors_code_is_a_slug_of_the_refused_clause_without_ids_numbers_quotes_or_paths() {
-        let a = code_from_text("capCell: cell \"feb-1\" refused — needs a report with 3 proofs. More text.");
-        let b = code_from_text("capCell: cell \"zzz-9\" refused — needs a report with 12 proofs. Other text.");
+        let a = code_from_text("capCell: cell \"feb-1\" refused — needs a report with 3 proofs. More text.", "");
+        let b = code_from_text("capCell: cell \"zzz-9\" refused — needs a report with 12 proofs. Other text.", "");
         assert_eq!(a, "needs_a_report_with_proofs");
         assert_eq!(a, b);
-        let c = code_from_text("capCell: cell \"x\" refused — file src/a/b.rs is not in demo-1 scope");
+        let c = code_from_text("capCell: cell \"x\" refused — file src/a/b.rs is not in demo-1 scope", "");
         assert_eq!(c, "file_is_not_in_scope");
     }
 
     #[test]
     fn errors_code_slug_has_at_most_six_words() {
-        let code = code_from_text("refused — one two three four five six seven eight");
+        let code = code_from_text("refused — one two three four five six seven eight", "");
         assert_eq!(code, "one_two_three_four_five_six");
     }
 
     #[test]
     fn errors_code_is_unclassified_when_nothing_matches() {
-        assert_eq!(code_from_text(""), UNCLASSIFIED);
-        assert_eq!(code_from_text("something failed"), UNCLASSIFIED);
-        assert_eq!(code_from_text("refused — 12 \"x\" /a/b"), UNCLASSIFIED);
+        assert_eq!(code_from_text("", ""), UNCLASSIFIED);
+        assert_eq!(code_from_text("something failed", ""), "something_failed");
+        assert_eq!(code_from_text("refused — 12 \"x\" /a/b", ""), UNCLASSIFIED);
     }
 
     #[test]
@@ -576,7 +604,7 @@ mod tests {
         let root = repo.path();
         assert_eq!(run_bee(root, &["cells", "add", "--file", "nope.json"]), Some(std::process::ExitCode::FAILURE));
         let row = last_row(root);
-        assert_eq!(row["code"], UNCLASSIFIED);
+        assert_ne!(row["code"], UNCLASSIFIED);
         assert_eq!(row["surface"], "cells add");
     }
 
@@ -672,9 +700,9 @@ mod tests {
 
     #[test]
     fn errors_refusal_code_ignores_the_id_the_path_and_the_number_it_carries() {
-        let a = code_from_text("capCell: cell \"feb-1\" refused — file src/a/b.rs is not in scope of 3 files. Fix it.");
-        let b = code_from_text("capCell: cell \"zz-42\" refused — file docs/x/y.md is not in scope of 17 files. Other.");
-        let c = code_from_text("capCell: cell `q-7` refused — file /tmp/q.txt is not in scope of 120 files");
+        let a = code_from_text("capCell: cell \"feb-1\" refused — file src/a/b.rs is not in scope of 3 files. Fix it.", "");
+        let b = code_from_text("capCell: cell \"zz-42\" refused — file docs/x/y.md is not in scope of 17 files. Other.", "");
+        let c = code_from_text("capCell: cell `q-7` refused — file /tmp/q.txt is not in scope of 120 files", "");
         assert_eq!(a, "file_is_not_in_scope_of");
         assert_eq!(a, b);
         assert_eq!(a, c);
@@ -713,5 +741,82 @@ mod tests {
         assert_eq!(row["surface"], "cells add");
         assert_eq!(row["code"], "this_repo_has_not_declared_itself");
         assert_eq!(row["feature"], "lane-feat");
+    }
+
+    #[test]
+    fn errors_code_takes_the_reason_after_a_surface_label_and_keeps_multi_word_leads() {
+        let text = "cells finish: --report key \"deviations\" must be an array.";
+        assert_eq!(code_from_text(text, "cells finish"), "key_must_be_an_array");
+        assert_eq!(code_from_text("capCell: file is outside scope", "cells finish"), "file_is_outside_scope");
+        assert_eq!(code_from_text("bee blind check: dossier is unreadable", "blind check"), "dossier_is_unreadable");
+        assert_eq!(
+            code_from_text("missing required flag(s): --approved", "gate approve"),
+            "missing_required"
+        );
+        assert_eq!(code_from_text("something failed", "x"), "something_failed");
+    }
+
+    #[test]
+    fn errors_code_never_holds_a_dashed_token_and_keeps_rule_one_and_two_codes() {
+        let code = code_from_text("cells finish: feature error-ledger-coverage has no cell", "cells finish");
+        assert_eq!(code, "feature_has_no_cell");
+        assert!(!code.contains('-'));
+        assert_eq!(code_from_text("x: [stale_note] write it", "x"), "stale_note");
+        assert_eq!(code_from_text("refused — 12 \"x\" /a/b", "x"), UNCLASSIFIED);
+        assert_eq!(code_from_text("--- ::: 12", "x"), UNCLASSIFIED);
+    }
+
+    #[test]
+    fn errors_timing_row_and_refusal_row_share_the_session_and_the_code() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let _ = take_refusal();
+        note_refusal("cells finish: --report key \"deviations\" must be an array.");
+        crate::verbs::record_timing_for(
+            root,
+            "cells finish",
+            std::time::Instant::now(),
+            false,
+            Some("sess-claude-1".to_string()),
+        );
+        let row = last_row(root);
+        assert_eq!(row["session"], "sess-claude-1");
+        assert_eq!(row["code"], "key_must_be_an_array");
+        let raw = std::fs::read_to_string(root.join(".bee").join("logs").join("timings.jsonl")).unwrap();
+        let timing: Value = serde_json::from_str(raw.lines().last().unwrap()).unwrap();
+        assert_eq!(timing["session"], "sess-claude-1");
+        assert_eq!(timing["code"], row["code"]);
+    }
+
+    #[test]
+    fn errors_refused_blind_check_and_backlog_add_write_a_row_with_a_detail() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        assert_eq!(
+            run_bee(root, &["blind", "check", "--dossier", "nope.md", "--json"]),
+            Some(std::process::ExitCode::FAILURE)
+        );
+        let blind = last_row(root);
+        assert_eq!(blind["surface"], "blind check");
+        assert_eq!(blind["code"], "dossier_unreadable");
+        assert!(blind["detail"].as_str().is_some_and(|d| !d.is_empty()), "{blind}");
+        assert_eq!(run_bee(root, &["backlog", "add"]), Some(std::process::ExitCode::FAILURE));
+        let backlog = last_row(root);
+        assert_eq!(backlog["surface"], "backlog add");
+        assert_ne!(backlog["code"], UNCLASSIFIED);
+        assert!(backlog["detail"].as_str().is_some_and(|d| !d.is_empty()), "{backlog}");
+    }
+
+    #[test]
+    fn errors_refused_knowledge_check_writes_a_row_with_a_detail() {
+        let repo = onboarded_repo();
+        let root = repo.path();
+        let dir = root.join("docs").join("knowledge").join("areas").join("a");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("bad.md"), "no frontmatter at all\n").unwrap();
+        assert_eq!(run_bee(root, &["knowledge", "check"]), Some(std::process::ExitCode::FAILURE));
+        let row = last_row(root);
+        assert_eq!(row["surface"], "knowledge check");
+        assert!(row["detail"].as_str().is_some_and(|d| !d.is_empty()), "{row}");
     }
 }

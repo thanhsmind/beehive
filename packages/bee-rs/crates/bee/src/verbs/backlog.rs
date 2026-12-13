@@ -872,6 +872,11 @@ fn add_refusal(parsed: &ParsedArgs) -> Option<String> {
     None
 }
 
+fn refuse_add(root: &Path, use_json: bool, msg: &str, t0: Instant) -> ExitCode {
+    crate::errors::note_refusal(msg);
+    emit_error(root, "backlog add", use_json, msg, t0)
+}
+
 fn run_add(parsed: ParsedArgs, queue_submit: bool, t0: Instant) -> Option<ExitCode> {
     // The root comes FIRST: emit_error needs it, and a caller standing outside
     // a bee repo must hear about the missing/unsupported root before hearing
@@ -891,13 +896,13 @@ fn run_add(parsed: ParsedArgs, queue_submit: bool, t0: Instant) -> Option<ExitCo
                    auto-commit path was never ported off Node). Nothing was written. FIX: re-run \
                    without --queue-submit and commit .bee/backlog.jsonl yourself."
             .to_string();
-        return Some(emit_error(&ctx.root, "backlog add", parsed.json, &msg, t0));
+        return Some(refuse_add(&ctx.root, parsed.json, &msg, t0));
     }
     // Every validation refusal below the root: named by the caller's own flag,
     // and always BEFORE the append, so `.bee/backlog.jsonl` is byte-identical
     // afterwards — exactly what the help text promises.
     if let Some(msg) = add_refusal(&parsed) {
-        return Some(emit_error(&ctx.root, "backlog add", parsed.json, &msg, t0));
+        return Some(refuse_add(&ctx.root, parsed.json, &msg, t0));
     }
     let ty = require_flag(&parsed, "type")?;
     let title = require_flag(&parsed, "title")?;
@@ -917,7 +922,7 @@ fn run_add(parsed: ParsedArgs, queue_submit: bool, t0: Instant) -> Option<ExitCo
              partial row landed, then re-run.",
             path.display()
         );
-        return Some(emit_error(&ctx.root, "backlog add", parsed.json, &msg, t0));
+        return Some(refuse_add(&ctx.root, parsed.json, &msg, t0));
     }
     // No --queue-submit in the accepted shapes, so commitBacklogRow returns
     // {committed:false, sha:null} without ever invoking git.
