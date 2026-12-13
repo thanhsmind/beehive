@@ -18,3 +18,7 @@
 {"cell":"wrt-2","label":"efficient","by":"leader","ts":"2026-12-13T06:45:04.445Z"}
 {"cell":"wrt-1","label":"efficient","by":"leader","ts":"2026-12-13T06:45:04.447Z"}
 {"cell":"jwa-5","label":"efficient","by":"leader","ts":"2026-12-13T06:45:04.450Z"}
+{"cell":"msp-1","label":"wasteful","by":"leader","ts":"2026-12-13T07:02:43.584Z"}
+{"cell":"mgc-1","label":"wasteful","by":"leader","ts":"2026-12-13T07:02:43.596Z"}
+{"cell":"mgc-2","label":"wasteful","by":"leader","ts":"2026-12-13T07:02:43.599Z"}
+{"cell":"wrt-2","label":"wasteful","by":"leader","ts":"2026-12-13T07:02:43.601Z"}
