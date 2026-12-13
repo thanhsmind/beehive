@@ -709,7 +709,7 @@ A `[BLOCKED]` whose worker recorded a dissent owes its `.bee/bin/bee cells disse
 
 ## Handoff JSON
 
-Past the context mark (when a waggledance door is present and `handoff_auto` is on), the next claim, wave, or feature start refuses `[handoff_due]`; the leader runs `bee state handoff send --task "<owner's request in their words; standing orders>"` and on `[handoff_sent]` tells the owner in one line and stops (a merge-time handoff still uses `bee feature start --handoff-task "<owner's request in their words; standing orders>"`, without `.bee/HANDOFF.json`). On `[handoff_deduped]`, waggledance returned an old run and dispatched nothing, so rerun the send (add `--follow-up-of <run>` to continue a finished run); `bee state handoff check` (also run by SessionStart and Stop hooks) dispatches a follow-up leader when a finished run left an expected branch merge undone, up to 3 follow-ups before marking the row `needs-owner`. A done notice from a handed-off run is a check trigger: the session that sees it runs `bee state handoff check`, and when work stays undone and no follow-up went out, that session (a released session too) runs `bee state handoff send --follow-up-of <run> --expect-merge <branch>` itself, tells the owner after, and never asks the owner for "go". A branch that is absent at send time is recorded as `branch-merged-if-created`. When the user asks for a switch, or when no waggledance door exists or `handoff_auto` is `false`, write `.bee/HANDOFF.json` (rule: `agents-context-handoff-65`) — this is the record's schema, the one site that keeps it: `{ phase, feature, mode, cells_in_flight, done, remaining, next_action, verified, tree, key_files, gotchas, standing_orders, ruled_out, written_at }`. The newer fields let the next session trust what it reads:
+Past the context mark, nothing refuses a claim, a wave, or `feature start`: at the next clean stop the leader writes `.bee/HANDOFF.json` with `bee state handoff write` and continues in the same session, and never hands off through waggledance (rule: `agents-context-handoff-65`). After a green worktree merge, `bee feature start` opens the next feature in the same session; it writes one `handoff-waived` audit row with the note `own-project session`. `bee state handoff send` always refuses and names `bee state handoff write`. `bee state handoff check` (also run by SessionStart and Stop hooks) reads the open ledger rows and reports each unmet merge on a `[handoff_check]` line; it dispatches nothing, and the leader finishes the merge itself. A branch that is absent at send time is recorded as `branch-merged-if-created`. The record is the state carrier across a compaction or a `/clear` — this is the record's schema, the one site that keeps it: `{ phase, feature, mode, cells_in_flight, done, remaining, next_action, verified, tree, key_files, gotchas, standing_orders, ruled_out, written_at }`. The newer fields let the next session trust what it reads:
 
 - `verified` — the proof lines run so far, each `<command> — <result> — <scope reason>`; work with no line here is unproven.
 - `tree` — `clean`, or `dirty:<paths>` naming each uncommitted path.
@@ -740,22 +740,20 @@ Include the resume commands:
 When a cell or wave finishes (capped, tests green) and further
 execution-approved work remains — this lane or another Gate-3-approved one —
 continue with the next unit in this session: finishing a unit is never a
-reason to stop, ask, or wait. Past the context mark (with a waggledance door and `handoff_auto` on), the next claim, wave, or feature start refuses `[handoff_due]`: run `bee state handoff send --task "<owner's request in their words; standing orders>"` at once, and on `[handoff_sent]` tell the owner in one line and stop. After a green worktree merge, when opening the next feature, `bee feature start` refuses with `handoff_due`; rerun with `--handoff-task "<owner's request in their words; standing orders>"` so bee dispatches the fresh leader itself and releases the session (on `[handoff_sent]`, tell the owner in one line and stop; `--same-session` is accepted only when no waggledance door exists or `handoff_auto` is `false` by hand). The planned-next handoff is a session-exit
-artifact, not an offer: when this session is
-actually ending via `.bee/HANDOFF.json` (the user asked for a switch, or no waggledance door exists / `handoff_auto` is `false` past the mark), claim the next unit (`bee cells claim-next`), write the
-handoff (`bee state handoff write --kind planned-next --writer-session <id>
---previous-cell <capped-id> --next-cell <claimed-id>`), and hand the
-remaining work to a fresh leader through the host's leader door when one
-exists (waggledance: `waggledance dispatch --project <this project id> --leader --follow-up-of <current run> --handoff --request-id <id>` with the task through `--task`, `--task-file` or stdin; the MCP fallback follows rule `agents-other-project-to-its-leader`, so the
-successor joins the same run family; task text naming what is done, what is next, and the user's
-standing orders),
-then release this session. The fresh leader adopts the carried claim
-automatically and opens straight into the next cell, no confirmation
-asked. Never tell the user to open a new session, never stop to suggest
-`/clear`, never wait for one, and never spawn the leader yourself (no
-`paseo create_agent`). Show the handoff to the user and wait only when a
-gate or decision the user owns is pending, or when the host has no leader
-door.
+reason to stop, ask, or wait. Past the context mark, nothing refuses a claim,
+a wave, or `feature start`; at the next clean stop, write the handoff record
+and continue in the same session. After a green worktree merge, `bee feature
+start` opens the next feature in the same session. The planned-next handoff
+is a state record, not an offer: claim the next unit (`bee cells claim-next`),
+write the handoff (`bee state handoff write --kind planned-next
+--writer-session <id> --previous-cell <capped-id> --next-cell <claimed-id>`
+with the six fields), probe it once with a cold read, and keep working. The
+record carries the state across a compaction or a `/clear`, and the carried
+claim is adopted at the fresh-session boundary. Never hand off through
+waggledance, never tell the user to open a new session, never stop to suggest
+`/clear`, never wait for one, and never spawn a leader yourself (no
+`paseo create_agent`). Show the handoff to the user and wait only when a gate
+or decision the user owns is pending.
 
 **Resume triage.** A session that picks up a handoff — a `pause` record
 after the user's word, a `planned-next` at adoption — sorts each

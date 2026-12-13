@@ -168,7 +168,7 @@ later, at the owner's pace).
 Before declaring done: no active reservations, no in-flight workers
 recorded.
 
-A context mark never stops a cell: past it, the next claim, wave, or feature start refuses `[handoff_due]`; run `bee state handoff send --task "<owner's request in their words; standing orders>"` at once, and on `[handoff_sent]` tell the owner in one line and stop (a merge-time handoff still uses `bee feature start --handoff-task`; rule: `agents-context-handoff-65`, see `.bee/playbooks/handoff.md`). Below the mark, when a unit finishes and approved work remains, continue
+A context mark never stops a cell: past it, at the next clean stop, write `.bee/HANDOFF.json` with `bee state handoff write` and continue in the same session; nothing refuses, and the leader never hands off through waggledance (rule: `agents-context-handoff-65`, see `.bee/playbooks/handoff.md`). Below the mark, when a unit finishes and approved work remains, continue
 in-session; finishing a unit is never a reason to stop.
 
 **Reply:** capped cells over total, the proof line per cell, the merge or

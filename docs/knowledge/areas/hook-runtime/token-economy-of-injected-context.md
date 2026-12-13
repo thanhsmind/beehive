@@ -137,18 +137,18 @@ and takes the latest request context (input + cache read + cache creation tokens
 as statusline `context_and_turns` computes it). When that value is at or above
 `handoff_context_tokens` from `.bee/config.json` (integer; absent or not a number
 means 120000 (leader-context-thrift D1 lowered it from 200000); 0 turns the check off), the injected context carries exactly one extra line:
-`context <N>k tokens (mark <T>k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in a fresh leader session`.
-The line is a directive, not advice: the leader stops at the next clean stop, never mid-cell.
+`context <N>k tokens (mark <T>k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in this session`.
+The line is a directive, not advice: the leader writes the handoff record at the next clean stop, never mid-cell, and keeps working in the same session (`own-project-handoff` D2; before it, the line said `continue in a fresh leader session`, now superseded).
 It replaced the context-mark-advisory line `keep working; hand off only on the user's word or at feature close`
 and the 150000 default, because two survey-platform leader sessions ran about 4.5 hours with
 12 merges each and peaked at 556k and 425k tokens, and 65 percent of spend was cache read.
 A green `bee worktree merge` ends its next action with the same handoff:
-`Merged into main at <sha>; capture what settled, then bee close --feature <feature>, then write the handoff and continue in a fresh leader session (one leader session per feature).`
+`Merged into main at <sha>; capture what settled, then bee close --feature <feature>, then write the handoff and continue in this session.`
 The uat merge variant is unchanged.
 Below the mark, with no `transcript_path`, or with an unreadable or usage-free
 transcript, nothing is added and the hook never fails or slows the turn.
 
-- **Context mark door (`parallel-session-unblock` D2, D2a, D3).** The PreToolUse Bash hook records `context: { tokens, measured_at }` on the session record for bee verbs. Past `handoff_context_tokens`, when a waggledance door is present and `handoff_auto` is on (and `BEE_HERDING_WORKER` is unset or empty), `dispatch prepare --claim`, `dispatch wave`, `cells claim`, `cells claim-next`, and `feature start` refuse `[handoff_due]`; mid-cell verbs (`cells cap`, `cells finish`, `worktree merge`, `dispatch prepare` without `--claim`) are never refused. The leader runs `bee state handoff send --task "<owner request and standing orders>"` (or `--handoff-task` on `feature start`) at once, which dispatches via waggledance, releases the session, and exits `[handoff_sent]`. The door fails open: a session with no context record (its hook payloads carry no `transcript_path`, it has run no bee verb through Bash yet, or the record is unreadable) is never refused at the mark, and no test covers that path yet.
+- **Context mark (`own-project-handoff` D2; supersedes the `parallel-session-unblock` D2, D2a, D3 door).** The PreToolUse Bash hook still records `context: { tokens, measured_at }` on the session record for bee verbs, and only the prompt line above reads it. Past `handoff_context_tokens` nothing refuses: no claim, wave or `feature start` returns `[handoff_due]`, and `bee state handoff send` always refuses and names `bee state handoff write`. The leader writes `.bee/HANDOFF.json` at the next clean stop and continues in the same session. The rejected option kept a waggledance door that dispatched a fresh leader (`own-project-handoff` D1, option A, and the owner's choice of B on 2026-12-13). A session with no context record is never reminded, and no test covers that path yet.
 
 **Leader context thrift: the leader's own context stays small (leader-context-thrift D1 to D6).**
 Read when: a leader session passes the handoff mark, a handoff record loses what the next leader needs, a leader Read is refused, or a dispatch output floods the leader context.
@@ -207,7 +207,7 @@ Read when: a leader session grows past the mark, a worker's first call is heavy,
 Each rule below came from one measured session of 103.4M tokens, where the leader read its own context again on 334 calls.
 
 - Thin worker switches (reread-thrift D3). A thin worker launch gets `SLASH_COMMAND_TOOL_CHAR_BUDGET=1` with `THIN_PEER_CLAUDE_ENV`. Where bee builds the claude argument list, it also adds `--disable-slash-commands` and `--disallowedTools Agent`. The first-call context was 20739 tokens, 14803 with the env switch, and 8887 with all three. A switch stays only when it cuts at least 2000 tokens. A paseo worker gets the env switch alone, because `paseo run` passes only `--env`. The SessionStart, PreToolUse and Stop hooks still fire.
-- Handoff door (reread-thrift D1). A merge stores the merging session. `bee feature start` refuses a second feature in that session with `handoff_due`. `--same-session` with a reason passes and goes to the audit log. A caller with no session id is not refused. The `handoff-waived` audit row is written after the worktree and lane exist, so a refused or failed start leaves no row. A failed merger record write warns on stderr and does not fail the merge.
+- Handoff door (reread-thrift D1, superseded by `own-project-handoff` D3). A merge stores the merging session. `bee feature start` no longer refuses a second feature in that session: it opens the feature and writes a `handoff-waived` audit row with the note `own-project session`. The flags `--handoff-task` and `--same-session` are gone. A caller with no session id writes no row. The `handoff-waived` audit row is written after the worktree and lane exist, so a refused or failed start leaves no row. A failed merger record write warns on stderr and does not fail the merge.
 - Result digest (reread-thrift D2). `bee herding result --job <id>` prints at most 1500 characters of the result file and never the report body. The leader opens a report only on a red, a question or a blocked status, and starts a diff review with the stat view.
 - Search rule (reread-thrift D4). The worker cell prompt says to locate with `rg -n` and read a range. A cell action names each function it changes as path plus symbol. `rg` and `fd` output was 41 percent of worker tool output.
 - LEADER.md size limit (reread-thrift D5). `packages/bee/LEADER.md` went from 21685 to 14915 bytes against a limit of 15000. No test holds that limit, and the file has grown past it: 15292 bytes on 2026-11-26, 17221 bytes on 2026-12-01. Every rule marker stays with its boundary sentence, and the cut detail sits in full in `packages/bee/playbooks/leader-detail.md`.
@@ -310,7 +310,7 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
   (`THIN_CLAUDE_FLAGS`, appended to the pane argv) in
   `packages/bee-rs/crates/bee/src/herding/run.rs`; the merge session in
   `merge_text_lines` in `packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs`
-  and the `handoff_due` refusal in `run_start` in
+  and the merged-session waiver in `run_start` in
   `packages/bee-rs/crates/bee/src/verbs/feature_group.rs`; the digest in
   `envelope_result` in `packages/bee-rs/crates/bee/src/herding.rs`; the brief in
   `render_brief` in `packages/bee-rs/crates/bee/src/herding/mailbox.rs` and
@@ -340,6 +340,6 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
 
 ## A 0 context reading is no reading
 
-Read when: a handoff task reads "context 0k tokens past 120k mark", or a send fires below the mark.
+Read when: a handoff label reads "context 0k tokens past 120k mark", or a context reading of 0 counts as past the mark.
 
-The session record's `context.tokens` is written only after a Bash bee verb, so a session that never ran one has no reading. An absent reading turned into 0 (`unwrap_or(0)`) and every `bee state handoff send` was labeled past the mark. Now a 0 reading is parsed as none in `session_context_tokens` and the write guard never records it. `handoff send` picks its label from facts: at or past the mark, after a merge by this session, else requested (with the reading when present). The mark stays advisory. Decisions: `docs/history/handoff-reading-and-followup/CONTEXT.md` D1, D2.
+The session record's `context.tokens` is written only after a Bash bee verb, so a session that never ran one has no reading. An absent reading turned into 0 (`unwrap_or(0)`) and the context-mark line and every `bee state handoff send` label read past the mark. Now a 0 reading is parsed as none in `session_context_tokens` and the write guard never records it. `handoff send` is gone as a dispatcher (`own-project-handoff` D4); the 0-reading rule stands. The mark stays advisory. Decisions: `docs/history/handoff-reading-and-followup/CONTEXT.md` D1, D2.
