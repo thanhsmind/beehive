@@ -2957,6 +2957,32 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(!out.contains("\"decision\":\"block\""), "{out}");
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn each_citation_refusal_through_the_stop_hook_ends_by_asking_for_only_the_fix() {
+        let sentence = "Reply with only the corrected [n] markers and the Sources list; the human already has the answer, so do not repeat it.";
+        let cases = [
+            ("agreement", claude_turn("use a cache?", &["You're right, a cache is the way to go."]), "agrees with a proposal"),
+            ("uncited", tool_turn(&long_reply()), "cites no source"),
+            ("no marker", tool_turn(&format!("{}\n\nSources:\n[1] rows.csv", long_reply())), "no inline marker matches"),
+            (
+                "failed citation",
+                claude_turn("check missing", &["See [1].\n\nSources:\n[1] src/missing.rs:10 — `nope`"]),
+                "did not check out",
+            ),
+        ];
+        for (i, (name, events, trigger)) in cases.into_iter().enumerate() {
+            let out = run_stop_transcript(&format!("fix-only-{i}"), &events, json!({}), false);
+            let block: Value = serde_json::from_str(out.trim()).unwrap_or_else(|e| panic!("{name}: {e}: {out}"));
+            assert_eq!(block["decision"], "block", "{name}: {out}");
+            let reason = block["reason"].as_str().unwrap();
+            let line = reason.lines().find(|l| l.contains(trigger)).unwrap_or_else(|| panic!("{name}: {reason}"));
+            assert!(line.ends_with(sentence), "{name}: {line}");
+            assert_eq!(line.matches(sentence).count(), 1, "{name}: {line}");
+            assert!(reason.lines().all(|l| l.ends_with(sentence)), "{name}: {reason}");
+        }
+    }
+
     fn run_stop_transcript_as_role(session: &str, role: &str, events: &[Value]) -> (String, Value) {
         let root = crate::hooks::own_root();
         write_json_file(
