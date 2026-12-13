@@ -1,0 +1,160 @@
+{
+  "id": "prt-1",
+  "feature": "path-race-onboard-test",
+  "title": "Stop the onboard absent-CLI test from emptying the process PATH",
+  "lane": "small",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "9b13fd2e-64de-48ee-89d5-3e35f858db93"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+    "docs/knowledge/patterns/20261114-a-fake-cli-test-that-resolves-anything-through-path-races-the-test-that-empties-path.md"
+  ],
+  "read_first": [
+    "docs/history/path-race-onboard-test/CONTEXT.md",
+    "docs/knowledge/patterns/20261114-a-fake-cli-test-that-resolves-anything-through-path-races-the-test-that-empties-path.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/patterns/20261114-a-fake-cli-test-that-resolves-anything-through-path-races-the-test-that-empties-path.md"
+  ],
+  "action": "Per D1, in packages/bee-rs/crates/bee/src/onboard/apply.rs make `run_skillstation` (the line `let out = std::process::Command::new(\"skillstation\")`) take its program from a test-only thread-local override compiled only under cfg(test), with a small cfg(test) setter the tests can call; production code still spawns `skillstation` by name and keeps the NotFound mapping to \"skillstation is not on PATH\". In packages/bee-rs/crates/bee/src/onboard/tests.rs, in `an_absent_skillstation_cli_is_a_loud_skip_and_the_onboard_still_applies`, remove the `RestorePath` guard and the `std::env::set_var(\"PATH\", empty_path.path())` call; set the override to a path inside a temp dir that does not exist, and clear it when the test ends (a drop guard). Keep every existing assertion. Confirm the onboard publish runs on the test's own thread (the override is thread-local); if it does not, stop and report. Per D2, update the pattern concept docs/knowledge/patterns/20261114-a-fake-cli-test-that-resolves-anything-through-path-races-the-test-that-empties-path.md: the global PATH mutation is gone, state the override, and add the rule that no test replaces the process PATH with one that drops the system directories. One commit.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee onboard::",
+  "must_haves": {
+    "why": "The test empties the process PATH, so parallel tests that spawn git or sh fail with NotFound at random and the full suite goes red.",
+    "out_of_scope": [
+      "hooks/write_guard",
+      "session_role tests",
+      "other env mutations"
+    ],
+    "truths": [
+      "no test under packages/bee-rs/crates/bee/src/onboard calls set_var with PATH",
+      "the absent-CLI onboard test still asserts one loud skip whose reason names PATH",
+      "production run_skillstation spawns skillstation by name"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+        "substantive": "cfg(test) thread-local program override used by run_skillstation"
+      }
+    ],
+    "key_links": [
+      "the onboard test sets the override that run_skillstation reads"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No change to the production spawn name or error text"
+    ],
+    "open_choices": []
+  },
+  "trace": {
+    "worker": "w-prt-1",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+      "docs/knowledge/patterns/20261114-a-fake-cli-test-that-resolves-anything-through-path-races-the-test-that-empties-path.md",
+      "docs/knowledge/patterns/index.md"
+    ],
+    "deviations": [
+      "edited docs/knowledge/patterns/index.md; bee knowledge index regenerates it with no diff",
+      "sync-ack: test seam only; onboard behavior unchanged"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T04:10:34.210Z",
+    "behavior_change": false,
+    "verification_evidence": "364 passed, 0 failed at c8c5ad504; set_var PATH matches under onboard: 0",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "187cb79b-a82a-46d4-9ede-1deab593be17",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee onboard::",
+    "claimed_at": "2026-12-13T04:03:27.821Z",
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20261114-a-fake-cli-test-that-resolves-anything-through-path-races-the-test-that-empties-path.md",
+      "docs/knowledge/patterns/index.md"
+    ],
+    "sync_ack": "test seam only; onboard behavior unchanged",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-encode-lessons-in-structure",
+        "changed": "second occurrence of the PATH race, so the global mutation is removed instead of patching another victim"
+      }
+    ],
+    "changed_lines": 54,
+    "report": {
+      "outcome": "run_skillstation takes its program from a cfg(test) thread-local override; the absent-CLI onboard test sets it to a missing path and no longer touches PATH; pattern concept updated",
+      "commit": "c8c5ad504",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+        "docs/knowledge/patterns/20261114-a-fake-cli-test-that-resolves-anything-through-path-races-the-test-that-empties-path.md",
+        "docs/knowledge/patterns/index.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee onboard:: — green:unit — 364 passed, 0 failed at c8c5ad504; set_var PATH matches under onboard: 0",
+      "deviations": [
+        "edited docs/knowledge/patterns/index.md; bee knowledge index regenerates it with no diff"
+      ],
+      "mistakes": [],
+      "reaction": "confirm",
+      "skipped": [
+        "3 consecutive full bin runs — tester cell prt-2 owns them"
+      ],
+      "unknowns": [],
+      "found": [],
+      "patch_id": "7a1b49b23d40ebd320a4927c470858aef39ca085"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "3 consecutive full bin runs — tester cell prt-2 owns them"
+    ],
+    "unknowns": [],
+    "found": [],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "no test under packages/bee-rs/crates/bee/src/onboard calls set_var with PATH",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "the absent-CLI onboard test still asserts one loud skip whose reason names PATH",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "production run_skillstation spawns skillstation by name",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T04:17:30.607Z",
+        "recorded_by": "187cb79b-a82a-46d4-9ede-1deab593be17",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 39602,
+    "cached": 544331,
+    "total": 583933,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 39602,
+        "cached": 544331,
+        "total": 583933
+      }
+    },
+    "jobs": [
+      "job-1797134608504-3498722-1"
+    ]
+  }
+}

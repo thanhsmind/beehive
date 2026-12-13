@@ -1,0 +1,137 @@
+{
+  "id": "prt-2",
+  "feature": "path-race-onboard-test",
+  "title": "Test the skillstation program override and the race fix",
+  "lane": "small",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "prt-1"
+  ],
+  "decisions": [
+    "D1",
+    "9b13fd2e-64de-48ee-89d5-3e35f858db93"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/path-race-onboard-test/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "As the independent tester of prt-1, judge existing coverage first and add only the gap: a unit test that `run_skillstation` with the override set to a missing path returns Err whose text is `skillstation is not on PATH`. Then prove the race is gone: run `PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee` three times in a row and record the three result lines; all three must show 0 failed. Also record the output of `rg -n 'set_var\\(\"PATH\"' packages/bee-rs/crates/bee/src/onboard` (expected: no match). Tests only; one commit.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code"
+    ],
+    "truths": [
+      "three consecutive bin runs show 0 failed",
+      "a test pins the missing-path error text"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+        "substantive": "a test of the override error path"
+      }
+    ],
+    "key_links": [
+      "the test sets the prt-1 override"
+    ],
+    "prohibitions": [
+      "No production code edits",
+      "No code comments"
+    ],
+    "open_choices": []
+  },
+  "trace": {
+    "worker": "w-prt-2",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T04:17:23.083Z",
+    "behavior_change": false,
+    "verification_evidence": "red: the new missing-program test failed when the override pointed at a directory; green: 3 consecutive runs, 6207 passed, 0 failed each; report .bee/mailbox/job-1797135037556-3647784-1/report-1.md",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "187cb79b-a82a-46d4-9ede-1deab593be17",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee",
+    "claimed_at": "2026-12-13T04:10:36.949Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 19,
+    "report": {
+      "outcome": "Added run_skillstation missing-program unit test via the prt-1 override (red-checked); bin suite 3x 6207 passed 0 failed; no set_var(\"PATH\") in onboard — 13d74a104",
+      "commit": "13d74a104",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee — green:red-first — red: the new missing-program test failed when the override pointed at a directory; green: 3 consecutive runs, 6207 passed, 0 failed each; report .bee/mailbox/job-1797135037556-3647784-1/report-1.md",
+      "deviations": [],
+      "mistakes": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full-workspace proof is not green — opencode_plugin_contracts fails 1 test (every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap), out of scope per CONTEXT.md"
+      ],
+      "unknowns": [
+        "source of the extra '1 passed; 6237 filtered out' result line printed in each --bin bee run"
+      ],
+      "found": [],
+      "patch_id": "2174c0005d5e9ada2ff25afa5c5f772d17333189"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full-workspace proof is not green — opencode_plugin_contracts fails 1 test (every_registered_write_or_read_capable_opencode_tool_is_mapped_or_named_as_a_gap), out of scope per CONTEXT.md"
+    ],
+    "unknowns": [
+      "source of the extra '1 passed; 6237 filtered out' result line printed in each --bin bee run"
+    ],
+    "found": [],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "three consecutive bin runs show 0 failed",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "a test pins the missing-path error text",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T04:20:44.207Z",
+        "recorded_by": "187cb79b-a82a-46d4-9ede-1deab593be17",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 31197,
+    "cached": 275374,
+    "total": 306571,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 31197,
+        "cached": 275374,
+        "total": 306571
+      }
+    },
+    "jobs": [
+      "job-1797135037556-3647784-1"
+    ]
+  }
+}
