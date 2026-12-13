@@ -1750,7 +1750,7 @@ the report file's exact final name"),
             .split(',')
             .map(|entry| entry.strip_prefix("Bash(").unwrap().strip_suffix(":*)").unwrap())
             .collect::<Vec<_>>();
-        assert_eq!(commands.len(), 23);
+        assert_eq!(commands.len(), 24);
         for command in commands {
             assert!(
                 block.contains(command),

@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 
-pub(crate) const READ_ONLY_ALLOWED: &str = "Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(date:*),Bash(echo:*),Bash(stat:*),Bash(pwd:*),Bash(ls:*),Bash(rg:*),Bash(fd:*),Bash(jq:*),Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git status:*),Bash(git blame:*),Bash(.bee/bin/bee status:*),Bash(.bee/bin/bee orient:*),Bash(.bee/bin/bee herding status:*),Bash(.bee/bin/bee herding notify:*),Bash(mv:*)";
+pub(crate) const READ_ONLY_ALLOWED: &str = "Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(date:*),Bash(echo:*),Bash(stat:*),Bash(pwd:*),Bash(ls:*),Bash(rg:*),Bash(grep:*),Bash(fd:*),Bash(jq:*),Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git status:*),Bash(git blame:*),Bash(.bee/bin/bee status:*),Bash(.bee/bin/bee orient:*),Bash(.bee/bin/bee herding status:*),Bash(.bee/bin/bee herding notify:*),Bash(mv:*)";
 
 pub(crate) fn read_only_commands() -> Vec<&'static str> {
     READ_ONLY_ALLOWED
@@ -234,6 +234,18 @@ fn mode_b_blocked(command: &str, supervisor_allowed: &str) -> Option<String> {
         return Some(command.to_string());
     }
 
+    let allowed_prefixes = allowed_prefixes(supervisor_allowed);
+
+    let fenced = fence_heredocs(command);
+    let deep = tokenize_deep(&fenced);
+    if deep.truncated {
+        return Some(command.to_string());
+    }
+
+    prefix_blocked(&deep.tokens, &allowed_prefixes)
+}
+
+fn allowed_prefixes(supervisor_allowed: &str) -> Vec<String> {
     let mut allowed_prefixes = Vec::new();
     for entry in supervisor_allowed.split(',') {
         let entry = entry.trim();
@@ -249,14 +261,11 @@ fn mode_b_blocked(command: &str, supervisor_allowed: &str) -> Option<String> {
                 allowed_prefixes.push(prefix.trim().to_string());
             }
     }
+    allowed_prefixes
+}
 
-    let fenced = fence_heredocs(command);
-    let deep = tokenize_deep(&fenced);
-    if deep.truncated {
-        return Some(command.to_string());
-    }
-
-    for segment in deep.tokens.split(|t| is_separator(t)) {
+fn prefix_blocked(tokens: &[String], allowed_prefixes: &[String]) -> Option<String> {
+    for segment in tokens.split(|t| is_separator(t)) {
         if segment.is_empty() {
             continue;
         }
@@ -417,12 +426,67 @@ fn read_only_bash_blocked(command: &str, cwd: &Path, mailbox: Option<&Path>) -> 
     if deep.tokens != tokenize(&stripped) {
         return Some("`sh -c` or `eval`".to_string());
     }
-    for segment in deep.tokens.split(|t| is_separator(t)) {
+    let tokens = match strip_for_loops(&deep.tokens) {
+        Ok(tokens) => tokens,
+        Err(shape) => return Some(shape),
+    };
+    for segment in tokens.split(|t| is_separator(t)) {
         if let Some(blocked) = read_only_segment_blocked(segment, cwd, mailbox) {
             return Some(blocked);
         }
     }
-    mode_b_blocked(&stripped, READ_ONLY_ALLOWED).map(|blocked| format!("`{blocked}`"))
+    if stripped.contains('>') {
+        return Some(format!("`{stripped}`"));
+    }
+    prefix_blocked(&tokens, &allowed_prefixes(READ_ONLY_ALLOWED)).map(|blocked| format!("`{blocked}`"))
+}
+
+fn strip_for_loops(tokens: &[String]) -> Result<Vec<String>, String> {
+    let mut out = Vec::with_capacity(tokens.len());
+    let mut depth = 0usize;
+    let mut expect_do = false;
+    let mut segments = tokens.split(|t| is_separator(t)).peekable();
+    let mut separators = tokens.iter().filter(|t| is_separator(t));
+    while let Some(mut segment) = segments.next() {
+        let loop_shape = || "a `for` loop that is not `for NAME in WORDS; do COMMANDS; done`".to_string();
+        if segment.first().map(String::as_str) == Some("do") {
+            if !expect_do {
+                return Err(loop_shape());
+            }
+            expect_do = false;
+            segment = &segment[1..];
+        } else if expect_do && !segment.is_empty() {
+            return Err(loop_shape());
+        }
+        let kept: &[String] = match segment.first().map(String::as_str) {
+            Some("for") => {
+                let named = segment.get(1).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
+                if !named || segment.get(2).map(String::as_str) != Some("in") {
+                    return Err(loop_shape());
+                }
+                depth += 1;
+                expect_do = true;
+                &[]
+            }
+            Some("done") => {
+                if depth == 0 || segment.len() != 1 {
+                    return Err(loop_shape());
+                }
+                depth -= 1;
+                &[]
+            }
+            _ => segment,
+        };
+        out.extend(kept.iter().cloned());
+        if segments.peek().is_some()
+            && let Some(sep) = separators.next() {
+                out.push(sep.clone());
+            }
+    }
+    if depth != 0 || expect_do {
+        return Err("a `for` loop that is not `for NAME in WORDS; do COMMANDS; done`".to_string());
+    }
+    Ok(out)
 }
 
 fn strip_redirects(command: &str, cwd: Option<&Path>, mailbox: Option<&Path>) -> Result<String, String> {
@@ -677,6 +741,45 @@ mod tests {
         assert!(write("Edit", &format!("{mb}/../job-2/result-1.json")).is_some());
         assert!(write("Write", "").is_some());
         assert!(evaluate_read_only("Write", serde_json::json!({ "file_path": format!("{mb}/r") }).as_object(), cwd, None).is_some());
+    }
+
+    #[test]
+    fn read_only_allows_grep_and_a_for_loop_of_read_only_commands() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cwd = tmp.path();
+        let mailbox = cwd.join(".bee").join("mailbox").join("job-1");
+        let mb = mailbox.display().to_string();
+        let bash = |command: &str| {
+            let input = serde_json::json!({ "command": command });
+            evaluate_read_only("Bash", input.as_object(), cwd, Some(&mailbox))
+        };
+        for allowed in [
+            "grep -rn \"waiting-on\" src | head".to_string(),
+            "for k in a b; do rg -c \"$k\" src; done".to_string(),
+            "for k in a b\ndo\n  rg -c \"$k\" src\ndone".to_string(),
+            "for k in a b; do rg -c \"$k\" src; done | head".to_string(),
+            "for k in a b; do for j in c d; do grep -c \"$k$j\" src/a.rs; done; done".to_string(),
+            format!("for k in a b; do rg -c \"$k\" src; done > '{mb}/counts.txt'"),
+        ] {
+            assert!(bash(&allowed).is_none(), "expected allow: {allowed} -> {:?}", bash(&allowed));
+        }
+        for denied in [
+            "for k in a b; do echo \"$k\" > src/out.txt; done".to_string(),
+            "for k in a b; do touch \"$k\"; done".to_string(),
+            "for k in a b; do rg -c \"$k\" src; done > src/out.txt".to_string(),
+            "for k in a b; do rg --pre cat \"$k\"; done".to_string(),
+            "for k in a b; do rg -c \"$k\" src".to_string(),
+            "for k in a b; do rg -c \"$k\" src; done; done".to_string(),
+            "for k in a b; rg -c \"$k\" src; done".to_string(),
+            "for k a b; do rg -c \"$k\" src; done".to_string(),
+            "do rg x; done".to_string(),
+            "while true; do rg x; done".to_string(),
+            "for k in a b; do rm \"$k\"; done".to_string(),
+            "grep foo src > src/out.txt".to_string(),
+        ] {
+            let reason = bash(&denied).unwrap_or_else(|| panic!("expected deny: {denied}"));
+            assert!(reason.contains("read-only"), "{reason}");
+        }
     }
 
     #[test]
