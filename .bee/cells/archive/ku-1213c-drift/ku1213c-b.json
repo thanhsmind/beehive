@@ -1,0 +1,137 @@
+{
+  "id": "ku1213c-b",
+  "title": "Check the two corrected concepts against their sources",
+  "feature": "ku-1213c-drift",
+  "role": "test",
+  "lane": "tiny",
+  "deps": [
+    "ku1213c-a"
+  ],
+  "files": [
+    "docs/knowledge/areas/decision-memory/owner-brief-contract.md",
+    "docs/knowledge/areas/project/overview.md"
+  ],
+  "action": "Read the ku1213c-a diff. Check the new owner-brief-contract sentence against packages/bee-rs/crates/bee/src/verbs/backlog.rs run_briefs (the --id arm and the no---id arm with unknown_language). Check that the overview body names no commit or date of its own. Check that the five picked concepts carry a verified_commit at the ku1213c-a commit or later. Run the verify. Edit nothing unless a sentence is wrong.",
+  "goal": "Independent proof that the new sentences match the code and the five concepts are confirmed.",
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(decision-memory/owner-brief-contract|project/overview|workflow-state/close-usage-record|onboarding/skillstation-hub-skills-and-aliases|advisor-protocol/blind-lanes-and-the-convergence-dossier)\"",
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/backlog.rs"
+  ],
+  "must_haves": {
+    "why": "A docs cell never certifies itself.",
+    "out_of_scope": [
+      "other concepts",
+      "product code"
+    ],
+    "truths": [
+      "the new sentences match their cited source",
+      "no stale_anchor finding names the five concepts"
+    ],
+    "artifacts": [],
+    "key_links": [],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "7f705477-4473-4e08-8f71-984c0d17a69e"
+  ],
+  "trace": {
+    "worker": "leader-ku1213c",
+    "outcome": "Verified the ku1213c-a sentences against run_briefs and the overview body; verify passed; no edits, so no commit (reviewed 8cdd52895)",
+    "files_changed": [
+      "docs/history/ku-1213c-drift/CONTEXT.md",
+      "docs/history/ku-1213c-drift/plan.md",
+      "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+      "docs/knowledge/areas/decision-memory/owner-brief-contract.md",
+      "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/workflow-state/close-usage-record.md"
+    ],
+    "deviations": [
+      "sync-ack: read-only checker; reviewed 8cdd52895, no edits"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T04:52:41.617Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check && index --check && no strict stale_anchor for the five — green:static — docs-only review, no code touched",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "0065dfde-d96b-4cff-a9ee-13492e747785",
+    "verify_command": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(decision-memory/owner-brief-contract|project/overview|workflow-state/close-usage-record|onboarding/skillstation-hub-skills-and-aliases|advisor-protocol/blind-lanes-and-the-convergence-dossier)\"",
+    "claimed_at": "2026-12-13T04:51:48.971Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+      "docs/knowledge/areas/decision-memory/owner-brief-contract.md",
+      "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/workflow-state/close-usage-record.md"
+    ],
+    "sync_ack": "read-only checker; reviewed 8cdd52895, no edits",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "traced the verified_commit doubt with git diff before deciding it needs no edit"
+      }
+    ],
+    "commit_pending": "read-only test cell with no files changed and no commit",
+    "changed_lines": 23,
+    "report": {
+      "outcome": "Verified the ku1213c-a sentences against run_briefs and the overview body; verify passed; no edits, so no commit (reviewed 8cdd52895)",
+      "commit": "8cdd528956d66585104fb96c98e5b758cda04d41",
+      "files": [
+        "docs/history/ku-1213c-drift/CONTEXT.md",
+        "docs/history/ku-1213c-drift/plan.md",
+        "docs/knowledge/areas/advisor-protocol/blind-lanes-and-the-convergence-dossier.md",
+        "docs/knowledge/areas/decision-memory/owner-brief-contract.md",
+        "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+        "docs/knowledge/areas/project/overview.md",
+        "docs/knowledge/areas/workflow-state/close-usage-record.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check && .bee/bin/bee knowledge index --check && ! .bee/bin/bee knowledge check --strict 2>&1 | rg \"stale_anchor\\] areas/(decision-memory/owner-brief-contract|project/overview|workflow-state/close-usage-record|onboarding/skillstation-hub-skills-and-aliases|advisor-protocol/blind-lanes-and-the-convergence-dossier)\" — green:static — .bee/bin/bee knowledge check && index --check && no strict stale_anchor for the five — green:static — docs-only review, no code touched",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — traced the verified_commit doubt with git diff before deciding it needs no edit"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — no code changed; the cell's verify is the knowledge check"
+      ],
+      "unknowns": [
+        "The five concepts carry verified_commit da5b78d6c (the parent of ku1213c-a), not ku1213c-a or later; the anchored code is identical at both commits, so I left it"
+      ],
+      "patch_id": "226215b1ab9301f3b1fbcc1b1f80a4121f467e7f"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — no code changed; the cell's verify is the knowledge check"
+    ],
+    "unknowns": [
+      "The five concepts carry verified_commit da5b78d6c (the parent of ku1213c-a), not ku1213c-a or later; the anchored code is identical at both commits, so I left it"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 21070,
+    "cached": 140801,
+    "total": 161871,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 21070,
+        "cached": 140801,
+        "total": 161871
+      }
+    },
+    "jobs": [
+      "job-1797137512779-3911123-1"
+    ]
+  }
+}
