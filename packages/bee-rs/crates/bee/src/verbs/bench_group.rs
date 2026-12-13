@@ -512,6 +512,7 @@ impl Host for RealHost {
 
 #[derive(Debug, PartialEq, Eq)]
 struct Opts {
+    report: bool,
     values: BTreeMap<String, String>,
     flags: BTreeSet<String>,
 }
@@ -523,17 +524,23 @@ impl Opts {
 }
 
 fn parse(args: &[OsString]) -> Option<Opts> {
-    if args.first()?.to_str()? != "bench" || args.get(1)?.to_str()? != "run" {
+    if args.first()?.to_str()? != "bench" {
         return None;
     }
+    let report = match args.get(1)?.to_str()? {
+        "run" => false,
+        "report" => true,
+        _ => return None,
+    };
+    let (flag_names, value_names): (&[&str], &[&str]) = if report { (&["json"], &["batch"]) } else { (&["json", "dry-run", "keep"], &["tasks", "setups", "runs"]) };
     let rest = &args[2..];
-    let mut opts = Opts { values: BTreeMap::new(), flags: BTreeSet::new() };
+    let mut opts = Opts { report, values: BTreeMap::new(), flags: BTreeSet::new() };
     let mut i = 0;
     while i < rest.len() {
         let name = rest[i].to_str()?.strip_prefix("--")?;
-        if ["json", "dry-run", "keep"].contains(&name) {
+        if flag_names.contains(&name) {
             opts.flags.insert(name.to_string());
-        } else if ["tasks", "setups", "runs"].contains(&name) {
+        } else if value_names.contains(&name) {
             i += 1;
             opts.values.insert(name.to_string(), rest.get(i)?.to_str()?.to_string());
         } else {
@@ -625,13 +632,101 @@ fn render_text(out: &Value) -> String {
     lines.join("\n")
 }
 
+pub const REPORT_FOOTER: &str = "These numbers cannot show: run count (a few runs per cell, so a spread is not a confidence interval), one repo (bee's own history, not code in general), or task choice (the tasks were picked, not sampled). A capped run counts as not correct.";
+
+struct Spread {
+    mean: u64,
+    min: u64,
+    max: u64,
+}
+
+fn spread(values: &[u64]) -> Spread {
+    let sum: u64 = values.iter().sum();
+    Spread {
+        mean: (sum as f64 / values.len().max(1) as f64).round() as u64,
+        min: values.iter().copied().min().unwrap_or(0),
+        max: values.iter().copied().max().unwrap_or(0),
+    }
+}
+
+fn spread_json(values: &[u64]) -> Value {
+    let s = spread(values);
+    json!({"mean": s.mean, "min": s.min, "max": s.max})
+}
+
+fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
+    let batch = opts.values.get("batch");
+    let source = std::fs::read_to_string(runs_path(root)).unwrap_or_default();
+    let mut groups: BTreeMap<(String, String), Vec<Value>> = BTreeMap::new();
+    for line in source.lines() {
+        let Ok(row) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        if row["schema"] != ROW_SCHEMA || batch.is_some_and(|b| row["batch"] != b.as_str()) {
+            continue;
+        }
+        let key = (row["task"].as_str().unwrap_or_default().to_string(), row["setup"].as_str().unwrap_or_default().to_string());
+        groups.entry(key).or_default().push(row);
+    }
+    let rows: Vec<Value> = groups
+        .iter()
+        .map(|((task, setup), runs)| {
+            let count = |outcome: &str| runs.iter().filter(|r| r["outcome"] == outcome).count();
+            let column = |f: &dyn Fn(&Value) -> u64| runs.iter().map(f).collect::<Vec<u64>>();
+            json!({
+                "task": task,
+                "setup": setup,
+                "runs": runs.len(),
+                "correct": count("correct"),
+                "capped": count("capped"),
+                "contaminated": count("contaminated"),
+                "output": spread_json(&column(&|r| r["tokens"]["output"].as_u64().unwrap_or(0))),
+                "cache_read": spread_json(&column(&|r| r["tokens"]["cache_read"].as_u64().unwrap_or(0))),
+                "secs": spread_json(&column(&|r| r["secs"].as_u64().unwrap_or(0))),
+            })
+        })
+        .collect();
+    Ok(json!({"batch": batch, "rows": rows, "footer": REPORT_FOOTER}))
+}
+
+fn render_report(out: &Value) -> String {
+    let rows = out["rows"].as_array().cloned().unwrap_or_default();
+    let mut lines = Vec::new();
+    if rows.is_empty() {
+        lines.push("bench report: no runs recorded".to_string());
+    } else {
+        lines.push(match out["batch"].as_str() {
+            Some(b) => format!("bench report (batch {b}): mean (min-max)"),
+            None => "bench report (all batches): mean (min-max)".to_string(),
+        });
+        let cell = |v: &Value| format!("{} ({}-{})", v["mean"], v["min"], v["max"]);
+        for r in &rows {
+            lines.push(format!(
+                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {}",
+                r["task"].as_str().unwrap_or_default(),
+                r["setup"].as_str().unwrap_or_default(),
+                r["runs"],
+                r["correct"],
+                r["capped"],
+                r["contaminated"],
+                cell(&r["output"]),
+                cell(&r["cache_read"]),
+                cell(&r["secs"]),
+            ));
+        }
+    }
+    lines.push(String::new());
+    lines.push(out["footer"].as_str().unwrap_or(REPORT_FOOTER).to_string());
+    lines.join("\n")
+}
+
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     let opts = parse(args)?;
     Some(run(&opts, t0))
 }
 
 fn run(opts: &Opts, t0: Instant) -> ExitCode {
-    let cmd = "bench run";
+    let cmd = if opts.report { "bench report" } else { "bench run" };
     let Ok(cwd) = std::env::current_dir() else {
         eprintln!("bee {cmd}: no current directory");
         return ExitCode::FAILURE;
@@ -642,10 +737,13 @@ fn run(opts: &Opts, t0: Instant) -> ExitCode {
         RootsWt::None => return emit_no_root_error(&cwd, cmd, opts.json(), t0),
     };
     let root = roots.main_root();
-    match execute(&root, opts, None, &crate::hooks::adapter::now_iso()) {
+    let result = if opts.report { report(&root, opts) } else { execute(&root, opts, None, &crate::hooks::adapter::now_iso()) };
+    match result {
         Ok(out) => {
             if opts.json() {
                 println!("{}", jsjson::stringify_pretty(&out));
+            } else if opts.report {
+                println!("{}", render_report(&out));
             } else {
                 println!("{}", render_text(&out));
             }
@@ -976,7 +1074,7 @@ mod tests {
         assert!(o.json() && o.flags.contains("dry-run") && o.flags.contains("keep"));
         assert_eq!(csv(&o, "tasks").unwrap(), ["t1", "t2"]);
         assert_eq!(runs_flag(&o).unwrap(), 2);
-        assert!(parse(&a(&["bench", "report"])).is_none());
+        assert!(parse(&a(&["bench", "other"])).is_none());
         assert!(parse(&a(&["bench", "run", "--bogus"])).is_none());
         assert!(parse(&a(&["eval", "run"])).is_none());
     }
@@ -1002,5 +1100,101 @@ mod tests {
         let err = execute(tmp.path(), &o, Some(&mut host), TS).unwrap_err();
         assert!(err.contains("nope"), "{err}");
         assert!(host.launched.borrow().is_empty());
+    }
+
+    fn fixture_row(batch: &str, task: &str, setup: &str, k: u32, outcome: &str, out: u64, cr: u64, secs: u64) -> Value {
+        json!({"schema": ROW_SCHEMA, "batch": batch, "task": task, "setup": setup, "k": k, "outcome": outcome, "tokens": {"output": out, "cache_read": cr, "cache_write": 0, "input": 0}, "secs": secs})
+    }
+
+    fn report_store() -> tempfile::TempDir {
+        let tmp = store();
+        let rows = [
+            fixture_row("b1", "t1", "opus", 1, "correct", 100, 1000, 60),
+            fixture_row("b1", "t1", "opus", 2, "capped", 300, 3000, 180),
+            fixture_row("b1", "t1", "opus", 3, "contaminated", 200, 2000, 120),
+            fixture_row("b1", "t1", "sonnet", 1, "wrong", 50, 500, 30),
+            fixture_row("b2", "t1", "opus", 1, "correct", 900, 9000, 900),
+            fixture_row("b2", "t2", "opus", 1, "correct", 10, 20, 5),
+        ];
+        for r in &rows {
+            append_jsonl(&runs_path(tmp.path()), r).unwrap();
+        }
+        tmp
+    }
+
+    fn report_opts(w: &[&str]) -> Opts {
+        let mut a = vec!["bench", "report"];
+        a.extend_from_slice(w);
+        parse(&a.iter().map(OsString::from).collect::<Vec<_>>()).unwrap()
+    }
+
+    fn find<'a>(rows: &'a [Value], task: &str, setup: &str) -> &'a Value {
+        rows.iter().find(|r| r["task"] == task && r["setup"] == setup).unwrap()
+    }
+
+    #[test]
+    fn bench_report_prints_one_row_per_task_and_setup_with_counts_and_spread() {
+        let tmp = report_store();
+        let out = report(tmp.path(), &report_opts(&["--batch", "b1"])).unwrap();
+        let rows = out["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        let r = find(rows, "t1", "opus");
+        assert_eq!((r["runs"].as_u64(), r["correct"].as_u64(), r["capped"].as_u64(), r["contaminated"].as_u64()), (Some(3), Some(1), Some(1), Some(1)));
+        assert_eq!((r["output"]["mean"].as_u64(), r["output"]["min"].as_u64(), r["output"]["max"].as_u64()), (Some(200), Some(100), Some(300)));
+        assert_eq!((r["cache_read"]["mean"].as_u64(), r["cache_read"]["min"].as_u64(), r["cache_read"]["max"].as_u64()), (Some(2000), Some(1000), Some(3000)));
+        assert_eq!((r["secs"]["mean"].as_u64(), r["secs"]["min"].as_u64(), r["secs"]["max"].as_u64()), (Some(120), Some(60), Some(180)));
+        let s = find(rows, "t1", "sonnet");
+        assert_eq!((s["runs"].as_u64(), s["correct"].as_u64(), s["capped"].as_u64()), (Some(1), Some(0), Some(0)));
+    }
+
+    #[test]
+    fn bench_report_without_a_batch_pools_every_batch_and_a_capped_run_is_not_correct() {
+        let tmp = report_store();
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        let rows = out["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 3);
+        let r = find(rows, "t1", "opus");
+        assert_eq!((r["runs"].as_u64(), r["correct"].as_u64(), r["capped"].as_u64()), (Some(4), Some(2), Some(1)));
+        assert_eq!(r["output"]["max"].as_u64(), Some(900));
+    }
+
+    #[test]
+    fn bench_report_text_has_a_row_per_group_and_a_footer_naming_what_it_cannot_show() {
+        let tmp = report_store();
+        let out = report(tmp.path(), &report_opts(&["--batch", "b1"])).unwrap();
+        let text = render_report(&out);
+        assert!(text.contains("t1") && text.contains("opus") && text.contains("sonnet"), "{text}");
+        assert!(text.contains("100-300"), "{text}");
+        let footer = out["footer"].as_str().unwrap();
+        assert!(footer.contains("run count") && footer.contains("one repo") && footer.contains("task choice"), "{footer}");
+        assert!(text.contains(footer), "{text}");
+    }
+
+    #[test]
+    fn bench_report_json_carries_the_same_rows_as_the_text() {
+        let tmp = report_store();
+        let out = report(tmp.path(), &report_opts(&["--json"])).unwrap();
+        let rows = out["rows"].as_array().unwrap();
+        let text = render_report(&out);
+        for r in rows {
+            assert!(text.contains(r["task"].as_str().unwrap()) && text.contains(r["setup"].as_str().unwrap()));
+        }
+        assert!(report_opts(&["--json"]).json());
+    }
+
+    #[test]
+    fn bench_report_with_no_runs_file_is_an_empty_report_not_an_error() {
+        let tmp = store();
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        assert!(out["rows"].as_array().unwrap().is_empty());
+        assert!(render_report(&out).contains("no runs"));
+    }
+
+    #[test]
+    fn bench_report_verb_parses_batch_and_json_only() {
+        let a = |w: &[&str]| w.iter().map(OsString::from).collect::<Vec<_>>();
+        assert_eq!(report_opts(&["--batch", "b1"]).values.get("batch").map(String::as_str), Some("b1"));
+        assert!(parse(&a(&["bench", "report", "--tasks", "t1"])).is_none());
+        assert!(parse(&a(&["bench", "run", "--batch", "b1"])).is_none());
     }
 }
