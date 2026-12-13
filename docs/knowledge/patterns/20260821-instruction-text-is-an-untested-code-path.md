@@ -8,7 +8,7 @@ bee:
   id: pattern-20260821-instruction-text-is-an-untested-code-path
   lifecycle: active
   areas: [rust-runtime, workflow-state, doctrine-layer]
-  sources: ["capture stub 10712761 (worker-proof-line-skew, cell wpls-1)", docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md, docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md, "first bee-verify-upkeep run, 2026-09-02 — the feature map taught a cap command the CLI refuses", "capture stub 60b77c60 (supervisor-steer-leader-flag, decision 1bf9ed69)"]
+  sources: ["capture stub 10712761 (worker-proof-line-skew, cell wpls-1)", docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md, docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md, "first bee-verify-upkeep run, 2026-09-02 — the feature map taught a cap command the CLI refuses", "capture stub 60b77c60 (supervisor-steer-leader-flag, decision 1bf9ed69)", packages/bee-rs/crates/bee/tests/proof_gate.rs]
   polarity: pitfall
   critical: true
 ---
@@ -81,8 +81,12 @@ week: a doc goes stale fastest against the change that touches it.
 The escalation this pattern asks for is now partly paid. Where a claim
 is about a rendered surface, a text-reading test owns a few load-bearing
 tokens of it (`verification_contract_parity.rs`,
-`agents_block_render_parity.rs`). No test ties `PROOF_RESULT_VALUES` to the
-prose that lists its values, so a constant claim still rots unless someone
+`agents_block_render_parity.rs`). The test
+`every_site_teaching_the_proof_line_shows_a_qualified_result` in
+`packages/bee-rs/crates/bee/tests/proof_gate.rs` reads `PROOF_RESULT_VALUES`
+as text and requires the example proof line of each listed teaching site to
+hold one of its values. No test checks prose that lists the values
+themselves, such as the verify map, so that list still rots unless someone
 drives it.
 Where the claim is a RECIPE, no test can own it — only running it can.
 That is what the upkeep skill's live pass is for, and it is a human-run
@@ -99,6 +103,6 @@ flag, and the test stayed green. The test now also reads each fenced line
 that starts with `$ `, and it requires a minimum count of checked spans, so
 a scan that finds nothing fails. When a test owns tokens in prose, it reads
 every form the prose uses for them — inline spans and fenced examples — and
-it asserts that it checked more than zero
+it asserts that it checked at least four spans
 (`the_supervisor_playbook_gives_every_steer_command_the_leader_flag` in
 `packages/bee-rs/crates/bee/src/hooks/session_init.rs`).

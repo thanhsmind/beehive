@@ -13,8 +13,8 @@ bee:
   authoritative_for: "bee-herding: the claude-session transport, its spawn argv and poll decisions, steer_to, and the dispatch door switch that selects it"
   owns.code: [packages/bee-rs/crates/bee/src/herding/claude_session.rs]
   anchors: [packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
-  verified_at: 2026-12-12
-  verified_commit: 3b8ebbe1a51d356edfc50d3b618c3b1b4aadce46
+  verified_at: 2026-12-13
+  verified_commit: c76ebc68b204a0c502afb57d4ad3892b5649cebe
 ---
 
 # Bee Herding — the claude-session transport, and how a leader steers a Claude worker
@@ -79,8 +79,8 @@ The Paseo model check accepts a Claude family alias (`opus`, `sonnet`, `haiku` o
 The loop is the Paseo loop with one change in its liveness source: `claude agents --json --all` replaces `paseo inspect`. The loop checks the mailbox on every tick and asks Claude for the listing on a slower cadence.
 
 - A `result-1.json` file ends the wait with the result.
-- A row with state `failed` or `stopped`, or no row for the session id, is `Gone`. The run ends as `died`. bee does not stop a session that is already gone.
-- A listing that cannot be read is `Unknown`. It never counts toward `died`.
+- A row with state `failed` or `stopped`, or no row for the session id, is `Gone`. The run ends as `died` only after three `Gone` reads in a row. An `Alive` or `Unknown` read sets the count to zero. bee does not stop a session that is already gone.
+- A listing that cannot be read is `Unknown`. It never counts toward `died`, and it resets the count.
 - Two idle listings in a row with no result end the run as a silent idle timeout. A heartbeat is fresh while the listing says `working` or `log.txt` or `ack-1.json` change. A stale heartbeat past `--idle-timeout` ends the run the same way.
 - The ceiling ends the run as `timed_out_ceiling`.
 - A control mark ends the run as `interrupted` or `cancelled`.
