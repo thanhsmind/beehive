@@ -1,7 +1,7 @@
 ---
 name: bee-eval-upkeep
 description: >-
-  File the failures that keep repeating in the error ledger as owned backlog items, and score the features closed since the last run, in one bounded pass. Use when /bee-eval-upkeep is invoked by a scheduled job or the owner. Not for knowledge debt (bee-curating) or fixing the failure.
+  File repeating ledger failures as owned backlog items, score closed features, start proposal drafting and read after-merge verdicts in one bounded pass. Use when /bee-eval-upkeep is invoked by a scheduled job or the owner. Not for knowledge debt (bee-curating) or fixing the failure.
 disable-model-invocation: true
 metadata:
   version: '0.1'
@@ -40,7 +40,8 @@ Pick one, and say which:
 ## Boundaries
 
 - Change no source, skill or doctrine file. A candidate's fix is the PBI's work,
-  later, through the gated flow.
+  later, through the gated flow. The drafting entry of `bee-evolving` is the
+  only step that writes a proposal, and it writes no source either.
 - Approve no gate. Gates belong to the owner.
 - Write bee state only through the CLI. Never edit `.bee/` files by hand.
 - Score only through the CLI. L0 rows come from `bee eval run`. L1 rows come from
@@ -55,8 +56,12 @@ Pick one, and say which:
 
 Run `bee upkeep due --kind eval --json`; exit 10 means a run is due. The
 reasons are `new_errors` (error events since the last eval run reached
-`eval.thresholds.new_errors`) and `unscored_closed_features` (closed features
-since that run reached `eval.thresholds.unscored_closed_features`). The cadence
+`eval.thresholds.new_errors`), `unscored_closed_features` (closed features
+since that run reached `eval.thresholds.unscored_closed_features`),
+`clusters_at_threshold` (keys in `proposals_due` reached
+`eval.thresholds.clusters_at_threshold`) and `after_merge_checks_due` (merged
+keys with the runs for a verdict reached `eval.thresholds.after_merge_checks_due`).
+The cadence
 is `eval.cadence_hours`; debt inside the window is not due. The item is present
 only when `eval.enabled` is `true`. A run the owner starts by hand needs no due
 signal.
@@ -113,13 +118,28 @@ signal.
    the fingerprint as filed. File one PBI per candidate, never a batch and never
    a duplicate of one already filed.
 
-5. **Mail.** Only when step 1 listed a candidate, send one message to the
-   waggledance leader with `waggledance mail send --to wd --corr <corr> --kind
-   progress --body-file <file>`. The body names each candidate: fingerprint,
-   count, code, surface, owner and the PBI id. A clean run sends nothing.
+5. **Check proposals.** `bee eval run` also wrote `proposals_due` (keys that
+   need a proposal) and `verdicts` (merged keys, each `moved`, `not_moved` or
+   `too_few_runs` with the numbers). A verdict `moved` or `too_few_runs` needs
+   no action. When `proposals_due` is not empty, start the `bee-evolving`
+   drafting entry (its step 7) for those keys and pass it the report and the
+   PBI ids of step 4, so each record can carry `--pbi`. Start it once per pass.
+   It drafts one proposal or one `no_change` per key through
+   `bee eval proposal add` and stops there. Never pick a draft, never start its
+   fix, never record `merged`: Gate A and Gate B are the owner's, and the
+   leader records `merged` after a fix lands.
 
-6. **Report.** Say the outcome, the report path from step 1, what step 2
-   scored (rows per scorer, or why a scorer was skipped), and what the pass left
+6. **Mail.** Send one message to the waggledance leader with
+   `waggledance mail send --to wd --corr <corr> --kind progress --body-file <file>`
+   when step 1 listed a candidate or a verdict of step 5 is `not_moved`. The
+   body names each candidate: fingerprint, count, code, surface, owner and the
+   PBI id. For each `not_moved` verdict it names the key, the baseline, the
+   after rate and the runs, and says the key is due for a new proposal. A run
+   with no candidate and no `not_moved` verdict sends nothing.
+
+7. **Report.** Say the outcome, the report path from step 1, what step 2
+   scored (rows per scorer, or why a scorer was skipped), the keys step 5 sent
+   to drafting and the verdicts of the run, and what the pass left
    for the next run. The run was already recorded by `bee eval run` in step 1:
    do not write a second `eval-upkeep` audit row. Read `bee report scores` for
    the pass rates; it prints `too few runs` under 10 counted runs, and that is

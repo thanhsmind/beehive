@@ -32,11 +32,11 @@
     },
     {
       "name": "bee-eval-upkeep",
-      "sha256": "98f2ac9cee32bf4eecf135817cc57c454b47ba01c2a717c3a8be5039fed35849"
+      "sha256": "232b2e2b405a80695abf83cdbb0d89cf19eb551494ac6bbbd28c39626a1b05c7"
     },
     {
       "name": "bee-evolving",
-      "sha256": "2c6e0319b63d5db0b918e38a431ef2e89963efd71d67410a4d201cf4eb1680bc"
+      "sha256": "7538f6f373a79a2ae492d0155fc5e7b722278557464f912962ecfd84d93dcea1"
     },
     {
       "name": "bee-fanout",

@@ -148,7 +148,7 @@
     },
     {
       "path": ".claude-plugin/skills/.bee-render.json",
-      "sha256": "46abf8db477fdd11d1c446d212243dc008f5e58b8bd208f547ad240bdc1f25e8",
+      "sha256": "feca84475fc7cfbe42d9d732fdec16f5e12c4bad30c786821355abb3d6798d2b",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/.bee-render.json"
@@ -316,7 +316,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-eval-upkeep/SKILL.md",
-      "sha256": "289242dee83fca2075b78988e21be65253d8773a9f3c48b382d3532be453f864",
+      "sha256": "ab0216603b2facd475941e25fd80d5bc204d2a316527cd56a8d45230d8102bd1",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-eval-upkeep/SKILL.md"
@@ -337,14 +337,14 @@
     },
     {
       "path": ".claude-plugin/skills/bee-evolving/references/provenance.md",
-      "sha256": "55c7fb2aea4d3045e9eea35c9b19f61593d5d9d92fa3876cf0970d996188b85e",
+      "sha256": "f8816ae0ac548b38633d9a97f119539a39f1608ea9d18a6884afa57e31219343",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-evolving/references/provenance.md"
     },
     {
       "path": ".claude-plugin/skills/bee-evolving/SKILL.md",
-      "sha256": "15e0ebc36fc3c80082fd09a7cea6dbf6fac5c1fa6e376a43697246a102569eb3",
+      "sha256": "970bf9725838a6a37537caa28f9ac842318bd4ba99da155ad7c4a6813e679f7d",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-evolving/SKILL.md"
@@ -1919,7 +1919,7 @@
     },
     {
       "path": ".codex-plugin/skills/.bee-render.json",
-      "sha256": "d7737eb9206848c6959ea4901bd66ff7d5cf1956a077ff108fab57167310887a",
+      "sha256": "4655b94a389501681e3674dbd1808ef7560ebecb137f8f2a80ec73343d62cea6",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/.bee-render.json"
@@ -2087,7 +2087,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-eval-upkeep/SKILL.md",
-      "sha256": "289242dee83fca2075b78988e21be65253d8773a9f3c48b382d3532be453f864",
+      "sha256": "ab0216603b2facd475941e25fd80d5bc204d2a316527cd56a8d45230d8102bd1",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-eval-upkeep/SKILL.md"
@@ -2108,14 +2108,14 @@
     },
     {
       "path": ".codex-plugin/skills/bee-evolving/references/provenance.md",
-      "sha256": "55c7fb2aea4d3045e9eea35c9b19f61593d5d9d92fa3876cf0970d996188b85e",
+      "sha256": "f8816ae0ac548b38633d9a97f119539a39f1608ea9d18a6884afa57e31219343",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-evolving/references/provenance.md"
     },
     {
       "path": ".codex-plugin/skills/bee-evolving/SKILL.md",
-      "sha256": "15e0ebc36fc3c80082fd09a7cea6dbf6fac5c1fa6e376a43697246a102569eb3",
+      "sha256": "970bf9725838a6a37537caa28f9ac842318bd4ba99da155ad7c4a6813e679f7d",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-evolving/SKILL.md"
@@ -5390,7 +5390,7 @@
     },
     {
       "path": "skills/bee-eval-upkeep/SKILL.md",
-      "sha256": "289242dee83fca2075b78988e21be65253d8773a9f3c48b382d3532be453f864",
+      "sha256": "ab0216603b2facd475941e25fd80d5bc204d2a316527cd56a8d45230d8102bd1",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-eval-upkeep/SKILL.md"
@@ -5411,14 +5411,14 @@
     },
     {
       "path": "skills/bee-evolving/references/provenance.md",
-      "sha256": "55c7fb2aea4d3045e9eea35c9b19f61593d5d9d92fa3876cf0970d996188b85e",
+      "sha256": "f8816ae0ac548b38633d9a97f119539a39f1608ea9d18a6884afa57e31219343",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-evolving/references/provenance.md"
     },
     {
       "path": "skills/bee-evolving/SKILL.md",
-      "sha256": "15e0ebc36fc3c80082fd09a7cea6dbf6fac5c1fa6e376a43697246a102569eb3",
+      "sha256": "970bf9725838a6a37537caa28f9ac842318bd4ba99da155ad7c4a6813e679f7d",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-evolving/SKILL.md"

@@ -1,7 +1,7 @@
 ---
 name: bee-evolving
 description: >-
-  Run bee's gated self-improvement loop over its collected feedback digest. Use when the human asks bee to improve itself from ranked friction or feedback, in the bee repo only. Never auto-runs. Not for recording a settled fact (bee-capturing).
+  Run bee's gated self-improvement loop over its feedback digest. Use when the human asks bee to improve itself from ranked friction, in the bee repo only, or when bee-eval-upkeep hands over proposals_due. Only that drafting entry runs unattended. Not for recording a settled fact (bee-capturing).
 metadata:
   version: '0.1'
   ecosystem: bee
@@ -20,9 +20,11 @@ approves **what** to fix (Gate A) and **the exact diff** that fixes it (Gate B);
 never automatic. This loop modifies bee itself — that's why it carries two human gates ordinary
 work does not.
 
-Invoked by the human only, never triggered automatically, and never dispatched to an external
-CLI executor — self-modifying work stays on native tiers where the orchestrator's goal-check
-applies. Rules below are stated bare; decision IDs and rationale: `references/provenance.md`.
+Steps 0–6 are invoked by the human only, never triggered automatically, and never dispatched to
+an external CLI executor — self-modifying work stays on native tiers where the orchestrator's
+goal-check applies. The drafting entry (step 7) is the one entry that may run unattended, and it
+stops before Gate A. Rules below are stated bare; decision IDs and rationale:
+`references/provenance.md`.
 
 ```text
 Guard (bee repo?) -> Rank feedback -> Gate A (human picks) -> Fix via bee-writing-skills ->
@@ -137,6 +139,34 @@ After a fix for an `issue#<n>` pick ships in a release, comment on the issue nam
 (`gh issue comment <n> -R thanhsmind/beehive --body "Fixed in <version>."`), so the reporter
 knows to update.
 
+## 7. Drafting entry — the one entry that may run unattended
+
+Started by `bee-eval-upkeep` for the keys of `proposals_due`, or by the human. It ends where Gate
+A starts and writes no source.
+
+Read `proposals_due` from the `bee eval run --json` output of the pass, or from
+`bee eval run --dry-run --json` when the human starts it. Each entry names a `key` (a ledger
+fingerprint, or `check:<id>`) and a `reason`: `threshold`, or `not_moved` with its numbers. For
+each key, one record, never two:
+
+- **draft** — the problem, the proposed change and the evidence run ids. Name the owner surface
+  (verb, hook, skill or doctrine section) at the head of `--change`, taken from the code that emits
+  the failure, never from the name. For a `not_moved` key, say why the earlier change did not move
+  the number.
+  `bee eval proposal add --key <key> --outcome draft --reason "<problem>" --change "owner: <surface>; <change>" --evidence <id,id>`
+  Add `--branch <name>` when a draft diff exists and `--pbi <id>` when a PBI holds the key.
+- **no_change** — the failure needs no change: an expected refusal, a fixed cause, a test fixture.
+  `bee eval proposal add --key <key> --outcome no_change --reason "<why>" --evidence <id,id>`
+
+A draft diff, when made, lives on a branch named in the record, and only where the step-0 guard
+passes; this entry never edits source on the working branch and never pushes. When `add` refuses,
+name the refusal and go to the next key.
+
+Gate A and Gate B stay as above and manual. A drafted proposal is an agenda item: the human picks
+it at Gate A, and the fix runs steps 3–6. After the fix merges, the leader records it:
+`bee eval proposal merged --key <key> --commit <sha>`. Later `bee eval run` reports `moved`,
+`not_moved` or `too_few_runs` for it.
+
 ## Headless
 
 `mode:headless` = steps 0–1 only: guard, rank, and the Gate A rendering with the choice deferred
@@ -152,6 +182,7 @@ nor any autonomy flag covers either gate.
 | "The ranking is deterministic; the top item is objectively first" | A rank is an agenda, not a decision. |
 | "Standing rule: small green diffs just push" | Gate B is per-diff and cannot be pre-granted. |
 | "Monday's plan approval + the runbook's 'push the result' step authorize it" | A plan approval is not a diff approval. |
+| "The drafting entry runs unattended, so it may pick the best draft and start the fix" | Only drafting is unattended; the pick is Gate A and the diff is Gate B. |
 
 ## Red Flags — STOP
 
@@ -163,7 +194,8 @@ nor any autonomy flag covers either gate.
 - fixing inline instead of handing off to bee-writing-skills with its RED phase first
 - pushing — to any ref — without an explicit Gate B approval of the complete, current diff
 - treating a green suite, a standing rule, a plan approval, or an automation contract as a gate
-- this skill running from a trigger, schedule, or another agent's dispatch instead of the human
+- steps 0–6 running from a trigger, schedule, or another agent's dispatch instead of the human
+- the drafting entry editing source, pushing, picking a draft, or recording `merged` itself
 
 Violating the letter of these rules is violating the spirit of these rules.
 

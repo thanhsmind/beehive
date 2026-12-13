@@ -57,7 +57,11 @@ The field layout of the report is in `eval_group.rs`; read the code, not this co
 
 ## The skill
 
-`bee-eval-upkeep` is started by a scheduler or the owner and runs the verb, runs the L1 step when it is allowed, names a surface owner for each candidate from the code that emits the failure, files one proposed PBI per candidate, and sends waggledance mail only when a candidate exists. It edits no source, skill, scorer or doctrine file, approves no gate, and writes bee state only through the CLI. The calibration procedure is in the skill. Whether the waggledance tick dispatches every due kind, `eval` included, is waggledance code and was not known when this was written: check `waggledance upkeep daily --dry-run` before relying on the schedule.
+`bee-eval-upkeep` is started by a scheduler or the owner and runs the verb, runs the L1 step when it is allowed, names a surface owner for each candidate from the code that emits the failure, files one proposed PBI per candidate, and sends waggledance mail only when a candidate exists or a verdict is `not_moved`. Its check step starts the drafting entry of `bee-evolving` for `proposals_due`. It edits no source, skill, scorer or doctrine file, approves no gate, and writes bee state only through the CLI. The calibration procedure is in the skill. Whether the waggledance tick dispatches every due kind, `eval` included, is waggledance code and was not known when this was written: check `waggledance upkeep daily --dry-run` before relying on the schedule.
+
+## Proposals
+
+What happens to a candidate after the PBI is filed (one proposal record per repeated failure, `proposals_due`, the baseline and the after-merge verdict, the drafting entry and the check step) is in [eval-proposals.md](eval-proposals.md). Read it when `bee eval run` lists `proposals_due` or `verdicts`, or `bee upkeep due` gives `clusters_at_threshold` or `after_merge_checks_due`.
 
 ## Decisions
 
