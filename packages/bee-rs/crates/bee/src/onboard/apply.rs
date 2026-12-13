@@ -307,8 +307,27 @@ fn skillstation_failure_text(out: &std::process::Output) -> String {
     skillstation_reason(&stdout)
 }
 
+#[cfg(test)]
+thread_local! {
+    static SKILLSTATION_PROGRAM: std::cell::RefCell<Option<std::path::PathBuf>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) fn set_skillstation_program(program: Option<std::path::PathBuf>) {
+    SKILLSTATION_PROGRAM.with(|p| *p.borrow_mut() = program);
+}
+
+fn skillstation_program() -> std::ffi::OsString {
+    #[cfg(test)]
+    if let Some(p) = SKILLSTATION_PROGRAM.with(|p| p.borrow().clone()) {
+        return p.into_os_string();
+    }
+    "skillstation".into()
+}
+
 pub(crate) fn run_skillstation(cwd: &Path, args: &[&str]) -> Result<Value, String> {
-    let out = std::process::Command::new("skillstation")
+    let out = std::process::Command::new(skillstation_program())
         .args(args)
         .current_dir(cwd)
         .output()
