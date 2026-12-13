@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[10] https://github.com/thanhsmind/beehive/issues/195",
-    "asked_at": "2026-12-13T00:49:43.531Z",
-    "session": "4b389c6b-1796-4eeb-9275-75f3cf3dbf5f"
+    "subject": "[1] `waggledance dispatch --project beehive --leader --follow-up-of run-cccdcb6d5506c0be --request-id owner-uat-merge-push-20261213a`, trả v",
+    "asked_at": "2026-12-13T01:50:47.290Z",
+    "session": "67997e3d-49a6-48ac-ad91-d33efbc0f3ba"
   },
   "route": {
     "class": "bugfix",

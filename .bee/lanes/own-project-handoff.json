@@ -8,7 +8,7 @@
     "shape": true,
     "execution": true,
     "review": false,
-    "uat": false
+    "uat": true
   },
   "summary": "Feature \"own-project-handoff\" started at phase \"exploring\" (lane).",
   "next_action": "bee close finished \"own-project-handoff\" — feature is closed.",

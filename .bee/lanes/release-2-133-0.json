@@ -8,7 +8,7 @@
     "shape": true,
     "execution": true,
     "review": false,
-    "uat": false
+    "uat": true
   },
   "summary": "Feature \"release-2-133-0\" started at phase \"exploring\" (lane).",
   "next_action": "bee close finished \"release-2-133-0\" — feature is closed.",
