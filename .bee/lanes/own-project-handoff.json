@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "own-project-handoff",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"own-project-handoff\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at c2202df; reload the product and test \"own-project-handoff\", then either approve uat (\"bee gate --name uat --approved true --lane own-project-handoff\") or fix it in the worktree and merge again.",
+  "next_action": "bee close finished \"own-project-handoff\" — feature is closed.",
   "created_at": "2026-12-12T23:44:06.742Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: own-project-handoff",
-    "asked_at": "2026-12-13T00:42:20.684Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "standard",

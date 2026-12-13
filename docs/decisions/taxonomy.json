@@ -1094,6 +1094,8 @@
     "contract:supervisor-board-scope",
     "contract:own-project-leader",
     "own-project-leader",
-    "contract:ku-1212-hold"
+    "contract:ku-1212-hold",
+    "own-project-handoff",
+    "contract:release-2-133-0"
   ]
 }
