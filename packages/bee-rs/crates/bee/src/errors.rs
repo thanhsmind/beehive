@@ -206,7 +206,17 @@ pub(crate) fn record(root: &Path, event: &ErrorEvent) {
     record_with_job(root, event, std::env::var("BEE_HERDING_JOB_ID").ok().as_deref());
 }
 
+fn under_temp_dir(root: &Path) -> bool {
+    let temp = std::env::temp_dir();
+    let temp = temp.canonicalize().unwrap_or(temp);
+    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    root.starts_with(temp)
+}
+
 fn record_with_job(root: &Path, event: &ErrorEvent, env_job: Option<&str>) {
+    if cfg!(test) && !under_temp_dir(root) {
+        return;
+    }
     let Ok(mut row) = serde_json::to_value(event) else { return };
     if event.job.is_none()
         && let Some(job) = env_job.filter(|j| !j.is_empty())
@@ -466,6 +476,22 @@ mod tests {
         for key in ["cell", "session", "role", "job", "detail"] {
             assert_eq!(got[0][key], Value::Null, "{key}");
         }
+    }
+
+    #[test]
+    fn errors_record_in_a_test_build_writes_nothing_under_a_root_outside_temp_dir() {
+        let outside = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
+        let event = ErrorEvent::new("2026-12-13T00:00:00.000Z", Source::GuardDeny, "worker_guard", "worker_guard");
+        record_with_job(outside.path(), &event, None);
+        assert!(!outside.path().join(".bee").join("logs").join("errors.jsonl").exists());
+    }
+
+    #[test]
+    fn errors_record_in_a_test_build_still_appends_under_a_temp_root() {
+        let tmp = tempfile::tempdir().unwrap();
+        let event = ErrorEvent::new("2026-12-13T00:00:00.000Z", Source::GuardDeny, "worker_guard", "worker_guard");
+        record_with_job(tmp.path(), &event, None);
+        assert_eq!(rows(tmp.path()).len(), 1);
     }
 
     #[test]

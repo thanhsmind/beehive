@@ -75,10 +75,15 @@ Guard denials use a sibling rule: an upper-case token in the text, else a bracke
 
 `bee report errors [--since <7d|48h|ISO>] [--by fingerprint|feature|role|source] [--limit N] [--json]` reads the written file plus the three read-time sources and prints one line per group (D10). Defaults: `--by fingerprint`, `--limit 10`. Each group shows count, first and last seen, features touched, code and surface, and a `recovered` count. The report also prints the `unclassified` share and the share of `cli-refusal` rows that carry a feature. It is read-only apart from its own timing row. How `recovered` is decided and why a refusal with no session never counts is in [error-ledger-reader.md](error-ledger-reader.md).
 
+## Test builds and a real ledger
+
+In a `cfg(test)` build the writer appends only when the root lies under the canonical `std::env::temp_dir()` (error-ledger-test-isolation D1). Before this, unit tests that ran the worker guard with no payload `cwd` resolved the root to the checkout running `cargo test` and wrote guard-deny rows into its real ledger; the eval loop then read them as worker friction (proposal `f614d2cac829`). A test that asserts on ledger rows therefore needs a temporary root; a row under any other root is dropped silently in test builds only. The release binary writes for any root. Existing polluted rows are not cleaned (D3).
+
 ## Rejected options
 
 - **Keep reading timing rows only.** Rejected because a timing row has no refusal text and, before D6, most failing rows had no feature.
 - **Copy hook crashes, model-guard denies, detector events and stalls into `errors.jsonl` as well.** Rejected (D9): two copies would disagree the first time one writer changed, so those rows are derived at read time.
+- **Fix it in `worker_guard` only.** Rejected: any hook or verb test that resolves the checkout as root would still write; the gate sits at the single writer.
 - **Hash the whole message for the fingerprint.** Rejected because refusal text carries ids and paths, so every occurrence would be its own group.
 
 ## Pointers (implementation)
