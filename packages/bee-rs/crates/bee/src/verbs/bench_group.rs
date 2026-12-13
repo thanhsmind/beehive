@@ -1084,11 +1084,17 @@ mod tests {
         let tmp = store();
         let a = |w: &[&str]| w.iter().map(OsString::from).collect::<Vec<_>>();
         let o = parse(&a(&["bench", "run", "--tasks", "t1", "--setups", "opus,sonnet", "--runs", "2", "--dry-run"])).unwrap();
-        let out = execute(tmp.path(), &o, None, TS).unwrap();
-        assert_eq!(out["planned"].as_array().unwrap().len(), 4);
+        let mut host = finishing(&line("m1", 1, 1));
+        let out = execute(tmp.path(), &o, Some(&mut host), TS).unwrap();
+        assert!(host.launched.borrow().is_empty() && host.removed.is_empty());
+        let planned: Vec<String> = out["planned"].as_array().unwrap().iter().map(|p| format!("{}|{}|{}", p["task"].as_str().unwrap(), p["setup"].as_str().unwrap(), p["k"])).collect();
+        assert_eq!(planned, ["t1|opus|1", "t1|opus|2", "t1|sonnet|1", "t1|sonnet|2"]);
+        assert!(out["planned"][0]["worktree"].as_str().unwrap().ends_with("--bench-t1-opus-1"));
         assert_eq!(out["caps"]["run_output"], 100_000);
         assert!(!runs_path(tmp.path()).exists());
-        assert!(render_text(&out).contains("dry run"));
+        assert!(!tmp.path().join(".bee").join("bench").join("runs.jsonl").exists());
+        let text = render_text(&out);
+        assert!(text.contains("dry run") && text.contains("t1 sonnet #2"), "{text}");
     }
 
     #[test]
@@ -1100,6 +1106,17 @@ mod tests {
         let err = execute(tmp.path(), &o, Some(&mut host), TS).unwrap_err();
         assert!(err.contains("nope"), "{err}");
         assert!(host.launched.borrow().is_empty());
+    }
+
+    #[test]
+    fn bench_config_reference_documents_every_cap_key_with_the_owners_default() {
+        let doc = include_str!("../../../../../../docs/config-reference.md");
+        let section = doc.split("### `bench`").nth(1).unwrap().split("\n### ").next().unwrap();
+        let caps = caps_json(&Caps::default());
+        for (key, value) in caps.as_object().unwrap() {
+            let row = section.lines().find(|l| l.starts_with(&format!("| `{key}` |"))).unwrap_or_else(|| panic!("no row for {key}"));
+            assert!(row.ends_with(&format!("| `{value}` |")), "{row}");
+        }
     }
 
     fn fixture_row(batch: &str, task: &str, setup: &str, k: u32, outcome: &str, out: u64, cr: u64, secs: u64) -> Value {
@@ -1180,6 +1197,41 @@ mod tests {
             assert!(text.contains(r["task"].as_str().unwrap()) && text.contains(r["setup"].as_str().unwrap()));
         }
         assert!(report_opts(&["--json"]).json());
+    }
+
+    #[test]
+    fn bench_report_text_prints_the_same_counts_and_spread_as_the_json_rows() {
+        let tmp = report_store();
+        let out = report(tmp.path(), &report_opts(&["--json"])).unwrap();
+        let text = render_report(&out);
+        let cell = |v: &Value| format!("{} ({}-{})", v["mean"], v["min"], v["max"]);
+        for r in out["rows"].as_array().unwrap() {
+            let want = format!(
+                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {}",
+                r["task"].as_str().unwrap(),
+                r["setup"].as_str().unwrap(),
+                r["runs"],
+                r["correct"],
+                r["capped"],
+                r["contaminated"],
+                cell(&r["output"]),
+                cell(&r["cache_read"]),
+                cell(&r["secs"])
+            );
+            assert!(text.lines().any(|l| l == want), "{want}\n{text}");
+        }
+        assert!(text.contains("  t1 opus: runs 4 correct 2 capped 1 contaminated 1 | output 375 (100-900) | cache_read 3750 (1000-9000) | secs 315 (60-900)"), "{text}");
+    }
+
+    #[test]
+    fn bench_report_counts_each_outcome_in_its_own_column() {
+        let tmp = store();
+        for (k, outcome) in ["contaminated", "contaminated", "capped", "wrong", "correct", "error"].iter().enumerate() {
+            append_jsonl(&runs_path(tmp.path()), &fixture_row("b1", "t1", "opus", k as u32 + 1, outcome, 1, 1, 1)).unwrap();
+        }
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        let r = find(out["rows"].as_array().unwrap(), "t1", "opus");
+        assert_eq!((r["runs"].as_u64(), r["correct"].as_u64(), r["capped"].as_u64(), r["contaminated"].as_u64()), (Some(6), Some(1), Some(1), Some(2)));
     }
 
     #[test]
