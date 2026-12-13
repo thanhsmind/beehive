@@ -2983,6 +2983,24 @@ so the next session can resume cleanly, or record a capture stub for what settle
         }
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_wrong_citation_in_the_markers_own_sentence_still_blocks_beside_a_correct_neighbour() {
+        let root = crate::hooks::own_root();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("src/loader.rs"), "fn init() {}\nfn load_cache() {}\n").unwrap();
+        let wrong = "The loader calls `load_cache` [1]. It also calls `warm_pool` [2].\n\nSources:\n[1] src/loader.rs\n[2] src/loader.rs";
+        let out = run_stop_transcript("cms-wrong", &claude_turn("check", &[wrong]), json!({}), false);
+        let block: Value = serde_json::from_str(out.trim()).unwrap_or_else(|e| panic!("{e}: {out}"));
+        assert_eq!(block["decision"], "block", "{out}");
+        let reason = block["reason"].as_str().unwrap();
+        assert!(reason.contains("[2] src/loader.rs: text not found: `warm_pool`"), "{reason}");
+        assert!(!reason.contains("[1] src/loader.rs"), "{reason}");
+        let right = "Landed in commit `abc1234` [1]. The loader calls `load_cache` [2].\n\nSources:\n[1] https://example.com/commit\n[2] src/loader.rs";
+        let out = run_stop_transcript("cms-right", &claude_turn("check", &[right]), json!({}), false);
+        assert!(!out.contains("\"decision\":\"block\""), "{out}");
+    }
+
     fn run_stop_transcript_as_role(session: &str, role: &str, events: &[Value]) -> (String, Value) {
         let root = crate::hooks::own_root();
         write_json_file(
@@ -3332,6 +3350,15 @@ Nguồn:
         let fx = sentence_scope_fixture();
         let reply = "Commit `abc1234` landed; eleven runs went red [1].\n\nSources:\n[1] src/loader.rs";
         assert_eq!(sentence_scope_warning(&fx, reply), None);
+    }
+
+    #[test]
+    fn a_question_or_exclamation_mark_ends_the_sentence_for_the_marker() {
+        let fx = sentence_scope_fixture();
+        for stop in ["?", "!"] {
+            let reply = format!("Did `abc1234` land{stop} Eleven runs went red [1].\n\nSources:\n[1] src/loader.rs");
+            assert_eq!(sentence_scope_warning(&fx, &reply), None, "{stop}");
+        }
     }
 
     #[test]
