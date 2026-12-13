@@ -1115,6 +1115,7 @@
     "contract:eval-check-key-fixes",
     "contract:citation-refusal-delta",
     "parked",
-    "contract:opencode-parked"
+    "contract:opencode-parked",
+    "contract:citation-matcher-scope"
   ]
 }
