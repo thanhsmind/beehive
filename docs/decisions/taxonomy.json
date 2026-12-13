@@ -1100,6 +1100,7 @@
     "contract:ku-1213-drift",
     "contract:refusal-row-coverage",
     "contract:hook-fallback-root",
-    "contract:error-ledger-concept-parity"
+    "contract:error-ledger-concept-parity",
+    "contract:skillstation-program-override"
   ]
 }
