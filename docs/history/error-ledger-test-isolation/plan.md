@@ -1,6 +1,6 @@
 # error-ledger-test-isolation — Plan
 
-Playbook: skills/bee-planning/playbooks/feature.md (situation skills/bee-planning/playbooks/feature/feature.md)
+Playbook: skills/bee-planning/playbooks/bugfix.md (situation skills/bee-planning/playbooks/bugfix/bug-fix.md)
 
 Lane: small. Class: bugfix. Decisions: CONTEXT.md D1–D4. Test contract: decision `fdb66d45`.
 
