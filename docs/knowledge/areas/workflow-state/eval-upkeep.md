@@ -18,11 +18,11 @@ bee:
 
 # Workflow State — eval upkeep
 
-Read when: `bee upkeep due` shows an `eval` item and you need to know why it is due or what `l1` means, `bee eval run` made a report you want to read, or you are adding the L0 or L1 scorers and need to know what the eval kind already holds.
+Read when: `bee upkeep due` shows an `eval` item and you need to know why it is due or what `l1` means, or `bee eval run` made a report you want to read.
 
 ## Purpose
 
-The error ledger ([error-ledger.md](error-ledger.md), [error-ledger-reader.md](error-ledger-reader.md)) counts failures, and nobody reads it on a schedule. The `eval` kind is the fifth kind of `bee upkeep due`: it says when the ledger has grown enough to be worth a pass, and the skill `bee-eval-upkeep` is the pass. Phase P1 of the factory plan uses no model. The checks and scorers that would need one are later phases (trigger `factory-p3-scorers-lands-the-l0-checks-t__101d1bac`), and the report and the L1 bound are built now so those phases add a writer and no reader.
+The error ledger ([error-ledger.md](error-ledger.md), [error-ledger-reader.md](error-ledger-reader.md)) counts failures, and nobody reads it on a schedule. The `eval` kind is the fifth kind of `bee upkeep due`: it says when the ledger has grown enough to be worth a pass, and the skill `bee-eval-upkeep` is the pass. Phase P1 of the factory plan makes the candidate list without a model. Phase P3 added the L0 checks and the L1 scorers on the same run ([eval-scores.md](eval-scores.md)); the L1 bound below is the one they obey.
 
 ## The kind and its reasons
 
@@ -39,7 +39,7 @@ The last run of a kind is the newest audit row of its audit kind, so the `eval-u
 
 The `eval` item JSON carries `l1: {min_hours, last_at, allowed, next_at}`. `allowed` is true when there is no `eval-l1` audit row or the newest is `min_hours` or more old. The floor on `min_hours` is 24: the reader treats a lower value as 24, and `bee config set` refuses a lower value, or one that is not a whole number, so a model-scored step cannot be put on a tight loop by a config typo.
 
-The bound is a separate audit kind and not a flag on an `eval-upkeep` row because an audit row holds a note and no typed fields; a typed home keeps the bound a query and not a string match. Rejected: one `eval-upkeep` row carrying `l1: true`. The P1 code writes no `eval-l1` row. Only the L1 scorer of a later phase does (trigger `factory-p3-scorers-lands-the-l0-checks-t__101d1bac`), so `allowed` is always true until then.
+The bound is a separate audit kind and not a flag on an `eval-upkeep` row because an audit row holds a note and no typed fields; a typed home keeps the bound a query and not a string match. Rejected: one `eval-upkeep` row carrying `l1: true`. `bee eval run` writes no `eval-l1` row. Only the L1 step of the skill does, after it sends a reviewer, so `allowed` stays true until a step has run.
 
 ## bee eval run and the report
 
@@ -51,28 +51,13 @@ Without `--dry-run` the verb writes one report, `bee-eval-report/1`, to a file n
 
 The field layout of the report is in `eval_group.rs`; read the code, not this concept, for a field name.
 
-## L0 scoring inside the run (factory-p3-scorers D3, D4, D8)
+## Scoring
 
-Read when: a re-run of `bee eval run` or `bee eval backfill` adds no score row, a check has no row for a subject, or the `l1` block shows an empty sample.
-
-- `eval_l0.rs` holds one pure function per check and the (check, subject) dedupe. The run reads the score store before it appends, and it appends only after the report file is created, so a refused same-second run writes no score row.
-- The per-role token line is `report_outcomes::l0_facts`, which calls the same `outliers()` as `bee report outcomes --outliers`. The line is the rounded threshold, so a job a hair above the unrounded line can pass. Never copy the math into a second place.
-- Rejected: scoring the sessions of closed features only. Guard rows carry no job and often no feature, so that rule would leave `no-guard-fight` empty; the run scores the sessions of ledger rows inside the window.
-- An `insufficient_evidence` L0 row stores score 0 and passed false. Count by `label`, never by `passed`, or insufficient rows enter a pass rate.
-- The `l1` sample is empty when the bound is closed or the scorer is not calibrated; a scorer file that does not parse shows status `invalid` with its error.
-
-## Reading the scores (factory-p3-scorers D9)
-
-Read when: `bee report scores` prints `too few runs`, an agreement share looks wrong, or a calibration row seems missing from a pass rate.
-
-- A pass rate needs 10 counted runs (passed plus failed), in the total and again in each window; below that the report prints `too few runs`, never a percentage. The 4 windows are consecutive spans of `--window`, newest first, ending now.
-- Calibration rows (`calibration: true`) are left out of every count and of agreement: they grade hand-picked cells, so they would skew a pass rate and make agreement circular. This is the reader's choice, not a locked decision; revisit it if calibration runs should show.
-- Agreement compares one row per cell (the newest) with known rework. A cell absent from the cell store is skipped, because its label is unknown. Known bad reads `trace.reopened_for_rework` truthy or any `NEEDS_REVISION` in `trace.semantic_judge`, in live and archived cells; `reopened_at` is not counted, as D9 names only the first.
-- Agreement is shown only for a check whose rows are all cell-scope.
+`bee eval run` also scores the closed features of its window and reports the `l1` block. The score row, the five L0 checks, the scorer files, calibration, the L1 step and `bee report scores` are in [eval-scores.md](eval-scores.md). Read that concept when a re-run adds no score row, the `l1` sample is empty, or `bee report scores` prints `too few runs`.
 
 ## The skill
 
-`bee-eval-upkeep` is started by a scheduler or the owner and runs the verb, names a surface owner for each candidate from the code that emits the failure, files one proposed PBI per candidate, and sends waggledance mail only when a candidate exists. It edits no source, skill or doctrine file, approves no gate, and writes bee state only through the CLI. Whether the waggledance tick dispatches every due kind, `eval` included, is waggledance code and was not known when this was written: check `waggledance upkeep daily --dry-run` before relying on the schedule.
+`bee-eval-upkeep` is started by a scheduler or the owner and runs the verb, runs the L1 step when it is allowed, names a surface owner for each candidate from the code that emits the failure, files one proposed PBI per candidate, and sends waggledance mail only when a candidate exists. It edits no source, skill, scorer or doctrine file, approves no gate, and writes bee state only through the CLI. The calibration procedure is in the skill. Whether the waggledance tick dispatches every due kind, `eval` included, is waggledance code and was not known when this was written: check `waggledance upkeep daily --dry-run` before relying on the schedule.
 
 ## Decisions
 
