@@ -13,7 +13,7 @@ bee:
   authoritative_for: "advisor-protocol: blind lanes and the convergence dossier"
   anchors: [skills/bee-hive/references/gates-and-delegation.md, packages/bee-rs/crates/bee/src/verbs/blind/mod.rs, packages/bee-rs/crates/bee/src/verbs/drivers/brief_lint.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee/prompts/advisor.md, skills/bee-shaping/SKILL.md]
   verified_at: 2026-12-13
-  verified_commit: c76ebc68b204a0c502afb57d4ad3892b5649cebe
+  verified_commit: da5b78d6c80702038b71b4cd9144255ed56a417c
 ---
 
 # Advisor Protocol — Blind Lanes and the Convergence Dossier

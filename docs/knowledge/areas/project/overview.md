@@ -17,15 +17,15 @@ bee:
   owns.tests: []
   anchors: [README.md, packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs, packages/bee-rs/crates/fleet/Cargo.toml, .github/workflows/ci.yml, scripts/release.sh]
   verified_at: 2026-12-13
-  verified_commit: 82937fb470c81b8f00cb5158f87645452a1a894f
+  verified_commit: da5b78d6c80702038b71b4cd9144255ed56a417c
 ---
 
 # Project map
 
 Read when: you open this repository cold and need to know where a component lives and which area concept to read next.
 
-**What this is a map of.** The tree at commit `ed537f060` (release 2.129.0),
-read on 2026-12-08. It names where things live and which area concept to open
+**What this is a map of.** This map holds for the commit in `bee.verified_commit`,
+read on the date in `bee.verified_at`. It names where things live and which area concept to open
 next. It holds no behavior: each area concept holds that. After a structural
 change (a new crate, a moved directory, a new area), re-derive this file from
 the tree. Do not patch it line by line.
