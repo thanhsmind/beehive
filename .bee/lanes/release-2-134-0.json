@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `bee gate --name uat --approved true --lane xia-temp-rollout` → `Gate \"uat\" set to true.`",
-    "asked_at": "2026-12-14T03:43:36.839Z",
+    "subject": "[2] `git log --oneline -1` → `ef0692525 Record release-2-134-0 decisions and lane state in the bee store`; `bee dispatch prepare` → `b957a44",
+    "asked_at": "2026-12-14T03:43:54.643Z",
     "session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6"
   },
   "gate_preview": {
