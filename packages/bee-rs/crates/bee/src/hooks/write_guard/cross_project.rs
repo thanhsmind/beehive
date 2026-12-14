@@ -164,6 +164,12 @@ impl Scope {
             || self.temp.as_deref() == Some(dir)
     }
 
+    fn is_throwaway_clone(&self, dir: &Path) -> bool {
+        self.temp.as_deref().is_some_and(|t| dir != t && dir.starts_with(t))
+            && dir.join(".git").is_dir()
+            && !dir.join(".bee").is_dir()
+    }
+
     fn other_root(&self, raw: &str, cwd: &Path) -> Option<PathBuf> {
         let path = expand(raw, cwd, self.home.as_deref())?;
         if self.roots.iter().any(|r| path.starts_with(r)) {
@@ -175,7 +181,7 @@ impl Scope {
         let mut start = path.clone();
         while !start.exists() && start.pop() {}
         for dir in start.ancestors() {
-            if self.is_boundary(dir) || !holds_root_marker(dir) {
+            if self.is_boundary(dir) || !holds_root_marker(dir) || self.is_throwaway_clone(dir) {
                 continue;
             }
             return if self.is_this_project(dir) { None } else { Some(dir.to_path_buf()) };
@@ -183,7 +189,10 @@ impl Scope {
         if path.is_dir() && !self.is_boundary(&path) {
             for entry in std::fs::read_dir(&path).ok()?.flatten() {
                 let child = entry.path();
-                if holds_root_marker(&child) && !self.is_this_project(&child) {
+                if holds_root_marker(&child)
+                    && !self.is_throwaway_clone(&child)
+                    && !self.is_this_project(&child)
+                {
                     return Some(child);
                 }
             }
