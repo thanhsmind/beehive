@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"knowledge-upkeep-20261214\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"knowledge-upkeep-20261214\" (lane).",
+  "next_action": "Merged into main at 26a2f9c; capture what settled, then bee close --feature knowledge-upkeep-20261214, then write the handoff and continue in this session.",
   "created_at": "2026-12-14T01:48:31.551Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "gate_preview": {
     "feature": "knowledge-upkeep-20261214",
@@ -147,12 +147,5 @@
     "rationale": null,
     "updated_at": "2026-12-14T01:50:00.414Z",
     "feature": "knowledge-upkeep-20261214"
-  },
-  "merge_ready": {
-    "since": "2026-12-14T01:52:38.873Z",
-    "branch": "wt/knowledge-upkeep-20261214",
-    "worktree_id": "beehive--wt--knowledge-upkeep-20261214",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
