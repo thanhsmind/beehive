@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[8] `.bee/scorers/efficiency.md` — `passing_score: 1`, `sampling_rate: 0.2`",
-    "asked_at": "2026-12-14T02:48:08.811Z",
+    "subject": "[3] `bee close` → \"beehive--wt--xia-temp-clone: kept — the last commit on wt/xia-temp-clone is younger than the age threshold\"",
+    "asked_at": "2026-12-14T03:01:34.668Z",
     "session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6"
   },
   "route": {

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "xia-temp-clone",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": true
   },
   "summary": "Feature \"xia-temp-clone\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at a5bb5db; reload the product and test \"xia-temp-clone\", then either approve uat (\"bee gate --name uat --approved true --lane xia-temp-clone\") or fix it in the worktree and merge again.",
+  "next_action": "bee close finished \"xia-temp-clone\" — feature is closed.",
   "created_at": "2026-12-14T02:10:41.847Z",
-  "run_state": "done",
+  "run_state": "shaping",
   "waiting_on": null,
   "gate_preview": {
     "feature": "xia-temp-clone",
