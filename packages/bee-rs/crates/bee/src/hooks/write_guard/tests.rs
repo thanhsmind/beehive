@@ -8084,10 +8084,30 @@ use std::process::ExitCode;
             "bee cross-project guard: \"{}\" belongs to another project ({}). \
 Do not read or work it from this session. \
 FIX: hand it to that project's own leader: run waggledance state <project-id>, then waggledance dispatch --project <project-id> --leader --request-id <id> --task \"<task>\" (the project id from waggledance list --json, never a path); if the waggledance CLI is missing, does not know the verb, is refused, or fails, call waggledance_ask_state for that project, then waggledance_dispatch with leader: true and the same request_id. \
-If the user asked you to research that repo from here, ask the user to add the path to guards.cross_project_allow in .bee/config.json.",
+To research an external repo, clone it into a fresh dir from mktemp -d and read it there; only a repo that must be read in place needs the user to add its path to guards.cross_project_allow in .bee/config.json.",
             path.display(),
             other.display()
         )
+    }
+
+    #[test]
+    fn cross_project_refusal_names_the_mktemp_clone_route_before_the_allow_list() {
+        let s = sup_fixture(None);
+        let denied = sup_read(&s, "src/main.rs").expect("refused");
+        assert!(denied.starts_with("bee cross-project guard: "), "{denied}");
+        assert!(
+            denied.contains(&format!("({})", s.managed.display())),
+            "{denied}"
+        );
+        assert!(denied.contains("waggledance dispatch --project"), "{denied}");
+        assert!(denied.contains("waggledance_dispatch with leader: true"), "{denied}");
+        let temp = denied.find("mktemp -d").expect("names mktemp -d");
+        let allow = denied
+            .find("guards.cross_project_allow")
+            .expect("names the allow list");
+        assert!(temp < allow, "{denied}");
+        assert!(denied[temp..allow].contains("read in place"), "{denied}");
+        assert!(!denied.contains("asked you to research"), "{denied}");
     }
 
     #[test]

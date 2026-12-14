@@ -22,6 +22,7 @@ Read when: work belongs to another project.
   `--task-file`, the fallback passes the file text as `task`.
   Never read, search or explore that project's code from this session:
   the write-guard refuses it and names the project root. For a research
-  read of another repo, the user adds its path to
-  `guards.cross_project_allow`.
+  read of an external repo, clone it into a fresh dir from `mktemp -d`
+  and read it there. Only a repo that must be read in place needs the
+  user to add its path to `guards.cross_project_allow`.
 <!-- /rule -->

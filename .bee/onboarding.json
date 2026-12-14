@@ -50,7 +50,7 @@
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
-      "cross-project.md": "7aaacec6dbf89d8b59d11839a1aa15571fabbf565dc87fda6219bacac370d57a",
+      "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
       "leader-detail.md": "968b6109484fa6a8d303787ad94378a3f7ba9e8c37344ad83d9eebfe5e678540",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
@@ -219,5 +219,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-13T07:46:16.712Z"
+  "updated_at": "2026-12-14T03:16:52.801Z"
 }

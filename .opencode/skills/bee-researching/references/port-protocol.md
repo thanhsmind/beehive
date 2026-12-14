@@ -48,8 +48,11 @@ any implementation judgment.
 
 1. **Stack ledger and local reuse** — `research-protocol.md` steps
    1–2, run first and unchanged.
-2. **Source recon** — read the external repo or source at the
-   resolved commit SHA, narrowed to the source manifest's scope.
+2. **Source recon** — clone the external repo into a fresh dir from
+   `mktemp -d`. Never clone under the project or under `.bee/tmp/`.
+   Record the commit SHA. Read the clone there, at that SHA, narrowed
+   to the source manifest's scope. The write-guard allows a plain
+   `git clone` into the temp dir, so no config edit is needed.
 3. **Dependency matrix** — one row per component, source mapped to
    local: `EXISTS` / `NEW` / `CONFLICT`. Every row carries an evidence
    label (`Local` / `Upstream` / `Docs` / `Inference`).
