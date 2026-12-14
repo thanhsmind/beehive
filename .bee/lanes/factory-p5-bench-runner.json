@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"factory-p5-bench-runner\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"factory-p5-bench-runner\" (lane).",
+  "next_action": "Merged into main at 0afdfbb; capture what settled, then bee close --feature factory-p5-bench-runner, then write the handoff and continue in this session.",
   "created_at": "2026-12-13T13:12:59.696Z",
   "run_state": "done",
   "waiting_on": null,
@@ -409,12 +409,5 @@
         "acceptance": "Truths hold; the report carries the red runs."
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-13T14:41:57.880Z",
-    "branch": "wt/factory-p5-bench-runner",
-    "worktree_id": "beehive--wt--factory-p5-bench-runner",
-    "uat": "approved",
-    "blocked_by": []
   }
 }
