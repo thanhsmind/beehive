@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"xia-temp-rollout\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"xia-temp-rollout\" (lane).",
+  "next_action": "Merged into main at 53e3b1c; reload the product and test \"xia-temp-rollout\", then either approve uat (\"bee gate --name uat --approved true --lane xia-temp-rollout\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-14T03:14:26.047Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: xia-temp-rollout",
+    "asked_at": "2026-12-14T03:28:28.604Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -553,12 +558,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-14T03:25:26.068Z",
-    "branch": "wt/xia-temp-rollout",
-    "worktree_id": "beehive--wt--xia-temp-rollout",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
