@@ -478,7 +478,8 @@ containment.
   `waggledance dispatch --project <project-id> --leader --request-id <id>`, with the
   MCP tools `waggledance_ask_state` then `waggledance_dispatch` (`leader: true`, same
   `request_id`) as the fallback (waggledance-cli-first D4, D2,
-  `docs/history/waggledance-cli-first/CONTEXT.md`); a user who wants the repo researched from here adds the
+  `docs/history/waggledance-cli-first/CONTEXT.md`); the research sentence names the temp clone route first (clone into a fresh `mktemp -d` dir and read it
+  there, contract dd5fe2a7); only a repo that must be read in place needs the user to add its
   path to `guards.cross_project_allow`. Tests: the `cross_project_*` cases in
   `write_guard/tests.rs` and `verbs/config.rs`; the Windows path forms are
   pinned by `cross_project_allow_honors_native_absolute_entry`,

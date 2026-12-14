@@ -8084,7 +8084,7 @@ use std::process::ExitCode;
             "bee cross-project guard: \"{}\" belongs to another project ({}). \
 Do not read or work it from this session. \
 FIX: hand it to that project's own leader: run waggledance state <project-id>, then waggledance dispatch --project <project-id> --leader --request-id <id> --task \"<task>\" (the project id from waggledance list --json, never a path); if the waggledance CLI is missing, does not know the verb, is refused, or fails, call waggledance_ask_state for that project, then waggledance_dispatch with leader: true and the same request_id. \
-If the user asked you to research that repo from here, ask the user to add the path to guards.cross_project_allow in .bee/config.json.",
+To research an external repo, clone it into a fresh dir from mktemp -d and read it there; only a repo that must be read in place needs the user to add its path to guards.cross_project_allow in .bee/config.json.",
             path.display(),
             other.display()
         )
