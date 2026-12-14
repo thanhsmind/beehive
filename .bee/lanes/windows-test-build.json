@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[5] Output `bee report errors --since 24h --json`: \"\\\"key\\\": \\\"b7ed0604a9f5\\\" … \\\"count\\\": 59 … \\\"source\\\": \\\"stop-block\\\", \\\"code\\\": \\\"clai",
-    "asked_at": "2026-12-13T11:57:35.982Z",
-    "session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b"
+    "subject": "[9] `git merge-tree --write-tree main <ref> | head -1` so với `git rev-parse 'main^{tree}'` → `6916dc30…`",
+    "asked_at": "2026-12-13T19:06:07.399Z",
+    "session": "22ca2bbb-b518-40b0-bf18-728419d82c81"
   },
   "route": {
     "class": "bugfix",

@@ -1116,6 +1116,9 @@
     "contract:citation-refusal-delta",
     "parked",
     "contract:opencode-parked",
-    "contract:citation-matcher-scope"
+    "contract:citation-matcher-scope",
+    "p5",
+    "benchmark",
+    "contract:factory-p5-bench-runner"
   ]
 }
