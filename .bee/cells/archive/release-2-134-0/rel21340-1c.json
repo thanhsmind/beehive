@@ -1,0 +1,113 @@
+{
+  "id": "rel21340-1c",
+  "feature": "release-2-134-0",
+  "title": "Check the published 2.134.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21340-1"
+  ],
+  "decisions": [
+    "11d050b7",
+    "c818da39-67e6-412e-85f7-7e2ec1ce956d"
+  ],
+  "files": [
+    "docs/history/release-2-134-0/reports/rel21340-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-134-0/CONTEXT.md",
+    "docs/history/release-2-134-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.134.0; tag v2.134.0 exists locally and on origin (git ls-remote --tags origin v2.134.0); the GitHub release v2.134.0 lists the five binaries and SHA256SUMS (gh release view v2.134.0 --json assets); the release-binaries run for v2.134.0 concluded success. Write each check with its command and output to docs/history/release-2-134-0/reports/rel21340-1c.md and commit it with the trailer cell: rel21340-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.134.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel-check",
+    "outcome": "v2.134.0 checked read-only: manifests 2.134.0, tag on origin at e9c8ab9, 5 binaries + SHA256SUMS, release-binaries run 49207864436 success — 0061d323654e2d682c57fd378a5cc81addc1899a",
+    "files_changed": [
+      "docs/history/release-2-134-0/reports/rel21340-1c.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-14T04:23:05.962Z",
+    "behavior_change": false,
+    "verification_evidence": "https://github.com/thanhsmind/beehive/releases/tag/v2.134.0 — 6 assets",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+    "verify_command": "gh release view v2.134.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-14T04:22:04.910Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "read the real release assets, the SHA256SUMS content and the per-job run conclusions, not only the run list"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "checked the run attempt (2) to confirm the upstream rerun claim before noting it"
+      }
+    ],
+    "changed_lines": 71,
+    "report": {
+      "outcome": "v2.134.0 checked read-only: manifests 2.134.0, tag on origin at e9c8ab9, 5 binaries + SHA256SUMS, release-binaries run 49207864436 success — 0061d323654e2d682c57fd378a5cc81addc1899a",
+      "commit": "0061d323654e2d682c57fd378a5cc81addc1899a",
+      "files": [
+        "docs/history/release-2-134-0/reports/rel21340-1c.md"
+      ],
+      "tests": "gh release view v2.134.0 --json assets --jq '.assets | length' — green:live — https://github.com/thanhsmind/beehive/releases/tag/v2.134.0 — 6 assets",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — read the real release assets, the SHA256SUMS content and the per-job run conclusions, not only the run list",
+        "bee-principle-verify-before-reporting — checked the run attempt (2) to confirm the upstream rerun claim before noting it"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — docs-only report, no Rust touched"
+      ],
+      "found": [
+        "D1 requires release.sh's final OK; upstream rel21340-1 records it was never printed (HEAD moved past tag), so D1's literal done-condition is unmet even though C1 artifacts are all correct"
+      ],
+      "patch_id": "a109b7f90ad5e1a67185c6331e8aeb2f6fc15b1a"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — docs-only report, no Rust touched"
+    ],
+    "found": [
+      "D1 requires release.sh's final OK; upstream rel21340-1 records it was never printed (HEAD moved past tag), so D1's literal done-condition is unmet even though C1 artifacts are all correct"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 21924,
+    "cached": 131765,
+    "total": 153689,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 21924,
+        "cached": 131765,
+        "total": 153689
+      }
+    },
+    "jobs": [
+      "job-1797222127740-1981963-1"
+    ]
+  }
+}

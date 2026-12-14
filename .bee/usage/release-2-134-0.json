@@ -1,0 +1,90 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "release-2-134-0",
+  "closed_at": "2026-12-14T04:23:09.451Z",
+  "sessions": [
+    {
+      "session_id": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 456,
+          "output": 96813,
+          "cache_write": 227002,
+          "cache_read": 30522118,
+          "new": 324271,
+          "cached": 30522118,
+          "total": 30846389
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797214102911,
+      "ended_ms": 1797222185737,
+      "totals": {
+        "new": 324271,
+        "cached": 30522118,
+        "total": 30846389
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 324271,
+      "cached": 30522118,
+      "total": 30846389
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 346195,
+      "cached": 30653883,
+      "total": 31000078
+    },
+    "herding": {
+      "new": 21924,
+      "cached": 131765,
+      "total": 153689,
+      "models": {
+        "claude-opus-5-5": {
+          "input": 14,
+          "output": 4653,
+          "cache_write": 17257,
+          "cache_read": 131765,
+          "new": 21924,
+          "cached": 131765,
+          "total": 153689
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "8703bd84-2f59-4ac2-bcbe-64059891b6c9",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 14,
+          "output": 4653,
+          "cache_write": 17257,
+          "cache_read": 131765,
+          "new": 21924,
+          "cached": 131765,
+          "total": 153689
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797222128302,
+      "ended_ms": 1797222181139,
+      "totals": {
+        "new": 21924,
+        "cached": 131765,
+        "total": 153689
+      },
+      "job_id": "job-1797222127740-1981963-1"
+    }
+  ]
+}

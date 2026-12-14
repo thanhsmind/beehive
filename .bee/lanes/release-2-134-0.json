@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[2] `git log --oneline -1` → `ef0692525 Record release-2-134-0 decisions and lane state in the bee store`; `bee dispatch prepare` → `b957a44",
-    "asked_at": "2026-12-14T03:43:54.643Z",
+    "subject": "[3] `scripts/release.sh:362-365` — `grep -q \"SHA256SUMS\"`, `[ \"$BIN_COUNT\" -ge 5 ]`",
+    "asked_at": "2026-12-14T03:58:18.046Z",
     "session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6"
   },
   "gate_preview": {
