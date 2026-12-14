@@ -13,7 +13,7 @@ bee:
   authoritative_for: "workflow-state: per-feature outcome scorecard metrics, sources, and missing-data rules"
   anchors: [packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, packages/bee-rs/crates/bee/src/verbs/state_group/waiting_on.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/policy.rs, packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs]
   verified_at: 2026-12-13
-  verified_commit: 478a4476454a239ea67afbdc6271aca6b8aba207
+  verified_commit: 3334809b67893fc9253bf3c24cd0ada1fb537c35
 ---
 
 # Workflow State — the per-feature outcome scorecard (`bee report outcomes --by-feature`)
