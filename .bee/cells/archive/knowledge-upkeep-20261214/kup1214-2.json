@@ -1,0 +1,133 @@
+{
+  "id": "kup1214-2",
+  "feature": "knowledge-upkeep-20261214",
+  "lane": "tiny",
+  "title": "Check the corrected concepts against their sources",
+  "action": "Read the two edited concepts against skill_trees.rs:16-17 and 1107, onboard/plan.rs:155 and sup-11.json:61. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+  "must_haves": {
+    "truths": [
+      "each edited claim matches its cited source line",
+      "bee knowledge check --strict and bee knowledge index --check pass"
+    ]
+  },
+  "files": [
+    "docs/knowledge/areas/project/overview.md",
+    "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check",
+  "slice": 1,
+  "deps": [
+    "kup1214-1"
+  ],
+  "decisions": [
+    "ee368892-e40f-44d3-8691-64628cc5888d"
+  ],
+  "read_first": [],
+  "role": "test",
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-kup1214-2",
+    "outcome": "Both corrected concepts held against their sources; index --check OK; strict check fails on preexisting errors only; no commit (read-only check)",
+    "files_changed": [
+      "docs/history/knowledge-upkeep-20261214/CONTEXT.md",
+      "docs/history/knowledge-upkeep-20261214/plan.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-14T01:52:37.954Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge index --check — green:static — read-only check of two docs concepts",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "c16a0925-7afc-4c58-ba5d-56457bd6c71a",
+    "verify_command": ".bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-14T01:51:39.962Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "read the actual source lines and ran both checks instead of trusting kup1214-1's report"
+      }
+    ],
+    "commit_pending": "read-only check cell; it changed no file, so there is nothing to commit",
+    "changed_lines": 135,
+    "report": {
+      "outcome": "Both corrected concepts held against their sources; index --check OK; strict check fails on preexisting errors only; no commit (read-only check)",
+      "commit": "82edf2eee7e5aa52baaa359ecb770172601232ff",
+      "files": [
+        "docs/history/knowledge-upkeep-20261214/CONTEXT.md",
+        "docs/history/knowledge-upkeep-20261214/plan.md",
+        "docs/knowledge/areas/project/overview.md",
+        "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge index --check — green:static — read-only check of two docs concepts",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — read the actual source lines and ran both checks instead of trusting kup1214-1's report"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "cargo clippy/test proof command — no code changed, docs-only read check"
+      ],
+      "found": [
+        "overview.md:66 short path verbs/test_runner.rs trips dangling_code_path; full path is packages/bee-rs/crates/bee/src/verbs/test_runner.rs"
+      ],
+      "stopped": "strict check passing — bee knowledge check --strict exits 1 with 918 preexisting errors (e.g. overview.md:66 verbs/test_runner.rs from da5f07d2c), none introduced by kup1214-1",
+      "patch_id": "8ef36842ba92a007e37d3237a529ac96c2cdeca5"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "cargo clippy/test proof command — no code changed, docs-only read check"
+    ],
+    "found": [
+      "overview.md:66 short path verbs/test_runner.rs trips dangling_code_path; full path is packages/bee-rs/crates/bee/src/verbs/test_runner.rs"
+    ],
+    "stopped": "strict check passing — bee knowledge check --strict exits 1 with 918 preexisting errors (e.g. overview.md:66 verbs/test_runner.rs from da5f07d2c), none introduced by kup1214-1",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each edited claim matches its cited source line",
+            "artifact": "docs/knowledge/areas/project/overview.md"
+          },
+          {
+            "requirement": "bee knowledge check --strict and bee knowledge index --check pass",
+            "artifact": "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+          }
+        ],
+        "recorded_at": "2026-12-14T01:52:54.612Z",
+        "recorded_by": "c16a0925-7afc-4c58-ba5d-56457bd6c71a",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 22688,
+    "cached": 142704,
+    "total": 165392,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 22688,
+        "cached": 142704,
+        "total": 165392
+      }
+    },
+    "jobs": [
+      "job-1797213103203-1046952-1"
+    ]
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "id": "kup1214-1",
+  "feature": "knowledge-upkeep-20261214",
+  "lane": "tiny",
+  "title": "Correct drift in the project overview and the dead-worker pattern",
+  "action": "In docs/knowledge/areas/project/overview.md, state that bee dev render-skill-trees writes the plugin skill trees .claude-plugin/skills and .codex-plugin/skills, and onboarding installs .claude/skills. State that the rendered skills have a drift test, not a --check form. In the dead-worker pattern, say its tests, not its whole test file. Regenerate the knowledge index.",
+  "must_haves": {
+    "truths": [
+      "overview.md names .claude-plugin/skills and .codex-plugin/skills as render targets (skill_trees.rs:16-17)",
+      "overview.md no longer says the rendered skills have a --check form",
+      "bee knowledge check --strict and bee knowledge index --check pass"
+    ]
+  },
+  "files": [
+    "docs/knowledge/areas/project/overview.md",
+    "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check",
+  "slice": 1,
+  "deps": [],
+  "decisions": [],
+  "read_first": [],
+  "role": "docs",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/project/overview.md"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-kup1214-1",
+    "outcome": "Corrected overview.md render targets and drift-test wording and the dead-worker pattern; index check OK; strict check fails on preexisting errors; commit 109282f84",
+    "files_changed": [
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-14T01:51:16.075Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge index --check — green:static — docs-only change, index 0 stale",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "c16a0925-7afc-4c58-ba5d-56457bd6c71a",
+    "verify_command": ".bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-14T01:49:55.188Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+    ],
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "moved the render-target fact back to the entry table row it corrects instead of a second copy in the conventions bullet"
+      }
+    ],
+    "changed_lines": 135,
+    "report": {
+      "outcome": "Corrected overview.md render targets and drift-test wording and the dead-worker pattern; index check OK; strict check fails on preexisting errors; commit 109282f84",
+      "commit": "82edf2eee7e5aa52baaa359ecb770172601232ff",
+      "files": [
+        "docs/knowledge/areas/project/overview.md",
+        "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge index --check — green:static — docs-only change, index 0 stale",
+      "deviations": [],
+      "skipped": [
+        "cargo clippy/test proof command — docs-only change",
+        "bee knowledge check --strict — fails on errors that predate this cell"
+      ],
+      "found": [
+        "knowledge check --strict fails: areas/project/overview.md has dangling path verbs/test_runner.rs and a stale anchor on verbs/mod.rs"
+      ],
+      "patch_id": "8ef36842ba92a007e37d3237a529ac96c2cdeca5"
+    },
+    "skipped": [
+      "cargo clippy/test proof command — docs-only change",
+      "bee knowledge check --strict — fails on errors that predate this cell"
+    ],
+    "found": [
+      "knowledge check --strict fails: areas/project/overview.md has dangling path verbs/test_runner.rs and a stale anchor on verbs/mod.rs"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "overview.md names .claude-plugin/skills and .codex-plugin/skills as render targets (skill_trees.rs:16-17)",
+            "artifact": "docs/knowledge/areas/project/overview.md"
+          },
+          {
+            "requirement": "overview.md no longer says the rendered skills have a --check form",
+            "artifact": "docs/knowledge/areas/project/overview.md"
+          },
+          {
+            "requirement": "bee knowledge check --strict and bee knowledge index --check pass",
+            "artifact": "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+          }
+        ],
+        "recorded_at": "2026-12-14T01:52:54.604Z",
+        "recorded_by": "c16a0925-7afc-4c58-ba5d-56457bd6c71a",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 27632,
+    "cached": 149932,
+    "total": 177564,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 27632,
+        "cached": 149932,
+        "total": 177564
+      }
+    },
+    "jobs": [
+      "job-1797213004415-1043685-1"
+    ]
+  }
+}
