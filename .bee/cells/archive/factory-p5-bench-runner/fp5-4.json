@@ -1,0 +1,160 @@
+{
+  "feature": "factory-p5-bench-runner",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/factory-p5-bench-runner/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "id": "fp5-4",
+  "title": "Pin the bench caps, meter, contamination and report with independent tests",
+  "role": "test",
+  "tester_rule": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+  ],
+  "decisions": [
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "a304a063-aa3a-42c3-89f4-b0177ad05657"
+  ],
+  "deps": [
+    "fp5-1",
+    "fp5-2",
+    "fp5-3"
+  ],
+  "must_haves": {
+    "truths": [
+      "each fp5-1 and fp5-2 truth has a named test that fails when its change is reverted",
+      "bench run --dry-run on a fixture task lists the planned runs and writes nothing"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code",
+      "No live model call"
+    ]
+  },
+  "action": "You are the independent tester for fp5-1 and fp5-2. Revert each change in a scratch copy to see its test fail; never leave production files changed. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench",
+  "acceptance": "Truths hold; the report carries the red runs.",
+  "status": "capped",
+  "trace": {
+    "worker": "fp5-4-w",
+    "outcome": "Hardened the bench dry-run test and added 3 bench tests (config doc, text=json report, outcome columns); all 33 fp5-1/fp5-2 mutations go red, 28 bench tests green; commit cdf59cb8a9606e94ecface0722dcc9ce2c41f490",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only cell; bench_group tests 28 passed, 33-mutation sweep red in scratch copy"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T14:41:57.386Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench — green:unit — test-only change in bench_group.rs; 28 passed; clippy -D warnings clean; 33-mutation sweep in scratch copy all red",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench",
+    "claimed_at": "2026-12-13T13:33:12.592Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only cell; bench_group tests 28 passed, 33-mutation sweep red in scratch copy",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "led me to break production code to watch each test go red instead of trusting the green count"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "every truth was checked by a reverted change in a scratch copy; this caught the surviving contaminated-count mutation"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the new report test compares the visible text with the JSON rows, not the internals"
+      }
+    ],
+    "changed_lines": 58,
+    "report": {
+      "outcome": "Hardened the bench dry-run test and added 3 bench tests (config doc, text=json report, outcome columns); all 33 fp5-1/fp5-2 mutations go red, 28 bench tests green; commit cdf59cb8a9606e94ecface0722dcc9ce2c41f490",
+      "commit": "cdf59cb8a9606e94ecface0722dcc9ce2c41f490",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench — green:red-first — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench — green:unit — test-only change in bench_group.rs; 28 passed; clippy -D warnings clean; 33-mutation sweep in scratch copy all red",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — led me to break production code to watch each test go red instead of trusting the green count"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — every truth was checked by a reverted change in a scratch copy; this caught the surviving contaminated-count mutation",
+        "bee-principle-test-behavior-not-structure — the new report test compares the visible text with the JSON rows, not the internals"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full-suite cargo test --release --no-fail-fast — 30-minute round limit already passed after the mutation sweep; only bench tests changed"
+      ],
+      "unknowns": [
+        "the time-cap mutation goes red as a hang (480s timeout), not as an assertion failure"
+      ],
+      "found": [
+        "cargo clippy --all-targets -D warnings fails on pre-existing lints in tests specs_fence, skill_triggers and the fleet crate (io_other_error), outside this cell"
+      ],
+      "patch_id": "ff7b6c16f7c8e8fac0a33a141247d4da38858f1a"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full-suite cargo test --release --no-fail-fast — 30-minute round limit already passed after the mutation sweep; only bench tests changed"
+    ],
+    "unknowns": [
+      "the time-cap mutation goes red as a hang (480s timeout), not as an assertion failure"
+    ],
+    "found": [
+      "cargo clippy --all-targets -D warnings fails on pre-existing lints in tests specs_fence, skill_triggers and the fleet crate (io_other_error), outside this cell"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each fp5-1 and fp5-2 truth has a named test that fails when its change is reverted",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "bench run --dry-run on a fixture task lists the planned runs and writes nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T14:42:05.747Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 115189,
+    "cached": 3305636,
+    "total": 3420825,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 115189,
+        "cached": 3305636,
+        "total": 3420825
+      }
+    },
+    "jobs": [
+      "job-1797168793046-3621176-1"
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "feature": "factory-p5-bench-runner",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/factory-p5-bench-runner/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "id": "fp5-2",
+  "title": "Add the bench report with spread",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "decisions": [
+    "D6",
+    "a304a063-aa3a-42c3-89f4-b0177ad05657"
+  ],
+  "deps": [
+    "fp5-1"
+  ],
+  "must_haves": {
+    "truths": [
+      "the bench report prints one row per task and setup with runs, correct, capped, contaminated, and mean and min-max of output, cache-read and seconds",
+      "the report footer names what the numbers cannot show",
+      "--json gives the same rows"
+    ],
+    "why": "P5 asks for a correctness-by-cost table with spread.",
+    "out_of_scope": [
+      "the run loop"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "action": "Tests red-first on a runs.jsonl fixture. Add bench report to bench_group.rs and the registry. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench",
+  "acceptance": "Truths hold with named tests.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fp5-2-w",
+    "outcome": "Added bee bench report with spread, footer and --json, registry entry bench.report; commit 506849f88",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the bench verbs"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T13:30:39.177Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — touched bench_group.rs, registry and the pinned flag count",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench",
+    "claimed_at": "2026-12-13T13:24:49.708Z",
+    "knowledge_delta": [],
+    "sync_ack": "suspect concepts are outside the bench verbs",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 212,
+    "report": {
+      "outcome": "Added bee bench report with spread, footer and --json, registry entry bench.report; commit 506849f88",
+      "commit": "506849f88b3d5296521e87942bcf7495425b30ec",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/catalog.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench — green:unit — cargo clippy -- -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — touched bench_group.rs, registry and the pinned flag count",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "knowledge delta — no bench concept exists in docs/knowledge to extend"
+      ],
+      "found": [
+        "catalog.rs PINNED_FLAG_COUNT 288 to 289 for --batch, outside the cell's file list"
+      ],
+      "patch_id": "d8ce62b89b05bad971730d8848ebbbc425e0f605"
+    },
+    "skipped": [
+      "knowledge delta — no bench concept exists in docs/knowledge to extend"
+    ],
+    "found": [
+      "catalog.rs PINNED_FLAG_COUNT 288 to 289 for --batch, outside the cell's file list"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 212 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the bench report prints one row per task and setup with runs, correct, capped, contaminated, and mean and min-max of output, cache-read and seconds",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "the report footer names what the numbers cannot show",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "--json gives the same rows",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T14:42:05.721Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 54118,
+    "cached": 454262,
+    "total": 508380,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 54118,
+        "cached": 454262,
+        "total": 508380
+      }
+    },
+    "jobs": [
+      "job-1797168290240-3521432-1"
+    ]
+  }
+}

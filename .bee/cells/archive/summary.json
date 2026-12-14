@@ -2853,5 +2853,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-13T12:28:46.427Z"
+  },
+  "factory-p5-bench-runner": {
+    "capped": 4,
+    "dropped": 0,
+    "archived_at": "2026-12-14T00:54:51.544Z"
   }
 }

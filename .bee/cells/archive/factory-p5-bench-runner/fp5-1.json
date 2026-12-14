@@ -1,0 +1,191 @@
+{
+  "feature": "factory-p5-bench-runner",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/factory-p5-bench-runner/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "id": "fp5-1",
+  "title": "Add the bench task file, token meter and run verb with the owner's caps",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "docs/config-reference.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D7",
+    "a304a063-aa3a-42c3-89f4-b0177ad05657"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "the task file parser reads id, base, check, forbid and the body and refuses a file missing base or check",
+      "the token meter counts one usage per message id from a transcript fixture",
+      "a run crossing a per-run cap is cancelled and recorded with outcome capped and the cap name",
+      "the batch stops before a launch when the remaining budget is below one run's cap, and after max_capped capped runs",
+      "a transcript naming a forbid entry gives outcome contaminated",
+      "each run appends one bee-bench-run/1 row to .bee/bench/runs.jsonl",
+      "the bench config block is read with the owner's defaults and documented"
+    ],
+    "why": "P5 needs a runner that holds the owner's bounds (decision 40f1da30).",
+    "out_of_scope": [
+      "choosing tasks",
+      "the report"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No live model call in tests"
+    ]
+  },
+  "action": "Tests red-first on fixtures; inject the herding launcher and cancel behind a trait so tests never start a model. Build verbs/bench_group.rs with the task parser, meter, caps, run loop and row writer; register bench run in the registry; document the bench config block. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench",
+  "acceptance": "All truths hold with named tests; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fp5-1-w",
+    "outcome": "bee bench run with task parser, meter, caps, forbid scan and row writer; 19 bench tests, clippy and full suite green; commit f86579352",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "docs/config-reference.md"
+    ],
+    "deviations": [
+      "sync-ack: suspect concepts are outside the bench verbs"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T13:24:49.005Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -- -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — whole crate, new verb plus registry and flag-pin tests",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench",
+    "claimed_at": "2026-12-13T13:13:51.606Z",
+    "knowledge_delta": [],
+    "sync_ack": "suspect concepts are outside the bench verbs",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "proved red by mutating the output-cap compare (7 tests failed)"
+      },
+      {
+        "slug": "bee-principle-smallest-honest-shape",
+        "changed": "one Host trait instead of separate launcher and cancel seams"
+      }
+    ],
+    "changed_lines": 1045,
+    "report": {
+      "outcome": "bee bench run with task parser, meter, caps, forbid scan and row writer; 19 bench tests, clippy and full suite green; commit f86579352",
+      "commit": "f865793527e6f1c9a30a58b3d733e0f43ac57dac",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "docs/config-reference.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- bench — green:unit — cargo clippy -- -D warnings && cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — whole crate, new verb plus registry and flag-pin tests",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — proved red by mutating the output-cap compare (7 tests failed)",
+        "bee-principle-smallest-honest-shape — one Host trait instead of separate launcher and cancel seams"
+      ],
+      "skipped": [
+        "live bench run against herding — no live model call allowed",
+        "knowledge concept and bee.anchors — fp5-3 owns bench.md"
+      ],
+      "unknowns": [
+        "the real Host was never run end to end",
+        "hooks::write_guard git_merge_refusal test failed once in the full run and passed on rerun"
+      ],
+      "found": [
+        "catalog.rs PINNED_FLAG_COUNT had to move 284 to 288, outside the cell file list"
+      ],
+      "patch_id": "65625cc12f08560d8270726798e427436e60bf68"
+    },
+    "skipped": [
+      "live bench run against herding — no live model call allowed",
+      "knowledge concept and bee.anchors — fp5-3 owns bench.md"
+    ],
+    "unknowns": [
+      "the real Host was never run end to end",
+      "hooks::write_guard git_merge_refusal test failed once in the full run and passed on rerun"
+    ],
+    "found": [
+      "catalog.rs PINNED_FLAG_COUNT had to move 284 to 288, outside the cell file list"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 1045 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the task file parser reads id, base, check, forbid and the body and refuses a file missing base or check",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "the token meter counts one usage per message id from a transcript fixture",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "a run crossing a per-run cap is cancelled and recorded with outcome capped and the cap name",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "the batch stops before a launch when the remaining budget is below one run's cap, and after max_capped capped runs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "a transcript naming a forbid entry gives outcome contaminated",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "each run appends one bee-bench-run/1 row to .bee/bench/runs.jsonl",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          },
+          {
+            "requirement": "the bench config block is read with the owner's defaults and documented",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/bench_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-13T14:42:05.708Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 116871,
+    "cached": 1264793,
+    "total": 1381664,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 116871,
+        "cached": 1264793,
+        "total": 1381664
+      }
+    },
+    "jobs": [
+      "job-1797167632270-3397635-1"
+    ]
+  }
+}

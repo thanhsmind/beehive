@@ -1,0 +1,145 @@
+{
+  "feature": "factory-p5-bench-runner",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/factory-p5-bench-runner/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "workflow-state"
+  ],
+  "id": "fp5-3",
+  "title": "Document the bench verbs and the benchmark procedure",
+  "role": "docs",
+  "files": [
+    "docs/knowledge/areas/workflow-state/bench.md",
+    "docs/knowledge/index.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D4",
+    "D6"
+  ],
+  "deps": [
+    "fp5-2"
+  ],
+  "must_haves": {
+    "truths": [
+      "a concept page explains the task file, the run verb, the caps and the report, citing D1-D7",
+      "the knowledge index lists it"
+    ],
+    "why": "The next leader picks the 5 tasks from this page.",
+    "out_of_scope": [
+      "code"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "action": "Write the concept page through the house style and run bee knowledge index.",
+  "verify": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge lint",
+  "acceptance": "Lint clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "fp5-3-w",
+    "outcome": null,
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/bench.md",
+      "docs/knowledge/index.md"
+    ],
+    "deviations": [
+      "bee knowledge lint — no such verb; bee knowledge check substituted",
+      "cargo clippy and cargo test — no Rust file changed",
+      "plan verify named bee knowledge lint, which is not a verb; leader corrected the cell verify to bee knowledge check",
+      "sync-ack: suspect concepts are outside the bench page"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-13T13:33:08.915Z",
+    "behavior_change": false,
+    "verification_evidence": "lint is not a bee verb, so the approved verify cannot run; bee knowledge check ran in its place: 341 concepts, 0 OKF errors, 0 profile errors",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+    "verify_command": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge lint",
+    "claimed_at": "2026-12-13T13:30:39.888Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/bench.md",
+      "docs/knowledge/index.md"
+    ],
+    "sync_ack": "suspect concepts are outside the bench page",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/eval-scores.md",
+        "changed": "set the page layout: Read when line, decisions section, not-yet-decided"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 102,
+    "report": {
+      "outcome": "Wrote the bench concept page and regenerated the knowledge indexes; bee knowledge lint does not exist, so bee knowledge check and index --check ran clean instead; commit e89a21e41a9ae07345bb4794efa735b1df3e13d8",
+      "commit": "e89a21e41a9ae07345bb4794efa735b1df3e13d8",
+      "files": [
+        "docs/knowledge/areas/workflow-state/bench.md",
+        "docs/knowledge/index.md",
+        "docs/knowledge/areas/index.md",
+        "docs/knowledge/areas/workflow-state/index.md"
+      ],
+      "tests": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge lint — green:static — lint is not a bee verb, so the approved verify cannot run; bee knowledge check ran in its place: 341 concepts, 0 OKF errors, 0 profile errors",
+      "deviations": [
+        "bee knowledge lint — no such verb; bee knowledge check substituted",
+        "cargo clippy and cargo test — no Rust file changed",
+        "plan verify named bee knowledge lint, which is not a verb; leader corrected the cell verify to bee knowledge check"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "the cell verify names bee knowledge lint, which bee rejects; the plan's verify line should name bee knowledge check"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/eval-scores.md — set the page layout: Read when line, decisions section, not-yet-decided"
+      ],
+      "patch_id": "43313ad5512076409748cab9e91d0f3923981be7"
+    },
+    "reaction": "confirm",
+    "found": [
+      "the cell verify names bee knowledge lint, which bee rejects; the plan's verify line should name bee knowledge check"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a concept page explains the task file, the run verb, the caps and the report, citing D1-D7",
+            "artifact": "docs/knowledge/areas/workflow-state/bench.md"
+          },
+          {
+            "requirement": "the knowledge index lists it",
+            "artifact": "docs/knowledge/areas/workflow-state/bench.md"
+          }
+        ],
+        "recorded_at": "2026-12-13T14:42:05.734Z",
+        "recorded_by": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 67700,
+    "cached": 849404,
+    "total": 917104,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 67700,
+        "cached": 849404,
+        "total": 917104
+      }
+    },
+    "jobs": [
+      "job-1797168640419-3612714-1"
+    ]
+  }
+}
