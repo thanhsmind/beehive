@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "release-2-134-0",
   "mode": "tiny",
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"release-2-134-0\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"release-2-134-0\" (lane).",
+  "next_action": "bee close finished \"release-2-134-0\" — feature is closed.",
   "created_at": "2026-12-14T03:42:52.717Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "[3] `scripts/release.sh:362-365` — `grep -q \"SHA256SUMS\"`, `[ \"$BIN_COUNT\" -ge 5 ]`",
-    "asked_at": "2026-12-14T03:58:18.046Z",
-    "session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6"
-  },
+  "waiting_on": null,
   "gate_preview": {
     "feature": "release-2-134-0",
     "plan_sha256": "67c3b874632d8ee4bf442f0d57fb32602492c1d962459c3be493d9e5b88395e7",
