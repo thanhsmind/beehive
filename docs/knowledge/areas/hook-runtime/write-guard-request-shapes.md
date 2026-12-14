@@ -438,12 +438,13 @@ containment.
   verbatim `\\?\C:\…` form on one side only, and a refusal printed that prefix
   (windows-runtime-tests D1, D3).
 - Temp clone exemption (xia-temp-clone D1-D3, `Scope::is_throwaway_clone`): a root strictly below the
-  system temp dir whose `.git` is a directory and that holds no `.bee/onboarding.json` is not another
+  system temp dir whose `.git` is a directory and that holds no `.bee` directory is not another
   project, at both return sites of `other_root`, so a xia session reads its own throwaway clone with no
-  allow entry. Limits: an onboarded root under temp, a `.git`-only repo outside temp, and a linked
+  allow entry. Limits: any root under temp that holds a `.bee` directory, a `.git`-only repo outside temp, and a linked
   worktree (`.git` is a file) stay refused. The waggledance registry is not consulted here, because
-  `other_root` runs before the registry is resolved and a registered project always carries
-  `onboarding.json`; that is a reasoned guess, not a tested fact.
+  `other_root` runs before the registry is resolved and a registered project holds `.bee`. The key is
+  the directory, not `onboarding.json`: a bee workspace with a `.bee` directory but no `onboarding.json` slipped through the
+  file key and broke the supervisor registry test (xtc-2).
 - Allowed despite a match (D4): `guards.cross_project_allow` in `.bee/config.json`
   (and the local overlay), `permissions.additionalDirectories` of
   `~/.claude/settings.json`, `<root>/.claude/settings.json` and

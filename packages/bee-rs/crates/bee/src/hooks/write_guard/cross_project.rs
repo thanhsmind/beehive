@@ -167,7 +167,7 @@ impl Scope {
     fn is_throwaway_clone(&self, dir: &Path) -> bool {
         self.temp.as_deref().is_some_and(|t| dir != t && dir.starts_with(t))
             && dir.join(".git").is_dir()
-            && !dir.join(".bee").join("onboarding.json").is_file()
+            && !dir.join(".bee").is_dir()
     }
 
     fn other_root(&self, raw: &str, cwd: &Path) -> Option<PathBuf> {
