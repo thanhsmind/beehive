@@ -1119,6 +1119,7 @@
     "contract:citation-matcher-scope",
     "p5",
     "benchmark",
-    "contract:factory-p5-bench-runner"
+    "contract:factory-p5-bench-runner",
+    "contract:knowledge-upkeep-20261214"
   ]
 }

@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0",
+  "feature": "knowledge-upkeep-20261214",
+  "mode": null,
+  "phase": "exploring",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"knowledge-upkeep-20261214\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"knowledge-upkeep-20261214\" (lane).",
+  "created_at": "2026-12-14T01:48:31.551Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "gate_preview": {
+    "feature": "knowledge-upkeep-20261214",
+    "plan_sha256": "20bccb032056f9ea0bdccaeaa34439e651e8674d11499fcf009a0c80f30b9bae",
+    "previewed_at": "2026-12-14T01:49:43.752Z",
+    "cells": [
+      {
+        "id": "kup1214-1",
+        "feature": "knowledge-upkeep-20261214",
+        "lane": "tiny",
+        "title": "Correct drift in the project overview and the dead-worker pattern",
+        "action": "In docs/knowledge/areas/project/overview.md, state that bee dev render-skill-trees writes the plugin skill trees .claude-plugin/skills and .codex-plugin/skills, and onboarding installs .claude/skills. State that the rendered skills have a drift test, not a --check form. In the dead-worker pattern, say its tests, not its whole test file. Regenerate the knowledge index.",
+        "must_haves": {
+          "truths": [
+            "overview.md names .claude-plugin/skills and .codex-plugin/skills as render targets (skill_trees.rs:16-17)",
+            "overview.md no longer says the rendered skills have a --check form",
+            "bee knowledge check --strict and bee knowledge index --check pass"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/project/overview.md",
+          "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 1,
+        "deps": [],
+        "decisions": [],
+        "read_first": [],
+        "role": "docs",
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/project/overview.md"
+        ]
+      },
+      {
+        "id": "kup1214-2",
+        "feature": "knowledge-upkeep-20261214",
+        "lane": "tiny",
+        "title": "Check the corrected concepts against their sources",
+        "action": "Read the two edited concepts against skill_trees.rs:16-17 and 1107, onboard/plan.rs:155 and sup-11.json:61. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+        "must_haves": {
+          "truths": [
+            "each edited claim matches its cited source line",
+            "bee knowledge check --strict and bee knowledge index --check pass"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/project/overview.md",
+          "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 1,
+        "deps": [
+          "kup1214-1"
+        ],
+        "decisions": [],
+        "read_first": [],
+        "role": "test",
+        "affects_skills": [],
+        "affects_specs": []
+      }
+    ]
+  },
+  "approved_cell_packet": {
+    "feature": "knowledge-upkeep-20261214",
+    "plan_sha256": "20bccb032056f9ea0bdccaeaa34439e651e8674d11499fcf009a0c80f30b9bae",
+    "previewed_at": "2026-12-14T01:49:43.752Z",
+    "cells": [
+      {
+        "id": "kup1214-1",
+        "feature": "knowledge-upkeep-20261214",
+        "lane": "tiny",
+        "title": "Correct drift in the project overview and the dead-worker pattern",
+        "action": "In docs/knowledge/areas/project/overview.md, state that bee dev render-skill-trees writes the plugin skill trees .claude-plugin/skills and .codex-plugin/skills, and onboarding installs .claude/skills. State that the rendered skills have a drift test, not a --check form. In the dead-worker pattern, say its tests, not its whole test file. Regenerate the knowledge index.",
+        "must_haves": {
+          "truths": [
+            "overview.md names .claude-plugin/skills and .codex-plugin/skills as render targets (skill_trees.rs:16-17)",
+            "overview.md no longer says the rendered skills have a --check form",
+            "bee knowledge check --strict and bee knowledge index --check pass"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/project/overview.md",
+          "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 1,
+        "deps": [],
+        "decisions": [],
+        "read_first": [],
+        "role": "docs",
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/project/overview.md"
+        ]
+      },
+      {
+        "id": "kup1214-2",
+        "feature": "knowledge-upkeep-20261214",
+        "lane": "tiny",
+        "title": "Check the corrected concepts against their sources",
+        "action": "Read the two edited concepts against skill_trees.rs:16-17 and 1107, onboard/plan.rs:155 and sup-11.json:61. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+        "must_haves": {
+          "truths": [
+            "each edited claim matches its cited source line",
+            "bee knowledge check --strict and bee knowledge index --check pass"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/project/overview.md",
+          "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 1,
+        "deps": [
+          "kup1214-1"
+        ],
+        "decisions": [],
+        "read_first": [],
+        "role": "test",
+        "affects_skills": [],
+        "affects_specs": []
+      }
+    ]
+  },
+  "route": {
+    "class": "docs",
+    "lane": "small",
+    "flags": [],
+    "product_files": 2,
+    "rationale": null,
+    "updated_at": "2026-12-14T01:50:00.414Z",
+    "feature": "knowledge-upkeep-20261214"
+  },
+  "merge_ready": {
+    "since": "2026-12-14T01:52:38.873Z",
+    "branch": "wt/knowledge-upkeep-20261214",
+    "worktree_id": "beehive--wt--knowledge-upkeep-20261214",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}
