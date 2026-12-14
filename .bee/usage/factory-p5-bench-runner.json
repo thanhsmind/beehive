@@ -1,38 +1,38 @@
 {
   "schema": "bee-usage/v1",
   "feature": "factory-p5-bench-runner",
-  "closed_at": "2026-12-14T00:54:51.711Z",
+  "closed_at": "2026-12-14T00:54:57.832Z",
   "sessions": [
     {
       "session_id": "cd64b79b-77ae-4edc-a0c2-5c29f0d80b4b",
       "models": {
         "claude-opus-5-5": {
-          "input": 1452,
-          "output": 351098,
-          "cache_write": 869785,
-          "cache_read": 139402682,
-          "new": 1222335,
-          "cached": 139402682,
-          "total": 140625017
+          "input": 1454,
+          "output": 351282,
+          "cache_write": 870519,
+          "cache_read": 139456923,
+          "new": 1223255,
+          "cached": 139456923,
+          "total": 140680178
         }
       },
       "subagent_models": {},
       "subagent_count": 0,
       "started_ms": 1797136055271,
-      "ended_ms": 1797209688642,
+      "ended_ms": 1797209695162,
       "totals": {
-        "new": 1222335,
-        "cached": 139402682,
-        "total": 140625017
+        "new": 1223255,
+        "cached": 139456923,
+        "total": 140680178
       }
     }
   ],
   "skipped": 0,
   "totals": {
     "main": {
-      "new": 1222335,
-      "cached": 139402682,
-      "total": 140625017
+      "new": 1223255,
+      "cached": 139456923,
+      "total": 140680178
     },
     "subagents": {
       "new": 0,
@@ -40,9 +40,9 @@
       "total": 0
     },
     "total": {
-      "new": 1576213,
-      "cached": 145276777,
-      "total": 146852990
+      "new": 1577133,
+      "cached": 145331018,
+      "total": 146908151
     },
     "herding": {
       "new": 353878,

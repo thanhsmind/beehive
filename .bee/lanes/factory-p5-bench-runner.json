@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "factory-p5-bench-runner",
   "mode": null,
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": true
   },
   "summary": "Feature \"factory-p5-bench-runner\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 0afdfbb; capture what settled, then bee close --feature factory-p5-bench-runner, then write the handoff and continue in this session.",
+  "next_action": "bee close finished \"factory-p5-bench-runner\" — feature is closed.",
   "created_at": "2026-12-13T13:12:59.696Z",
-  "run_state": "done",
+  "run_state": "shaping",
   "waiting_on": null,
   "route": {
     "class": "feature",
