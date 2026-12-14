@@ -16,8 +16,8 @@ bee:
   owns.skills: [skills/bee-knowledge-setup/SKILL.md]
   owns.tests: []
   anchors: [README.md, packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/verbs/mod.rs, packages/bee-rs/crates/fleet/Cargo.toml, .github/workflows/ci.yml, scripts/release.sh]
-  verified_at: 2026-12-13
-  verified_commit: cfe1b2806e4aacc81fd367ce6e6376dd44cb7bc1
+  verified_at: 2026-12-14
+  verified_commit: 109282f847a3585a8866597587cd25c8accdbeb6
 ---
 
 # Project map
@@ -45,7 +45,7 @@ project. This repository is also a host of bee: it builds bee with bee, so
 | `packages/bee-rs/crates/bee/src/main.rs` | The CLI. `main` wraps the router call in `output_spill::run`, then asks `router::try_native`; an argv shape no verb claims ends in `router::emit_unsupported_shape`. |
 | `packages/bee-rs/crates/bee/src/verbs/mod.rs` | One `pub mod` line per verb group, and `verbs::try_native`, the last probe. The full probe order is `router::try_native` in `router.rs`. Open this file to find which module serves a command. |
 | `packages/bee-rs/crates/bee/src/hooks/` | The lifecycle hook handlers the host runtimes call (`session_init`, `prompt_context`, `write_guard`, `model_guard`, `worker_guard`, …). |
-| `skills/<name>/SKILL.md` | The skill sources. Onboarding renders them into `.claude/skills/` and the Codex skill tree. Never edit the rendered copies. |
+| `skills/<name>/SKILL.md` | The skill sources. `bee dev render-skill-trees` renders them into the plugin skill trees `.claude-plugin/skills/` and `.codex-plugin/skills/`; onboarding installs them into `.claude/skills/`. Never edit the rendered copies. |
 | `.bee/bin/bee` | The vendored binary that sessions in this repository run. It changes only with a release, so a source change is not live in `.bee/bin/bee` until then. |
 
 ## Where the major components live
@@ -95,7 +95,9 @@ The full routed list of every concept is `docs/knowledge/index.md`.
   reservation: each one gives a named refusal and a non-zero exit.
 - **Generated files carry a check.** The knowledge indexes, the hook
   manifests, the rendered skills and the release manifest each regenerate
-  from one source, and each has a `--check` form that CI or the suite runs.
+  from one source. The indexes, manifests and release manifest have a
+  `--check` form that CI or the suite runs; the rendered skills have a drift
+  test, not a `--check` form.
 - **Tests live in two places.** Unit tests sit beside the code in
   `mod tests` blocks; contract suites sit in
   `packages/bee-rs/crates/bee/tests/` (for example `instruction_laws.rs`,

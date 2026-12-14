@@ -21,7 +21,7 @@ Read when: a dispatched worker died, timed out or lost its pane mid-cell and
 left uncommitted work on disk.
 
 A dispatched execution worker died mid-cell on an API rate limit. Its whole
-implementation and its whole test file were already on disk. Nothing was
+implementation and its tests were already on disk. Nothing was
 committed. The reflex is to throw the work away and re-dispatch the cell.
 
 That reflex is expensive and wrong. Orchestrator recovery beats re-dispatch
