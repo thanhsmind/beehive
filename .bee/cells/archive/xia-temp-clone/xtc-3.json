@@ -1,0 +1,135 @@
+{
+  "id": "xtc-3",
+  "feature": "xia-temp-clone",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "xtc-2"
+  ],
+  "title": "Keep a temp root that holds a .bee directory guarded",
+  "goal": "Is_throwaway_clone in cross_project.rs exempts a temp root only when it holds a .git directory and no .bee directory at all, so the supervisor fixture in tests/hook_contracts.rs (.git + .bee/state.json) is refused again and both supervisor tests run their real path.",
+  "action": "In packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs change Scope::is_throwaway_clone so the last condition is that dir.join(\".bee\") is not a directory (instead of onboarding.json not a file). In packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs add one case: a temp root with .git and .bee/state.json but no onboarding.json is refused. Update the temp clone bullet in docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md: the limit is any .bee directory; drop the 'reasoned guess' sentence about the registry and say a registered project holds .bee. Do not edit tests/hook_contracts.rs. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "decisions": [
+    "03c0d662-47d5-4322-8f08-423f3155e7c5",
+    "96b5bd56-3532-4176-bc5b-5a7aae7cb938",
+    "118414b3-89c0-499e-a23a-a827f03d74bb"
+  ],
+  "read_first": [
+    "docs/history/xia-temp-clone/CONTEXT.md",
+    "/mnt/data/Projects/goglbe/beehive/.bee/mailbox/job-1797214719127-1143872-1/report-1.md"
+  ],
+  "must_haves": {
+    "truths": [
+      "A temp root with .git and .bee/state.json and no onboarding.json is refused",
+      "A temp root with .git and no .bee dir is still allowed",
+      "cross_project tests green"
+    ],
+    "why": "Tester xtc-2 found the onboarding.json key let a bee workspace in temp through and broke the supervisor registry test.",
+    "out_of_scope": [
+      "tests/hook_contracts.rs",
+      "The refusal text"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "xtc-impl3",
+    "outcome": "Temp root holding a .bee dir is refused again; new test added, doc updated; commit 29eda8a4a1867d5ae83d4c7d2c9b6a1f0c0d3956",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "deviations": [
+      "sync-ack: cross-project behavior lives in write-guard-request-shapes.md, updated in this commit; listed concepts anchor the whole write_guard folder"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-14T02:35:51.135Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project — green:unit — 52 passed; clippy -D warnings clean; full suite had varying unrelated flaky failures that pass in isolation",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project",
+    "claimed_at": "2026-12-14T02:28:28.651Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "sync_ack": "cross-project behavior lives in write-guard-request-shapes.md, updated in this commit; listed concepts anchor the whole write_guard folder",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 24,
+    "report": {
+      "outcome": "Temp root holding a .bee dir is refused again; new test added, doc updated; commit 29eda8a4a1867d5ae83d4c7d2c9b6a1f0c0d3956",
+      "commit": "29eda8a4a1867d5ae83d4c7d2c9b6a1f0c0d3956",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project — green:unit — cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project — green:unit — 52 passed; clippy -D warnings clean; full suite had varying unrelated flaky failures that pass in isolation",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "red-before-green run of the new test — not run against old code",
+        "clean full-suite pass — a different unrelated test failed on each run, each green alone"
+      ],
+      "patch_id": "a9cd5549ceef690aab8c2db25415f6ae456fc67c"
+    },
+    "skipped": [
+      "red-before-green run of the new test — not run against old code",
+      "clean full-suite pass — a different unrelated test failed on each run, each green alone"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A temp root with .git and .bee/state.json and no onboarding.json is refused",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs"
+          },
+          {
+            "requirement": "A temp root with .git and no .bee dir is still allowed",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs"
+          },
+          {
+            "requirement": "cross_project tests green",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs"
+          }
+        ],
+        "recorded_at": "2026-12-14T02:46:39.675Z",
+        "recorded_by": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 32590,
+    "cached": 323519,
+    "total": 356109,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 32590,
+        "cached": 323519,
+        "total": 356109
+      }
+    },
+    "jobs": [
+      "job-1797215311826-1210396-1"
+    ]
+  }
+}

@@ -2863,5 +2863,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-14T01:53:08.140Z"
+  },
+  "xia-temp-clone": {
+    "capped": 4,
+    "dropped": 0,
+    "archived_at": "2026-12-14T03:01:15.777Z"
   }
 }

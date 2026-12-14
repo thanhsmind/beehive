@@ -1459,3 +1459,4 @@
 {"id":"5ca8dd01-4b35-4de7-8ecb-c86fdda50911","ts":"2026-12-14T02:28:24.499Z","kind":"gate","feature":"xia-temp-clone","note":"gate shape set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"941eed26-0193-40c3-84d1-86480a809ca7","ts":"2026-12-14T02:28:24.500Z","kind":"gate","feature":"xia-temp-clone","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"2f757e1b-fe7b-45a3-a6fe-70d2acc90ed5","ts":"2026-12-14T02:28:24.500Z","kind":"gate-bypass","feature":"xia-temp-clone","note":"gate shape, execution set to true by auto: gate_bypass full; plan_rev 1 adds xtc-3/xtc-4 after tester finding","source":"bee gate","bypass_level":"full"}
+{"id":"91b945a6-261c-40b4-80b7-bc5db8d5b451","ts":"2026-12-14T03:01:01.355Z","kind":"gate","feature":"xia-temp-clone","note":"gate uat set to true by user","source":"bee gate"}

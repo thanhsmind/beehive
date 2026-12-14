@@ -1,0 +1,139 @@
+{
+  "id": "xtc-4",
+  "feature": "xia-temp-clone",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "xtc-3"
+  ],
+  "title": "Verify the .bee directory limit and the supervisor contract tests",
+  "goal": "A tester that did not write xtc-3 proves the .bee-dir limit holds and that tests/hook_contracts.rs supervisor tests pass again on real paths.",
+  "action": "Read the xtc-3 diff. Run the cell verify, then run cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test hook_contracts -- cross_project_supervisor and confirm both supervisor tests pass and that the registry grant test reaches the registry path (not the temp exemption). Add any missing case to packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs (e.g. a temp root with an empty .bee dir is refused). Fix nothing in cross_project.rs. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test hook_contracts -- cross_project_supervisor",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "decisions": [
+    "03c0d662-47d5-4322-8f08-423f3155e7c5",
+    "96b5bd56-3532-4176-bc5b-5a7aae7cb938",
+    "118414b3-89c0-499e-a23a-a827f03d74bb"
+  ],
+  "read_first": [
+    "docs/history/xia-temp-clone/CONTEXT.md"
+  ],
+  "must_haves": {
+    "truths": [
+      "Both cross_project_supervisor tests in hook_contracts.rs pass",
+      "A temp root with an empty .bee dir is refused"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "Changing cross_project.rs"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "xtc-test4",
+    "outcome": "Empty .bee dir under temp is refused (new tester case, mutation-red), both cross_project_supervisor tests pass; commit bff38a7a9749d0bc06f9e297759f6cb01b87ad47",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests only; write-guard-request-shapes.md already carries the behavior"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-14T02:42:58.017Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test hook_contracts -- cross_project_supervisor (2 passed) + full clippy -D warnings && cargo test --release --no-fail-fast (exit=0, 7117 passed, 0 failed) — green:unit — added a write_guard tests.rs case; verified xtc-3's cross_project.rs change",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test hook_contracts -- cross_project_supervisor",
+    "claimed_at": "2026-12-14T02:35:51.798Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only; write-guard-request-shapes.md already carries the behavior",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+        "changed": "already states the any-.bee-dir limit, so no knowledge delta was needed"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "I reverted xtc-3's key to watch the new case and the supervisor test fail before trusting green"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the new case asserts the refusal a user sees for Read and Bash, not the internals of is_throwaway_clone"
+      }
+    ],
+    "changed_lines": 14,
+    "report": {
+      "outcome": "Empty .bee dir under temp is refused (new tester case, mutation-red), both cross_project_supervisor tests pass; commit bff38a7a9749d0bc06f9e297759f6cb01b87ad47",
+      "commit": "bff38a7a9749d0bc06f9e297759f6cb01b87ad47",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test hook_contracts -- cross_project_supervisor — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test hook_contracts -- cross_project_supervisor (2 passed) + full clippy -D warnings && cargo test --release --no-fail-fast (exit=0, 7117 passed, 0 failed) — green:unit — added a write_guard tests.rs case; verified xtc-3's cross_project.rs change",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md — already states the any-.bee-dir limit, so no knowledge delta was needed"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — I reverted xtc-3's key to watch the new case and the supervisor test fail before trusting green",
+        "bee-principle-test-behavior-not-structure — the new case asserts the refusal a user sees for Read and Bash, not the internals of is_throwaway_clone"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "cross_project_supervisor_a_registry_naming_the_project_grants_the_read also passes with xtc-3 reverted (the exemption grants it); only the broken-waggledance test on the same fixture proves the registry path is reached. An empty-registry-refuses case in tests/hook_contracts.rs would pin it on its own (out of this cell's files)",
+        "CONTEXT D3 says the registry check runs after the temp and marker tests, but the code and the knowledge doc never consult the registry inside the exemption; the wording drifted"
+      ],
+      "patch_id": "5cb304618e5980be0d7dccb1648e706a0964d753"
+    },
+    "reaction": "confirm",
+    "found": [
+      "cross_project_supervisor_a_registry_naming_the_project_grants_the_read also passes with xtc-3 reverted (the exemption grants it); only the broken-waggledance test on the same fixture proves the registry path is reached. An empty-registry-refuses case in tests/hook_contracts.rs would pin it on its own (out of this cell's files)",
+      "CONTEXT D3 says the registry check runs after the temp and marker tests, but the code and the knowledge doc never consult the registry inside the exemption; the wording drifted"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Both cross_project_supervisor tests in hook_contracts.rs pass",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+          },
+          {
+            "requirement": "A temp root with an empty .bee dir is refused",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-14T02:46:39.685Z",
+        "recorded_by": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 42484,
+    "cached": 622365,
+    "total": 664849,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 42484,
+        "cached": 622365,
+        "total": 664849
+      }
+    },
+    "jobs": [
+      "job-1797215754916-1395517-1"
+    ]
+  }
+}

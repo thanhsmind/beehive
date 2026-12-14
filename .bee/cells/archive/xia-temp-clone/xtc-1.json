@@ -1,0 +1,154 @@
+{
+  "id": "xtc-1",
+  "feature": "xia-temp-clone",
+  "lane": "standard",
+  "role": "code",
+  "title": "Let the cross-project guard allow a plain git clone under the system temp dir",
+  "goal": "A xia/research session can Read, Glob, Grep and shell-read a fresh git clone it made under the system temp dir (e.g. /tmp/xia-x/src) with no guards.cross_project_allow entry, while a bee-onboarded root under temp stays refused.",
+  "action": "In packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs, the candidate root found by Scope::other_root (both the ancestor walk and the direct-child scan) is NOT another project when ALL hold: it sits strictly below Scope.temp (canonicalized temp dir), it holds .git, it does NOT hold .bee/onboarding.json, and it is not in the waggledance registry roots when those are already resolved by the caller (managed_roots / waggledance_registry_roots; do not add a new process spawn on the hot path for paths outside temp). Model it as one small pure predicate on Scope (e.g. is_throwaway_clone(dir)) used at both return sites. Everything else (HOME, /, allow list, D4 exemptions, refusal text) stays unchanged. Add tests in packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs beside the cross_project_* cases: (a) a .git-only repo under a tempdir is allowed for Read and for a Bash cat/cd token; (b) a root under temp holding .bee/onboarding.json is still refused; (c) a .git-only repo outside temp is still refused. Update the 'Cross-project refusal' section of docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md with one bullet stating the temp clone exemption and its limit. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "deps": [],
+  "decisions": [
+    "03c0d662-47d5-4322-8f08-423f3155e7c5",
+    "96b5bd56-3532-4176-bc5b-5a7aae7cb938",
+    "118414b3-89c0-499e-a23a-a827f03d74bb"
+  ],
+  "read_first": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+    "docs/history/cross-project-guard/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "must_haves": {
+    "truths": [
+      "A Read of a file inside a .git-only clone under the system temp dir is allowed with no cross_project_allow entry",
+      "A Bash command whose token or cwd is inside that clone is allowed",
+      "A root under the temp dir that holds .bee/onboarding.json is still refused with the bee cross-project guard text",
+      "A .git-only repo outside the temp dir is still refused"
+    ],
+    "why": "The owner asked that xia read its temp clone with no hand edit of cross_project_allow (decision 03c0d662).",
+    "out_of_scope": [
+      "The refusal text",
+      "The cross_project_allow route and its governed key",
+      "Paths outside the system temp dir"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "xtc-impl",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "deviations": [
+      "registry clause dropped (role-deviation decision)",
+      "sync-ack: the cross-project behavior lives in write-guard-request-shapes.md, which this commit updated; the listed concepts anchor the whole write_guard folder and say nothing about cross-project ownership"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-14T02:18:19.408Z",
+    "behavior_change": false,
+    "verification_evidence": "44 passed, touched write_guard cross_project",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project",
+    "claimed_at": "2026-12-14T02:12:54.812Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "sync_ack": "the cross-project behavior lives in write-guard-request-shapes.md, which this commit updated; the listed concepts anchor the whole write_guard folder and say nothing about cross-project ownership",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 74,
+    "report": {
+      "outcome": "Cross-project guard now allows a .git-dir-only clone under temp; onboarded and outside-temp repos stay refused; commit 0eb27b028",
+      "commit": "0eb27b028e38d855c913e9e0f71beffbd6f46245",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project — green:unit — 44 passed, touched write_guard cross_project",
+      "deviations": [
+        "registry clause dropped (role-deviation decision)"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "cargo clippy -D warnings and the full cargo test — the worker-guard refused the full suite (runs once per feature via bee test)"
+      ],
+      "unknowns": [
+        "a registered waggledance root under temp with a .git dir and no onboarding.json would be allowed; registry is not consulted"
+      ],
+      "found": [
+        "existing cross_project tests used plain git repos under temp as the 'other project'; fixtures now carry .bee/onboarding.json"
+      ],
+      "stopped": "waggledance registry check not built — other_root runs before the registry resolves; dropped by a logged role-deviation decision",
+      "patch_id": "44ec461a52c942f1967d7b6a78be908f803581c3"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "cargo clippy -D warnings and the full cargo test — the worker-guard refused the full suite (runs once per feature via bee test)"
+    ],
+    "unknowns": [
+      "a registered waggledance root under temp with a .git dir and no onboarding.json would be allowed; registry is not consulted"
+    ],
+    "found": [
+      "existing cross_project tests used plain git repos under temp as the 'other project'; fixtures now carry .bee/onboarding.json"
+    ],
+    "stopped": "waggledance registry check not built — other_root runs before the registry resolves; dropped by a logged role-deviation decision",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A Read of a file inside a .git-only clone under the system temp dir is allowed with no cross_project_allow entry",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs"
+          },
+          {
+            "requirement": "A Bash command whose token or cwd is inside that clone is allowed",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs"
+          },
+          {
+            "requirement": "A root under the temp dir that holds .bee/onboarding.json is still refused with the bee cross-project guard text",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs"
+          },
+          {
+            "requirement": "A .git-only repo outside the temp dir is still refused",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs"
+          }
+        ],
+        "recorded_at": "2026-12-14T02:46:39.655Z",
+        "recorded_by": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 54815,
+    "cached": 450988,
+    "total": 505803,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 54815,
+        "cached": 450988,
+        "total": 505803
+      }
+    },
+    "jobs": [
+      "job-1797214381518-1098350-1"
+    ]
+  }
+}

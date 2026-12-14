@@ -1,0 +1,125 @@
+{
+  "id": "xtc-2",
+  "feature": "xia-temp-clone",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "xtc-1"
+  ],
+  "title": "Independently verify the temp clone exemption of the cross-project guard",
+  "goal": "A tester that did not write xtc-1 proves D1-D3 of docs/history/xia-temp-clone/CONTEXT.md hold, and adds any missing case.",
+  "action": "Read docs/history/xia-temp-clone/CONTEXT.md and the xtc-1 diff (git log -1 -p on the branch for cross_project.rs and tests.rs). Check each must-have truth of xtc-1 against the code. Add missing test cases to packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, at least: a Grep/Glob path into a .git-only temp clone is allowed; a nested path like <temp>/a/b/repo works; a symlink or ../ escape from the temp clone into a real other project outside temp is still refused; a temp root whose .git is a file (linked worktree) is refused. The registry clause was dropped by a later decision; do not test it. Fix nothing in cross_project.rs: a defect becomes a failing test and a BLOCKED report. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "decisions": [
+    "03c0d662-47d5-4322-8f08-423f3155e7c5",
+    "96b5bd56-3532-4176-bc5b-5a7aae7cb938",
+    "118414b3-89c0-499e-a23a-a827f03d74bb"
+  ],
+  "read_first": [
+    "docs/history/xia-temp-clone/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs"
+  ],
+  "must_haves": {
+    "truths": [
+      "Every xtc-1 must-have truth has a passing test",
+      "An escape from a temp clone into a non-temp other project is refused"
+    ],
+    "why": "A code cell never certifies itself; a separate tester checks the guard change.",
+    "out_of_scope": [
+      "Changing cross_project.rs"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "xtc-test",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests only; write-guard-request-shapes.md already carries the behavior"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-14T02:27:37.793Z",
+    "behavior_change": false,
+    "verification_evidence": "51 passed, touched write_guard/tests.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project",
+    "claimed_at": "2026-12-14T02:18:35.878Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only; write-guard-request-shapes.md already carries the behavior",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 121,
+    "report": {
+      "outcome": "xtc-1 truths pinned by 7 new tests; 51/51 cross_project green",
+      "commit": "ba7d2692a70dd51b7c04f80e34b64525fc9d1d99",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project — green:unit — 51 passed, touched write_guard/tests.rs",
+      "deviations": [],
+      "reaction": "partial",
+      "unknowns": [
+        "Whether a temp root with .git and .bee/state.json but no onboarding.json should stay readable; locked D1 says yes"
+      ],
+      "found": [
+        "xtc-1 regressed tests/hook_contracts.rs cross_project_supervisor_a_broken_waggledance_is_exit_two_within_four_seconds; cross_project_supervisor_a_registry_naming_the_project_grants_the_read now passes trivially for the same reason"
+      ],
+      "stopped": "hook_contracts.rs supervisor fixture red after xtc-1 — outside this cell's files; leader fixes it in xtc-3 by keying the exemption on any .bee dir",
+      "patch_id": "e89dcb1feb8047fe3012846c3565832f3c9f4bb8"
+    },
+    "reaction": "partial",
+    "unknowns": [
+      "Whether a temp root with .git and .bee/state.json but no onboarding.json should stay readable; locked D1 says yes"
+    ],
+    "found": [
+      "xtc-1 regressed tests/hook_contracts.rs cross_project_supervisor_a_broken_waggledance_is_exit_two_within_four_seconds; cross_project_supervisor_a_registry_naming_the_project_grants_the_read now passes trivially for the same reason"
+    ],
+    "stopped": "hook_contracts.rs supervisor fixture red after xtc-1 — outside this cell's files; leader fixes it in xtc-3 by keying the exemption on any .bee dir",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Every xtc-1 must-have truth has a passing test",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+          },
+          {
+            "requirement": "An escape from a temp clone into a non-temp other project is refused",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-14T02:46:39.665Z",
+        "recorded_by": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 60193,
+    "cached": 552075,
+    "total": 612268,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 60193,
+        "cached": 552075,
+        "total": 612268
+      }
+    },
+    "jobs": [
+      "job-1797214719127-1143872-1"
+    ]
+  }
+}
