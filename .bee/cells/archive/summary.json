@@ -2873,5 +2873,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-14T04:23:09.343Z"
+  },
+  "xia-temp-rollout": {
+    "capped": 3,
+    "dropped": 0,
+    "archived_at": "2026-12-14T04:24:02.496Z"
   }
 }

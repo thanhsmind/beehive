@@ -1,0 +1,139 @@
+{
+  "id": "xtr-3",
+  "feature": "xia-temp-rollout",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "xtr-1",
+    "xtr-2"
+  ],
+  "title": "Verify the new refusal sentence independently",
+  "goal": "A tester that did not write xtr-2 proves contract dd5fe2a7 holds.",
+  "action": "Read the xtr-2 diff and contract dd5fe2a7. Run the cell verify and cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test hook_contracts -- cross_project. Add a test in packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs if no test checks that the refusal names mktemp -d. Fix nothing in cross_project.rs. No code comments. Also read the xtr-1 diff and check that port-protocol.md step 2 names mktemp -d and that cross-project.md names the temp route before cross_project_allow; report a gap as BLOCKED.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "decisions": [
+    "ef615872-9c64-4d8a-8495-39eb2dfa32b4",
+    "dd5fe2a7-4694-4f37-bbf5-ff98ade1eb9d",
+    "03c0d662-47d5-4322-8f08-423f3155e7c5",
+    "118414b3-89c0-499e-a23a-a827f03d74bb"
+  ],
+  "read_first": [
+    "docs/history/xia-temp-rollout/CONTEXT.md"
+  ],
+  "must_haves": {
+    "truths": [
+      "A test pins mktemp -d in the refusal",
+      "hook_contracts cross_project tests pass"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "Changing cross_project.rs"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "xtr-3-w",
+    "outcome": "Contract dd5fe2a7 holds and the xtr-1 docs name the mktemp -d route; added an invariant test pinning mktemp -d before cross_project_allow (ff5c765bd)",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: tests only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-14T03:25:26.001Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — 7118 passed 0 failed; cell verify 54/54 cross_project, hook_contracts cross_project 2/2",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project",
+    "claimed_at": "2026-12-14T03:21:30.514Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the test asserts contract invariants on the real guard output, not another copy of the whole string"
+      }
+    ],
+    "changed_lines": 20,
+    "report": {
+      "outcome": "Contract dd5fe2a7 holds and the xtr-1 docs name the mktemp -d route; added an invariant test pinning mktemp -d before cross_project_allow (ff5c765bd)",
+      "commit": "ff5c765bddc072214b8b04def008734bc41370f4",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cross_project — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast (packages/bee-rs) — green:unit — 7118 passed 0 failed; cell verify 54/54 cross_project, hook_contracts cross_project 2/2",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — the test asserts contract invariants on the real guard output, not another copy of the whole string"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "red run against the old sentence — would mean changing cross_project.rs, which is out of scope"
+      ],
+      "unknowns": [
+        "contract says 'to read an external repo', code says 'To research an external repo'; treated as the same meaning"
+      ],
+      "found": [
+        "refusal_text_for_test is a copy of the whole string that xtr-2 edited alongside the code, so it can't catch a contract drift on its own"
+      ],
+      "patch_id": "2aa24b4f0f3f84df155988adc8c8d93624f8a797"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "red run against the old sentence — would mean changing cross_project.rs, which is out of scope"
+    ],
+    "unknowns": [
+      "contract says 'to read an external repo', code says 'To research an external repo'; treated as the same meaning"
+    ],
+    "found": [
+      "refusal_text_for_test is a copy of the whole string that xtr-2 edited alongside the code, so it can't catch a contract drift on its own"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A test pins mktemp -d in the refusal",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+          },
+          {
+            "requirement": "hook_contracts cross_project tests pass",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-14T03:28:27.197Z",
+        "recorded_by": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 33177,
+    "cached": 449011,
+    "total": 482188,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 33177,
+        "cached": 449011,
+        "total": 482188
+      }
+    },
+    "jobs": [
+      "job-1797218493709-1694922-1"
+    ]
+  }
+}
