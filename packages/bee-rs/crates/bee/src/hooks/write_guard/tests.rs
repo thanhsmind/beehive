@@ -7354,6 +7354,10 @@ use std::process::ExitCode;
         }
         std::fs::create_dir_all(sibling.join(".git")).unwrap();
         std::fs::create_dir_all(folder.join("child").join(".git")).unwrap();
+        for owned in [&sibling, &folder.join("child")] {
+            std::fs::create_dir_all(owned.join(".bee")).unwrap();
+            std::fs::write(owned.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        }
         std::fs::write(sibling.join("x.txt"), "x\n").unwrap();
         std::fs::write(plain.join("p.txt"), "p\n").unwrap();
         std::fs::write(root.join("in.txt"), "i\n").unwrap();
@@ -7388,6 +7392,54 @@ use std::process::ExitCode;
         let fx = build_cross_project_fixture("swarming");
         let e = expect_done(cp_read(&fx.sibling.join("x.txt")), &fx.root);
         cp_refused(&e, &fx.sibling);
+    }
+
+    #[test]
+    fn cross_project_a_git_only_clone_under_temp_is_allowed_for_read_and_shell() {
+        let fx = build_cross_project_fixture("swarming");
+        let clone = fx._dir.path().join("xia-x").join("src");
+        std::fs::create_dir_all(clone.join(".git")).unwrap();
+        std::fs::write(clone.join("c.txt"), "c\n").unwrap();
+        let clone = dunce::canonicalize(&clone).unwrap();
+        let e = expect_done(cp_read(&clone.join("c.txt")), &fx.root);
+        assert_eq!(e.code, 0, "{}", e.stderr);
+        let shown = clone.to_string_lossy().replace('\\', "/");
+        let e = expect_done(bash(&format!("cat {shown}/c.txt")), &fx.root);
+        assert_eq!(e.code, 0, "{}", e.stderr);
+        let e = expect_done(bash(&format!("cd {shown} && ls")), &fx.root);
+        assert_eq!(e.code, 0, "{}", e.stderr);
+        let e = expect_done(
+            json!({ "tool_name": "Grep", "tool_input": { "pattern": "c", "path": clone.to_string_lossy() } }),
+            &fx.root,
+        );
+        assert_eq!(e.code, 0, "{}", e.stderr);
+    }
+
+    #[test]
+    fn cross_project_an_onboarded_root_under_temp_stays_refused() {
+        let fx = build_cross_project_fixture("swarming");
+        assert!(fx.sibling.join(".git").exists());
+        assert!(fx.sibling.join(".bee").join("onboarding.json").is_file());
+        let e = expect_done(cp_read(&fx.sibling.join("x.txt")), &fx.root);
+        cp_refused(&e, &fx.sibling);
+        let bare = fx._dir.path().join("bee-only");
+        std::fs::create_dir_all(bare.join(".bee")).unwrap();
+        std::fs::write(bare.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+        std::fs::write(bare.join("b.txt"), "b\n").unwrap();
+        let bare = dunce::canonicalize(&bare).unwrap();
+        cp_refused(&expect_done(cp_read(&bare.join("b.txt")), &fx.root), &bare);
+    }
+
+    #[test]
+    fn cross_project_a_git_only_repo_outside_temp_stays_refused() {
+        let fx = build_cross_project_fixture("swarming");
+        let outside = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
+        let repo = dunce::canonicalize(outside.path()).unwrap();
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        std::fs::write(repo.join("o.txt"), "o\n").unwrap();
+        let temp = dunce::canonicalize(std::env::temp_dir()).unwrap();
+        assert!(!repo.starts_with(&temp), "the manifest dir must sit outside the temp dir");
+        cp_refused(&expect_done(cp_read(&repo.join("o.txt")), &fx.root), &repo);
     }
 
     #[test]
@@ -7542,6 +7594,8 @@ use std::process::ExitCode;
         let home = dunce::canonicalize(home_dir.path()).unwrap();
         std::fs::create_dir_all(home.join(".claude")).unwrap();
         std::fs::create_dir_all(home.join("repo").join(".git")).unwrap();
+        std::fs::create_dir_all(home.join("repo").join(".bee")).unwrap();
+        std::fs::write(home.join("repo").join(".bee").join("onboarding.json"), "{}\n").unwrap();
         let roots = HarnessRoots::from_bases(None, None);
         let input = |p: &str| json!({ "file_path": p }).as_object().unwrap().clone();
         let cwd = fx.root.to_string_lossy().into_owned();
