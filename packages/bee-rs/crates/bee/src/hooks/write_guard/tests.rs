@@ -8091,6 +8091,26 @@ To research an external repo, clone it into a fresh dir from mktemp -d and read 
     }
 
     #[test]
+    fn cross_project_refusal_names_the_mktemp_clone_route_before_the_allow_list() {
+        let s = sup_fixture(None);
+        let denied = sup_read(&s, "src/main.rs").expect("refused");
+        assert!(denied.starts_with("bee cross-project guard: "), "{denied}");
+        assert!(
+            denied.contains(&format!("({})", s.managed.display())),
+            "{denied}"
+        );
+        assert!(denied.contains("waggledance dispatch --project"), "{denied}");
+        assert!(denied.contains("waggledance_dispatch with leader: true"), "{denied}");
+        let temp = denied.find("mktemp -d").expect("names mktemp -d");
+        let allow = denied
+            .find("guards.cross_project_allow")
+            .expect("names the allow list");
+        assert!(temp < allow, "{denied}");
+        assert!(denied[temp..allow].contains("read in place"), "{denied}");
+        assert!(!denied.contains("asked you to research"), "{denied}");
+    }
+
+    #[test]
     fn cross_project_supervisor_other_key_values_grant_nothing() {
         for value in ["other", "", "Waggledance"] {
             let s = sup_fixture(Some(value));
