@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"xia-temp-clone\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"xia-temp-clone\" (lane).",
+  "next_action": "Merged into main at a5bb5db; reload the product and test \"xia-temp-clone\", then either approve uat (\"bee gate --name uat --approved true --lane xia-temp-clone\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-14T02:10:41.847Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: xia-temp-clone",
+    "asked_at": "2026-12-14T02:46:43.006Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "gate_preview": {
     "feature": "xia-temp-clone",
     "plan_sha256": "48ad820f04e51f0a1d6af0d58971ee2d0d7a161c91361587d05713184a0f8cea",
@@ -607,12 +612,5 @@
     "rationale": null,
     "updated_at": "2026-12-14T02:18:31.350Z",
     "feature": "xia-temp-clone"
-  },
-  "merge_ready": {
-    "since": "2026-12-14T02:27:37.855Z",
-    "branch": "wt/xia-temp-clone",
-    "worktree_id": "beehive--wt--xia-temp-clone",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
