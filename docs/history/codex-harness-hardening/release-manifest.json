@@ -148,7 +148,7 @@
     },
     {
       "path": ".claude-plugin/skills/.bee-render.json",
-      "sha256": "feca84475fc7cfbe42d9d732fdec16f5e12c4bad30c786821355abb3d6798d2b",
+      "sha256": "e8654a0707f8ded7a6e42c8b05a5354afca3d29cb589168632c53a45153df0e6",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/.bee-render.json"
@@ -1471,7 +1471,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-researching/references/port-protocol.md",
-      "sha256": "9506e91a0d64b4a0d0d3fddc38ec50f7a50d179f6a93e1faa99730cc688e39c4",
+      "sha256": "54de89bd9b3165a640ae7f4c33d569fa343bedffdcab6e390379fee6f028e09e",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-researching/references/port-protocol.md"
@@ -1919,7 +1919,7 @@
     },
     {
       "path": ".codex-plugin/skills/.bee-render.json",
-      "sha256": "4655b94a389501681e3674dbd1808ef7560ebecb137f8f2a80ec73343d62cea6",
+      "sha256": "50b67fbbfae21fd3888cd88cfde0d3257409d4560a3cb6b8a6a8ed76fc5bd510",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/.bee-render.json"
@@ -3242,7 +3242,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-researching/references/port-protocol.md",
-      "sha256": "9506e91a0d64b4a0d0d3fddc38ec50f7a50d179f6a93e1faa99730cc688e39c4",
+      "sha256": "54de89bd9b3165a640ae7f4c33d569fa343bedffdcab6e390379fee6f028e09e",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-researching/references/port-protocol.md"
@@ -5133,7 +5133,7 @@
     },
     {
       "path": "packages/bee/playbooks/cross-project.md",
-      "sha256": "7aaacec6dbf89d8b59d11839a1aa15571fabbf565dc87fda6219bacac370d57a",
+      "sha256": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/cross-project.md"
@@ -6545,7 +6545,7 @@
     },
     {
       "path": "skills/bee-researching/references/port-protocol.md",
-      "sha256": "9506e91a0d64b4a0d0d3fddc38ec50f7a50d179f6a93e1faa99730cc688e39c4",
+      "sha256": "54de89bd9b3165a640ae7f4c33d569fa343bedffdcab6e390379fee6f028e09e",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-researching/references/port-protocol.md"
