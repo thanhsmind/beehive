@@ -1120,6 +1120,10 @@
     "p5",
     "benchmark",
     "contract:factory-p5-bench-runner",
-    "contract:knowledge-upkeep-20261214"
+    "contract:knowledge-upkeep-20261214",
+    "cross-project-guard",
+    "xia",
+    "contract:cross-project-guard-temp-clone",
+    "role-deviation"
   ]
 }
