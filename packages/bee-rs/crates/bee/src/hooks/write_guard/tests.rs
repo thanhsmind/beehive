@@ -7444,6 +7444,20 @@ use std::process::ExitCode;
     }
 
     #[test]
+    fn cross_project_a_temp_root_with_an_empty_bee_dir_stays_refused() {
+        let fx = build_cross_project_fixture("swarming");
+        let ws = fx._dir.path().join("bee-empty");
+        std::fs::create_dir_all(ws.join(".git")).unwrap();
+        std::fs::create_dir_all(ws.join(".bee")).unwrap();
+        std::fs::write(ws.join("e.txt"), "e\n").unwrap();
+        let ws = dunce::canonicalize(&ws).unwrap();
+        assert_eq!(std::fs::read_dir(ws.join(".bee")).unwrap().count(), 0);
+        cp_refused(&expect_done(cp_read(&ws.join("e.txt")), &fx.root), &ws);
+        let shown = ws.to_string_lossy().replace('\\', "/");
+        cp_refused(&expect_done(bash(&format!("cat {shown}/e.txt")), &fx.root), &ws);
+    }
+
+    #[test]
     fn cross_project_a_git_only_repo_outside_temp_stays_refused() {
         let fx = build_cross_project_fixture("swarming");
         let outside = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
