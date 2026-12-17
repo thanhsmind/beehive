@@ -532,6 +532,7 @@ cargo test -- --ignored paseo_live
 - Worktree workspace register and archive: `packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs`.
 - Paseo worktree workspace feature context: `docs/history/paseo-worktree-workspace/CONTEXT.md`.
 - Paseo 0.19 feature context and locked decisions D1-D4: `docs/history/paseo-019-leverage/CONTEXT.md`.
+- The own-project supervisor overview, the bee lead verbs, store and role order: `docs/knowledge/areas/bee-herding/own-project-supervisor.md`.
 
 ## bee lead dispatch and mail open a leader on this channel
 
