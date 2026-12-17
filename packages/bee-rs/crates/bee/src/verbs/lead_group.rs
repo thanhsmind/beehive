@@ -1179,17 +1179,30 @@ mod tests {
     }
 
     #[test]
-    fn two_sends_in_one_process_never_share_a_temp_prompt_file() {
+    fn concurrent_sends_in_one_process_never_share_a_temp_prompt_file() {
         let cli = ScriptCli::with_inspect(RUNNING);
-        for _ in 0..50 {
-            send_text(&cli, "agent-1", "x").unwrap();
-        }
-        let paths: BTreeSet<String> = cli
-            .calls()
-            .into_iter()
+        let threads = 16;
+        let per_thread = 100;
+        let start = std::sync::Barrier::new(threads);
+        std::thread::scope(|s| {
+            for t in 0..threads {
+                let (cli, start) = (&cli, &start);
+                s.spawn(move || {
+                    start.wait();
+                    for i in 0..per_thread {
+                        send_text(cli, "agent-1", &format!("{t}-{i}")).unwrap();
+                    }
+                });
+            }
+        });
+        let calls = cli.calls();
+        let paths: BTreeSet<String> = calls
+            .iter()
             .filter_map(|(a, _)| a.iter().position(|x| x == "--prompt-file").and_then(|i| a.get(i + 1).cloned()))
             .collect();
-        assert_eq!(paths.len(), 50);
+        let texts: BTreeSet<String> = calls.iter().filter_map(|(_, f)| f.clone()).collect();
+        assert_eq!(paths.len(), threads * per_thread);
+        assert_eq!(texts.len(), threads * per_thread);
     }
 
     #[test]
