@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 pub const REQUEST_SCHEMA: &str = "bee-lead-request/1";
@@ -140,9 +141,12 @@ fn leader_prompt(corr: &str, task: &str) -> String {
     )
 }
 
+static SEND_SEQ: AtomicU64 = AtomicU64::new(0);
+
 fn send_text(cli: &dyn PaseoCli, agent: &str, text: &str) -> Result<(), String> {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
-    let path = std::env::temp_dir().join(format!("bee-lead-{}-{nanos}.md", std::process::id()));
+    let seq = SEND_SEQ.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("bee-lead-{}-{nanos}-{seq}.md", std::process::id()));
     std::fs::write(&path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
     let result = cli.call(&paseo::send_queued_file_argv(agent, &path.to_string_lossy()));
     let _ = std::fs::remove_file(&path);
@@ -239,7 +243,7 @@ fn next_follow_up(root: &Path, parent: &str) -> u32 {
 
 fn follow_up(ctx: &Ctx, parent: &str, task: &str, steer: bool) -> Result<Value, String> {
     let stored = read_row(&request_path(ctx.root, parent))
-        .ok_or_else(|| format!("no request {parent} in this project. FIX: run `bee lead dispatch --request-id {parent} --task <text>` first."))?;
+        .ok_or_else(|| format!("no request {parent} in this project. FIX: run `.bee/bin/bee lead dispatch --request-id {parent} --task <text>` first."))?;
     let agent_id = stored
         .get("agent_id")
         .and_then(Value::as_str)
@@ -252,7 +256,7 @@ fn follow_up(ctx: &Ctx, parent: &str, task: &str, steer: bool) -> Result<Value, 
     let id = format!("{parent}:r{}", next_follow_up(ctx.root, parent));
     let text = if steer { format!("[bee steer]\n{task}") } else { task.to_string() };
     send_text(ctx.cli, &agent_id, &text).map_err(|e| {
-        format!("paseo send to {agent_id} failed: {}. FIX: the leader may be gone; open a new one with `bee lead dispatch --request-id <new id>`.", e.trim())
+        format!("paseo send to {agent_id} failed: {}. FIX: the leader may be gone; open a new one with `.bee/bin/bee lead dispatch --request-id <new id>`.", e.trim())
     })?;
     let row = json!({
         "schema": REQUEST_SCHEMA,
@@ -352,9 +356,9 @@ fn mail_asks(root: &Path, corr: &str, project: &str) -> Vec<BoardAsk> {
                 return None;
             }
             let answer_with = if kind == "question" {
-                format!("bee lead task {corr} reply --text <answer> | bee lead task {corr} dismiss --id {id}")
+                format!(".bee/bin/bee lead task {corr} reply --text <answer> | .bee/bin/bee lead task {corr} dismiss --id {id}")
             } else {
-                format!("bee lead task {corr} accept | bee lead task {corr} redo --text <what to change> | bee lead task {corr} dismiss --id {id}")
+                format!(".bee/bin/bee lead task {corr} accept | .bee/bin/bee lead task {corr} redo --text <what to change> | .bee/bin/bee lead task {corr} dismiss --id {id}")
             };
             Some(BoardAsk {
                 id,
@@ -434,14 +438,15 @@ fn board(ctx: &Ctx) -> Board {
             if let Some(at) = &v.updated_at {
                 request.updated_at.clone_from(at);
             }
-            for (req_id, tool) in v.permissions {
+            let live_permissions = if v.state == PaseoState::Dead { Vec::new() } else { v.permissions };
+            for (req_id, tool) in live_permissions {
                 let id = format!("p-{req_id}");
                 if answered_path(ctx.root, &id).exists() {
                     continue;
                 }
                 let what = if tool.is_empty() { String::new() } else { format!(": {tool}") };
                 asks.push(BoardAsk {
-                    answer_with: format!("bee lead task {corr} allow --id {req_id} | bee lead task {corr} deny --id {req_id}"),
+                    answer_with: format!(".bee/bin/bee lead task {corr} allow --id {req_id} | .bee/bin/bee lead task {corr} deny --id {req_id}"),
                     id,
                     corr: corr.clone(),
                     project_id: project.clone(),
@@ -472,7 +477,7 @@ pub(crate) fn board_for_root(root: &Path) -> Board {
 fn mark_answered(ctx: &Ctx, id: &str, corr: &str, action: &str) -> Result<(), String> {
     let path = answered_path(ctx.root, id);
     write_json_atomic(&path, &json!({"ask": id, "corr": corr, "action": action, "at": ctx.ts}))
-        .map_err(|e| format!("the answer went out but {} was not written: {e}. FIX: run `bee lead board`; if the ask is still listed, answer it again.", path.display()))
+        .map_err(|e| format!("the answer went out but {} was not written: {e}. FIX: run `.bee/bin/bee lead board`; if the ask is still listed, answer it again.", path.display()))
 }
 
 fn answer_open(ctx: &Ctx, corr: &str, kind: &str, action: &str) -> Result<Vec<String>, String> {
@@ -490,7 +495,7 @@ fn live_leader(ctx: &Ctx, corr: &str, agent: &str) -> Result<(), String> {
     }
     match inspect_leader(ctx.cli, agent) {
         Ok(v) if v.state != PaseoState::Dead => Ok(()),
-        _ => Err(format!("Paseo reports the leader {agent} of {corr} gone. FIX: open a new one with `bee lead dispatch --request-id <new id> --task <text>`.")),
+        _ => Err(format!("Paseo reports the leader {agent} of {corr} gone. FIX: open a new one with `.bee/bin/bee lead dispatch --request-id <new id> --task <text>`.")),
     }
 }
 
@@ -499,12 +504,12 @@ fn required_text(values: &BTreeMap<String, String>, action: &str) -> Result<Stri
 }
 
 fn task(ctx: &Ctx, values: &BTreeMap<String, String>) -> Result<Value, String> {
-    let corr = values.get("corr").ok_or("no request id. FIX: run `bee lead task <id> reply|redo|accept|allow|deny|dismiss`.")?;
+    let corr = values.get("corr").ok_or("no request id. FIX: run `.bee/bin/bee lead task <id> reply|redo|accept|allow|deny|dismiss`.")?;
     let corr = slug("request id", corr)?;
     let action = values.get("action").map(String::as_str).unwrap_or_default();
     let row = read_row(&request_path(ctx.root, &corr))
         .filter(|r| r.get("parent").is_none())
-        .ok_or_else(|| format!("no request {corr} in this project. FIX: run `bee lead board` to list the request ids."))?;
+        .ok_or_else(|| format!("no request {corr} in this project. FIX: run `.bee/bin/bee lead board` to list the request ids."))?;
     let agent = str_field(&row, "agent_id");
     let mut out = json!({"corr": corr, "action": action});
     match action {
@@ -512,7 +517,7 @@ fn task(ctx: &Ctx, values: &BTreeMap<String, String>) -> Result<Value, String> {
             let text = required_text(values, action)?;
             live_leader(ctx, &corr, &agent)?;
             send_text(ctx.cli, &agent, &format!("[owner {action}]\n{text}")).map_err(|e| {
-                format!("paseo send to {agent} failed: {}. FIX: the leader may be gone; open a new one with `bee lead dispatch --request-id <new id>`.", e.trim())
+                format!("paseo send to {agent} failed: {}. FIX: the leader may be gone; open a new one with `.bee/bin/bee lead dispatch --request-id <new id>`.", e.trim())
             })?;
             let kind = if action == "reply" { "question" } else { "result" };
             out["answered"] = json!(answer_open(ctx, &corr, kind, action)?);
@@ -534,20 +539,20 @@ fn task(ctx: &Ctx, values: &BTreeMap<String, String>) -> Result<Value, String> {
             }
         }
         "allow" | "deny" => {
-            let req = values.get("id").ok_or_else(|| format!("{action} needs --id. FIX: pass the part after p- of the ask id from `bee lead board`."))?;
+            let req = values.get("id").ok_or_else(|| format!("{action} needs --id. FIX: pass the part after p- of the ask id from `.bee/bin/bee lead board`."))?;
             let req = slug("--id", req)?;
             ctx.cli
                 .call(&paseo::permit_argv(&agent, action == "allow", Some(&req), false))
-                .map_err(|e| format!("paseo permit {action} failed: {}. FIX: run `bee lead board`; the request may already be settled.", e.trim()))?;
+                .map_err(|e| format!("paseo permit {action} failed: {}. FIX: run `.bee/bin/bee lead board`; the request may already be settled.", e.trim()))?;
             let id = format!("p-{req}");
             mark_answered(ctx, &id, &corr, action)?;
             out["answered"] = json!([id]);
         }
         "dismiss" => {
-            let ask = values.get("id").ok_or("dismiss needs --id. FIX: pass the ask id from `bee lead board`.")?;
+            let ask = values.get("id").ok_or("dismiss needs --id. FIX: pass the ask id from `.bee/bin/bee lead board`.")?;
             let ask = slug("--id", ask)?;
             if !ask.starts_with("p-") && !mail_asks(ctx.root, &corr, "").iter().any(|a| a.id == ask) {
-                return Err(format!("no open ask {ask} on {corr}. FIX: run `bee lead board` to list the asks."));
+                return Err(format!("no open ask {ask} on {corr}. FIX: run `.bee/bin/bee lead board` to list the asks."));
             }
             mark_answered(ctx, &ask, &corr, action)?;
             out["answered"] = json!([ask]);
@@ -1145,6 +1150,49 @@ mod tests {
     }
 
     #[test]
+    fn every_answer_command_and_fix_line_names_the_bee_wrapper() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(r#"{"status":"running","pendingPermissions":[{"id":"r9","tool":"Bash"}]}"#);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        mail(&c, &vals(&[("kind", "question"), ("text", "which db?")])).unwrap();
+        mail(&c, &vals(&[("kind", "result"), ("text", "done it")])).unwrap();
+        for ask in board(&c).asks {
+            for part in ask.answer_with.split(" | ") {
+                assert!(part.starts_with(".bee/bin/bee lead task"), "{part}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_closed_leader_lists_no_permission_asks() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        cli.set_inspect(r#"{"status":"closed","pendingPermissions":[{"id":"r9","tool":"Bash"}]}"#);
+        let b = board(&c);
+        assert_eq!(b.requests[0].status, "gone");
+        assert!(ask_ids(&b).is_empty(), "{:?}", ask_ids(&b));
+    }
+
+    #[test]
+    fn two_sends_in_one_process_never_share_a_temp_prompt_file() {
+        let cli = ScriptCli::with_inspect(RUNNING);
+        for _ in 0..50 {
+            send_text(&cli, "agent-1", "x").unwrap();
+        }
+        let paths: BTreeSet<String> = cli
+            .calls()
+            .into_iter()
+            .filter_map(|(a, _)| a.iter().position(|x| x == "--prompt-file").and_then(|i| a.get(i + 1).cloned()))
+            .collect();
+        assert_eq!(paths.len(), 50);
+    }
+
+    #[test]
     fn asks_list_open_questions_unaccepted_results_and_live_permissions_with_answer_commands() {
         let tmp = tempfile::tempdir().unwrap();
         let root = project(&tmp);
@@ -1157,15 +1205,15 @@ mod tests {
         assert_eq!(ask_ids(&b), ["m-c1-1", "m-c1-2", "p-r9"]);
         let q = &b.asks[0];
         assert_eq!((q.kind.as_str(), q.summary.as_str(), q.corr.as_str(), q.project_id.as_str()), ("question", "which db?", "c1", "myproj"));
-        assert!(q.answer_with.contains("bee lead task c1 reply --text"), "{}", q.answer_with);
+        assert!(q.answer_with.contains(".bee/bin/bee lead task c1 reply --text"), "{}", q.answer_with);
         let r = &b.asks[1];
         assert_eq!(r.kind, "result");
-        assert!(r.answer_with.contains("bee lead task c1 accept") && r.answer_with.contains("bee lead task c1 redo --text"), "{}", r.answer_with);
+        assert!(r.answer_with.contains(".bee/bin/bee lead task c1 accept") && r.answer_with.contains(".bee/bin/bee lead task c1 redo --text"), "{}", r.answer_with);
         let p = &b.asks[2];
         assert_eq!(p.kind, "permission");
         assert_eq!(p.req_id.as_deref(), Some("r9"));
         assert!(p.summary.contains("Bash"), "{}", p.summary);
-        assert!(p.answer_with.contains("bee lead task c1 allow --id r9") && p.answer_with.contains("bee lead task c1 deny --id r9"), "{}", p.answer_with);
+        assert!(p.answer_with.contains(".bee/bin/bee lead task c1 allow --id r9") && p.answer_with.contains(".bee/bin/bee lead task c1 deny --id r9"), "{}", p.answer_with);
     }
 
     #[test]
