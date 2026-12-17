@@ -509,6 +509,18 @@ pub fn send_argv(id: &str, text: &str) -> Vec<String> {
     ]
 }
 
+pub fn send_queued_file_argv(id: &str, prompt_file: &str) -> Vec<String> {
+    vec![
+        "send".to_string(),
+        id.to_string(),
+        "--behavior".to_string(),
+        "queue".to_string(),
+        "--no-wait".to_string(),
+        "--prompt-file".to_string(),
+        prompt_file.to_string(),
+    ]
+}
+
 pub fn send_steer_argv(id: &str, text: &str) -> Vec<String> {
     vec![
         "send".to_string(),
@@ -1565,6 +1577,18 @@ mod tests {
                 "--no-wait",
                 "--",
                 "tighten the test"
+            ]
+        );
+        assert_eq!(
+            send_queued_file_argv("agent-1", "/tmp/p.md"),
+            vec![
+                "send",
+                "agent-1",
+                "--behavior",
+                "queue",
+                "--no-wait",
+                "--prompt-file",
+                "/tmp/p.md"
             ]
         );
     }

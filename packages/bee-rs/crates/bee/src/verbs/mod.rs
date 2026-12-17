@@ -36,6 +36,7 @@ pub mod handoff_ledger;
 pub mod help;
 pub mod intent_group;
 pub mod knowledge;
+pub mod lead_group;
 pub mod mailbox;
 pub mod mailbox_digest; // library module (no try_native) — never probed below
 pub mod models_group;
@@ -151,6 +152,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(code);
     }
     if let Some(code) = bench_group::try_native(args, t0) {
+        return Some(code);
+    }
+    if let Some(code) = lead_group::try_native(args, t0) {
         return Some(code);
     }
     if let Some(code) = report_errors::try_native(args, t0) {
