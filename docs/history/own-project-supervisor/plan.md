@@ -40,8 +40,8 @@ Labels are `read` or `ran`; evidence is a verbatim substring of the anchor.
 
 | # | Claim | Label | Anchor | Verbatim evidence |
 |---|-------|-------|--------|-------------------|
-| 1 | Today only the waggledance project gets the supervisor role. | read | packages/bee-rs/crates/bee/src/hooks/session_role.rs:116 | `Some(b) if b.role == "supervisor" && b.project_id.as_deref() == Some(WAGGLEDANCE_PROJECT) => {` |
-| 2 | SessionStart resolves the role and the board in one call. | read | packages/bee-rs/crates/bee/src/hooks/session_init.rs:117 | `let (role, board) = resolve_for_session(&control_root_for(&root));` |
+| 1 | Today only the waggledance project gets the supervisor role. | ran | `git show main:packages/bee-rs/crates/bee/src/hooks/session_role.rs \| sed -n 116p` | `Some(b) if b.role == "supervisor" && b.project_id.as_deref() == Some(WAGGLEDANCE_PROJECT) => {` |
+| 2 | SessionStart resolves the role and the board in one call. | ran | `git show main:packages/bee-rs/crates/bee/src/hooks/session_init.rs \| sed -n 117p` | `let (role, board) = resolve_for_session(&control_root_for(&root));` |
 | 3 | bee already builds a non-blocking `paseo run` argv with labels and env. | read | packages/bee-rs/crates/bee/src/herding/paseo.rs:219 | `"--no-wait".to_string(),` |
 | 4 | bee already builds the paseo permit allow and deny argv. | read | packages/bee-rs/crates/bee/src/herding/paseo.rs:644 | `pub fn permit_argv(agent: &str, allow: bool, request: Option<&str>, all: bool) -> Vec<String> {` |
 | 5 | bee already reads pending permissions from inspect output. | read | packages/bee-rs/crates/bee/src/herding/paseo.rs:790 | `pub fn parse_pending_permissions(stdout: &str) -> Vec<(String, String)> {` |
@@ -187,6 +187,8 @@ Current slice: all cells below.
 | ops-3ft | Pin the waggledance-project leader row | hooks/session_role.rs tests | ops-3f | — | session_role tests |
 | ops-4 | Write the project supervisor playbook and the role doctrine | packages/bee/playbooks/project-supervisor.md (new), packages/bee/playbooks/supervisor.md, packages/bee/AGENTS.block.md, packages/bee/LEADER.md, docs/config-reference.md, regen outputs | ops-2t | a supervisor session reads one playbook with the bee lead verbs | bee dev regen; parity tests |
 | ops-4c | Check playbook parity and pointers | packages/bee/playbooks/project-supervisor.md | ops-4 | — | cargo test --bin bee -- playbook supervisor agents_block |
+| ops-5 | Show open requests with their task summary and gitignore the lead store (live-proof fix) | verbs/lead_group.rs, onboard/templates.rs, .gitignore | ops-3ft | the board shows what each leader was asked; a host's git status stays clean | lead_group and onboard tests |
+| ops-5t | Pin the task summary, the open-only board and the gitignore | tests | ops-5 | — | lead_group and onboard tests |
 | ops-6 | Consolidate knowledge and write delivery.md | docs/knowledge/, docs/history/own-project-supervisor/delivery.md | all | — | bee knowledge check |
 | ops-6c | Check the consolidated knowledge and delivery record | delivery.md | ops-6 | — | bee knowledge check |
 
@@ -884,6 +886,100 @@ Current slice: all cells below.
     "lane": "standard",
     "read_first": [
       "docs/history/own-project-supervisor/CONTEXT.md",
+      "docs/history/own-project-supervisor/plan.md",
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+      "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+    ],
+    "affects_skills": [],
+    "affects_specs": [
+      "bee-herding",
+      "onboarding"
+    ],
+    "id": "ops-5",
+    "title": "Show open requests with their task summary and gitignore the lead store",
+    "role": "code",
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+      "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+      ".gitignore"
+    ],
+    "decisions": [
+      "D3",
+      "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+      "dd9ba725-e5c7-4440-8826-0e5b40a1deb6"
+    ],
+    "deps": [
+      "ops-3ft"
+    ],
+    "must_haves": {
+      "truths": [
+        "a request summary on bee lead board is the first line of its dispatched task and does not change when the leader mails",
+        "bee lead board omits an accepted request",
+        "onboarding writes .bee/lead/ into the host gitignore beside .bee/mailbox/, and this repo's .gitignore holds it"
+      ],
+      "why": "The live run showed all three gaps (run 20261217-152246-4088919).",
+      "out_of_scope": [
+        "role order"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No live Paseo or model call in tests"
+      ]
+    },
+    "action": "Store the task first line on the request row at dispatch and read it for the summary; skip accepted requests on the board; add .bee/lead/ to the onboarding gitignore list and to .gitignore; update the pins the change forces.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard::",
+    "acceptance": "Both test groups green."
+  },
+  {
+    "feature": "own-project-supervisor",
+    "lane": "standard",
+    "read_first": [
+      "docs/history/own-project-supervisor/CONTEXT.md",
+      "docs/history/own-project-supervisor/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [
+      "bee-herding",
+      "onboarding"
+    ],
+    "id": "ops-5t",
+    "title": "Pin the task summary, the open-only board and the lead store gitignore",
+    "role": "test",
+    "tester_rule": true,
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+      "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+    ],
+    "decisions": [
+      "D3",
+      "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+      "dd9ba725-e5c7-4440-8826-0e5b40a1deb6"
+    ],
+    "deps": [
+      "ops-5"
+    ],
+    "must_haves": {
+      "truths": [
+        "each ops-5 truth has a named test that fails when its change is reverted"
+      ],
+      "why": "A code cell never certifies itself.",
+      "out_of_scope": [
+        "production code changes"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "Do not change production code"
+      ]
+    },
+    "action": "Judge existing coverage first; add the missing tests.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard::",
+    "acceptance": "Named tests green."
+  },
+  {
+    "feature": "own-project-supervisor",
+    "lane": "standard",
+    "read_first": [
+      "docs/history/own-project-supervisor/CONTEXT.md",
       "docs/history/own-project-supervisor/plan.md"
     ],
     "affects_skills": [],
@@ -906,10 +1002,14 @@ Current slice: all cells below.
       "D4"
     ],
     "deps": [
+      "ops-1ft",
       "ops-1t",
+      "ops-2ft",
       "ops-2t",
+      "ops-3ft",
       "ops-3t",
-      "ops-4c"
+      "ops-4c",
+      "ops-5t"
     ],
     "must_haves": {
       "truths": [
