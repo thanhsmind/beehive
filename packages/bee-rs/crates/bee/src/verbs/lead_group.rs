@@ -121,7 +121,7 @@ fn first_line(text: &str) -> String {
 
 fn leader_prompt(corr: &str, task: &str) -> String {
     format!(
-        "You are the leader for request {corr} of this project. Read .bee/LEADER.md first. Ask the owner with `bee lead mail --kind question --text <text>` and report with `bee lead mail --kind result --text <text>`; never wait for the owner in this chat.\n\n{task}\n"
+        "You are the leader for request {corr} of this project. Read .bee/LEADER.md first. Ask the owner with `.bee/bin/bee lead mail --kind question --text <text>` and report with `.bee/bin/bee lead mail --kind result --text <text>`; never wait for the owner in this chat.\n\n{task}\n"
     )
 }
 
@@ -413,6 +413,14 @@ mod tests {
         walk(&lead_dir(root), &mut out);
         out.sort();
         out
+    }
+
+    #[test]
+    fn leader_prompt_names_the_repo_local_bee_binary_for_mail() {
+        let p = leader_prompt("c1", "fix it");
+        assert!(p.contains("`.bee/bin/bee lead mail --kind question --text <text>`"));
+        assert!(p.contains("`.bee/bin/bee lead mail --kind result --text <text>`"));
+        assert!(!p.contains("`bee lead mail"));
     }
 
     #[test]

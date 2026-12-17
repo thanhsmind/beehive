@@ -541,4 +541,4 @@ Read when: you change how `bee lead dispatch` opens or feeds a project leader, o
 - The only new argv builder is `send_queued_file_argv` (`send <agent> --behavior queue --no-wait --prompt-file <path>`). Follow-ups, steers and supervisor notes all use it, because the leader is mid-turn and an interrupt would cut its work; a prompt file keeps a multi-line task out of argv.
 - The request row is written right after the spawn and a repeat request id returns it without a second spawn: a second `paseo run` for one id would run one task twice. A row-write failure after a spawn names the agent id in the refusal, because that leader is live with no record.
 - A failed supervisor note keeps the mail file (`note_error` in the output): the file is the record, the note only a signal.
-- Find the store layout and the env names in `verbs/lead_group.rs`; they change with the board and task verbs.
+- Find the store layout and the env names in `packages/bee-rs/crates/bee/src/verbs/lead_group.rs`; they change with the board and task verbs.
