@@ -13,8 +13,8 @@ bee:
   sources: [docs/history/pstack-playbook-port/CONTEXT.md, docs/history/pstack-playbook-port/plan.md, docs/history/pstack-playbook-port/port-notes.md, docs/history/pstack-playbook-port/delivery.md]
   authoritative_for: "doctrine-layer: situations under a route class, the session group and the fallback skill"
   anchors: [packages/bee-rs/crates/bee/src/situations.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/verbs/plan_group.rs, packages/bee-rs/crates/bee/tests/class_playbook_parity.rs, packages/bee/LEADER.md, skills/bee-planning/playbooks/session/index.md, skills/bee-planning/playbooks/bugfix.md, skills/bee-figure-it-out/SKILL.md, skills/bee-architect/SKILL.md, skills/bee-arena/SKILL.md, skills/bee-interrogate/SKILL.md, skills/bee-show-me-your-work/SKILL.md, skills/bee-fanout/SKILL.md, skills/bee-tdd/SKILL.md, skills/bee-reflect/SKILL.md, skills/bee-recall/SKILL.md, skills/bee-blast-radius/SKILL.md, skills/bee-comment-review/SKILL.md, skills/bee-principle-foundational-thinking/SKILL.md, skills/bee-principle-redesign-from-first-principles/SKILL.md, skills/bee-principle-outcome-oriented-execution/SKILL.md, skills/bee-principle-laziness-protocol/SKILL.md, skills/bee-principle-minimize-reader-load/SKILL.md, skills/bee-principle-model-the-domain/SKILL.md, skills/bee-principle-prove-it-works/SKILL.md, skills/bee-principle-sequence-verifiable-units/SKILL.md, skills/bee-principle-make-operations-idempotent/SKILL.md, skills/bee-principle-guard-the-context-window/SKILL.md, skills/bee-principle-never-block-on-the-human/SKILL.md, skills/bee-principle-exhaust-the-design-space/SKILL.md, skills/bee-principle-experience-first/SKILL.md]
-  verified_at: 2026-12-09
-  verified_commit: faf2ac4fe06b86ee12430583f3f9a8d9d89dfb10
+  verified_at: 2026-12-17
+  verified_commit: 0e61a4080cd4b7bc4b48509f588475b821dc73a4
 ---
 
 # Doctrine Layer — situation layer, class index grammar, session group and the parity fence

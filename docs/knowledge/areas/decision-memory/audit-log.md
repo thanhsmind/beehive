@@ -12,8 +12,8 @@ bee:
   sources: ["knowledge-first-lean-decisions cells kbc-2, kbc-3, kbc-4 (traces in .bee/cells/, 2026-11-07)", "outcome-scorecard cells osc-2/osc-2t (docs/history/outcome-scorecard/plan.md, 2026-11-17)", packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/audit.rs, packages/bee/LEADER.md (§ Capture what settles)]
   authoritative_for: "decision-memory: what belongs in the audit log and what stays a decision"
   anchors: [packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs]
-  verified_at: 2026-12-13
-  verified_commit: 3334809b67893fc9253bf3c24cd0ada1fb537c35
+  verified_at: 2026-12-17
+  verified_commit: 0e61a4080cd4b7bc4b48509f588475b821dc73a4
 ---
 
 # Decision Memory — the audit log for bookkeeping

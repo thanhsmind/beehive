@@ -12,8 +12,8 @@ bee:
   sources: ["i54-closeout cell i54-closeout-9 (fresh-install write-guard crash fix: vendor tokenize-command.mjs + import-closure regression suite; trace in .bee/cells/, 2026-07-24)", "docs/history/i54-closeout/reports/validation-canary.md section 1 (P5 red, real bug: ERR_MODULE_NOT_FOUND on a fresh repo-hooks install)", "commit 5c62cad02 (R6: delete the Node runtime)", packages/bee-rs/crates/bee/src/onboard/templates.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs]
   authoritative_for: "onboarding: hook vendoring import-closure completeness"
   anchors: [packages/bee-rs/crates/bee/src/onboard/templates.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs]
-  verified_at: 2026-12-08
-  verified_commit: bb80550e9b21b9a1ea9d116d77a09a8febb78503
+  verified_at: 2026-12-17
+  verified_commit: 0e61a4080cd4b7bc4b48509f588475b821dc73a4
 ---
 
 # Onboarding — Hook Vendoring Import Closure, Closed by the Node Runtime's Removal

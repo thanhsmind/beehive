@@ -1127,6 +1127,7 @@
     "role-deviation",
     "contract:cross-project-guard-refusal-temp",
     "contract:lead-verbs",
-    "contract:session-role"
+    "contract:session-role",
+    "contract:release-2-135-0"
   ]
 }

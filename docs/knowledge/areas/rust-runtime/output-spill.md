@@ -13,8 +13,8 @@ bee:
   sources: [docs/history/cli-output-spill/CONTEXT.md, packages/bee-rs/crates/bee/src/output_spill.rs, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/tests/output_spill.rs]
   authoritative_for: "rust-runtime: when a bee command's stdout is spilled to a file and what the caller sees instead"
   anchors: [packages/bee-rs/crates/bee/src/output_spill.rs, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/tests/output_spill.rs]
-  verified_at: 2026-12-13
-  verified_commit: 478a4476454a239ea67afbdc6271aca6b8aba207
+  verified_at: 2026-12-17
+  verified_commit: 0e61a4080cd4b7bc4b48509f588475b821dc73a4
 ---
 
 # Compiled runtime — output spill
