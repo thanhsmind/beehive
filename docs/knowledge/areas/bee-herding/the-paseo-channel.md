@@ -536,7 +536,7 @@ cargo test -- --ignored paseo_live
 
 ## bee lead dispatch and mail open a leader on this channel
 
-Read when: you change how `bee lead dispatch` opens or feeds a project leader, or how `bee lead mail` reaches the supervisor (own-project-supervisor D3, store `9fb819e6`).
+Read when: you change how `bee lead dispatch` opens or feeds a project leader, or how `bee lead mail` reaches the supervisor (own-project-supervisor D3).
 
 - The leader is one `paseo run` built by the unchanged `run_argv`, so its labels are `bee_job=<corr>` and `bee_agent=leader`. A new label family (`bee.role`, `bee.corr`) was planned and rejected: the herding callers read `bee_job` and a second family would need a second scan.
 - The only new argv builder is `send_queued_file_argv` (`send <agent> --behavior queue --no-wait --prompt-file <path>`). Follow-ups, steers and supervisor notes all use it, because the leader is mid-turn and an interrupt would cut its work; a prompt file keeps a multi-line task out of argv.
@@ -546,7 +546,7 @@ Read when: you change how `bee lead dispatch` opens or feeds a project leader, o
 
 ## bee lead board and task close the loop to the owner
 
-Read when: `bee lead board` shows a wrong request status or a missing ask, or `bee lead task` refuses or answers the wrong ask (own-project-supervisor D3, store `9fb819e6`).
+Read when: `bee lead board` shows a wrong request status or a missing ask, or `bee lead task` refuses or answers the wrong ask (own-project-supervisor D3).
 
 - The board is built from the stored requests and `paseo inspect --json` of each stored agent id. A global label scan was rejected: it needs a project id the store does not hold and finds leaders of other checkouts. Paseo down gives status `unknown` and keeps the store-only asks; an accepted request is left off the board with no Paseo call, because a finished request listed forever buries the open ones.
 - A request summary is the first line of its dispatched task, stored on the request row at dispatch. The leader's latest mail was rejected as the summary: it changed at each mail, so the line a supervisor relayed stopped naming the work. A row written before the field existed shows an empty summary.

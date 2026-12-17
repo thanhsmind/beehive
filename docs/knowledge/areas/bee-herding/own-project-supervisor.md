@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [bee-herding, doctrine-layer]
   required_context: [areas/bee-herding/overview.md]
-  decisions: ["own-project-supervisor D1 (the human session is its project's supervisor when Paseo is reachable and never builds; supersedes own-project-leader D1 and D4)", own-project-supervisor D2 (waggledance keeps the waggledance project and the cross-project route only), own-project-supervisor D3 9fb819e6 (the waggledance communication shape over bee verbs and the Paseo daemon), "own-project-supervisor D4 (a leader by bee, by WAGGLEDANCE_ROLE or by config; no Paseo keeps the human session a leader with a one-line reason)"]
+  decisions: ["own-project-supervisor D1 (the human session is its project's supervisor when Paseo is reachable and never builds; supersedes own-project-leader D1 and D4)", own-project-supervisor D2 (waggledance keeps the waggledance project and the cross-project route only), own-project-supervisor D3 (the waggledance communication shape over bee verbs and the Paseo daemon), "own-project-supervisor D4 (a leader by bee, by WAGGLEDANCE_ROLE or by config; no Paseo keeps the human session a leader with a one-line reason)"]
   sources: [docs/history/own-project-supervisor/CONTEXT.md, docs/history/own-project-supervisor/plan.md]
   anchors: [packages/bee-rs/crates/bee/src/verbs/lead_group.rs, packages/bee-rs/crates/bee/src/hooks/session_role.rs, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee/playbooks/project-supervisor.md]
   verified_at: 2026-12-17
