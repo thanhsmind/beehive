@@ -139,8 +139,12 @@ pub(crate) fn resolve_role(
         return RoleResolution::plain(SessionRole::Leader);
     }
     match waggledance_board() {
-        Some(b) if b.role == "supervisor" && b.project_id.as_deref() == Some(WAGGLEDANCE_PROJECT) => {
-            return RoleResolution { role: SessionRole::Supervisor, board: Some(b), off_reason: None };
+        Some(b) if b.project_id.as_deref() == Some(WAGGLEDANCE_PROJECT) => {
+            return if b.role == "supervisor" {
+                RoleResolution { role: SessionRole::Supervisor, board: Some(b), off_reason: None }
+            } else {
+                RoleResolution::plain(SessionRole::Leader)
+            };
         }
         _ => {}
     }
@@ -447,6 +451,31 @@ mod tests {
         assert_eq!(role, SessionRole::Supervisor);
         assert_eq!(got.unwrap().project_id.as_deref(), Some("waggledance"));
         assert!(called);
+    }
+
+    #[test]
+    fn a_waggledance_leader_board_with_paseo_up_is_a_leader_without_probing_paseo() {
+        let (r, probes) = resolve_with(&inputs(), Some(board("leader", Some("waggledance"))), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert!(r.board.is_none());
+        assert_eq!(r.off_reason, None);
+        assert!(probes.waggledance.get() && !probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn a_waggledance_board_with_an_unknown_role_with_paseo_up_is_a_leader_without_probing_paseo() {
+        let (r, probes) = resolve_with(&inputs(), Some(board("other", Some("waggledance"))), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert_eq!(r.off_reason, None);
+        assert!(!probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn a_leader_board_for_another_project_with_paseo_up_still_follows_the_paseo_rule() {
+        let (r, probes) = resolve_with(&inputs(), Some(board("leader", Some("beehive"))), true);
+        assert_eq!(r.role, SessionRole::Supervisor);
+        assert_eq!(r.board.unwrap().hub, HUB_BEE);
+        assert!(probes.paseo.get() && probes.bee.get());
     }
 
     #[test]
