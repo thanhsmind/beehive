@@ -444,6 +444,19 @@ mod tests {
     }
 
     #[test]
+    fn dispatch_sends_the_leader_a_prompt_that_mails_through_the_repo_local_bee() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cli = FakeCli::ok();
+        dispatch(&ctx(tmp.path(), empty(), &cli, None, None), &vals(&[("request-id", "c7"), ("task", "fix it")]), false).unwrap();
+        let (_, argv, file) = cli.calls().remove(0);
+        let sent = file.unwrap_or_else(|| argv.last().unwrap().clone());
+        assert!(sent.contains("c7") && sent.contains("fix it"), "{sent}");
+        assert!(sent.contains(".bee/bin/bee lead mail --kind question"), "{sent}");
+        assert!(sent.contains(".bee/bin/bee lead mail --kind result"), "{sent}");
+        assert_eq!(sent.matches("bee lead mail").count(), sent.matches(".bee/bin/bee lead mail").count(), "{sent}");
+    }
+
+    #[test]
     fn dispatch_without_a_caller_agent_sets_no_supervisor_env() {
         let tmp = tempfile::tempdir().unwrap();
         let cli = FakeCli::ok();
