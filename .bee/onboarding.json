@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
-  "bee_version": "2.134.0",
+  "bee_version": "2.135.0",
   "managed": {
     "agents_block": "90f6f6e911eb9c9b34db3ad051fbe1359084f43aa799b299ad10d25f767ef815",
-    "gitignore_block": "f30cb5dd174055c18a3b067f5cb22b6ef6662c4c27357f3347ab26529cc4d117",
+    "gitignore_block": "1538eb63de3a0c069dffe752c5a2f834b71622288be00524cfd100990a976772",
     "gitattributes_block": "bf8af2a075bfc5b44b2679bf03258aadcb6b3d40424ffa31427f00e7e971369b",
     "helpers": {},
     "lib": {},
@@ -182,7 +182,7 @@
     }
   },
   "agents_sync": {
-    "bee_version": "2.134.0",
+    "bee_version": "2.135.0",
     "files": [
       ".claude/agents/bee-comb.md",
       ".claude/agents/bee-forager.md",
@@ -220,5 +220,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-17T03:48:58.460Z"
+  "updated_at": "2026-12-17T13:44:59.644Z"
 }
