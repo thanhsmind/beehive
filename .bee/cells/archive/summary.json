@@ -2883,5 +2883,10 @@
     "capped": 18,
     "dropped": 0,
     "archived_at": "2026-12-17T13:27:02.789Z"
+  },
+  "detector-budget-flake": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-17T13:44:34.923Z"
   }
 }

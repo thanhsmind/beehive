@@ -1,0 +1,112 @@
+{
+  "id": "dbb-1",
+  "feature": "detector-budget-flake",
+  "title": "Read now after the 80s snapshot in the detector budget test",
+  "lane": "small",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "6595d3c8-41c8-4226-b8ce-fd3896f775a5"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/detector.rs"
+  ],
+  "read_first": [
+    "docs/history/detector-budget-flake/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Test only; no product code. In packages/bee-rs/crates/bee/src/verbs/detector.rs, test `budget_rule_fires_the_ceiling_once_it_reaches_eighty_percent`, move the line `let now = chrono::Utc::now().timestamp_millis();` so it comes AFTER `let hot = snapshot(...ago(80)...)` and before `let events = rule_budget(&hot, None, now);`. The cold case keeps using that same `now`. Keep every assertion unchanged. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee budget_rule_",
+  "must_haves": {
+    "truths": [
+      "the test reads now after it builds the 80s snapshot",
+      "the budget_rule_ tests pass"
+    ],
+    "prohibitions": [
+      "No assertion is weakened or removed",
+      "No product code change",
+      "No code comments"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-dbb-1",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/detector.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only change; no skill or spec affected"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T13:40:38.643Z",
+    "behavior_change": false,
+    "verification_evidence": "3 budget_rule_ tests ok (test result: ok. 3 passed; 0 failed)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee budget_rule_",
+    "claimed_at": "2026-12-17T13:35:50.659Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only change; no skill or spec affected",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 2,
+    "report": {
+      "outcome": "done",
+      "commit": "2699529e6",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/detector.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee budget_rule_ — green:unit — 3 budget_rule_ tests ok (test result: ok. 3 passed; 0 failed)",
+      "deviations": [],
+      "reaction": "confirm",
+      "found": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "patch_id": "de51393fd55e5273c9b2664caffea368b06a8f30"
+    },
+    "reaction": "confirm",
+    "found": [],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the test reads now after it builds the 80s snapshot",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/detector.rs"
+          },
+          {
+            "requirement": "the budget_rule_ tests pass",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/detector.rs"
+          }
+        ],
+        "recorded_at": "2026-12-17T13:42:56.419Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 30298,
+    "cached": 87386,
+    "total": 117684,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 30298,
+        "cached": 87386,
+        "total": 117684
+      }
+    },
+    "jobs": [
+      "job-1797514551244-1320331-1"
+    ]
+  }
+}
