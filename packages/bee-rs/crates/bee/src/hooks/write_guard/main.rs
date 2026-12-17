@@ -378,7 +378,8 @@ FIX: repair or recreate the Git worktree before retrying; no worktree-local .bee
                         .unwrap_or(raw)
                 })
                 .collect();
-            if let Some(reason) = supervisor_write_refusal(role, &tool_name, &rel_paths) {
+            let hub = crate::hooks::session_role::read_hub_for_session(role_root, &sid);
+            if let Some(reason) = supervisor_write_refusal(role, &hub, &tool_name, &rel_paths) {
                 emit.stderr.push_str(&reason);
                 emit.code = 2;
                 return Ok(emit);

@@ -53,7 +53,7 @@ use crate::hooks::session_preamble::{
     build_session_preamble_within, build_supervisor_preamble, onboarding_line, read_handoff,
     read_onboarding, HandoffOutcome, PREAMBLE_BUDGET_BYTES,
 };
-use crate::hooks::session_role::{resolve_for_session, SessionRole};
+use crate::hooks::session_role::{resolve_for_session, RoleResolution, SessionRole};
 use crate::hooks::Outcome;
 use crate::roots::{resolve_roots_core, Resolution};
 use crate::verbs::state_group::{adopt_claim, AdoptOutcome};
@@ -114,16 +114,17 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
     let event_source = trimmed(ctx.payload.get("source")).unwrap_or_default();
     let runtime = normalize_dispatch_runtime(ctx.payload.get("runtime"));
 
-    let (role, board) = resolve_for_session(&control_root_for(&root));
-
-    if let Some(sid) = &session_id {
-        register_acting_session(&ctx, &root, sid, &event_source, role);
-    }
-
+    let RoleResolution { role, board, off_reason } =
+        resolve_for_session(&control_root_for(&root), session_id.as_deref(), &event_source);
     let supervisor_board = match (role, board) {
         (SessionRole::Supervisor, Some(board)) => Some(board),
         _ => None,
     };
+
+    if let Some(sid) = &session_id {
+        let hub = supervisor_board.as_ref().map_or("", |board| board.hub.as_str());
+        register_acting_session(&ctx, &root, sid, &event_source, role, hub);
+    }
 
     let handoff_outcome = match (&session_id, &supervisor_board) {
         (Some(sid), None) => handoff_outcome_for(&ctx, &root, &event_source, sid),
@@ -134,7 +135,11 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
     let handoff_lines = if supervisor_board.is_some() {
         Vec::new()
     } else {
-        handoff_check_lines(&root)
+        off_reason
+            .map(str::to_string)
+            .into_iter()
+            .chain(handoff_check_lines(&root))
+            .collect()
     };
     let output = match &supervisor_board {
         Some(board) => build_supervisor_preamble(
@@ -486,6 +491,7 @@ fn register_acting_session(
     session_id: &str,
     event_source: &str,
     role: SessionRole,
+    hub: &str,
 ) {
     let context = match resolve_context(root) {
         Ok(context) => context,
@@ -517,6 +523,7 @@ fn register_acting_session(
         event_source,
         &note_scope,
         role,
+        hub,
     ) {
         Err(message) => {
             log_crash(Some(root), HOOK_NAME, &message, ctx.source);
@@ -524,7 +531,7 @@ fn register_acting_session(
         }
         Ok(true) => {}
         Ok(false) => {
-            if let Err(message) = heartbeat_session(&session_root, session_id, event_source, role) {
+            if let Err(message) = heartbeat_session(&session_root, session_id, event_source, role, hub) {
                 log_crash(Some(root), HOOK_NAME, &message, ctx.source);
                 return;
             }
@@ -567,6 +574,7 @@ fn create_session(
     source: &str,
     note_scope: &[String],
     role: SessionRole,
+    hub: &str,
 ) -> Result<bool, String> {
     // requireId(id, 'session id')
     if id.trim().is_empty() {
@@ -599,6 +607,9 @@ fn create_session(
     }
 
     session.insert("role".into(), Value::String(role.as_str().to_string()));
+    if !hub.is_empty() {
+        session.insert("hub".into(), Value::String(hub.to_string()));
+    }
 
     if let Some(home) = crate::hooks::activity::snapshot_home() {
         session.insert(
@@ -632,6 +643,7 @@ fn heartbeat_session(
     session_id: &str,
     source: &str,
     role: SessionRole,
+    hub: &str,
 ) -> Result<(), String> {
     const ATTEMPTS: u32 = 15;
     const DELAY_MS: u64 = 20;
@@ -686,6 +698,11 @@ fn heartbeat_session(
             session.insert("source".into(), Value::String(source_trimmed.to_string()));
         }
         session.insert("role".into(), Value::String(role.as_str().to_string()));
+        if hub.is_empty() {
+            session.remove("hub");
+        } else {
+            session.insert("hub".into(), Value::String(hub.to_string()));
+        }
         let file = control_root
             .join(".bee")
             .join("sessions")
@@ -1390,7 +1407,7 @@ mod tests {
     fn create_stamps_the_role() {
         let tmp = tempfile::tempdir().unwrap();
         vendored_repo(tmp.path());
-        assert!(create_session(tmp.path(), "s1", None, None, "startup", &[], SessionRole::Supervisor).unwrap());
+        assert!(create_session(tmp.path(), "s1", None, None, "startup", &[], SessionRole::Supervisor, "").unwrap());
         assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("supervisor"));
     }
 
@@ -1398,10 +1415,10 @@ mod tests {
     fn heartbeat_overwrites_the_role() {
         let tmp = tempfile::tempdir().unwrap();
         vendored_repo(tmp.path());
-        create_session(tmp.path(), "s1", None, None, "startup", &[], SessionRole::Supervisor).unwrap();
-        heartbeat_session(tmp.path(), "s1", "clear", SessionRole::Leader).unwrap();
+        create_session(tmp.path(), "s1", None, None, "startup", &[], SessionRole::Supervisor, "").unwrap();
+        heartbeat_session(tmp.path(), "s1", "clear", SessionRole::Leader, "").unwrap();
         assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("leader"));
-        heartbeat_session(tmp.path(), "s1", "clear", SessionRole::Worker).unwrap();
+        heartbeat_session(tmp.path(), "s1", "clear", SessionRole::Worker, "").unwrap();
         assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some("worker"));
     }
 
@@ -1429,8 +1446,8 @@ mod tests {
             print!("{HOOK_MARK}");
             std::io::stdout().flush().unwrap();
             assert!(matches!(run(&[], &payload_with(&root, &source, Some("s1"))), Outcome::Done(_)));
-            let expected = match resolve_for_session(&control_root_for(&root)) {
-                (SessionRole::Supervisor, Some(board)) => {
+            let expected = match resolve_for_session(&control_root_for(&root), None, "startup") {
+                RoleResolution { role: SessionRole::Supervisor, board: Some(board), .. } => {
                     build_supervisor_preamble(&onboarding_line(read_onboarding(&root).as_ref()), &board)
                 }
                 _ => build_session_preamble_within(&root, Some("s1"), None, "claude", PREAMBLE_BUDGET_BYTES),
@@ -1466,6 +1483,10 @@ mod tests {
         }
 
         fn run_hook_child(root: &Path, source: &str, board: &FakeBoardBin) -> HookRun {
+            run_hook_child_env(root, source, board, &[])
+        }
+
+        fn run_hook_child_env(root: &Path, source: &str, board: &FakeBoardBin, env: &[(&str, &str)]) -> HookRun {
             let mut cmd = std::process::Command::new(std::env::current_exe().expect("test binary path"));
             cmd.args(["--exact", ROLE_HOOK_CHILD, "--ignored", "--test-threads", "1", "--nocapture"])
                 .env(ROLE_ROOT_ENV, root)
@@ -1474,7 +1495,12 @@ mod tests {
                 .env_remove("BEE_HERDING_WORKER")
                 .env_remove("BEE_HERDING_JOB_ID")
                 .env_remove("WAGGLEDANCE_ROLE")
+                .env_remove("BEE_LEAD_ROLE")
+                .env_remove("PASEO_HOST")
                 .env_remove("PASEO_AGENT_ID");
+            for (key, value) in env {
+                cmd.env(key, value);
+            }
             for (key, _) in crate::herding::run::THIN_PEER_CLAUDE_ENV {
                 cmd.env_remove(key);
             }
@@ -1516,7 +1542,7 @@ mod tests {
             vendored_repo(tmp.path());
             let board = FakeBoardBin::new(LEADER_BOARD);
             for source in ["startup", "clear"] {
-                let run = run_hook_child(tmp.path(), source, &board);
+                let run = run_hook_child_env(tmp.path(), source, &board, &[("BEE_LEAD_ROLE", "leader")]);
                 assert!(!run.expected.is_empty(), "source={source}");
                 assert_eq!(run.hook, run.expected, "source={source}");
                 assert!(!run.hook.contains("### Supervisor board"), "source={source}");
@@ -1532,7 +1558,8 @@ mod tests {
             let supervisor = FakeBoardBin::new(SUPERVISOR_BOARD);
             let steps = [("startup", &leader, "leader"), ("clear", &supervisor, "supervisor"), ("clear", &leader, "leader")];
             for (source, board, role) in steps {
-                let run = run_hook_child(tmp.path(), source, board);
+                let env: &[(&str, &str)] = if role == "leader" { &[("BEE_LEAD_ROLE", "leader")] } else { &[] };
+                let run = run_hook_child_env(tmp.path(), source, board, env);
                 assert_eq!(role_of(tmp.path(), "s1").as_deref(), Some(role), "source={source}");
                 assert_eq!(run.hook.contains("### Supervisor board"), role == "supervisor", "source={source}: {}", run.hook);
             }
@@ -1559,7 +1586,7 @@ mod tests {
             std::fs::write(tmp.path().join(".bee").join("LEADER.md"), "# leader\n").unwrap();
             let board = FakeBoardBin::new(&mixed_project_board("beehive"));
             for source in ["startup", "clear", "compact"] {
-                let run = run_hook_child(tmp.path(), source, &board);
+                let run = run_hook_child_env(tmp.path(), source, &board, &[("BEE_LEAD_ROLE", "leader")]);
                 if source == "compact" {
                     assert!(run.hook.contains("compact capsule"), "source={source}: {}", run.hook);
                     assert!(run.hook.contains(".bee/LEADER.md, read in full"), "source={source}: {}", run.hook);

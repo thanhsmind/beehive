@@ -1,4 +1,4 @@
-use crate::hooks::session_role::{Board, BoardAsk, BoardRequest};
+use crate::hooks::session_role::{Board, BoardAsk, BoardRequest, HUB_BEE};
 use crate::version::BEE_VERSION;
 
 const ROW_CAP: usize = 20;
@@ -8,7 +8,20 @@ const SUPERVISOR_DOCTRINE_LINE: &str = "Supervisor session: read .bee/playbooks/
 const BOARD_SOURCE_LINE: &str =
     "Board source: waggledance board — re-read it before you report, never from memory.";
 
-fn push_rows<T>(out: &mut Vec<String>, heading: String, rows: &[T], render: impl Fn(&T) -> String) {
+const BEE_DOCTRINE_LINE: &str = "Supervisor session: read .bee/playbooks/project-supervisor.md in full now; do not read .bee/LEADER.md. Route every request that writes anything to a leader through bee lead dispatch; answer questions with read-only reads.";
+
+const BEE_BOARD_SOURCE_LINE: &str =
+    "Board source: bee lead board — re-read it before you report, never from memory.";
+
+const BEE_OPT_OUT_LINE: &str = "To build in this session instead, set human_session_role = \"leader\" in .bee/config.json and start a new session.";
+
+fn push_rows<T>(
+    out: &mut Vec<String>,
+    heading: String,
+    rows: &[T],
+    board_command: &str,
+    render: impl Fn(&T) -> String,
+) {
     out.push(heading);
     if rows.is_empty() {
         out.push("- none".to_string());
@@ -16,7 +29,7 @@ fn push_rows<T>(out: &mut Vec<String>, heading: String, rows: &[T], render: impl
     }
     out.extend(rows.iter().take(ROW_CAP).map(render));
     if rows.len() > ROW_CAP {
-        out.push(format!("- +{} more — run `waggledance board`", rows.len() - ROW_CAP));
+        out.push(format!("- +{} more — run `{board_command}`", rows.len() - ROW_CAP));
     }
 }
 
@@ -51,10 +64,16 @@ fn ask_row(a: &BoardAsk) -> String {
 }
 
 pub(crate) fn build_supervisor_preamble(onboarding_line: &str, board: &Board) -> String {
+    let bee_hub = board.hub == HUB_BEE;
+    let (doctrine, board_command, source_line) = if bee_hub {
+        (BEE_DOCTRINE_LINE, "bee lead board", BEE_BOARD_SOURCE_LINE)
+    } else {
+        (SUPERVISOR_DOCTRINE_LINE, "waggledance board", BOARD_SOURCE_LINE)
+    };
     let mut lines = vec![
         format!("## bee v{BEE_VERSION}"),
         onboarding_line.to_string(),
-        SUPERVISOR_DOCTRINE_LINE.to_string(),
+        doctrine.to_string(),
         format!("- Project: {}", board.project_id.as_deref().unwrap_or_default()),
         "### Supervisor board".to_string(),
     ];
@@ -62,15 +81,20 @@ pub(crate) fn build_supervisor_preamble(onboarding_line: &str, board: &Board) ->
         &mut lines,
         format!("Open requests ({}):", board.requests.len()),
         &board.requests,
+        board_command,
         request_row,
     );
     push_rows(
         &mut lines,
         format!("Asks waiting on the human ({}):", board.asks.len()),
         &board.asks,
+        board_command,
         ask_row,
     );
-    lines.push(BOARD_SOURCE_LINE.to_string());
+    lines.push(source_line.to_string());
+    if bee_hub {
+        lines.push(BEE_OPT_OUT_LINE.to_string());
+    }
     lines.join("\n")
 }
 
@@ -104,6 +128,36 @@ mod tests {
                 .collect(),
             ..Board::default()
         }
+    }
+
+    fn bee_board(requests: usize, asks: usize) -> Board {
+        Board { hub: "bee".into(), ..board(requests, asks) }
+    }
+
+    #[test]
+    fn the_bee_hub_preamble_names_its_playbook_board_and_opt_out() {
+        let text = build_supervisor_preamble("- Onboarding: ok", &bee_board(1, 1));
+        assert!(text.contains(".bee/playbooks/project-supervisor.md"), "{text}");
+        assert!(text.contains("bee lead dispatch"), "{text}");
+        assert!(text.contains("Board source: bee lead board"), "{text}");
+        assert!(text.ends_with("human_session_role = \"leader\" in .bee/config.json and start a new session."), "{text}");
+        assert_eq!(text.matches("human_session_role").count(), 1);
+        assert!(!text.contains(".bee/playbooks/supervisor.md"), "{text}");
+        assert!(!text.contains("waggledance board"), "{text}");
+    }
+
+    #[test]
+    fn the_bee_hub_names_its_own_board_for_the_rows_it_cuts() {
+        let text = build_supervisor_preamble("- Onboarding: ok", &bee_board(21, 0));
+        assert!(text.contains("- +1 more — run `bee lead board`"), "{text}");
+    }
+
+    #[test]
+    fn the_waggledance_hub_text_carries_no_bee_line() {
+        let text = build_supervisor_preamble("- Onboarding: ok", &Board { hub: "waggledance".into(), ..board(0, 0) });
+        assert_eq!(text, build_supervisor_preamble("- Onboarding: ok", &board(0, 0)));
+        assert!(!text.contains("bee lead"), "{text}");
+        assert!(!text.contains("human_session_role"), "{text}");
     }
 
     #[test]

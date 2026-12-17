@@ -1,7 +1,8 @@
-use crate::hooks::session_role::SessionRole;
+use crate::hooks::session_role::{SessionRole, HUB_BEE};
 
 pub(crate) fn supervisor_write_refusal(
     role: Option<SessionRole>,
+    hub: &str,
     tool_name: &str,
     rel_paths: &[String],
 ) -> Option<String> {
@@ -19,8 +20,13 @@ pub(crate) fn supervisor_write_refusal(
     if all_scratch {
         return None;
     }
+    let route = if hub == HUB_BEE {
+        "bee lead dispatch --request-id <id> --task-file <file under .bee/tmp/>"
+    } else {
+        "waggledance dispatch --project <id> --leader --task-file <file under .bee/tmp/>"
+    };
     Some(format!(
-        "bee write guard denied {tool_name}: this is a supervisor session, which routes work and never edits files. FIX: hand the work to the project's leader with waggledance dispatch --project <id> --leader --task-file <file under .bee/tmp/>; or, if the owner wants this session to build, set human_session_role to \"leader\" in .bee/config.json and start a new session."
+        "bee write guard denied {tool_name}: this is a supervisor session, which routes work and never edits files. FIX: hand the work to the project's leader with {route}; or, if the owner wants this session to build, set human_session_role to \"leader\" in .bee/config.json and start a new session."
     ))
 }
 
@@ -41,6 +47,7 @@ mod tests {
         for tool in ["Edit", "Write", "MultiEdit", "apply_patch", "ApplyPatch"] {
             let text = supervisor_write_refusal(
                 Some(SessionRole::Supervisor),
+                "waggledance",
                 tool,
                 &paths(&["src/main.rs"]),
             )
@@ -56,6 +63,7 @@ mod tests {
         assert_eq!(
             supervisor_write_refusal(
                 Some(SessionRole::Supervisor),
+                "waggledance",
                 "Write",
                 &paths(&[".bee/tmp/task.md"])
             ),
@@ -67,6 +75,7 @@ mod tests {
     fn one_source_path_among_scratch_paths_is_refused() {
         assert!(supervisor_write_refusal(
             Some(SessionRole::Supervisor),
+            "waggledance",
             "apply_patch",
             &paths(&[".bee/tmp/a.md", "src/lib.rs"])
         )
@@ -77,7 +86,7 @@ mod tests {
     fn other_roles_and_no_record_are_never_refused() {
         for role in [Some(SessionRole::Leader), Some(SessionRole::Worker), None] {
             assert_eq!(
-                supervisor_write_refusal(role, "Edit", &paths(&["src/main.rs"])),
+                supervisor_write_refusal(role, "bee", "Edit", &paths(&["src/main.rs"])),
                 None
             );
         }
@@ -89,12 +98,30 @@ mod tests {
             assert_eq!(
                 supervisor_write_refusal(
                     Some(SessionRole::Supervisor),
+                    "waggledance",
                     tool,
                     &paths(&["src/main.rs"])
                 ),
                 None
             );
         }
+    }
+
+    #[test]
+    fn the_bee_hub_refusal_names_bee_lead_dispatch_and_no_waggledance() {
+        let text = supervisor_write_refusal(Some(SessionRole::Supervisor), "bee", "Edit", &paths(&["src/main.rs"])).unwrap();
+        assert!(text.contains("bee lead dispatch --request-id <id> --task-file <file under .bee/tmp/>"), "{text}");
+        assert!(text.contains("human_session_role to \"leader\""), "{text}");
+        assert!(!text.contains("waggledance"), "{text}");
+    }
+
+    #[test]
+    fn the_waggledance_refusal_text_is_unchanged() {
+        let text = supervisor_write_refusal(Some(SessionRole::Supervisor), "waggledance", "Edit", &paths(&["src/main.rs"])).unwrap();
+        assert_eq!(
+            text,
+            "bee write guard denied Edit: this is a supervisor session, which routes work and never edits files. FIX: hand the work to the project's leader with waggledance dispatch --project <id> --leader --task-file <file under .bee/tmp/>; or, if the owner wants this session to build, set human_session_role to \"leader\" in .bee/config.json and start a new session."
+        );
     }
 
     fn fixture(role: Option<&str>) -> tempfile::TempDir {
@@ -131,6 +158,20 @@ mod tests {
         let (code, err) = run(dir.path(), payload("Edit", "src/app.rs", "sup1"));
         assert_eq!(code, 2);
         assert!(err.contains("this is a supervisor session"), "{err}");
+    }
+
+    #[test]
+    fn the_guard_names_the_hub_recorded_on_the_session() {
+        let dir = fixture(Some("supervisor"));
+        std::fs::write(
+            dir.path().join(".bee").join("sessions").join("sup1.json"),
+            json!({"id": "sup1", "role": "supervisor", "hub": "bee"}).to_string(),
+        )
+        .unwrap();
+        let (code, err) = run(dir.path(), payload("Edit", "src/app.rs", "sup1"));
+        assert_eq!(code, 2);
+        assert!(err.contains("bee lead dispatch"), "{err}");
+        assert!(!err.contains("waggledance"), "{err}");
     }
 
     #[test]

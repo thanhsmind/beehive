@@ -1189,6 +1189,7 @@ fn run_harness_spec_with_env(harness: &Path, spec: Value, env_vars: &[(&str, &st
     cmd.arg(harness).arg(&extension);
     cmd.env_remove("BEE_HERDING_WORKER");
     cmd.env_remove("BEE_HERDING_JOB_ID");
+    cmd.env("BEE_LEAD_ROLE", "leader");
     strip_paseo_env(&mut cmd);
     let scratch_home = harness.parent().unwrap_or(Path::new(".")).join("scratch-home");
     std::fs::create_dir_all(&scratch_home).expect("create harness scratch home");
@@ -4201,6 +4202,7 @@ fn real_bee(bin: &Path) -> Command {
     cmd.env("HOME", &scratch_home);
     cmd.env_remove("BEE_HERDING_WORKER");
     cmd.env_remove("BEE_HERDING_JOB_ID");
+    cmd.env("BEE_LEAD_ROLE", "leader");
     cmd
 }
 
