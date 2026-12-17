@@ -183,6 +183,8 @@ Current slice: all cells below.
 | ops-2ft | Pin the board answer prefix, unique temp names and live-only permission asks | verbs/lead_group.rs tests | ops-2f | — | lead_group tests |
 | ops-3 | Make the human session the supervisor of its own project when Paseo is up | hooks/session_role.rs, hooks/session_init.rs, hooks/session_preamble/supervisor.rs, hooks/prompt_context.rs, hooks/write_guard/supervisor_session.rs | ops-2t | a new session in beehive opens with the bee supervisor board | cargo test --bin bee -- session_role supervisor |
 | ops-3t | Test the role order and the bee hub preamble | the same files' tests | ops-3 | — | cargo test --bin bee -- session_role supervisor |
+| ops-3f | Keep a waggledance-project session a leader when its board says leader (fix-first) | hooks/session_role.rs | ops-3t | the waggledance hub keeps its leaders | session_role tests |
+| ops-3ft | Pin the waggledance-project leader row | hooks/session_role.rs tests | ops-3f | — | session_role tests |
 | ops-4 | Write the project supervisor playbook and the role doctrine | packages/bee/playbooks/project-supervisor.md (new), packages/bee/playbooks/supervisor.md, packages/bee/AGENTS.block.md, packages/bee/LEADER.md, docs/config-reference.md, regen outputs | ops-2t | a supervisor session reads one playbook with the bee lead verbs | bee dev regen; parity tests |
 | ops-4c | Check playbook parity and pointers | packages/bee/playbooks/project-supervisor.md | ops-4 | — | cargo test --bin bee -- playbook supervisor agents_block |
 | ops-6 | Consolidate knowledge and write delivery.md | docs/knowledge/, docs/history/own-project-supervisor/delivery.md | all | — | bee knowledge check |
@@ -686,6 +688,97 @@ Current slice: all cells below.
     "read_first": [
       "docs/history/own-project-supervisor/CONTEXT.md",
       "docs/history/own-project-supervisor/plan.md",
+      "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+    ],
+    "affects_skills": [],
+    "affects_specs": [
+      "doctrine-layer",
+      "hook-runtime"
+    ],
+    "id": "ops-3f",
+    "title": "Keep a waggledance-project session a leader when its board says leader",
+    "role": "code",
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+    ],
+    "decisions": [
+      "D2",
+      "D4",
+      "769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+      "e848b1aa-9797-405d-ad7a-381f851be997"
+    ],
+    "deps": [
+      "ops-3t"
+    ],
+    "must_haves": {
+      "truths": [
+        "a waggledance board that answers with project_id waggledance and a role other than supervisor resolves to leader, with no Paseo probe",
+        "a board for another project, or no board, still follows the Paseo rule"
+      ],
+      "why": "Fix-first: ops-3t found the waggledance project fell through to the bee supervisor (contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b, amendment e848b1aa-9797-405d-ad7a-381f851be997; CONTEXT D2).",
+      "out_of_scope": [
+        "preamble text"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No live Paseo call in tests"
+      ]
+    },
+    "action": "In resolve_role, return leader when the waggledance board answers for project waggledance with a non-supervisor role, before the Paseo probe; update the tests the change forces.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role",
+    "acceptance": "session_role tests green."
+  },
+  {
+    "feature": "own-project-supervisor",
+    "lane": "standard",
+    "read_first": [
+      "docs/history/own-project-supervisor/CONTEXT.md",
+      "docs/history/own-project-supervisor/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [
+      "doctrine-layer",
+      "hook-runtime"
+    ],
+    "id": "ops-3ft",
+    "title": "Pin the waggledance-project leader row of the role order",
+    "role": "test",
+    "tester_rule": true,
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+    ],
+    "decisions": [
+      "D2",
+      "769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+      "e848b1aa-9797-405d-ad7a-381f851be997"
+    ],
+    "deps": [
+      "ops-3f"
+    ],
+    "must_haves": {
+      "truths": [
+        "a named test gives leader for a waggledance board with role leader and project waggledance while Paseo is up, and fails when the fix is reverted",
+        "a named test pins that parse_board sets hub waggledance"
+      ],
+      "why": "A code cell never certifies itself; ops-2t also found the hub parse untested.",
+      "out_of_scope": [
+        "production code changes"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "Do not change production code"
+      ]
+    },
+    "action": "Judge existing coverage first; add the missing tests.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role",
+    "acceptance": "Named tests green."
+  },
+  {
+    "feature": "own-project-supervisor",
+    "lane": "standard",
+    "read_first": [
+      "docs/history/own-project-supervisor/CONTEXT.md",
+      "docs/history/own-project-supervisor/plan.md",
       "packages/bee/playbooks/supervisor.md",
       "packages/bee/AGENTS.block.md",
       "packages/bee/LEADER.md",
@@ -759,7 +852,10 @@ Current slice: all cells below.
     ],
     "decisions": [
       "D1",
-      "D3"
+      "D3",
+      "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+      "fc1f6006-89ed-46cf-bc3d-8bf68198f841",
+      "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
     ],
     "deps": [
       "ops-4"
