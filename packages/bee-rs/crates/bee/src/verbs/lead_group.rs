@@ -621,6 +621,104 @@ mod tests {
     }
 
     #[test]
+    fn dispatch_argv_is_exactly_the_run_argv_of_job_c1_and_agent_leader() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cli = FakeCli::ok();
+        dispatch(&ctx(tmp.path(), empty(), &cli, Some("sup-9"), None), &vals(&[("request-id", "c1"), ("task", "fix it")]), false).unwrap();
+        let spec = PaseoSpec { provider: "claude".to_string(), model: None, thinking: None, mode: Some("bypassPermissions".to_string()), isolated_config: false };
+        let env = [
+            ("BEE_LEAD_ROLE".to_string(), "leader".to_string()),
+            ("BEE_LEAD_CORR".to_string(), "c1".to_string()),
+            ("BEE_LEAD_SUPERVISOR".to_string(), "sup-9".to_string()),
+        ];
+        let want = paseo::run_argv(&spec, "c1", tmp.path().to_str().unwrap(), &env, &leader_prompt("c1", "fix it"), "leader", None, None);
+        assert_eq!(cli.calls()[0].1, want);
+    }
+
+    #[test]
+    fn config_lead_none_clears_model_and_mode_and_the_row_records_the_spec() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cli = FakeCli::ok();
+        let row = dispatch(&ctx(tmp.path(), empty(), &cli, None, None), &vals(&[("request-id", "d1"), ("task", "t")]), false).unwrap();
+        assert_eq!(row["provider"], "claude");
+        assert!(row["model"].is_null());
+        assert_eq!(row["mode"], "bypassPermissions");
+        assert!(row["thinking"].is_null());
+
+        let cfg = json!({"lead": {"model": "none", "mode": "none", "thinking": " "}});
+        let row = dispatch(&ctx(tmp.path(), &cfg, &cli, None, None), &vals(&[("request-id", "d2"), ("task", "t")]), false).unwrap();
+        let argv = cli.calls()[1].1.clone();
+        assert!(!argv.iter().any(|a| a == "--mode" || a == "--thinking"), "{argv:?}");
+        assert_eq!(argv.iter().position(|a| a == "--provider").map(|i| argv[i + 1].as_str()), Some("claude"));
+        assert!(row["model"].is_null());
+        assert!(row["mode"].is_null());
+    }
+
+    #[test]
+    fn follow_up_with_paseo_unreachable_refuses_and_writes_no_row() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cli = FakeCli::ok();
+        let mut c = ctx(tmp.path(), empty(), &cli, None, None);
+        dispatch(&c, &vals(&[("request-id", "c1"), ("task", "t")]), false).unwrap();
+        c.reachable = false;
+        let err = dispatch(&c, &vals(&[("follow-up-of", "c1"), ("task", "more")]), false).unwrap_err();
+        assert!(err.contains("FIX:"), "{err}");
+        assert_eq!(cli.calls().len(), 1);
+        assert_eq!(lead_files(tmp.path()), vec![request_path(tmp.path(), "c1").to_string_lossy().into_owned()]);
+    }
+
+    #[test]
+    fn a_repeat_request_id_spawns_nothing_even_when_paseo_is_unreachable() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cli = FakeCli::ok();
+        let mut c = ctx(tmp.path(), empty(), &cli, None, None);
+        let first = dispatch(&c, &vals(&[("request-id", "c1"), ("task", "t")]), false).unwrap();
+        c.reachable = false;
+        assert_eq!(dispatch(&c, &vals(&[("request-id", "c1"), ("task", "t")]), false).unwrap(), first);
+        assert_eq!(cli.calls().len(), 1);
+    }
+
+    #[test]
+    fn follow_up_and_mail_note_use_the_queued_file_send_builder_exactly() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cli = FakeCli::ok();
+        dispatch(&ctx(tmp.path(), empty(), &cli, Some("sup-9"), None), &vals(&[("request-id", "c1"), ("task", "t")]), false).unwrap();
+        let c = ctx(tmp.path(), empty(), &cli, None, Some("c1"));
+        dispatch(&c, &vals(&[("follow-up-of", "c1"), ("task", "more")]), false).unwrap();
+        mail(&c, &vals(&[("kind", "result"), ("text", "shipped")])).unwrap();
+        let calls = cli.calls();
+        assert_eq!(calls.len(), 3);
+        for (i, agent) in [(1, "agent-1"), (2, "sup-9")] {
+            let (caller, argv, file) = &calls[i];
+            assert!(!caller);
+            assert_eq!(argv, &paseo::send_queued_file_argv(agent, &argv[6]));
+            assert!(file.is_some(), "prompt file missing at call time for {agent}");
+            assert!(!Path::new(&argv[6]).exists(), "temp prompt file left behind");
+        }
+        assert_eq!(calls[2].2.as_deref(), Some("[bee lead] c1 result: shipped"));
+    }
+
+    #[test]
+    fn mail_corr_flag_wins_over_bee_lead_corr() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cli = FakeCli::ok();
+        let out = mail(&ctx(tmp.path(), empty(), &cli, None, Some("env-c")), &vals(&[("kind", "question"), ("corr", "flag-c"), ("text", "q")])).unwrap();
+        assert_eq!(out["corr"], "flag-c");
+        assert!(mail_dir(tmp.path(), "flag-c").join("001-question.json").is_file());
+        assert!(!mail_dir(tmp.path(), "env-c").exists());
+    }
+
+    #[test]
+    fn steer_without_a_follow_up_refuses_and_spawns_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cli = FakeCli::ok();
+        let err = dispatch(&ctx(tmp.path(), empty(), &cli, None, None), &vals(&[("request-id", "c1"), ("task", "t")]), true).unwrap_err();
+        assert!(err.contains("FIX:"), "{err}");
+        assert!(cli.calls().is_empty());
+        assert!(lead_files(tmp.path()).is_empty());
+    }
+
+    #[test]
     fn ids_with_path_characters_are_refused() {
         let tmp = tempfile::tempdir().unwrap();
         let cli = FakeCli::ok();
