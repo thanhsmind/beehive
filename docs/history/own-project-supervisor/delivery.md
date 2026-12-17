@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [bee-herding, doctrine-layer]
   required_context: [docs/history/own-project-supervisor/CONTEXT.md, docs/history/own-project-supervisor/plan.md]
-  sources: [docs/history/own-project-supervisor/CONTEXT.md, docs/history/own-project-supervisor/plan.md, cell ops-1, cell ops-2, cell ops-3, cell ops-4, cell ops-6]
+  sources: [docs/history/own-project-supervisor/CONTEXT.md, docs/history/own-project-supervisor/plan.md, cell ops-1, cell ops-2, cell ops-3, cell ops-4, cell ops-5, cell ops-6]
 ---
 
 # own-project-supervisor — Delivery
@@ -26,11 +26,13 @@ bee:
 - **ops-2** — `bee lead board` and `bee lead task`; answer lines and FIX lines start with `.bee/bin/bee`, send temp files are unique, closed leaders raise no permission asks; pinned by ops-2t (commit 128b07623).
 - **ops-3** — `resolve_role` makes the human session the supervisor of its project when Paseo is reachable and a leader with a one-line reason when it is not; a waggledance-project session whose board says leader stays a leader; pinned by ops-3t and follow-up tests (commits 6ec237ad7, 8e52ddcdb, 7eb27a6f9).
 - **ops-4** — `packages/bee/playbooks/project-supervisor.md` and the role doctrine; parity and pointers checked by ops-4c.
-- **ops-6** — Consolidated the knowledge and wrote this record.
+- **ops-1f, ops-2f, ops-3f** — Fix-first cells: the leader prompt names `.bee/bin/bee` and a knowledge path that exists (ops-1f); the board answer prefix, unique send temp files and live-only permission asks (ops-2f); a waggledance-project session keeps its leader row (ops-3f). Each is pinned by its ft cell.
+- **ops-5** — The live run showed three gaps: the board summary is now the first line of the dispatched task, stored on the request row at dispatch; an accepted request leaves the board; onboarding and this repo's `.gitignore` list `.bee/lead/` beside `.bee/mailbox/` (commit a829cb8ac).
+- **ops-6** — Consolidated the knowledge and wrote this record; reopened after ops-5 and the live proof to add them.
 
 ## Live proof
 
-None recorded by this cell. The plan names one real `bee lead dispatch` through Paseo in a sandbox as a `green:live` proof the leader runs after ops-3t; no result of that run is on disk for this cell to cite. Every shipped behaviour above is proven by unit tests on a fake Paseo client only.
+`green:live`, run 20261217-152246-4088919: one real `bee lead dispatch` through Paseo walked the whole loop — dispatch, the leader's question, the supervisor's reply, the leader's result, accept, archive. The SessionStart supervisor preamble and the prompt line were seen in that session. The run found the three gaps ops-5 closed. This cell read the run id from the orchestrator's reopen note; no log of the run is on disk for it to cite.
 
 ## Acceptance notes
 

@@ -50,4 +50,5 @@ The procedure a supervisor follows is `packages/bee/playbooks/project-supervisor
 
 - Plan and decisions: `docs/history/own-project-supervisor/plan.md`, `docs/history/own-project-supervisor/CONTEXT.md`.
 - Verbs: `packages/bee-rs/crates/bee/src/verbs/lead_group.rs`; role: `packages/bee-rs/crates/bee/src/hooks/session_role.rs`; Paseo argv: `packages/bee-rs/crates/bee/src/herding/paseo.rs`.
+- Live proof: run 20261217-152246-4088919, recorded in the delivery record.
 - Delivery record: `docs/history/own-project-supervisor/delivery.md`.
