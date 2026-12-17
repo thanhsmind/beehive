@@ -1,0 +1,127 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding"
+  ],
+  "id": "ops-1ft",
+  "title": "Pin the leader prompt bee path",
+  "role": "test",
+  "tester_rule": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+  ],
+  "decisions": [
+    "D3",
+    "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+  ],
+  "deps": [
+    "ops-1f"
+  ],
+  "must_haves": {
+    "truths": [
+      "a named test fails when the leader prompt loses .bee/bin/bee"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "Do not change production code"
+    ]
+  },
+  "action": "Judge existing coverage first; add the one missing test.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+  "acceptance": "Named test green.",
+  "status": "capped",
+  "trace": {
+    "worker": "w-ops-1ft",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only cell for the bee lead verbs"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T02:56:55.308Z",
+    "behavior_change": false,
+    "verification_evidence": "one dispatch-level test pins .bee/bin/bee in the leader prompt; red on revert",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+    "claimed_at": "2026-12-17T02:46:16.871Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only cell for the bee lead verbs",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "reverted the path by hand and watched the new test fail before keeping it"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted on the prompt dispatch actually sends, not on leader_prompt's output compared with itself"
+      }
+    ],
+    "changed_lines": 13,
+    "report": {
+      "outcome": "done",
+      "commit": "ab7a49759",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group — green:unit — one dispatch-level test pins .bee/bin/bee in the leader prompt; red on revert",
+      "deviations": [],
+      "reaction": "confirm",
+      "found": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — reverted the path by hand and watched the new test fail before keeping it",
+        "bee-principle-test-behavior-not-structure — asserted on the prompt dispatch actually sends, not on leader_prompt's output compared with itself"
+      ],
+      "patch_id": "6c105f714aa028e9785175e39c8b234a9c8e2376"
+    },
+    "reaction": "confirm",
+    "found": [],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a named test fails when the leader prompt loses .bee/bin/bee",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.146Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 28514,
+    "cached": 237522,
+    "total": 266036,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 28514,
+        "cached": 237522,
+        "total": 266036
+      }
+    },
+    "jobs": [
+      "job-1797475577499-2007934-1"
+    ]
+  }
+}

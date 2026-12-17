@@ -1,0 +1,152 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding"
+  ],
+  "id": "ops-2f",
+  "title": "Fix the board answer prefix, the send temp-file race and closed-leader permission asks",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+  ],
+  "decisions": [
+    "D3",
+    "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+    "fc1f6006-89ed-46cf-bc3d-8bf68198f841"
+  ],
+  "deps": [
+    "ops-2t"
+  ],
+  "must_haves": {
+    "truths": [
+      "every answer_with command that bee lead board prints starts with .bee/bin/bee lead task",
+      "every FIX line in lead_group.rs that names a bee command names .bee/bin/bee",
+      "the existing tests that pin answer or FIX text follow the change",
+      "send_text names its temp prompt file with a process-wide counter as well as pid and time, so two calls in one process never share a file",
+      "bee lead board lists permission asks only for a leader that paseo inspect reports live"
+    ],
+    "why": "Fix-first: bee is not on PATH in a host, so a supervisor that runs a board answer line as written fails (decision fc1f6006-89ed-46cf-bc3d-8bf68198f841). ops-2t also found the temp-file race and the closed-leader permission asks.",
+    "out_of_scope": [
+      "new behavior"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No live Paseo or model call in tests"
+    ]
+  },
+  "action": "Prefix the bee commands in answer_with and FIX lines with .bee/bin/; add an AtomicU64 counter to the send_text temp name; skip permission asks of a closed leader; update the text pins the change forces.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+  "acceptance": "lead_group tests green.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ops-2f",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "deviations": [
+      "sync-ack: fix-first for the bee lead verbs"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T03:58:46.971Z",
+    "behavior_change": false,
+    "verification_evidence": "lead_group tests green after the .bee/bin prefix, the counter-numbered temp file and the live-only permission asks",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+    "claimed_at": "2026-12-17T03:46:04.245Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "sync_ack": "fix-first for the bee lead verbs",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "wrote the wrapper and closed-leader tests first and watched them fail"
+      }
+    ],
+    "changed_lines": 87,
+    "report": {
+      "outcome": "done",
+      "commit": "e0a12d74c",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group — green:unit — lead_group tests green after the .bee/bin prefix, the counter-numbered temp file and the live-only permission asks",
+      "deviations": [],
+      "reaction": "confirm",
+      "found": [
+        "4 tests (errors_record_in_a_test_build..., write_guard cross_project_*) fail when the checkout is under /tmp"
+      ],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — wrote the wrapper and closed-leader tests first and watched them fail"
+      ],
+      "patch_id": "980ca92c75da4affd39f4b77951f88a3d3636715"
+    },
+    "reaction": "confirm",
+    "found": [
+      "4 tests (errors_record_in_a_test_build..., write_guard cross_project_*) fail when the checkout is under /tmp"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "every answer_with command that bee lead board prints starts with .bee/bin/bee lead task",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "every FIX line in lead_group.rs that names a bee command names .bee/bin/bee",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "the existing tests that pin answer or FIX text follow the change",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "send_text names its temp prompt file with a process-wide counter as well as pid and time, so two calls in one process never share a file",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "bee lead board lists permission asks only for a leader that paseo inspect reports live",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.188Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 47906,
+    "cached": 597950,
+    "total": 645856,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 47906,
+        "cached": 597950,
+        "total": 645856
+      }
+    },
+    "jobs": [
+      "job-1797479166346-2533038-1"
+    ]
+  }
+}

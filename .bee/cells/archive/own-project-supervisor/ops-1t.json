@@ -1,0 +1,134 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding"
+  ],
+  "id": "ops-1t",
+  "title": "Pin bee lead dispatch and mail with independent tests",
+  "role": "test",
+  "tester_rule": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+  ],
+  "decisions": [
+    "D3",
+    "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+  ],
+  "deps": [
+    "ops-1"
+  ],
+  "must_haves": {
+    "truths": [
+      "each ops-1 truth has a named test that fails when its change is reverted"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No live Paseo or model call in tests",
+      "Do not change production code"
+    ]
+  },
+  "action": "Judge existing coverage first, then add tests for the gaps against contract 9fb819e6-2913-4c22-8f9d-ded3074433c3 with a fake PaseoCli and a temp control root.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+  "acceptance": "Named tests for every ops-1 truth; green.",
+  "status": "capped",
+  "trace": {
+    "worker": "w-ops-1t",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only cell for the bee lead verbs"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T02:35:37.356Z",
+    "behavior_change": false,
+    "verification_evidence": "24 passed in lead_group, 7 new tests each seen red under mutation",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+    "claimed_at": "2026-12-17T02:28:00.792Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only cell for the bee lead verbs",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "mutated production code to prove each new test goes red"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted argv, files and refusals rather than internal order"
+      }
+    ],
+    "changed_lines": 98,
+    "report": {
+      "outcome": "done",
+      "commit": "17e013ff3",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group — green:unit — 24 passed in lead_group, 7 new tests each seen red under mutation",
+      "deviations": [],
+      "reaction": "confirm",
+      "found": [
+        "knowledge_ratchet fails at HEAD 536e0b080: dangling_code_path 350 vs baseline 349; likely the ops-1 the-paseo-channel.md section (guess)",
+        "write_guard git_* tests failed once under full parallel run with ENOENT spawning git, pass in isolation"
+      ],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — mutated production code to prove each new test goes red",
+        "bee-principle-test-behavior-not-structure — asserted argv, files and refusals rather than internal order"
+      ],
+      "patch_id": "6efd27ace7563e95336223e0c295847973dbbc36"
+    },
+    "reaction": "confirm",
+    "found": [
+      "knowledge_ratchet fails at HEAD 536e0b080: dangling_code_path 350 vs baseline 349; likely the ops-1 the-paseo-channel.md section (guess)",
+      "write_guard git_* tests failed once under full parallel run with ENOENT spawning git, pass in isolation"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each ops-1 truth has a named test that fails when its change is reverted",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.120Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 67455,
+    "cached": 661519,
+    "total": 728974,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 67455,
+        "cached": 661519,
+        "total": 728974
+      }
+    },
+    "jobs": [
+      "job-1797474481423-1762644-1"
+    ]
+  }
+}

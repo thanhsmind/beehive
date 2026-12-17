@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[2] Kết quả `bee report scores` (cửa sổ 7 ngày)",
-    "asked_at": "2026-12-17T02:45:57.231Z",
-    "session": "46965fc5-3e75-49cc-a9f1-39fd44f2504a"
+    "subject": "[3] `bee backlog pbi list --json`, mục `p-298cb069` (trường `cos`)",
+    "asked_at": "2026-12-17T11:47:52.130Z",
+    "session": "b3b9725b-c750-48ca-a514-29984a172018"
   },
   "route": {
     "class": "bugfix",

@@ -2878,5 +2878,10 @@
     "capped": 3,
     "dropped": 0,
     "archived_at": "2026-12-14T04:24:02.496Z"
+  },
+  "own-project-supervisor": {
+    "capped": 18,
+    "dropped": 0,
+    "archived_at": "2026-12-17T13:27:02.789Z"
   }
 }

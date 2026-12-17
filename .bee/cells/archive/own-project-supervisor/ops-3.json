@@ -1,0 +1,200 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md",
+    "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "doctrine-layer",
+    "hook-runtime"
+  ],
+  "id": "ops-3",
+  "title": "Make the human session the supervisor of its own project when Paseo is up",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D4",
+    "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+  ],
+  "deps": [
+    "ops-2t"
+  ],
+  "must_haves": {
+    "truths": [
+      "resolve_role follows the order of contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+      "a project other than waggledance with the Paseo daemon reachable resolves to supervisor with the bee hub board",
+      "with Paseo down that project resolves to leader and the leader preamble holds 'Supervisor off: the Paseo daemon is not reachable.'",
+      "BEE_LEAD_ROLE=leader resolves to leader",
+      "the bee hub preamble names .bee/playbooks/project-supervisor.md and bee lead board; the prompt line and the write-guard refusal name bee lead dispatch",
+      "the waggledance hub preamble, prompt line and refusal text do not change",
+      "the Paseo probe runs only on the non-waggledance path, after the three leader checks",
+      "on SessionStart source resume or compact, a session with a recorded role keeps it",
+      "the bee hub preamble holds one line naming the opt-out human_session_role = \"leader\"",
+      "in a bee hub supervisor session the UserPromptSubmit line names the open-ask count from the store when it is above 0, so a session outside Paseo still sees leader asks"
+    ],
+    "why": "D1 and D4: the owner's session routes; the leader bee opens builds.",
+    "out_of_scope": [
+      "lead verbs",
+      "playbook text"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No live Paseo or model call in tests"
+    ]
+  },
+  "action": "Add the bee lead env input, a Paseo reachability input (lazy, paseo::daemon_reachable) and a hub field on Board; build the bee board through the ops-2 function; make the preamble, prompt line and refusal pick text by hub; carry the Paseo-down reason into the leader preamble. Keep the recorded role on resume and compact; put the open-ask count into the bee hub prompt line. Update the existing role tests the change forces. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role hooks::session_preamble hooks::write_guard::supervisor_session hooks::prompt_context",
+  "acceptance": "Every truth holds; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ops-3",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+      "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+      "packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs",
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+    ],
+    "deviations": [
+      "sync-ack: the role change is doctrine-layer and hook-runtime; ops-4 wrote the playbook and ops-6 writes the concept"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T04:08:34.966Z",
+    "behavior_change": false,
+    "verification_evidence": "session_role, session_preamble, supervisor_session and prompt_context tests green; write_guard/main.rs and pi_plugin_contracts.rs edits forced by the role resolution signature",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role hooks::session_preamble hooks::write_guard::supervisor_session hooks::prompt_context",
+    "claimed_at": "2026-12-17T03:46:05.027Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+    ],
+    "sync_ack": "the role change is doctrine-layer and hook-runtime; ops-4 wrote the playbook and ops-6 writes the concept",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "hub is stamped once on the session record and read by prompt, guard and preamble instead of re-derived"
+      }
+    ],
+    "changed_lines": 480,
+    "report": {
+      "outcome": "done",
+      "commit": "1470e4b62",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+        "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+        "packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs",
+        "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role hooks::session_preamble hooks::write_guard::supervisor_session hooks::prompt_context — green:unit — session_role, session_preamble, supervisor_session and prompt_context tests green; write_guard/main.rs and pi_plugin_contracts.rs edits forced by the role resolution signature",
+      "deviations": [],
+      "reaction": "confirm",
+      "found": [
+        "write_guard/main.rs and tests/pi_plugin_contracts.rs needed edits outside the cell file list"
+      ],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — hub is stamped once on the session record and read by prompt, guard and preamble instead of re-derived"
+      ],
+      "patch_id": "4b41b919766f59088e07eed4a040d10e5ab3f48b"
+    },
+    "reaction": "confirm",
+    "found": [
+      "write_guard/main.rs and tests/pi_plugin_contracts.rs needed edits outside the cell file list"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "resolve_role follows the order of contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "a project other than waggledance with the Paseo daemon reachable resolves to supervisor with the bee hub board",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "with Paseo down that project resolves to leader and the leader preamble holds 'Supervisor off: the Paseo daemon is not reachable.'",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "BEE_LEAD_ROLE=leader resolves to leader",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "the bee hub preamble names .bee/playbooks/project-supervisor.md and bee lead board; the prompt line and the write-guard refusal name bee lead dispatch",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "the waggledance hub preamble, prompt line and refusal text do not change",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "the Paseo probe runs only on the non-waggledance path, after the three leader checks",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "on SessionStart source resume or compact, a session with a recorded role keeps it",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "the bee hub preamble holds one line naming the opt-out human_session_role = \"leader\"",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          },
+          {
+            "requirement": "in a bee hub supervisor session the UserPromptSubmit line names the open-ask count from the store when it is above 0, so a session outside Paseo still sees leader asks",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.217Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 153243,
+    "cached": 3441775,
+    "total": 3595018,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 153243,
+        "cached": 3441775,
+        "total": 3595018
+      }
+    },
+    "jobs": [
+      "job-1797479166346-2533039-1"
+    ]
+  }
+}

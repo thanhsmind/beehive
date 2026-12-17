@@ -1679,3 +1679,4 @@
 {"ts":"2026-12-14T14:37:47.555Z","event":"complete","id":"f260e349-78cb-4c10-8d70-f37dc382699d"}
 {"ts":"2026-12-14T14:37:51.201Z","event":"complete","id":"ff858fd0-ac7c-49c5-9477-9d6445620e63"}
 {"ts":"2026-12-14T14:37:54.952Z","event":"complete","id":"309065a9-24ba-4c10-9043-26b33afc2070"}
+{"ts":"2026-12-17T08:59:47.035Z","event":"add","id":"94d0199c-72fa-4f86-9f42-6ea1115a3198","kind":"worktree-cleanup","feature":"own-project-supervisor","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--own-project-supervisor"],"reason":"Worktree beehive--wt--own-project-supervisor (branch wt/own-project-supervisor) merged into main at 6caaa96255038e449b8e16ce0d11766a38fbadd6 and kept per default (D1) — remove it with `bee worktree prune`."}

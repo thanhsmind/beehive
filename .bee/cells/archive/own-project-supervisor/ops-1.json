@@ -1,0 +1,223 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md",
+    "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+    "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding"
+  ],
+  "id": "ops-1",
+  "title": "Add bee lead dispatch and mail on the Paseo helpers",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+    "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "decisions": [
+    "D1",
+    "D3",
+    "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+  ],
+  "deps": [],
+  "must_haves": {
+    "truths": [
+      "bee lead dispatch --request-id c1 runs one paseo run built by paseo::run_argv with job_id c1 and agent leader (labels bee_job=c1, bee_agent=leader) and env BEE_LEAD_ROLE=leader and BEE_LEAD_CORR=c1, plus BEE_LEAD_SUPERVISOR when PASEO_AGENT_ID is set",
+      "provider, model, mode and thinking come from config lead.* with defaults claude, none, bypassPermissions, none",
+      ".bee/lead/requests/c1.json under the control root holds agent_id right after the spawn",
+      "a repeat request id spawns nothing and prints the stored row",
+      "Paseo unreachable refuses with a FIX line and writes no file",
+      "--follow-up-of c1 sends the task into the c1 leader with paseo send --behavior queue --no-wait and stores c1:r2; --steer prefixes [bee steer]",
+      "bee lead mail --kind question|result writes .bee/lead/mail/<corr>/<seq>-<kind>.json, takes corr from BEE_LEAD_CORR, and sends one queued [bee lead] note to the supervisor agent when the request names one",
+      "a new paseo.rs builder emits send <agent> --behavior queue --no-wait --prompt-file <path>; run_argv and the herding callers do not change",
+      "bee lead mail with no --corr and no BEE_LEAD_CORR refuses with a FIX line; a follow-up of an unknown corr refuses with a FIX line"
+    ],
+    "why": "D3: the supervisor opens and feeds a same-project leader with bee verbs only.",
+    "out_of_scope": [
+      "bee lead board",
+      "bee lead task",
+      "session role"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No live Paseo or model call in tests"
+    ]
+  },
+  "action": "Add one send builder to herding/paseo.rs; build verbs/lead_group.rs on the herding/paseo.rs helpers behind the PaseoCli trait so tests use a fake. Add dispatch and mail per contract 9fb819e6-2913-4c22-8f9d-ded3074433c3. Register bee lead dispatch and bee lead mail in the registry. Write the existing-test edits the change forces only. No code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+  "acceptance": "Every truth holds; clippy clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ops-1",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+      "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "deviations": [
+      "catalog.rs PINNED_FLAG_COUNT 289 to 292",
+      "two doctrine-home allowlist rows until ops-4 names the verbs",
+      "thin the-paseo-channel.md section",
+      "output is always JSON",
+      "sync-ack: bee lead is a supervisor hub verb, not a herding cockpit role; ops-4 writes its playbook and ops-6 the knowledge concept"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T02:27:54.198Z",
+    "behavior_change": false,
+    "verification_evidence": "17 passed, clippy -D warnings clean; the lead verbs, the queued send builder and the registry",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+    "claimed_at": "2026-12-17T02:09:27.892Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "sync_ack": "bee lead is a supervisor hub verb, not a herding cockpit role; ops-4 writes its playbook and ops-6 the knowledge concept",
+    "mistakes": [
+      {
+        "wrong": "the worker ran the full cargo suite for one cell and marked a complete cell partial",
+        "better": "the cell verify filter was the proof, and departures are a confirm with found notes",
+        "fix_at": "none"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "changed": "kept the unchanged run_argv labels and added one send builder"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-smallest-honest-shape",
+        "changed": "one send builder and one verb file, no new label family"
+      },
+      {
+        "slug": "bee-principle-make-operations-idempotent",
+        "changed": "a repeat request id returns the stored row and spawns nothing"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "tests assert argv, files and refusals through a fake PaseoCli"
+      }
+    ],
+    "changed_lines": 676,
+    "report": {
+      "outcome": "done",
+      "commit": "536e0b080ed1f7bba3fca2ac637e6440aa12ecf9",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+        "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group — green:unit — 17 passed, clippy -D warnings clean; the lead verbs, the queued send builder and the registry",
+      "deviations": [
+        "catalog.rs PINNED_FLAG_COUNT 289 to 292",
+        "two doctrine-home allowlist rows until ops-4 names the verbs",
+        "thin the-paseo-channel.md section",
+        "output is always JSON"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "catalog.rs PINNED_FLAG_COUNT and verb_doctrine_home_allowlist.txt were edited because the new verbs force them; ops-4 should drop the two allowlist rows once project-supervisor.md names the verbs",
+        "bee --help --all is within about 500 bytes of the 200000-byte cap in tests/output_spill.rs, so each new verb must keep its description short",
+        "departures named in report-1.md: catalog.rs PINNED_FLAG_COUNT 289 to 292, two doctrine-home allowlist rows, a thin the-paseo-channel.md section; no truth was skipped"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md — kept the unchanged run_argv labels and added one send builder"
+      ],
+      "principles_used": [
+        "bee-principle-smallest-honest-shape — one send builder and one verb file, no new label family",
+        "bee-principle-make-operations-idempotent — a repeat request id returns the stored row and spawns nothing",
+        "bee-principle-test-behavior-not-structure — tests assert argv, files and refusals through a fake PaseoCli"
+      ],
+      "patch_id": "55e2ea59f07d3b48af4cbc866bfb9922414dfc5c"
+    },
+    "reaction": "confirm",
+    "found": [
+      "catalog.rs PINNED_FLAG_COUNT and verb_doctrine_home_allowlist.txt were edited because the new verbs force them; ops-4 should drop the two allowlist rows once project-supervisor.md names the verbs",
+      "bee --help --all is within about 500 bytes of the 200000-byte cap in tests/output_spill.rs, so each new verb must keep its description short",
+      "departures named in report-1.md: catalog.rs PINNED_FLAG_COUNT 289 to 292, two doctrine-home allowlist rows, a thin the-paseo-channel.md section; no truth was skipped"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee lead dispatch --request-id c1 runs one paseo run built by paseo::run_argv with job_id c1 and agent leader (labels bee_job=c1, bee_agent=leader) and env BEE_LEAD_ROLE=leader and BEE_LEAD_CORR=c1, plus BEE_LEAD_SUPERVISOR when PASEO_AGENT_ID is set",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "provider, model, mode and thinking come from config lead.* with defaults claude, none, bypassPermissions, none",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": ".bee/lead/requests/c1.json under the control root holds agent_id right after the spawn",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "a repeat request id spawns nothing and prints the stored row",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "Paseo unreachable refuses with a FIX line and writes no file",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "--follow-up-of c1 sends the task into the c1 leader with paseo send --behavior queue --no-wait and stores c1:r2; --steer prefixes [bee steer]",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "bee lead mail --kind question|result writes .bee/lead/mail/<corr>/<seq>-<kind>.json, takes corr from BEE_LEAD_CORR, and sends one queued [bee lead] note to the supervisor agent when the request names one",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "a new paseo.rs builder emits send <agent> --behavior queue --no-wait --prompt-file <path>; run_argv and the herding callers do not change",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "bee lead mail with no --corr and no BEE_LEAD_CORR refuses with a FIX line; a follow-up of an unknown corr refuses with a FIX line",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.106Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 162144,
+    "cached": 3147290,
+    "total": 3309434,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 162144,
+        "cached": 3147290,
+        "total": 3309434
+      }
+    },
+    "jobs": [
+      "job-1797473368409-1594851-1"
+    ]
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding"
+  ],
+  "id": "ops-2t",
+  "title": "Pin bee lead board and task with independent tests",
+  "role": "test",
+  "tester_rule": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+  ],
+  "decisions": [
+    "D3",
+    "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+  ],
+  "deps": [
+    "ops-2"
+  ],
+  "must_haves": {
+    "truths": [
+      "each ops-2 truth has a named test that fails when its change is reverted",
+      "a full loop on a fake PaseoCli (dispatch, mail question, board, reply, board) ends with 0 asks"
+    ],
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "production code changes"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No live Paseo or model call in tests",
+      "Do not change production code"
+    ]
+  },
+  "action": "Judge existing coverage first, then add tests for the gaps against contract 9fb819e6-2913-4c22-8f9d-ded3074433c3.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+  "acceptance": "Named tests for every ops-2 truth; green.",
+  "status": "capped",
+  "trace": {
+    "worker": "w-ops-2t",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only cell for the bee lead verbs"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T03:45:37.757Z",
+    "behavior_change": false,
+    "verification_evidence": "42 of 42 lead_group tests green, each of 10 reverts red; three found items go to fix-first cell ops-2f and ops-3t",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+    "claimed_at": "2026-12-17T03:16:21.330Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only cell for the bee lead verbs",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "reverted 10 ops-2 changes one at a time to prove each test goes red"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "asserted argv, sent text, store marks and Board JSON, not internal call order beyond the observable Paseo calls"
+      }
+    ],
+    "changed_lines": 353,
+    "report": {
+      "outcome": "done",
+      "commit": "128b07623",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group — green:unit — 42 of 42 lead_group tests green, each of 10 reverts red; three found items go to fix-first cell ops-2f and ops-3t",
+      "deviations": [],
+      "reaction": "confirm",
+      "found": [
+        "send_text (lead_group.rs:143) names its temp prompt file by pid+nanos; concurrent calls can collide and send empty/wrong text — use an AtomicU64 counter or tempfile::NamedTempFile",
+        "board() lists permission asks for a leader Paseo reports closed, against the ops-2 truth 'of a live leader'",
+        "parse_board setting hub=waggledance (session_role.rs:157) has no test; belongs to session_role.rs, outside this cell"
+      ],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — reverted 10 ops-2 changes one at a time to prove each test goes red",
+        "bee-principle-test-behavior-not-structure — asserted argv, sent text, store marks and Board JSON, not internal call order beyond the observable Paseo calls"
+      ],
+      "patch_id": "14bcee57800cdd198580e645bbc8e99f6add3726"
+    },
+    "reaction": "confirm",
+    "found": [
+      "send_text (lead_group.rs:143) names its temp prompt file by pid+nanos; concurrent calls can collide and send empty/wrong text — use an AtomicU64 counter or tempfile::NamedTempFile",
+      "board() lists permission asks for a leader Paseo reports closed, against the ops-2 truth 'of a live leader'",
+      "parse_board setting hub=waggledance (session_role.rs:157) has no test; belongs to session_role.rs, outside this cell"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 353 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each ops-2 truth has a named test that fails when its change is reverted",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          },
+          {
+            "requirement": "a full loop on a fake PaseoCli (dispatch, mail question, board, reply, board) ends with 0 asks",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.175Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 87322,
+    "cached": 1276431,
+    "total": 1363753,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 87322,
+        "cached": 1276431,
+        "total": 1363753
+      }
+    },
+    "jobs": [
+      "job-1797477381607-2383437-1"
+    ]
+  }
+}

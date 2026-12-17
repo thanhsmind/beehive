@@ -1,0 +1,171 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding",
+    "doctrine-layer"
+  ],
+  "id": "ops-6",
+  "title": "Consolidate knowledge and write delivery.md",
+  "role": "writer",
+  "files": [
+    "docs/knowledge/areas/bee-herding/own-project-supervisor.md",
+    "docs/knowledge/index.md",
+    "docs/history/own-project-supervisor/delivery.md"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4"
+  ],
+  "deps": [
+    "ops-1t",
+    "ops-2t",
+    "ops-3t",
+    "ops-4c"
+  ],
+  "must_haves": {
+    "truths": [
+      "bee knowledge consolidate ran for the feature",
+      "a concept page explains the bee lead verbs, the store and the role order, citing D1-D4",
+      "delivery.md names what shipped and the live proof"
+    ],
+    "why": "Knowledge is the state layer.",
+    "out_of_scope": [
+      "code"
+    ],
+    "prohibitions": [
+      "No code comments"
+    ]
+  },
+  "action": "Run bee knowledge consolidate --feature own-project-supervisor, write the deduped concept and delivery.md, update the router-triage supervisor row.",
+  "verify": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check",
+  "acceptance": "Check clean.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-ops-6",
+    "outcome": "Rewrote role-section paragraphs to the shipped role order and folded the new section in; knowledge check OK; commit 61ad02e65",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-17T08:57:14.563Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change, 0 errors",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-17T08:56:50.051Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "extended the existing role section instead of adding a duplicate"
+      }
+    ],
+    "changed_lines": 6,
+    "report": {
+      "outcome": "Rewrote role-section paragraphs to the shipped role order and folded the new section in; knowledge check OK; commit 61ad02e65",
+      "commit": "61ad02e65085398da46093906682600c7af599e0",
+      "files": [
+        "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+      ],
+      "tests": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check — green:static — docs-only change, 0 errors",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — extended the existing role section instead of adding a duplicate"
+      ],
+      "skipped": [
+        "cargo clippy and cargo test — no code changed"
+      ],
+      "patch_id": "2af0673d40ba7b4df98dbb0d04e45e306ee307a0"
+    },
+    "skipped": [
+      "cargo clippy and cargo test — no code changed"
+    ],
+    "unknowns": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "found": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-17T08:50:53.115Z",
+    "reopened_reason": "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md opening paragraphs of the role section (Read when: a session took the wrong role) still state the pre-feature order: supervisor only in the waggledance project, every other human session a leader, leader fallback. Rewrite them to the shipped order (contract 769f0cc3 with amendments e848b1aa and the ops-3f leader row: worker; WAGGLEDANCE_ROLE, BEE_LEAD_ROLE or human_session_role leader; waggledance board supervisor for project waggledance; waggledance board non-supervisor for project waggledance gives leader; Paseo reachable gives the bee supervisor with the bee lead board; else leader with the reason line; resume and compact keep the recorded role) and fold the new section into them so nothing contradicts; keep bee knowledge check clean",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee knowledge consolidate ran for the feature",
+            "artifact": "docs/history/own-project-supervisor/delivery.md"
+          },
+          {
+            "requirement": "a concept page explains the bee lead verbs, the store and the role order, citing D1-D4",
+            "artifact": "docs/history/own-project-supervisor/delivery.md"
+          },
+          {
+            "requirement": "delivery.md names what shipped and the live proof",
+            "artifact": "docs/history/own-project-supervisor/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.326Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee knowledge consolidate ran for the feature",
+            "artifact": "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+          },
+          {
+            "requirement": "a concept page explains the bee lead verbs, the store and the role order, citing D1-D4",
+            "artifact": "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+          },
+          {
+            "requirement": "delivery.md names what shipped and the live proof",
+            "artifact": "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:57:22.139Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 110094,
+    "cached": 813462,
+    "total": 923556,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 110094,
+        "cached": 813462,
+        "total": 923556
+      }
+    },
+    "jobs": [
+      "job-1797495889829-4147173-1",
+      "job-1797496621263-161451-1",
+      "job-1797497810822-327067-1"
+    ]
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding",
+    "doctrine-layer"
+  ],
+  "id": "ops-6c",
+  "title": "Check the consolidated knowledge and delivery record",
+  "role": "test",
+  "tester_rule": true,
+  "files": [
+    "docs/history/own-project-supervisor/delivery.md"
+  ],
+  "decisions": [
+    "D1",
+    "D3",
+    "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+    "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+  ],
+  "deps": [
+    "ops-6"
+  ],
+  "must_haves": {
+    "truths": [
+      "every file:line the new concept cites exists",
+      "delivery.md names the live proof run"
+    ],
+    "why": "A writer cell gets a separate check.",
+    "out_of_scope": [
+      "edits"
+    ],
+    "prohibitions": [
+      "Do not edit files"
+    ]
+  },
+  "action": "Open each anchor the concept cites and run bee knowledge check.",
+  "verify": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check",
+  "acceptance": "Check clean; anchors exist.",
+  "status": "capped",
+  "trace": {
+    "worker": "w-ops-6c",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/own-project-supervisor/delivery.md"
+    ],
+    "deviations": [
+      "check-only cell: no edit and no commit; the file named is the one checked",
+      "sync-ack: check-only cell"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T08:50:06.178Z",
+    "behavior_change": false,
+    "verification_evidence": "every anchor, section, commit and live run id the concept and delivery.md cite resolve; 0 errors",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-17T08:47:46.605Z",
+    "knowledge_delta": [],
+    "sync_ack": "check-only cell",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "commit_pending": "check-only cell: reads the concept and delivery record, writes nothing",
+    "changed_lines": 6,
+    "report": {
+      "outcome": "done",
+      "commit": "8324745b1",
+      "files": [
+        "docs/history/own-project-supervisor/delivery.md"
+      ],
+      "tests": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check — green:static — every anchor, section, commit and live run id the concept and delivery.md cite resolve; 0 errors",
+      "deviations": [
+        "check-only cell: no edit and no commit; the file named is the one checked"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "own-project-supervisor.md verified_commit bef7ca773 predates a829cb8ac, which changed its anchor lead_group.rs; content is current, only the stamp lags"
+      ],
+      "patch_id": "8f376e08c14452c8fc5a857bc24cb91cb3136232"
+    },
+    "reaction": "confirm",
+    "found": [
+      "own-project-supervisor.md verified_commit bef7ca773 predates a829cb8ac, which changed its anchor lead_group.rs; content is current, only the stamp lags"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "every file:line the new concept cites exists",
+            "artifact": "docs/history/own-project-supervisor/delivery.md"
+          },
+          {
+            "requirement": "delivery.md names the live proof run",
+            "artifact": "docs/history/own-project-supervisor/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.338Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 28176,
+    "cached": 205964,
+    "total": 234140,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 28176,
+        "cached": 205964,
+        "total": 234140
+      }
+    },
+    "jobs": [
+      "job-1797497267332-240360-1"
+    ]
+  }
+}

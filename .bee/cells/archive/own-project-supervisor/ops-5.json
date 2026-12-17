@@ -1,0 +1,150 @@
+{
+  "feature": "own-project-supervisor",
+  "lane": "standard",
+  "read_first": [
+    "docs/history/own-project-supervisor/CONTEXT.md",
+    "docs/history/own-project-supervisor/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+    "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "bee-herding",
+    "onboarding"
+  ],
+  "id": "ops-5",
+  "title": "Show open requests with their task summary and gitignore the lead store",
+  "role": "code",
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+    "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+    ".gitignore"
+  ],
+  "decisions": [
+    "D3",
+    "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+    "dd9ba725-e5c7-4440-8826-0e5b40a1deb6"
+  ],
+  "deps": [
+    "ops-3ft"
+  ],
+  "must_haves": {
+    "truths": [
+      "a request summary on bee lead board is the first line of its dispatched task and does not change when the leader mails",
+      "bee lead board omits an accepted request",
+      "onboarding writes .bee/lead/ into the host gitignore beside .bee/mailbox/, and this repo's .gitignore holds it"
+    ],
+    "why": "The live run showed all three gaps (run 20261217-152246-4088919).",
+    "out_of_scope": [
+      "role order"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No live Paseo or model call in tests"
+    ]
+  },
+  "action": "Store the task first line on the request row at dispatch and read it for the summary; skip accepted requests on the board; add .bee/lead/ to the onboarding gitignore list and to .gitignore; update the pins the change forces.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard::",
+  "acceptance": "Both test groups green.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ops-5-worker",
+    "outcome": null,
+    "files_changed": [
+      ".gitignore",
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+      "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/knowledge/areas/bee-herding/own-project-supervisor.md"
+    ],
+    "deviations": [
+      "sync-ack: live-proof fix for the bee lead verbs and the host gitignore"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T08:36:48.210Z",
+    "behavior_change": false,
+    "verification_evidence": "lead_group and onboard tests green; task-line summary, open-only board and the .bee/lead/ gitignore entry",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard::",
+    "claimed_at": "2026-12-17T08:27:03.616Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/knowledge/areas/bee-herding/own-project-supervisor.md"
+    ],
+    "sync_ack": "live-proof fix for the bee lead verbs and the host gitignore",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 43,
+    "report": {
+      "outcome": "done",
+      "commit": "a829cb8ac",
+      "files": [
+        ".gitignore",
+        "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+        "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+        "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "docs/knowledge/areas/bee-herding/own-project-supervisor.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard:: — green:unit — lead_group and onboard tests green; task-line summary, open-only board and the .bee/lead/ gitignore entry",
+      "deviations": [],
+      "reaction": "confirm",
+      "found": [
+        "drivers::tests::installed_opaque_native_message_refuses_cells_but_keeps_readonly_transport failed once in a parallel run, passed alone and on rerun",
+        "own-project-supervisor.md was committed non-canonical (quoted D2/D3 decisions); fixed"
+      ],
+      "knowledge_used": [],
+      "principles_used": [],
+      "patch_id": "30da53c08a36369d203ad8853df07354af5fbe9d"
+    },
+    "reaction": "confirm",
+    "found": [
+      "drivers::tests::installed_opaque_native_message_refuses_cells_but_keeps_readonly_transport failed once in a parallel run, passed alone and on rerun",
+      "own-project-supervisor.md was committed non-canonical (quoted D2/D3 decisions); fixed"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a request summary on bee lead board is the first line of its dispatched task and does not change when the leader mails",
+            "artifact": ".gitignore"
+          },
+          {
+            "requirement": "bee lead board omits an accepted request",
+            "artifact": ".gitignore"
+          },
+          {
+            "requirement": "onboarding writes .bee/lead/ into the host gitignore beside .bee/mailbox/, and this repo's .gitignore holds it",
+            "artifact": ".gitignore"
+          }
+        ],
+        "recorded_at": "2026-12-17T08:50:33.298Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 59655,
+    "cached": 998537,
+    "total": 1058192,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 59655,
+        "cached": 998537,
+        "total": 1058192
+      }
+    },
+    "jobs": [
+      "job-1797496027561-4154605-1"
+    ]
+  }
+}
