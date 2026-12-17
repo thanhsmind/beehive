@@ -18,7 +18,9 @@ Read the playbook when its trigger holds, in full, before acting on it.
 - `.bee/playbooks/cross-project.md` — read when: work belongs to
   another project.
 - `.bee/playbooks/supervisor.md` — read when: the SessionStart preamble
-  names this a supervisor session.
+  names this a supervisor session of the waggledance project.
+- `.bee/playbooks/project-supervisor.md` — read when: the SessionStart
+  preamble names this a supervisor session of any other project.
 - `.bee/playbooks/leader-detail.md` — read when: a block below ends
   "Detail:" and its full text is needed.
 - `.bee/playbooks/cli-before-mcp.md` — read when: calling
@@ -233,6 +235,13 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - Work that belongs to another project goes to its leader through
   waggledance; never read or explore its code from this session — see
   `.bee/playbooks/cross-project.md`.
+- A supervisor session of this project may have opened you. The env var
+  `BEE_LEAD_CORR` is then set. Never wait for the owner in this chat. Ask
+  the owner with `.bee/bin/bee lead mail --kind question --text <text>`.
+  Report the result, or the blocker, with `--kind result`. A message that
+  starts with `[bee steer]` is a note from the supervisor, not a job. Open
+  in the main checkout, then take your own feature worktree before you
+  write.
 - Reach a tool that ships a CLI and MCP tools through its CLI first —
   see `.bee/playbooks/cli-before-mcp.md`.
 

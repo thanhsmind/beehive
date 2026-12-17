@@ -105,8 +105,19 @@ const GATE_NAMES: [&str; 4] = ["context", "shape", "execution", "review"];
 const NO_WORK_PHASES: [&str; 2] = ["idle", "compounding-complete"];
 // compaction.mjs ANCHOR_NUDGE_KEY / ANCHOR_NUDGE_COMMAND
 const SUPERVISOR_PROMPT_LINE: &str = "bee: supervisor session — route work through waggledance; read waggledance board before you report.";
+const BEE_SUPERVISOR_PROMPT_LINE: &str = "bee: supervisor session — route work through bee lead dispatch; read bee lead board before you report.";
 const ANCHOR_NUDGE_KEY: &str = "anchor-missing-nudge";
 const ANCHOR_NUDGE_COMMAND: &str = ".bee/bin/bee intent set --request \"<the user's VERBATIM request>\" --acceptance \"<what done means>\"";
+
+fn supervisor_prompt_line(hub: &str, open_asks: usize) -> String {
+    if hub != crate::hooks::session_role::HUB_BEE {
+        return SUPERVISOR_PROMPT_LINE.to_string();
+    }
+    if open_asks == 0 {
+        return BEE_SUPERVISOR_PROMPT_LINE.to_string();
+    }
+    format!("{BEE_SUPERVISOR_PROMPT_LINE} Open asks waiting on the human: {open_asks}.")
+}
 
 // CUTOVER: a 21-module `LIB_CLOSURE` preflight used to live here. The .mjs
 // pipeline dynamically imported that closure, so a repo missing any one of
@@ -303,7 +314,13 @@ fn plan(root: &Path, payload: &Map<String, Value>) -> Pf<Option<Plan>> {
             == Some(crate::hooks::session_role::SessionRole::Supervisor)
     });
     let (reminder_text, reminder_hash) = if is_supervisor {
-        (SUPERVISOR_PROMPT_LINE.to_string(), sha1_hex(SUPERVISOR_PROMPT_LINE))
+        let hub = session_id
+            .as_deref()
+            .map(|sid| crate::hooks::session_role::read_hub_for_session(&control_root, sid))
+            .unwrap_or_default();
+        let line = supervisor_prompt_line(&hub, crate::verbs::lead_group::open_ask_count(&control_root));
+        let hash = sha1_hex(&line);
+        (line, hash)
     } else {
         build_prompt_reminder(&record, triggers_due, Some(root), Some(&control_root))
     };
@@ -3467,5 +3484,57 @@ mod tests {
         );
         let p = plan(leader.path(), &payload).ok().flatten().unwrap();
         assert!(p.reminder_text.starts_with("bee: phase=swarming mode=standard"), "{}", p.reminder_text);
+    }
+
+    fn bee_hub_supervisor(root: &Path) {
+        bee_repo(root);
+        write(root, ".bee/state.json", r#"{"phase":"swarming","mode":"standard"}"#);
+        write(
+            root,
+            ".bee/sessions/s1.json",
+            r#"{"id":"s1","started_at":"t","last_heartbeat":"t","role":"supervisor","hub":"bee"}"#,
+        );
+    }
+
+    fn prompt_line(root: &Path) -> String {
+        let mut payload = Map::new();
+        payload.insert("session_id".into(), json!("s1"));
+        plan(root, &payload).ok().flatten().unwrap().reminder_text
+    }
+
+    #[test]
+    fn a_bee_hub_supervisor_prompt_names_bee_lead_dispatch() {
+        let dir = tempfile::tempdir().unwrap();
+        bee_hub_supervisor(dir.path());
+        assert_eq!(
+            prompt_line(dir.path()),
+            "bee: supervisor session — route work through bee lead dispatch; read bee lead board before you report."
+        );
+    }
+
+    #[test]
+    fn a_bee_hub_supervisor_prompt_names_the_open_ask_count_from_the_store() {
+        let dir = tempfile::tempdir().unwrap();
+        bee_hub_supervisor(dir.path());
+        write(dir.path(), ".bee/lead/requests/c1.json", r#"{"corr":"c1","created_at":"t"}"#);
+        write(dir.path(), ".bee/lead/mail/c1/1-question.json", r#"{"seq":1,"kind":"question","text":"which branch?"}"#);
+        write(dir.path(), ".bee/lead/mail/c1/2-question.json", r#"{"seq":2,"kind":"question","text":"and which tag?"}"#);
+        let line = prompt_line(dir.path());
+        assert!(line.starts_with("bee: supervisor session — route work through bee lead dispatch;"), "{line}");
+        assert!(line.ends_with("Open asks waiting on the human: 2."), "{line}");
+    }
+
+    #[test]
+    fn a_session_record_without_a_hub_keeps_the_waggledance_prompt_line() {
+        let dir = tempfile::tempdir().unwrap();
+        bee_hub_supervisor(dir.path());
+        write(
+            dir.path(),
+            ".bee/sessions/s1.json",
+            r#"{"id":"s1","started_at":"t","last_heartbeat":"t","role":"supervisor"}"#,
+        );
+        write(dir.path(), ".bee/lead/requests/c1.json", r#"{"corr":"c1","created_at":"t"}"#);
+        write(dir.path(), ".bee/lead/mail/c1/1-question.json", r#"{"seq":1,"kind":"question","text":"q"}"#);
+        assert_eq!(prompt_line(dir.path()), SUPERVISOR_PROMPT_LINE);
     }
 }

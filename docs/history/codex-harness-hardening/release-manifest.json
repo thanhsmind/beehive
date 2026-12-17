@@ -3929,7 +3929,7 @@
     },
     {
       "path": "packages/bee/AGENTS.block.md",
-      "sha256": "bf8702c420e020121759391db1526a6e3b106cadf6b071eddfc0c347c0c4dc3e",
+      "sha256": "d5c436d6fa98013896bcaaa42e813644ebd656d08286878d753b05f1376d8eb1",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/AGENTS.block.md"
@@ -5112,7 +5112,7 @@
     },
     {
       "path": "packages/bee/LEADER.md",
-      "sha256": "b16c649fe95795b50dafa607a432f64944c1ba985dfaaa58ade54fdab2c115dc",
+      "sha256": "f11fbd1b704bb6c2746f103f771c32159194aaa62b3d54cfd0040e5ed648ed15",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/LEADER.md"
@@ -5160,8 +5160,15 @@
       "packagePath": "packages/bee/playbooks/multi-session.md"
     },
     {
+      "path": "packages/bee/playbooks/project-supervisor.md",
+      "sha256": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
+      "mode": "644",
+      "role": "package_payload",
+      "packagePath": "packages/bee/playbooks/project-supervisor.md"
+    },
+    {
       "path": "packages/bee/playbooks/supervisor.md",
-      "sha256": "c891795bc697e0dd73ffaa30d6defb4d09f3861640cdfe87ba5f35a5532f039c",
+      "sha256": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/supervisor.md"

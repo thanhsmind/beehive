@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io::Read;
 use std::path::Path;
@@ -42,7 +42,7 @@ where
     Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default)]
 pub(crate) struct Board {
     #[serde(deserialize_with = "null_as_default")]
@@ -51,9 +51,11 @@ pub(crate) struct Board {
     pub(crate) run_id: Option<String>,
     pub(crate) requests: Vec<BoardRequest>,
     pub(crate) asks: Vec<BoardAsk>,
+    #[serde(deserialize_with = "null_as_default")]
+    pub(crate) hub: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default)]
 pub(crate) struct BoardRequest {
     #[serde(deserialize_with = "null_as_default")]
@@ -70,7 +72,7 @@ pub(crate) struct BoardRequest {
     pub(crate) updated_at: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default)]
 pub(crate) struct BoardAsk {
     #[serde(deserialize_with = "null_as_default")]
@@ -96,45 +98,110 @@ pub(crate) struct BoardAsk {
 pub(crate) struct RoleInputs {
     pub(crate) worker_marker: bool,
     pub(crate) waggledance_role_env: Option<String>,
+    pub(crate) bee_lead_role_env: Option<String>,
     pub(crate) human_session_role: Option<String>,
+}
+
+pub(crate) const HUB_BEE: &str = "bee";
+pub(crate) const HUB_WAGGLEDANCE: &str = "waggledance";
+pub(crate) const SUPERVISOR_OFF_LINE: &str = "Supervisor off: the Paseo daemon is not reachable.";
+
+#[derive(Debug)]
+pub(crate) struct RoleResolution {
+    pub(crate) role: SessionRole,
+    pub(crate) board: Option<Board>,
+    pub(crate) off_reason: Option<&'static str>,
+}
+
+impl RoleResolution {
+    fn plain(role: SessionRole) -> RoleResolution {
+        RoleResolution { role, board: None, off_reason: None }
+    }
+}
+
+fn is_leader(value: &Option<String>) -> bool {
+    value.as_deref().map(str::trim) == Some("leader")
 }
 
 pub(crate) fn resolve_role(
     inputs: &RoleInputs,
-    board: impl FnOnce() -> Option<Board>,
-) -> (SessionRole, Option<Board>) {
+    waggledance_board: impl FnOnce() -> Option<Board>,
+    paseo_up: impl FnOnce() -> bool,
+    bee_board: impl FnOnce() -> Board,
+) -> RoleResolution {
     if inputs.worker_marker {
-        return (SessionRole::Worker, None);
+        return RoleResolution::plain(SessionRole::Worker);
     }
-    if inputs.waggledance_role_env.as_deref().map(str::trim) == Some("leader") {
-        return (SessionRole::Leader, None);
+    if is_leader(&inputs.waggledance_role_env)
+        || is_leader(&inputs.bee_lead_role_env)
+        || is_leader(&inputs.human_session_role)
+    {
+        return RoleResolution::plain(SessionRole::Leader);
     }
-    if inputs.human_session_role.as_deref().map(str::trim) == Some("leader") {
-        return (SessionRole::Leader, None);
-    }
-    match board() {
-        Some(b) if b.role == "supervisor" && b.project_id.as_deref() == Some(WAGGLEDANCE_PROJECT) => {
-            (SessionRole::Supervisor, Some(b))
+    match waggledance_board() {
+        Some(b) if b.project_id.as_deref() == Some(WAGGLEDANCE_PROJECT) => {
+            return if b.role == "supervisor" {
+                RoleResolution { role: SessionRole::Supervisor, board: Some(b), off_reason: None }
+            } else {
+                RoleResolution::plain(SessionRole::Leader)
+            };
         }
-        _ => (SessionRole::Leader, None),
+        _ => {}
+    }
+    if paseo_up() {
+        RoleResolution { role: SessionRole::Supervisor, board: Some(bee_board()), off_reason: None }
+    } else {
+        RoleResolution { role: SessionRole::Leader, board: None, off_reason: Some(SUPERVISOR_OFF_LINE) }
     }
 }
 
-pub(crate) fn resolve_for_session(control_root: &Path) -> (SessionRole, Option<Board>) {
+pub(crate) fn resolve_for_session(control_root: &Path, session_id: Option<&str>, source: &str) -> RoleResolution {
+    if matches!(source, "resume" | "compact")
+        && let Some(sid) = session_id
+        && let Some(kept) = recorded_resolution(control_root, sid)
+    {
+        return kept;
+    }
     let inputs = RoleInputs {
         worker_marker: crate::hooks::herding_worker_marker_set(),
         waggledance_role_env: std::env::var("WAGGLEDANCE_ROLE").ok(),
+        bee_lead_role_env: std::env::var("BEE_LEAD_ROLE").ok(),
         human_session_role: crate::hooks::compaction::read_config_failopen(control_root)
             .get("human_session_role")
             .and_then(Value::as_str)
             .map(str::to_string),
     };
-    resolve_role(&inputs, || fetch_board(control_root))
+    resolve_role(
+        &inputs,
+        || fetch_board(control_root),
+        crate::herding::paseo::daemon_reachable,
+        || crate::verbs::lead_group::board_for_root(control_root),
+    )
+}
+
+fn recorded_resolution(control_root: &Path, session_id: &str) -> Option<RoleResolution> {
+    let role = read_role_for_session(control_root, session_id)?;
+    if role != SessionRole::Supervisor {
+        return Some(RoleResolution::plain(role));
+    }
+    let board = if read_hub_for_session(control_root, session_id) == HUB_BEE {
+        crate::verbs::lead_group::board_for_root(control_root)
+    } else {
+        fetch_board(control_root)?
+    };
+    Some(RoleResolution { role, board: Some(board), off_reason: None })
 }
 
 pub(crate) fn read_role_for_session(control_root: &Path, session_id: &str) -> Option<SessionRole> {
     let record = crate::hooks::compaction::read_session_record(control_root, session_id)?;
     SessionRole::from_record_str(record.get("role")?.as_str()?)
+}
+
+pub(crate) fn read_hub_for_session(control_root: &Path, session_id: &str) -> String {
+    crate::hooks::compaction::read_session_record(control_root, session_id)
+        .and_then(|record| record.get("hub").and_then(Value::as_str).map(str::to_string))
+        .filter(|hub| hub == HUB_BEE)
+        .unwrap_or_else(|| HUB_WAGGLEDANCE.to_string())
 }
 
 fn fetch_board(control_root: &Path) -> Option<Board> {
@@ -150,7 +217,11 @@ fn fetch_board(control_root: &Path) -> Option<Board> {
 
 fn parse_board(bytes: &[u8]) -> Option<Board> {
     match serde_json::from_slice::<Value>(bytes).ok()? {
-        value @ Value::Object(_) => serde_json::from_value(value).ok(),
+        value @ Value::Object(_) => {
+            let mut board: Board = serde_json::from_value(value).ok()?;
+            board.hub = HUB_WAGGLEDANCE.to_string();
+            Some(board)
+        }
         _ => None,
     }
 }
@@ -205,6 +276,40 @@ mod tests {
         RoleInputs::default()
     }
 
+    fn resolve_down(
+        inputs: &RoleInputs,
+        waggledance_board: impl FnOnce() -> Option<Board>,
+    ) -> (SessionRole, Option<Board>) {
+        let r = resolve_role(inputs, waggledance_board, || false, || panic!("the bee board was built with Paseo down"));
+        (r.role, r.board)
+    }
+
+    struct Probes {
+        waggledance: Cell<bool>,
+        paseo: Cell<bool>,
+        bee: Cell<bool>,
+    }
+
+    fn resolve_with(inputs: &RoleInputs, waggledance: Option<Board>, paseo_up: bool) -> (RoleResolution, Probes) {
+        let probes = Probes { waggledance: Cell::new(false), paseo: Cell::new(false), bee: Cell::new(false) };
+        let r = resolve_role(
+            inputs,
+            || {
+                probes.waggledance.set(true);
+                waggledance
+            },
+            || {
+                probes.paseo.set(true);
+                paseo_up
+            },
+            || {
+                probes.bee.set(true);
+                Board { role: "supervisor".into(), project_id: Some("beehive".into()), hub: HUB_BEE.into(), ..Board::default() }
+            },
+        );
+        (r, probes)
+    }
+
     fn mixed_board(own: &str) -> Board {
         let req = |p: &str| BoardRequest {
             project_id: p.into(),
@@ -221,13 +326,14 @@ mod tests {
             project_id: Some(own.into()),
             requests: vec![req("beehive"), req("goglbe-tools"), req("agent-works")],
             asks: vec![ask("beehive"), ask("goglbe-tools"), ask("agent-works")],
+            hub: HUB_WAGGLEDANCE.into(),
             ..Board::default()
         }
     }
 
     #[test]
     fn a_waggledance_supervisor_board_keeps_every_row() {
-        let (role, got) = resolve_role(&inputs(), || Some(mixed_board("waggledance")));
+        let (role, got) = resolve_down(&inputs(), || Some(mixed_board("waggledance")));
         assert_eq!(role, SessionRole::Supervisor);
         let b = got.unwrap();
         assert_eq!(b.requests.len(), 3);
@@ -236,14 +342,14 @@ mod tests {
 
     #[test]
     fn a_supervisor_board_for_beehive_resolves_leader_with_no_board() {
-        let (role, got) = resolve_role(&inputs(), || Some(mixed_board("beehive")));
+        let (role, got) = resolve_down(&inputs(), || Some(mixed_board("beehive")));
         assert_eq!(role, SessionRole::Leader);
         assert!(got.is_none());
     }
 
     #[test]
     fn a_supervisor_board_for_goglbe_tools_resolves_leader_with_no_board() {
-        let (role, got) = resolve_role(&inputs(), || Some(mixed_board("goglbe-tools")));
+        let (role, got) = resolve_down(&inputs(), || Some(mixed_board("goglbe-tools")));
         assert_eq!(role, SessionRole::Leader);
         assert!(got.is_none());
     }
@@ -259,7 +365,7 @@ mod tests {
 
     fn resolve_counting(inputs: &RoleInputs, b: Option<Board>) -> (SessionRole, Option<Board>, bool) {
         let called = Cell::new(false);
-        let (role, got) = resolve_role(inputs, || {
+        let (role, got) = resolve_down(inputs, || {
             called.set(true);
             b
         });
@@ -296,6 +402,7 @@ mod tests {
         let i = RoleInputs {
             worker_marker: true,
             waggledance_role_env: Some("leader".into()),
+            bee_lead_role_env: Some("leader".into()),
             human_session_role: Some("leader".into()),
         };
         assert_eq!(resolve_counting(&i, None).0, SessionRole::Worker);
@@ -344,6 +451,148 @@ mod tests {
         assert_eq!(role, SessionRole::Supervisor);
         assert_eq!(got.unwrap().project_id.as_deref(), Some("waggledance"));
         assert!(called);
+    }
+
+    #[test]
+    fn a_waggledance_leader_board_with_paseo_up_is_a_leader_without_probing_paseo() {
+        let (r, probes) = resolve_with(&inputs(), Some(board("leader", Some("waggledance"))), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert!(r.board.is_none());
+        assert_eq!(r.off_reason, None);
+        assert!(probes.waggledance.get() && !probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn a_waggledance_board_with_an_unknown_role_with_paseo_up_is_a_leader_without_probing_paseo() {
+        let (r, probes) = resolve_with(&inputs(), Some(board("other", Some("waggledance"))), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert_eq!(r.off_reason, None);
+        assert!(!probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn a_leader_board_for_another_project_with_paseo_up_still_follows_the_paseo_rule() {
+        let (r, probes) = resolve_with(&inputs(), Some(board("leader", Some("beehive"))), true);
+        assert_eq!(r.role, SessionRole::Supervisor);
+        assert_eq!(r.board.unwrap().hub, HUB_BEE);
+        assert!(probes.paseo.get() && probes.bee.get());
+    }
+
+    #[test]
+    fn a_project_other_than_waggledance_with_paseo_up_is_a_bee_supervisor() {
+        let (r, probes) = resolve_with(&inputs(), Some(mixed_board("beehive")), true);
+        assert_eq!(r.role, SessionRole::Supervisor);
+        assert_eq!(r.board.unwrap().hub, HUB_BEE);
+        assert_eq!(r.off_reason, None);
+        assert!(probes.paseo.get() && probes.bee.get());
+    }
+
+    #[test]
+    fn a_project_without_a_waggledance_board_with_paseo_up_is_a_bee_supervisor() {
+        let (r, _) = resolve_with(&inputs(), None, true);
+        assert_eq!(r.role, SessionRole::Supervisor);
+        assert_eq!(r.board.unwrap().hub, HUB_BEE);
+    }
+
+    #[test]
+    fn paseo_down_is_a_leader_that_names_the_reason() {
+        let (r, probes) = resolve_with(&inputs(), None, false);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert!(r.board.is_none());
+        assert_eq!(r.off_reason, Some("Supervisor off: the Paseo daemon is not reachable."));
+        assert!(!probes.bee.get());
+    }
+
+    #[test]
+    fn bee_lead_role_leader_decides_without_any_probe() {
+        let i = RoleInputs { bee_lead_role_env: Some(" leader ".into()), ..inputs() };
+        let (r, probes) = resolve_with(&i, Some(mixed_board("waggledance")), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert_eq!(r.off_reason, None);
+        assert!(!probes.waggledance.get() && !probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn a_leader_opt_out_never_names_the_paseo_reason() {
+        let i = RoleInputs { human_session_role: Some("leader".into()), ..inputs() };
+        let (r, probes) = resolve_with(&i, None, false);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert_eq!(r.off_reason, None);
+        assert!(!probes.paseo.get());
+    }
+
+    #[test]
+    fn the_waggledance_project_never_probes_paseo() {
+        let (r, probes) = resolve_with(&inputs(), Some(mixed_board("waggledance")), false);
+        assert_eq!(r.role, SessionRole::Supervisor);
+        assert_eq!(r.board.unwrap().hub, HUB_WAGGLEDANCE);
+        assert!(!probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn the_beehive_inputs_that_gave_leader_on_main_give_a_bee_supervisor_with_paseo_up() {
+        for project in ["beehive", "goglbe-tools"] {
+            let (down, _) = resolve_with(&inputs(), Some(mixed_board(project)), false);
+            assert_eq!(down.role, SessionRole::Leader, "{project}");
+            let (up, probes) = resolve_with(&inputs(), Some(mixed_board(project)), true);
+            assert_eq!(up.role, SessionRole::Supervisor, "{project}");
+            let b = up.board.unwrap();
+            assert_eq!(b.hub, HUB_BEE, "{project}");
+            assert_eq!(b.project_id.as_deref(), Some("beehive"), "{project}");
+            assert!(probes.waggledance.get() && probes.paseo.get() && probes.bee.get(), "{project}");
+        }
+    }
+
+    #[test]
+    fn waggledance_role_leader_with_paseo_up_decides_without_any_probe() {
+        let i = RoleInputs { waggledance_role_env: Some("leader".into()), ..inputs() };
+        let (r, probes) = resolve_with(&i, Some(mixed_board("beehive")), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert_eq!(r.off_reason, None);
+        assert!(r.board.is_none());
+        assert!(!probes.waggledance.get() && !probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn the_config_opt_out_with_paseo_up_is_a_leader_without_any_probe() {
+        let i = RoleInputs { human_session_role: Some("leader".into()), ..inputs() };
+        let (r, probes) = resolve_with(&i, Some(mixed_board("beehive")), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert_eq!(r.off_reason, None);
+        assert!(r.board.is_none());
+        assert!(!probes.waggledance.get() && !probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn a_recorded_role_is_kept_on_resume_and_compact() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join(".bee").join("sessions");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("w.json"), r#"{"id":"w","role":"worker"}"#).unwrap();
+        std::fs::write(dir.join("l.json"), r#"{"id":"l","role":"leader"}"#).unwrap();
+        std::fs::write(dir.join("b.json"), r#"{"id":"b","role":"supervisor","hub":"bee"}"#).unwrap();
+        for source in ["resume", "compact"] {
+            let worker = resolve_for_session(tmp.path(), Some("w"), source);
+            assert_eq!(worker.role, SessionRole::Worker);
+            let leader = resolve_for_session(tmp.path(), Some("l"), source);
+            assert_eq!(leader.role, SessionRole::Leader);
+            assert_eq!(leader.off_reason, None);
+            let bee = resolve_for_session(tmp.path(), Some("b"), source);
+            assert_eq!(bee.role, SessionRole::Supervisor);
+            assert_eq!(bee.board.unwrap().hub, HUB_BEE);
+        }
+    }
+
+    #[test]
+    fn the_hub_of_a_record_defaults_to_waggledance() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join(".bee").join("sessions");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.json"), r#"{"role":"supervisor","hub":"bee"}"#).unwrap();
+        std::fs::write(dir.join("b.json"), r#"{"role":"supervisor"}"#).unwrap();
+        assert_eq!(read_hub_for_session(tmp.path(), "a"), HUB_BEE);
+        assert_eq!(read_hub_for_session(tmp.path(), "b"), HUB_WAGGLEDANCE);
+        assert_eq!(read_hub_for_session(tmp.path(), "none"), HUB_WAGGLEDANCE);
     }
 
     #[test]
@@ -409,6 +658,13 @@ mod tests {
         assert!(parse_board(b"\"x\"").is_none());
         assert!(parse_board(b"{broken").is_none());
         assert!(parse_board(br#"{"role":"leader"}"#).is_some());
+    }
+
+    #[test]
+    fn a_parsed_board_is_on_the_waggledance_hub_whatever_its_json_says() {
+        for json in [r#"{"role":"leader"}"#, r#"{"role":"supervisor","hub":"bee"}"#, r#"{"hub":null}"#] {
+            assert_eq!(parse_board(json.as_bytes()).unwrap().hub, HUB_WAGGLEDANCE, "{json}");
+        }
     }
 
     #[test]
@@ -498,7 +754,7 @@ mod tests {
         }
 
         fn resolve(&self) -> (SessionRole, Option<Board>) {
-            resolve_role(&RoleInputs::default(), || fetch_board(self.root()))
+            resolve_down(&RoleInputs::default(), || fetch_board(self.root()))
         }
 
         fn argv(&self) -> Vec<String> {
@@ -553,7 +809,7 @@ mod tests {
 
     #[test]
     fn a_real_shaped_supervisor_board_resolves_supervisor_with_every_row() {
-        let (role, got) = resolve_role(&RoleInputs::default(), || parse_board(REAL_SHAPED_BOARD.as_bytes()));
+        let (role, got) = resolve_down(&RoleInputs::default(), || parse_board(REAL_SHAPED_BOARD.as_bytes()));
         assert_eq!(role, SessionRole::Supervisor);
         let b = got.unwrap();
         assert_eq!(b.project_id.as_deref(), Some("waggledance"));
@@ -663,5 +919,20 @@ mod tests {
         let empty = tempfile::tempdir().unwrap();
         unsafe { std::env::set_var("PATH", empty.path()) };
         assert_eq!(fake.resolve(), (SessionRole::Leader, None));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn paseo_up_with_paseo_agent_id_unset_is_a_bee_supervisor() {
+        let fake = FakeBoard::install(r#"echo '{"role":"leader","project_id":"beehive","run_id":null}'"#, None);
+        let r = resolve_role(
+            &RoleInputs::default(),
+            || fetch_board(fake.root()),
+            || true,
+            || Board { role: "supervisor".into(), project_id: Some("beehive".into()), hub: HUB_BEE.into(), ..Board::default() },
+        );
+        assert_eq!(r.role, SessionRole::Supervisor);
+        assert_eq!(r.board.unwrap().hub, HUB_BEE);
+        assert_eq!(r.off_reason, None);
+        assert!(!fake.argv().iter().any(|a| a == "--agent-id"));
     }
 }

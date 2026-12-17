@@ -441,6 +441,10 @@ The **top-level** `advisor` key (old "advisor mode") was removed in v0.1.23 (dec
 | `herding.budget.tokens_per_job` | token budget per herded job for the Detector's `budget-80` rule (slp-detector D3). A positive whole number. Read by `bee detector tick`. | unset ⇒ the token rule is off |
 | `herding.limits.concurrency` / `herding.limits.depth` | non-negative integers (piggery-borrow D3). `concurrency` caps live herding workers: a fresh `bee herding run`, and a `bee dispatch prepare` whose role resolves to a herding agent, counts live workers (wave ledger rows crossed against the live pane list, Paseo agents counted even with no pane list) and refuses at the limit with `{ok:false, reason:"limits.concurrency", live, limit, retryable:true, fix}`, or with `limits.unverifiable` when no live list can be read. `depth` caps nested runs: a run whose `BEE_HERDING_DEPTH` (absent = 0) reaches the limit refuses with `limits.depth`, and with a depth limit set the worker gets `BEE_HERDING_DEPTH` one above its caller. `bee dispatch prepare --explain` prints each check (role, claim, limits) as pass, refuse or skip and writes nothing. The cockpit spawn path (`herdr agent start` + `record-worker`) is not checked. | absent ⇒ no limit; payloads and pane exports byte-identical |
 | `herding.agents.<name>.paseo.isolated_config` | boolean flag for a Pi Paseo agent (herding-leader-toil D5). When true, creates an isolated Pi folder at `.bee/runtime/pi-agent/<name>/` and sets `PI_CODING_AGENT_DIR`. | `false` |
+| `lead.provider` | the Paseo provider of a leader that `bee lead dispatch` opens for the project supervisor (own-project-supervisor D3). A string such as `"claude"` or `"codex/<model>"`. `"none"` gives the default. | `"claude"` |
+| `lead.model` | the model of that leader. A string. `"none"` clears it. | unset ⇒ the provider's own default |
+| `lead.mode` | the permission mode of that leader. With `"bypassPermissions"` the leader never asks for a permission. With any other mode, `bee lead board` shows each pending permission as an ask. `"none"` clears it. | `"bypassPermissions"` |
+| `lead.thinking` | the thinking level of that leader. A string. `"none"` clears it. | unset ⇒ the provider's own default |
 | `curator.enabled` | boolean (scheduled-curator D1). Turns the project's curator on: `bee upkeep due` then reports a `curator` item (skill `bee-curating`), due when a debt count reaches its threshold and `curator.cadence_hours` has passed since the newest `curator-run` audit row. Set it with `bee config set curator.enabled true`; a scheduler (the waggledance daemon tick) dispatches the item's `/bee-curating`. Bee runs no scheduler of its own. A missing or non-boolean value reads as `false` | `false` ⇒ the item is not present and never due |
 | `curator.cadence_hours` | whole number of hours, 1 to 720 (scheduled-curator D1, D2). The least time between two curator runs. Debt inside the window shows under `info` as `cadence_not_elapsed` and does not set due. A value out of range or not a whole number falls back to the default | `24` |
 | `curator.kinds` | list drawn from `capture`, `promote`, `scribing` (scheduled-curator D1). Which debt the curator counts: `capture` ⇒ `capture_queue` (pending capture stubs), `promote` ⇒ `promote_unsettled` (unapplied promote proposals), `scribing` ⇒ `scribing_orphaned` (cells that ended with no scribing run). A kind left out raises no reason. A value that is not a list, or a list naming anything else, falls back to the default | all three |
@@ -726,6 +730,21 @@ When set to `true`:
 - bee passes `PI_CODING_AGENT_DIR=<path>` in the environment of the worker process.
 - bee never replaces an existing real file or directory where a link belongs; it reports the item.
 - A missing `~/.pi/agent/auth.json` refuses the worker spawn with a `FIX:` message.
+
+### `lead` — the leader that the project supervisor opens
+
+The human session of a bee project is the supervisor of that project when the Paseo daemon is reachable (own-project-supervisor D1). It gives each request to a leader through `bee lead dispatch`. Four keys under `lead` set that leader:
+
+```json
+{ "lead": { "provider": "claude", "mode": "bypassPermissions" } }
+```
+
+- `lead.provider` is the Paseo provider. The default is `claude`.
+- `lead.model` is the model. The default is unset, so the provider picks.
+- `lead.mode` is the permission mode. The default is `bypassPermissions`. Permission asks show on `bee lead board` only when this key is another mode. A session outside Paseo sees the open asks at each prompt.
+- `lead.thinking` is the thinking level. The default is unset.
+
+The value `"none"` clears a key, so no flag reaches Paseo. `bee lead dispatch` has no provider, model or mode flag: these keys are the only control. The config keys `human_session_role = "leader"` still make the human session a leader.
 
 ## Full sample to copy
 

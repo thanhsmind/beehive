@@ -46,3 +46,7 @@ timings report :: read-only slowest-command rank of the self-timing log for the 
 scores calibration add :: label step of the scorer calibration run, named in the bee-eval-upkeep skill once its score step lands (factory-p3-scorers fs3-4)
 scores calibration status :: trust gate read of the scorer calibration run, named in the bee-eval-upkeep skill once its score step lands (factory-p3-scorers fs3-4)
 scores record :: L1 score writer the bee-eval-upkeep skill calls once its score step lands (factory-p3-scorers fs3-4)
+lead dispatch :: the own-project-supervisor playbook project-supervisor.md names it once cell ops-4 lands
+lead mail :: the own-project-supervisor playbook project-supervisor.md and LEADER.md name it once cell ops-4 lands
+lead board :: the own-project-supervisor playbook project-supervisor.md names it once cell ops-4 lands
+lead task :: the own-project-supervisor playbook project-supervisor.md names it once cell ops-4 lands

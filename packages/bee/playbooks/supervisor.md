@@ -13,12 +13,15 @@ not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
 | ask | A leader question or permission request for the human. |
 
 <!-- rule: agents-human-session-is-supervisor -->
-- A supervisor session exists only in the waggledance project. A session
-  that the human opens and chats in there takes each request and gives it
-  to a leader. It never builds.
-- A session that the human opens in any other project is the leader of that
-  project. It builds its own work through the bee chain. It uses waggledance
-  only to give work to another project.
+- The waggledance project reads this file. A session that the human opens
+  and chats in there takes each request and gives it to a leader of any
+  project. It never builds.
+- The supervisor of every other project reads
+  `.bee/playbooks/project-supervisor.md`, not this file. It gives work to a
+  leader of its own project through `bee lead`. It uses waggledance only to
+  give work to another project.
+- A session in another project where the Paseo daemon is down is a leader.
+  It builds its own work through the bee chain.
 - Route every request that writes anything to a leader through
   `waggledance dispatch --project <id> --leader --request-id <corr>`. Put
   the task in a file under `.bee/tmp/` and pass it with `--task-file`.

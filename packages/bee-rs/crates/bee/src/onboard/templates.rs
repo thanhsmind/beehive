@@ -97,6 +97,7 @@ pub const GITIGNORE_BLOCK_PATTERNS: &[&str] = &[
     // Joined at the tail for the same reason as the lines above: the block's
     // order is hashed into the managed ledger.
     ".bee/authorizations/",
+    ".bee/lead/",
 ];
 
 /// onboard_bee.mjs HOOK_FILENAMES (l. 225–248) — the vendoring order is the
@@ -741,5 +742,11 @@ mod tests {
         assert!(v.get("herding").is_some(), "embedded config-sample.json is missing the herding key");
         assert!(v.get("team").is_some(), "embedded config-sample.json is missing the team key");
         assert!(!v.as_object().unwrap().contains_key("models"), "embedded config-sample.json still carries the models key");
+    }
+
+    #[test]
+    fn the_gitignore_block_keeps_the_lead_store_beside_the_mailbox() {
+        assert!(GITIGNORE_BLOCK_PATTERNS.contains(&".bee/mailbox/"));
+        assert!(GITIGNORE_BLOCK_PATTERNS.contains(&".bee/lead/"));
     }
 }

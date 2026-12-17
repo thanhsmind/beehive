@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "bee_version": "2.134.0",
   "managed": {
-    "agents_block": "33c6a85a0497a092baf94c8bd4ee29328735cde6ab3ee234308f042b2b429366",
+    "agents_block": "90f6f6e911eb9c9b34db3ad051fbe1359084f43aa799b299ad10d25f767ef815",
     "gitignore_block": "f30cb5dd174055c18a3b067f5cb22b6ef6662c4c27357f3347ab26529cc4d117",
     "gitattributes_block": "bf8af2a075bfc5b44b2679bf03258aadcb6b3d40424ffa31427f00e7e971369b",
     "helpers": {},
@@ -45,7 +45,7 @@
       "worker-cell.md": "ee384078b5081e41bc65c8f23cdf68c975b0363364816d2494d0b44cd26a25e7"
     },
     "leader": {
-      "LEADER.md": "b16c649fe95795b50dafa607a432f64944c1ba985dfaaa58ade54fdab2c115dc"
+      "LEADER.md": "f11fbd1b704bb6c2746f103f771c32159194aaa62b3d54cfd0040e5ed648ed15"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
@@ -54,7 +54,8 @@
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
       "leader-detail.md": "968b6109484fa6a8d303787ad94378a3f7ba9e8c37344ad83d9eebfe5e678540",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
-      "supervisor.md": "c891795bc697e0dd73ffaa30d6defb4d09f3861640cdfe87ba5f35a5532f039c",
+      "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
+      "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
       "verb-shapes.md": "1955b77b0bf3975da021f4ac2cda0fbff9154a4d0f48ea981b4adc2a8de9bedd"
     },
     "repo_hooks": {
@@ -219,5 +220,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-14T03:44:05.425Z"
+  "updated_at": "2026-12-17T03:48:58.460Z"
 }

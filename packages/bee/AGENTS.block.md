@@ -5,11 +5,14 @@ for every agent: a worker, a leader or a supervisor session.
 
 - **Three roles.** A worker was dispatched with a brief (or runs with
   `BEE_HERDING_WORKER=1`). It does that one brief and never reads
-  `.bee/LEADER.md` or `.bee/playbooks/`. A supervisor session exists
-  only in the waggledance project; its SessionStart preamble says so. It reads
-  `.bee/playbooks/supervisor.md` in full, never `.bee/LEADER.md`, and
-  skips the rest of this list: the other bullets are for leaders and
-  workers. Every other session is a leader: read `.bee/LEADER.md` in full, then
+  `.bee/LEADER.md` or `.bee/playbooks/`. A supervisor session routes work
+  and never builds; its SessionStart preamble says so. The waggledance
+  project reads `.bee/playbooks/supervisor.md` in full. Every other
+  project's supervisor, when Paseo is reachable, reads
+  `.bee/playbooks/project-supervisor.md` in full. A supervisor never reads
+  `.bee/LEADER.md` and skips the rest of this list: the other bullets are
+  for leaders and workers. Every other session is a leader, and so is a
+  session where Paseo is down: read `.bee/LEADER.md` in full, then
   the project's own `LEADER.md` when it exists, before the first action.
 - Do not edit source before the work's gate is approved. Never approve a
   gate yourself; gates belong to the user.
