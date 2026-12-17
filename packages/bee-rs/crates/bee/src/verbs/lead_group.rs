@@ -1014,4 +1014,357 @@ mod tests {
         let err = dispatch(&ctx(tmp.path(), empty(), &cli, None, None), &vals(&[("request-id", "../x"), ("task", "t")]), false).unwrap_err();
         assert!(err.contains("FIX:"), "{err}");
     }
+
+    struct ScriptCli {
+        calls: Mutex<Vec<(Vec<String>, Option<String>)>>,
+        inspect: Mutex<String>,
+    }
+
+    impl ScriptCli {
+        fn with_inspect(reply: &str) -> Self {
+            ScriptCli { calls: Mutex::new(Vec::new()), inspect: Mutex::new(reply.to_string()) }
+        }
+
+        fn set_inspect(&self, reply: &str) {
+            *self.inspect.lock().unwrap() = reply.to_string();
+        }
+
+        fn calls(&self) -> Vec<(Vec<String>, Option<String>)> {
+            self.calls.lock().unwrap().clone()
+        }
+
+        fn verbs(&self) -> Vec<String> {
+            self.calls().into_iter().map(|(a, _)| a[0].clone()).collect()
+        }
+
+        fn clear(&self) {
+            self.calls.lock().unwrap().clear();
+        }
+
+        fn reply(&self, args: &[String]) -> Result<String, String> {
+            let file = args.iter().position(|a| a == "--prompt-file").and_then(|i| args.get(i + 1)).and_then(|p| std::fs::read_to_string(p).ok());
+            self.calls.lock().unwrap().push((args.to_vec(), file));
+            match args[0].as_str() {
+                "run" => Ok("{\"agentId\":\"agent-1\"}".to_string()),
+                "inspect" => Ok(self.inspect.lock().unwrap().clone()),
+                _ => Ok(String::new()),
+            }
+        }
+    }
+
+    impl PaseoCli for ScriptCli {
+        fn call(&self, args: &[String]) -> Result<String, String> {
+            self.reply(args)
+        }
+
+        fn call_as_caller(&self, args: &[String]) -> Result<String, String> {
+            self.reply(args)
+        }
+    }
+
+    const RUNNING: &str = r#"{"status":"running","updatedAt":"2026-12-17T01:00:00Z"}"#;
+
+    fn sctx<'a>(root: &'a Path, cli: &'a ScriptCli) -> Ctx<'a> {
+        Ctx { root, cfg: empty(), cli, reachable: true, supervisor: Some("sup-1".to_string()), corr_env: Some("c1".to_string()), ts: TS }
+    }
+
+    fn project(tmp: &tempfile::TempDir) -> PathBuf {
+        let root = tmp.path().join("myproj");
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn open_c1(c: &Ctx) {
+        dispatch(c, &vals(&[("request-id", "c1"), ("task", "fix it")]), false).unwrap();
+    }
+
+    fn ask_ids(b: &Board) -> Vec<String> {
+        b.asks.iter().map(|a| a.id.clone()).collect()
+    }
+
+    fn task_of(c: &Ctx, pairs: &[(&str, &str)]) -> Result<Value, String> {
+        task(c, &vals(pairs))
+    }
+
+    #[test]
+    fn board_json_is_the_board_shape_with_hub_bee_and_the_root_name_as_project() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        let v = serde_json::to_value(board(&c)).unwrap();
+        assert_eq!(v["role"], "supervisor");
+        assert_eq!(v["project_id"], "myproj");
+        assert_eq!(v["hub"], "bee");
+        assert_eq!(v["requests"][0]["corr"], "c1");
+        assert_eq!(v["requests"][0]["project_id"], "myproj");
+        assert!(v["asks"].as_array().unwrap().is_empty());
+        let back: Board = serde_json::from_value(v).unwrap();
+        assert_eq!(back.hub, "bee");
+    }
+
+    #[test]
+    fn request_status_comes_from_paseo_inspect_of_the_stored_agent_with_no_label_scan() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        for (reply, want) in [
+            (RUNNING, "working"),
+            (r#"{"status":"idle"}"#, "idle"),
+            (r#"{"status":"running","pendingPermissions":[{"id":"r9","tool":"Bash"}]}"#, "blocked"),
+            (r#"{"status":"closed"}"#, "gone"),
+            ("not json", "gone"),
+        ] {
+            cli.set_inspect(reply);
+            cli.clear();
+            let b = board(&c);
+            assert_eq!(b.requests[0].status, want, "{reply}");
+            let calls = cli.calls();
+            assert_eq!(calls.len(), 1, "{calls:?}");
+            assert_eq!(calls[0].0, paseo::inspect_argv("agent-1"));
+        }
+        cli.set_inspect(RUNNING);
+        assert_eq!(board(&c).requests[0].updated_at, "2026-12-17T01:00:00Z");
+    }
+
+    #[test]
+    fn an_accepted_request_shows_done_without_asking_paseo() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        task_of(&c, &[("corr", "c1"), ("action", "accept")]).unwrap();
+        cli.clear();
+        let b = board(&c);
+        assert_eq!(b.requests[0].status, "done");
+        assert!(cli.calls().is_empty(), "{:?}", cli.calls());
+    }
+
+    #[test]
+    fn asks_list_open_questions_unaccepted_results_and_live_permissions_with_answer_commands() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(r#"{"status":"running","pendingPermissions":[{"id":"r9","tool":"Bash"}]}"#);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        mail(&c, &vals(&[("kind", "question"), ("text", "which db?")])).unwrap();
+        mail(&c, &vals(&[("kind", "result"), ("text", "done it")])).unwrap();
+        let b = board(&c);
+        assert_eq!(ask_ids(&b), ["m-c1-1", "m-c1-2", "p-r9"]);
+        let q = &b.asks[0];
+        assert_eq!((q.kind.as_str(), q.summary.as_str(), q.corr.as_str(), q.project_id.as_str()), ("question", "which db?", "c1", "myproj"));
+        assert!(q.answer_with.contains("bee lead task c1 reply --text"), "{}", q.answer_with);
+        let r = &b.asks[1];
+        assert_eq!(r.kind, "result");
+        assert!(r.answer_with.contains("bee lead task c1 accept") && r.answer_with.contains("bee lead task c1 redo --text"), "{}", r.answer_with);
+        let p = &b.asks[2];
+        assert_eq!(p.kind, "permission");
+        assert_eq!(p.req_id.as_deref(), Some("r9"));
+        assert!(p.summary.contains("Bash"), "{}", p.summary);
+        assert!(p.answer_with.contains("bee lead task c1 allow --id r9") && p.answer_with.contains("bee lead task c1 deny --id r9"), "{}", p.answer_with);
+    }
+
+    #[test]
+    fn reply_and_redo_send_the_owner_prefix_into_the_leader_and_mark_the_ask_answered() {
+        for (action, kind, prefix) in [("reply", "question", "[owner reply]"), ("redo", "result", "[owner redo]")] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = project(&tmp);
+            let cli = ScriptCli::with_inspect(RUNNING);
+            let c = sctx(&root, &cli);
+            open_c1(&c);
+            mail(&c, &vals(&[("kind", kind), ("text", "over to you")])).unwrap();
+            cli.clear();
+            let out = task_of(&c, &[("corr", "c1"), ("action", action), ("text", "use postgres")]).unwrap();
+            let sent: Vec<_> = cli.calls().into_iter().filter(|(a, _)| a[0] == "send").collect();
+            assert_eq!(sent.len(), 1, "{action}");
+            assert_eq!(sent[0].0[1], "agent-1");
+            assert_eq!(sent[0].1.as_deref(), Some(format!("{prefix}\nuse postgres").as_str()));
+            assert_eq!(out["answered"], json!(["m-c1-1"]));
+            assert!(answered_path(&root, "m-c1-1").exists());
+            assert!(board(&c).asks.is_empty(), "{action}");
+        }
+    }
+
+    #[test]
+    fn reply_without_text_refuses_and_sends_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        cli.clear();
+        let err = task_of(&c, &[("corr", "c1"), ("action", "reply")]).unwrap_err();
+        assert!(err.contains("FIX:"), "{err}");
+        assert!(cli.calls().is_empty());
+    }
+
+    #[test]
+    fn accept_closes_the_request_answers_its_results_and_archives_the_leader_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        mail(&c, &vals(&[("kind", "result"), ("text", "shipped")])).unwrap();
+        cli.clear();
+        let out = task_of(&c, &[("corr", "c1"), ("action", "accept")]).unwrap();
+        assert_eq!(cli.calls().into_iter().map(|(a, _)| a).collect::<Vec<_>>(), vec![paseo::archive_argv("agent-1")]);
+        assert_eq!(out["archived"], true);
+        assert_eq!(out["answered"], json!(["m-c1-1"]));
+        assert_eq!(out["open_asks"], 0);
+        assert!(board(&c).asks.is_empty());
+        cli.clear();
+        let again = task_of(&c, &[("corr", "c1"), ("action", "accept")]).unwrap();
+        assert_eq!(again["already"], true);
+        assert!(cli.calls().is_empty());
+    }
+
+    #[test]
+    fn allow_and_deny_run_paseo_permit_on_the_leader_and_close_the_permission_ask() {
+        for (action, allow) in [("allow", true), ("deny", false)] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = project(&tmp);
+            let cli = ScriptCli::with_inspect(r#"{"status":"running","pendingPermissions":[{"id":"r9","tool":"Bash"}]}"#);
+            let c = sctx(&root, &cli);
+            open_c1(&c);
+            cli.clear();
+            let out = task_of(&c, &[("corr", "c1"), ("action", action), ("id", "r9")]).unwrap();
+            assert_eq!(cli.calls()[0].0, paseo::permit_argv("agent-1", allow, Some("r9"), false), "{action}");
+            assert_eq!(out["answered"], json!(["p-r9"]));
+            assert!(ask_ids(&board(&c)).iter().all(|id| id != "p-r9"), "{action}");
+        }
+    }
+
+    #[test]
+    fn dismiss_closes_one_ask_and_refuses_an_ask_that_is_not_open() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        mail(&c, &vals(&[("kind", "question"), ("text", "a?")])).unwrap();
+        mail(&c, &vals(&[("kind", "question"), ("text", "b?")])).unwrap();
+        cli.clear();
+        task_of(&c, &[("corr", "c1"), ("action", "dismiss"), ("id", "m-c1-1")]).unwrap();
+        assert!(cli.calls().iter().all(|(a, _)| a[0] != "send"));
+        assert_eq!(ask_ids(&board(&c)), ["m-c1-2"]);
+        let err = task_of(&c, &[("corr", "c1"), ("action", "dismiss"), ("id", "m-c1-9")]).unwrap_err();
+        assert!(err.contains("FIX:"), "{err}");
+    }
+
+    #[test]
+    fn task_on_an_unknown_corr_refuses_with_a_fix_line_and_calls_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        let err = task_of(&c, &[("corr", "c9"), ("action", "reply"), ("text", "x")]).unwrap_err();
+        assert!(err.contains("no request c9") && err.contains("FIX:"), "{err}");
+        assert!(cli.calls().is_empty());
+        assert!(lead_files(&root).is_empty());
+    }
+
+    #[test]
+    fn task_refuses_a_follow_up_id_and_an_unknown_action() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        dispatch(&c, &vals(&[("follow-up-of", "c1"), ("task", "more")]), false).unwrap();
+        let err = task_of(&c, &[("corr", "c1:r2"), ("action", "accept")]).unwrap_err();
+        assert!(err.contains("FIX:"), "{err}");
+        let err = task_of(&c, &[("corr", "c1"), ("action", "approve")]).unwrap_err();
+        assert!(err.contains("FIX:"), "{err}");
+    }
+
+    #[test]
+    fn reply_to_a_leader_paseo_reports_gone_refuses_naming_bee_lead_dispatch_and_sends_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        mail(&c, &vals(&[("kind", "question"), ("text", "q?")])).unwrap();
+        cli.set_inspect(r#"{"status":"closed"}"#);
+        cli.clear();
+        let err = task_of(&c, &[("corr", "c1"), ("action", "reply"), ("text", "x")]).unwrap_err();
+        assert!(err.contains("FIX:") && err.contains("bee lead dispatch"), "{err}");
+        assert_eq!(cli.verbs(), ["inspect"]);
+        assert!(!answered_path(&root, "m-c1-1").exists());
+        assert_eq!(open_ask_count(&root), 1);
+    }
+
+    #[test]
+    fn open_ask_count_reads_the_store_alone() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(r#"{"status":"running","pendingPermissions":[{"id":"r9"}]}"#);
+        let c = sctx(&root, &cli);
+        assert_eq!(open_ask_count(&root), 0);
+        open_c1(&c);
+        mail(&c, &vals(&[("kind", "question"), ("text", "q?")])).unwrap();
+        mail(&c, &vals(&[("kind", "result"), ("text", "r")])).unwrap();
+        dispatch(&c, &vals(&[("request-id", "c2"), ("task", "other")]), false).unwrap();
+        mail(&c, &vals(&[("kind", "question"), ("text", "q2?"), ("corr", "c2")])).unwrap();
+        cli.clear();
+        assert_eq!(open_ask_count(&root), 3);
+        task_of(&c, &[("corr", "c1"), ("action", "dismiss"), ("id", "m-c1-1")]).unwrap();
+        assert_eq!(open_ask_count(&root), 2);
+        task_of(&c, &[("corr", "c2"), ("action", "accept")]).unwrap();
+        assert_eq!(open_ask_count(&root), 1);
+        assert!(cli.verbs().iter().all(|v| v != "inspect"), "{:?}", cli.verbs());
+    }
+
+    #[test]
+    fn board_for_root_returns_the_bee_board_of_a_control_root() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        task_of(&c, &[("corr", "c1"), ("action", "accept")]).unwrap();
+        let b: Board = board_for_root(&root);
+        assert_eq!(b.role, "supervisor");
+        assert_eq!(b.hub, "bee");
+        assert_eq!(b.project_id.as_deref(), Some("myproj"));
+        assert_eq!(b.requests.len(), 1);
+        assert_eq!(b.requests[0].status, "done");
+    }
+
+    #[test]
+    fn a_full_loop_on_a_fake_paseo_ends_with_no_open_asks() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        open_c1(&c);
+        let note = mail(&c, &vals(&[("kind", "question"), ("text", "which db?")])).unwrap();
+        assert_eq!(note["notified"], true);
+        let before = board(&c);
+        assert_eq!(ask_ids(&before), ["m-c1-1"]);
+        assert_eq!(open_ask_count(&root), 1);
+        let out = task_of(&c, &[("corr", "c1"), ("action", "reply"), ("text", "postgres")]).unwrap();
+        assert_eq!(out["open_asks"], 0);
+        let after = board(&c);
+        assert!(after.asks.is_empty(), "{:?}", after.asks);
+        assert_eq!(after.requests[0].status, "working");
+        assert_eq!(open_ask_count(&root), 0);
+        assert_eq!(cli.verbs(), ["run", "send", "inspect", "inspect", "send", "inspect"]);
+    }
+
+    #[test]
+    fn parse_takes_board_json_and_task_positionals() {
+        let a = |s: &[&str]| s.iter().map(OsString::from).collect::<Vec<_>>();
+        let b = parse(&a(&["lead", "board", "--json"])).unwrap();
+        assert_eq!(b.verb, Verb::Board);
+        assert!(b.flags.contains("json"));
+        let t = parse(&a(&["lead", "task", "c1", "allow", "--id", "r9"])).unwrap();
+        assert_eq!(t.verb, Verb::Task);
+        assert_eq!(t.values, vals(&[("corr", "c1"), ("action", "allow"), ("id", "r9")]));
+    }
 }
