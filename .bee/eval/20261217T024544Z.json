@@ -1,0 +1,386 @@
+{
+  "schema": "bee-eval-report/1",
+  "ts": "2026-12-17T02:45:44.156Z",
+  "outcome": "clean",
+  "window": {
+    "since": "2026-12-14T06:45:46.840Z",
+    "until": "2026-12-17T02:45:44.156Z"
+  },
+  "events": 50,
+  "fingerprints": [
+    {
+      "fingerprint": "c78f5e4318ae",
+      "count": 8,
+      "code": "write_guard",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-14T14:36:28.754Z",
+      "last": "2026-12-17T02:45:41.789Z",
+      "features": [],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "f614d2cac829",
+      "count": 8,
+      "code": "worker_guard",
+      "surface": "worker-guard",
+      "source": "guard-deny",
+      "first": "2026-12-17T01:55:12.859Z",
+      "last": "2026-12-17T02:04:56.496Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "b7ed0604a9f5",
+      "count": 6,
+      "code": "claims",
+      "surface": "Stop",
+      "source": "stop-block",
+      "first": "2026-12-14T06:48:26.465Z",
+      "last": "2026-12-17T01:47:57.738Z",
+      "features": [],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "52fc8daa44a8",
+      "count": 5,
+      "code": "exists_this_decision_event_needs_at",
+      "surface": "decisions log",
+      "source": "cli-refusal",
+      "first": "2026-12-17T01:54:09.705Z",
+      "last": "2026-12-17T01:54:19.313Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "234f887beaf9",
+      "count": 3,
+      "code": "control_plane",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:08:04.595Z",
+      "last": "2026-12-17T02:08:12.556Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "0f214c516ad6",
+      "count": 2,
+      "code": "cross_project_guard",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-14T14:36:31.979Z",
+      "last": "2026-12-14T18:03:39.627Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "c67b0f6b11b1",
+      "count": 2,
+      "code": "approval_refused_for_lane_conflict_still",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:36:07.988Z",
+      "last": "2026-12-17T02:36:13.543Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "0e1f1c9164d4",
+      "count": 1,
+      "code": "owner_mismatch_selected_lane_s_phase",
+      "surface": "state set",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:08:34.489Z",
+      "last": "2026-12-17T02:08:34.489Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "1e4f58540f26",
+      "count": 1,
+      "code": "cell_needs_before_it_caps",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:27:49.472Z",
+      "last": "2026-12-17T02:27:49.472Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "1f2f6ff0d593",
+      "count": 1,
+      "code": "blocked",
+      "surface": "herding result",
+      "source": "worker-status",
+      "first": "2026-12-17T01:55:38.335Z",
+      "last": "2026-12-17T01:55:38.335Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "20fc832465c3",
+      "count": 1,
+      "code": "tool_exit_code",
+      "surface": "Bash",
+      "source": "tool-failure",
+      "first": "2026-12-14T16:36:44.686Z",
+      "last": "2026-12-14T16:36:44.686Z",
+      "features": [],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "35424f62fc09",
+      "count": 1,
+      "code": "has_unknown_key_only_outcome_commit",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:27:25.661Z",
+      "last": "2026-12-17T02:27:25.661Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "641d75ba061e",
+      "count": 1,
+      "code": "key_must_be_an_array",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:27:31.307Z",
+      "last": "2026-12-17T02:27:31.307Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "69690e272f00",
+      "count": 1,
+      "code": "of_failed_validation_addcells",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:35:52.347Z",
+      "last": "2026-12-17T02:35:52.347Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "6a5a6f6c1f49",
+      "count": 1,
+      "code": "key_must_be_a_proof_string",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:27:36.052Z",
+      "last": "2026-12-17T02:27:36.052Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "71ce641599c1",
+      "count": 1,
+      "code": "key_must_be_a_string",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:35:32.046Z",
+      "last": "2026-12-17T02:35:32.046Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "9810385ff23d",
+      "count": 1,
+      "code": "requires_fix",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:26:53.202Z",
+      "last": "2026-12-17T02:26:53.202Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "9d22d74df3b0",
+      "count": 1,
+      "code": "lane_cell_requires_record_what_the",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:27:45.750Z",
+      "last": "2026-12-17T02:27:45.750Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "9f7b5be486ec",
+      "count": 1,
+      "code": "requires_a_mistakes_answer",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:26:55.937Z",
+      "last": "2026-12-17T02:26:55.937Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "a5f55a04f138",
+      "count": 1,
+      "code": "gate",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-16T16:49:02.941Z",
+      "last": "2026-12-16T16:49:02.941Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "b7a47e9c60f5",
+      "count": 1,
+      "code": "the_load_bearing_claims_table_in_does",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:07:54.125Z",
+      "last": "2026-12-17T02:07:54.125Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "c9367dc796f5",
+      "count": 1,
+      "code": "key_is_without_add",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:27:00.080Z",
+      "last": "2026-12-17T02:27:00.080Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "dbe417a0c551",
+      "count": 1,
+      "code": "proof_command_does_not_match_approved",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-17T02:27:41.267Z",
+      "last": "2026-12-17T02:27:41.267Z",
+      "features": [
+        "own-project-supervisor"
+      ],
+      "new": false,
+      "filed": false
+    }
+  ],
+  "candidates": [],
+  "proposals_due": [],
+  "verdicts": [
+    {
+      "key": "check:clean-close",
+      "verdict": "too_few_runs",
+      "baseline": 0.08997429305912596,
+      "after": 0,
+      "runs": 1669
+    },
+    {
+      "key": "check:efficiency",
+      "verdict": "too_few_runs",
+      "baseline": 0,
+      "after": 0,
+      "runs": 1670
+    },
+    {
+      "key": "check:no-guard-fight",
+      "verdict": "too_few_runs",
+      "baseline": 0.4675324675324675,
+      "after": 0.3888888888888889,
+      "runs": 1668
+    }
+  ],
+  "closed_features": [],
+  "p0b": {
+    "cli_refusals": 23,
+    "classified_share": 1,
+    "feature_share": 1
+  },
+  "l1": {
+    "min_hours": 24,
+    "last_at": "2026-12-13T06:48:41.290Z",
+    "allowed": true,
+    "next_at": "2026-12-14T06:48:41+00:00",
+    "scorers": [
+      {
+        "id": "efficiency",
+        "rubric_sha": "15bca8e888b1",
+        "status": "calibrated",
+        "sample": []
+      },
+      {
+        "id": "test-quality",
+        "rubric_sha": "476e66523fa0",
+        "status": "calibrated",
+        "sample": []
+      }
+    ]
+  },
+  "scores": {
+    "run": "20261217T024544Z",
+    "new_rows": 11,
+    "checks": {
+      "no-guard-fight": {
+        "pass": 5,
+        "fail": 6,
+        "insufficient": 0
+      }
+    }
+  }
+}

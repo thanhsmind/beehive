@@ -1,0 +1,1827 @@
+{
+  "schema_version": "1.0",
+  "feature": "own-project-supervisor",
+  "mode": null,
+  "phase": "compounding",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"own-project-supervisor\" started at phase \"exploring\" (lane).",
+  "next_action": "close",
+  "created_at": "2026-12-17T01:53:37.101Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "feature",
+    "lane": "standard",
+    "flags": [],
+    "product_files": 15,
+    "rationale": null,
+    "updated_at": "2026-12-17T01:53:33.495Z",
+    "feature": "own-project-supervisor"
+  },
+  "gate_preview": {
+    "feature": "own-project-supervisor",
+    "plan_sha256": "8eee5fc96be399dea78db8633336d2ee85448898c50b3f97ac55fe18a4e3cda2",
+    "previewed_at": "2026-12-17T08:26:52.324Z",
+    "cells": [
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+          "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+          "packages/bee-rs/crates/bee/src/verbs/mod.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-1",
+        "title": "Add bee lead dispatch and mail on the Paseo helpers",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+          "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+          "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+        ],
+        "decisions": [
+          "D1",
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [],
+        "must_haves": {
+          "truths": [
+            "bee lead dispatch --request-id c1 runs one paseo run built by paseo::run_argv with job_id c1 and agent leader (labels bee_job=c1, bee_agent=leader) and env BEE_LEAD_ROLE=leader and BEE_LEAD_CORR=c1, plus BEE_LEAD_SUPERVISOR when PASEO_AGENT_ID is set",
+            "provider, model, mode and thinking come from config lead.* with defaults claude, none, bypassPermissions, none",
+            ".bee/lead/requests/c1.json under the control root holds agent_id right after the spawn",
+            "a repeat request id spawns nothing and prints the stored row",
+            "Paseo unreachable refuses with a FIX line and writes no file",
+            "--follow-up-of c1 sends the task into the c1 leader with paseo send --behavior queue --no-wait and stores c1:r2; --steer prefixes [bee steer]",
+            "bee lead mail --kind question|result writes .bee/lead/mail/<corr>/<seq>-<kind>.json, takes corr from BEE_LEAD_CORR, and sends one queued [bee lead] note to the supervisor agent when the request names one",
+            "a new paseo.rs builder emits send <agent> --behavior queue --no-wait --prompt-file <path>; run_argv and the herding callers do not change",
+            "bee lead mail with no --corr and no BEE_LEAD_CORR refuses with a FIX line; a follow-up of an unknown corr refuses with a FIX line"
+          ],
+          "why": "D3: the supervisor opens and feeds a same-project leader with bee verbs only.",
+          "out_of_scope": [
+            "bee lead board",
+            "bee lead task",
+            "session role"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Add one send builder to herding/paseo.rs; build verbs/lead_group.rs on the herding/paseo.rs helpers behind the PaseoCli trait so tests use a fake. Add dispatch and mail per contract 9fb819e6-2913-4c22-8f9d-ded3074433c3. Register bee lead dispatch and bee lead mail in the registry. Write the existing-test edits the change forces only. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Every truth holds; clippy clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-1t",
+        "title": "Pin bee lead dispatch and mail with independent tests",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-1"
+        ],
+        "must_haves": {
+          "truths": [
+            "each ops-1 truth has a named test that fails when its change is reverted"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first, then add tests for the gaps against contract 9fb819e6-2913-4c22-8f9d-ded3074433c3 with a fake PaseoCli and a temp control root.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Named tests for every ops-1 truth; green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-1f",
+        "title": "Fix the leader prompt bee path and the dangling knowledge path",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-1t"
+        ],
+        "must_haves": {
+          "truths": [
+            "the leader first prompt names .bee/bin/bee lead mail, because bee is not on PATH in a host",
+            "tests/knowledge_ratchet knowledge_check_findings_never_exceed_the_baseline is green: the-paseo-channel.md names packages/bee-rs/crates/bee/src/verbs/lead_group.rs, not a relative path",
+            "the existing lead_group tests that pin the prompt text follow the change"
+          ],
+          "why": "Fix-first: ops-1 left a red ratchet and a prompt command no host can run.",
+          "out_of_scope": [
+            "board",
+            "task"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Change the leader prompt to .bee/bin/bee lead mail; give the knowledge section the full code path; update the prompt-text tests the change forces.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+        "acceptance": "Both proofs green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-1ft",
+        "title": "Pin the leader prompt bee path",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-1f"
+        ],
+        "must_haves": {
+          "truths": [
+            "a named test fails when the leader prompt loses .bee/bin/bee"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first; add the one missing test.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Named test green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/herding/paseo.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-2",
+        "title": "Add bee lead board and bee lead task",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-1t"
+        ],
+        "must_haves": {
+          "truths": [
+            "bee lead board --json prints the Board shape of hooks/session_role.rs (role supervisor, project_id = the control root directory name, requests, asks); Board gains a hub field (waggledance or bee) that the waggledance JSON parse sets to waggledance",
+            "a request status comes from paseo inspect --json of its stored agent_id, with no global label scan; an accepted request shows done",
+            "asks list unanswered questions, unaccepted results and each pending permission of a live leader as p-<req_id>, each with its answer command",
+            "bee lead task c1 reply|redo --text sends [owner reply]/[owner redo] plus the text into the c1 leader and writes an answered mark",
+            "accept closes the request and archives its leader agent; dismiss closes an ask; allow|deny run paseo permit allow|deny <agent> <req_id>",
+            "a pub(crate) function returns the bee Board for a control root so the session role can call it",
+            "task on an unknown corr refuses with a FIX line; reply to a leader that Paseo reports gone refuses with a FIX line naming bee lead dispatch",
+            "a pub(crate) function returns the count of open question and result asks from the store alone, with no Paseo call"
+          ],
+          "why": "D3: the board and the answers close the loop to the owner.",
+          "out_of_scope": [
+            "session role",
+            "dispatch"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Add the hub field to Board in hooks/session_role.rs; add board and task to verbs/lead_group.rs per contract 9fb819e6-2913-4c22-8f9d-ded3074433c3, reusing paseo::permit_argv, parse_pending_permissions, inspect_argv and archive_argv. Expose the board builder and the open-ask count for ops-3. Register both verbs. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Every truth holds; clippy clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-2t",
+        "title": "Pin bee lead board and task with independent tests",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-2"
+        ],
+        "must_haves": {
+          "truths": [
+            "each ops-2 truth has a named test that fails when its change is reverted",
+            "a full loop on a fake PaseoCli (dispatch, mail question, board, reply, board) ends with 0 asks"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first, then add tests for the gaps against contract 9fb819e6-2913-4c22-8f9d-ded3074433c3.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Named tests for every ops-2 truth; green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-2f",
+        "title": "Fix the board answer prefix, the send temp-file race and closed-leader permission asks",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "fc1f6006-89ed-46cf-bc3d-8bf68198f841"
+        ],
+        "deps": [
+          "ops-2t"
+        ],
+        "must_haves": {
+          "truths": [
+            "every answer_with command that bee lead board prints starts with .bee/bin/bee lead task",
+            "every FIX line in lead_group.rs that names a bee command names .bee/bin/bee",
+            "the existing tests that pin answer or FIX text follow the change",
+            "send_text names its temp prompt file with a process-wide counter as well as pid and time, so two calls in one process never share a file",
+            "bee lead board lists permission asks only for a leader that paseo inspect reports live"
+          ],
+          "why": "Fix-first: bee is not on PATH in a host, so a supervisor that runs a board answer line as written fails (decision fc1f6006-89ed-46cf-bc3d-8bf68198f841). ops-2t also found the temp-file race and the closed-leader permission asks.",
+          "out_of_scope": [
+            "new behavior"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Prefix the bee commands in answer_with and FIX lines with .bee/bin/; add an AtomicU64 counter to the send_text temp name; skip permission asks of a closed leader; update the text pins the change forces.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "lead_group tests green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-2ft",
+        "title": "Pin the board answer prefix, unique temp names and live-only permission asks",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "fc1f6006-89ed-46cf-bc3d-8bf68198f841"
+        ],
+        "deps": [
+          "ops-2f"
+        ],
+        "must_haves": {
+          "truths": [
+            "a named test fails when a board answer command loses the .bee/bin/bee prefix",
+            "a named test fails when two send_text calls share one temp path",
+            "a named test fails when a closed leader's pending permission shows on the board"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first; add the one missing test.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Named test green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+          "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer",
+          "hook-runtime"
+        ],
+        "id": "ops-3",
+        "title": "Make the human session the supervisor of its own project when Paseo is up",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+          "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D4",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+        ],
+        "deps": [
+          "ops-2t"
+        ],
+        "must_haves": {
+          "truths": [
+            "resolve_role follows the order of contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+            "a project other than waggledance with the Paseo daemon reachable resolves to supervisor with the bee hub board",
+            "with Paseo down that project resolves to leader and the leader preamble holds 'Supervisor off: the Paseo daemon is not reachable.'",
+            "BEE_LEAD_ROLE=leader resolves to leader",
+            "the bee hub preamble names .bee/playbooks/project-supervisor.md and bee lead board; the prompt line and the write-guard refusal name bee lead dispatch",
+            "the waggledance hub preamble, prompt line and refusal text do not change",
+            "the Paseo probe runs only on the non-waggledance path, after the three leader checks",
+            "on SessionStart source resume or compact, a session with a recorded role keeps it",
+            "the bee hub preamble holds one line naming the opt-out human_session_role = \"leader\"",
+            "in a bee hub supervisor session the UserPromptSubmit line names the open-ask count from the store when it is above 0, so a session outside Paseo still sees leader asks"
+          ],
+          "why": "D1 and D4: the owner's session routes; the leader bee opens builds.",
+          "out_of_scope": [
+            "lead verbs",
+            "playbook text"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Add the bee lead env input, a Paseo reachability input (lazy, paseo::daemon_reachable) and a hub field on Board; build the bee board through the ops-2 function; make the preamble, prompt line and refusal pick text by hub; carry the Paseo-down reason into the leader preamble. Keep the recorded role on resume and compact; put the open-ask count into the bee hub prompt line. Update the existing role tests the change forces. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role hooks::session_preamble hooks::write_guard::supervisor_session hooks::prompt_context",
+        "acceptance": "Every truth holds; clippy clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer",
+          "hook-runtime"
+        ],
+        "id": "ops-3t",
+        "title": "Pin the role order and the bee hub texts with independent tests",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs",
+          "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs"
+        ],
+        "decisions": [
+          "D1",
+          "D4",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+        ],
+        "deps": [
+          "ops-3"
+        ],
+        "must_haves": {
+          "truths": [
+            "each row of the role order in contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b has a named test",
+            "a test runs the same beehive-like inputs that gave leader on main and asserts supervisor with Paseo up",
+            "rows for Paseo up with PASEO_AGENT_ID unset, resume keeping the role, and the opt-out line have named tests"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first, then add tests for the gaps against contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role hooks::session_preamble hooks::write_guard::supervisor_session hooks::prompt_context",
+        "acceptance": "Named tests for every row; green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer",
+          "hook-runtime"
+        ],
+        "id": "ops-3f",
+        "title": "Keep a waggledance-project session a leader when its board says leader",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+        ],
+        "decisions": [
+          "D2",
+          "D4",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+          "e848b1aa-9797-405d-ad7a-381f851be997"
+        ],
+        "deps": [
+          "ops-3t"
+        ],
+        "must_haves": {
+          "truths": [
+            "a waggledance board that answers with project_id waggledance and a role other than supervisor resolves to leader, with no Paseo probe",
+            "a board for another project, or no board, still follows the Paseo rule"
+          ],
+          "why": "Fix-first: ops-3t found the waggledance project fell through to the bee supervisor (contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b, amendment e848b1aa-9797-405d-ad7a-381f851be997; CONTEXT D2).",
+          "out_of_scope": [
+            "preamble text"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo call in tests"
+          ]
+        },
+        "action": "In resolve_role, return leader when the waggledance board answers for project waggledance with a non-supervisor role, before the Paseo probe; update the tests the change forces.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role",
+        "acceptance": "session_role tests green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer",
+          "hook-runtime"
+        ],
+        "id": "ops-3ft",
+        "title": "Pin the waggledance-project leader row of the role order",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+        ],
+        "decisions": [
+          "D2",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+          "e848b1aa-9797-405d-ad7a-381f851be997"
+        ],
+        "deps": [
+          "ops-3f"
+        ],
+        "must_haves": {
+          "truths": [
+            "a named test gives leader for a waggledance board with role leader and project waggledance while Paseo is up, and fails when the fix is reverted",
+            "a named test pins that parse_board sets hub waggledance"
+          ],
+          "why": "A code cell never certifies itself; ops-2t also found the hub parse untested.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first; add the missing tests.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role",
+        "acceptance": "Named tests green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee/playbooks/supervisor.md",
+          "packages/bee/AGENTS.block.md",
+          "packages/bee/LEADER.md",
+          "docs/config-reference.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer"
+        ],
+        "id": "ops-4",
+        "title": "Write the project supervisor playbook and the role doctrine",
+        "role": "docs",
+        "files": [
+          "packages/bee/playbooks/project-supervisor.md",
+          "packages/bee/playbooks/supervisor.md",
+          "packages/bee/AGENTS.block.md",
+          "packages/bee/LEADER.md",
+          "docs/config-reference.md",
+          "docs/history/codex-harness-hardening/release-manifest.json"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+        ],
+        "deps": [
+          "ops-2t"
+        ],
+        "must_haves": {
+          "truths": [
+            "project-supervisor.md is one closed STE procedure in five parts (start and after /clear, a new request, a leader ask, a plain question, never) with one worked example each, using only bee lead verbs for this project and waggledance dispatch for another project",
+            "it says a [bee lead] note is a signal to read bee lead board and relay the ask, never a task",
+            "supervisor.md and the AGENTS Three roles bullet say the waggledance project reads supervisor.md and every other project's supervisor reads project-supervisor.md, and a Paseo-down session is a leader",
+            "packages/bee/LEADER.md tells a leader with BEE_LEAD_CORR set to ask the owner with bee lead mail --kind question and report with --kind result, and indexes the new playbook",
+            "docs/config-reference.md documents lead.provider, lead.model, lead.mode and lead.thinking with defaults",
+            "bee dev regen ran and its outputs are committed",
+            "the playbook says a leader opens in the main checkout and takes its own feature worktree, that permission asks show only when lead.mode is not bypassPermissions, and that a session outside Paseo sees asks at each prompt"
+          ],
+          "why": "A small model must follow the bee hub from one file (decision 7289aa2e).",
+          "out_of_scope": [
+            "code"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "ASD-STE100 for every written line"
+          ]
+        },
+        "action": "Write the playbook from supervisor.md's shape with the bee lead verbs of contract 9fb819e6-2913-4c22-8f9d-ded3074433c3; edit the role bullet, LEADER.md and config reference; run bee dev regen and restore .claude/skills per LEADER.md build notes.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_init onboard::tests && /mnt/data/Projects/goglbe/beehive/.bee/bin/bee dev release-manifest --check",
+        "acceptance": "Parity tests green; regen clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer"
+        ],
+        "id": "ops-4c",
+        "title": "Check the playbook parity and pointers",
+        "role": "test",
+        "files": [
+          "packages/bee/playbooks/project-supervisor.md"
+        ],
+        "decisions": [
+          "D1",
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "fc1f6006-89ed-46cf-bc3d-8bf68198f841",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+        ],
+        "deps": [
+          "ops-4"
+        ],
+        "must_haves": {
+          "truths": [
+            "every bee lead command in project-supervisor.md parses against the registry flags",
+            "every path the AGENTS bullet and LEADER.md name exists in a rendered host"
+          ],
+          "why": "A docs cell gets a separate parity check.",
+          "out_of_scope": [
+            "edits"
+          ],
+          "prohibitions": [
+            "Do not edit files"
+          ]
+        },
+        "action": "Run each backticked bee lead command in the playbook with --help --brief and check the flags; run the parity tests.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_init onboard::tests",
+        "acceptance": "No mismatch.",
+        "tester_rule": true,
+        "regen_obligation_ack": "check-only cell; ops-4 owns the regen chain and the manifest"
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding",
+          "onboarding"
+        ],
+        "id": "ops-5",
+        "title": "Show open requests with their task summary and gitignore the lead store",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+          ".gitignore"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "dd9ba725-e5c7-4440-8826-0e5b40a1deb6"
+        ],
+        "deps": [
+          "ops-3ft"
+        ],
+        "must_haves": {
+          "truths": [
+            "a request summary on bee lead board is the first line of its dispatched task and does not change when the leader mails",
+            "bee lead board omits an accepted request",
+            "onboarding writes .bee/lead/ into the host gitignore beside .bee/mailbox/, and this repo's .gitignore holds it"
+          ],
+          "why": "The live run showed all three gaps (run 20261217-152246-4088919).",
+          "out_of_scope": [
+            "role order"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Store the task first line on the request row at dispatch and read it for the summary; skip accepted requests on the board; add .bee/lead/ to the onboarding gitignore list and to .gitignore; update the pins the change forces.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard::",
+        "acceptance": "Both test groups green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding",
+          "onboarding"
+        ],
+        "id": "ops-5t",
+        "title": "Pin the task summary, the open-only board and the lead store gitignore",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "dd9ba725-e5c7-4440-8826-0e5b40a1deb6"
+        ],
+        "deps": [
+          "ops-5"
+        ],
+        "must_haves": {
+          "truths": [
+            "each ops-5 truth has a named test that fails when its change is reverted"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first; add the missing tests.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard::",
+        "acceptance": "Named tests green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding",
+          "doctrine-layer"
+        ],
+        "id": "ops-6",
+        "title": "Consolidate knowledge and write delivery.md",
+        "role": "writer",
+        "files": [
+          "docs/knowledge/areas/bee-herding/own-project-supervisor.md",
+          "docs/knowledge/index.md",
+          "docs/history/own-project-supervisor/delivery.md"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4"
+        ],
+        "deps": [
+          "ops-1ft",
+          "ops-1t",
+          "ops-2ft",
+          "ops-2t",
+          "ops-3ft",
+          "ops-3t",
+          "ops-4c",
+          "ops-5t"
+        ],
+        "must_haves": {
+          "truths": [
+            "bee knowledge consolidate ran for the feature",
+            "a concept page explains the bee lead verbs, the store and the role order, citing D1-D4",
+            "delivery.md names what shipped and the live proof"
+          ],
+          "why": "Knowledge is the state layer.",
+          "out_of_scope": [
+            "code"
+          ],
+          "prohibitions": [
+            "No code comments"
+          ]
+        },
+        "action": "Run bee knowledge consolidate --feature own-project-supervisor, write the deduped concept and delivery.md, update the router-triage supervisor row.",
+        "verify": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check",
+        "acceptance": "Check clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding",
+          "doctrine-layer"
+        ],
+        "id": "ops-6c",
+        "title": "Check the consolidated knowledge and delivery record",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "docs/history/own-project-supervisor/delivery.md"
+        ],
+        "decisions": [
+          "D1",
+          "D3"
+        ],
+        "deps": [
+          "ops-6"
+        ],
+        "must_haves": {
+          "truths": [
+            "every file:line the new concept cites exists",
+            "delivery.md names the live proof run"
+          ],
+          "why": "A writer cell gets a separate check.",
+          "out_of_scope": [
+            "edits"
+          ],
+          "prohibitions": [
+            "Do not edit files"
+          ]
+        },
+        "action": "Open each anchor the concept cites and run bee knowledge check.",
+        "verify": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check",
+        "acceptance": "Check clean; anchors exist."
+      }
+    ]
+  },
+  "advisor_ref": {
+    "consulted_at": "2026-12-17T08:26:52.503Z",
+    "feature": "own-project-supervisor",
+    "newest_decision_id": "dd9ba725-e5c7-4440-8826-0e5b40a1deb6",
+    "plan_sha256": "8eee5fc96be399dea78db8633336d2ee85448898c50b3f97ac55fe18a4e3cda2",
+    "advisor": "hat-wave:facts-gaps,alternatives,user-impact",
+    "digest_head": "## Hat wave synthesis\n\nSeats: hat-facts-gaps, hat-alternatives, hat-user-impact (reports in\n`.bee/mailbox/` of this feature's jobs). Taken: reuse `run_argv` labels and\nadd one queued file-send builder (facts B1, alternatives W1, W3); board from\nstored agent ids, no project id or global label scan (facts B2, alternatives\nW2); `Board` hub field moves to ops-2 (facts W4); open-ask count at each\nprompt for a session outside Paseo (user-impact B1, facts W3); recorded role\nkept on resume and compact ("
+  },
+  "approved_cell_packet": {
+    "feature": "own-project-supervisor",
+    "plan_sha256": "8eee5fc96be399dea78db8633336d2ee85448898c50b3f97ac55fe18a4e3cda2",
+    "previewed_at": "2026-12-17T08:26:52.324Z",
+    "cells": [
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+          "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+          "packages/bee-rs/crates/bee/src/verbs/mod.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-1",
+        "title": "Add bee lead dispatch and mail on the Paseo helpers",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+          "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+          "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+        ],
+        "decisions": [
+          "D1",
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [],
+        "must_haves": {
+          "truths": [
+            "bee lead dispatch --request-id c1 runs one paseo run built by paseo::run_argv with job_id c1 and agent leader (labels bee_job=c1, bee_agent=leader) and env BEE_LEAD_ROLE=leader and BEE_LEAD_CORR=c1, plus BEE_LEAD_SUPERVISOR when PASEO_AGENT_ID is set",
+            "provider, model, mode and thinking come from config lead.* with defaults claude, none, bypassPermissions, none",
+            ".bee/lead/requests/c1.json under the control root holds agent_id right after the spawn",
+            "a repeat request id spawns nothing and prints the stored row",
+            "Paseo unreachable refuses with a FIX line and writes no file",
+            "--follow-up-of c1 sends the task into the c1 leader with paseo send --behavior queue --no-wait and stores c1:r2; --steer prefixes [bee steer]",
+            "bee lead mail --kind question|result writes .bee/lead/mail/<corr>/<seq>-<kind>.json, takes corr from BEE_LEAD_CORR, and sends one queued [bee lead] note to the supervisor agent when the request names one",
+            "a new paseo.rs builder emits send <agent> --behavior queue --no-wait --prompt-file <path>; run_argv and the herding callers do not change",
+            "bee lead mail with no --corr and no BEE_LEAD_CORR refuses with a FIX line; a follow-up of an unknown corr refuses with a FIX line"
+          ],
+          "why": "D3: the supervisor opens and feeds a same-project leader with bee verbs only.",
+          "out_of_scope": [
+            "bee lead board",
+            "bee lead task",
+            "session role"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Add one send builder to herding/paseo.rs; build verbs/lead_group.rs on the herding/paseo.rs helpers behind the PaseoCli trait so tests use a fake. Add dispatch and mail per contract 9fb819e6-2913-4c22-8f9d-ded3074433c3. Register bee lead dispatch and bee lead mail in the registry. Write the existing-test edits the change forces only. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Every truth holds; clippy clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-1t",
+        "title": "Pin bee lead dispatch and mail with independent tests",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-1"
+        ],
+        "must_haves": {
+          "truths": [
+            "each ops-1 truth has a named test that fails when its change is reverted"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first, then add tests for the gaps against contract 9fb819e6-2913-4c22-8f9d-ded3074433c3 with a fake PaseoCli and a temp control root.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Named tests for every ops-1 truth; green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-1f",
+        "title": "Fix the leader prompt bee path and the dangling knowledge path",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-1t"
+        ],
+        "must_haves": {
+          "truths": [
+            "the leader first prompt names .bee/bin/bee lead mail, because bee is not on PATH in a host",
+            "tests/knowledge_ratchet knowledge_check_findings_never_exceed_the_baseline is green: the-paseo-channel.md names packages/bee-rs/crates/bee/src/verbs/lead_group.rs, not a relative path",
+            "the existing lead_group tests that pin the prompt text follow the change"
+          ],
+          "why": "Fix-first: ops-1 left a red ratchet and a prompt command no host can run.",
+          "out_of_scope": [
+            "board",
+            "task"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Change the leader prompt to .bee/bin/bee lead mail; give the knowledge section the full code path; update the prompt-text tests the change forces.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test knowledge_ratchet",
+        "acceptance": "Both proofs green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-1ft",
+        "title": "Pin the leader prompt bee path",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-1f"
+        ],
+        "must_haves": {
+          "truths": [
+            "a named test fails when the leader prompt loses .bee/bin/bee"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first; add the one missing test.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Named test green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/herding/paseo.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-2",
+        "title": "Add bee lead board and bee lead task",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-1t"
+        ],
+        "must_haves": {
+          "truths": [
+            "bee lead board --json prints the Board shape of hooks/session_role.rs (role supervisor, project_id = the control root directory name, requests, asks); Board gains a hub field (waggledance or bee) that the waggledance JSON parse sets to waggledance",
+            "a request status comes from paseo inspect --json of its stored agent_id, with no global label scan; an accepted request shows done",
+            "asks list unanswered questions, unaccepted results and each pending permission of a live leader as p-<req_id>, each with its answer command",
+            "bee lead task c1 reply|redo --text sends [owner reply]/[owner redo] plus the text into the c1 leader and writes an answered mark",
+            "accept closes the request and archives its leader agent; dismiss closes an ask; allow|deny run paseo permit allow|deny <agent> <req_id>",
+            "a pub(crate) function returns the bee Board for a control root so the session role can call it",
+            "task on an unknown corr refuses with a FIX line; reply to a leader that Paseo reports gone refuses with a FIX line naming bee lead dispatch",
+            "a pub(crate) function returns the count of open question and result asks from the store alone, with no Paseo call"
+          ],
+          "why": "D3: the board and the answers close the loop to the owner.",
+          "out_of_scope": [
+            "session role",
+            "dispatch"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Add the hub field to Board in hooks/session_role.rs; add board and task to verbs/lead_group.rs per contract 9fb819e6-2913-4c22-8f9d-ded3074433c3, reusing paseo::permit_argv, parse_pending_permissions, inspect_argv and archive_argv. Expose the board builder and the open-ask count for ops-3. Register both verbs. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Every truth holds; clippy clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-2t",
+        "title": "Pin bee lead board and task with independent tests",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3"
+        ],
+        "deps": [
+          "ops-2"
+        ],
+        "must_haves": {
+          "truths": [
+            "each ops-2 truth has a named test that fails when its change is reverted",
+            "a full loop on a fake PaseoCli (dispatch, mail question, board, reply, board) ends with 0 asks"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first, then add tests for the gaps against contract 9fb819e6-2913-4c22-8f9d-ded3074433c3.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Named tests for every ops-2 truth; green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-2f",
+        "title": "Fix the board answer prefix, the send temp-file race and closed-leader permission asks",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "fc1f6006-89ed-46cf-bc3d-8bf68198f841"
+        ],
+        "deps": [
+          "ops-2t"
+        ],
+        "must_haves": {
+          "truths": [
+            "every answer_with command that bee lead board prints starts with .bee/bin/bee lead task",
+            "every FIX line in lead_group.rs that names a bee command names .bee/bin/bee",
+            "the existing tests that pin answer or FIX text follow the change",
+            "send_text names its temp prompt file with a process-wide counter as well as pid and time, so two calls in one process never share a file",
+            "bee lead board lists permission asks only for a leader that paseo inspect reports live"
+          ],
+          "why": "Fix-first: bee is not on PATH in a host, so a supervisor that runs a board answer line as written fails (decision fc1f6006-89ed-46cf-bc3d-8bf68198f841). ops-2t also found the temp-file race and the closed-leader permission asks.",
+          "out_of_scope": [
+            "new behavior"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Prefix the bee commands in answer_with and FIX lines with .bee/bin/; add an AtomicU64 counter to the send_text temp name; skip permission asks of a closed leader; update the text pins the change forces.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "lead_group tests green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding"
+        ],
+        "id": "ops-2ft",
+        "title": "Pin the board answer prefix, unique temp names and live-only permission asks",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs"
+        ],
+        "decisions": [
+          "D3",
+          "fc1f6006-89ed-46cf-bc3d-8bf68198f841"
+        ],
+        "deps": [
+          "ops-2f"
+        ],
+        "must_haves": {
+          "truths": [
+            "a named test fails when a board answer command loses the .bee/bin/bee prefix",
+            "a named test fails when two send_text calls share one temp path",
+            "a named test fails when a closed leader's pending permission shows on the board"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first; add the one missing test.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group",
+        "acceptance": "Named test green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+          "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer",
+          "hook-runtime"
+        ],
+        "id": "ops-3",
+        "title": "Make the human session the supervisor of its own project when Paseo is up",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+          "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D4",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+        ],
+        "deps": [
+          "ops-2t"
+        ],
+        "must_haves": {
+          "truths": [
+            "resolve_role follows the order of contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+            "a project other than waggledance with the Paseo daemon reachable resolves to supervisor with the bee hub board",
+            "with Paseo down that project resolves to leader and the leader preamble holds 'Supervisor off: the Paseo daemon is not reachable.'",
+            "BEE_LEAD_ROLE=leader resolves to leader",
+            "the bee hub preamble names .bee/playbooks/project-supervisor.md and bee lead board; the prompt line and the write-guard refusal name bee lead dispatch",
+            "the waggledance hub preamble, prompt line and refusal text do not change",
+            "the Paseo probe runs only on the non-waggledance path, after the three leader checks",
+            "on SessionStart source resume or compact, a session with a recorded role keeps it",
+            "the bee hub preamble holds one line naming the opt-out human_session_role = \"leader\"",
+            "in a bee hub supervisor session the UserPromptSubmit line names the open-ask count from the store when it is above 0, so a session outside Paseo still sees leader asks"
+          ],
+          "why": "D1 and D4: the owner's session routes; the leader bee opens builds.",
+          "out_of_scope": [
+            "lead verbs",
+            "playbook text"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Add the bee lead env input, a Paseo reachability input (lazy, paseo::daemon_reachable) and a hub field on Board; build the bee board through the ops-2 function; make the preamble, prompt line and refusal pick text by hub; carry the Paseo-down reason into the leader preamble. Keep the recorded role on resume and compact; put the open-ask count into the bee hub prompt line. Update the existing role tests the change forces. No code comments.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role hooks::session_preamble hooks::write_guard::supervisor_session hooks::prompt_context",
+        "acceptance": "Every truth holds; clippy clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer",
+          "hook-runtime"
+        ],
+        "id": "ops-3t",
+        "title": "Pin the role order and the bee hub texts with independent tests",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+          "packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs",
+          "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs"
+        ],
+        "decisions": [
+          "D1",
+          "D4",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+        ],
+        "deps": [
+          "ops-3"
+        ],
+        "must_haves": {
+          "truths": [
+            "each row of the role order in contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b has a named test",
+            "a test runs the same beehive-like inputs that gave leader on main and asserts supervisor with Paseo up",
+            "rows for Paseo up with PASEO_AGENT_ID unset, resume keeping the role, and the opt-out line have named tests"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first, then add tests for the gaps against contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role hooks::session_preamble hooks::write_guard::supervisor_session hooks::prompt_context",
+        "acceptance": "Named tests for every row; green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer",
+          "hook-runtime"
+        ],
+        "id": "ops-3f",
+        "title": "Keep a waggledance-project session a leader when its board says leader",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+        ],
+        "decisions": [
+          "D2",
+          "D4",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+          "e848b1aa-9797-405d-ad7a-381f851be997"
+        ],
+        "deps": [
+          "ops-3t"
+        ],
+        "must_haves": {
+          "truths": [
+            "a waggledance board that answers with project_id waggledance and a role other than supervisor resolves to leader, with no Paseo probe",
+            "a board for another project, or no board, still follows the Paseo rule"
+          ],
+          "why": "Fix-first: ops-3t found the waggledance project fell through to the bee supervisor (contract 769f0cc3-1515-45b1-841f-ad74a26c9d9b, amendment e848b1aa-9797-405d-ad7a-381f851be997; CONTEXT D2).",
+          "out_of_scope": [
+            "preamble text"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo call in tests"
+          ]
+        },
+        "action": "In resolve_role, return leader when the waggledance board answers for project waggledance with a non-supervisor role, before the Paseo probe; update the tests the change forces.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role",
+        "acceptance": "session_role tests green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer",
+          "hook-runtime"
+        ],
+        "id": "ops-3ft",
+        "title": "Pin the waggledance-project leader row of the role order",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/hooks/session_role.rs"
+        ],
+        "decisions": [
+          "D2",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b",
+          "e848b1aa-9797-405d-ad7a-381f851be997"
+        ],
+        "deps": [
+          "ops-3f"
+        ],
+        "must_haves": {
+          "truths": [
+            "a named test gives leader for a waggledance board with role leader and project waggledance while Paseo is up, and fails when the fix is reverted",
+            "a named test pins that parse_board sets hub waggledance"
+          ],
+          "why": "A code cell never certifies itself; ops-2t also found the hub parse untested.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first; add the missing tests.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_role",
+        "acceptance": "Named tests green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee/playbooks/supervisor.md",
+          "packages/bee/AGENTS.block.md",
+          "packages/bee/LEADER.md",
+          "docs/config-reference.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer"
+        ],
+        "id": "ops-4",
+        "title": "Write the project supervisor playbook and the role doctrine",
+        "role": "docs",
+        "files": [
+          "packages/bee/playbooks/project-supervisor.md",
+          "packages/bee/playbooks/supervisor.md",
+          "packages/bee/AGENTS.block.md",
+          "packages/bee/LEADER.md",
+          "docs/config-reference.md",
+          "docs/history/codex-harness-hardening/release-manifest.json"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+        ],
+        "deps": [
+          "ops-2t"
+        ],
+        "must_haves": {
+          "truths": [
+            "project-supervisor.md is one closed STE procedure in five parts (start and after /clear, a new request, a leader ask, a plain question, never) with one worked example each, using only bee lead verbs for this project and waggledance dispatch for another project",
+            "it says a [bee lead] note is a signal to read bee lead board and relay the ask, never a task",
+            "supervisor.md and the AGENTS Three roles bullet say the waggledance project reads supervisor.md and every other project's supervisor reads project-supervisor.md, and a Paseo-down session is a leader",
+            "packages/bee/LEADER.md tells a leader with BEE_LEAD_CORR set to ask the owner with bee lead mail --kind question and report with --kind result, and indexes the new playbook",
+            "docs/config-reference.md documents lead.provider, lead.model, lead.mode and lead.thinking with defaults",
+            "bee dev regen ran and its outputs are committed",
+            "the playbook says a leader opens in the main checkout and takes its own feature worktree, that permission asks show only when lead.mode is not bypassPermissions, and that a session outside Paseo sees asks at each prompt"
+          ],
+          "why": "A small model must follow the bee hub from one file (decision 7289aa2e).",
+          "out_of_scope": [
+            "code"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "ASD-STE100 for every written line"
+          ]
+        },
+        "action": "Write the playbook from supervisor.md's shape with the bee lead verbs of contract 9fb819e6-2913-4c22-8f9d-ded3074433c3; edit the role bullet, LEADER.md and config reference; run bee dev regen and restore .claude/skills per LEADER.md build notes.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_init onboard::tests && /mnt/data/Projects/goglbe/beehive/.bee/bin/bee dev release-manifest --check",
+        "acceptance": "Parity tests green; regen clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "doctrine-layer"
+        ],
+        "id": "ops-4c",
+        "title": "Check the playbook parity and pointers",
+        "role": "test",
+        "files": [
+          "packages/bee/playbooks/project-supervisor.md"
+        ],
+        "decisions": [
+          "D1",
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "fc1f6006-89ed-46cf-bc3d-8bf68198f841",
+          "769f0cc3-1515-45b1-841f-ad74a26c9d9b"
+        ],
+        "deps": [
+          "ops-4"
+        ],
+        "must_haves": {
+          "truths": [
+            "every bee lead command in project-supervisor.md parses against the registry flags",
+            "every path the AGENTS bullet and LEADER.md name exists in a rendered host"
+          ],
+          "why": "A docs cell gets a separate parity check.",
+          "out_of_scope": [
+            "edits"
+          ],
+          "prohibitions": [
+            "Do not edit files"
+          ]
+        },
+        "action": "Run each backticked bee lead command in the playbook with --help --brief and check the flags; run the parity tests.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hooks::session_init onboard::tests",
+        "acceptance": "No mismatch.",
+        "tester_rule": true,
+        "regen_obligation_ack": "check-only cell; ops-4 owns the regen chain and the manifest"
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md",
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding",
+          "onboarding"
+        ],
+        "id": "ops-5",
+        "title": "Show open requests with their task summary and gitignore the lead store",
+        "role": "code",
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+          ".gitignore"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "dd9ba725-e5c7-4440-8826-0e5b40a1deb6"
+        ],
+        "deps": [
+          "ops-3ft"
+        ],
+        "must_haves": {
+          "truths": [
+            "a request summary on bee lead board is the first line of its dispatched task and does not change when the leader mails",
+            "bee lead board omits an accepted request",
+            "onboarding writes .bee/lead/ into the host gitignore beside .bee/mailbox/, and this repo's .gitignore holds it"
+          ],
+          "why": "The live run showed all three gaps (run 20261217-152246-4088919).",
+          "out_of_scope": [
+            "role order"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "No live Paseo or model call in tests"
+          ]
+        },
+        "action": "Store the task first line on the request row at dispatch and read it for the summary; skip accepted requests on the board; add .bee/lead/ to the onboarding gitignore list and to .gitignore; update the pins the change forces.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard::",
+        "acceptance": "Both test groups green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding",
+          "onboarding"
+        ],
+        "id": "ops-5t",
+        "title": "Pin the task summary, the open-only board and the lead store gitignore",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+          "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+        ],
+        "decisions": [
+          "D3",
+          "9fb819e6-2913-4c22-8f9d-ded3074433c3",
+          "dd9ba725-e5c7-4440-8826-0e5b40a1deb6"
+        ],
+        "deps": [
+          "ops-5"
+        ],
+        "must_haves": {
+          "truths": [
+            "each ops-5 truth has a named test that fails when its change is reverted"
+          ],
+          "why": "A code cell never certifies itself.",
+          "out_of_scope": [
+            "production code changes"
+          ],
+          "prohibitions": [
+            "No code comments",
+            "Do not change production code"
+          ]
+        },
+        "action": "Judge existing coverage first; add the missing tests.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- verbs::lead_group onboard::",
+        "acceptance": "Named tests green."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding",
+          "doctrine-layer"
+        ],
+        "id": "ops-6",
+        "title": "Consolidate knowledge and write delivery.md",
+        "role": "writer",
+        "files": [
+          "docs/knowledge/areas/bee-herding/own-project-supervisor.md",
+          "docs/knowledge/index.md",
+          "docs/history/own-project-supervisor/delivery.md"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3",
+          "D4"
+        ],
+        "deps": [
+          "ops-1ft",
+          "ops-1t",
+          "ops-2ft",
+          "ops-2t",
+          "ops-3ft",
+          "ops-3t",
+          "ops-4c",
+          "ops-5t"
+        ],
+        "must_haves": {
+          "truths": [
+            "bee knowledge consolidate ran for the feature",
+            "a concept page explains the bee lead verbs, the store and the role order, citing D1-D4",
+            "delivery.md names what shipped and the live proof"
+          ],
+          "why": "Knowledge is the state layer.",
+          "out_of_scope": [
+            "code"
+          ],
+          "prohibitions": [
+            "No code comments"
+          ]
+        },
+        "action": "Run bee knowledge consolidate --feature own-project-supervisor, write the deduped concept and delivery.md, update the router-triage supervisor row.",
+        "verify": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check",
+        "acceptance": "Check clean."
+      },
+      {
+        "feature": "own-project-supervisor",
+        "lane": "standard",
+        "read_first": [
+          "docs/history/own-project-supervisor/CONTEXT.md",
+          "docs/history/own-project-supervisor/plan.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [
+          "bee-herding",
+          "doctrine-layer"
+        ],
+        "id": "ops-6c",
+        "title": "Check the consolidated knowledge and delivery record",
+        "role": "test",
+        "tester_rule": true,
+        "files": [
+          "docs/history/own-project-supervisor/delivery.md"
+        ],
+        "decisions": [
+          "D1",
+          "D3"
+        ],
+        "deps": [
+          "ops-6"
+        ],
+        "must_haves": {
+          "truths": [
+            "every file:line the new concept cites exists",
+            "delivery.md names the live proof run"
+          ],
+          "why": "A writer cell gets a separate check.",
+          "out_of_scope": [
+            "edits"
+          ],
+          "prohibitions": [
+            "Do not edit files"
+          ]
+        },
+        "action": "Open each anchor the concept cites and run bee knowledge check.",
+        "verify": "/mnt/data/Projects/goglbe/beehive/.bee/bin/bee knowledge check",
+        "acceptance": "Check clean; anchors exist."
+      }
+    ]
+  },
+  "gate_revoked_at": {
+    "execution": "2026-12-17T08:26:36.791Z"
+  },
+  "merge_ready": {
+    "since": "2026-12-17T08:57:15.503Z",
+    "branch": "wt/own-project-supervisor",
+    "worktree_id": "beehive--wt--own-project-supervisor",
+    "uat": "pending",
+    "blocked_by": []
+  },
+  "last_scribing_run": {
+    "feature": "own-project-supervisor",
+    "date": "2026-12-17",
+    "at": "2026-12-17T08:58:50.771Z",
+    "areas_synced": [
+      "bee-herding",
+      "doctrine-layer",
+      "workflow-state",
+      "onboarding"
+    ],
+    "next_action": "close"
+  }
+}

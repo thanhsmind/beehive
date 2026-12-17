@@ -1,0 +1,1076 @@
+{
+  "schema": "bee-eval-report/1",
+  "ts": "2026-12-14T06:45:46.020Z",
+  "outcome": "candidates",
+  "window": {
+    "since": "2026-12-13T05:45:50.805Z",
+    "until": "2026-12-14T06:45:46.020Z"
+  },
+  "events": 250,
+  "fingerprints": [
+    {
+      "fingerprint": "f614d2cac829",
+      "count": 47,
+      "code": "worker_guard",
+      "surface": "worker-guard",
+      "source": "guard-deny",
+      "first": "2026-12-13T05:46:42.869Z",
+      "last": "2026-12-14T01:47:12.901Z",
+      "features": [
+        "error-ledger-test-isolation",
+        "factory-p3-scorers",
+        "factory-p4-close-loop"
+      ],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "1f856b6d010f",
+      "count": 21,
+      "code": "feature_is_gated_phase_and_its",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:38:24.155Z",
+      "last": "2026-12-14T03:16:00.850Z",
+      "features": [
+        "eval-check-key-fixes",
+        "knowledge-upkeep-20261214",
+        "xia-temp-clone",
+        "xia-temp-rollout"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "c78f5e4318ae",
+      "count": 21,
+      "code": "write_guard",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-13T05:46:17.157Z",
+      "last": "2026-12-14T06:45:43.485Z",
+      "features": [],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "b7ed0604a9f5",
+      "count": 20,
+      "code": "claims",
+      "surface": "Stop",
+      "source": "stop-block",
+      "first": "2026-12-13T05:46:39.690Z",
+      "last": "2026-12-14T02:48:02.862Z",
+      "features": [],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "20fc832465c3",
+      "count": 11,
+      "code": "tool_exit_code",
+      "surface": "Bash",
+      "source": "tool-failure",
+      "first": "2026-12-13T05:47:14.653Z",
+      "last": "2026-12-14T04:22:16.038Z",
+      "features": [
+        "p5-bench-trial",
+        "release-2-134-0"
+      ],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "244aaef47de5",
+      "count": 8,
+      "code": "not_canonical",
+      "surface": "knowledge check",
+      "source": "cli-refusal",
+      "first": "2026-12-13T05:49:01.701Z",
+      "last": "2026-12-14T01:51:07.515Z",
+      "features": [],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "5b692a8490fe",
+      "count": 8,
+      "code": "missing_gate_preview_for_feature",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:49:03.558Z",
+      "last": "2026-12-14T03:15:39.400Z",
+      "features": [
+        "knowledge-upkeep-20261214",
+        "xia-temp-clone",
+        "xia-temp-rollout"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "1e4f58540f26",
+      "count": 7,
+      "code": "cell_needs_before_it_caps",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:12:40.538Z",
+      "last": "2026-12-14T03:17:58.899Z",
+      "features": [
+        "error-ledger-test-isolation"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "082d111ff794",
+      "count": 6,
+      "code": "hook_crash",
+      "surface": "session-close",
+      "source": "hook-crash",
+      "first": "2026-12-13T06:46:04.351Z",
+      "last": "2026-12-14T05:20:55.747Z",
+      "features": [],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "631a5d449208",
+      "count": 5,
+      "code": "cell_packet_validation_failed",
+      "surface": "gate preview",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:40:40.437Z",
+      "last": "2026-12-14T03:15:39.311Z",
+      "features": [
+        "citation-refusal-delta",
+        "knowledge-upkeep-20261214",
+        "xia-temp-clone",
+        "xia-temp-rollout"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "3d93d6d11ef4",
+      "count": 4,
+      "code": "route",
+      "surface": "state route",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:49:58.394Z",
+      "last": "2026-12-14T03:43:14.190Z",
+      "features": [
+        "release-2-134-0",
+        "xia-temp-rollout"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "dd47d8f1e855",
+      "count": 4,
+      "code": "cell_touches_which_falls_under_a",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:40:40.887Z",
+      "last": "2026-12-14T03:15:52.442Z",
+      "features": [
+        "citation-refusal-delta",
+        "xia-temp-rollout"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "edc7c66347a9",
+      "count": 4,
+      "code": "cli_shape_guard",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-13T07:51:42.390Z",
+      "last": "2026-12-14T03:58:07.988Z",
+      "features": [],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "1dd9f8a25d40",
+      "count": 3,
+      "code": "routing_debt_for_close_stops_at",
+      "surface": "close",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:53:02.401Z",
+      "last": "2026-12-14T04:23:46.136Z",
+      "features": [
+        "release-2-134-0"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "23deb69c2bd7",
+      "count": 3,
+      "code": "intake_gate",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-13T06:48:48.179Z",
+      "last": "2026-12-14T05:20:45.352Z",
+      "features": [],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "38ac88e23675",
+      "count": 3,
+      "code": "approval_refused_for_lane_the_conflict",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:48:31.865Z",
+      "last": "2026-12-14T02:28:04.120Z",
+      "features": [
+        "knowledge-upkeep-20261214",
+        "xia-temp-clone"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "649e46e2542c",
+      "count": 3,
+      "code": "calling_session_is_bound_to_lane",
+      "surface": "state handoff write",
+      "source": "cli-refusal",
+      "first": "2026-12-13T06:49:10.411Z",
+      "last": "2026-12-14T00:55:11.231Z",
+      "features": [
+        "factory-p3-scorers",
+        "factory-p5-bench-runner"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "bde4121979b3",
+      "count": 3,
+      "code": "worktree_merge_leader_check_debt",
+      "surface": "worktree merge",
+      "source": "cli-refusal",
+      "first": "2026-12-13T11:16:55.586Z",
+      "last": "2026-12-14T02:46:19.663Z",
+      "features": [
+        "opencode-parked"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "c9367dc796f5",
+      "count": 3,
+      "code": "key_is_without_add",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:12:34.359Z",
+      "last": "2026-12-14T02:17:54.978Z",
+      "features": [
+        "error-ledger-test-isolation",
+        "factory-p5-bench-runner"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "d2e88e438597",
+      "count": 3,
+      "code": "impact_debt_for_close_stops_at",
+      "surface": "close",
+      "source": "cli-refusal",
+      "first": "2026-12-13T11:57:04.783Z",
+      "last": "2026-12-14T04:23:29.520Z",
+      "features": [
+        "eval-check-key-fixes",
+        "release-2-134-0"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "0262c2d8f385",
+      "count": 2,
+      "code": "cell_is_missing_required_field",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:48:26.941Z",
+      "last": "2026-12-14T02:10:55.556Z",
+      "features": [
+        "knowledge-upkeep-20261214",
+        "xia-temp-clone"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "0369ffc46be2",
+      "count": 2,
+      "code": "it_declares_the_test_shaped_file_and",
+      "surface": "dispatch prepare",
+      "source": "cli-refusal",
+      "first": "2026-12-13T11:07:21.863Z",
+      "last": "2026-12-14T02:12:39.930Z",
+      "features": [
+        "opencode-parked"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "0f214c516ad6",
+      "count": 2,
+      "code": "cross_project_guard",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-14T02:08:45.407Z",
+      "last": "2026-12-14T02:08:54.156Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "2597e5f55d27",
+      "count": 2,
+      "code": "git_index_file",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-13T05:49:06.964Z",
+      "last": "2026-12-13T06:48:50.867Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "33dbd5fb8416",
+      "count": 2,
+      "code": "could_not_be_read_at_the",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:48:35.848Z",
+      "last": "2026-12-14T02:11:09.924Z",
+      "features": [
+        "knowledge-upkeep-20261214",
+        "xia-temp-clone"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "41627a0b9188",
+      "count": 2,
+      "code": "does_not_exist_for_feature_at",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:48:45.948Z",
+      "last": "2026-12-14T02:11:26.676Z",
+      "features": [
+        "knowledge-upkeep-20261214",
+        "xia-temp-clone"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "67899d4b7b53",
+      "count": 2,
+      "code": "feature_still_has_no_route_record",
+      "surface": "dispatch prepare",
+      "source": "cli-refusal",
+      "first": "2026-12-14T02:18:24.253Z",
+      "last": "2026-12-14T02:18:28.901Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "67ac3f897019",
+      "count": 2,
+      "code": "doc_deferral_debt_for_close_stops",
+      "surface": "close",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:35:09.941Z",
+      "last": "2026-12-13T11:17:11.283Z",
+      "features": [
+        "error-ledger-test-isolation",
+        "opencode-parked"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "6a5a6f6c1f49",
+      "count": 2,
+      "code": "key_must_be_a_proof_string",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-13T05:53:42.152Z",
+      "last": "2026-12-13T05:54:06.760Z",
+      "features": [
+        "factory-p3-scorers"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "6cad335a9146",
+      "count": 2,
+      "code": "claimcell",
+      "surface": "dispatch prepare",
+      "source": "cli-refusal",
+      "first": "2026-12-13T05:53:42.781Z",
+      "last": "2026-12-13T10:48:47.749Z",
+      "features": [
+        "citation-refusal-delta",
+        "factory-p3-scorers"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "80340e0b6278",
+      "count": 2,
+      "code": "unclassified",
+      "surface": "state scribing-run",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:35:07.570Z",
+      "last": "2026-12-13T11:04:58.154Z",
+      "features": [
+        "citation-refusal-delta",
+        "error-ledger-test-isolation"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "aed0818e1c78",
+      "count": 2,
+      "code": "cell_was_not_declared_in_the",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-14T02:27:53.085Z",
+      "last": "2026-12-14T02:27:53.092Z",
+      "features": [
+        "xia-temp-clone"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "b3224ea937cc",
+      "count": 2,
+      "code": "unclassified",
+      "surface": "gate preview",
+      "source": "cli-refusal",
+      "first": "2026-12-14T02:12:11.300Z",
+      "last": "2026-12-14T02:12:18.930Z",
+      "features": [
+        "xia-temp-clone"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "c5a953f46bb9",
+      "count": 2,
+      "code": "this_session_runs_in_the_granted",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:48:26.986Z",
+      "last": "2026-12-14T01:48:27.049Z",
+      "features": [
+        "knowledge-upkeep-20261214"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "c67b0f6b11b1",
+      "count": 2,
+      "code": "approval_refused_for_lane_conflict_still",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-14T03:16:00.827Z",
+      "last": "2026-12-14T03:16:03.848Z",
+      "features": [
+        "xia-temp-rollout"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "dbe417a0c551",
+      "count": 2,
+      "code": "proof_command_does_not_match_approved",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-13T13:33:03.643Z",
+      "last": "2026-12-14T02:18:07.311Z",
+      "features": [
+        "factory-p5-bench-runner"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "091d6cf6efec",
+      "count": 1,
+      "code": "dossier_dispatch_unlogged",
+      "surface": "blind check",
+      "source": "cli-refusal",
+      "first": "2026-12-14T03:47:40.831Z",
+      "last": "2026-12-14T03:47:40.831Z",
+      "features": [
+        "release-2-134-0"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "0f18a918bc66",
+      "count": 1,
+      "code": "no_concept_with_bee_knowledge_list",
+      "surface": "knowledge confirm",
+      "source": "cli-refusal",
+      "first": "2026-12-13T06:46:30.154Z",
+      "last": "2026-12-13T06:46:30.154Z",
+      "features": [],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "1f2f6ff0d593",
+      "count": 1,
+      "code": "blocked",
+      "surface": "herding result",
+      "source": "worker-status",
+      "first": "2026-12-14T02:27:15.028Z",
+      "last": "2026-12-14T02:27:15.028Z",
+      "features": [
+        "xia-temp-clone"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "29185dfc8645",
+      "count": 1,
+      "code": "has_no_section",
+      "surface": "gate preview",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:49:06.100Z",
+      "last": "2026-12-14T01:49:06.100Z",
+      "features": [
+        "knowledge-upkeep-20261214"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "2cf2d8e7f963",
+      "count": 1,
+      "code": "cell_already_exists",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-14T03:15:50.452Z",
+      "last": "2026-12-14T03:15:50.452Z",
+      "features": [
+        "xia-temp-rollout"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "35424f62fc09",
+      "count": 1,
+      "code": "has_unknown_key_only_outcome_commit",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-14T02:18:03.224Z",
+      "last": "2026-12-14T02:18:03.224Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "35fe1066c38e",
+      "count": 1,
+      "code": "the_cells_preview_section_carries_no",
+      "surface": "gate preview",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:49:13.477Z",
+      "last": "2026-12-14T01:49:13.477Z",
+      "features": [
+        "knowledge-upkeep-20261214"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "360310f869db",
+      "count": 1,
+      "code": "leader_check_debt_for_close_stops",
+      "surface": "close",
+      "source": "cli-refusal",
+      "first": "2026-12-13T11:16:57.870Z",
+      "last": "2026-12-13T11:16:57.870Z",
+      "features": [
+        "opencode-parked"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "3a9082c2042c",
+      "count": 1,
+      "code": "lane_requires_observable_truths_to_verify",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-14T02:10:58.691Z",
+      "last": "2026-12-14T02:10:58.691Z",
+      "features": [
+        "xia-temp-clone"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "3bc8eeff3131",
+      "count": 1,
+      "code": "this_session_runs_in_the_granted",
+      "surface": "state set",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:48:26.933Z",
+      "last": "2026-12-14T01:48:26.933Z",
+      "features": [
+        "knowledge-upkeep-20261214"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "4925d2d9ea51",
+      "count": 1,
+      "code": "it_carries_role_and_its_field",
+      "surface": "dispatch prepare",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:51:29.931Z",
+      "last": "2026-12-14T01:51:29.931Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "519bf131820d",
+      "count": 1,
+      "code": "hook_crash",
+      "surface": "activity",
+      "source": "hook-crash",
+      "first": "2026-12-14T03:47:11.470Z",
+      "last": "2026-12-14T03:47:11.470Z",
+      "features": [],
+      "new": false,
+      "filed": true
+    },
+    {
+      "fingerprint": "52fc8daa44a8",
+      "count": 1,
+      "code": "exists_this_decision_event_needs_at",
+      "surface": "decisions log",
+      "source": "cli-refusal",
+      "first": "2026-12-14T00:53:54.877Z",
+      "last": "2026-12-14T00:53:54.877Z",
+      "features": [
+        "factory-p5-bench-runner"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "6304e8b17ace",
+      "count": 1,
+      "code": "worktree_merge_main_dirty",
+      "surface": "worktree merge",
+      "source": "cli-refusal",
+      "first": "2026-12-14T00:54:01.437Z",
+      "last": "2026-12-14T00:54:01.437Z",
+      "features": [
+        "factory-p5-bench-runner"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "65a1cbe06d1d",
+      "count": 1,
+      "code": "worktree_first_guard",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-13T11:35:09.343Z",
+      "last": "2026-12-13T11:35:09.343Z",
+      "features": [],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "67b789b4de41",
+      "count": 1,
+      "code": "cannot_read_cell_file",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-13T07:04:32.631Z",
+      "last": "2026-12-13T07:04:32.631Z",
+      "features": [
+        "factory-p4-close-loop"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "6c5d39e8b74c",
+      "count": 1,
+      "code": "uat_gate_pending_for_close_stops",
+      "surface": "close",
+      "source": "cli-refusal",
+      "first": "2026-12-13T06:45:45.781Z",
+      "last": "2026-12-13T06:45:45.781Z",
+      "features": [
+        "factory-p3-scorers"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "8141a3cfdf1b",
+      "count": 1,
+      "code": "entry_is_not_a_path_under",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-14T03:15:39.409Z",
+      "last": "2026-12-14T03:15:39.409Z",
+      "features": [
+        "xia-temp-rollout"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "9d22d74df3b0",
+      "count": 1,
+      "code": "lane_cell_requires_record_what_the",
+      "surface": "cells finish",
+      "source": "cli-refusal",
+      "first": "2026-12-14T02:18:11.032Z",
+      "last": "2026-12-14T02:18:11.032Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "a5f55a04f138",
+      "count": 1,
+      "code": "gate",
+      "surface": "write-guard",
+      "source": "guard-deny",
+      "first": "2026-12-13T16:42:32.117Z",
+      "last": "2026-12-13T16:42:32.117Z",
+      "features": [],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "a9e88933afa2",
+      "count": 1,
+      "code": "cell_differs_from_approved_preview_packet",
+      "surface": "cells add",
+      "source": "cli-refusal",
+      "first": "2026-12-14T03:15:55.038Z",
+      "last": "2026-12-14T03:15:55.038Z",
+      "features": [
+        "xia-temp-rollout"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "abc51a75c716",
+      "count": 1,
+      "code": "cargo_home",
+      "surface": "worker-guard",
+      "source": "guard-deny",
+      "first": "2026-12-14T02:17:23.898Z",
+      "last": "2026-12-14T02:17:23.898Z",
+      "features": [
+        "xia-temp-clone"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "b233b2c731b0",
+      "count": 1,
+      "code": "current_phase_is_not_idle_or",
+      "surface": "state start-feature",
+      "source": "cli-refusal",
+      "first": "2026-12-14T02:10:35.233Z",
+      "last": "2026-12-14T02:10:35.233Z",
+      "features": [
+        "xia-temp-clone"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "b7a47e9c60f5",
+      "count": 1,
+      "code": "the_load_bearing_claims_table_in_does",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-14T01:48:52.916Z",
+      "last": "2026-12-14T01:48:52.916Z",
+      "features": [
+        "knowledge-upkeep-20261214"
+      ],
+      "new": false,
+      "filed": false
+    },
+    {
+      "fingerprint": "d3018e7ae6f3",
+      "count": 1,
+      "code": "cell_has_status_only_open_or",
+      "surface": "cells update",
+      "source": "cli-refusal",
+      "first": "2026-12-13T13:32:56.560Z",
+      "last": "2026-12-13T13:32:56.560Z",
+      "features": [
+        "factory-p5-bench-runner"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "d682bc551684",
+      "count": 1,
+      "code": "cell_is_not_only_a_claimed",
+      "surface": "cells unclaim",
+      "source": "cli-refusal",
+      "first": "2026-12-13T11:07:32.951Z",
+      "last": "2026-12-13T11:07:32.951Z",
+      "features": [
+        "opencode-parked"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "d6c796af9d89",
+      "count": 1,
+      "code": "worktree_merge_unknown_id",
+      "surface": "worktree merge",
+      "source": "cli-refusal",
+      "first": "2026-12-13T07:50:49.300Z",
+      "last": "2026-12-13T07:50:49.300Z",
+      "features": [
+        "factory-p4-close-loop"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "dc82359f4fa8",
+      "count": 1,
+      "code": "cell_status_is_can_only_be",
+      "surface": "cells leader-check",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:19:54.723Z",
+      "last": "2026-12-13T10:19:54.723Z",
+      "features": [
+        "error-ledger-test-isolation"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "e26d4ee293fe",
+      "count": 1,
+      "code": "missing_required_flag",
+      "surface": "state session unbind",
+      "source": "cli-refusal",
+      "first": "2026-12-14T00:54:58.966Z",
+      "last": "2026-12-14T00:54:58.966Z",
+      "features": [
+        "factory-p5-bench-runner"
+      ],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "ef2c345e758b",
+      "count": 1,
+      "code": "missing_required_flag",
+      "surface": "state session bind",
+      "source": "cli-refusal",
+      "first": "2026-12-14T03:25:29.855Z",
+      "last": "2026-12-14T03:25:29.855Z",
+      "features": [],
+      "new": true,
+      "filed": false
+    },
+    {
+      "fingerprint": "fe5ed409ede8",
+      "count": 1,
+      "code": "has_no_section",
+      "surface": "state gate",
+      "source": "cli-refusal",
+      "first": "2026-12-13T10:38:24.130Z",
+      "last": "2026-12-13T10:38:24.130Z",
+      "features": [
+        "eval-check-key-fixes"
+      ],
+      "new": false,
+      "filed": false
+    }
+  ],
+  "candidates": [
+    "1f856b6d010f",
+    "check:clean-close",
+    "check:no-guard-fight"
+  ],
+  "proposals_due": [
+    {
+      "key": "1f856b6d010f",
+      "reason": "threshold",
+      "count": 21
+    },
+    {
+      "key": "20fc832465c3",
+      "reason": "threshold",
+      "count": 11
+    },
+    {
+      "key": "c78f5e4318ae",
+      "reason": "threshold",
+      "count": 21
+    },
+    {
+      "key": "b7ed0604a9f5",
+      "reason": "not_moved",
+      "baseline": 10.03052769297863,
+      "after": 15.873015873015873,
+      "runs": 630
+    }
+  ],
+  "verdicts": [
+    {
+      "key": "b7ed0604a9f5",
+      "verdict": "not_moved",
+      "baseline": 10.03052769297863,
+      "after": 15.873015873015873,
+      "runs": 630
+    },
+    {
+      "key": "check:clean-close",
+      "verdict": "too_few_runs",
+      "baseline": 0.08997429305912596,
+      "after": 0,
+      "runs": 678
+    },
+    {
+      "key": "check:efficiency",
+      "verdict": "too_few_runs",
+      "baseline": 0,
+      "after": 0,
+      "runs": 679
+    },
+    {
+      "key": "check:no-guard-fight",
+      "verdict": "too_few_runs",
+      "baseline": 0.4675324675324675,
+      "after": 0,
+      "runs": 677
+    },
+    {
+      "key": "f614d2cac829",
+      "verdict": "moved",
+      "baseline": 25.403466826060967,
+      "after": 5.966587112171838,
+      "runs": 838
+    }
+  ],
+  "closed_features": [
+    "citation-matcher-scope",
+    "citation-refusal-delta",
+    "error-ledger-test-isolation",
+    "eval-check-key-fixes",
+    "factory-p3-scorers",
+    "factory-p4-close-loop",
+    "factory-p5-bench-runner",
+    "knowledge-upkeep-20261214",
+    "opencode-parked",
+    "push-store-20261214",
+    "release-2-134-0",
+    "xia-temp-clone",
+    "xia-temp-rollout"
+  ],
+  "p0b": {
+    "cli_refusals": 129,
+    "classified_share": 0.969,
+    "feature_share": 0.798
+  },
+  "l1": {
+    "min_hours": 24,
+    "last_at": "2026-12-13T06:48:41.290Z",
+    "allowed": false,
+    "next_at": "2026-12-14T06:48:41+00:00",
+    "scorers": [
+      {
+        "id": "efficiency",
+        "rubric_sha": "15bca8e888b1",
+        "status": "calibrated",
+        "sample": []
+      },
+      {
+        "id": "test-quality",
+        "rubric_sha": "476e66523fa0",
+        "status": "calibrated",
+        "sample": []
+      }
+    ]
+  },
+  "scores": {
+    "run": "20261214T064546Z",
+    "new_rows": 131,
+    "checks": {
+      "clean-close": {
+        "pass": 13,
+        "fail": 0,
+        "insufficient": 0
+      },
+      "no-flail": {
+        "pass": 30,
+        "fail": 4,
+        "insufficient": 1
+      },
+      "no-guard-fight": {
+        "pass": 11,
+        "fail": 7,
+        "insufficient": 0
+      },
+      "proof-recorded": {
+        "pass": 29,
+        "fail": 0,
+        "insufficient": 0
+      },
+      "tokens-in-band": {
+        "pass": 34,
+        "fail": 0,
+        "insufficient": 2
+      }
+    }
+  }
+}

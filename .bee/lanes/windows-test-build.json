@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `bee close` → \"beehive--wt--xia-temp-clone: kept — the last commit on wt/xia-temp-clone is younger than the age threshold\"",
-    "asked_at": "2026-12-14T03:01:34.668Z",
-    "session": "becbef56-58c6-4b8d-94ab-4aaaf6fb19a6"
+    "subject": "[2] Kết quả `bee report scores` (cửa sổ 7 ngày)",
+    "asked_at": "2026-12-17T02:45:57.231Z",
+    "session": "46965fc5-3e75-49cc-a9f1-39fd44f2504a"
   },
   "route": {
     "class": "bugfix",

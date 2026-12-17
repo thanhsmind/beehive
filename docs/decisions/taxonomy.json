@@ -1125,6 +1125,8 @@
     "xia",
     "contract:cross-project-guard-temp-clone",
     "role-deviation",
-    "contract:cross-project-guard-refusal-temp"
+    "contract:cross-project-guard-refusal-temp",
+    "contract:lead-verbs",
+    "contract:session-role"
   ]
 }

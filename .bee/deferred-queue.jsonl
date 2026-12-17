@@ -1662,3 +1662,20 @@
 {"ts":"2026-12-14T01:52:56.010Z","event":"add","id":"5f50deba-dcd3-48d4-9e9a-7c764c97e667","kind":"worktree-cleanup","feature":"knowledge-upkeep-20261214","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--knowledge-upkeep-20261214"],"reason":"Worktree beehive--wt--knowledge-upkeep-20261214 (branch wt/knowledge-upkeep-20261214) merged into main at 26a2f9c6522a53a2a6f3cdc108113dc693e09770 and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-14T02:46:43.061Z","event":"add","id":"ff858fd0-ac7c-49c5-9477-9d6445620e63","kind":"worktree-cleanup","feature":"xia-temp-clone","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--xia-temp-clone"],"reason":"Worktree beehive--wt--xia-temp-clone (branch wt/xia-temp-clone) merged into main at a5bb5db6c224284b552ed20420b3d06f26f0063c and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-14T03:28:28.663Z","event":"add","id":"309065a9-24ba-4c10-9043-26b33afc2070","kind":"worktree-cleanup","feature":"xia-temp-rollout","cells":[],"areas":[],"files":["/mnt/data/Projects/goglbe/beehive--wt--xia-temp-rollout"],"reason":"Worktree beehive--wt--xia-temp-rollout (branch wt/xia-temp-rollout) merged into main at 53e3b1c3e8cee2fb1731dc2aa1442569d397a0a7 and kept per default (D1) — remove it with `bee worktree prune`."}
+{"ts":"2026-12-14T14:36:46.217Z","event":"complete","id":"0494da1e-d823-4efa-a2d8-c542c7436c5b"}
+{"ts":"2026-12-14T14:36:50.741Z","event":"complete","id":"d895ed91-73af-4479-bd70-361b4e8559d0"}
+{"ts":"2026-12-14T14:36:54.926Z","event":"complete","id":"7426c0ca-6042-4dd7-86fb-035e36af0ba6"}
+{"ts":"2026-12-14T14:36:59.691Z","event":"complete","id":"4535a8ee-5061-40a1-b153-6d43009ff83f"}
+{"ts":"2026-12-14T14:37:03.647Z","event":"complete","id":"a44442ab-5424-4b53-af0f-6eda0a2c397a"}
+{"ts":"2026-12-14T14:37:07.649Z","event":"complete","id":"e6429934-69a7-4fd8-aeda-d050f75f58d8"}
+{"ts":"2026-12-14T14:37:12.425Z","event":"complete","id":"be48ec2e-9d70-4b34-af59-6d9b8da0dad3"}
+{"ts":"2026-12-14T14:37:20.999Z","event":"complete","id":"b0077df0-62b8-4b2d-be2d-a5b31930caa7"}
+{"ts":"2026-12-14T14:37:28.420Z","event":"complete","id":"0166791e-88cd-4e39-b9cf-28c403d14079"}
+{"ts":"2026-12-14T14:37:32.571Z","event":"complete","id":"5f50deba-dcd3-48d4-9e9a-7c764c97e667"}
+{"ts":"2026-12-14T14:37:36.307Z","event":"complete","id":"0249cdd1-5b3e-4db3-88d5-3a9bf41c341b"}
+{"ts":"2026-12-14T14:37:36.317Z","event":"complete","id":"f9eadb0f-fd34-4e6b-88c7-22f905d32367"}
+{"ts":"2026-12-14T14:37:39.995Z","event":"complete","id":"350dda36-c571-4f6c-a7a5-6d0b5312a0eb"}
+{"ts":"2026-12-14T14:37:43.848Z","event":"complete","id":"25062d18-d8ff-4a44-a462-7d5be1d0370d"}
+{"ts":"2026-12-14T14:37:47.555Z","event":"complete","id":"f260e349-78cb-4c10-8d70-f37dc382699d"}
+{"ts":"2026-12-14T14:37:51.201Z","event":"complete","id":"ff858fd0-ac7c-49c5-9477-9d6445620e63"}
+{"ts":"2026-12-14T14:37:54.952Z","event":"complete","id":"309065a9-24ba-4c10-9043-26b33afc2070"}
