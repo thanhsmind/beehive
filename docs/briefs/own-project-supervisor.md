@@ -1,12 +1,21 @@
-# Supervisor riêng cho từng project, mở leader qua Paseo
+---
+title: Supervisor riêng cho từng project, mở leader qua Paseo
+audience: internal
+size: M
+ask: test
+---
 
-**Vì sao:** Session anh tự mở trong một project hiện là leader, vừa giao việc vừa tự làm. Anh muốn nó là supervisor như bên waggledance: nhận yêu cầu, giao cho leader, báo lại khi leader cần anh. Nhưng không phải nhờ waggledance.
+**Là gì:** Session anh tự mở trong một project trở lại làm supervisor. Nó nhận yêu cầu, nhờ bee mở một leader cùng project trong Paseo, báo cho anh khi leader hỏi, rồi chuyển câu trả lời của anh xuống. Không qua waggledance.
 
-**Sẽ làm:**
-- Session anh mở trong project là supervisor khi có Paseo (D1). Không có Paseo thì vẫn là leader như hiện nay, và lời mở đầu nói rõ vì sao (D4).
-- Bee tự mở leader cùng project qua Paseo, gửi việc tiếp theo, gửi lời nhắc, đọc câu hỏi và yêu cầu quyền của leader, chuyển câu trả lời của anh xuống. Cách làm giống hệt waggledance (D3).
-- Waggledance chỉ còn là supervisor của nhiều project và đường giao việc sang project khác (D2).
+**Vì sao:** Hiện session anh mở là leader, vừa giao việc vừa tự làm. Anh muốn tách hai vai như bên waggledance, nhưng chạy độc lập.
 
-**Không làm:** không đổi waggledance, không đổi cách giao việc sang project khác.
+**Nguồn gốc:** Anh hỏi ngày 2026-12-17 vì sao beehive chưa làm được việc này, rồi yêu cầu làm giống cách waggledance dùng Paseo.
 
-**Your call:** không có gì cần anh quyết thêm. Các quyết định đã chốt theo yêu cầu ngày 17/12. Muốn tắt cho một project thì đặt `human_session_role = "leader"`.
+**Chi phí và rủi ro:** Cỡ vừa. Mọi project có Paseo đều đổi vai session của anh. Không có Paseo thì giữ như cũ. Muốn tắt cho một project thì đặt `human_session_role = "leader"`.
+
+**Anh cần làm:** Thử trên main sau khi gộp: mở một session mới trong beehive, giao một việc, rồi chấp nhận hoặc từ chối.
+
+**Chuẩn xong:**
+- Session mới trong beehive mở ra với board supervisor của bee.
+- `bee lead dispatch` mở được một leader trong Paseo; câu hỏi của leader hiện trên `bee lead board`; câu trả lời của anh tới được leader.
+- Waggledance vẫn chạy như cũ cho nhiều project.
