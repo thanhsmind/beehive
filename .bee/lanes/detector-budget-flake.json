@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"detector-budget-flake\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"detector-budget-flake\" (lane).",
+  "next_action": "Merged into main at 4a81a6c; capture what settled, then bee close --feature detector-budget-flake, then write the handoff and continue in this session.",
   "created_at": "2026-12-17T13:34:30.622Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "gate_revoked_at": {
     "execution": "2026-12-17T13:35:36.786Z"
@@ -442,12 +442,5 @@
     "rationale": null,
     "updated_at": "2026-12-17T13:40:51.435Z",
     "feature": "detector-budget-flake"
-  },
-  "merge_ready": {
-    "since": "2026-12-17T13:42:45.235Z",
-    "branch": "wt/detector-budget-flake",
-    "worktree_id": "beehive--wt--detector-budget-flake",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
