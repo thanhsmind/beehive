@@ -1613,13 +1613,14 @@ mod tests {
             let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../bee/playbooks/supervisor.md");
             let text = std::fs::read_to_string(&path).unwrap();
             let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(flat.contains("The waggledance project reads this file."), "the rule block lacks the waggledance-reads-this-file rule");
             assert!(
-                flat.contains("A supervisor session exists only in the waggledance project."),
-                "the rule block lacks the waggledance-only rule"
+                flat.contains("The supervisor of every other project reads `.bee/playbooks/project-supervisor.md`, not this file."),
+                "the rule block lacks the project-supervisor pointer"
             );
             assert!(
-                flat.contains("A session that the human opens in any other project is the leader of that project."),
-                "the rule block lacks the leader rule for other projects"
+                flat.contains("A session in another project where the Paseo daemon is down is a leader."),
+                "the rule block lacks the Paseo-down leader rule"
             );
             assert!(flat.contains("uses waggledance only to give work to another project"), "the rule block lacks the cross-project line");
             for gone in [
@@ -1646,8 +1647,12 @@ mod tests {
             for rel in ["../../../bee/AGENTS.block.md", "../../../../AGENTS.md"] {
                 let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(rel)).unwrap();
                 let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
-                assert!(flat.contains("A supervisor session exists only in the waggledance project;"), "{rel} lacks the waggledance-only rule");
-                assert!(flat.contains("Every other session is a leader"), "{rel} lacks the leader rule");
+                assert!(flat.contains("The waggledance project reads `.bee/playbooks/supervisor.md` in full."), "{rel} lacks the waggledance playbook rule");
+                assert!(
+                    flat.contains("supervisor, when Paseo is reachable, reads `.bee/playbooks/project-supervisor.md` in full."),
+                    "{rel} lacks the project-supervisor playbook rule"
+                );
+                assert!(flat.contains("Every other session is a leader, and so is a session where Paseo is down"), "{rel} lacks the leader rule");
             }
         }
 
