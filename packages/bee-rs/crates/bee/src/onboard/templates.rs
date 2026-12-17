@@ -743,4 +743,10 @@ mod tests {
         assert!(v.get("team").is_some(), "embedded config-sample.json is missing the team key");
         assert!(!v.as_object().unwrap().contains_key("models"), "embedded config-sample.json still carries the models key");
     }
+
+    #[test]
+    fn the_gitignore_block_keeps_the_lead_store_beside_the_mailbox() {
+        assert!(GITIGNORE_BLOCK_PATTERNS.contains(&".bee/mailbox/"));
+        assert!(GITIGNORE_BLOCK_PATTERNS.contains(&".bee/lead/"));
+    }
 }
