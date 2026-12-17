@@ -542,3 +542,14 @@ Read when: you change how `bee lead dispatch` opens or feeds a project leader, o
 - The request row is written right after the spawn and a repeat request id returns it without a second spawn: a second `paseo run` for one id would run one task twice. A row-write failure after a spawn names the agent id in the refusal, because that leader is live with no record.
 - A failed supervisor note keeps the mail file (`note_error` in the output): the file is the record, the note only a signal.
 - Find the store layout and the env names in `packages/bee-rs/crates/bee/src/verbs/lead_group.rs`; they change with the board and task verbs.
+
+## bee lead board and task close the loop to the owner
+
+Read when: `bee lead board` shows a wrong request status or a missing ask, or `bee lead task` refuses or answers the wrong ask (own-project-supervisor D3, store `9fb819e6`).
+
+- The board is built from the stored requests and `paseo inspect --json` of each stored agent id. A global label scan was rejected: it needs a project id the store does not hold and finds leaders of other checkouts. Paseo down gives status `unknown` and keeps the store-only asks; an accepted request is `done` without a Paseo call.
+- Every answer writes a mark under `.bee/lead/answered/`; the board hides an ask whose mark exists, so the marks are the only state the supervisor owns beside the request rows. A mail ask is answered by the action that fits its kind (reply for questions, redo and accept for results); `dismiss --id` closes any ask.
+- A permission ask is never stored: it is read from the leader's pending permissions at each board call and hidden by its `p-<req_id>` mark after `allow` or `deny`.
+- `reply` and `redo` check the leader is live first and refuse naming `bee lead dispatch` when Paseo reports it gone: a queued send to a gone agent is lost without a signal. `accept` writes its mark before it archives, so a gone leader still closes the request and the archive failure shows as `archive_error`.
+- The open-ask count reads the store alone so a session outside Paseo can show it at each prompt; the board's `hub` field says `bee` here and `waggledance` for the parsed waggledance board.
+- `allow|deny|dismiss` take `--id` because the flag vocabulary is pinned (`catalog.rs`); a new spelling for an id was refused there.

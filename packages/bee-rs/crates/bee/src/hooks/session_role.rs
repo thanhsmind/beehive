@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io::Read;
 use std::path::Path;
@@ -42,7 +42,7 @@ where
     Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default)]
 pub(crate) struct Board {
     #[serde(deserialize_with = "null_as_default")]
@@ -51,9 +51,11 @@ pub(crate) struct Board {
     pub(crate) run_id: Option<String>,
     pub(crate) requests: Vec<BoardRequest>,
     pub(crate) asks: Vec<BoardAsk>,
+    #[serde(deserialize_with = "null_as_default")]
+    pub(crate) hub: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default)]
 pub(crate) struct BoardRequest {
     #[serde(deserialize_with = "null_as_default")]
@@ -70,7 +72,7 @@ pub(crate) struct BoardRequest {
     pub(crate) updated_at: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default)]
 pub(crate) struct BoardAsk {
     #[serde(deserialize_with = "null_as_default")]
@@ -150,7 +152,11 @@ fn fetch_board(control_root: &Path) -> Option<Board> {
 
 fn parse_board(bytes: &[u8]) -> Option<Board> {
     match serde_json::from_slice::<Value>(bytes).ok()? {
-        value @ Value::Object(_) => serde_json::from_value(value).ok(),
+        value @ Value::Object(_) => {
+            let mut board: Board = serde_json::from_value(value).ok()?;
+            board.hub = "waggledance".to_string();
+            Some(board)
+        }
         _ => None,
     }
 }

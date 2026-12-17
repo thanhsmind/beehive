@@ -1,5 +1,6 @@
 use crate::fsutil::write_json_atomic;
-use crate::herding::paseo::{self, PaseoCli, PaseoSpec};
+use crate::herding::paseo::{self, PaseoCli, PaseoSpec, PaseoState};
+use crate::hooks::session_role::{Board, BoardAsk, BoardRequest};
 use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
@@ -20,6 +21,8 @@ const PASEO_TIMEOUT_SECS: u64 = 60;
 enum Verb {
     Dispatch,
     Mail,
+    Board,
+    Task,
 }
 
 impl Verb {
@@ -27,6 +30,8 @@ impl Verb {
         match self {
             Verb::Dispatch => "lead dispatch",
             Verb::Mail => "lead mail",
+            Verb::Board => "lead board",
+            Verb::Task => "lead task",
         }
     }
 }
@@ -45,10 +50,20 @@ fn parse(args: &[OsString]) -> Option<Opts> {
     let (verb, flag_names, value_names): (Verb, &[&str], &[&str]) = match args.get(1)?.to_str()? {
         "dispatch" => (Verb::Dispatch, &["steer"], &["request-id", "task", "task-file", "follow-up-of"]),
         "mail" => (Verb::Mail, &[], &["kind", "text", "body-file", "corr"]),
+        "board" => (Verb::Board, &["json"], &[]),
+        "task" => (Verb::Task, &[], &["text", "id"]),
         _ => return None,
     };
-    let rest = &args[2..];
+    let mut rest = &args[2..];
     let mut opts = Opts { verb, values: BTreeMap::new(), flags: BTreeSet::new() };
+    if verb == Verb::Task {
+        for key in ["corr", "action"] {
+            if let Some(word) = rest.first().and_then(|a| a.to_str()).filter(|a| !a.starts_with("--")) {
+                opts.values.insert(key.to_string(), word.to_string());
+                rest = &rest[1..];
+            }
+        }
+    }
     let mut i = 0;
     while i < rest.len() {
         let name = rest[i].to_str()?.strip_prefix("--")?;
@@ -296,6 +311,270 @@ fn mail(ctx: &Ctx, values: &BTreeMap<String, String>) -> Result<Value, String> {
     Ok(out)
 }
 
+fn answered_path(root: &Path, id: &str) -> PathBuf {
+    lead_dir(root).join("answered").join(format!("{id}.json"))
+}
+
+fn accept_id(corr: &str) -> String {
+    format!("accept-{corr}")
+}
+
+fn primary_requests(root: &Path) -> Vec<Value> {
+    let mut rows: Vec<Value> = std::fs::read_dir(lead_dir(root).join("requests"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| read_row(&e.path()))
+        .filter(|r| r.get("parent").is_none() && r.get("corr").and_then(Value::as_str).is_some_and(|c| !c.is_empty()))
+        .collect();
+    rows.sort_by_key(|r| (str_field(r, "created_at"), str_field(r, "corr")));
+    rows
+}
+
+fn str_field(row: &Value, key: &str) -> String {
+    row.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
+}
+
+fn mail_rows(root: &Path, corr: &str) -> Vec<Value> {
+    let mut rows: Vec<Value> = std::fs::read_dir(mail_dir(root, corr)).into_iter().flatten().flatten().filter_map(|e| read_row(&e.path())).collect();
+    rows.sort_by_key(|r| r.get("seq").and_then(Value::as_u64).unwrap_or_default());
+    rows
+}
+
+fn mail_asks(root: &Path, corr: &str, project: &str) -> Vec<BoardAsk> {
+    mail_rows(root, corr)
+        .iter()
+        .filter_map(|row| {
+            let kind = str_field(row, "kind");
+            let seq = row.get("seq").and_then(Value::as_u64)?;
+            let id = format!("m-{corr}-{seq}");
+            if !MAIL_KINDS.contains(&kind.as_str()) || answered_path(root, &id).exists() {
+                return None;
+            }
+            let answer_with = if kind == "question" {
+                format!("bee lead task {corr} reply --text <answer> | bee lead task {corr} dismiss --id {id}")
+            } else {
+                format!("bee lead task {corr} accept | bee lead task {corr} redo --text <what to change> | bee lead task {corr} dismiss --id {id}")
+            };
+            Some(BoardAsk {
+                id,
+                corr: corr.to_string(),
+                project_id: project.to_string(),
+                kind,
+                summary: first_line(&str_field(row, "text")),
+                sent_at: str_field(row, "at"),
+                answer_with,
+                ..BoardAsk::default()
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn open_ask_count(root: &Path) -> usize {
+    primary_requests(root)
+        .iter()
+        .map(|r| str_field(r, "corr"))
+        .filter(|corr| !answered_path(root, &accept_id(corr)).exists())
+        .map(|corr| mail_asks(root, &corr, "").len())
+        .sum()
+}
+
+struct LeaderView {
+    state: PaseoState,
+    updated_at: Option<String>,
+    permissions: Vec<(String, String)>,
+}
+
+fn inspect_leader(cli: &dyn PaseoCli, agent: &str) -> Result<LeaderView, String> {
+    let out = cli.call(&paseo::inspect_argv(agent))?;
+    let info = paseo::parse_inspect_full(&out).ok_or_else(|| format!("paseo inspect {agent} gave no state"))?;
+    let state = info.state.ok_or_else(|| format!("paseo inspect {agent} gave no state"))?;
+    Ok(LeaderView { state, updated_at: info.updated_at, permissions: paseo::parse_pending_permissions(&out) })
+}
+
+fn status_word(view: &Result<LeaderView, String>) -> &'static str {
+    match view.as_ref().map(|v| v.state) {
+        Ok(PaseoState::Working) => "working",
+        Ok(PaseoState::Blocked) => "blocked",
+        Ok(PaseoState::Idle) => "idle",
+        Ok(PaseoState::Dead) | Err(_) => "gone",
+    }
+}
+
+fn board(ctx: &Ctx) -> Board {
+    let project = ctx.root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut requests = Vec::new();
+    let mut asks = Vec::new();
+    for row in primary_requests(ctx.root) {
+        let corr = str_field(&row, "corr");
+        let mail = mail_rows(ctx.root, &corr);
+        let latest = mail.last();
+        let mut request = BoardRequest {
+            corr: corr.clone(),
+            project_id: project.clone(),
+            summary: latest.map(|m| first_line(&str_field(m, "text"))).unwrap_or_default(),
+            updated_at: latest.map(|m| str_field(m, "at")).unwrap_or_else(|| str_field(&row, "created_at")),
+            ..BoardRequest::default()
+        };
+        if answered_path(ctx.root, &accept_id(&corr)).exists() {
+            request.status = "done".to_string();
+            requests.push(request);
+            continue;
+        }
+        asks.extend(mail_asks(ctx.root, &corr, &project));
+        let agent = str_field(&row, "agent_id");
+        if !ctx.reachable || agent.is_empty() {
+            request.status = "unknown".to_string();
+            requests.push(request);
+            continue;
+        }
+        let view = inspect_leader(ctx.cli, &agent);
+        request.status = status_word(&view).to_string();
+        if let Ok(v) = view {
+            if let Some(at) = &v.updated_at {
+                request.updated_at.clone_from(at);
+            }
+            for (req_id, tool) in v.permissions {
+                let id = format!("p-{req_id}");
+                if answered_path(ctx.root, &id).exists() {
+                    continue;
+                }
+                let what = if tool.is_empty() { String::new() } else { format!(": {tool}") };
+                asks.push(BoardAsk {
+                    answer_with: format!("bee lead task {corr} allow --id {req_id} | bee lead task {corr} deny --id {req_id}"),
+                    id,
+                    corr: corr.clone(),
+                    project_id: project.clone(),
+                    kind: "permission".to_string(),
+                    summary: format!("permission request {req_id}{what}"),
+                    req_id: Some(req_id),
+                    sent_at: v.updated_at.clone().unwrap_or_default(),
+                    ..BoardAsk::default()
+                });
+            }
+        }
+        requests.push(request);
+    }
+    Board {
+        role: "supervisor".to_string(),
+        project_id: Some(project),
+        requests,
+        asks,
+        hub: "bee".to_string(),
+        ..Board::default()
+    }
+}
+
+pub(crate) fn board_for_root(root: &Path) -> Board {
+    with_ctx(root, true, board)
+}
+
+fn mark_answered(ctx: &Ctx, id: &str, corr: &str, action: &str) -> Result<(), String> {
+    let path = answered_path(ctx.root, id);
+    write_json_atomic(&path, &json!({"ask": id, "corr": corr, "action": action, "at": ctx.ts}))
+        .map_err(|e| format!("the answer went out but {} was not written: {e}. FIX: run `bee lead board`; if the ask is still listed, answer it again.", path.display()))
+}
+
+fn answer_open(ctx: &Ctx, corr: &str, kind: &str, action: &str) -> Result<Vec<String>, String> {
+    let mut done = Vec::new();
+    for ask in mail_asks(ctx.root, corr, "").into_iter().filter(|a| a.kind == kind) {
+        mark_answered(ctx, &ask.id, corr, action)?;
+        done.push(ask.id);
+    }
+    Ok(done)
+}
+
+fn live_leader(ctx: &Ctx, corr: &str, agent: &str) -> Result<(), String> {
+    if !ctx.reachable {
+        return Err("the Paseo daemon is not reachable, so nothing reaches the leader. FIX: start Paseo, then run the same command again.".to_string());
+    }
+    match inspect_leader(ctx.cli, agent) {
+        Ok(v) if v.state != PaseoState::Dead => Ok(()),
+        _ => Err(format!("Paseo reports the leader {agent} of {corr} gone. FIX: open a new one with `bee lead dispatch --request-id <new id> --task <text>`.")),
+    }
+}
+
+fn required_text(values: &BTreeMap<String, String>, action: &str) -> Result<String, String> {
+    non_blank(values.get("text").cloned()).ok_or_else(|| format!("{action} needs --text. FIX: pass --text <message for the leader>."))
+}
+
+fn task(ctx: &Ctx, values: &BTreeMap<String, String>) -> Result<Value, String> {
+    let corr = values.get("corr").ok_or("no request id. FIX: run `bee lead task <id> reply|redo|accept|allow|deny|dismiss`.")?;
+    let corr = slug("request id", corr)?;
+    let action = values.get("action").map(String::as_str).unwrap_or_default();
+    let row = read_row(&request_path(ctx.root, &corr))
+        .filter(|r| r.get("parent").is_none())
+        .ok_or_else(|| format!("no request {corr} in this project. FIX: run `bee lead board` to list the request ids."))?;
+    let agent = str_field(&row, "agent_id");
+    let mut out = json!({"corr": corr, "action": action});
+    match action {
+        "reply" | "redo" => {
+            let text = required_text(values, action)?;
+            live_leader(ctx, &corr, &agent)?;
+            send_text(ctx.cli, &agent, &format!("[owner {action}]\n{text}")).map_err(|e| {
+                format!("paseo send to {agent} failed: {}. FIX: the leader may be gone; open a new one with `bee lead dispatch --request-id <new id>`.", e.trim())
+            })?;
+            let kind = if action == "reply" { "question" } else { "result" };
+            out["answered"] = json!(answer_open(ctx, &corr, kind, action)?);
+        }
+        "accept" => {
+            let id = accept_id(&corr);
+            if answered_path(ctx.root, &id).exists() {
+                out["already"] = json!(true);
+            } else {
+                out["answered"] = json!(answer_open(ctx, &corr, "result", action)?);
+                mark_answered(ctx, &id, &corr, action)?;
+                match ctx.cli.call(&paseo::archive_argv(&agent)) {
+                    Ok(_) => out["archived"] = json!(true),
+                    Err(e) => {
+                        out["archived"] = json!(false);
+                        out["archive_error"] = json!(e.trim());
+                    }
+                }
+            }
+        }
+        "allow" | "deny" => {
+            let req = values.get("id").ok_or_else(|| format!("{action} needs --id. FIX: pass the part after p- of the ask id from `bee lead board`."))?;
+            let req = slug("--id", req)?;
+            ctx.cli
+                .call(&paseo::permit_argv(&agent, action == "allow", Some(&req), false))
+                .map_err(|e| format!("paseo permit {action} failed: {}. FIX: run `bee lead board`; the request may already be settled.", e.trim()))?;
+            let id = format!("p-{req}");
+            mark_answered(ctx, &id, &corr, action)?;
+            out["answered"] = json!([id]);
+        }
+        "dismiss" => {
+            let ask = values.get("id").ok_or("dismiss needs --id. FIX: pass the ask id from `bee lead board`.")?;
+            let ask = slug("--id", ask)?;
+            if !ask.starts_with("p-") && !mail_asks(ctx.root, &corr, "").iter().any(|a| a.id == ask) {
+                return Err(format!("no open ask {ask} on {corr}. FIX: run `bee lead board` to list the asks."));
+            }
+            mark_answered(ctx, &ask, &corr, action)?;
+            out["answered"] = json!([ask]);
+        }
+        other => return Err(format!("{other:?} is not an answer. FIX: use reply, redo, accept, allow, deny or dismiss.")),
+    }
+    out["open_asks"] = json!(open_ask_count(ctx.root));
+    Ok(out)
+}
+
+fn with_ctx<R>(root: &Path, probe: bool, f: impl FnOnce(&Ctx) -> R) -> R {
+    let cfg = crate::state::read_config_value(root);
+    let cli = paseo::RealPaseoCli::new(paseo::paseo_command(&cfg)).with_timeout(Duration::from_secs(PASEO_TIMEOUT_SECS));
+    let env = |key: &str| non_blank(std::env::var(key).ok());
+    let ts = crate::hooks::adapter::now_iso();
+    let ctx = Ctx {
+        root,
+        cfg: &cfg,
+        cli: &cli,
+        reachable: probe && paseo::daemon_reachable(),
+        supervisor: env("PASEO_AGENT_ID"),
+        corr_env: env("BEE_LEAD_CORR"),
+        ts: &ts,
+    };
+    f(&ctx)
+}
+
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     let opts = parse(args)?;
     Some(run(&opts, t0))
@@ -313,22 +592,11 @@ fn run(opts: &Opts, t0: Instant) -> ExitCode {
         RootsWt::None => return emit_no_root_error(&cwd, cmd, true, t0),
     };
     let root = roots.main_root();
-    let cfg = crate::state::read_config_value(&root);
-    let cli = paseo::RealPaseoCli::new(paseo::paseo_command(&cfg)).with_timeout(Duration::from_secs(PASEO_TIMEOUT_SECS));
-    let env = |key: &str| non_blank(std::env::var(key).ok());
-    let ts = crate::hooks::adapter::now_iso();
-    let ctx = Ctx {
-        root: &root,
-        cfg: &cfg,
-        cli: &cli,
-        reachable: opts.verb == Verb::Dispatch && paseo::daemon_reachable(),
-        supervisor: env("PASEO_AGENT_ID"),
-        corr_env: env("BEE_LEAD_CORR"),
-        ts: &ts,
-    };
     let result = match opts.verb {
-        Verb::Dispatch => dispatch(&ctx, &opts.values, opts.flags.contains("steer")),
-        Verb::Mail => mail(&ctx, &opts.values),
+        Verb::Dispatch => with_ctx(&root, true, |ctx| dispatch(ctx, &opts.values, opts.flags.contains("steer"))),
+        Verb::Mail => with_ctx(&root, false, |ctx| mail(ctx, &opts.values)),
+        Verb::Board => serde_json::to_value(board_for_root(&root)).map_err(|e| e.to_string()),
+        Verb::Task => with_ctx(&root, true, |ctx| task(ctx, &opts.values)),
     };
     match result {
         Ok(out) => {
@@ -636,7 +904,7 @@ mod tests {
         assert!(d.flags.contains("steer"));
         assert_eq!(d.values["request-id"], "c1");
         assert_eq!(parse(&os(&["lead", "mail", "--kind", "result", "--text", "x"])).unwrap().verb, Verb::Mail);
-        assert!(parse(&os(&["lead", "board"])).is_none());
+        assert!(parse(&os(&["lead", "bogus"])).is_none());
         assert!(parse(&os(&["lead", "dispatch", "--bogus", "x"])).is_none());
         assert!(parse(&os(&["bench", "run"])).is_none());
     }

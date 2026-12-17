@@ -131,9 +131,9 @@ fn oversized_allowlisted_output_passes_through_unchanged_without_a_spill() {
 
 #[test]
 fn output_under_the_threshold_prints_unchanged_and_keeps_no_file() {
-    let (_held, root) = fixture(Some(200000));
+    let (_held, root) = fixture(Some(400000));
     let expected = full_help_bytes(&root);
-    assert!(expected.len() as u64 <= 200000);
+    assert!(expected.len() as u64 <= 400000);
 
     let out = help_all(&root);
     assert!(out.status.success());
