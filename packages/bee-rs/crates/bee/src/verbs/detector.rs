@@ -1040,8 +1040,8 @@ mod tests {
 
     #[test]
     fn budget_rule_fires_the_ceiling_once_it_reaches_eighty_percent() {
-        let now = chrono::Utc::now().timestamp_millis();
         let hot = snapshot(json!({"ceiling_secs": 100, "created_at": ago(80)}), None, &[]);
+        let now = chrono::Utc::now().timestamp_millis();
         let events = rule_budget(&hot, None, now);
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].signal, "budget-80");
