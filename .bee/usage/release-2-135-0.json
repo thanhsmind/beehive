@@ -1,0 +1,90 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "release-2-135-0",
+  "closed_at": "2026-12-17T14:07:28.270Z",
+  "sessions": [
+    {
+      "session_id": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 842,
+          "output": 198234,
+          "cache_write": 808675,
+          "cache_read": 73872217,
+          "new": 1007751,
+          "cached": 73872217,
+          "total": 74879968
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797472026936,
+      "ended_ms": 1797516445206,
+      "totals": {
+        "new": 1007751,
+        "cached": 73872217,
+        "total": 74879968
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 1007751,
+      "cached": 73872217,
+      "total": 74879968
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 1040389,
+      "cached": 74189986,
+      "total": 75230375
+    },
+    "herding": {
+      "new": 32638,
+      "cached": 317769,
+      "total": 350407,
+      "models": {
+        "claude-opus-5-5": {
+          "input": 26,
+          "output": 7367,
+          "cache_write": 25245,
+          "cache_read": 317769,
+          "new": 32638,
+          "cached": 317769,
+          "total": 350407
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "610a741c-4443-4d30-884f-d63dcb0405bb",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 26,
+          "output": 7367,
+          "cache_write": 25245,
+          "cache_read": 317769,
+          "new": 32638,
+          "cached": 317769,
+          "total": 350407
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797516158471,
+      "ended_ms": 1797516421071,
+      "totals": {
+        "new": 32638,
+        "cached": 317769,
+        "total": 350407
+      },
+      "job_id": "job-1797516157828-1623505-1"
+    }
+  ]
+}

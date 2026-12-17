@@ -1,0 +1,108 @@
+{
+  "id": "rel21350-1c",
+  "feature": "release-2-135-0",
+  "title": "Check the published 2.135.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21350-1"
+  ],
+  "decisions": [
+    "be4f3b18",
+    "b3b69802-af29-4587-a6c2-e958a9dc546f"
+  ],
+  "files": [
+    "docs/history/release-2-135-0/reports/rel21350-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-135-0/CONTEXT.md",
+    "docs/history/release-2-135-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.135.0; tag v2.135.0 exists locally and on origin (git ls-remote --tags origin v2.135.0); the GitHub release v2.135.0 lists the five binaries and SHA256SUMS (gh release view v2.135.0 --json assets); the release-binaries run for v2.135.0 concluded success. Write each check with its command and output to docs/history/release-2-135-0/reports/rel21350-1c.md and commit it with the trailer cell: rel21350-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.135.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rel21350-1c",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/release-2-135-0/reports/rel21350-1c.md"
+    ],
+    "deviations": [
+      "sync-ack: report only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-17T14:07:18.167Z",
+    "behavior_change": false,
+    "verification_evidence": "6 assets at https://github.com/thanhsmind/beehive/releases/tag/v2.135.0",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+    "verify_command": "gh release view v2.135.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-17T14:02:37.336Z",
+    "knowledge_delta": [],
+    "sync_ack": "report only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 52,
+    "report": {
+      "outcome": "done",
+      "commit": "8a74c5e34",
+      "files": [
+        "docs/history/release-2-135-0/reports/rel21350-1c.md"
+      ],
+      "tests": "gh release view v2.135.0 --json assets --jq '.assets | length' — green:live — 6 assets at https://github.com/thanhsmind/beehive/releases/tag/v2.135.0",
+      "deviations": [],
+      "reaction": "confirm",
+      "found": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "patch_id": "0cc4460ffd0a9f261f189fb5782f1515669c2897"
+    },
+    "reaction": "confirm",
+    "found": [],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the report shows each of the four checks with its command and output",
+            "artifact": "docs/history/release-2-135-0/reports/rel21350-1c.md"
+          }
+        ],
+        "recorded_at": "2026-12-17T14:07:18.345Z",
+        "recorded_by": "bb78bffc-53d7-4141-8396-9ab8040d6d60",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 32638,
+    "cached": 317769,
+    "total": 350407,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 32638,
+        "cached": 317769,
+        "total": 350407
+      }
+    },
+    "jobs": [
+      "job-1797516157828-1623505-1"
+    ]
+  }
+}
