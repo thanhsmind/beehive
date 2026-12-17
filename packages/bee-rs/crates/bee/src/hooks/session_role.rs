@@ -501,6 +501,40 @@ mod tests {
     }
 
     #[test]
+    fn the_beehive_inputs_that_gave_leader_on_main_give_a_bee_supervisor_with_paseo_up() {
+        for project in ["beehive", "goglbe-tools"] {
+            let (down, _) = resolve_with(&inputs(), Some(mixed_board(project)), false);
+            assert_eq!(down.role, SessionRole::Leader, "{project}");
+            let (up, probes) = resolve_with(&inputs(), Some(mixed_board(project)), true);
+            assert_eq!(up.role, SessionRole::Supervisor, "{project}");
+            let b = up.board.unwrap();
+            assert_eq!(b.hub, HUB_BEE, "{project}");
+            assert_eq!(b.project_id.as_deref(), Some("beehive"), "{project}");
+            assert!(probes.waggledance.get() && probes.paseo.get() && probes.bee.get(), "{project}");
+        }
+    }
+
+    #[test]
+    fn waggledance_role_leader_with_paseo_up_decides_without_any_probe() {
+        let i = RoleInputs { waggledance_role_env: Some("leader".into()), ..inputs() };
+        let (r, probes) = resolve_with(&i, Some(mixed_board("beehive")), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert_eq!(r.off_reason, None);
+        assert!(r.board.is_none());
+        assert!(!probes.waggledance.get() && !probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
+    fn the_config_opt_out_with_paseo_up_is_a_leader_without_any_probe() {
+        let i = RoleInputs { human_session_role: Some("leader".into()), ..inputs() };
+        let (r, probes) = resolve_with(&i, Some(mixed_board("beehive")), true);
+        assert_eq!(r.role, SessionRole::Leader);
+        assert_eq!(r.off_reason, None);
+        assert!(r.board.is_none());
+        assert!(!probes.waggledance.get() && !probes.paseo.get() && !probes.bee.get());
+    }
+
+    #[test]
     fn a_recorded_role_is_kept_on_resume_and_compact() {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join(".bee").join("sessions");
@@ -849,5 +883,20 @@ mod tests {
         let empty = tempfile::tempdir().unwrap();
         unsafe { std::env::set_var("PATH", empty.path()) };
         assert_eq!(fake.resolve(), (SessionRole::Leader, None));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn paseo_up_with_paseo_agent_id_unset_is_a_bee_supervisor() {
+        let fake = FakeBoard::install(r#"echo '{"role":"leader","project_id":"beehive","run_id":null}'"#, None);
+        let r = resolve_role(
+            &RoleInputs::default(),
+            || fetch_board(fake.root()),
+            || true,
+            || Board { role: "supervisor".into(), project_id: Some("beehive".into()), hub: HUB_BEE.into(), ..Board::default() },
+        );
+        assert_eq!(r.role, SessionRole::Supervisor);
+        assert_eq!(r.board.unwrap().hub, HUB_BEE);
+        assert_eq!(r.off_reason, None);
+        assert!(!fake.argv().iter().any(|a| a == "--agent-id"));
     }
 }
