@@ -212,6 +212,7 @@ fn open_leader(ctx: &Ctx, corr: &str, task: &str) -> Result<Value, String> {
         "schema": REQUEST_SCHEMA,
         "corr": corr,
         "agent_id": agent_id,
+        "task_head": first_line(task),
         "supervisor": ctx.supervisor,
         "provider": spec.provider,
         "model": spec.model,
@@ -416,13 +417,11 @@ fn board(ctx: &Ctx) -> Board {
         let mut request = BoardRequest {
             corr: corr.clone(),
             project_id: project.clone(),
-            summary: latest.map(|m| first_line(&str_field(m, "text"))).unwrap_or_default(),
+            summary: str_field(&row, "task_head"),
             updated_at: latest.map(|m| str_field(m, "at")).unwrap_or_else(|| str_field(&row, "created_at")),
             ..BoardRequest::default()
         };
         if answered_path(ctx.root, &accept_id(&corr)).exists() {
-            request.status = "done".to_string();
-            requests.push(request);
             continue;
         }
         asks.extend(mail_asks(ctx.root, &corr, &project));
@@ -1136,7 +1135,7 @@ mod tests {
     }
 
     #[test]
-    fn an_accepted_request_shows_done_without_asking_paseo() {
+    fn an_accepted_request_is_off_the_board_without_asking_paseo() {
         let tmp = tempfile::tempdir().unwrap();
         let root = project(&tmp);
         let cli = ScriptCli::with_inspect(RUNNING);
@@ -1145,8 +1144,20 @@ mod tests {
         task_of(&c, &[("corr", "c1"), ("action", "accept")]).unwrap();
         cli.clear();
         let b = board(&c);
-        assert_eq!(b.requests[0].status, "done");
+        assert!(b.requests.is_empty(), "{:?}", b.requests);
         assert!(cli.calls().is_empty(), "{:?}", cli.calls());
+    }
+
+    #[test]
+    fn a_request_summary_is_the_task_first_line_and_ignores_the_leader_mail() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = project(&tmp);
+        let cli = ScriptCli::with_inspect(RUNNING);
+        let c = sctx(&root, &cli);
+        dispatch(&c, &vals(&[("request-id", "c1"), ("task", "\n  fix the login\nthen more")]), false).unwrap();
+        assert_eq!(board(&c).requests[0].summary, "fix the login");
+        mail(&c, &vals(&[("kind", "question"), ("text", "which db?")])).unwrap();
+        assert_eq!(board(&c).requests[0].summary, "fix the login");
     }
 
     #[test]
@@ -1393,8 +1404,7 @@ mod tests {
         assert_eq!(b.role, "supervisor");
         assert_eq!(b.hub, "bee");
         assert_eq!(b.project_id.as_deref(), Some("myproj"));
-        assert_eq!(b.requests.len(), 1);
-        assert_eq!(b.requests[0].status, "done");
+        assert!(b.requests.is_empty());
     }
 
     #[test]

@@ -97,6 +97,7 @@ pub const GITIGNORE_BLOCK_PATTERNS: &[&str] = &[
     // Joined at the tail for the same reason as the lines above: the block's
     // order is hashed into the managed ledger.
     ".bee/authorizations/",
+    ".bee/lead/",
 ];
 
 /// onboard_bee.mjs HOOK_FILENAMES (l. 225–248) — the vendoring order is the

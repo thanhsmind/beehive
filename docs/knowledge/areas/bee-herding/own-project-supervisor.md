@@ -8,9 +8,11 @@ bee:
   lifecycle: active
   areas: [bee-herding, doctrine-layer]
   required_context: [areas/bee-herding/overview.md]
-  decisions: ["own-project-supervisor D1 (the human session is its project's supervisor when Paseo is reachable and never builds; supersedes own-project-leader D1 and D4)", "own-project-supervisor D2 (waggledance keeps the waggledance project and the cross-project route only)", "own-project-supervisor D3 9fb819e6 (the waggledance communication shape over bee verbs and the Paseo daemon)", "own-project-supervisor D4 (a leader by bee, by WAGGLEDANCE_ROLE or by config; no Paseo keeps the human session a leader with a one-line reason)"]
+  decisions: ["own-project-supervisor D1 (the human session is its project's supervisor when Paseo is reachable and never builds; supersedes own-project-leader D1 and D4)", own-project-supervisor D2 (waggledance keeps the waggledance project and the cross-project route only), own-project-supervisor D3 9fb819e6 (the waggledance communication shape over bee verbs and the Paseo daemon), "own-project-supervisor D4 (a leader by bee, by WAGGLEDANCE_ROLE or by config; no Paseo keeps the human session a leader with a one-line reason)"]
   sources: [docs/history/own-project-supervisor/CONTEXT.md, docs/history/own-project-supervisor/plan.md]
   anchors: [packages/bee-rs/crates/bee/src/verbs/lead_group.rs, packages/bee-rs/crates/bee/src/hooks/session_role.rs, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee/playbooks/project-supervisor.md]
+  verified_at: 2026-12-17
+  verified_commit: bef7ca77337caae631132dd9c1bbb6a6a2fdb2cd
 ---
 
 # Bee Herding — the own-project supervisor
@@ -34,7 +36,7 @@ The verb behaviour, the rejected label family and the answered-mark rule live in
 
 ## The store
 
-Everything sits under the control root `.bee/lead/`, with one writer per file kind: requests by the supervisor verbs, mail by the leader, answered marks by the supervisor. The board merges them at read time, so there is no second source of truth beside Paseo's agent state. The reason a bee daemon with its own delivery loop was rejected is the same: Paseo already queues sends and owns agent state. Find file names and fields in `lead_group.rs`, never here.
+Everything sits under the control root `.bee/lead/`, with one writer per file kind: requests by the supervisor verbs, mail by the leader, answered marks by the supervisor. The board merges them at read time, so there is no second source of truth beside Paseo's agent state. The reason a bee daemon with its own delivery loop was rejected is the same: Paseo already queues sends and owns agent state. The store is runtime data: onboarding lists `.bee/lead/` in the host gitignore beside `.bee/mailbox/`, because a leader writes into it at every mail and a committed store dirties each checkout. Find file names and fields in `lead_group.rs`, never here.
 
 ## The role order (D1, D4)
 
