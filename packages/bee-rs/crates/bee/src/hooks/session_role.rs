@@ -661,6 +661,13 @@ mod tests {
     }
 
     #[test]
+    fn a_parsed_board_is_on_the_waggledance_hub_whatever_its_json_says() {
+        for json in [r#"{"role":"leader"}"#, r#"{"role":"supervisor","hub":"bee"}"#, r#"{"hub":null}"#] {
+            assert_eq!(parse_board(json.as_bytes()).unwrap().hub, HUB_WAGGLEDANCE, "{json}");
+        }
+    }
+
+    #[test]
     fn role_strings_round_trip() {
         for r in [SessionRole::Worker, SessionRole::Leader, SessionRole::Supervisor] {
             assert_eq!(SessionRole::from_record_str(r.as_str()), Some(r));
