@@ -97,7 +97,7 @@ fn is_declared_unguarded(c: &Critical) -> bool {
 }
 
 fn signature_patterns(all: &[Critical]) -> Vec<&Critical> {
-    all.iter().filter(|c| !is_behavioral(c) && c.signature.is_some()).collect()
+    all.iter().filter(|c| c.signature.is_some()).collect()
 }
 
 fn unguarded_in_review() -> Vec<String> {
@@ -108,6 +108,44 @@ fn unguarded_in_review() -> Vec<String> {
             (cells.len() > 3 && cells[2] == "unguarded").then(|| cells[1].to_string())
         })
         .collect()
+}
+
+fn without_test_module(text: &str) -> &str {
+    ["#[cfg(test)]\nmod ", "#[cfg(test)]\n#[allow(clippy::unwrap_used)]\nmod "].iter().filter_map(|m| text.find(m)).min().map_or(text, |at| &text[..at])
+}
+
+fn product_text() -> String {
+    let mut out = String::new();
+    let mut stack = vec![repo_root().join("scripts")];
+    let crates = repo_root().join("packages/bee-rs/crates");
+    for krate in std::fs::read_dir(&crates).unwrap().flatten() {
+        stack.push(krate.path().join("src"));
+    }
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if path.is_dir() {
+                if name != "tests" {
+                    stack.push(path);
+                }
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                if name != "tests.rs" {
+                    let text = std::fs::read_to_string(&path).unwrap_or_default();
+                    out.push_str(without_test_module(&text));
+                    out.push('\n');
+                }
+            } else if path.extension().is_some_and(|e| e == "sh") && path.starts_with(repo_root().join("scripts")) {
+                out.push_str(&std::fs::read_to_string(&path).unwrap_or_default());
+                out.push('\n');
+            }
+        }
+    }
+    let placeholder = Regex::new(r"\{[A-Za-z0-9_:.#?]*\}").unwrap();
+    let filled = placeholder.replace_all(&out, "7").into_owned();
+    out.push_str(&filled);
+    out
 }
 
 fn source_tree_text() -> String {
@@ -135,8 +173,9 @@ fn every_critical_pattern_is_a_signature_behavioral_or_listed_unguarded() {
     for c in &all {
         let stem = c.file.trim_end_matches(".md");
         if is_behavioral(c) {
-            if c.regression_test.as_deref().is_none_or(str::is_empty) || c.signature.is_some() || c.sample.is_some() {
-                bad.push(format!("{}: behavioral needs regression_test and no signature or sample", c.file));
+            let parts = [c.signature.is_some(), c.sample.is_some(), c.source.is_some()];
+            if c.regression_test.as_deref().is_none_or(str::is_empty) || parts.iter().any(|p| *p) && !parts.iter().all(|p| *p) {
+                bad.push(format!("{}: behavioral needs regression_test and either no signature or all of signature, signature_sample and signature_source", c.file));
             }
         } else if is_doctrine(c) {
             if c.signature.is_some() || c.sample.is_some() || c.doctrine_ref.is_none() || c.doctrine_quote.is_none() {
@@ -171,6 +210,30 @@ fn every_signature_compiles_and_matches_its_own_sample() {
         let re = Regex::new(&signature).unwrap_or_else(|e| panic!("{}: signature {signature:?} does not compile: {e}", c.file));
         assert!(re.is_match(&sample), "{}: sample {sample:?} does not match signature {signature:?}", c.file);
     }
+}
+
+#[test]
+fn every_signature_matches_text_in_non_test_product_source() {
+    let product = product_text();
+    let mut test_only = Vec::new();
+    for c in signature_patterns(&criticals()) {
+        let signature = c.signature.clone().unwrap_or_default();
+        let re = Regex::new(&signature).unwrap_or_else(|e| panic!("{}: signature {signature:?} does not compile: {e}", c.file));
+        if !re.is_match(&product) {
+            test_only.push(format!("{}: signature {signature:?} matches no text in non-test product source", c.file));
+        }
+    }
+    assert!(test_only.is_empty(), "{test_only:#?}");
+}
+
+#[test]
+fn the_product_text_scan_skips_test_modules_and_test_files() {
+    assert_eq!(without_test_module("fn a() {}\n#[cfg(test)]\nmod tests { fn b() {} }"), "fn a() {}\n");
+    assert_eq!(without_test_module("#[cfg(test)]\nfn helper() {}\nfn product() {}"), "#[cfg(test)]\nfn helper() {}\nfn product() {}");
+    assert_eq!(without_test_module("fn a() {}"), "fn a() {}");
+    let product = product_text();
+    assert!(!product.contains("expected a native verdict, got Delegate"));
+    assert!(product.contains("a published tag is the one thing a release can never take back"));
 }
 
 #[test]
@@ -625,7 +688,7 @@ fn audited_stems() -> Vec<String> {
 }
 
 fn pair_status(c: &Critical) -> &'static str {
-    let has_signature = !is_behavioral(c) && c.signature.is_some();
+    let has_signature = c.signature.is_some();
     let has_test = c.regression_test.as_deref().is_some_and(|t| !t.is_empty());
     match (has_signature, has_test) {
         (true, true) => "both",

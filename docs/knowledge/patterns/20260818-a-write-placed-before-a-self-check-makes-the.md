@@ -15,6 +15,9 @@ bee:
   evidence_ref: "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs (a_green_merge_of_a_tracked_lane_file_emits_no_mutated_tracked_files_warning — the fixture force-tracks its lane file, because an untracked one is invisible to the guard)"
   signature_kind: "behavioral"
   regression_test: "a_green_merge_of_a_tracked_lane_file_emits_no_mutated_tracked_files_warning"
+  signature: "tracked files are modified after the merge commit landed"
+  signature_sample: "tracked files are modified after the merge commit landed"
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs:1252"
 ---
 
 # A write placed before a self-check makes the check accuse itself

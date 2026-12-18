@@ -14,10 +14,10 @@ bee:
   evidence: exercised
   evidence_ref: "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs — the sfg3_*/sfg4_*/sfg5_*/sfg6_* cases; each one was red first with the same failure text, 'expected a native verdict, got Delegate', and each named a single malformed field in a record the guard only consulted"
   regression_test: sfg4_a_malformed_owner_heartbeat_never_stops_the_guard
-  signature: "expected a native verdict, got Delegate"
+  signature: "a second write-capable session defaults to isolation, never a shared write into the same checkout"
   signature_kind: signature
-  signature_sample: "expected a native verdict, got Delegate"
-  signature_source: "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs:80"
+  signature_sample: "a second write-capable session defaults to isolation, never a shared write into the same checkout"
+  signature_source: "packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs:602"
 ---
 
 # A guard that fails open on data it merely read
