@@ -1,0 +1,14 @@
+{
+  "exit_code": 2,
+  "verdict": {
+    "verification": "unverified",
+    "reasons": [
+      "unknown_schema_version"
+    ],
+    "acceptance": {
+      "state": "not_required"
+    },
+    "criteria": []
+  },
+  "stored_rows": 0
+}

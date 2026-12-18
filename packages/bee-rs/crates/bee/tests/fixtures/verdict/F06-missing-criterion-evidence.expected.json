@@ -1,0 +1,22 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "unverified",
+    "reasons": [
+      "evidence_missing"
+    ],
+    "acceptance": {
+      "state": "pending_human"
+    },
+    "criteria": [
+      {
+        "criterion_id": "BEE-02.a",
+        "outcome": "pass"
+      },
+      {
+        "criterion_id": "BEE-02.b",
+        "outcome": "missing"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "rejected",
+    "reasons": [
+      "ci_failed"
+    ],
+    "acceptance": {
+      "state": "pending_human"
+    },
+    "criteria": [
+      {
+        "criterion_id": "BEE-01.a",
+        "outcome": "fail"
+      }
+    ],
+    "run_state": "failed"
+  }
+}

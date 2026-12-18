@@ -1,0 +1,19 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "unverified",
+    "reasons": [
+      "criteria_changed_since_lock"
+    ],
+    "acceptance": {
+      "state": "pending_human"
+    },
+    "criteria": [
+      {
+        "criterion_id": "BEE-01.a",
+        "outcome": "stale"
+      }
+    ],
+    "lock_revision": 1
+  }
+}

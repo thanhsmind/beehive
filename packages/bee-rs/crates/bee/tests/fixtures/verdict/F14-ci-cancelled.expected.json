@@ -1,0 +1,19 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "unverified",
+    "reasons": [
+      "ci_cancelled"
+    ],
+    "acceptance": {
+      "state": "pending_human"
+    },
+    "criteria": [
+      {
+        "criterion_id": "BEE-01.a",
+        "outcome": "missing"
+      }
+    ],
+    "run_state": "cancelled"
+  }
+}

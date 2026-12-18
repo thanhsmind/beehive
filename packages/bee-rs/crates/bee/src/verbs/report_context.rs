@@ -727,6 +727,40 @@ mod tests {
     }
 
     #[test]
+    fn the_project_layer_gates_standard_commands_and_doc_links() {
+        let tmp = preamble_repo();
+        std::fs::write(
+            tmp.path().join(".bee/config.json"),
+            r#"{"commands":{"test":"npm test"},"doc_viewer":{"base_url":"http://host:7700","project":"p"}}"#,
+        )
+        .unwrap();
+        let without = render_layers(tmp.path(), &[PreambleLayer::Core, PreambleLayer::Task]);
+        assert!(!without.contains("### Standard commands"), "{without}");
+        assert!(!without.contains("### Doc links"), "{without}");
+        let with = render_layers(tmp.path(), &PreambleLayer::DEFAULT);
+        assert!(with.contains("### Standard commands"), "{with}");
+        assert!(with.contains("### Doc links"), "{with}");
+        assert!(with.len() > without.len());
+    }
+
+    #[test]
+    fn the_preamble_measure_renders_its_own_layer_sets_whatever_the_repo_config_lists() {
+        for listed in [r#"["core"]"#, r#"["core","project","task","reference"]"#] {
+            let tmp = preamble_repo();
+            std::fs::write(tmp.path().join(".bee/config.json"), format!(r#"{{"preamble":{{"layers":{listed}}}}}"#))
+                .unwrap();
+            let report = preamble_report(tmp.path());
+            let (full, layered) = (&report.modes[0], &report.modes[1]);
+            assert_eq!(full.layers, vec!["core", "project", "task", "reference"], "{listed}");
+            assert_eq!(layered.layers, vec!["core", "project", "task"], "{listed}");
+            assert_eq!(full.rendered_hits, 20, "{listed}");
+            assert!(layered.rendered_hits < full.rendered_hits, "{listed}");
+            let reference = report.layers.iter().find(|l| l.layer == "reference").unwrap();
+            assert!(reference.bytes > 3000, "{listed}: {}", reference.bytes);
+        }
+    }
+
+    #[test]
     fn report_context_counts_only_the_leader_transcripts() {
         let stats = measure_fixtures();
         assert_eq!(stats.sessions, 2);

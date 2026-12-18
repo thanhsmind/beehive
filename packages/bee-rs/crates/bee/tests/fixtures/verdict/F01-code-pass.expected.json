@@ -1,0 +1,22 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "verified",
+    "reasons": [],
+    "acceptance": {
+      "state": "pending_human"
+    },
+    "criteria": [
+      {
+        "criterion_id": "BEE-02.a",
+        "outcome": "pass"
+      }
+    ],
+    "revision": {
+      "matches_expected": true
+    },
+    "duplicate": false,
+    "stale": false,
+    "run_state": "finished"
+  }
+}

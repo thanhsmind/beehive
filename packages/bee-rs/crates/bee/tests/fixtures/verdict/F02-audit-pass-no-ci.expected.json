@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "verified",
+    "reasons": [],
+    "acceptance": {
+      "state": "not_required"
+    },
+    "criteria": [
+      {
+        "criterion_id": "AUD-1",
+        "outcome": "pass"
+      }
+    ]
+  }
+}

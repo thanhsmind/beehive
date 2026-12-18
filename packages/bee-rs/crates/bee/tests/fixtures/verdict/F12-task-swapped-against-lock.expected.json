@@ -1,0 +1,18 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "unverified",
+    "reasons": [
+      "task_mismatch"
+    ],
+    "acceptance": {
+      "state": "pending_human"
+    },
+    "criteria": [
+      {
+        "criterion_id": "BEE-02.a",
+        "outcome": "stale"
+      }
+    ]
+  }
+}

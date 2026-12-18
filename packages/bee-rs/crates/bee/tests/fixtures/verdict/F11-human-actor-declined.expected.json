@@ -1,0 +1,17 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "verified",
+    "reasons": [],
+    "acceptance": {
+      "state": "declined",
+      "by": "human"
+    },
+    "criteria": [
+      {
+        "criterion_id": "BEE-02.a",
+        "outcome": "pass"
+      }
+    ]
+  }
+}

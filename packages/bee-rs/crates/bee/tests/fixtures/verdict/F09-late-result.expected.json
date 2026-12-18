@@ -1,0 +1,21 @@
+{
+  "exit_code": 0,
+  "verdict": {
+    "verification": "unverified",
+    "reasons": [
+      "stale_result"
+    ],
+    "acceptance": {
+      "state": "pending_human"
+    },
+    "criteria": [
+      {
+        "criterion_id": "BEE-02.a",
+        "outcome": "pass"
+      }
+    ],
+    "stale": true
+  },
+  "stored_rows": 2,
+  "show_event_id": "evt-new"
+}
