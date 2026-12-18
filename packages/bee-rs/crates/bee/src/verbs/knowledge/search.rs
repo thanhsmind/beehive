@@ -141,6 +141,7 @@ pub(crate) struct SearchHit {
     pub(crate) grade: Option<&'static str>,
     pub(crate) verified_at: Option<String>,
     pub(crate) verified_commit: Option<String>,
+    pub(crate) expired: bool,
 }
 
 pub(crate) fn is_area_concept(data: &Map<String, Value>) -> bool {
@@ -172,6 +173,7 @@ pub(crate) fn insert_grade_keys(
 pub(crate) fn hit_line(hit: &SearchHit) -> String {
     let mark = match hit.grade {
         Some(grade) => format!("{grade} @ {}", hit.verified_at.as_deref().unwrap_or("never")),
+        None if hit.expired => "pattern, expired".to_string(),
         None => "pattern".to_string(),
     };
     format!("{} — {} — [{mark}] — {}", hit.path, hit.title, hit.why)
@@ -184,6 +186,9 @@ pub(crate) fn hit_row(hit: &SearchHit) -> Value {
     row.insert("hits".into(), Value::from(hit.hits));
     row.insert("why".into(), Value::String(hit.why.clone()));
     insert_grade_keys(&mut row, hit.grade, hit.verified_at.as_deref(), hit.verified_commit.as_deref());
+    if hit.expired {
+        row.insert("expired".into(), Value::Bool(true));
+    }
     Value::Object(row)
 }
 
@@ -200,15 +205,20 @@ fn is_searched_type(concept: &Concept) -> bool {
 /// signals for every other knowledge verb); an absent bundle directory is
 /// NOT this arm — `collect_concepts` already answers `Some(vec![])` for it,
 /// which reaches the empty-result path below like a real zero-hit search.
-pub(crate) fn search_bundle(dir: &Path, text: &str, limit: usize) -> Option<Vec<SearchHit>> {
+pub(crate) fn search_bundle(dir: &Path, text: &str, limit: usize, include_expired: bool) -> Option<Vec<SearchHit>> {
     let terms = split_search_terms(text);
     if terms.is_empty() {
         return Some(Vec::new());
     }
     let concepts = collect_concepts(dir)?;
 
+    let today = today_iso();
     let mut hits: Vec<SearchHit> = Vec::new();
     for concept in concepts.iter().filter(|c| is_searched_type(c)) {
+        let expired = is_expired(&concept.data, &today);
+        if expired && !include_expired {
+            continue;
+        }
         let fields = search_fields(dir, concept);
         let mut hit_count = 0usize;
         let mut parts: Vec<String> = Vec::new();
@@ -237,6 +247,7 @@ pub(crate) fn search_bundle(dir: &Path, text: &str, limit: usize) -> Option<Vec<
             grade: None,
             verified_at: None,
             verified_commit: None,
+            expired,
         });
     }
 
@@ -274,9 +285,10 @@ pub(crate) fn zero_hit_note(text: &str) -> String {
 // ─── routing ────────────────────────────────────────────────────────────
 
 pub(crate) fn run_search(flags: Flags, json: bool, pre_json: bool, t0: Instant) -> Option<ExitCode> {
-    if !keys_known(&flags, &["text", "limit"]) {
+    if !keys_known(&flags, &["text", "limit", "include-expired"]) {
         return None;
     }
+    let include_expired = flags.get("include-expired").is_some();
     // --text: required, non-empty after trim (D1). Missing/empty falls
     // through to the router's registry-driven BAD ARGS refusal, same as
     // `context`'s required --work.
@@ -299,7 +311,7 @@ pub(crate) fn run_search(flags: Flags, json: bool, pre_json: bool, t0: Instant) 
         GPre::Emitted(code) => return Some(code),
     };
     let dir = command_bundle(&ctx.root)?;
-    let hits = search_bundle(&dir, &text, limit)?;
+    let hits = search_bundle(&dir, &text, limit, include_expired)?;
 
     let mut lines: Vec<String> = Vec::new();
     let mut rows: Vec<Value> = Vec::new();
@@ -384,7 +396,7 @@ mod tests {
             "---\ntype: bee.decision\ntitle: Cache warm decision\ndescription: cache warm\nbee:\n  id: dec-1\n  lifecycle: active\n---\ncache warm\n",
         );
 
-        let hits = search_bundle(&dir, "cache warm", SEARCH_DEFAULT_LIMIT).expect("bundle walk");
+        let hits = search_bundle(&dir, "cache warm", SEARCH_DEFAULT_LIMIT, false).expect("bundle walk");
         let paths: Vec<&str> = hits.iter().map(|h| h.path.as_str()).collect();
         assert_eq!(
             paths,
@@ -411,9 +423,9 @@ mod tests {
                 &pattern(&format!("Widget {i}"), "2026-07-01", "", "", "widget lesson"),
             );
         }
-        let default = search_bundle(&dir, "widget", SEARCH_DEFAULT_LIMIT).unwrap();
+        let default = search_bundle(&dir, "widget", SEARCH_DEFAULT_LIMIT, false).unwrap();
         assert_eq!(default.len(), 5);
-        let widened = search_bundle(&dir, "widget", 7).unwrap();
+        let widened = search_bundle(&dir, "widget", 7, false).unwrap();
         assert_eq!(widened.len(), 7);
     }
 
@@ -431,7 +443,7 @@ mod tests {
                 "A retry storm follows a connection refused burst.",
             ),
         );
-        let hits = search_bundle(&dir, "storm refused missing", SEARCH_DEFAULT_LIMIT).unwrap();
+        let hits = search_bundle(&dir, "storm refused missing", SEARCH_DEFAULT_LIMIT, false).unwrap();
         assert_eq!(hits.len(), 1);
         let why = &hits[0].why;
         assert!(why.contains("\"storm\" (title, body)"), "{why}");
@@ -444,7 +456,7 @@ mod tests {
     fn search_zero_hit_is_an_empty_result_never_a_delegate() {
         let (_tmp, dir) = bundle();
         write(&dir, "patterns/only.md", &pattern("Something else", "2026-07-01", "", "", "no overlap"));
-        let hits = search_bundle(&dir, "nonexistent-term-xyz", SEARCH_DEFAULT_LIMIT).unwrap();
+        let hits = search_bundle(&dir, "nonexistent-term-xyz", SEARCH_DEFAULT_LIMIT, false).unwrap();
         assert!(hits.is_empty());
         assert_eq!(zero_hit_note("nonexistent-term-xyz"), "No knowledge results matching \"nonexistent-term-xyz\".");
     }
@@ -453,7 +465,7 @@ mod tests {
     fn search_bundle_absent_is_a_zero_hit_result_not_a_crash() {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("docs").join("knowledge"); // never created
-        let hits = search_bundle(&dir, "anything", SEARCH_DEFAULT_LIMIT).unwrap();
+        let hits = search_bundle(&dir, "anything", SEARCH_DEFAULT_LIMIT, false).unwrap();
         assert!(hits.is_empty());
     }
 
@@ -468,7 +480,7 @@ mod tests {
                 (e.path(), e.metadata().unwrap().modified().unwrap())
             })
             .collect();
-        let _ = search_bundle(&dir, "cache", SEARCH_DEFAULT_LIMIT).unwrap();
+        let _ = search_bundle(&dir, "cache", SEARCH_DEFAULT_LIMIT, false).unwrap();
         let after: Vec<(PathBuf, std::time::SystemTime)> = std::fs::read_dir(join_rel(&dir, "patterns"))
             .unwrap()
             .map(|e| {

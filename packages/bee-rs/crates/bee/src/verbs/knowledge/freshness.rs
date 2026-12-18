@@ -377,9 +377,13 @@ pub(crate) struct AreaConcept {
 }
 
 pub(crate) fn load_areas(dir: &Path) -> Option<Vec<AreaConcept>> {
+    load_concepts(dir, &["areas/"])
+}
+
+fn load_concepts(dir: &Path, prefixes: &[&str]) -> Option<Vec<AreaConcept>> {
     let mut out = Vec::new();
     for rel in list_bundle_markdown(dir)? {
-        if !rel.starts_with("areas/") || is_reserved_basename(rel.rsplit('/').next().unwrap_or(&rel)) {
+        if !prefixes.iter().any(|p| rel.starts_with(p)) || is_reserved_basename(rel.rsplit('/').next().unwrap_or(&rel)) {
             continue;
         }
         let abs = join_rel(dir, &rel);
@@ -592,7 +596,7 @@ pub(crate) fn run_confirm(flags: Flags, json: bool, pre_json: bool, t0: Instant,
     };
     let dir = command_bundle(&ctx.root)?;
     let checkout = checkout_of(&dir)?.to_path_buf();
-    let mut concepts = load_areas(&dir)?;
+    let mut concepts = load_concepts(&dir, &["areas/", "patterns/"])?;
 
     let targets = match confirm_targets(&concepts, &ids, path.as_deref()) {
         Ok(t) => t,
@@ -604,7 +608,10 @@ pub(crate) fn run_confirm(flags: Flags, json: bool, pre_json: bool, t0: Instant,
     if head.status != Some(0) || !is_sha(&head_sha) {
         return Some(ctx.fail("cannot read HEAD of this checkout — git is unavailable or the repository has no commits"));
     }
-    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    let today = today_iso();
+    let renewed = parse_iso_date(&today)
+        .and_then(|d| d.checked_add_signed(chrono::Duration::days(expiry_days(&ctx.root))))
+        .map(|d| d.format("%Y-%m-%d").to_string());
 
     for i in &targets {
         let concept = &mut concepts[*i];
@@ -613,6 +620,11 @@ pub(crate) fn run_confirm(flags: Flags, json: bool, pre_json: bool, t0: Instant,
         };
         bee.insert("verified_at".into(), Value::String(today.clone()));
         bee.insert("verified_commit".into(), Value::String(head_sha.clone()));
+        if let Some(renewed) = &renewed
+            && bee.contains_key("expires_at")
+        {
+            bee.insert("expires_at".into(), Value::String(renewed.clone()));
+        }
         if let Err(message) = write_concept(concept) {
             return Some(ctx.fail(&message));
         }

@@ -1456,6 +1456,38 @@ use crate::version::BEE_VERSION;
         assert!(!text.contains("- [p10]"), "only the 3 most recent rows ride the digest:\n{text}");
     }
 
+    #[test]
+    fn the_bundle_digest_leaves_out_an_expired_pattern() {
+        let tmp = minimal_repo();
+        let root = tmp.path();
+        write(
+            root,
+            "docs/knowledge/patterns/p-live.md",
+            "---\ntype: bee.pattern\ntitle: Live pattern\nbee:\n  expires_at: 2999-01-01\n---\nLive.\n",
+        );
+        write(
+            root,
+            "docs/knowledge/patterns/p-old.md",
+            "---\ntype: bee.pattern\ntitle: Old pattern\nbee:\n  expires_at: 2020-01-01\n---\nOld.\n",
+        );
+        write(
+            root,
+            "docs/knowledge/index.md",
+            "# Index\n\n## Critical patterns\n- [Live](patterns/p-live.md)\n- [Old](patterns/p-old.md)\n\n## Next\n",
+        );
+        let digest = bundle_critical_patterns_digest(root, 5, None).unwrap();
+        assert!(digest[0].starts_with("- 1 critical pattern(s)"), "{digest:?}");
+        assert!(digest.iter().any(|l| l.contains("p-live.md")), "{digest:?}");
+        assert!(!digest.iter().any(|l| l.contains("p-old.md")), "{digest:?}");
+
+        write(
+            root,
+            "docs/knowledge/index.md",
+            "# Index\n\n## Critical patterns\n- [Old](patterns/p-old.md)\n\n## Next\n",
+        );
+        assert!(bundle_critical_patterns_digest(root, 5, None).is_none());
+    }
+
     /// D3: the digest ranks by relevance to the bound feature's anchor
     /// instead of recency — and the header always names which mode produced
     /// the rows, so a stale or unbound repo degrades visibly, never silently.

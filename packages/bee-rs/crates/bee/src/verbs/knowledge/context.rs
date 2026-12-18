@@ -212,6 +212,16 @@ pub(crate) enum ManifestOut {
 }
 
 pub(crate) fn build_context_manifest(dir: &Path, work: &str, budget: f64, budget_raw: &Value) -> ManifestOut {
+    build_context_manifest_with(dir, work, budget, budget_raw, false)
+}
+
+pub(crate) fn build_context_manifest_with(
+    dir: &Path,
+    work: &str,
+    budget: f64,
+    budget_raw: &Value,
+    include_expired: bool,
+) -> ManifestOut {
     let work_id = js_trim(work);
     if work_id.is_empty() {
         return ManifestOut::Thrown("knowledge context: missing_work — --work <id> is required (D27).".to_string());
@@ -226,6 +236,9 @@ pub(crate) fn build_context_manifest(dir: &Path, work: &str, budget: f64, budget
     }
 
     let Some(concepts) = collect_concepts(dir) else { return ManifestOut::NeedsNode };
+    let today = today_iso();
+    let concepts: Vec<Concept> =
+        concepts.into_iter().filter(|c| include_expired || !is_expired(&c.data, &today)).collect();
 
     // D5 then D1/D6: a bee.work-item concept whose bee.id matches always
     // wins; otherwise docs/history/<work_id>/CONTEXT.md and/or plan.md,
@@ -414,10 +427,11 @@ pub(crate) fn build_context_manifest(dir: &Path, work: &str, budget: f64, budget
         select(
             &concept.path,
             format!(
-                "critical pattern (relevance {}, rank {rank} of {}{})",
+                "critical pattern (relevance {}, rank {rank} of {}{}{})",
                 jsjson::js_f64_to_string(score),
                 ranked_criticals.len(),
-                if is_floor { ", floor" } else { "" }
+                if is_floor { ", floor" } else { "" },
+                if is_expired(&concept.data, &today) { ", expired" } else { "" }
             ),
             &mut ranked,
             &mut selected,

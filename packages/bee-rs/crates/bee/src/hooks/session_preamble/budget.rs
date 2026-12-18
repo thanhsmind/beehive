@@ -442,6 +442,16 @@ pub(crate) fn bundle_critical_patterns_digest(
             rows.push(line.clone());
         }
     }
+    let today = crate::verbs::knowledge::today_iso();
+    let dir = bundle_dir(root);
+    rows.retain(|row| {
+        let Some(target) = link_target(row) else { return true };
+        let Some(raw) = read_file_lossy(&join_rel(&dir, target)) else { return true };
+        match verbs_parse_frontmatter(&raw) {
+            VerbsFm::Parsed { data, .. } => !crate::verbs::knowledge::is_expired(&data, &today),
+            _ => true,
+        }
+    });
     if rows.is_empty() {
         return None;
     }

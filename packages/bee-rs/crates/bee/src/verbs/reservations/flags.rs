@@ -34,7 +34,7 @@ pub(crate) const FLAG_ALONE_BOOLEANS: &[&str] = &[
     "no-cleanup", "force-ownership", "local", "all", "untagged", "check",
     "with-companion", "lanes-full", "strict", "queue-submit", "show",
     "isolate", "set", "brief", "all-but-active", "merge", "claim", "skip-uat",
-    "preview", "no-mistakes", "no-knowledge-used", "no-principle-used", "explain", "off", "run", "print", "rolling", "no-dispatch",
+    "preview", "no-mistakes", "no-knowledge-used", "no-principle-used", "explain", "off", "run", "print", "rolling", "no-dispatch", "include-expired",
 ];
 
 #[derive(Clone, PartialEq)]

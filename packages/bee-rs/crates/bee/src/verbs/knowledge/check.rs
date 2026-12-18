@@ -847,6 +847,35 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
         }
 
         let bee = bee_of(&data);
+        for key in ["verified_at", "expires_at"] {
+            if let Some(value) = bee.get(key)
+                && !matches!(value, Value::String(s) if parse_iso_date(s).is_some())
+            {
+                errors.push(finding(
+                    rel,
+                    "malformed_date",
+                    format!("bee.{key} must be one YYYY-MM-DD calendar date (got {})", jsjson::stringify(value)),
+                ));
+            }
+        }
+        if let Some(value) = bee.get("confidence")
+            && !matches!(value, Value::String(s) if CONFIDENCE_LEVELS.contains(&s.as_str()))
+        {
+            errors.push(finding(
+                rel,
+                "malformed_confidence",
+                format!("bee.confidence must be one of low|medium|high (got {})", jsjson::stringify(value)),
+            ));
+        }
+        if let Some(value) = bee.get("scope")
+            && !matches!(value, Value::String(s) if !js_trim(s).is_empty())
+        {
+            errors.push(finding(
+                rel,
+                "malformed_scope",
+                format!("bee.scope must be one non-empty string (got {})", jsjson::stringify(value)),
+            ));
+        }
         if let Some(Value::Array(anchors)) = bee.get("anchors") {
             for anchor in anchors {
                 let Value::String(anchor) = anchor else { continue };

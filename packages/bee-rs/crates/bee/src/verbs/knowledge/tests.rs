@@ -4104,7 +4104,7 @@ mod freshness_tests {
         put(&root, "docs/knowledge/patterns/pat.md", &pattern_concept());
         let dir = root.join("docs").join("knowledge");
 
-        let hits = search_bundle(&dir, "body", 20).unwrap();
+        let hits = search_bundle(&dir, "body", 20, false).unwrap();
         let find = |suffix: &str| hits.iter().find(|h| h.path.ends_with(suffix)).unwrap();
 
         let conf = find("areas/demo/conf.md");
@@ -4415,6 +4415,162 @@ mod freshness_tests {
         assert_eq!(section["arms"]["holdout"]["features"], 0);
         assert_eq!(section["unrecorded_features"], 1);
     }
+
+    fn expiry_pattern(id: &str, bee_extra: &str) -> String {
+        format!(
+            "---\ntype: bee.pattern\ntitle: Expiry {id} gadget\ndescription: gadget lesson\nbee:\n  id: {id}\n  lifecycle: active\n  critical: true\n  anchors: [src/a.rs]\n{bee_extra}---\nRead when: gadget breaks.\ngadget body\n"
+        )
+    }
+
+    fn expiry_repo(root: &Path) {
+        init_repo(root);
+        put(root, "src/a.rs", "a1\n");
+        put(root, "docs/knowledge/patterns/fresh.md", &expiry_pattern("fresh", "  expires_at: 2999-01-01\n"));
+        put(root, "docs/knowledge/patterns/stale.md", &expiry_pattern("stale", "  expires_at: 2020-01-01\n"));
+        put(root, "docs/knowledge/patterns/plain.md", &expiry_pattern("plain", ""));
+        commit(root, "bundle");
+    }
+
+    #[test]
+    fn expiry_is_decided_by_a_past_expires_at_on_a_pattern_only() {
+        let parse = |text: &str| parse_ok(text);
+        let stale = parse(&expiry_pattern("s", "  expires_at: 2020-01-01\n"));
+        assert!(is_expired(&stale, "2026-12-18"));
+        assert!(!is_expired(&stale, "2019-12-31"));
+        assert!(!is_expired(&stale, "2020-01-01"), "the expiry day itself is still valid");
+        assert!(!is_expired(&parse(&expiry_pattern("p", "")), "2026-12-18"));
+        assert!(!is_expired(&parse(&expiry_pattern("b", "  expires_at: soon\n")), "2026-12-18"));
+        let area = parse(&concept("a", None, None, "x\n").replace("  lifecycle: active\n", "  lifecycle: active\n  expires_at: 2020-01-01\n"));
+        assert!(!is_expired(&area, "2026-12-18"), "only patterns expire");
+    }
+
+    #[test]
+    fn check_validates_the_shape_of_confidence_expiry_scope_and_dates() {
+        let (_tmp, dir) = bundle();
+        write_bundle_file(&dir, "patterns/good.md", &expiry_pattern("good", "  confidence: high\n  expires_at: 2999-01-01\n  scope: the gadget path\n  verified_at: 2026-12-01\n"));
+        write_bundle_file(&dir, "patterns/bad.md", &expiry_pattern("bad", "  confidence: certain\n  expires_at: 2026-13-40\n  scope: \"\"\n  verified_at: yesterday\n"));
+        let report = check_bundle(&dir, false).unwrap();
+        let codes = |path: &str| -> Vec<String> {
+            report
+                .okf_errors
+                .iter()
+                .chain(report.profile_errors.iter())
+                .filter(|f| f["file"].as_str().is_some_and(|p| p.ends_with(path)))
+                .map(|f| f["code"].as_str().unwrap().to_string())
+                .collect()
+        };
+        assert!(codes("good.md").is_empty(), "{:?}", report.okf_errors);
+        let bad = codes("bad.md");
+        for code in ["malformed_confidence", "malformed_date", "malformed_scope"] {
+            assert!(bad.iter().any(|c| c == code), "{code} missing from {bad:?}");
+        }
+        assert_eq!(bad.iter().filter(|c| *c == "malformed_date").count(), 2, "{bad:?}");
+    }
+
+    #[test]
+    fn search_hides_an_expired_pattern_by_default_and_marks_it_when_included() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        expiry_repo(&root);
+        let dir = root.join("docs").join("knowledge");
+
+        let paths = |hits: &[SearchHit]| hits.iter().map(|h| h.path.clone()).collect::<Vec<_>>();
+        let default = search_bundle(&dir, "gadget", 20, false).unwrap();
+        assert!(!paths(&default).iter().any(|p| p.ends_with("stale.md")), "{:?}", paths(&default));
+        assert!(paths(&default).iter().any(|p| p.ends_with("fresh.md")));
+        assert!(paths(&default).iter().any(|p| p.ends_with("plain.md")));
+
+        let all = search_bundle(&dir, "gadget", 20, true).unwrap();
+        let stale = all.iter().find(|h| h.path.ends_with("stale.md")).expect("--include-expired shows it");
+        assert!(stale.expired);
+        assert!(hit_line(stale).contains("[pattern, expired]"), "{}", hit_line(stale));
+        assert_eq!(hit_row(stale)["expired"], json!(true));
+        assert!(all.iter().filter(|h| !h.path.ends_with("stale.md")).all(|h| !h.expired));
+    }
+
+    #[test]
+    fn list_hides_an_expired_pattern_by_default_and_marks_it_when_included() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(tmp.path()).unwrap().join("repo");
+        expiry_repo(&root);
+        std::fs::create_dir_all(root.join(".bee")).unwrap();
+        std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+
+        let default = super::report_upkeep_wiring_tests::verb_stdout(&root, &["list"]);
+        assert!(default.contains("fresh.md") && default.contains("plain.md"), "{default}");
+        assert!(!default.contains("stale.md"), "{default}");
+
+        let all = super::report_upkeep_wiring_tests::verb_stdout(&root, &["list", "--include-expired"]);
+        let line = all.lines().find(|l| l.contains("stale.md")).unwrap_or_else(|| panic!("{all}"));
+        assert!(line.ends_with(" · expired"), "{line}");
+        assert!(!all.lines().filter(|l| !l.contains("stale.md")).any(|l| l.contains("expired")), "{all}");
+    }
+
+    #[test]
+    fn context_drops_an_expired_critical_pattern_unless_included() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("docs").join("knowledge");
+        write_bundle_file(
+            &dir,
+            "tasks/w1/item.md",
+            "---\ntype: bee.work-item\ntitle: Gadget work\ndescription: gadget\nbee:\n  id: w1\n  lifecycle: active\n---\ngadget work\n",
+        );
+        write_bundle_file(&dir, "patterns/fresh.md", &expiry_pattern("fresh", "  expires_at: 2999-01-01\n"));
+        write_bundle_file(&dir, "patterns/stale.md", &expiry_pattern("stale", "  expires_at: 2020-01-01\n"));
+        let entries = |include: bool| -> Vec<(String, String)> {
+            match build_context_manifest_with(&dir, "w1", 20000.0, &json!(20000), include) {
+                ManifestOut::Built(m) => m["entries"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|e| (e["path"].as_str().unwrap().to_string(), e["reason"].as_str().unwrap().to_string()))
+                    .collect(),
+                _ => panic!("expected manifest"),
+            }
+        };
+        let default = entries(false);
+        assert!(!default.iter().any(|(p, _)| p.ends_with("stale.md")), "{default:?}");
+        assert!(default.iter().any(|(p, _)| p.ends_with("fresh.md")));
+        let all = entries(true);
+        let (_, reason) = all.iter().find(|(p, _)| p.ends_with("stale.md")).expect("included");
+        assert!(reason.ends_with(", expired)") || reason.contains(", expired"), "{reason}");
+    }
+
+    #[test]
+    fn confirm_restores_an_expired_pattern_and_moves_expires_at_forward() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        expiry_repo(&root);
+        let dir = root.join("docs").join("knowledge");
+        let _cwd = Cwd::enter(&root);
+
+        assert!(!search_bundle(&dir, "gadget", 20, false).unwrap().iter().any(|h| h.path.ends_with("stale.md")));
+        assert_eq!(run_verb(&["confirm", "--id", "stale"]), Some(ExitCode::SUCCESS));
+
+        let today = today_iso();
+        assert_eq!(field(&root, "stale", "verified_at"), Some(today.clone()));
+        let expires = field(&root, "stale", "expires_at").expect("expires_at stays");
+        let expected = parse_iso_date(&today).unwrap() + chrono::Duration::days(DEFAULT_EXPIRY_DAYS);
+        assert_eq!(expires, expected.format("%Y-%m-%d").to_string());
+        assert!(search_bundle(&dir, "gadget", 20, false).unwrap().iter().any(|h| h.path.ends_with("stale.md")));
+
+        assert_eq!(field(&root, "plain", "expires_at"), None);
+        assert_eq!(run_verb(&["confirm", "--id", "plain"]), Some(ExitCode::SUCCESS));
+        assert_eq!(field(&root, "plain", "expires_at"), None, "confirm never invents an expiry");
+    }
+
+    #[test]
+    fn confirm_reads_the_expiry_window_from_config() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        expiry_repo(&root);
+        put(&root, ".bee/config.json", "{\"knowledge\":{\"expiry_days\":30}}\n");
+        let _cwd = Cwd::enter(&root);
+        assert_eq!(expiry_days(&root), 30);
+        assert_eq!(run_verb(&["confirm", "--id", "stale"]), Some(ExitCode::SUCCESS));
+        let expected = parse_iso_date(&today_iso()).unwrap() + chrono::Duration::days(30);
+        assert_eq!(field(&root, "stale", "expires_at"), Some(expected.format("%Y-%m-%d").to_string()));
+    }
 }
 
 mod report_upkeep_wiring_tests {
@@ -4437,10 +4593,16 @@ mod report_upkeep_wiring_tests {
     }
 
     fn report_stdout(root: &Path) -> String {
+        verb_stdout(root, &["report"])
+    }
+
+    pub(super) fn verb_stdout(root: &Path, args: &[&str]) -> String {
         let exe = std::env::current_exe().expect("test binary path");
+        let mut argv = vec!["knowledge"];
+        argv.extend(args);
         let out = std::process::Command::new(exe)
             .args([CHILD_TEST, "--exact", "--ignored", "--nocapture"])
-            .env(ARGV_ENV, ["knowledge", "report"].join("\u{1f}"))
+            .env(ARGV_ENV, argv.join("\u{1f}"))
             .current_dir(root)
             .output()
             .expect("spawn the child test binary");

@@ -251,3 +251,39 @@ pub(crate) fn js_is_space(c: char) -> bool {
 pub(crate) fn js_quote_str(s: &str) -> String {
     jsjson::stringify(&Value::String(s.to_string()))
 }
+
+pub(crate) const CONFIDENCE_LEVELS: [&str; 3] = ["low", "medium", "high"];
+pub(crate) const DEFAULT_EXPIRY_DAYS: i64 = 180;
+
+pub(crate) fn parse_iso_date(raw: &str) -> Option<chrono::NaiveDate> {
+    if raw.len() != 10 {
+        return None;
+    }
+    chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok()
+}
+
+pub(crate) fn today_iso() -> String {
+    chrono::Utc::now().format("%Y-%m-%d").to_string()
+}
+
+pub(crate) fn is_expired(data: &Map<String, Value>, today: &str) -> bool {
+    if data.get("type").and_then(Value::as_str) != Some("bee.pattern") {
+        return false;
+    }
+    let Some(Value::String(expires)) = data.get("bee").and_then(|b| b.get("expires_at")) else {
+        return false;
+    };
+    match (parse_iso_date(expires), parse_iso_date(today)) {
+        (Some(expires), Some(today)) => expires < today,
+        _ => false,
+    }
+}
+
+pub(crate) fn expiry_days(root: &Path) -> i64 {
+    read_config_raw(root)
+        .get("knowledge")
+        .and_then(|k| k.get("expiry_days"))
+        .and_then(Value::as_i64)
+        .filter(|days| *days > 0)
+        .unwrap_or(DEFAULT_EXPIRY_DAYS)
+}
