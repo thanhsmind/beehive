@@ -2,7 +2,7 @@
 
 ## Summary
 
-Confirm stamps for two held concepts (D1); consult-loop stays live (D2). Situation: skills/bee-planning/playbooks/docs/docs.md.
+Confirm stamps for two held concepts (D1); consult-loop stays live (D2). Slice 2 rewrites one deferral line in prompt-work-record as a present gap (D3). Situation: skills/bee-planning/playbooks/docs/docs.md.
 
 ## Why
 
@@ -10,7 +10,7 @@ The knowledge upkeep run of 2026-12-18 (second pass) sent one read-only source r
 
 ## Scope
 
-One tiny docs cell, `kuc1218-1`, and its checker `kuc1218-2`. The docs cell edits only the frontmatter stamps of two concepts in `docs/knowledge/`.
+Slice 1: docs cell `kuc1218-1` and checker `kuc1218-2` stamp two concepts. Slice 2: docs cell `kuc1218-3` and checker `kuc1218-4` rewrite one Open Gaps bullet. Every edit stays in `docs/knowledge/`.
 
 ## Load-bearing claims
 
@@ -24,60 +24,62 @@ One tiny docs cell, `kuc1218-1`, and its checker `kuc1218-2`. The docs cell edit
 
 | id | title | files | deps | you see | proof |
 |---|---|---|---|---|---|
-| kuc1218-1 | Confirm the prompt work record and consult loop concepts | the two concepts | — | fresh verified_at and verified_commit stamps | knowledge index --check |
-| kuc1218-2 | Check the confirmed concepts changed only their stamps | the two concepts | kuc1218-1 | a held or drift verdict per concept | knowledge index --check |
+| kuc1218-3 | State the stub-upgrade gap in the present in the prompt work record | prompt-work-record.md | — | one present-tense Open Gaps bullet, no 'later slice' | knowledge index --check |
+| kuc1218-4 | Check the rewritten gap against the tree | prompt-work-record.md | kuc1218-3 | a held or drift verdict | knowledge index --check |
 
 ```json
 [
   {
-    "id": "kuc1218-1",
+    "id": "kuc1218-3",
     "feature": "ku-confirm-20261218",
     "lane": "tiny",
-    "title": "Confirm the prompt work record and consult loop concepts",
-    "action": "Run bee knowledge confirm --id workflow-state-prompt-work-record --id advisor-protocol-consult-loop. Change no concept text. Run bee knowledge index, then bee knowledge index --check and bee knowledge check --strict.",
+    "title": "State the stub-upgrade gap in the present in the prompt work record",
+    "action": "In docs/knowledge/areas/workflow-state/prompt-work-record.md, Open Gaps, replace the bullet that begins 'The board rendering of a promoted card is a later slice' with one bullet: 'No skill line tells an agent when to upgrade a stub with `bee work set`, and nothing renders a promoted card on a board.' Change nothing else. Run bee knowledge index, then bee knowledge index --check.",
     "must_haves": {
       "truths": [
-        "prompt-work-record.md carries bee.verified_at 2026-12-18",
-        "consult-loop.md carries bee.verified_at 2026-12-18",
+        "prompt-work-record.md no longer contains the words 'later slice'",
+        "prompt-work-record.md Open Gaps says no skill line tells an agent when to upgrade a stub with bee work set",
         "bee knowledge index --check passes"
       ]
     },
     "files": [
-      "docs/knowledge/areas/workflow-state/prompt-work-record.md",
-      "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
     ],
     "verify": ".bee/bin/bee knowledge index --check",
-    "slice": 1,
+    "slice": 2,
     "deps": [],
     "decisions": [],
     "read_first": [],
     "role": "docs",
     "affects_skills": [],
     "affects_specs": [
-      "docs/knowledge/areas/workflow-state/prompt-work-record.md",
-      "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
     ]
   },
   {
-    "id": "kuc1218-2",
+    "id": "kuc1218-4",
     "feature": "ku-confirm-20261218",
     "lane": "tiny",
-    "title": "Check the confirmed concepts changed only their stamps",
-    "action": "Diff the two concepts against the feature base and confirm only bee.verified_at and bee.verified_commit changed. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+    "title": "Check the rewritten gap against the tree",
+    "action": "Read the kuc1218-3 diff. Run rg -n 'bee work set' skills and confirm no match. Confirm the diff changes only the one Open Gaps bullet. Run bee knowledge index --check. Report held or drift.",
     "must_haves": {
       "truths": [
-        "the diff of each concept touches only bee.verified_at and bee.verified_commit",
+        "the kuc1218-3 diff changes only the one Open Gaps bullet",
+        "rg 'bee work set' skills finds no match",
         "bee knowledge index --check passes"
       ]
     },
     "files": [
-      "docs/knowledge/areas/workflow-state/prompt-work-record.md",
-      "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
     ],
     "verify": ".bee/bin/bee knowledge index --check",
-    "slice": 1,
-    "deps": ["kuc1218-1"],
-    "decisions": [],
+    "slice": 2,
+    "deps": [
+      "kuc1218-3"
+    ],
+    "decisions": [
+      "0af0f2f6-8ac3-4199-9b0d-ac914d1a2205"
+    ],
     "read_first": [],
     "role": "test",
     "affects_skills": [],
@@ -85,6 +87,10 @@ One tiny docs cell, `kuc1218-1`, and its checker `kuc1218-2`. The docs cell edit
   }
 ]
 ```
+
+## Slice 1 (capped)
+
+kuc1218-1 stamped both concepts at 94a19f7cb; kuc1218-2 checked the diff touches only the stamps.
 
 ## Proof
 

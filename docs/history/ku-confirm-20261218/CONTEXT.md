@@ -16,6 +16,7 @@ This feature stamps a fresh confirm on two area concepts that source readers fou
 |----|----------|-----------------------------------------------|
 | D1 | `bee knowledge confirm` stamps `workflow-state-prompt-work-record` and `advisor-protocol-consult-loop`; no concept text changes. | A source reader found 19 of 19 checkable claims in prompt-work-record held against `activity.rs` and `work.rs`, and 17 of 17 in consult-loop held against `worker-details.md` and `status_full/store.rs`. |
 | D2 | consult-loop stays live. | The reader called it a paraphrase of `worker-details.md`, but `docs/specs/advisor-protocol.md:28-46` links every row to it; retiring it would orphan those rows. |
+| D3 | prompt-work-record's Open Gaps states the stub-upgrade gap in the present: no skill line tells an agent when to run `bee work set`, and nothing renders a promoted card on a board. | `bee close` flagged the "later slice" line as a deferral with no trigger; `rg 'bee work set' skills` finds no line, and only `activity.rs`, `work.rs` and `registry_payload.json` name the work record. |
 
 ## Read set
 
