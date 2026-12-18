@@ -12,8 +12,8 @@ bee:
   sources: [docs/history/factory-p0-numbers/CONTEXT.md, docs/history/factory-p0-numbers/plan.md, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs]
   authoritative_for: "bee-herding: the meaning of job.json usage.cost_usd and usage.cost_basis, and why the historical $19.51 is not a herding cost"
   anchors: [packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs]
-  verified_at: 2026-12-12
-  verified_commit: 1d15fa0313b15f72e0d30040a301f3814d3a39ba
+  verified_at: 2026-12-18
+  verified_commit: 644ca78d31f5294f89f470e4d229940807ff106b
 ---
 
 # Bee Herding — what the herded job cost number means: 1.76 billion tokens, $19.51, and `cost_basis`
