@@ -2954,6 +2954,97 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD BEE-03 independent check."
     },
     "behavior_change": false
+  },
+  {
+    "id": "vr-31",
+    "feature": "verify-results",
+    "title": "Run each bench task in a standalone clone the store cannot reach",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [],
+    "decisions": [
+      "D14",
+      "d48316d2-4419-40ea-9d8a-d3cf91ab234b"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+      "docs/knowledge/areas/workflow-state/bench.md",
+      "docs/history/verify-results/reports/vr-31.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-28t.md",
+      "docs/history/verify-results/reports/vr-12t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-04, finding 1 of docs/history/verify-results/reports/vr-28t.md. The 8 contaminated resume rows did not come from the run worktree: base 8faefb53a has no .bee/bench tree. The run worktree is a linked git worktree of the store, so a bee command inside it resolves to the store root and its .bee/bench/solutions and regressions, and the sibling store checkout is one path away. Make each bench run start in a standalone, non-linked clone of the task base placed outside the store checkout's parent folder (for example under the system temp dir), onboarded the same way the run needs, so `git rev-parse --git-common-dir` inside it is its own and no bee command can resolve to the store. Keep the scrub and the transcript check. Remove the clone after scoring unless --keep. Correct the false cause in bench.md (vr-28t finding 2). Tests with the fake host or a temp git repo: the run directory is not a linked worktree of the store; its common dir is its own; it holds no .bee/bench. No real model run. Report in docs/history/verify-results/reports/vr-31.md. Commit with trailer cell: vr-31.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- bench",
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "must_haves": {
+      "truths": [
+        "a bench run directory is a standalone clone whose git common dir is its own",
+        "no bench run can resolve the store's .bee/bench through a bee command"
+      ],
+      "prohibitions": [
+        "No real model run",
+        "No change to the owner caps",
+        "No code comments",
+        "No bee state edited by hand",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-04: resume runs must run in a clean context."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-31t",
+    "feature": "verify-results",
+    "title": "Check vr-31 independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-31"
+    ],
+    "decisions": [
+      "D14",
+      "d48316d2-4419-40ea-9d8a-d3cf91ab234b"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-31t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-31.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-31. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-31$') and its report. Build the binary and run one bench dry plan and the check-only mode for the resume task; confirm the run directory is a standalone clone (git rev-parse --git-common-dir), that `bee status` inside it does not resolve to the store, and that it holds no .bee/bench. No real model run. Run the cell verify. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-31t.md and commit with trailer cell: vr-31t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- bench",
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No product code changed",
+        "No real model run",
+        "No change to the owner caps",
+        "No code comments",
+        "No bee state edited by hand",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-04 independent check."
+    },
+    "behavior_change": false
   }
 ]
 ```
