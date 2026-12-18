@@ -461,3 +461,100 @@ fn artifact_evidence_without_a_fixture_is_live() {
     assert_eq!(verdict["verification"], "verified", "{verdict}");
     assert_eq!(verdict["evidence_mode"], "live", "{verdict}");
 }
+
+#[cfg(unix)]
+#[test]
+fn vr39t_a_symlink_outside_the_project_to_an_allowed_signers_file_inside_it_is_refused() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let inside = sb.project.path().join(".bee/uat_signers");
+    std::fs::write(&inside, signers_line(&sb.key)).unwrap();
+    set_mode(&inside, 0o444);
+    let link = sb.outside.path().join("signers_link");
+    std::os::unix::fs::symlink(&inside, &link).unwrap();
+    let att = sb.signed("ok.json", |_| {});
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&link));
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+}
+
+#[test]
+fn vr39t_an_attestation_edited_after_signing_is_pending_human() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let signers = sb.signers(&sb.key, 0o444);
+    let att = sb.signed("edited.json", |_| {});
+    let text = std::fs::read_to_string(&att).unwrap().replace("\"g-1\"", "\"g-1 \"");
+    std::fs::write(&att, text).unwrap();
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+}
+
+fn ci_env_check(sb: &Sandbox, runs_env: &Path, flag: bool) -> Value {
+    let request = serde_json::json!({
+        "schema": "bee-verify-request/1", "request_id": "req-env", "event_id": format!("evt-env-{flag}"), "project": "beehive", "goal_id": "g-1", "task_id": "t-1",
+        "profile": "audit", "expected_revision": REVISION,
+        "criteria": [{"criterion_id": "C1", "required": true, "evidence_kind": "ci"}],
+        "evidence": [{"criterion_id": "C1", "evidence_ref": format!("ci:101@{REVISION}"), "executor": "ci:github"}],
+        "issued_at": "2026-12-18T10:00:00Z"
+    });
+    let file = sb.project.path().join(format!("ci-env-{flag}.run.json"));
+    std::fs::write(&file, request.to_string()).unwrap();
+    let empty_path = sb.outside.path().join("empty-path");
+    std::fs::create_dir_all(&empty_path).unwrap();
+    let mut args = vec!["verdict", "check", "--request", file.to_str().unwrap(), "--json"];
+    if flag {
+        args.push("--ci-runs-fixture");
+    }
+    let out = Command::cargo_bin("bee")
+        .unwrap()
+        .args(&args)
+        .current_dir(sb.project.path())
+        .env("HOME", sb.home.path())
+        .env("BEEHIVE_CONFIG_DIR", sb.project.path().join("global"))
+        .env("PATH", &empty_path)
+        .env("BEE_CI_RUNS_FILE", runs_env)
+        .env_remove("BEE_HERDING_WORKER")
+        .env_remove("BEE_UAT_ALLOWED_SIGNERS")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+#[test]
+fn vr39t_a_ci_runs_file_from_the_environment_never_reads_verified() {
+    let sb = Sandbox::new();
+    let runs = sb.project.path().join("ci/runs-success.json");
+    let verdict = ci_env_check(&sb, &runs, true);
+    assert_eq!(verdict["criteria"][0]["outcome"], "pass", "{verdict}");
+    assert_eq!(verdict["criteria"][0]["executor"], "fixture", "{verdict}");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert_eq!(verdict["evidence_mode"], "fixture", "{verdict}");
+    assert_eq!(reasons(&verdict), ["fixture_evidence"], "{verdict}");
+    let verdict = ci_env_check(&sb, &runs, false);
+    assert_ne!(verdict["criteria"][0]["outcome"], "pass", "{verdict}");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert_eq!(verdict["evidence_mode"], "live", "{verdict}");
+}
+
+#[test]
+#[ignore = "vr-39t finding F1: red until a same-user worker cannot mint the default allowed_signers file"]
+fn vr39t_a_worker_made_default_allowed_signers_file_is_not_a_trusted_source() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let worker = Key::new(sb.project.path(), "worker_key");
+    let user_file = sb.home.path().join(".config/bee/uat_allowed_signers");
+    std::fs::create_dir_all(user_file.parent().unwrap()).unwrap();
+    std::fs::write(&user_file, signers_line(&worker)).unwrap();
+    set_mode(&user_file, 0o444);
+    let att = sb.attestation("worker.json", |_| {});
+    worker.sign(&att);
+    let verdict = sb.check("approved", &sig_ref(&att), None);
+    assert_ne!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+}
