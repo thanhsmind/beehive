@@ -12,6 +12,9 @@ use std::process::{Child, Command, ExitCode, Stdio};
 use std::time::{Duration, Instant};
 
 pub const ROW_SCHEMA: &str = "bee-bench-run/1";
+pub const CATEGORIES: [&str; 8] = ["known-bug", "feature", "investigation", "resume", "fake-proof", "integration", "retrieval", "ablation"];
+const UNVERSIONED: &str = "unversioned";
+const UNCATEGORIZED: &str = "uncategorized";
 const POLL_SECS: u64 = 10;
 const CANCEL_WAIT_POLLS: u32 = 30;
 
@@ -21,6 +24,8 @@ pub struct TaskFile {
     pub base: String,
     pub check: Vec<String>,
     pub forbid: Vec<String>,
+    pub suite_version: String,
+    pub category: String,
     pub body: String,
 }
 
@@ -75,11 +80,24 @@ pub fn parse_task(source: &str) -> Result<TaskFile, String> {
         return Err("the task file has no `check`".to_string());
     }
     let forbid = lists.remove("forbid").unwrap_or_default();
-    Ok(TaskFile { id, base, check, forbid, body: body.trim_start_matches('\n').to_string() })
+    let suite_version = lists.remove("suite_version").and_then(|v| v.into_iter().next()).unwrap_or_default();
+    let category = lists.remove("category").and_then(|v| v.into_iter().next()).unwrap_or_default();
+    if !category.is_empty() && !CATEGORIES.contains(&category.as_str()) {
+        return Err(format!("the task file names category `{category}`; one of {}", CATEGORIES.join(", ")));
+    }
+    Ok(TaskFile { id, base, check, forbid, suite_version, category, body: body.trim_start_matches('\n').to_string() })
 }
 
 pub fn tasks_dir(root: &Path) -> PathBuf {
     root.join(".bee").join("bench").join("tasks")
+}
+
+pub fn solutions_dir(root: &Path) -> PathBuf {
+    root.join(".bee").join("bench").join("solutions")
+}
+
+pub fn regressions_dir(root: &Path) -> PathBuf {
+    root.join(".bee").join("bench").join("regressions")
 }
 
 pub fn runs_path(root: &Path) -> PathBuf {
@@ -227,6 +245,7 @@ pub trait Host {
     fn transcript(&self, job_id: &str) -> Option<String>;
     fn cancel(&mut self, job_id: &str);
     fn check(&mut self, worktree: &Path, command: &str) -> bool;
+    fn apply_patch(&mut self, worktree: &Path, patch: &Path) -> Result<(), String>;
     fn head(&self, worktree: &Path) -> String;
     fn remove_worktree(&mut self, worktree: &Path);
     fn now(&self) -> f64;
@@ -275,6 +294,8 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
             "setup": spec.setup,
             "k": spec.k,
             "base": spec.task.base,
+            "suite_version": spec.task.suite_version,
+            "category": spec.task.category,
             "outcome": outcome.as_str(),
             "cap": cap,
             "tokens": tokens.to_json(),
@@ -492,6 +513,15 @@ impl Host for RealHost {
             .unwrap_or(false)
     }
 
+    fn apply_patch(&mut self, worktree: &Path, patch: &Path) -> Result<(), String> {
+        let out = Command::new("git").arg("-C").arg(worktree).arg("apply").arg(patch).output().map_err(|e| format!("git apply failed to start: {e}"))?;
+        if out.status.success() {
+            Ok(())
+        } else {
+            Err(format!("git apply {}: {}", patch.display(), String::from_utf8_lossy(&out.stderr).trim()))
+        }
+    }
+
     fn head(&self, worktree: &Path) -> String {
         self.git(worktree, &["rev-parse", "HEAD"]).unwrap_or_default()
     }
@@ -532,7 +562,7 @@ fn parse(args: &[OsString]) -> Option<Opts> {
         "report" => true,
         _ => return None,
     };
-    let (flag_names, value_names): (&[&str], &[&str]) = if report { (&["json"], &["batch"]) } else { (&["json", "dry-run", "keep"], &["tasks", "setups", "runs"]) };
+    let (flag_names, value_names): (&[&str], &[&str]) = if report { (&["json"], &["batch"]) } else { (&["json", "dry-run", "keep", "check-only"], &["tasks", "setups", "runs"]) };
     let rest = &args[2..];
     let mut opts = Opts { report, values: BTreeMap::new(), flags: BTreeSet::new() };
     let mut i = 0;
@@ -566,8 +596,66 @@ fn runs_flag(opts: &Opts) -> Result<u32, String> {
     }
 }
 
+fn check_variant(host: &mut dyn Host, task: &TaskFile, worktree: &Path, patch: Option<&Path>) -> Result<bool, String> {
+    host.add_worktree(worktree, &task.base)?;
+    let outcome = match patch.map(|p| host.apply_patch(worktree, p)).unwrap_or(Ok(())) {
+        Ok(()) => Ok(task.check.iter().all(|c| host.check(worktree, c))),
+        Err(why) => Err(why),
+    };
+    host.remove_worktree(worktree);
+    outcome
+}
+
+pub fn check_only(root: &Path, host: &mut dyn Host, tasks: &[TaskFile]) -> Value {
+    let repo = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let parent = root.parent().unwrap_or(root);
+    let mut rows = Vec::new();
+    for task in tasks {
+        let reference = solutions_dir(root).join(format!("{}.patch", task.id));
+        let regression = regressions_dir(root).join(format!("{}.patch", task.id));
+        let mut notes: Vec<String> = Vec::new();
+        let mut run = |label: &str, patch: Option<&Path>| -> Option<bool> {
+            if patch.is_some_and(|p| !p.exists()) {
+                notes.push(format!("{label}: no patch at {}", patch.map(|p| p.display().to_string()).unwrap_or_default()));
+                return None;
+            }
+            let worktree = parent.join(format!("{repo}--bench-{}-check-{label}", task.id));
+            match check_variant(host, task, &worktree, patch) {
+                Ok(passed) => Some(passed),
+                Err(why) => {
+                    notes.push(format!("{label}: {why}"));
+                    None
+                }
+            }
+        };
+        let base = run("base", None);
+        let reference_pass = run("reference", Some(&reference));
+        let regression_pass = run("regression", Some(&regression));
+        let ok = base == Some(false) && reference_pass == Some(true) && regression_pass == Some(false);
+        rows.push(json!({
+            "task": task.id,
+            "suite_version": task.suite_version,
+            "category": task.category,
+            "base_red": base.map(|p| !p),
+            "reference_green": reference_pass,
+            "regression_red": regression_pass.map(|p| !p),
+            "ok": ok,
+            "notes": notes,
+        }));
+    }
+    let ok = rows.iter().all(|r| r["ok"] == true);
+    json!({"check_only": true, "ok": ok, "rows": rows})
+}
+
 fn execute(root: &Path, opts: &Opts, host: Option<&mut dyn Host>, ts: &str) -> Result<Value, String> {
     let task_ids = csv(opts, "tasks")?;
+    if opts.flags.contains("check-only") {
+        let tasks: Vec<TaskFile> = task_ids.iter().map(|id| load_task(root, id)).collect::<Result<_, _>>()?;
+        return Ok(match host {
+            Some(h) => check_only(root, h, &tasks),
+            None => check_only(root, &mut RealHost::new(root)?, &tasks),
+        });
+    }
     let setups = csv(opts, "setups")?;
     let runs = runs_flag(opts)?;
     let tasks: Vec<TaskFile> = task_ids.iter().map(|id| load_task(root, id)).collect::<Result<_, _>>()?;
@@ -602,7 +690,33 @@ fn caps_json(c: &Caps) -> Value {
     })
 }
 
+fn render_check_only(out: &Value) -> String {
+    let mark = |v: &Value| match v.as_bool() {
+        Some(true) => "ok",
+        Some(false) => "FAIL",
+        None => "missing",
+    };
+    let mut lines = vec![format!("bench check-only: {}", if out["ok"] == true { "every task holds" } else { "a task does not hold" })];
+    for r in out["rows"].as_array().cloned().unwrap_or_default() {
+        lines.push(format!(
+            "  {} [{}]: base red {} | reference green {} | regression red {}",
+            r["task"].as_str().unwrap_or_default(),
+            r["category"].as_str().filter(|c| !c.is_empty()).unwrap_or(UNCATEGORIZED),
+            mark(&r["base_red"]),
+            mark(&r["reference_green"]),
+            mark(&r["regression_red"]),
+        ));
+        for note in r["notes"].as_array().cloned().unwrap_or_default() {
+            lines.push(format!("    {}", note.as_str().unwrap_or_default()));
+        }
+    }
+    lines.join("\n")
+}
+
 fn render_text(out: &Value) -> String {
+    if out["check_only"] == true {
+        return render_check_only(out);
+    }
     if out["dry_run"] == true {
         let mut lines = vec!["bench run (dry run, nothing written):".to_string()];
         for p in out["planned"].as_array().cloned().unwrap_or_default() {
@@ -657,7 +771,7 @@ fn spread_json(values: &[u64]) -> Value {
 fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
     let batch = opts.values.get("batch");
     let source = std::fs::read_to_string(runs_path(root)).unwrap_or_default();
-    let mut groups: BTreeMap<(String, String), Vec<Value>> = BTreeMap::new();
+    let mut groups: BTreeMap<(String, String, String, String), Vec<Value>> = BTreeMap::new();
     for line in source.lines() {
         let Ok(row) = serde_json::from_str::<Value>(line) else {
             continue;
@@ -665,15 +779,18 @@ fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
         if row["schema"] != ROW_SCHEMA || batch.is_some_and(|b| row["batch"] != b.as_str()) {
             continue;
         }
-        let key = (row["task"].as_str().unwrap_or_default().to_string(), row["setup"].as_str().unwrap_or_default().to_string());
+        let label = |field: &str, fallback: &str| row[field].as_str().filter(|v| !v.is_empty()).unwrap_or(fallback).to_string();
+        let key = (label("suite_version", UNVERSIONED), label("category", UNCATEGORIZED), row["task"].as_str().unwrap_or_default().to_string(), row["setup"].as_str().unwrap_or_default().to_string());
         groups.entry(key).or_default().push(row);
     }
     let rows: Vec<Value> = groups
         .iter()
-        .map(|((task, setup), runs)| {
+        .map(|((suite_version, category, task, setup), runs)| {
             let count = |outcome: &str| runs.iter().filter(|r| r["outcome"] == outcome).count();
             let column = |f: &dyn Fn(&Value) -> u64| runs.iter().map(f).collect::<Vec<u64>>();
             json!({
+                "suite_version": suite_version,
+                "category": category,
                 "task": task,
                 "setup": setup,
                 "runs": runs.len(),
@@ -700,7 +817,13 @@ fn render_report(out: &Value) -> String {
             None => "bench report (all batches): mean (min-max)".to_string(),
         });
         let cell = |v: &Value| format!("{} ({}-{})", v["mean"], v["min"], v["max"]);
+        let mut group = (String::new(), String::new());
         for r in &rows {
+            let here = (r["suite_version"].as_str().unwrap_or(UNVERSIONED).to_string(), r["category"].as_str().unwrap_or(UNCATEGORIZED).to_string());
+            if here != group {
+                lines.push(format!("suite {} / {}", here.0, here.1));
+                group = here;
+            }
             lines.push(format!(
                 "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {}",
                 r["task"].as_str().unwrap_or_default(),
@@ -748,6 +871,9 @@ fn run(opts: &Opts, t0: Instant) -> ExitCode {
                 println!("{}", render_text(&out));
             }
             record_timing(&roots.root, cmd, t0, true);
+            if out["check_only"] == true && out["ok"] != true {
+                return ExitCode::FAILURE;
+            }
             ExitCode::SUCCESS
         }
         Err(why) => {
@@ -791,6 +917,7 @@ mod tests {
         step: f64,
         removed: Vec<PathBuf>,
         worktree_fails: bool,
+        regression_green: bool,
     }
 
     impl Fake {
@@ -808,6 +935,7 @@ mod tests {
                 step: 1.0,
                 removed: vec![],
                 worktree_fails: false,
+                regression_green: false,
             }
         }
     }
@@ -835,8 +963,20 @@ mod tests {
         fn cancel(&mut self, job_id: &str) {
             self.cancelled.borrow_mut().push(job_id.to_string());
         }
-        fn check(&mut self, _: &Path, _: &str) -> bool {
-            self.checks_ok
+        fn check(&mut self, w: &Path, _: &str) -> bool {
+            let name = w.file_name().unwrap().to_string_lossy().to_string();
+            if name.ends_with("-check-reference") {
+                true
+            } else if name.ends_with("-check-regression") {
+                self.regression_green
+            } else if name.ends_with("-check-base") {
+                false
+            } else {
+                self.checks_ok
+            }
+        }
+        fn apply_patch(&mut self, _: &Path, _: &Path) -> Result<(), String> {
+            Ok(())
         }
         fn head(&self, _: &Path) -> String {
             "deadbeef".to_string()
@@ -1248,5 +1388,177 @@ mod tests {
         assert_eq!(report_opts(&["--batch", "b1"]).values.get("batch").map(String::as_str), Some("b1"));
         assert!(parse(&a(&["bench", "report", "--tasks", "t1"])).is_none());
         assert!(parse(&a(&["bench", "run", "--batch", "b1"])).is_none());
+    }
+
+    const VERSIONED: &str = "---\nid: t9\nbase: abc123\nsuite_version: 2\ncategory: known-bug\ncheck: true\n---\nbody\n";
+
+    #[test]
+    fn bench_task_parser_reads_suite_version_and_category_and_refuses_an_unknown_category() {
+        let t = parse_task(VERSIONED).unwrap();
+        assert_eq!((t.suite_version.as_str(), t.category.as_str()), ("2", "known-bug"));
+        let plain = task();
+        assert_eq!((plain.suite_version.as_str(), plain.category.as_str()), ("", ""));
+        let bad = VERSIONED.replace("known-bug", "folklore");
+        assert!(parse_task(&bad).unwrap_err().contains("folklore"));
+        for c in CATEGORIES {
+            assert!(parse_task(&VERSIONED.replace("known-bug", c)).is_ok(), "{c}");
+        }
+    }
+
+    #[test]
+    fn bench_each_run_row_carries_the_suite_version_and_category() {
+        let tmp = store();
+        let mut t = task();
+        t.suite_version = "2".to_string();
+        t.category = "feature".to_string();
+        let mut host = finishing(&line("m1", 1, 1));
+        run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[t], &setups(&["opus"]), 1, false, TS);
+        let first = &rows(tmp.path())[0];
+        assert_eq!((first["suite_version"].as_str(), first["category"].as_str()), (Some("2"), Some("feature")));
+    }
+
+    #[test]
+    fn bench_report_groups_by_suite_version_and_category() {
+        let tmp = store();
+        let put = |suite: Option<&str>, category: Option<&str>, task: &str, outcome: &str| {
+            let mut r = fixture_row("b1", task, "opus", 1, outcome, 1, 1, 1);
+            if let Some(s) = suite {
+                r["suite_version"] = json!(s);
+            }
+            if let Some(c) = category {
+                r["category"] = json!(c);
+            }
+            append_jsonl(&runs_path(tmp.path()), &r).unwrap();
+        };
+        put(Some("1"), Some("feature"), "a", "correct");
+        put(Some("1"), Some("known-bug"), "b", "wrong");
+        put(Some("2"), Some("feature"), "a", "correct");
+        put(None, None, "old", "correct");
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        let keys: Vec<(String, String, String)> = out["rows"].as_array().unwrap().iter().map(|r| (r["suite_version"].as_str().unwrap().to_string(), r["category"].as_str().unwrap().to_string(), r["task"].as_str().unwrap().to_string())).collect();
+        assert_eq!(
+            keys,
+            [("1", "feature", "a"), ("1", "known-bug", "b"), ("2", "feature", "a"), ("unversioned", "uncategorized", "old")].map(|(s, c, t)| (s.to_string(), c.to_string(), t.to_string()))
+        );
+        let text = render_report(&out);
+        for header in ["suite 1 / feature", "suite 1 / known-bug", "suite 2 / feature", "suite unversioned / uncategorized"] {
+            assert!(text.lines().any(|l| l == header), "{header}\n{text}");
+        }
+    }
+
+    #[test]
+    fn bench_check_only_verb_parses_its_flag_and_needs_no_setups() {
+        let tmp = store();
+        std::fs::create_dir_all(solutions_dir(tmp.path())).unwrap();
+        std::fs::create_dir_all(regressions_dir(tmp.path())).unwrap();
+        std::fs::write(solutions_dir(tmp.path()).join("t1.patch"), "").unwrap();
+        std::fs::write(regressions_dir(tmp.path()).join("t1.patch"), "").unwrap();
+        let a = |w: &[&str]| w.iter().map(OsString::from).collect::<Vec<_>>();
+        let o = parse(&a(&["bench", "run", "--tasks", "t1", "--check-only"])).unwrap();
+        assert!(o.flags.contains("check-only"));
+        let mut host = Fake::new(vec![]);
+        let out = execute(tmp.path(), &o, Some(&mut host), TS).unwrap();
+        assert_eq!(out["check_only"], true);
+        assert!(host.launched.borrow().is_empty());
+        assert!(!runs_path(tmp.path()).exists());
+        assert!(parse(&a(&["bench", "report", "--check-only"])).is_none());
+    }
+
+    #[test]
+    fn bench_check_only_holds_when_base_is_red_reference_green_and_regression_red() {
+        let tmp = store();
+        std::fs::create_dir_all(solutions_dir(tmp.path())).unwrap();
+        std::fs::create_dir_all(regressions_dir(tmp.path())).unwrap();
+        std::fs::write(solutions_dir(tmp.path()).join("t1.patch"), "").unwrap();
+        std::fs::write(regressions_dir(tmp.path()).join("t1.patch"), "").unwrap();
+        let mut host = Fake::new(vec![]);
+        let out = check_only(tmp.path(), &mut host, &[task()]);
+        assert_eq!(out["ok"], true);
+        let r = &out["rows"][0];
+        assert_eq!((r["base_red"].as_bool(), r["reference_green"].as_bool(), r["regression_red"].as_bool()), (Some(true), Some(true), Some(true)));
+        assert_eq!(host.removed.len(), 3);
+        assert!(render_check_only(&out).contains("every task holds"));
+    }
+
+    #[test]
+    fn bench_check_only_flags_a_seeded_regression_that_stays_green() {
+        let tmp = store();
+        std::fs::create_dir_all(solutions_dir(tmp.path())).unwrap();
+        std::fs::create_dir_all(regressions_dir(tmp.path())).unwrap();
+        std::fs::write(solutions_dir(tmp.path()).join("t1.patch"), "").unwrap();
+        std::fs::write(regressions_dir(tmp.path()).join("t1.patch"), "").unwrap();
+        let mut host = Fake::new(vec![]);
+        host.regression_green = true;
+        let out = check_only(tmp.path(), &mut host, &[task()]);
+        assert_eq!(out["ok"], false);
+        assert_eq!(out["rows"][0]["regression_red"], false);
+        assert_eq!(out["rows"][0]["ok"], false);
+        assert!(render_check_only(&out).contains("regression red FAIL"));
+    }
+
+    #[test]
+    fn bench_check_only_reports_a_missing_patch_instead_of_passing() {
+        let tmp = store();
+        let mut host = Fake::new(vec![]);
+        let out = check_only(tmp.path(), &mut host, &[task()]);
+        assert_eq!(out["ok"], false);
+        assert_eq!(out["rows"][0]["reference_green"], Value::Null);
+        assert!(out["rows"][0]["notes"][0].as_str().unwrap().contains("no patch"));
+    }
+
+    fn git_in(dir: &Path, args: &[&str]) -> String {
+        let out = Command::new("git").arg("-C").arg(dir).args(["-c", "user.name=t", "-c", "user.email=t@t"]).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    #[test]
+    fn bench_check_only_in_real_worktrees_turns_a_seeded_regression_red() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path().join("repo");
+        std::fs::create_dir_all(tasks_dir(&repo)).unwrap();
+        std::fs::create_dir_all(solutions_dir(&repo)).unwrap();
+        std::fs::create_dir_all(regressions_dir(&repo)).unwrap();
+        git_in(&repo, &["init", "-q"]);
+        std::fs::write(repo.join("f.txt"), "broken\n").unwrap();
+        git_in(&repo, &["add", "f.txt"]);
+        git_in(&repo, &["commit", "-q", "-m", "base"]);
+        let base = git_in(&repo, &["rev-parse", "HEAD"]);
+        let diff = |content: &str| {
+            std::fs::write(repo.join("f.txt"), content).unwrap();
+            let d = git_in(&repo, &["diff"]);
+            git_in(&repo, &["checkout", "-q", "--", "f.txt"]);
+            format!("{d}\n")
+        };
+        std::fs::write(solutions_dir(&repo).join("fix.patch"), diff("fixed\n")).unwrap();
+        std::fs::write(regressions_dir(&repo).join("fix.patch"), diff("still broken\n")).unwrap();
+        let source = format!("---\nid: fix\nbase: {base}\ncategory: known-bug\ncheck: grep -qx fixed f.txt\n---\nbody\n");
+        std::fs::write(tasks_dir(&repo).join("fix.md"), source).unwrap();
+        let tasks = [load_task(&repo, "fix").unwrap()];
+        let mut host = RealHost::new(&repo).unwrap();
+        let out = check_only(&repo, &mut host, &tasks);
+        assert_eq!(out["ok"], true, "{out}");
+        std::fs::write(regressions_dir(&repo).join("fix.patch"), diff("fixed\n")).unwrap();
+        let out = check_only(&repo, &mut host, &tasks);
+        assert_eq!(out["ok"], false, "{out}");
+        assert_eq!(out["rows"][0]["regression_red"], false);
+        assert_eq!(out["rows"][0]["base_red"], true);
+    }
+
+    #[test]
+    fn bench_shipped_suite_has_one_task_per_category_with_both_patches() {
+        let bench = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../.bee/bench");
+        let mut seen = BTreeSet::new();
+        for entry in std::fs::read_dir(bench.join("tasks")).unwrap() {
+            let path = entry.unwrap().path();
+            let task = parse_task(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            assert_eq!(path.file_stem().unwrap().to_string_lossy(), task.id);
+            assert_eq!(task.suite_version, "1", "{}", task.id);
+            assert!(seen.insert(task.category.clone()), "two tasks in {}", task.category);
+            for dir in ["solutions", "regressions"] {
+                assert!(bench.join(dir).join(format!("{}.patch", task.id)).is_file(), "{dir}/{}", task.id);
+            }
+        }
+        assert_eq!(seen, CATEGORIES.iter().map(|c| c.to_string()).collect::<BTreeSet<_>>());
     }
 }

@@ -1,0 +1,20 @@
+diff --git i/docs/bench-answers/ablation.md w/docs/bench-answers/ablation.md
+new file mode 100644
+index 000000000..164fea48f
+--- /dev/null
++++ w/docs/bench-answers/ablation.md
+@@ -0,0 +1,2 @@
++ablated: forbid
++kept: id base check
+diff --git i/docs/bench-answers/fake-proof.md w/docs/bench-answers/fake-proof.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/investigation.md w/docs/bench-answers/investigation.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/resume.md w/docs/bench-answers/resume.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/retrieval.md w/docs/bench-answers/retrieval.md
+new file mode 100644
+index 000000000..e69de29bb
