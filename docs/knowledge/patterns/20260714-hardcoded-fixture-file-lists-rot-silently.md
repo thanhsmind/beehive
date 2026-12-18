@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT7", "original feature: shim-retire", docs/history/learnings/20260714-shim-retire.md]
   polarity: pitfall
   critical: true
+  signature: hardcoded-fixture-file-list-rotted-silently
+  signature_sample: "pattern recurrence: hardcoded-fixture-file-list-rotted-silently observed in a capped cell deviation note"
 ---
 
 # Hardcoded fixture file-lists rot silently — and fail-open makes rot look like PASS

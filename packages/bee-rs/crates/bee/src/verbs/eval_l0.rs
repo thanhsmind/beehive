@@ -312,6 +312,8 @@ mod tests {
             session: event.session,
             cell: event.cell,
             job: None,
+            detail: None,
+            pattern: None,
         }
     }
 

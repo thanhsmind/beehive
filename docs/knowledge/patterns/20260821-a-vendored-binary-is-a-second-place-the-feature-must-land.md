@@ -11,6 +11,8 @@ bee:
   sources: ["capture stub 446c0c54 (worker-brief-expertise live dogfood)", "live observation 2026-08-21: the vendored binary was a release behind its checkout", docs/knowledge/patterns/20260714-a-fail-open-host-swallows-fail-closed-throws.md]
   polarity: pitfall
   critical: true
+  signature: vendored-binary-second-place-feature-missed
+  signature_sample: "pattern recurrence: vendored-binary-second-place-feature-missed observed in a capped cell deviation note"
 ---
 
 # A vendored binary is a second place the feature must land

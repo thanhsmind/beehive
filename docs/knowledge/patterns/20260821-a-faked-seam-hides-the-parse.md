@@ -15,6 +15,7 @@ bee:
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/herding/run.rs (extract_agent_wait_status, pinned to a captured live reply in extract_agent_wait_status_reads_the_captured_live_reply)"
   signature: faked-trait-seam-hides-real-parse
+  signature_sample: "pattern recurrence: faked-trait-seam-hides-real-parse observed in a capped cell deviation note"
 ---
 
 # A faked seam hides the parse

@@ -11,6 +11,8 @@ bee:
   sources: ["multisession-native cell multisession-native-1 (trace .bee/cells/multisession-native-1.json, commit c794eda, 2026-07-24)", "advisor consult finding C1, docs/history/multisession-native/CONTEXT.md D10a"]
   polarity: pitfall
   critical: true
+  signature: lost-update-race-only-one-writer-locks
+  signature_sample: "pattern recurrence: lost-update-race-only-one-writer-locks observed in a capped cell deviation note"
 ---
 
 # A lost-update race between two writers of one record closes only when BOTH lock — locking one side moves the race, it does not close it

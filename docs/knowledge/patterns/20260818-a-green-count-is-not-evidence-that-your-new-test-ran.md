@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "run the new test by exact name and read its own count — `cargo test --release <manifest> --bin <bin> <test_name>` printing `0 passed, N filtered out` is the signal; the whole-suite total cannot show it"
+  signature: green-count-did-not-include-the-new-test
+  signature_sample: "pattern recurrence: green-count-did-not-include-the-new-test observed in a capped cell deviation note"
 ---
 
 # A green count is not evidence that your new test ran

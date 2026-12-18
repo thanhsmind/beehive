@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "compare the per-target `test result:` lines against the number of targets the workspace has — a run that stops early prints fewer; `cargo test --no-fail-fast` prints them all"
+  signature: cargo-test-stopped-at-first-failing-target
+  signature_sample: "pattern recurrence: cargo-test-stopped-at-first-failing-target observed in a capped cell deviation note"
 ---
 
 # One red hides the rest — cargo test stops at the first failing target

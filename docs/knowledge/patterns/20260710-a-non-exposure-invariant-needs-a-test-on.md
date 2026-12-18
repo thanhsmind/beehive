@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT16", "original feature: evolving-loop slice B"]
   polarity: pitfall
   critical: true
+  signature: non-exposure-invariant-untested-on-one-output-surface
+  signature_sample: "pattern recurrence: non-exposure-invariant-untested-on-one-output-surface observed in a capped cell deviation note"
 ---
 
 # A non-exposure invariant needs a test on every output surface it crosses

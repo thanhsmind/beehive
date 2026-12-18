@@ -10,6 +10,8 @@ bee:
   sources: ["docs/history/herding-preflight-test-seam/CONTEXT.md", "cell hpts-1 (commit 94c1b62bf)", "the defect it fixes: cell ihr-2, same day"]
   polarity: pitfall
   critical: true
+  signature: exit-code-shared-by-several-paths-proved-no-side-effect
+  signature_sample: "pattern recurrence: exit-code-shared-by-several-paths-proved-no-side-effect observed in a capped cell deviation note"
 ---
 
 # An exit code several paths produce cannot prove a side effect did not happen

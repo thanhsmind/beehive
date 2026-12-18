@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT32", "original feature: fresh-session-handoff", docs/history/learnings/20260714-fresh-session-handoff.md]
   polarity: pitfall
   critical: true
+  signature: fail-open-host-swallowed-fail-closed-throw
+  signature_sample: "pattern recurrence: fail-open-host-swallowed-fail-closed-throw observed in a capped cell deviation note"
 ---
 
 # A fail-open host swallows fail-closed throws into an allow

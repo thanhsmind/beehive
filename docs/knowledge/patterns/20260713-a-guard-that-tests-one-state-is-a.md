@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs (is_terminal_phase tests the SET {idle, compounding-complete}, never one state)"
+  signature: guard-tested-one-of-several-equivalent-states
+  signature_sample: "pattern recurrence: guard-tested-one-of-several-equivalent-states observed in a capped cell deviation note"
 ---
 
 # A guard that tests one state is a law with a hole

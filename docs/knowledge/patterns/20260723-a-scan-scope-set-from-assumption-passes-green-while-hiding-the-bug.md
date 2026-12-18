@@ -11,6 +11,8 @@ bee:
   sources: ["okf-integration-close-f4 (an instruction-layer audit whose own grep omitted hooks/, where the P1 was; trace in `.bee/cells/`, 2026-07-22)", "judge-record-tags cells jrt-1, jrt-2 (a tagless-decision census scoped to lib/** that passed green while bee.mjs carried a live instance; traces in `.bee/cells/`, 2026-07-23)"]
   polarity: pitfall
   critical: true
+  signature: scan-scope-chosen-by-assumption-hid-the-bug
+  signature_sample: "pattern recurrence: scan-scope-chosen-by-assumption-hid-the-bug observed in a capped cell deviation note"
 ---
 
 # A scan scope set from assumption passes green while hiding the very bug it was built to catch

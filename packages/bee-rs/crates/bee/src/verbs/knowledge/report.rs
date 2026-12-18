@@ -65,6 +65,22 @@ fn is_critical_pattern(concept: &Concept) -> bool {
         && matches!(bee_of(&concept.data).get("critical"), Some(Value::Bool(true)))
 }
 
+pub(crate) fn critical_signatures(root: &Path) -> Vec<(String, String)> {
+    let Some(dir) = bundle_dir(root) else { return Vec::new() };
+    let Some(mut concepts) = collect_concepts(&dir) else { return Vec::new() };
+    concepts.sort_by(|a, b| a.path.cmp(&b.path));
+    concepts
+        .iter()
+        .filter(|c| is_critical_pattern(c))
+        .filter_map(|c| {
+            let bee = bee_of(&c.data);
+            let id = bee.get("id")?.as_str()?.to_string();
+            let signature = bee.get("signature")?.as_str()?.to_string();
+            Some((id, signature))
+        })
+        .collect()
+}
+
 // ─── matching (literal substring, no fuzzy matching) ───────────────────────
 
 /// The first 10 bytes of an ISO `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss.sssZ`

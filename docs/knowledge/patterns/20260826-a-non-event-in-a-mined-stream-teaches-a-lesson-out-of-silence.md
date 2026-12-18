@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "before writing a record meaning NOTHING HAPPENED, ask who reads that stream in bulk — if anything mines it for patterns, the non-event needs its own field, not a row alongside real events"
+  signature: non-event-written-into-mined-stream-taught-by-silence
+  signature_sample: "pattern recurrence: non-event-written-into-mined-stream-taught-by-silence observed in a capped cell deviation note"
 ---
 
 # A non-event written into a mined stream teaches a lesson out of silence

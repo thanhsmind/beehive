@@ -99,7 +99,7 @@ mod search;
 mod routing;
 mod promote;
 mod bootstrap;
-mod report;
+pub(crate) mod report;
 mod pack;
 mod consolidate;
 mod ownership;

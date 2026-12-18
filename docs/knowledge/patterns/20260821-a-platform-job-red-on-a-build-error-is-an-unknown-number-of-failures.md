@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: prose
   evidence_ref: "the Windows lane runs `cargo test --release` with no preceding build step (.github/workflows/windows.yml), so a compile error and a failing assertion arrive as the same red; the Linux lane (.github/workflows/ci.yml) already builds separately"
+  signature: platform-job-red-on-build-error-hid-failure-count
+  signature_sample: "pattern recurrence: platform-job-red-on-build-error-hid-failure-count observed in a capped cell deviation note"
 ---
 
 # A platform job red on a build error is an unknown number of failures

@@ -1,4 +1,4 @@
-use crate::errors::{ErrorEvent, Source};
+use crate::errors::{matching_pattern, CriticalSignature, ErrorEvent, Source};
 use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::report_outcomes::parse_since;
@@ -30,6 +30,7 @@ enum GroupBy {
     Feature,
     Role,
     Source,
+    Pattern,
 }
 
 impl GroupBy {
@@ -39,6 +40,7 @@ impl GroupBy {
             "feature" => Some(GroupBy::Feature),
             "role" => Some(GroupBy::Role),
             "source" => Some(GroupBy::Source),
+            "pattern" => Some(GroupBy::Pattern),
             _ => None,
         }
     }
@@ -49,6 +51,7 @@ impl GroupBy {
             GroupBy::Feature => "feature",
             GroupBy::Role => "role",
             GroupBy::Source => "source",
+            GroupBy::Pattern => "pattern",
         }
     }
 }
@@ -115,6 +118,8 @@ pub(crate) struct Row {
     pub(crate) session: Option<String>,
     pub(crate) cell: Option<String>,
     pub(crate) job: Option<String>,
+    pub(crate) detail: Option<String>,
+    pub(crate) pattern: Option<String>,
 }
 
 #[derive(Default, Debug)]
@@ -169,6 +174,8 @@ fn from_event(event: ErrorEvent) -> Option<Row> {
         session: event.session,
         cell: event.cell,
         job: event.job,
+        detail: event.detail,
+        pattern: None,
     })
 }
 
@@ -188,6 +195,8 @@ fn ledger_rows(text: &str) -> Vec<Row> {
                 session: text_field(&v, "session"),
                 cell: text_field(&v, "cell"),
                 job: text_field(&v, "job"),
+                detail: text_field(&v, "detail"),
+                pattern: None,
             })
         })
         .collect()
@@ -273,6 +282,7 @@ fn group_key(row: &Row, by: GroupBy) -> String {
         GroupBy::Source => row.source.clone(),
         GroupBy::Feature => row.feature.clone().unwrap_or_else(|| NONE_KEY.to_string()),
         GroupBy::Role => row.role.clone().unwrap_or_else(|| NONE_KEY.to_string()),
+        GroupBy::Pattern => row.pattern.clone().unwrap_or_else(|| NONE_KEY.to_string()),
     }
 }
 
@@ -449,6 +459,27 @@ fn fill_from_jobs(rows: &mut [Row], jobs: &[Value]) {
     }
 }
 
+fn tag_critical_patterns(rows: Vec<Row>, signatures: &[CriticalSignature]) -> Vec<Row> {
+    let mut seen: BTreeSet<(String, String, String, String, Option<String>)> = BTreeSet::new();
+    let mut tagged = Vec::new();
+    for mut row in rows {
+        let key = (row.ts.clone(), row.source.clone(), row.code.clone(), row.surface.clone(), row.detail.clone());
+        if !seen.insert(key) {
+            continue;
+        }
+        row.pattern = row.detail.as_deref().and_then(|text| matching_pattern(signatures, text)).map(str::to_string);
+        tagged.push(row);
+    }
+    tagged
+}
+
+fn critical_signatures(root: &Path) -> Vec<CriticalSignature> {
+    crate::verbs::knowledge::report::critical_signatures(root)
+        .iter()
+        .filter_map(|(id, pattern)| CriticalSignature::compile(id, pattern))
+        .collect()
+}
+
 fn read_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
     let bee = root.join(".bee");
     let logs = bee.join("logs");
@@ -488,7 +519,10 @@ fn run(opts: &Opts, t0: Instant) -> ExitCode {
         RootsWt::None => return emit_no_root_error(&cwd, CMD, opts.json, t0),
     };
     let root = roots.main_root();
-    let (rows, index) = read_rows(&root);
+    let (mut rows, index) = read_rows(&root);
+    if opts.by == GroupBy::Pattern {
+        rows = tag_critical_patterns(rows, &critical_signatures(&root));
+    }
     let report = build(&rows, &index, opts);
     if opts.json {
         println!("{}", jsjson::stringify_pretty(&render_json(&report)));
@@ -525,6 +559,8 @@ mod tests {
             session: None,
             cell: None,
             job: None,
+            detail: None,
+            pattern: None,
         }
     }
 

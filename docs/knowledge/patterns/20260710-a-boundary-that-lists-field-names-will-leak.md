@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT10", "original feature: evolving-loop"]
   polarity: pitfall
   critical: true
+  signature: allowlist-of-field-names-leaked-the-unlisted-field
+  signature_sample: "pattern recurrence: allowlist-of-field-names-leaked-the-unlisted-field observed in a capped cell deviation note"
 ---
 
 # A boundary that lists field names will leak the field you forgot

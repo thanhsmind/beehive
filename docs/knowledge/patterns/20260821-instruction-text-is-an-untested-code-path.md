@@ -11,6 +11,8 @@ bee:
   sources: ["capture stub 10712761 (worker-proof-line-skew, cell wpls-1)", docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md, docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md, "first bee-verify-upkeep run, 2026-09-02 — the feature map taught a cap command the CLI refuses", "capture stub 60b77c60 (supervisor-steer-leader-flag, decision 1bf9ed69)", packages/bee-rs/crates/bee/tests/proof_gate.rs]
   polarity: pitfall
   critical: true
+  signature: instruction-text-untested-code-path-stale
+  signature_sample: "pattern recurrence: instruction-text-untested-code-path-stale observed in a capped cell deviation note"
 ---
 
 # Instruction text is an untested code path

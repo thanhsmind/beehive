@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs (doc_deferral_door_dry_run_detail_caps_the_sample_and_still_names_the_exact_count — every number in the fixture is a literal, and the doc comment records that deriving them from DOC_DEFERRAL_DRY_RUN_SAMPLE made the test pass with the cap raised to 100000)"
+  signature: fixture-derived-from-constant-under-test
+  signature_sample: "pattern recurrence: fixture-derived-from-constant-under-test observed in a capped cell deviation note"
 ---
 
 # A test that derives its fixture from the constant under test only proves the code agrees with itself

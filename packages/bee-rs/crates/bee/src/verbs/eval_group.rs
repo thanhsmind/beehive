@@ -541,6 +541,8 @@ mod tests {
             session: None,
             cell: None,
             job: None,
+            detail: None,
+            pattern: None,
         }
     }
 

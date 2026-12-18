@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "run the sweep's own pattern against the pre-fix content first — a pattern that cannot match the text you are removing proves nothing when it later matches nothing"
+  signature: sweep-proven-by-matcher-inherited-its-blind-spot
+  signature_sample: "pattern recurrence: sweep-proven-by-matcher-inherited-its-blind-spot observed in a capped cell deviation note"
 ---
 
 # A sweep proven by a matcher inherits the matcher's blind spots

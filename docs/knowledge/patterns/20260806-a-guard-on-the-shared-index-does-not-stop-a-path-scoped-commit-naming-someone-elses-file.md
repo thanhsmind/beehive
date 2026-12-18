@@ -13,6 +13,7 @@ bee:
   polarity: pitfall
   critical: true
   signature: path-scoped-commit-named-a-sibling-owned-file
+  signature_sample: "pattern recurrence: path-scoped-commit-named-a-sibling-owned-file observed in a capped cell deviation note"
 ---
 
 # A guard on the shared index does not stop a path-scoped commit naming someone else's file

@@ -11,7 +11,7 @@ bee:
   decisions: ["factory-p0b-error-ledger D9, D10, D11 (docs/history/factory-p0b-error-ledger/CONTEXT.md)", "factory-p1-eval-upkeep D6, D7 (docs/history/factory-p1-eval-upkeep/CONTEXT.md)"]
   sources: [docs/history/factory-p0b-error-ledger/CONTEXT.md, docs/history/factory-p0b-error-ledger/plan.md]
   authoritative_for: "workflow-state: how the error ledger is read, grouped and fed to feedback"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/tests/critical_signatures.rs]
   verified_at: 2026-12-12
 ---
 
@@ -27,6 +27,7 @@ Read when: `bee report errors` shows a count you cannot place, a hook crash or s
 - `recovered` needs the same verb and the same non-null session in a later `ok:true` timing row inside ten minutes. A refusal with no session never counts as recovered, because matching two unknown sessions would credit another person's success.
 <!-- /bee:not-a-deferral -->
 - The `unclassified` share and the share of `cli-refusal` rows carrying a feature are printed so the reader sees how much of the ledger it cannot explain; they are coverage numbers, not a verdict.
+- `--by pattern` tags each row whose `detail` text matches a critical pattern's `bee.signature` regex with that pattern's id, and counts an identical event written twice once. Rows with no `detail`, or no match, group under `(none)`. A pattern whose signature does not compile is skipped, not an error; `critical_signatures.rs` is what proves every critical pattern compiles, matches its `signature_sample` and matches no other pattern's sample. Lesson-style patterns carry a kebab slug as signature, the tag an author writes into a decision or cell note; only patterns whose failure prints text carry a prose regex.
 
 ## Feedback
 

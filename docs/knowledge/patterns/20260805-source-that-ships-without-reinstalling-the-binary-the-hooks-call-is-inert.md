@@ -15,6 +15,7 @@ bee:
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/doctor.rs (bee doctor row binary_freshness, source-checkout only; doctor-binary-freshness dbf-1, 2026-08-11)"
   signature: stale-installed-binary-not-reinstalled-after-merge
+  signature_sample: "pattern recurrence: stale-installed-binary-not-reinstalled-after-merge observed in a capped cell deviation note"
 ---
 
 # Source that ships without reinstalling the binary the hooks call is inert

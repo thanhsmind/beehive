@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "count the verification step: an attribution naming a specific commit, session, or mechanism should have ONE check between the conclusion and the sentence — if the check happened only after someone objected, the claim was plausibility"
+  signature: plausible-claim-accepted-without-second-reader
+  signature_sample: "pattern recurrence: plausible-claim-accepted-without-second-reader observed in a capped cell deviation note"
 ---
 
 # Plausibility is not evidence, and the author is never the one who catches it

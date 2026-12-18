@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT46", "original feature: hardening-1-7-10"]
   polarity: pitfall
   critical: true
+  signature: local-green-inherited-harness-env-not-exact-tag-ci
+  signature_sample: "pattern recurrence: local-green-inherited-harness-env-not-exact-tag-ci observed in a capped cell deviation note"
 ---
 
 # Local green is worthless if suites inherit harness env — hermeticity must be structural, and the release gate is the exact-tag CI

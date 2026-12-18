@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "the gate defaults are merged over every record on read, so a record that never mentioned a gate returns the same value as one that refused it — precedence by presence cannot be written against that shape"
+  signature: defaults-merged-into-read-erased-absent-versus-refused
+  signature_sample: "pattern recurrence: defaults-merged-into-read-erased-absent-versus-refused observed in a capped cell deviation note"
 ---
 
 # Defaults merged into a read erase the difference between absent and refused

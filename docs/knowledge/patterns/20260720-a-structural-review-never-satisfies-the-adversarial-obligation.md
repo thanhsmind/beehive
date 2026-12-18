@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT40", "original feature: self-correcting-loop", "okf-switchover-f3 cell f3-2 judged NEEDS_REVISION 8 PASS / 2 FAIL, repaired by f3-3 (second recurrence — a free-text uniqueness gate; trace in `.bee/cells/`, 2026-07-22)"]
   polarity: pitfall
   critical: true
+  signature: structural-review-passed-for-adversarial-obligation
+  signature_sample: "pattern recurrence: structural-review-passed-for-adversarial-obligation observed in a capped cell deviation note"
 ---
 
 # A structural review never satisfies the adversarial obligation for an abuse-stopping rule

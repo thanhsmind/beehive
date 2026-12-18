@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/uat.rs (uat_lane_mode, the one shared lane-classification read); packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs (uat_merge_precheck and merge_finish's uat_wait_set, both reading uat_lane_mode); packages/bee-rs/crates/bee/src/verbs/drivers/close.rs (the uat door, reading uat_lane_mode instead of feature_route)"
+  signature: rule-checked-at-two-points-with-no-shared-read
+  signature_sample: "pattern recurrence: rule-checked-at-two-points-with-no-shared-read observed in a capped cell deviation note"
 ---
 
 # A rule checked at two points needs one shared read — a fixture that cannot diverge proves nothing

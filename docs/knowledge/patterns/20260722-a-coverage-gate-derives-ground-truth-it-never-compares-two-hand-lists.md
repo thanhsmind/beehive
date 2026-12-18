@@ -11,6 +11,8 @@ bee:
   sources: [docs/history/learnings/20260722-okf-foundation.md, "removed 2026-08-16: scripts/okf_migrate.mjs no longer exists on disk (the okf-foundation coverage-gate script this pattern diagnoses, retired with the JS→Rust migration) — the defect described is historical; bee knowledge check (packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs) is the current coverage gate for this bundle", docs/history/okf-foundation/reports/advisor-digest-s1.md]
   polarity: pitfall
   critical: true
+  signature: coverage-gate-compared-two-hand-authored-lists
+  signature_sample: "pattern recurrence: coverage-gate-compared-two-hand-authored-lists observed in a capped cell deviation note"
 ---
 
 # A coverage gate derives its ground truth; it never compares two hand-authored lists
