@@ -599,6 +599,81 @@ fn verdict_protocol_c3d_release_refuses_to_run_with_a_ci_runs_file_set() {
 }
 
 #[test]
+fn verdict_protocol_c3e_an_empty_runs_file_environment_variable_with_the_flag_reads_github_not_a_fixture() {
+    let dir = project();
+    let request = ci_request(dir.path(), "", CI_SHA, CI_SHA, false, false, true);
+    let (code, verdict) = bee_with_runs_env(dir.path(), &["verdict", "check", "--request", request.as_str(), "--json", "--ci-runs-fixture"], Path::new(""));
+    assert_eq!(code, 0, "{verdict}");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert_eq!(ci_outcomes(&verdict), vec![("C1".to_string(), "missing".to_string(), "ci:github".to_string())], "{verdict}");
+}
+
+#[test]
+fn verdict_protocol_c3f_ci_check_labels_an_environment_runs_file_fixture_in_text_and_on_a_failure() {
+    let dir = project();
+    let sha = CI_SHA;
+    let failure = dir.path().join("ci/runs-failure.json");
+    let (code, report) = bee_with_runs_env(dir.path(), &["ci", "check", "--sha", sha, "--required", "CI", "--json"], &failure);
+    assert_eq!(code, 1, "{report}");
+    assert_eq!(report["verdict"], "fail", "{report}");
+    assert_eq!(report["source"], "fixture", "{report}");
+    let empty = dir.path().join("no-gh-bin");
+    std::fs::create_dir_all(&empty).unwrap();
+    let text = Command::cargo_bin("bee")
+        .unwrap()
+        .args(["ci", "check", "--sha", sha, "--required", "CI"])
+        .current_dir(dir.path())
+        .env("BEEHIVE_CONFIG_DIR", dir.path().join("global"))
+        .env("PATH", &empty)
+        .env("BEE_CI_RUNS_FILE", dir.path().join("ci/runs-success.json"))
+        .env_remove("BEE_HERDING_WORKER")
+        .output()
+        .unwrap();
+    assert_eq!(text.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&text.stdout);
+    assert!(stdout.contains(&format!("ci check {sha}: pass (source fixture)")), "{stdout}");
+}
+
+fn release_in_copy(runs_env: &str, args: &[&str]) -> (Option<i32>, String, Vec<PathBuf>) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().to_path_buf();
+    let copy = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(copy.path().join("scripts")).unwrap();
+    std::fs::copy(root.join("scripts/release.sh"), copy.path().join("scripts/release.sh")).unwrap();
+    let out = std::process::Command::new("bash")
+        .arg(copy.path().join("scripts/release.sh"))
+        .args(args)
+        .current_dir(copy.path())
+        .env("BEE_CI_RUNS_FILE", runs_env)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    let mut files = Vec::new();
+    let mut stack = vec![copy.path().to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for entry in std::fs::read_dir(&d).unwrap().flatten() {
+            if entry.path().is_dir() {
+                stack.push(entry.path());
+            } else {
+                files.push(entry.path().strip_prefix(copy.path()).unwrap().to_path_buf());
+            }
+        }
+    }
+    (out.status.code(), String::from_utf8_lossy(&out.stderr).into_owned(), files)
+}
+
+#[test]
+fn verdict_protocol_c3g_release_in_a_throwaway_copy_refuses_every_argument_form_and_writes_nothing() {
+    for args in [vec![], vec!["0.0.1"], vec!["9.9.9", "--no-test", "--confirm"]] {
+        let (code, err, files) = release_in_copy("/tmp/forged-runs.json", &args);
+        assert_eq!(code, Some(1), "{args:?}: {err}");
+        assert!(err.contains("BEE_CI_RUNS_FILE is set") && err.contains("nothing was changed"), "{args:?}: {err}");
+        assert_eq!(files, vec![PathBuf::from("scripts/release.sh")], "{args:?}");
+    }
+    let (_, err, _) = release_in_copy("", &["0.0.1"]);
+    assert!(!err.contains("BEE_CI_RUNS_FILE is set"), "{err}");
+}
+
+#[test]
 fn verdict_protocol_c4_red_cancelled_wrong_sha_and_missing_keep_their_outcomes_through_the_flag() {
     let red = ci_check("ci/runs-failure.json", CI_SHA, CI_SHA, true, false, true, true);
     assert_eq!((red["verification"].as_str(), red["criteria"][0]["outcome"].as_str(), red["criteria"][0]["reason"].as_str()), (Some("rejected"), Some("fail"), Some("ci_failed")), "{red}");
