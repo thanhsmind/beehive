@@ -2136,7 +2136,93 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
         "why": "PRD BEE-01 independent check."
       },
       "behavior_change": false
-    }
+    },
+  {
+    "id": "vr-22",
+    "feature": "verify-results",
+    "title": "Fix the last two Windows memory note mtime test failures",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-21t"
+    ],
+    "decisions": [
+      "D2",
+      "3bdd516c-2fd6-4077-8cfc-fc95f4d70ce0"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+      "docs/history/verify-results/reports/vr-22.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-21.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-01 Windows runtime, round 3. Windows run 50301249500 at 68feb6c3b: 6417 passed, 2 failed, every integration target green. The two failures are hooks::activity::tests::memory_note_t12_a_note_edited_then_touched_back_to_its_exact_old_mtime_is_named (assert at src/hooks/activity.rs:3689) and memory_note_t12_a_snapshotted_note_deleted_then_recreated_unhomed_with_old_times_is_named (assert at src/hooks/activity.rs:3704); the asserts print no message. Log: /mnt/data/Projects/goglbe/beehive/.bee/tmp/verify-results/win3.log. Find what the product uses to name a note whose mtime was set back (for example ctime or inode from std::os::unix::fs::MetadataExt) and what it uses on Windows. If Windows has a usable equivalent in stable std (for example a creation time, a file size, or a content hash already in the snapshot), make the product use it so the behavior holds on Windows. If the detection is unix-only by design in the product, gate only these two tests with the same cfg as that product path and say so. Never weaken or remove an assertion. Prove: Windows-target cargo check exit 0 and Linux hooks::activity tests green. Report cause and fix in docs/history/verify-results/reports/vr-22.md. Commit with trailer cell: vr-22.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- hooks::activity",
+    "must_haves": {
+      "truths": [
+        "both failures have a cause and a fix in the report"
+      ],
+      "prohibitions": [
+        "No assertion weakened or removed",
+        "No cfg gate that hides a product path reachable on Windows",
+        "No code comments",
+        "No bee state edited by hand",
+        "No change to the Windows workflow timeout"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ],
+      "why": "PRD BEE-01: Windows green three runs in a row. The third Windows run has 2 failures left."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-22t",
+    "feature": "verify-results",
+    "title": "Check vr-22 independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-22"
+    ],
+    "decisions": [
+      "D2",
+      "3bdd516c-2fd6-4077-8cfc-fc95f4d70ce0"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-22t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-22.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-22. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-22$'). Check: no assertion was weakened or removed; every new cfg gate matches a product path that is itself unix-only; each hang fix removes the cause and does not only add a timeout. Run the cell verify and `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`. Write commands, exit codes, test counts and findings to docs/history/verify-results/reports/vr-22t.md and commit with trailer cell: vr-22t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml",
+    "must_haves": {
+      "truths": [
+        "the report names each check with its command and result"
+      ],
+      "prohibitions": [
+        "No product code changed",
+        "No code comments",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code"
+      ],
+      "why": "PRD BEE-01 independent check."
+    },
+    "behavior_change": false
+  }
 ]
 ```
 
