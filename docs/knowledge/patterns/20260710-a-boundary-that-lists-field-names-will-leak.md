@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: 'build_entry in the feedback verb inserts each field by hand and scans only the title, with no field-to-validator map and no payload-per-field test'
+  unguarded_reason: "build_entry in the feedback verb inserts each field by hand and scans only the title, with no field-to-validator map and no payload-per-field test"
 ---
 
 # A boundary that lists field names will leak the field you forgot

@@ -8,14 +8,14 @@ bee:
   id: pattern-20260715-shipping-a-lib-file-means-shipping-the-manifest
   lifecycle: active
   areas: [verify-pipeline]
-  anchors: ["packages/bee-rs/crates/bee/src/devtools/release_manifest.rs", "packages/bee-rs/crates/bee/src/verbs/cells/obligation.rs"]
   sources: ["docs/history/learnings/critical-patterns.md#PAT37", "original feature: parallel-scheduler", "okf-switchover-f3 close-out (fourth recurrence — the managed-hash ledger layer; trace in `.bee/cells/f3-5.json`, 2026-07-22)", "compaction-hardening D24 (fifth recurrence — the trigger widens to skills/** and hooks/**; trace in `.bee/cells/cz-4.json`, 2026-07-23)"]
   polarity: pitfall
   critical: true
+  anchors: [packages/bee-rs/crates/bee/src/devtools/release_manifest.rs, packages/bee-rs/crates/bee/src/verbs/cells/obligation.rs]
+  signature: REGEN_OBLIGATION — cell
   signature_kind: signature
-  signature: 'REGEN_OBLIGATION — cell'
-  signature_sample: 'REGEN_OBLIGATION — cell'
-  signature_source: 'packages/bee-rs/crates/bee/src/verbs/cells/obligation.rs:217'
+  signature_sample: REGEN_OBLIGATION — cell
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/cells/obligation.rs:217"
 ---
 
 # Shipping a lib file means shipping the manifest: regen release-manifest inside the feature

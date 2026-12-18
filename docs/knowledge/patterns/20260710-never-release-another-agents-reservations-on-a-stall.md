@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: 'release by an orchestrator trusting a stalled notice is a human judgment, and no refusal text, test or written rule in the repository checks progress on disk first'
+  unguarded_reason: "release by an orchestrator trusting a stalled notice is a human judgment, and no refusal text, test or written rule in the repository checks progress on disk first"
 ---
 
 # Never release another agent's reservations on a stall signal

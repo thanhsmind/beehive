@@ -14,7 +14,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: 'the pattern''s own enforcement section says no check refuses a recurrence note that leaves the headline stale, and none exists in the repository'
+  unguarded_reason: "the pattern's own enforcement section says no check refuses a recurrence note that leaves the headline stale, and none exists in the repository"
 ---
 
 # An append-only learning artifact transmits its own obsolete advice with the authority of a critical pattern

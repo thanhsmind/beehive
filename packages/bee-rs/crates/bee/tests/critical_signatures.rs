@@ -330,7 +330,7 @@ fn dunce_free_canonical(path: &Path) -> PathBuf {
 
 const KINDS: &[&str] = &["signature", "behavioral", "doctrine", "unguarded"];
 
-fn doctrine_problem(c: &Critical, tracked: &[String], read: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+fn doctrine_problem(c: &Critical, tracked: &Option<Vec<String>>, read: &dyn Fn(&str) -> Option<String>) -> Option<String> {
     let reference = c.doctrine_ref.as_deref()?;
     let quote = c.doctrine_quote.as_deref().unwrap_or("");
     let Some((path, line)) = reference.rsplit_once(':').and_then(|(p, l)| l.parse::<usize>().ok().map(|n| (p, n))) else {
@@ -339,7 +339,11 @@ fn doctrine_problem(c: &Critical, tracked: &[String], read: &dyn Fn(&str) -> Opt
     if quote.is_empty() {
         return Some(format!("{}: doctrine_quote is empty", c.file));
     }
-    if !tracked.iter().any(|t| t == path) {
+    let listed = match tracked {
+        Some(files) => files.iter().any(|t| t == path),
+        None => read(path).is_some(),
+    };
+    if !listed {
         return Some(format!("{}: doctrine_ref path {path} is not a tracked file", c.file));
     }
     let Some(text) = read(path) else {
@@ -354,9 +358,9 @@ fn doctrine_problem(c: &Critical, tracked: &[String], read: &dyn Fn(&str) -> Opt
     None
 }
 
-fn tracked_files() -> Vec<String> {
-    let out = Command::new("git").args(["ls-files"]).current_dir(repo_root()).output().unwrap();
-    String::from_utf8_lossy(&out.stdout).lines().map(str::to_string).collect()
+fn tracked_files() -> Option<Vec<String>> {
+    let out = Command::new("git").args(["ls-files"]).current_dir(repo_root()).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).lines().map(str::to_string).collect())
 }
 
 fn read_in_repo(path: &str) -> Option<String> {
@@ -444,7 +448,7 @@ fn synthetic(kind: &str) -> Critical {
 fn the_doctrine_and_reason_checks_refuse_bad_input() {
     let file = "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\n".to_string();
     let read = |_: &str| Some(file.clone());
-    let tracked = vec!["AGENTS.md".to_string()];
+    let tracked = Some(vec!["AGENTS.md".to_string()]);
     let mut c = synthetic("doctrine");
     c.doctrine_ref = Some("AGENTS.md:6".into());
     c.doctrine_quote = Some("one".into());
@@ -461,4 +465,17 @@ fn the_doctrine_and_reason_checks_refuse_bad_input() {
     assert!(unguarded_reason_problem(&u).is_some());
     u.unguarded_reason = Some("the failure lives in a human review habit and no repository text or runtime path shows it".into());
     assert!(unguarded_reason_problem(&u).is_none());
+}
+
+#[test]
+fn doctrine_paths_fall_back_to_the_file_on_disk_when_git_lists_nothing() {
+    let file = "one\ntwo\nthree\nfour\nfive\nsix\n".to_string();
+    let mut c = synthetic("doctrine");
+    c.doctrine_ref = Some("AGENTS.md:3".into());
+    c.doctrine_quote = Some("three".into());
+    let on_disk = |_: &str| Some(file.clone());
+    let absent = |_: &str| None;
+    assert!(doctrine_problem(&c, &None, &on_disk).is_none());
+    assert!(doctrine_problem(&c, &None, &absent).is_some());
+    assert!(doctrine_problem(&c, &Some(Vec::new()), &on_disk).is_some());
 }

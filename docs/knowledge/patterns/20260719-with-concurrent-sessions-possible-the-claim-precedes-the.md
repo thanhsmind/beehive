@@ -11,9 +11,9 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT38", "original feature: codex-native-transport"]
   polarity: pitfall
   critical: true
+  doctrine_quote: "**Assign and claim first.**"
+  doctrine_ref: "skills/bee-swarming/references/swarming-reference.md:87"
   signature_kind: doctrine
-  doctrine_ref: 'skills/bee-swarming/references/swarming-reference.md:87'
-  doctrine_quote: '**Assign and claim first.**'
 ---
 
 # With concurrent sessions possible, the claim precedes the spawn — and session ids are self-derived, never handed down

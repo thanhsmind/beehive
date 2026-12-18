@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: 'the hand-list coverage script it diagnoses was retired with the Node runtime, and bee knowledge check has no test pinning that its ground truth is derived'
+  unguarded_reason: "the hand-list coverage script it diagnoses was retired with the Node runtime, and bee knowledge check has no test pinning that its ground truth is derived"
 ---
 
 # A coverage gate derives its ground truth; it never compares two hand-authored lists

@@ -1,20 +1,20 @@
 ---
 type: bee.pattern
 title: A platform job red on a build error is an unknown number of failures
-description: A compile error on one platform hides every test behind it, so the visible failure count is one and the real one is unknown until the build is green
+description: "A compile error on one platform hides every test behind it, so the visible failure count is one and the real one is unknown until the build is green"
 tags: [failure, ci, cross-platform, tests, verification]
 timestamp: 2026-08-21
 bee:
   id: pattern-20260821-a-platform-job-red-on-a-build-error-is-an-unknown-number-of-failures
   lifecycle: active
   areas: [verify-pipeline, rust-runtime]
-  sources: [".bee/cells/archive/windows-build-red/wbr-1.json", ".bee/cells/archive/windows-suite-green/wsg-1.json", ".bee/cells/archive/windows-suite-green/wsg-2.json", "original features: windows-build-red, windows-suite-green"]
+  sources: [.bee/cells/archive/windows-build-red/wbr-1.json, .bee/cells/archive/windows-suite-green/wsg-1.json, .bee/cells/archive/windows-suite-green/wsg-2.json, "original features: windows-build-red, windows-suite-green"]
   polarity: pitfall
   critical: true
   evidence: prose
   evidence_ref: "the Windows lane runs `cargo test --release` with no preceding build step (.github/workflows/windows.yml), so a compile error and a failing assertion arrive as the same red; the Linux lane (.github/workflows/ci.yml) already builds separately"
   signature_kind: unguarded
-  unguarded_reason: 'windows.yml runs one cargo test --release step with no cargo test --no-run step before it, so a compile error still arrives as the same red as a failing assertion and nothing refuses that'
+  unguarded_reason: "windows.yml runs one cargo test --release step with no cargo test --no-run step before it, so a compile error still arrives as the same red as a failing assertion and nothing refuses that"
 ---
 
 # A platform job red on a build error is an unknown number of failures

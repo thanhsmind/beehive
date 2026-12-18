@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: 'whether a validating pass ran the abuse scenario against the rule is reviewer behavior, and no verb, test or skill line makes that step mandatory or visible'
+  unguarded_reason: "whether a validating pass ran the abuse scenario against the rule is reviewer behavior, and no verb, test or skill line makes that step mandatory or visible"
 ---
 
 # A structural review never satisfies the adversarial obligation for an abuse-stopping rule

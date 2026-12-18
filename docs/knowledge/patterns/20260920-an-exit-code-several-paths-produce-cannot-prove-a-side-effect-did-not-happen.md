@@ -7,11 +7,11 @@ bee:
   id: pattern-20260920-an-exit-code-several-paths-produce-cannot-prove-a-side-effect-did-not-happen
   lifecycle: active
   areas: [bee-herding]
-  sources: ["docs/history/herding-preflight-test-seam/CONTEXT.md", "cell hpts-1 (commit 94c1b62bf)", "the defect it fixes: cell ihr-2, same day"]
+  sources: [docs/history/herding-preflight-test-seam/CONTEXT.md, cell hpts-1 (commit 94c1b62bf), "the defect it fixes: cell ihr-2, same day"]
   polarity: pitfall
   critical: true
+  regression_test: replay_with_matching_digest_returns_stored_receipt_and_spawns_nothing
   signature_kind: behavioral
-  regression_test: 'replay_with_matching_digest_returns_stored_receipt_and_spawns_nothing'
 ---
 
 # An exit code several paths produce cannot prove a side effect did not happen

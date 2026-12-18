@@ -13,8 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "for any role declared read-only, read its allowlist entries as the union of every subcommand each named binary accepts — an entry naming a multiplexer or database client is a write grant; replace it with the narrow verbs the product already owns"
+  regression_test: supervisor_allowlist_carries_no_write_scope_tool_on_either_transport
   signature_kind: behavioral
-  regression_test: 'supervisor_allowlist_carries_no_write_scope_tool_on_either_transport'
 ---
 
 # An allowlist that names a client grants every subcommand it has

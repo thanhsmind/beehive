@@ -14,8 +14,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/herding/run.rs (extract_agent_wait_status, pinned to a captured live reply in extract_agent_wait_status_reads_the_captured_live_reply)"
+  regression_test: extract_agent_wait_status_reads_the_captured_live_reply
   signature_kind: behavioral
-  regression_test: 'extract_agent_wait_status_reads_the_captured_live_reply'
 ---
 
 # A faked seam hides the parse

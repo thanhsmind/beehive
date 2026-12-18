@@ -1,20 +1,20 @@
 ---
 type: bee.pattern
-title: A flake is a defect in the test's mechanism, not noise to retry past
-description: A flake is a defect in the test's mechanism, not noise to retry past
+title: "A flake is a defect in the test's mechanism, not noise to retry past"
+description: "A flake is a defect in the test's mechanism, not noise to retry past"
 tags: [failure, tests, concurrency, verification]
 timestamp: 2026-08-25
 bee:
   id: pattern-20260825-a-flake-is-a-defect-in-the-tests-mechanism
   lifecycle: active
   areas: [rust-runtime, hook-runtime]
-  sources: ["doctor-probe-honesty cell dph-1 (the product bug the flake was truthfully reporting, 2026-08-25)", "test-exec-race cell ter-1 (the mechanism fix, commit acc479c9, merged 88c0b7f)", "docs/history/doctor-probe-honesty/CONTEXT.md (the reproduction and the five-row matrix)"]
+  sources: ["doctor-probe-honesty cell dph-1 (the product bug the flake was truthfully reporting, 2026-08-25)", "test-exec-race cell ter-1 (the mechanism fix, commit acc479c9, merged 88c0b7f)", docs/history/doctor-probe-honesty/CONTEXT.md (the reproduction and the five-row matrix)]
   polarity: pitfall
   critical: true
   evidence: wired
   evidence_ref: "before deciding a red test is noise, ask what it asserted and whether the product could actually produce that value — a hermetic test that fails is reporting something real until proven otherwise"
+  regression_test: binary_freshness_reports_not_ok_on_a_version_mismatch
   signature_kind: behavioral
-  regression_test: 'binary_freshness_reports_not_ok_on_a_version_mismatch'
 ---
 
 # A flake is a defect in the test's mechanism, not noise to retry past

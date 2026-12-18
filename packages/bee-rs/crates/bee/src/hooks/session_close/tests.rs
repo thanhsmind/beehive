@@ -2869,6 +2869,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
         }
     }
 
+    #[cfg(unix)]
     fn stdout_of(f: impl FnOnce()) -> String {
         crate::hooks::adapter::capture_hook_stdout(f)
     }
@@ -2897,6 +2898,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(out.contains("SAME-THREAD-MARKER"), "{out}");
     }
 
+    #[cfg(unix)]
     fn run_stop_transcript(session: &str, events: &[Value], extra: Value, worker: bool) -> String {
         let _perf_guard = lock_perf_env();
         let _transcript_guard = lock_transcript_env();
@@ -3000,6 +3002,7 @@ so the next session can resume cleanly, or record a capture stub for what settle
         assert!(!out.contains("\"decision\":\"block\""), "{out}");
     }
 
+    #[cfg(unix)]
     fn run_stop_transcript_as_role(session: &str, role: &str, events: &[Value]) -> (String, Value) {
         let root = crate::hooks::own_root();
         write_json_file(

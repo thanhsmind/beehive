@@ -186,26 +186,38 @@ fn from_event(event: ErrorEvent) -> Option<Row> {
 }
 
 fn ledger_rows(text: &str) -> Vec<Row> {
+    json_lines(text).filter_map(|v| ledger_row(&v)).collect()
+}
+
+fn ledger_row(v: &Value) -> Option<Row> {
+    let ts = text_field(v, "ts")?;
+    Some(Row {
+        at: parse_stamp(&ts)?,
+        ts,
+        source: text_field(v, "source")?,
+        code: text_field(v, "code")?,
+        surface: text_field(v, "surface")?,
+        fingerprint: text_field(v, "fingerprint")?,
+        feature: text_field(v, "feature"),
+        role: text_field(v, "role"),
+        session: text_field(v, "session"),
+        cell: text_field(v, "cell"),
+        job: text_field(v, "job"),
+        detail: text_field(v, "detail"),
+        pattern: None,
+        id: text_field(v, "id"),
+    })
+}
+
+fn deduped_ledger_rows(text: &str) -> Vec<Row> {
+    let mut seen_ids: BTreeSet<String> = BTreeSet::new();
+    let mut seen_bodies: BTreeSet<String> = BTreeSet::new();
     json_lines(text)
-        .filter_map(|v| {
-            let ts = text_field(&v, "ts")?;
-            Some(Row {
-                at: parse_stamp(&ts)?,
-                ts,
-                source: text_field(&v, "source")?,
-                code: text_field(&v, "code")?,
-                surface: text_field(&v, "surface")?,
-                fingerprint: text_field(&v, "fingerprint")?,
-                feature: text_field(&v, "feature"),
-                role: text_field(&v, "role"),
-                session: text_field(&v, "session"),
-                cell: text_field(&v, "cell"),
-                job: text_field(&v, "job"),
-                detail: text_field(&v, "detail"),
-                pattern: None,
-                id: text_field(&v, "id"),
-            })
+        .filter(|v| match text_field(v, "id") {
+            Some(id) => seen_ids.insert(id),
+            None => seen_bodies.insert(v.to_string()),
         })
+        .filter_map(|v| ledger_row(&v))
         .collect()
 }
 
@@ -534,9 +546,17 @@ fn critical_signatures(root: &Path) -> Vec<CriticalSignature> {
 }
 
 fn read_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
+    collect_rows(root, ledger_rows)
+}
+
+fn read_report_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
+    collect_rows(root, deduped_ledger_rows)
+}
+
+fn collect_rows(root: &Path, ledger: fn(&str) -> Vec<Row>) -> (Vec<Row>, RecoveryIndex) {
     let bee = root.join(".bee");
     let logs = bee.join("logs");
-    let mut rows = ledger_rows(&read_text(&logs.join("errors.jsonl")));
+    let mut rows = ledger(&read_text(&logs.join("errors.jsonl")));
     rows.extend(hook_rows(&read_text(&logs.join("hooks.jsonl"))));
     rows.extend(detector_rows(&read_text(&bee.join("supervisor").join("events.jsonl"))));
     let jobs = job_records(&bee.join("mailbox"));
@@ -572,7 +592,7 @@ fn run(opts: &Opts, t0: Instant) -> ExitCode {
         RootsWt::None => return emit_no_root_error(&cwd, CMD, opts.json, t0),
     };
     let root = roots.main_root();
-    let (mut rows, index) = read_rows(&root);
+    let (mut rows, index) = read_report_rows(&root);
     if matches!(opts.by, GroupBy::Pattern | GroupBy::Origin) {
         rows = tag_critical_patterns(rows, &critical_signatures(&root));
     }
@@ -1001,6 +1021,34 @@ mod tests {
         let mut r = row("2026-12-10T10:00:00Z", source, code, surface, None);
         r.fingerprint = format!("{source}/{code}/{surface}");
         r
+    }
+
+    #[test]
+    fn deduped_ledger_rows_count_a_replayed_id_less_row_once_and_keep_a_distinct_one() {
+        let line = |fingerprint: &str, detail: &str| {
+            format!(
+                r#"{{"schema":"bee-error/1","ts":"2026-12-10T10:00:00Z","source":"tool-failure","code":"tool_error","surface":"bee ci","fingerprint":"{fingerprint}","detail":"{detail}"}}"#
+            )
+        };
+        let text = [line("release", "release-on-red"), line("release", "release-on-red"), line("other", "another failure")].join("\n");
+        let rows = deduped_ledger_rows(&text);
+        let report = build(&rows, &RecoveryIndex::new(), &opts(GroupBy::Fingerprint, 10));
+        let counts: Vec<(String, usize)> = report.groups.iter().map(|g| (g.key.clone(), g.count)).collect();
+        assert_eq!(report.total, 2);
+        assert_eq!(counts.iter().find(|(k, _)| k == "release").map(|(_, n)| *n), Some(1));
+        assert_eq!(counts.iter().find(|(k, _)| k == "other").map(|(_, n)| *n), Some(1));
+        assert_eq!(ledger_rows(&text).len(), 3);
+    }
+
+    #[test]
+    fn deduped_ledger_rows_dedup_rows_with_an_id_by_id_alone() {
+        let line = |id: &str, ts: &str| {
+            format!(
+                r#"{{"id":"{id}","ts":"{ts}","source":"tool-failure","code":"tool_error","surface":"bee ci","fingerprint":"f1"}}"#
+            )
+        };
+        let text = [line("e1", "2026-12-10T10:00:00Z"), line("e1", "2026-12-10T10:00:05Z"), line("e2", "2026-12-10T10:00:00Z")].join("\n");
+        assert_eq!(deduped_ledger_rows(&text).len(), 2);
     }
 
     #[test]

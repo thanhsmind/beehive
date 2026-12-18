@@ -8,13 +8,13 @@ bee:
   id: pattern-20260826-a-truncated-identifier-is-not-an-identifier
   lifecycle: active
   areas: [human-mailbox, workflow-state]
-  sources: ["human-mailbox cell hm-1 (the slug collision found while building the letter store, 2026-08-25)", "docs/history/human-mailbox/CONTEXT.md D11 (one letter maps to one run)"]
+  sources: ["human-mailbox cell hm-1 (the slug collision found while building the letter store, 2026-08-25)", docs/history/human-mailbox/CONTEXT.md D11 (one letter maps to one run)]
   polarity: pitfall
   critical: true
   evidence: wired
   evidence_ref: "wherever an id is shortened to make a filename or a key, ask what happens when two ids share the surviving prefix — if the answer is 'they collide', the shortening needs a hash tail, not a longer prefix"
+  regression_test: two_long_run_ids_sharing_a_prefix_never_collapse_onto_one_name
   signature_kind: behavioral
-  regression_test: 'two_long_run_ids_sharing_a_prefix_never_collapse_onto_one_name'
 ---
 
 # A truncated identifier is not an identifier

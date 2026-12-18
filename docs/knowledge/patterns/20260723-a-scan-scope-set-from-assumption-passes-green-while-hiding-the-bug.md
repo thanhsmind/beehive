@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: 'a scan whose scope was typed from memory looks identical to a correct one, and nothing in the repository measures any census or audit scope against an unrestricted search'
+  unguarded_reason: "a scan whose scope was typed from memory looks identical to a correct one, and nothing in the repository measures any census or audit scope against an unrestricted search"
 ---
 
 # A scan scope set from assumption passes green while hiding the very bug it was built to catch

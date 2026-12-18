@@ -11,10 +11,10 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT20", "original feature: model-tier-guard", docs/history/learnings/20260711-model-tier-guard.md]
   polarity: pitfall
   critical: true
+  signature: "does not count, and a marker in any other field is ignored"
   signature_kind: signature
-  signature: 'does not count, and a marker in any other field is ignored'
-  signature_sample: 'start of the message does not count, and a marker in any other field is ignored'
-  signature_source: 'packages/bee-rs/crates/bee/src/hooks/model_guard.rs:989'
+  signature_sample: "start of the message does not count, and a marker in any other field is ignored"
+  signature_source: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs:989"
 ---
 
 # A control token in free text is injectable by construction; a fail-open contract needs malformed-input rows

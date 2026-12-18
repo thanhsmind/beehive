@@ -1,20 +1,20 @@
 ---
 type: bee.pattern
 title: A door placed before an older one inherits every case the older one answered
-description: A new refusal placed ahead of an existing one shadows it, so the new message must be true for every case the old door used to take — including the ones its own author never had in mind
+description: "A new refusal placed ahead of an existing one shadows it, so the new message must be true for every case the old door used to take — including the ones its own author never had in mind"
 tags: [failure, refusals, guards, messages]
 timestamp: 2026-08-21
 bee:
   id: pattern-20260821-a-door-placed-before-an-older-one-inherits-every-case-the-older-one-answered
   lifecycle: active
   areas: [workflow-state, rust-runtime]
-  sources: [".bee/cells/archive/store-reach-gaps/srg-1.json", "original feature: store-reach-gaps", "commit 303ac98e"]
+  sources: [.bee/cells/archive/store-reach-gaps/srg-1.json, "original feature: store-reach-gaps", commit 303ac98e]
   polarity: pitfall
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/tests/route_lane_targeting.rs — a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect asserts the ABSENCE of the shadowed door's false sentence, not merely the presence of the new one"
+  regression_test: a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect
   signature_kind: behavioral
-  regression_test: 'a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect'
 ---
 
 # A door placed before an older one inherits every case the older one answered

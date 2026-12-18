@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: 'the audit counts old and new path mentions in skills and preambles by hand, and no check or test fails when a routing reference never names the new tree'
+  unguarded_reason: "the audit counts old and new path mentions in skills and preambles by hand, and no check or test fails when a routing reference never names the new tree"
 ---
 
 # A migration is not done until its instruction layer and its generated orientation are migrated too

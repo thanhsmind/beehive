@@ -8,13 +8,13 @@ bee:
   id: pattern-20260826-a-non-event-in-a-mined-stream
   lifecycle: active
   areas: [human-mailbox, decision-memory]
-  sources: ["human-mailbox cell hm-5 (the plan-followed statement kept off trace.deviations, 2026-08-26)", "docs/history/human-mailbox/CONTEXT.md D5 (silence and nothing-happened must not read alike)"]
+  sources: ["human-mailbox cell hm-5 (the plan-followed statement kept off trace.deviations, 2026-08-26)", docs/history/human-mailbox/CONTEXT.md D5 (silence and nothing-happened must not read alike)]
   polarity: pitfall
   critical: true
   evidence: wired
   evidence_ref: "before writing a record meaning NOTHING HAPPENED, ask who reads that stream in bulk — if anything mines it for patterns, the non-event needs its own field, not a row alongside real events"
+  regression_test: one_run_a_short_line_and_a_plan_followed_statement_log_nothing
   signature_kind: behavioral
-  regression_test: 'one_run_a_short_line_and_a_plan_followed_statement_log_nothing'
 ---
 
 # A non-event written into a mined stream teaches a lesson out of silence
