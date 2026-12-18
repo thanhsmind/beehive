@@ -1535,6 +1535,62 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD: WD must read real Bee output; fixture ids, commands and results are recorded."
     },
     "behavior_change": false
+  },
+  {
+    "id": "vr-16",
+    "feature": "verify-results",
+    "title": "Make the full suite green on a clean checkout of the feature branch",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-6",
+      "vr-8",
+      "vr-15"
+    ],
+    "decisions": [
+      "D1",
+      "D15",
+      "3ca78af4"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "docs/knowledge",
+      "docs/history/verify-results/reports",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-9t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Integration fix. Make a clean detached git worktree of HEAD in a fresh mktemp dir (git worktree add --detach), use a private CARGO_TARGET_DIR, and run `cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` and the full suite with --no-fail-fast there. Fix every red at its cause in this worktree. Known reds: (a) tests/knowledge_ratchet.rs: dangling_source 2 (find the 2 sources; name a tracked path instead) and not_canonical 66 vs 65 (fix the new non-canonical finding; if a count went DOWN, lower the baseline to the new count, never raise it); knowledge_index_has_no_stale_generated_file (regenerate the index text the test names); (b) hooks::cli_shape::documented_invocations::no_shipped_command_spelling_is_refused_by_the_widened_guard: fix the documented spellings in docs/history/verify-results/reports/*.md or register missing flags; (c) vr-8 added knowledge flags (for example --include-expired) without registry entries: register every new flag of this feature in src/generated/registry_payload.json and update the pinned flag count in catalog.rs; (d) the 3 helpers vr-2 made portable in src/hooks/session_close/tests.rs are dead code on Windows: gate them with cfg so `cargo check --tests --target x86_64-pc-windows-gnu` stays exit 0 without new warnings. Record every red you found with its cause and fix in docs/history/verify-results/reports/vr-16.md. Remove the temporary worktree at the end (git worktree remove).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cli_shape",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never raise a ratchet baseline",
+        "Never delete or ignore a test to make it pass"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "new features",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "clippy -D warnings exit 0 on a clean checkout",
+        "the full suite with --no-fail-fast passes on a clean checkout",
+        "vr-16.md lists each red with cause and fix"
+      ],
+      "why": "PRD: never build on red; full declared suite once per feature before merge."
+    },
+    "behavior_change": false
   }
 ]
 ```
