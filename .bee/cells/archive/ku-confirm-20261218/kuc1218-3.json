@@ -1,0 +1,117 @@
+{
+  "id": "kuc1218-3",
+  "feature": "ku-confirm-20261218",
+  "lane": "tiny",
+  "title": "State the stub-upgrade gap in the present in the prompt work record",
+  "action": "In docs/knowledge/areas/workflow-state/prompt-work-record.md, Open Gaps, replace the bullet that begins 'The board rendering of a promoted card is a later slice' with one bullet: 'No skill line tells an agent when to upgrade a stub with `bee work set`, and nothing renders a promoted card on a board.' Change nothing else. Run bee knowledge index, then bee knowledge index --check.",
+  "must_haves": {
+    "truths": [
+      "prompt-work-record.md no longer contains the words 'later slice'",
+      "prompt-work-record.md Open Gaps says no skill line tells an agent when to upgrade a stub with bee work set",
+      "bee knowledge index --check passes"
+    ]
+  },
+  "files": [
+    "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check",
+  "slice": 2,
+  "deps": [],
+  "decisions": [],
+  "read_first": [],
+  "role": "docs",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-kuc1218-3",
+    "outcome": "Stub-upgrade gap now stated in the present in prompt-work-record.md Open Gaps; commit 387924fb2",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T11:56:30.972Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only edit, 0 stale index files",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+    "verify_command": ".bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-18T11:56:13.409Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "replaced the existing bullet instead of adding a second one"
+      }
+    ],
+    "changed_lines": 3,
+    "report": {
+      "outcome": "Stub-upgrade gap now stated in the present in prompt-work-record.md Open Gaps; commit 387924fb2",
+      "commit": "387924fb29e231496bb2a1e1883df1017e3979de",
+      "files": [
+        "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check — green:static — docs-only edit, 0 stale index files",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — replaced the existing bullet instead of adding a second one"
+      ],
+      "skipped": [
+        "cargo clippy/test proof command — docs-only change, no Rust touched"
+      ],
+      "patch_id": "027c0b8137ed8398367a6b5e9820afa9582985cf"
+    },
+    "skipped": [
+      "cargo clippy/test proof command — docs-only change, no Rust touched"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "prompt-work-record.md no longer contains the words 'later slice'",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          },
+          {
+            "requirement": "prompt-work-record.md Open Gaps says no skill line tells an agent when to upgrade a stub with bee work set",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          },
+          {
+            "requirement": "bee knowledge index --check passes",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          }
+        ],
+        "recorded_at": "2026-12-18T11:57:20.265Z",
+        "recorded_by": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 16143,
+    "cached": 110227,
+    "total": 126370,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 16143,
+        "cached": 110227,
+        "total": 126370
+      }
+    },
+    "jobs": [
+      "job-1797594973840-1841592-1"
+    ]
+  }
+}

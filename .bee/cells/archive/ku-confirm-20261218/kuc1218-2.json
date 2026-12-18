@@ -1,0 +1,136 @@
+{
+  "id": "kuc1218-2",
+  "feature": "ku-confirm-20261218",
+  "lane": "tiny",
+  "title": "Check the confirmed concepts changed only their stamps",
+  "action": "Diff the two concepts against the feature base and confirm only bee.verified_at and bee.verified_commit changed. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+  "must_haves": {
+    "truths": [
+      "the diff of each concept touches only bee.verified_at and bee.verified_commit",
+      "bee knowledge index --check passes"
+    ]
+  },
+  "files": [
+    "docs/knowledge/areas/workflow-state/prompt-work-record.md",
+    "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check",
+  "slice": 1,
+  "deps": [
+    "kuc1218-1"
+  ],
+  "decisions": [
+    "d28e52c0-9e17-4047-9c74-69dac020400c"
+  ],
+  "read_first": [],
+  "role": "test",
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-kuc1218-2",
+    "outcome": "Both concepts held: diff vs 8e9335999 touches only verified_at/verified_commit; index --check OK; strict fails only on 11 unrelated concepts — no commit, HEAD 94a19f7cb",
+    "files_changed": [
+      "docs/history/ku-confirm-20261218/CONTEXT.md",
+      "docs/history/ku-confirm-20261218/plan.md",
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+    ],
+    "deviations": [
+      "sync-ack: check-only cell: both concepts held, diff touches only confirm stamps, index --check OK"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-18T11:54:48.198Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge index --check — green:static — check-only cell, no files touched",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+    "verify_command": ".bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-18T11:54:16.849Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+    ],
+    "sync_ack": "check-only cell: both concepts held, diff touches only confirm stamps, index --check OK",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "ran both checks and the diff before reporting held"
+      }
+    ],
+    "commit_pending": "check-only cell: it read the kuc1218-1 diff and changed no file",
+    "changed_lines": 8,
+    "report": {
+      "outcome": "Both concepts held: diff vs 8e9335999 touches only verified_at/verified_commit; index --check OK; strict fails only on 11 unrelated concepts — no commit, HEAD 94a19f7cb",
+      "commit": "94a19f7cbb0deebd3aa19ab989dc7ac9e2bbf8ac",
+      "files": [
+        "docs/history/ku-confirm-20261218/CONTEXT.md",
+        "docs/history/ku-confirm-20261218/plan.md",
+        "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+        "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge index --check — green:static — check-only cell, no files touched",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — ran both checks and the diff before reporting held"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — no code changed; cell verify is index --check",
+        "commit with cell trailer — nothing to commit"
+      ],
+      "found": [
+        "knowledge check --strict fails on 11 stale_anchor concepts in workflow-state and worktree-parallelism"
+      ],
+      "patch_id": "c77081d45a44908605cb1cc9796b0f1b22adb1e4"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — no code changed; cell verify is index --check",
+      "commit with cell trailer — nothing to commit"
+    ],
+    "found": [
+      "knowledge check --strict fails on 11 stale_anchor concepts in workflow-state and worktree-parallelism"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the diff of each concept touches only bee.verified_at and bee.verified_commit",
+            "artifact": "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+          },
+          {
+            "requirement": "bee knowledge index --check passes",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          }
+        ],
+        "recorded_at": "2026-12-18T11:57:20.256Z",
+        "recorded_by": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 17306,
+    "cached": 42211,
+    "total": 59517,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 17306,
+        "cached": 42211,
+        "total": 59517
+      }
+    },
+    "jobs": [
+      "job-1797594857220-1823011-1"
+    ]
+  }
+}

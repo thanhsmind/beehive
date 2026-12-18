@@ -1,0 +1,123 @@
+{
+  "id": "kuc1218-1",
+  "feature": "ku-confirm-20261218",
+  "lane": "tiny",
+  "title": "Confirm the prompt work record and consult loop concepts",
+  "action": "Run bee knowledge confirm --id workflow-state-prompt-work-record --id advisor-protocol-consult-loop. Change no concept text. Run bee knowledge index, then bee knowledge index --check and bee knowledge check --strict.",
+  "must_haves": {
+    "truths": [
+      "prompt-work-record.md carries bee.verified_at 2026-12-18",
+      "consult-loop.md carries bee.verified_at 2026-12-18",
+      "bee knowledge index --check passes"
+    ]
+  },
+  "files": [
+    "docs/knowledge/areas/workflow-state/prompt-work-record.md",
+    "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check",
+  "slice": 1,
+  "deps": [],
+  "decisions": [],
+  "read_first": [],
+  "role": "docs",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/workflow-state/prompt-work-record.md",
+    "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-kuc1218-1",
+    "outcome": "Confirmed both concepts at 2026-12-18; index --check passes; strict check fails on unrelated concepts. 94a19f7cb",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md",
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T11:53:36.890Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only confirm; 20 expected, 0 stale",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+    "verify_command": ".bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-18T11:53:11.191Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md",
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 8,
+    "report": {
+      "outcome": "Confirmed both concepts at 2026-12-18; index --check passes; strict check fails on unrelated concepts. 94a19f7cb",
+      "commit": "94a19f7cbb0deebd3aa19ab989dc7ac9e2bbf8ac",
+      "files": [
+        "docs/knowledge/areas/workflow-state/prompt-work-record.md",
+        "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check — green:static — docs-only confirm; 20 expected, 0 stale",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "cargo clippy and cargo test — docs-only change, no Rust touched",
+        "knowledge check --strict pass — fails on other concepts' stale anchors and a dangling path in per-task-route-tester-pairing-and-proof-floors.md"
+      ],
+      "found": [
+        "doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md names areas/advisor-protocol/consult-loop.md, which does not resolve on disk"
+      ],
+      "patch_id": "c77081d45a44908605cb1cc9796b0f1b22adb1e4"
+    },
+    "skipped": [
+      "cargo clippy and cargo test — docs-only change, no Rust touched",
+      "knowledge check --strict pass — fails on other concepts' stale anchors and a dangling path in per-task-route-tester-pairing-and-proof-floors.md"
+    ],
+    "found": [
+      "doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md names areas/advisor-protocol/consult-loop.md, which does not resolve on disk"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "prompt-work-record.md carries bee.verified_at 2026-12-18",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          },
+          {
+            "requirement": "consult-loop.md carries bee.verified_at 2026-12-18",
+            "artifact": "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+          },
+          {
+            "requirement": "bee knowledge index --check passes",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          }
+        ],
+        "recorded_at": "2026-12-18T11:57:20.247Z",
+        "recorded_by": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 19072,
+    "cached": 116222,
+    "total": 135294,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 19072,
+        "cached": 116222,
+        "total": 135294
+      }
+    },
+    "jobs": [
+      "job-1797594791801-1810543-1"
+    ]
+  }
+}

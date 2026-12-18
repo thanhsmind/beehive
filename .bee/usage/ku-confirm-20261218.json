@@ -1,0 +1,171 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "ku-confirm-20261218",
+  "closed_at": "2026-12-18T12:01:08.743Z",
+  "sessions": [
+    {
+      "session_id": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 186,
+          "output": 35691,
+          "cache_write": 110753,
+          "cache_read": 6990102,
+          "new": 146630,
+          "cached": 6990102,
+          "total": 7136732
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797594334785,
+      "ended_ms": 1797595265430,
+      "totals": {
+        "new": 146630,
+        "cached": 6990102,
+        "total": 7136732
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 146630,
+      "cached": 6990102,
+      "total": 7136732
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 212674,
+      "cached": 7301138,
+      "total": 7513812
+    },
+    "herding": {
+      "new": 66044,
+      "cached": 311036,
+      "total": 377080,
+      "models": {
+        "claude-sonnet-5-5": {
+          "input": 24,
+          "output": 4336,
+          "cache_write": 30855,
+          "cache_read": 226449,
+          "new": 35215,
+          "cached": 226449,
+          "total": 261664
+        },
+        "claude-opus-5-5": {
+          "input": 12,
+          "output": 2903,
+          "cache_write": 27914,
+          "cache_read": 84587,
+          "new": 30829,
+          "cached": 84587,
+          "total": 115416
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "07553e05-ac26-44d2-bd13-5f7ef547102e",
+      "models": {
+        "claude-sonnet-5-5": {
+          "input": 12,
+          "output": 2443,
+          "cache_write": 16617,
+          "cache_read": 116222,
+          "new": 19072,
+          "cached": 116222,
+          "total": 135294
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797594792456,
+      "ended_ms": 1797594815141,
+      "totals": {
+        "new": 19072,
+        "cached": 116222,
+        "total": 135294
+      },
+      "job_id": "job-1797594791801-1810543-1"
+    },
+    {
+      "session_id": "e266be75-ccd2-4c6a-834e-c4c70a754b68",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 6,
+          "output": 1589,
+          "cache_write": 15711,
+          "cache_read": 42211,
+          "new": 17306,
+          "cached": 42211,
+          "total": 59517
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797594857887,
+      "ended_ms": 1797594874803,
+      "totals": {
+        "new": 17306,
+        "cached": 42211,
+        "total": 59517
+      },
+      "job_id": "job-1797594857220-1823011-1"
+    },
+    {
+      "session_id": "0750b984-0b07-4b77-be9e-b9c60a78c806",
+      "models": {
+        "claude-sonnet-5-5": {
+          "input": 12,
+          "output": 1893,
+          "cache_write": 14238,
+          "cache_read": 110227,
+          "new": 16143,
+          "cached": 110227,
+          "total": 126370
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797594974503,
+      "ended_ms": 1797594989845,
+      "totals": {
+        "new": 16143,
+        "cached": 110227,
+        "total": 126370
+      },
+      "job_id": "job-1797594973840-1841592-1"
+    },
+    {
+      "session_id": "be4529d8-f9a9-4f93-beb3-176c34522aa3",
+      "models": {
+        "claude-opus-5-5": {
+          "input": 6,
+          "output": 1314,
+          "cache_write": 12203,
+          "cache_read": 42376,
+          "new": 13523,
+          "cached": 42376,
+          "total": 55899
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1797594997303,
+      "ended_ms": 1797595010045,
+      "totals": {
+        "new": 13523,
+        "cached": 42376,
+        "total": 55899
+      },
+      "job_id": "job-1797594996732-1846423-1"
+    }
+  ]
+}

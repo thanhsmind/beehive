@@ -1,0 +1,132 @@
+{
+  "id": "kuc1218-4",
+  "feature": "ku-confirm-20261218",
+  "lane": "tiny",
+  "title": "Check the rewritten gap against the tree",
+  "action": "Read the kuc1218-3 diff. Run rg -n 'bee work set' skills and confirm no match. Confirm the diff changes only the one Open Gaps bullet. Run bee knowledge index --check. Report held or drift.",
+  "must_haves": {
+    "truths": [
+      "the kuc1218-3 diff changes only the one Open Gaps bullet",
+      "rg 'bee work set' skills finds no match",
+      "bee knowledge index --check passes"
+    ]
+  },
+  "files": [
+    "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check",
+  "slice": 2,
+  "deps": [
+    "kuc1218-3"
+  ],
+  "decisions": [
+    "0af0f2f6-8ac3-4199-9b0d-ac914d1a2205"
+  ],
+  "read_first": [],
+  "role": "test",
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-kuc1218-4",
+    "outcome": "Held: kuc1218-3 diff changes only the one Open Gaps bullet, rg 'bee work set' skills finds no match, index --check OK; no commit (check-only) at 387924fb2",
+    "files_changed": [
+      "docs/history/ku-confirm-20261218/CONTEXT.md",
+      "docs/history/ku-confirm-20261218/plan.md",
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+    ],
+    "deviations": [
+      "sync-ack: check-only cell: diff is the one bullet, rg finds no bee work set in skills, index --check OK"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-18T11:56:57.745Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge index --check — green:static — 20 index files, 0 stale; check-only cell",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+    "verify_command": ".bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-18T11:56:36.182Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+    ],
+    "sync_ack": "check-only cell: diff is the one bullet, rg finds no bee work set in skills, index --check OK",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "ran each truth against the tree before reporting held"
+      }
+    ],
+    "commit_pending": "check-only cell: it read the kuc1218-3 diff and changed no file",
+    "changed_lines": 3,
+    "report": {
+      "outcome": "Held: kuc1218-3 diff changes only the one Open Gaps bullet, rg 'bee work set' skills finds no match, index --check OK; no commit (check-only) at 387924fb2",
+      "commit": "387924fb29e231496bb2a1e1883df1017e3979de",
+      "files": [
+        "docs/history/ku-confirm-20261218/CONTEXT.md",
+        "docs/history/ku-confirm-20261218/plan.md",
+        "docs/knowledge/areas/advisor-protocol/consult-loop.md",
+        "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge index --check — green:static — 20 index files, 0 stale; check-only cell",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — ran each truth against the tree before reporting held"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof — no code touched, check-only cell"
+      ],
+      "patch_id": "027c0b8137ed8398367a6b5e9820afa9582985cf"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof — no code touched, check-only cell"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the kuc1218-3 diff changes only the one Open Gaps bullet",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          },
+          {
+            "requirement": "rg 'bee work set' skills finds no match",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          },
+          {
+            "requirement": "bee knowledge index --check passes",
+            "artifact": "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+          }
+        ],
+        "recorded_at": "2026-12-18T11:57:20.273Z",
+        "recorded_by": "72da069c-ce7f-4b6f-b95e-1d823af4730e",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 13523,
+    "cached": 42376,
+    "total": 55899,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 13523,
+        "cached": 42376,
+        "total": 55899
+      }
+    },
+    "jobs": [
+      "job-1797594996732-1846423-1"
+    ]
+  }
+}
