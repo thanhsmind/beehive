@@ -134,6 +134,16 @@ pub(crate) fn uat_gate_approved(main_root: &Path, feature: &str) -> bool {
     lane_approved || default_state_approved
 }
 
+pub(crate) fn uat_approval_row(main_root: &Path, feature: &str) -> Option<String> {
+    let workflows = crate::verbs::workflow_store::list_workflows(main_root).unwrap_or_default();
+    let wf = crate::verbs::workflow_store::find_live_workflow(&workflows, feature)?;
+    wf.get("gates")
+        .and_then(|g| g.get("uat"))
+        .and_then(|e| e.get("approval_row"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+}
+
 /// uls-1 revision (uat-lane-source): `uat_lane_mode` resolves the LANE
 /// classification, not the workflow mode. MEASURED on the live store:
 /// `mode` carries the WORKFLOW vocabulary (`ROUTE_CLASS_VALUES`:

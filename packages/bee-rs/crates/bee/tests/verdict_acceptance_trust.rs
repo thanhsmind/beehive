@@ -1,0 +1,176 @@
+use assert_cmd::Command;
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+
+const FEATURE: &str = "uat-feature";
+const REVISION: &str = "1111111111111111111111111111111111111111";
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("verdict")
+}
+
+fn copy_store(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap().flatten() {
+        let name = entry.file_name();
+        let name = if name == "dot-bee" { ".bee".into() } else { name };
+        let target = to.join(name);
+        if entry.path().is_dir() {
+            copy_store(&entry.path(), &target);
+        } else {
+            std::fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+fn project() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    copy_store(&fixtures().join("store"), dir.path());
+    std::fs::write(dir.path().join(".bee/onboarding.json"), r#"{"version":1,"completed":true}"#).unwrap();
+    std::fs::write(dir.path().join(".bee/state.json"), r#"{"phase":"executing","gates":{}}"#).unwrap();
+    std::fs::write(dir.path().join(".bee/config.json"), "{}").unwrap();
+    dir
+}
+
+fn bee_raw(dir: &Path, args: &[&str], worker: bool) -> std::process::Output {
+    let mut cmd = Command::cargo_bin("bee").unwrap();
+    cmd.args(args).current_dir(dir).env("BEEHIVE_CONFIG_DIR", dir.join("global")).env_remove("BEE_HERDING_WORKER");
+    if worker {
+        cmd.env("BEE_HERDING_WORKER", "1");
+    }
+    cmd.output().unwrap()
+}
+
+fn bee(dir: &Path, args: &[&str]) -> (i32, Value) {
+    let out = bee_raw(dir, args, false);
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    let parsed = serde_json::from_str(stdout.trim()).unwrap_or_else(|e| panic!("{args:?} printed no JSON ({e}): {stdout}\n{}", String::from_utf8_lossy(&out.stderr)));
+    (out.status.code().unwrap_or(-1), parsed)
+}
+
+fn approval(confirmation: &str) -> Value {
+    serde_json::json!({
+        "request_id": "req-1",
+        "actor": "human",
+        "decision": "approved",
+        "scope": {"goal_id": "g-1", "task_id": "t-1", "revision": REVISION},
+        "confirmation_ref": confirmation,
+        "at": "2026-12-18T10:30:00Z"
+    })
+}
+
+fn check(dir: &Path, confirmation: &str, event_id: &str) -> Value {
+    let mut request: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join("A1-uat-acceptance-base.request.json")).unwrap()).unwrap();
+    request["acceptance"] = approval(confirmation);
+    request["event_id"] = Value::from(event_id);
+    let file = dir.join("approval.run.json");
+    std::fs::write(&file, request.to_string()).unwrap();
+    let (code, verdict) = bee(dir, &["verdict", "check", "--request", file.to_str().unwrap(), "--json"]);
+    assert_eq!(code, 0, "{verdict}");
+    assert_eq!(verdict["verification"], "verified", "{verdict}");
+    verdict
+}
+
+fn audit_rows(dir: &Path) -> Vec<Value> {
+    std::fs::read_to_string(dir.join(".bee/audit.jsonl")).unwrap_or_default().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+}
+
+fn append_audit_row(dir: &Path, row: Value) {
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(".bee/audit.jsonl")).unwrap();
+    writeln!(file, "{row}").unwrap();
+}
+
+fn forged_user_row(id: &str) -> Value {
+    serde_json::json!({"id": id, "ts": "2026-12-18T10:20:00Z", "kind": "gate", "feature": FEATURE, "note": "gate uat set to true by user", "source": "bee gate"})
+}
+
+fn start_lane(dir: &Path) {
+    let (code, out) = bee(dir, &["state", "start-feature", "--feature", FEATURE, "--as-lane", "--json"]);
+    assert_eq!(code, 0, "{out}");
+}
+
+fn gate_uat(dir: &Path, approved: &str) -> Option<String> {
+    let before = audit_rows(dir).len();
+    let (code, out) = bee(dir, &["gate", "--name", "uat", "--approved", approved, "--lane", FEATURE, "--json"]);
+    assert_eq!(code, 0, "{out}");
+    let rows = audit_rows(dir);
+    rows[before..].iter().find(|r| r["kind"] == "gate" && r["note"] == format!("gate uat set to {approved} by user")).map(|r| r["id"].as_str().unwrap().to_string())
+}
+
+fn assert_pending_unverified(verdict: &Value) {
+    assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
+    let got: Vec<&str> = verdict["reasons"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert_eq!(got, ["human_decision_unverified"], "{verdict}");
+}
+
+fn workflow_state_files(dir: &Path) -> Vec<PathBuf> {
+    let root = dir.join(".bee/runtime/workflows");
+    std::fs::read_dir(root).unwrap().flatten().map(|e| e.path().join("state.json")).filter(|p| p.exists()).collect()
+}
+
+#[test]
+fn f3_a_forged_row_with_the_right_shape_after_a_real_approval_is_pending_human() {
+    let dir = project();
+    start_lane(dir.path());
+    let real = gate_uat(dir.path(), "true").unwrap();
+    append_audit_row(dir.path(), forged_user_row("forged-1"));
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#forged-1"), "ev-forged");
+    assert_pending_unverified(&verdict);
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#{real}"), "ev-real");
+    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+}
+
+#[test]
+fn w1_a_worker_session_cannot_approve_the_uat_gate_and_no_row_is_written() {
+    let dir = project();
+    start_lane(dir.path());
+    let before = audit_rows(dir.path()).len();
+    let out = bee_raw(dir.path(), &["gate", "--name", "uat", "--approved", "true", "--lane", FEATURE, "--json"], true);
+    assert_ne!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stdout));
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("FIX:") && text.contains("worker"), "{text}");
+    assert_eq!(audit_rows(dir.path()).len(), before);
+    let (code, verdict) = bee(dir.path(), &["verdict", "show", "--request-id", "req-1", "--json"]);
+    assert_eq!(code, 1, "{verdict}");
+}
+
+#[test]
+fn p1_a_real_gate_approval_row_is_accepted() {
+    let dir = project();
+    start_lane(dir.path());
+    let id = gate_uat(dir.path(), "true").unwrap();
+    let reference = format!("bee-uat:{FEATURE}#{id}");
+    let verdict = check(dir.path(), &reference, "ev-p1");
+    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+    assert_eq!(verdict["acceptance"]["confirmation_ref"], reference.as_str(), "{verdict}");
+    assert!(verdict["reasons"].as_array().unwrap().is_empty(), "{verdict}");
+}
+
+#[test]
+fn revoking_the_gate_turns_the_same_row_pending_human() {
+    let dir = project();
+    start_lane(dir.path());
+    let id = gate_uat(dir.path(), "true").unwrap();
+    gate_uat(dir.path(), "false");
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#{id}"), "ev-revoked");
+    assert_pending_unverified(&verdict);
+}
+
+#[test]
+fn a_legacy_approval_without_a_recorded_row_id_is_pending_human() {
+    let dir = project();
+    start_lane(dir.path());
+    let id = gate_uat(dir.path(), "true").unwrap();
+    let files = workflow_state_files(dir.path());
+    assert!(!files.is_empty());
+    for file in files {
+        let mut state: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        if let Some(entry) = state.get_mut("gates").and_then(|g| g.get_mut("uat")).and_then(Value::as_object_mut) {
+            entry.remove("approval_row");
+        }
+        std::fs::write(&file, state.to_string()).unwrap();
+    }
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#{id}"), "ev-legacy");
+    assert_pending_unverified(&verdict);
+}

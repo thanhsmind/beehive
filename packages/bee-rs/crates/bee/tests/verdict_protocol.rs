@@ -30,7 +30,7 @@ fn project() -> tempfile::TempDir {
 }
 
 fn bee(dir: &Path, args: &[&str]) -> (i32, Value) {
-    let out = Command::cargo_bin("bee").unwrap().args(args).current_dir(dir).env("BEEHIVE_CONFIG_DIR", dir.join("global")).output().unwrap();
+    let out = Command::cargo_bin("bee").unwrap().args(args).current_dir(dir).env("BEEHIVE_CONFIG_DIR", dir.join("global")).env_remove("BEE_HERDING_WORKER").output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     let parsed = serde_json::from_str(stdout.trim()).unwrap_or_else(|e| panic!("{args:?} printed no JSON ({e}): {stdout}\n{}", String::from_utf8_lossy(&out.stderr)));
     (out.status.code().unwrap_or(-1), parsed)

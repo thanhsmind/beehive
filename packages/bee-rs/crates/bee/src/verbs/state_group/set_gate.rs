@@ -594,6 +594,14 @@ pub(crate) fn run_gate(flags: Flags, use_json: bool, t0: Instant) -> Option<Exit
         Ok(c) => c,
         Err(code) => return Some(code),
     };
+    if flag_value(&flags, "name").as_deref() == Some("uat") && crate::hooks::herding_worker_marker_set() {
+        return finish(
+            &ctx,
+            Ok(Out::Thrown(
+                "gate: --name uat cannot be set from a worker session \u{2014} the uat gate records a human decision. FIX: ask the user to run `bee gate --name uat --approved true` in their own session.".to_string(),
+            )),
+        );
+    }
     let out = run_gate_body(&ctx.root, &flags);
     finish(&ctx, out)
 }
@@ -1048,34 +1056,13 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
     // in `.bee/state.json`, which the merge/close doors already read as
     // their unchanged source-3 fallback, so nothing there is stranded.
     let mut durable_stamp_unreachable = false;
-    if let Some(wf) = routed_feature.as_deref().and_then(|f| find_live_workflow(&workflows, f)) {
-        let touched: Vec<&str> = if merge { vec!["shape", "execution"] } else { vec![name.as_str()] };
-        let at = now_iso();
-        let reason_value = reason.clone().map_or(Value::Null, Value::String);
-        let bypass_value = bypass_level.clone().map_or(Value::Null, Value::String);
-        update_workflow_assuming_lock_with(root, &wf_id(wf), |_current| {
-            let mut gates = Map::new();
-            for gate_name in &touched {
-                let mut entry = Map::new();
-                entry.insert("actor".into(), json!(actor));
-                entry.insert("at".into(), json!(at));
-                entry.insert("reason".into(), reason_value.clone());
-                entry.insert("bypass_level".into(), bypass_value.clone());
-                gates.insert((*gate_name).to_string(), Value::Object(entry));
-            }
-            let mut patch = Map::new();
-            patch.insert("gates".into(), Value::Object(gates));
-            Ok(patch)
-        })?;
-    } else if target.lane().is_some() {
-        durable_stamp_unreachable = true;
-    }
+    let mut uat_row_id = Value::Null;
     {
         let touched_gates: Vec<&str> =
             if merge { vec!["shape", "execution"] } else { vec![name.as_str()] };
         for gate_name in touched_gates {
             let note = format!("gate {gate_name} set to {approved} by {actor}");
-            crate::audit::append(
+            let row = crate::audit::append(
                 root,
                 "gate",
                 routed_feature.as_deref().unwrap_or_default(),
@@ -1089,7 +1076,35 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
                     "gate: the gate was set but its audit row could not be written ({e}). FIX: run `bee audit log --kind gate --feature <f> --note \"{note}\"`."
                 ))
             })?;
+            if gate_name == "uat" && approved {
+                uat_row_id = row.get("id").cloned().unwrap_or(Value::Null);
+            }
         }
+    }
+    if let Some(wf) = routed_feature.as_deref().and_then(|f| find_live_workflow(&workflows, f)) {
+        let touched: Vec<&str> = if merge { vec!["shape", "execution"] } else { vec![name.as_str()] };
+        let at = now_iso();
+        let reason_value = reason.clone().map_or(Value::Null, Value::String);
+        let bypass_value = bypass_level.clone().map_or(Value::Null, Value::String);
+        update_workflow_assuming_lock_with(root, &wf_id(wf), |_current| {
+            let mut gates = Map::new();
+            for gate_name in &touched {
+                let mut entry = Map::new();
+                entry.insert("actor".into(), json!(actor));
+                entry.insert("at".into(), json!(at));
+                entry.insert("reason".into(), reason_value.clone());
+                entry.insert("bypass_level".into(), bypass_value.clone());
+                if *gate_name == "uat" {
+                    entry.insert("approval_row".into(), uat_row_id.clone());
+                }
+                gates.insert((*gate_name).to_string(), Value::Object(entry));
+            }
+            let mut patch = Map::new();
+            patch.insert("gates".into(), Value::Object(gates));
+            Ok(patch)
+        })?;
+    } else if target.lane().is_some() {
+        durable_stamp_unreachable = true;
     }
     if actor == "auto" {
         let gate_names = if merge { "shape, execution".to_string() } else { name.clone() };

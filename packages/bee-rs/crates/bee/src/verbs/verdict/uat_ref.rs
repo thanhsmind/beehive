@@ -30,7 +30,11 @@ pub fn trust(root: &Path, reference: &str) -> Trust {
     let Some(row) = rows.iter().find(|r| r.get("id").and_then(Value::as_str) == Some(parsed.row_id)) else {
         return Trust::Dangling;
     };
-    if is_user_uat_gate_row(row, parsed.feature) && crate::uat::uat_gate_approved(root, parsed.feature) {
+    let recorded = crate::uat::uat_approval_row(root, parsed.feature);
+    if is_user_uat_gate_row(row, parsed.feature)
+        && crate::uat::uat_gate_approved(root, parsed.feature)
+        && recorded.as_deref() == Some(parsed.row_id)
+    {
         Trust::Verified
     } else {
         Trust::Unverified
