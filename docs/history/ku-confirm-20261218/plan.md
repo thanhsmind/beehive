@@ -1,5 +1,9 @@
 # ku-confirm-20261218 — plan
 
+## Summary
+
+Confirm stamps for two held concepts (D1); consult-loop stays live (D2). Situation: skills/bee-planning/playbooks/docs/docs.md.
+
 ## Why
 
 The knowledge upkeep run of 2026-12-18 (second pass) sent one read-only source reader to each of five picked concepts. All five held. Two of them are area concepts whose confirm stamp clears the suspect grade that keeps upkeep due.
