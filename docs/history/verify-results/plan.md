@@ -3237,6 +3237,99 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD BEE-02 independent check."
     },
     "behavior_change": false
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "524a59df-8977-4ec0-8d38-523c89ed4c4c",
+      "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-35",
+    "title": "Apply the store write rule to herded workers and to perl in-place edits",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard",
+      "packages/bee-rs/crates/bee/src/hooks/mod.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs",
+      "docs/history/verify-results/reports/vr-35.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-32t.md",
+      "docs/history/verify-results/reports/vr-32.md"
+    ],
+    "action": "BEE-02, red findings of docs/history/verify-results/reports/vr-32t.md. (1) src/hooks/mod.rs (about lines 361-368) sends the write guard of a herded worker (BEE_HERDING_WORKER=1) to run_herded in write_guard/worker_tree.rs, which never calls check_write or direct_edit_verb, so the vr-32 store rule does not reach workers and F5r still reads accepted with a worker shell. Make the store rule (no tool-call writes to .bee/audit.jsonl, .bee/runtime/workflows/**, .bee/lanes/*.json) run on the herded path too, before any worker allowance, without changing what else run_herded allows. (2) perl -pi -e on those paths passes for leader and worker: refuse it, and also dd of=, truncate, install, rsync and ln onto those paths. (3) Remove the /// doc comment vr-32 added above interpreter_store_targets in the write_guard guards file (no-comments rule). Tests must go through the real hook dispatch (`bee hook write-guard` with BEE_HERDING_WORKER=1 and a Bash tool payload, as vr-32t did), not only the inner function: the 31 worker write cases of vr-32t refused, reads allowed. Report in docs/history/verify-results/reports/vr-35.md. Commit with trailer cell: vr-35.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust",
+    "must_haves": {
+      "truths": [
+        "a herded worker tool call cannot write .bee/audit.jsonl, a workflow record or a lane record",
+        "the tests drive the real hook dispatch"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02: the human decision source must not be writable by an agent."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No product code changed",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the write guard."
+    },
+    "id": "vr-35t",
+    "title": "Check vr-35 independently",
+    "deps": [
+      "vr-35"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-35t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-35.md"
+    ],
+    "action": "Independent tester for cell vr-35. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-35$') and its report. Drive `bee hook write-guard` with real tool payloads as a worker (BEE_HERDING_WORKER=1) and as a leader: the 31 write cases of the vr-32t report plus perl -pi, dd of=, truncate, install, rsync and ln to .bee/audit.jsonl, .bee/runtime/workflows/*/state.json and .bee/lanes/*.json; then re-run case F5r of the vr-26t report end to end in a throwaway sandbox with the built binary and record the result. Never touch this repo's own .bee store. Run the cell verify. Add tests for any case not covered, in the test files this cell lists. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-35t.md and commit with trailer cell: vr-35t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust"
   }
 ]
 ```
