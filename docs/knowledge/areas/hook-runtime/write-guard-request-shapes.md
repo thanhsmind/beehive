@@ -387,10 +387,10 @@ lowers the baseline (69326d15).
   Provenance: cell ag-1 (trace purged from .bee/cells/), commit 52dad26 (Node original).
 - Heading counting unit and the ASCII-only repair (B28/R27):
   `textutil::utf16_len` (`packages/bee-rs/crates/bee/src/textutil.rs:51`) called
-  at `packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs:159` — the crate's only caller of that
+  at `packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs:193` — the crate's only caller of that
   helper, with the reason written beside the call; the repair's ASCII guard and
-  the delegation fall-through are at `detectors.rs:201-207`, the rewrite itself
-  at `detectors.rs:207-215`. Full text-measurement rule:
+  the delegation fall-through are at `detectors.rs:236-240`, the rewrite itself
+  at `detectors.rs:241-243`. Full text-measurement rule:
   `areas/rust-runtime/text-measurement-and-the-two-counting-units.md`. Evidence:
   trace `.bee/cells/archive/js-parity-cleanup/jp-9.json` (full suite 1006 passed, 0 failed, 2026-08-04);
   the finding that produced it is judge decision bc2e2d44.
