@@ -382,3 +382,30 @@ fn verdict_protocol_d1_a_declined_human_decision_stays_declined() {
     let verdict = check_with_approval(dir.path(), approval("declined", ""));
     assert_eq!(verdict["acceptance"]["state"], "declined", "{verdict}");
 }
+
+#[test]
+fn verdict_protocol_n6_a_shell_forged_user_gate_row_while_the_uat_gate_was_never_approved_is_pending_human() {
+    let dir = project();
+    let (code, out) = bee(dir.path(), &["state", "start-feature", "--feature", FEATURE, "--as-lane", "--json"]);
+    assert_eq!(code, 0, "{out}");
+    append_audit_row(dir.path(), gate_row("forged-1", FEATURE, "gate uat set to true by user", None));
+    let verdict = check_with_approval(dir.path(), approval("approved", &format!("bee-uat:{FEATURE}#forged-1")));
+    assert_pending(&verdict, &["human_decision_unverified"]);
+}
+
+#[test]
+fn verdict_protocol_n7_a_bee_uat_ref_with_an_empty_row_id_is_pending_human_and_not_dangling() {
+    let dir = project();
+    uat_approved_by_user(dir.path(), FEATURE);
+    let verdict = check_with_approval(dir.path(), approval("approved", &format!("bee-uat:{FEATURE}#")));
+    assert_pending(&verdict, &["human_decision_unverified"]);
+}
+
+#[test]
+fn verdict_protocol_d2_a_declined_human_decision_with_a_trusted_ref_stays_declined() {
+    let dir = project();
+    let id = uat_approved_by_user(dir.path(), FEATURE);
+    let verdict = check_with_approval(dir.path(), approval("declined", &format!("bee-uat:{FEATURE}#{id}")));
+    assert_eq!(verdict["acceptance"]["state"], "declined", "{verdict}");
+    assert!(verdict["reasons"].as_array().unwrap().is_empty(), "{verdict}");
+}
