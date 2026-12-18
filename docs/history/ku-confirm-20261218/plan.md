@@ -6,7 +6,7 @@ The knowledge upkeep run of 2026-12-18 (second pass) sent one read-only source r
 
 ## Scope
 
-One tiny docs cell, `kuc1218-1`. It edits only the frontmatter stamps of two concepts in `docs/knowledge/`.
+One tiny docs cell, `kuc1218-1`, and its checker `kuc1218-2`. The docs cell edits only the frontmatter stamps of two concepts in `docs/knowledge/`.
 
 ## Load-bearing claims
 
@@ -21,6 +21,7 @@ One tiny docs cell, `kuc1218-1`. It edits only the frontmatter stamps of two con
 | id | title | files | deps | you see | proof |
 |---|---|---|---|---|---|
 | kuc1218-1 | Confirm the prompt work record and consult loop concepts | the two concepts | — | fresh verified_at and verified_commit stamps | knowledge index --check |
+| kuc1218-2 | Check the confirmed concepts changed only their stamps | the two concepts | kuc1218-1 | a held or drift verdict per concept | knowledge index --check |
 
 ```json
 [
@@ -52,6 +53,31 @@ One tiny docs cell, `kuc1218-1`. It edits only the frontmatter stamps of two con
       "docs/knowledge/areas/workflow-state/prompt-work-record.md",
       "docs/knowledge/areas/advisor-protocol/consult-loop.md"
     ]
+  },
+  {
+    "id": "kuc1218-2",
+    "feature": "ku-confirm-20261218",
+    "lane": "tiny",
+    "title": "Check the confirmed concepts changed only their stamps",
+    "action": "Diff the two concepts against the feature base and confirm only bee.verified_at and bee.verified_commit changed. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+    "must_haves": {
+      "truths": [
+        "the diff of each concept touches only bee.verified_at and bee.verified_commit",
+        "bee knowledge index --check passes"
+      ]
+    },
+    "files": [
+      "docs/knowledge/areas/workflow-state/prompt-work-record.md",
+      "docs/knowledge/areas/advisor-protocol/consult-loop.md"
+    ],
+    "verify": ".bee/bin/bee knowledge index --check",
+    "slice": 1,
+    "deps": ["kuc1218-1"],
+    "decisions": [],
+    "read_first": [],
+    "role": "test",
+    "affects_skills": [],
+    "affects_specs": []
   }
 ]
 ```
