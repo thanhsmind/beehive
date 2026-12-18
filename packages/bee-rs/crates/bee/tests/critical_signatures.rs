@@ -547,3 +547,65 @@ fn the_vr_30_reconciliation_names_the_current_kind_of_every_audited_pattern() {
     }
     assert_eq!(audited, 60, "vr-30.md must name the 52 audited and the 8 added patterns");
 }
+
+#[test]
+fn the_vr_30_exceptions_are_exactly_the_unguarded_patterns_with_their_reasons() {
+    let text = std::fs::read_to_string(repo_root().join("docs/history/verify-results/reports/vr-30.md")).unwrap();
+    let section = text.split("## Exceptions").nth(1).expect("vr-30.md has an Exceptions section");
+    let section = section.split("\n## ").next().unwrap();
+    let rows: Vec<Vec<String>> = section
+        .lines()
+        .filter(|l| l.starts_with("| 2026"))
+        .map(|l| l.split('|').map(|c| c.trim().to_string()).collect())
+        .collect();
+    let all = criticals();
+    let unguarded: Vec<&Critical> = all.iter().filter(|c| current_kind(c) == "unguarded").collect();
+    let mut named: Vec<&str> = rows.iter().map(|r| r[1].as_str()).collect();
+    named.sort_unstable();
+    named.dedup();
+    assert_eq!(named.len(), rows.len(), "vr-30.md names an exception twice");
+    let mut want: Vec<&str> = unguarded.iter().map(|c| c.file.trim_end_matches(".md")).collect();
+    want.sort_unstable();
+    assert_eq!(named, want, "vr-30.md exceptions differ from the unguarded patterns in the frontmatter");
+    for c in unguarded {
+        let stem = c.file.trim_end_matches(".md");
+        let row = rows.iter().find(|r| r[1] == stem).unwrap();
+        assert_eq!(row[2], c.unguarded_reason.clone().unwrap_or_default().replace('|', "/"), "{stem}: vr-30.md reason differs from frontmatter");
+    }
+}
+
+#[test]
+fn two_distinct_release_on_red_events_count_two_and_a_near_miss_stays_untagged() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = dunce_free_canonical(tmp.path());
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    std::fs::create_dir_all(root.join(".bee").join("logs")).unwrap();
+    std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+    copy_patterns(&root.join("docs").join("knowledge").join("patterns"));
+
+    let template = release_on_red_sample();
+    let first = template.replace("${HEAD_SHA:0:8}", "0af4ed9f");
+    let second = template.replace("${HEAD_SHA:0:8}", "7c21b0d4");
+    let rows = [
+        ledger_line_with_id("2026-12-17T14:07:13.149Z", "release_on_red", "release", "0af4ed9fe001", &first, Some("evt-release-1")),
+        ledger_line_with_id("2026-12-17T14:07:13.149Z", "release_on_red", "release", "0af4ed9fe001", &first, Some("evt-release-1")),
+        ledger_line_with_id("2026-12-18T09:12:40.000Z", "release_on_red", "release", "7c21b0d4e002", &second, Some("evt-release-2")),
+        ledger_line("2026-12-18T10:00:00.000Z", "release_check", "release", "dddddddddddd", "required CI is green on 7c21b0d4 — tagged v2.136.0"),
+    ];
+    std::fs::write(root.join(".bee").join("logs").join("errors.jsonl"), rows.join("\n") + "\n").unwrap();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_bee"))
+        .args(["report", "errors", "--by", "pattern", "--json"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout)
+        .unwrap_or_else(|e| panic!("report errors did not print JSON ({e}): {}", String::from_utf8_lossy(&out.stderr)));
+    let groups = report["groups"].as_array().unwrap();
+    let tagged: Vec<&serde_json::Value> = groups.iter().filter(|g| g["key"] == RELEASE_ON_RED).collect();
+    assert_eq!(tagged.len(), 1, "{report}");
+    assert_eq!(tagged[0]["count"], 2, "{report}");
+    let none = groups.iter().find(|g| g["key"] == "(none)").expect("the near-miss row stays untagged");
+    assert_eq!(none["count"], 1, "{report}");
+    assert_eq!(groups.len(), 2, "{report}");
+}
