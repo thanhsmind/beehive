@@ -91,3 +91,40 @@ Command: `PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" cargo test --release --ma
 ### Tests added
 
 None. The rework's own four tests cover R-a, R-b, R-d and R-e, and R-c is the existing zero-test refusal. A test for R1 would pin behaviour vr-5 does not yet have, so R1 is a finding, not a test. This round also allows no reservation command.
+
+## Rework round 3
+
+Commit under test: 78ec82165, the newest commit with trailer `cell: vr-5`. It makes three changes. `finish_support.rs` now refuses a code cap whose proof holds `test result: FAILED` or a failed count above 0. `session_scopes_cell` now calls the review store's `session_covers_candidate`, so a feature entry covers that feature's cells, unless the session's `excluded` names the cell. `reviews.rs` makes that function `pub(crate)`.
+
+Verdict: **green.** R1 and R3 from the rework round are both closed on the real binary.
+
+### Sandbox
+
+- Binary: `bash .bee/verify/verify-app/control-bee build`, a release build of HEAD 78ec82165 (clean tree). `doctor` reported healthy.
+- Run `20261218-183753-1664922`. Evidence: `~/.local/state/bee-verify/evidence/20261218-183753-1664922/`, snapshot `state-round3-final`. The sandbox was removed by `cleanup`; the evidence is kept.
+- Setup used real verbs only: `state start-feature vr5f`, `put` CONTEXT.md and plan.md, `gate --preview`, `gate --merge --approved true`, `state route --set` and `config set --key cells.cap_proof_mode --value enforce` (010, exit 0). It then ran `cells add`, `cells claim` and `state worker add` for three `role: code` probe cells. The probe commit is `2c34c27`.
+- Reviews were made with `reviews create` and `reviews record --kind finding`. No finding has a `cell` key.
+
+### Cases
+
+| # | Case | Command and input | Exit | Result |
+|---|---|---|---|---|
+| R3-a | Failing proof, 0 passed and 2 failed | `cells cap --id r-fail` (verify `cargo test -p demo`) with `cargo test -p demo — green:unit — test result: FAILED. 0 passed; 2 failed` | 1 | `capCell: cell "r-fail" refused — the proof records a failing libtest result ("test result: FAILED" or a failed count above 0), so the tests did not pass. FIX: …` (030, again with a registered worker at 037). Round 2 capped this proof with exit 0 (082). |
+| R3-b | Failing proof, 5 passed and 1 failed | same cap with `… — test result: FAILED. 5 passed; 1 failed` | 1 | same refusal (031) |
+| R3-c | Multi-line output: one target ok, one target FAILED | same cap with `running 3 tests\ntest result: ok. 3 passed; 0 failed; 0 ignored\nrunning 2 tests\ntest result: FAILED. 1 passed; 1 failed; 0 ignored` | 1 | same refusal (032) |
+| R3-d | Good proof | same cap with `… — test result: ok. 12 passed; 0 failed; 0 ignored` | 0 | capped (038). `cells show` reads `status: capped` with that line in `trace.report.tests` (039). |
+| R1-a | Keyless open P1 in a feature-scoped session | `reviews create` rev-f1 `included:[{type:feature,id:vr5f}]`, `excluded:[]` (040). `reviews record` K1 `{severity P1, status open}` with no cell key (041). Then `cells cap --id r-p1feat` with `test -f src/r-p1feat.txt — green:unit — file exists` | 1 | `capCell: cell "r-p1feat" refused — 1 open P1 review finding(s) (rev-f1:K1). P1 always blocks. FIX: …` (043). Round 2 capped this case with exit 0 (076 to 078). |
+| R1-b | Feature-scoped session that excludes the cell | rev-f2 `included:[{type:feature,id:vr5f}]`, `excluded:[{type:cell,id:r-p1other}]`, keyless open P1 K2 (045, 046). Then cap r-p1other and r-p1feat | 1 / 1 | The r-p1other refusal lists only `rev-f1:K1` (047). The r-p1feat refusal lists `rev-f1:K1, rev-f2:K2` (048). So the exclusion keeps rev-f2 off r-p1other, and the same session still blocks the other cell of the feature. |
+
+### Notes
+
+- In R1-b the r-p1other cap still refused, because of rev-f1. Recording K1 again with `status: resolved` (044) appended a second K1 entry and left the open one in place, so K1 stayed open. That is how `reviews record` behaves, and vr-5 does not touch it. It is recorded here only to explain 047.
+- R2 from the rework round still stands. `reviews create` with a feature scope left `excluded` empty while the feature's cells were claimed (040), so the feature route covers claimed cells directly.
+
+### Verify
+
+Command: `PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cells::`, run in this worktree on the clean HEAD 78ec82165. Exit 0: `test result: ok. 566 passed; 0 failed; 10 ignored; 0 measured; 6093 filtered out`. The two new rework tests passed: `code_cap_refuses_a_keyless_p1_in_a_feature_scoped_session_unless_the_cell_is_excluded` and `code_cap_refuses_a_failing_libtest_result_and_accepts_an_ok_one`.
+
+### Tests added
+
+None. The two rework tests cover R1-a, R1-b, R3-a, R3-b and R3-d. Only the live drive covers R3-c, the multi-line output where one target passes and one fails. It needs a test in `cells/tests.rs`, and this round has no reservation command to add one, so a follow-up test cell can pick it up.
