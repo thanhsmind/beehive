@@ -1,18 +1,20 @@
 ---
 type: bee.pattern
 title: A wrapper on PATH is not the binary a derivation reads
-description: A test that derives facts from an installed binary's own bytes silently derives nothing when PATH resolves to a wrapper script or a versionless shim
+description: "A test that derives facts from an installed binary's own bytes silently derives nothing when PATH resolves to a wrapper script or a versionless shim"
 tags: [failure, tests, environment, path, release]
 timestamp: 2026-08-26
 bee:
   id: pattern-20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads
   lifecycle: active
   areas: [verify-pipeline, rust-runtime]
-  sources: ["opencode-250-registry D1 (resolver walks PATH, follows the sh exec wrapper)", "release 2.22.2 run (capture stub 352153e0, 2026-08-26): opencode_plugin_contracts red locally, green in CI", "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs (resolve_opencode_binary)"]
+  sources: ["opencode-250-registry D1 (resolver walks PATH, follows the sh exec wrapper)", "release 2.22.2 run (capture stub 352153e0, 2026-08-26): opencode_plugin_contracts red locally, green in CI", packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs (resolve_opencode_binary)]
   polarity: pitfall
   critical: true
   evidence: wired
   evidence_ref: "before trusting a red from a binary-deriving test, run `file $(command -v <tool>)` — a shell script or a shim means the test read wrapper bytes, not the tool; the opencode resolver now follows both, so a red there is a wrapper it cannot follow"
+  regression_test: a_wrapper_script_is_never_mistaken_for_the_bundled_payload
+  signature_kind: behavioral
 ---
 
 # A wrapper on PATH is not the binary a derivation reads

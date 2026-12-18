@@ -13,6 +13,8 @@ bee:
   sources: ["compaction-hardening (three consecutive shape revisions failed independent review on five instances of one defect class; revision 1 cited PAT37 by name and followed its stale headline; traces in .bee/cells/cz-*.json and docs/history/compaction-hardening/reports/, 2026-07-23)"]
   polarity: pitfall
   critical: true
+  signature_kind: unguarded
+  unguarded_reason: "the pattern's own enforcement section says no check refuses a recurrence note that leaves the headline stale, and none exists in the repository"
 ---
 
 # An append-only learning artifact transmits its own obsolete advice with the authority of a critical pattern

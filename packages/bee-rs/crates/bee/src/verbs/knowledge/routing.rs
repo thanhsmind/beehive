@@ -179,9 +179,11 @@ pub(crate) fn run_index(flags: Flags, json: bool, pre_json: bool, t0: Instant) -
 }
 
 pub(crate) fn run_list(flags: Flags, json: bool, pre_json: bool, t0: Instant) -> Option<ExitCode> {
-    if !keys_known(&flags, &["type", "lifecycle", "area"]) {
+    if !keys_known(&flags, &["type", "lifecycle", "area", "include-expired"]) {
         return None;
     }
+    let include_expired = flags.get("include-expired").is_some();
+    let today = today_iso();
     // handler: `typeof flags.x === 'string' ? flags.x : null` — bare booleans
     // cannot occur (none of these are FLAG_ALONE_BOOLEANS), so every present
     // flag is a string filter, empty strings included.
@@ -210,6 +212,10 @@ pub(crate) fn run_list(flags: Flags, json: bool, pre_json: bool, t0: Instant) ->
         let c_type = str_field(&concept.data, "type");
         let lifecycle = str_field(&bee, "lifecycle");
         let title = str_field(&concept.data, "title");
+        let expired = is_expired(&concept.data, &today);
+        if expired && !include_expired {
+            continue;
+        }
         if let Some(t) = &f_type
             && c_type != Some(t.as_str()) {
                 continue;
@@ -226,12 +232,13 @@ pub(crate) fn run_list(flags: Flags, json: bool, pre_json: bool, t0: Instant) ->
             }
         }
         lines.push(format!(
-            "{} · {} · {} · {} · {}",
+            "{} · {} · {} · {} · {}{}",
             concept.path,
             id.unwrap_or("-"),
             c_type.unwrap_or("-"),
             lifecycle.unwrap_or("-"),
-            title.unwrap_or("-")
+            title.unwrap_or("-"),
+            if expired { " · expired" } else { "" }
         ));
         let mut row = Map::new();
         row.insert("path".into(), Value::String(concept.path.clone()));
@@ -240,6 +247,9 @@ pub(crate) fn run_list(flags: Flags, json: bool, pre_json: bool, t0: Instant) ->
         row.insert("type".into(), opt(c_type));
         row.insert("lifecycle".into(), opt(lifecycle));
         row.insert("title".into(), opt(title));
+        if expired {
+            row.insert("expired".into(), Value::Bool(true));
+        }
         rows.push(Value::Object(row));
     }
     lines.push(format!("{} concept(s).", rows.len()));
@@ -311,9 +321,10 @@ pub(crate) fn js_number_conv(raw: &str) -> Option<f64> {
 }
 
 pub(crate) fn run_context(flags: Flags, json: bool, pre_json: bool, t0: Instant) -> Option<ExitCode> {
-    if !keys_known(&flags, &["work", "budget", "lane"]) {
+    if !keys_known(&flags, &["work", "budget", "lane", "include-expired"]) {
         return None;
     }
+    let include_expired = flags.get("include-expired").is_some();
     // validate(): work required (present, non-'').
     let work = match flags.get("work") {
         Some(FlagV::S(s)) if !s.is_empty() => s.clone(),
@@ -343,7 +354,7 @@ pub(crate) fn run_context(flags: Flags, json: bool, pre_json: bool, t0: Instant)
         GPre::Emitted(code) => return Some(code),
     };
     let dir = command_bundle(&ctx.root)?;
-    let manifest = match build_context_manifest(&dir, &work, budget, &budget_raw) {
+    let manifest = match build_context_manifest_with(&dir, &work, budget, &budget_raw, include_expired) {
         ManifestOut::Built(m) => m,
         ManifestOut::Thrown(msg) => return Some(ctx.fail(&msg)),
         ManifestOut::NeedsNode => return None,

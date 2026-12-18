@@ -81,6 +81,21 @@ pub(crate) fn fingerprint(source: Source, code: &str, surface: &str) -> String {
     hex
 }
 
+pub(crate) struct CriticalSignature {
+    pub(crate) id: String,
+    regex: regex::Regex,
+}
+
+impl CriticalSignature {
+    pub(crate) fn compile(id: &str, pattern: &str) -> Option<Self> {
+        Some(CriticalSignature { id: id.to_string(), regex: regex::Regex::new(pattern).ok()? })
+    }
+}
+
+pub(crate) fn matching_pattern<'a>(signatures: &'a [CriticalSignature], text: &str) -> Option<&'a str> {
+    signatures.iter().find(|s| s.regex.is_match(text)).map(|s| s.id.as_str())
+}
+
 pub(crate) fn redact_detail(text: &str) -> String {
     let redacted: Vec<&str> = text
         .split_whitespace()

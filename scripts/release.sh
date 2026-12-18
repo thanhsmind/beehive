@@ -22,8 +22,8 @@
 #      `commands.test`, then the live smoke, runs BEFORE anything is tagged.
 #      Tagging first is how a red build becomes a tag that never moves.
 #   5. the release commit, path-scoped to the files this script itself wrote
-#   6. tag vX.Y.Z at HEAD (idempotent if the tag already points there)
-#   7. push main and the tag
+#   6. push main, wait for `bee ci check --sha <release sha>` to pass (45 min)
+#   7. tag vX.Y.Z at HEAD (idempotent if already there), push the tag
 #   8. wait for the release-binaries workflow on that tag to go green
 #   9. verify the GitHub release carries the binaries + SHA256SUMS
 #
@@ -328,8 +328,35 @@ fi
 
 authorize_release
 
-# ---------- 4. tag (idempotent) ----------
+# ---------- 4. push main, then wait for CI on the release commit ----------
 HEAD_SHA="$(git rev-parse HEAD)"
+git push origin main
+log "push     main ${HEAD_SHA:0:8}"
+
+CI_WAIT_SECS="${BEE_RELEASE_CI_WAIT_SECS:-2700}"
+CI_POLL_SECS="${BEE_RELEASE_CI_POLL_SECS:-30}"
+[[ "$CI_WAIT_SECS" =~ ^[0-9]+$ ]] || fail "BEE_RELEASE_CI_WAIT_SECS must be a number of seconds, got \"$CI_WAIT_SECS\""
+[[ "$CI_POLL_SECS" =~ ^[1-9][0-9]*$ ]] || fail "BEE_RELEASE_CI_POLL_SECS must be a positive number of seconds, got \"$CI_POLL_SECS\""
+CI_DEADLINE=$(( $(date +%s) + CI_WAIT_SECS ))
+while :; do
+  CI_OUT="$("$BEE_BIN" ci check --sha "$HEAD_SHA" --json 2>&1 </dev/null)" && CI_RC=0 || CI_RC=$?
+  if [ "$CI_RC" -eq 0 ]; then
+    log "ci       required workflows are green on ${HEAD_SHA:0:8}"
+    break
+  fi
+  if [ "$CI_RC" -eq 1 ] && printf '%s' "$CI_OUT" | grep -Eq '"verdict": *"(red|cancelled|wrong_sha)"'; then
+    printf '%s\n' "$CI_OUT" >&2
+    fail "required CI is not green on ${HEAD_SHA:0:8} — nothing tagged; a published tag is the one thing a release can never take back. Fix CI on main, then re-run scripts/release.sh $VERSION to resume"
+  fi
+  if [ "$(date +%s)" -ge "$CI_DEADLINE" ]; then
+    printf '%s\n' "$CI_OUT" >&2
+    fail "required CI did not go green on ${HEAD_SHA:0:8} within ${CI_WAIT_SECS}s — nothing tagged; re-run scripts/release.sh $VERSION to resume the wait"
+  fi
+  log "ci       waiting on ${HEAD_SHA:0:8} (check exit $CI_RC), next poll in ${CI_POLL_SECS}s"
+  sleep "$CI_POLL_SECS"
+done
+
+# ---------- 5. tag (idempotent), then push the tag ----------
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
   TAG_SHA="$(git rev-parse "$TAG^{commit}")"
   [ "$TAG_SHA" = "$HEAD_SHA" ] || fail "$TAG already exists at $TAG_SHA, HEAD is $HEAD_SHA — a published tag never moves; bump the version instead"
@@ -338,11 +365,8 @@ else
   git tag "$TAG" "$HEAD_SHA"
   log "tag      $TAG -> ${HEAD_SHA:0:8}"
 fi
-
-# ---------- 5. push main + tag ----------
-git push origin main
 git push origin "$TAG"
-log "push     main + $TAG"
+log "push     $TAG"
 
 # ---------- 6. wait for release-binaries on the tag ----------
 # The run appears a few seconds after the tag push; poll for it, then watch.

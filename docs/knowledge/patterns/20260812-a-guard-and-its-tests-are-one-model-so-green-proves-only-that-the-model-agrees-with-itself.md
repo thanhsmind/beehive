@@ -14,7 +14,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs (validate_new_cell calls assert_judge_obligation beside assert_regen_obligation; exercised end-to-end through the real `cells add` CLI door in packages/bee-rs/crates/bee/src/verbs/cells/tests.rs, jo-2)"
-  signature: guard-fixture-shares-the-guards-own-assumption
+  signature_kind: "unguarded"
+  unguarded_reason: "the lesson is a review habit of counting the live lane store and building fixtures from the measured shapes, and only the judge door's own tests exist, so nothing fails when a new guard ships with a one-record fixture"
 ---
 
 # A guard and its tests are one model, so green proves only that the model agrees with itself

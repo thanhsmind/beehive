@@ -1,0 +1,9 @@
+{
+  "schema": "bee-bench-variants/1",
+  "variants": [
+    {"name": "baseline"},
+    {"name": "no-preamble-reference", "drop": ["preamble-reference"]},
+    {"name": "no-critical-digest", "drop": ["critical-digest"]},
+    {"name": "no-agents-bullets-and-leader-notes", "drop": ["agents-bullets:Write no code comments", "agents-bullets:rg", "leader-section:Care for the session"]}
+  ]
+}

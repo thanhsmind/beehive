@@ -11,6 +11,10 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT6", "original feature: chain-integrity"]
   polarity: pitfall
   critical: true
+  signature: is not settable directly — it is produced only by RECORDING a real scribing run
+  signature_kind: signature
+  signature_sample: is not settable directly — it is produced only by RECORDING a real scribing run
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/state_group/store.rs:230"
 ---
 
 # A state name that ASSERTS history, with nothing checking it, becomes the shortcut

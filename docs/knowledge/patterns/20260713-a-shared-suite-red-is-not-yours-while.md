@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT29", "original feature: advisor", "okf-integration-close-f4 f4-4 (this heuristic misapplied by the orchestrator — the trap below; trace in `.bee/cells/`, 2026-07-22)"]
   polarity: pitfall
   critical: true
+  signature_kind: unguarded
+  unguarded_reason: "diagnosing a shared-suite red by toggling one variable is investigator discipline, and no refusal, test or doctrine line in the repository encodes the precondition"
 ---
 
 # A shared-suite red is not yours while a sibling cell is in flight

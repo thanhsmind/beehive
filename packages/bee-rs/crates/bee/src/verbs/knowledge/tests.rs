@@ -1401,6 +1401,123 @@ use std::time::Instant;
         assert!(clean.ok);
     }
 
+    fn git_in(root: &Path, args: &[&str]) {
+        let out = std::process::Command::new("git").args(args).current_dir(root).output().unwrap();
+        assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+
+    fn git_root_with(files: &[&str], ignore: &str) -> (tempfile::TempDir, PathBuf) {
+        let (tmp, dir) = bundle();
+        let root = tmp.path();
+        git_in(root, &["init", "-q"]);
+        std::fs::write(root.join(".gitignore"), ignore).unwrap();
+        for f in files {
+            let abs = root.join(f);
+            std::fs::create_dir_all(abs.parent().unwrap()).unwrap();
+            std::fs::write(abs, "x\n").unwrap();
+        }
+        (tmp, dir)
+    }
+
+    #[test]
+    fn dangling_source_gitignored_existing_file_is_dangling_in_a_git_root() {
+        let (tmp, dir) = git_root_with(&[".bee/bin/bee", "scripts/install.sh"], ".bee/\n");
+        git_in(tmp.path(), &["add", "-A"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("sources", json!([".bee/bin/bee", "scripts/install.sh"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_source");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains(".bee/bin/bee"), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_source_tracked_file_and_tracked_directory_prefix_are_present() {
+        let (tmp, dir) = git_root_with(&["scripts/install.sh", "src/cli/main.rs"], "");
+        git_in(tmp.path(), &["add", "-A"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("sources", json!(["scripts/install.sh", "src/cli/"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        assert!(of_code(&report.warnings, "dangling_source").is_empty(), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_source_non_git_root_keeps_the_exists_rule() {
+        let (tmp, dir) = bundle();
+        std::fs::create_dir_all(tmp.path().join(".bee/bin")).unwrap();
+        std::fs::write(tmp.path().join(".bee/bin/bee"), "x\n").unwrap();
+        put(&dir, "patterns/linked.md", Cx::new("linked").bee("sources", json!([".bee/bin/bee"])));
+        let report = check_bundle(&dir, false).unwrap();
+        assert!(of_code(&report.warnings, "dangling_source").is_empty(), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_required_context_gitignored_existing_file_is_dangling_in_a_git_root() {
+        let (tmp, dir) = git_root_with(&["notes/kept.md", "notes/local.md"], "notes/local.md\n");
+        git_in(tmp.path(), &["add", "-A"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("required_context", json!(["notes/kept.md", "notes/local.md"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_required_context");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains("notes/local.md"), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_required_context_non_git_root_keeps_the_exists_rule() {
+        let (tmp, dir) = bundle();
+        std::fs::create_dir_all(tmp.path().join("notes")).unwrap();
+        std::fs::write(tmp.path().join("notes/kept.md"), "x\n").unwrap();
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("required_context", json!(["notes/kept.md", "notes/ghost.md"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_required_context");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains("notes/ghost.md"), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_source_untracked_existing_file_is_dangling_in_a_git_root() {
+        let (tmp, dir) = git_root_with(&["scripts/install.sh", "scripts/local.sh"], "");
+        git_in(tmp.path(), &["add", "scripts/install.sh"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("sources", json!(["scripts/install.sh", "scripts/local.sh"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_source");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains("scripts/local.sh"), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_source_dot_slash_tracked_path_is_present_in_a_git_root() {
+        let (tmp, dir) = git_root_with(&["scripts/install.sh"], "");
+        git_in(tmp.path(), &["add", "-A"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("sources", json!(["./scripts/install.sh", "./scripts/ghost.sh"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_source");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains("scripts/ghost.sh"), "{:?}", report.warnings);
+    }
+
     /// A body `[text](target.md)` link resolves against the CONTAINING
     /// file's directory, must stay inside the bundle, and only a relative
     /// `.md` target is even a candidate: http(s), mailto, absolute (`/…`)
@@ -3987,7 +4104,7 @@ mod freshness_tests {
         put(&root, "docs/knowledge/patterns/pat.md", &pattern_concept());
         let dir = root.join("docs").join("knowledge");
 
-        let hits = search_bundle(&dir, "body", 20).unwrap();
+        let hits = search_bundle(&dir, "body", 20, false).unwrap();
         let find = |suffix: &str| hits.iter().find(|h| h.path.ends_with(suffix)).unwrap();
 
         let conf = find("areas/demo/conf.md");
@@ -4298,6 +4415,215 @@ mod freshness_tests {
         assert_eq!(section["arms"]["holdout"]["features"], 0);
         assert_eq!(section["unrecorded_features"], 1);
     }
+
+    fn expiry_pattern(id: &str, bee_extra: &str) -> String {
+        format!(
+            "---\ntype: bee.pattern\ntitle: Expiry {id} gadget\ndescription: gadget lesson\nbee:\n  id: {id}\n  lifecycle: active\n  critical: true\n  anchors: [src/a.rs]\n{bee_extra}---\nRead when: gadget breaks.\ngadget body\n"
+        )
+    }
+
+    fn expiry_repo(root: &Path) {
+        init_repo(root);
+        put(root, "src/a.rs", "a1\n");
+        put(root, "docs/knowledge/patterns/fresh.md", &expiry_pattern("fresh", "  expires_at: 2999-01-01\n"));
+        put(root, "docs/knowledge/patterns/stale.md", &expiry_pattern("stale", "  expires_at: 2020-01-01\n"));
+        put(root, "docs/knowledge/patterns/plain.md", &expiry_pattern("plain", ""));
+        commit(root, "bundle");
+    }
+
+    #[test]
+    fn expiry_is_decided_by_a_past_expires_at_on_a_pattern_only() {
+        let parse = |text: &str| parse_ok(text);
+        let stale = parse(&expiry_pattern("s", "  expires_at: 2020-01-01\n"));
+        assert!(is_expired(&stale, "2026-12-18"));
+        assert!(!is_expired(&stale, "2019-12-31"));
+        assert!(!is_expired(&stale, "2020-01-01"), "the expiry day itself is still valid");
+        assert!(!is_expired(&parse(&expiry_pattern("p", "")), "2026-12-18"));
+        assert!(!is_expired(&parse(&expiry_pattern("b", "  expires_at: soon\n")), "2026-12-18"));
+        let area = parse(&concept("a", None, None, "x\n").replace("  lifecycle: active\n", "  lifecycle: active\n  expires_at: 2020-01-01\n"));
+        assert!(!is_expired(&area, "2026-12-18"), "only patterns expire");
+    }
+
+    #[test]
+    fn check_validates_the_shape_of_confidence_expiry_scope_and_dates() {
+        let (_tmp, dir) = bundle();
+        write_bundle_file(&dir, "patterns/good.md", &expiry_pattern("good", "  confidence: high\n  expires_at: 2999-01-01\n  scope: the gadget path\n  verified_at: 2026-12-01\n"));
+        write_bundle_file(&dir, "patterns/bad.md", &expiry_pattern("bad", "  confidence: certain\n  expires_at: 2026-13-40\n  scope: \"\"\n  verified_at: yesterday\n"));
+        let report = check_bundle(&dir, false).unwrap();
+        let codes = |path: &str| -> Vec<String> {
+            report
+                .okf_errors
+                .iter()
+                .chain(report.profile_errors.iter())
+                .filter(|f| f["file"].as_str().is_some_and(|p| p.ends_with(path)))
+                .map(|f| f["code"].as_str().unwrap().to_string())
+                .collect()
+        };
+        assert!(codes("good.md").is_empty(), "{:?}", report.okf_errors);
+        let bad = codes("bad.md");
+        for code in ["malformed_confidence", "malformed_date", "malformed_scope"] {
+            assert!(bad.iter().any(|c| c == code), "{code} missing from {bad:?}");
+        }
+        assert_eq!(bad.iter().filter(|c| *c == "malformed_date").count(), 2, "{bad:?}");
+    }
+
+    #[test]
+    fn search_hides_an_expired_pattern_by_default_and_marks_it_when_included() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        expiry_repo(&root);
+        let dir = root.join("docs").join("knowledge");
+
+        let paths = |hits: &[SearchHit]| hits.iter().map(|h| h.path.clone()).collect::<Vec<_>>();
+        let default = search_bundle(&dir, "gadget", 20, false).unwrap();
+        assert!(!paths(&default).iter().any(|p| p.ends_with("stale.md")), "{:?}", paths(&default));
+        assert!(paths(&default).iter().any(|p| p.ends_with("fresh.md")));
+        assert!(paths(&default).iter().any(|p| p.ends_with("plain.md")));
+
+        let all = search_bundle(&dir, "gadget", 20, true).unwrap();
+        let stale = all.iter().find(|h| h.path.ends_with("stale.md")).expect("--include-expired shows it");
+        assert!(stale.expired);
+        assert!(hit_line(stale).contains("[pattern, expired]"), "{}", hit_line(stale));
+        assert_eq!(hit_row(stale)["expired"], json!(true));
+        assert!(all.iter().filter(|h| !h.path.ends_with("stale.md")).all(|h| !h.expired));
+    }
+
+    #[test]
+    fn list_hides_an_expired_pattern_by_default_and_marks_it_when_included() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(tmp.path()).unwrap().join("repo");
+        expiry_repo(&root);
+        std::fs::create_dir_all(root.join(".bee")).unwrap();
+        std::fs::write(root.join(".bee").join("onboarding.json"), "{}\n").unwrap();
+
+        let default = super::report_upkeep_wiring_tests::verb_stdout(&root, &["list"]);
+        assert!(default.contains("fresh.md") && default.contains("plain.md"), "{default}");
+        assert!(!default.contains("stale.md"), "{default}");
+
+        let all = super::report_upkeep_wiring_tests::verb_stdout(&root, &["list", "--include-expired"]);
+        let line = all.lines().find(|l| l.contains("stale.md")).unwrap_or_else(|| panic!("{all}"));
+        assert!(line.ends_with(" · expired"), "{line}");
+        assert!(!all.lines().filter(|l| !l.contains("stale.md")).any(|l| l.contains("expired")), "{all}");
+    }
+
+    #[test]
+    fn context_drops_an_expired_critical_pattern_unless_included() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("docs").join("knowledge");
+        write_bundle_file(
+            &dir,
+            "tasks/w1/item.md",
+            "---\ntype: bee.work-item\ntitle: Gadget work\ndescription: gadget\nbee:\n  id: w1\n  lifecycle: active\n---\ngadget work\n",
+        );
+        write_bundle_file(&dir, "patterns/fresh.md", &expiry_pattern("fresh", "  expires_at: 2999-01-01\n"));
+        write_bundle_file(&dir, "patterns/stale.md", &expiry_pattern("stale", "  expires_at: 2020-01-01\n"));
+        let entries = |include: bool| -> Vec<(String, String)> {
+            match build_context_manifest_with(&dir, "w1", 20000.0, &json!(20000), include) {
+                ManifestOut::Built(m) => m["entries"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|e| (e["path"].as_str().unwrap().to_string(), e["reason"].as_str().unwrap().to_string()))
+                    .collect(),
+                _ => panic!("expected manifest"),
+            }
+        };
+        let default = entries(false);
+        assert!(!default.iter().any(|(p, _)| p.ends_with("stale.md")), "{default:?}");
+        assert!(default.iter().any(|(p, _)| p.ends_with("fresh.md")));
+        let all = entries(true);
+        let (_, reason) = all.iter().find(|(p, _)| p.ends_with("stale.md")).expect("included");
+        assert!(reason.ends_with(", expired)") || reason.contains(", expired"), "{reason}");
+    }
+
+    #[test]
+    fn confirm_restores_an_expired_pattern_and_moves_expires_at_forward() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        expiry_repo(&root);
+        let dir = root.join("docs").join("knowledge");
+        let _cwd = Cwd::enter(&root);
+
+        assert!(!search_bundle(&dir, "gadget", 20, false).unwrap().iter().any(|h| h.path.ends_with("stale.md")));
+        assert_eq!(run_verb(&["confirm", "--id", "stale"]), Some(ExitCode::SUCCESS));
+
+        let today = today_iso();
+        assert_eq!(field(&root, "stale", "verified_at"), Some(today.clone()));
+        let expires = field(&root, "stale", "expires_at").expect("expires_at stays");
+        let expected = parse_iso_date(&today).unwrap() + chrono::Duration::days(DEFAULT_EXPIRY_DAYS);
+        assert_eq!(expires, expected.format("%Y-%m-%d").to_string());
+        assert!(search_bundle(&dir, "gadget", 20, false).unwrap().iter().any(|h| h.path.ends_with("stale.md")));
+
+        assert_eq!(field(&root, "plain", "expires_at"), None);
+        assert_eq!(run_verb(&["confirm", "--id", "plain"]), Some(ExitCode::SUCCESS));
+        assert_eq!(field(&root, "plain", "expires_at"), None, "confirm never invents an expiry");
+    }
+
+    #[test]
+    fn confirm_reads_the_expiry_window_from_config() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        expiry_repo(&root);
+        put(&root, ".bee/config.json", "{\"knowledge\":{\"expiry_days\":30}}\n");
+        let _cwd = Cwd::enter(&root);
+        assert_eq!(expiry_days(&root), 30);
+        assert_eq!(run_verb(&["confirm", "--id", "stale"]), Some(ExitCode::SUCCESS));
+        let expected = parse_iso_date(&today_iso()).unwrap() + chrono::Duration::days(30);
+        assert_eq!(field(&root, "stale", "expires_at"), Some(expected.format("%Y-%m-%d").to_string()));
+    }
+
+    #[test]
+    fn expiry_window_falls_back_to_the_default_when_config_is_missing_or_not_positive() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        assert_eq!(expiry_days(root), DEFAULT_EXPIRY_DAYS);
+        for raw in ["0", "-5", "\"30\"", "null"] {
+            put(root, ".bee/config.json", &format!("{{\"knowledge\":{{\"expiry_days\":{raw}}}}}\n"));
+            assert_eq!(expiry_days(root), DEFAULT_EXPIRY_DAYS, "expiry_days {raw}");
+        }
+    }
+
+    #[test]
+    fn the_cli_hides_an_expired_pattern_in_search_list_and_context_until_confirm_restores_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(tmp.path()).unwrap().join("repo");
+        expiry_repo(&root);
+        put(
+            &root,
+            "docs/knowledge/tasks/w1/item.md",
+            "---\ntype: bee.work-item\ntitle: Gadget work\ndescription: gadget\nbee:\n  id: w1\n  lifecycle: active\n---\ngadget work\n",
+        );
+        put(&root, ".bee/onboarding.json", "{}\n");
+        let run =|args: &[&str]| super::report_upkeep_wiring_tests::verb_stdout(&root, args);
+        let stale_line = |out: &str| out.lines().find(|l| l.contains("stale.md")).map(str::to_string);
+
+        let search = run(&["search", "--text", "gadget"]);
+        assert!(search.contains("fresh.md") && stale_line(&search).is_none(), "{search}");
+        let search_all = run(&["search", "--text", "gadget", "--include-expired"]);
+        let line = stale_line(&search_all).unwrap_or_else(|| panic!("{search_all}"));
+        assert!(line.contains("[pattern, expired]"), "{line}");
+
+        let context = run(&["context", "--work", "w1", "--budget", "20000"]);
+        assert!(context.contains("fresh.md") && stale_line(&context).is_none(), "{context}");
+        let context_all = run(&["context", "--work", "w1", "--budget", "20000", "--include-expired"]);
+        let line = stale_line(&context_all).unwrap_or_else(|| panic!("{context_all}"));
+        assert!(line.contains(", expired)"), "{line}");
+
+        let list_json = run(&["list", "--include-expired", "--json"]);
+        assert_eq!(list_json.matches("\"expired\": true").count(), 1, "{list_json}");
+
+        let confirm = run(&["confirm", "--id", "stale"]);
+        assert!(confirm.contains("stale.md: confirmed at"), "{confirm}");
+        for args in [
+            &["search", "--text", "gadget"][..],
+            &["list"][..],
+            &["context", "--work", "w1", "--budget", "20000"][..],
+        ] {
+            let out = run(args);
+            let line = stale_line(&out).unwrap_or_else(|| panic!("{args:?} after confirm:\n{out}"));
+            assert!(!line.contains("expired"), "{args:?}: {line}");
+        }
+    }
 }
 
 mod report_upkeep_wiring_tests {
@@ -4320,10 +4646,16 @@ mod report_upkeep_wiring_tests {
     }
 
     fn report_stdout(root: &Path) -> String {
+        verb_stdout(root, &["report"])
+    }
+
+    pub(super) fn verb_stdout(root: &Path, args: &[&str]) -> String {
         let exe = std::env::current_exe().expect("test binary path");
+        let mut argv = vec!["knowledge"];
+        argv.extend(args);
         let out = std::process::Command::new(exe)
             .args([CHILD_TEST, "--exact", "--ignored", "--nocapture"])
-            .env(ARGV_ENV, ["knowledge", "report"].join("\u{1f}"))
+            .env(ARGV_ENV, argv.join("\u{1f}"))
             .current_dir(root)
             .output()
             .expect("spawn the child test binary");

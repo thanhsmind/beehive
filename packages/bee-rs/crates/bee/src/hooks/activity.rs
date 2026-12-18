@@ -2887,6 +2887,7 @@ mod tests {
         assert!(!out.contains(&foreign.to_string_lossy().into_owned()), "{out}");
     }
 
+    #[cfg(unix)]
     #[test]
     fn memory_note_msp_1t_a_symlinked_memory_dir_of_another_project_is_not_scanned() {
         let repo = repo();

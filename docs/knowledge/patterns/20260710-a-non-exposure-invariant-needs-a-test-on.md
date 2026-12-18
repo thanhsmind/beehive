@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT16", "original feature: evolving-loop slice B"]
   polarity: pitfall
   critical: true
+  signature_kind: unguarded
+  unguarded_reason: "no test in the feedback verb asserts that a stripped cluster key is absent from the library return, the rank JSON output and the prompt render"
 ---
 
 # A non-exposure invariant needs a test on every output surface it crosses

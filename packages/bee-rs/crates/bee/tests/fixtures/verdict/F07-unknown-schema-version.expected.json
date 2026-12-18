@@ -1,0 +1,16 @@
+{
+  "exit_code": 2,
+  "verdict": {
+    "request_id": "req-1",
+    "event_id": "evt-1",
+    "verification": "unverified",
+    "reasons": [
+      "unknown_schema_version"
+    ],
+    "acceptance": {
+      "state": "not_required"
+    },
+    "criteria": []
+  },
+  "stored_rows": 0
+}

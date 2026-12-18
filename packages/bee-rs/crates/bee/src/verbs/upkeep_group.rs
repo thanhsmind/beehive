@@ -1,5 +1,6 @@
 use crate::audit;
 use crate::jsjson;
+use crate::verbs::ci_group::{self, Verdict};
 use crate::verbs::fix_at;
 use crate::verbs::knowledge::{
     build_knowledge_used, build_knowledge_wrong, check_bundle, g_prelude_at, pre_json_scan, GPre, ORPHAN, SUSPECT,
@@ -18,6 +19,8 @@ const PATHS_NAMED: usize = 3;
 const SCHEMA: &str = "bee-upkeep-due/v1";
 const EXIT_DUE: u8 = 10;
 const FIX_AT_RUN: &str = "bee backlog fix-at verify, then bee backlog fix-at promote";
+const CI_RUN: &str = "bee ci check --json";
+const REPEAT_FINGERPRINT_MIN: usize = 3;
 const FIX_AT_FRESH_SECS: i64 = 7 * 24 * 60 * 60;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -27,9 +30,10 @@ enum Kind {
     FixAt,
     Curator,
     Eval,
+    Ci,
 }
 
-const ALL_KINDS: [Kind; 5] = [Kind::Knowledge, Kind::Verify, Kind::FixAt, Kind::Curator, Kind::Eval];
+const ALL_KINDS: [Kind; 6] = [Kind::Knowledge, Kind::Verify, Kind::FixAt, Kind::Curator, Kind::Eval, Kind::Ci];
 
 impl Kind {
     fn name(self) -> &'static str {
@@ -39,6 +43,7 @@ impl Kind {
             Kind::FixAt => "fix-at",
             Kind::Curator => "curator",
             Kind::Eval => "eval",
+            Kind::Ci => "ci",
         }
     }
 
@@ -46,7 +51,7 @@ impl Kind {
         match self {
             Kind::Knowledge => Some("bee-knowledge-upkeep"),
             Kind::Verify => Some("bee-verify-upkeep"),
-            Kind::FixAt => None,
+            Kind::FixAt | Kind::Ci => None,
             Kind::Curator => Some("bee-curating"),
             Kind::Eval => Some("bee-eval-upkeep"),
         }
@@ -55,6 +60,7 @@ impl Kind {
     fn invoke(self) -> String {
         match self.skill() {
             Some(skill) => format!("/{skill}"),
+            None if self == Kind::Ci => CI_RUN.to_string(),
             None => FIX_AT_RUN.to_string(),
         }
     }
@@ -66,6 +72,7 @@ impl Kind {
             Kind::FixAt => "fix-at-upkeep",
             Kind::Curator => "curator-run",
             Kind::Eval => "eval-upkeep",
+            Kind::Ci => "ci-upkeep",
         }
     }
 }
@@ -233,6 +240,80 @@ fn fix_at_signals(ledger: Option<&fix_at::Ledger>, last: &Option<LastRun>, reaso
     if !fresh {
         reasons.push(("guards_unverified", format!("{closed} closed guard(s) not re-run in the last 7 days")));
     }
+}
+
+fn ci_present(root: &Path) -> bool {
+    root.join(".github").join("workflows").is_dir() || std::env::var_os(ci_group::RUNS_FILE_ENV).is_some_and(|p| !p.is_empty())
+}
+
+fn main_head(root: &Path) -> Option<String> {
+    ["main", "HEAD"].iter().find_map(|rev| {
+        let out = run_git(root, &["rev-parse", "--verify", rev]);
+        (out.status == Some(0)).then(|| out.stdout.map(|s| s.trim().to_string())).flatten().filter(|s| !s.is_empty())
+    })
+}
+
+fn red_on_main(root: &Path) -> Option<(String, Vec<String>)> {
+    let sha = main_head(root)?;
+    let required = ci_group::required_from_config(&crate::state::read_config_value(root)).ok()?;
+    let report = ci_group::check_sha(root, &sha, &required).ok()?;
+    let red: Vec<String> = report
+        .rows
+        .iter()
+        .filter(|r| matches!(r.verdict, Verdict::Red | Verdict::Cancelled))
+        .map(|r| r.name.clone())
+        .collect();
+    (!red.is_empty()).then_some((sha, red))
+}
+
+fn version_parts(v: &str) -> Vec<u64> {
+    v.trim().split('.').map(|p| p.parse().unwrap_or(0)).collect()
+}
+
+fn binary_older_than_source(root: &Path) -> Option<(String, String)> {
+    if !root.join("packages").join("bee-rs").join("Cargo.toml").is_file() {
+        return None;
+    }
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(root.join(".claude-plugin").join("plugin.json")).ok()?).ok()?;
+    let source = manifest.get("version")?.as_str()?.to_string();
+    let bin = root.join(".bee").join("bin").join("bee");
+    let out = std::process::Command::new(&bin).arg("rs-info").output().ok()?;
+    let info: Value = serde_json::from_slice(&out.stdout).ok()?;
+    let installed = info.get("bee_version")?.as_str()?.to_string();
+    (version_parts(&installed) < version_parts(&source)).then_some((installed, source))
+}
+
+fn ci_signals(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<Entry>) -> Option<Value> {
+    let cut = last.as_ref().and_then(|run| epoch(&run.at));
+    let rows: Vec<_> = crate::verbs::report_errors::error_rows(root)
+        .into_iter()
+        .filter(|r| cut.is_none_or(|c| r.at.timestamp() > c))
+        .collect();
+    let mut request = None;
+    if let Some((sha, red)) = red_on_main(root) {
+        reasons.push(("ci_red", format!("required CI is red or cancelled on {sha}: {}", red.join(", "))));
+        request = Some(json!({"sha": sha, "red_workflows": red}));
+    }
+    let crashes = rows.iter().filter(|r| r.source == "hook-crash").count();
+    if crashes > 0 {
+        reasons.push(("hook_crash", format!("{crashes} hook crash row(s) since the last run")));
+    }
+    if let Some((installed, source)) = binary_older_than_source(root) {
+        reasons.push(("binary_older_than_source", format!("installed binary {installed} is older than source {source}")));
+    }
+    let mut counts: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for row in &rows {
+        *counts.entry(row.fingerprint.as_str()).or_default() += 1;
+    }
+    let repeated: Vec<String> = counts
+        .iter()
+        .filter(|(_, n)| **n >= REPEAT_FINGERPRINT_MIN)
+        .map(|(fp, n)| format!("{fp} x{n}"))
+        .collect();
+    if !repeated.is_empty() {
+        reasons.push(("repeated_fingerprint", format!("fingerprint seen {REPEAT_FINGERPRINT_MIN}+ times since the last run: {}", named(&repeated))));
+    }
+    request
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -489,6 +570,7 @@ struct Item {
     info: Vec<Entry>,
     last: Option<LastRun>,
     l1: Option<Value>,
+    verify_request: Option<Value>,
 }
 
 impl Item {
@@ -507,7 +589,11 @@ impl Item {
             "info": entries_json(&self.info),
             "cadence_hours": self.cadence_hours,
             "last_run": self.last.as_ref().map(LastRun::json),
+            "last_ran": self.last.as_ref().map(|r| r.at.clone()),
         });
+        if let (Some(request), Some(map)) = (&self.verify_request, item.as_object_mut()) {
+            map.insert("verify_request".to_string(), request.clone());
+        }
         if let (Some(l1), Some(map)) = (&self.l1, item.as_object_mut()) {
             map.insert("l1".to_string(), l1.clone());
         }
@@ -547,10 +633,14 @@ fn assess(root: &Path, kind: Kind) -> Item {
         Kind::Knowledge => root.join("docs").join("knowledge").join("index.md").is_file(),
         Kind::Verify => root.join(".bee").join("verify").join("verify-app").join("SKILL.md").is_file(),
         Kind::FixAt => ledger.as_ref().is_some_and(|l| !l.groups.is_empty()),
+        Kind::Ci => ci_present(root),
     };
     let mut reasons = Vec::new();
     let mut info = Vec::new();
-    if let (true, Some(cfg)) = (present, curator.as_ref()) {
+    let mut verify_request = None;
+    if present && kind == Kind::Ci {
+        verify_request = ci_signals(root, &last, &mut reasons);
+    } else if let (true, Some(cfg)) = (present, curator.as_ref()) {
         curator_signals(root, cfg, &last, &mut reasons, &mut info);
     } else if let (true, Some(cfg)) = (present, eval.as_ref()) {
         eval_signals(root, cfg, &last, &mut reasons, &mut info);
@@ -564,7 +654,7 @@ fn assess(root: &Path, kind: Kind) -> Item {
     }
     let l1 = eval.as_ref().filter(|_| present).map(|cfg| eval_l1(root, cfg));
     let cadence_hours = curator.map(|c| c.cadence_hours).or(eval.map(|c| c.cadence_hours));
-    Item { kind, cadence_hours, present, reasons, info, last, l1 }
+    Item { kind, cadence_hours, present, reasons, info, last, l1, verify_request }
 }
 
 pub(crate) fn knowledge_due_codes(root: &Path) -> Option<Vec<&'static str>> {
@@ -618,10 +708,11 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         Some("fix-at") => vec![Kind::FixAt],
         Some("curator") => vec![Kind::Curator],
         Some("eval") => vec![Kind::Eval],
+        Some("ci") => vec![Kind::Ci],
         Some(other) => {
             return Some(refuse(
                 json,
-                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, verify, fix-at, curator or eval."),
+                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, verify, fix-at, curator, eval or ci."),
             ));
         }
     };
@@ -1046,7 +1137,7 @@ mod tests {
         let tmp = store();
         let (_, v, text) = due(tmp.path(), &["--json"]);
         let items = v["items"].as_array().unwrap();
-        assert_eq!(items.len(), 5, "{text}");
+        assert_eq!(items.len(), 6, "{text}");
         for i in items {
             assert!(i.get("cadence_hours").is_some(), "{i}");
         }
@@ -1390,5 +1481,163 @@ mod tests {
         assert_eq!(i["due"], false, "{text}");
         assert!(reason_codes(i, "reasons").is_empty(), "{text}");
         assert_eq!(reason_codes(i, "info"), vec!["new_errors", "cadence_not_elapsed"], "{text}");
+    }
+
+    fn commit_sha(root: &Path) -> String {
+        let git = |args: &[&str]| {
+            let out = std::process::Command::new("git").args(args).current_dir(root).output().unwrap();
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        git(&["init", "-q"]);
+        git(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "c"]);
+        git(&["rev-parse", "HEAD"])
+    }
+
+    fn runs_file(root: &Path, sha: &str, ci: &str, windows: &str) -> PathBuf {
+        let runs = json!([
+            {"name": "CI", "headSha": sha, "status": "completed", "conclusion": ci, "databaseId": 1, "event": "push"},
+            {"name": "Windows", "headSha": sha, "status": "completed", "conclusion": windows, "databaseId": 2, "event": "push"},
+        ]);
+        let path = root.join("runs.json");
+        std::fs::write(&path, runs.to_string()).unwrap();
+        path
+    }
+
+    fn ci_due(root: &Path, runs: &Path) -> (Option<i32>, Value, String) {
+        let out = Command::new(crate::test_support::built_bee())
+            .args(["upkeep", "due", "--kind", "ci", "--json"])
+            .env_remove("BEE_HERDING_WORKER")
+            .env(ci_group::RUNS_FILE_ENV, runs)
+            .current_dir(root)
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        (out.status.code(), serde_json::from_str(stdout.trim()).unwrap_or(Value::Null), stdout + &String::from_utf8_lossy(&out.stderr))
+    }
+
+    fn error_row(root: &Path, source: &str, fingerprint: &str, ts: &str) {
+        let path = root.join(".bee/logs/errors.jsonl");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let row = json!({"schema": "bee-error/1", "ts": ts, "source": source, "code": "c", "surface": "s", "fingerprint": fingerprint});
+        let mut text = std::fs::read_to_string(&path).unwrap_or_default();
+        text.push_str(&format!("{row}\n"));
+        std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn red_ci_with_a_fresh_last_run_is_still_due_and_names_the_sha_and_the_red_workflows() {
+        let tmp = store();
+        let sha = commit_sha(tmp.path());
+        log_row(tmp.path(), "ci-upkeep", &chrono::Utc::now().to_rfc3339(), "clean — nothing");
+        let runs = runs_file(tmp.path(), &sha, "failure", "success");
+        let (code, v, text) = ci_due(tmp.path(), &runs);
+        assert_eq!(code, Some(10), "{text}");
+        let i = item(&v, "ci");
+        assert_eq!(i["present"], true);
+        assert_eq!(i["due"], true);
+        assert_eq!(reason_codes(i, "reasons"), vec!["ci_red"]);
+        assert_eq!(i["verify_request"]["sha"], sha.as_str());
+        assert_eq!(i["verify_request"]["red_workflows"], json!(["CI"]));
+    }
+
+    #[test]
+    fn a_cancelled_required_run_is_red() {
+        let tmp = store();
+        let sha = commit_sha(tmp.path());
+        let runs = runs_file(tmp.path(), &sha, "success", "cancelled");
+        let (_, v, text) = ci_due(tmp.path(), &runs);
+        let i = item(&v, "ci");
+        assert_eq!(i["due"], true, "{text}");
+        assert_eq!(i["verify_request"]["red_workflows"], json!(["Windows"]));
+    }
+
+    #[test]
+    fn green_ci_is_not_due_and_carries_no_verify_request() {
+        let tmp = store();
+        let sha = commit_sha(tmp.path());
+        let runs = runs_file(tmp.path(), &sha, "success", "success");
+        let (code, v, text) = ci_due(tmp.path(), &runs);
+        assert_eq!(code, Some(0), "{text}");
+        let i = item(&v, "ci");
+        assert_eq!(i["present"], true);
+        assert_eq!(i["due"], false);
+        assert!(i.get("verify_request").is_none());
+    }
+
+    #[test]
+    fn due_and_last_ran_are_reported_apart() {
+        let tmp = store();
+        let sha = commit_sha(tmp.path());
+        let runs = runs_file(tmp.path(), &sha, "success", "success");
+        let (_, v, _) = ci_due(tmp.path(), &runs);
+        let i = item(&v, "ci");
+        assert!(i.get("due").is_some() && i.get("last_ran").is_some());
+        assert_eq!(i["last_ran"], Value::Null);
+        log_row(tmp.path(), "ci-upkeep", "2026-12-01T00:00:00.000Z", "clean — nothing");
+        let (_, v, _) = ci_due(tmp.path(), &runs);
+        let i = item(&v, "ci");
+        assert_eq!(i["due"], false);
+        assert_eq!(i["last_ran"], "2026-12-01T00:00:00.000Z");
+    }
+
+    #[test]
+    fn a_hook_crash_row_after_the_last_run_makes_ci_due() {
+        let tmp = store();
+        let sha = commit_sha(tmp.path());
+        let runs = runs_file(tmp.path(), &sha, "success", "success");
+        log_row(tmp.path(), "ci-upkeep", "2026-12-01T00:00:00.000Z", "clean — nothing");
+        error_row(tmp.path(), "hook-crash", "a", "2026-11-30T00:00:00.000Z");
+        let (_, v, _) = ci_due(tmp.path(), &runs);
+        assert_eq!(item(&v, "ci")["due"], false);
+        error_row(tmp.path(), "hook-crash", "a", "2026-12-02T00:00:00.000Z");
+        let (_, v, text) = ci_due(tmp.path(), &runs);
+        let i = item(&v, "ci");
+        assert_eq!(i["due"], true, "{text}");
+        assert_eq!(reason_codes(i, "reasons"), vec!["hook_crash"]);
+    }
+
+    #[test]
+    fn a_fingerprint_repeated_three_times_since_the_last_run_makes_ci_due() {
+        let tmp = store();
+        let sha = commit_sha(tmp.path());
+        let runs = runs_file(tmp.path(), &sha, "success", "success");
+        for _ in 0..2 {
+            error_row(tmp.path(), "cli-refusal", "same", "2026-12-02T00:00:00.000Z");
+        }
+        let (_, v, _) = ci_due(tmp.path(), &runs);
+        assert_eq!(item(&v, "ci")["due"], false);
+        error_row(tmp.path(), "cli-refusal", "same", "2026-12-02T00:00:00.000Z");
+        let (_, v, text) = ci_due(tmp.path(), &runs);
+        let i = item(&v, "ci");
+        assert_eq!(i["due"], true, "{text}");
+        assert_eq!(reason_codes(i, "reasons"), vec!["repeated_fingerprint"]);
+    }
+
+    #[test]
+    fn version_parts_compare_numerically_not_as_text() {
+        let old = version_parts("2.134.0");
+        assert!(old < version_parts("2.135.0"));
+        assert!(version_parts("2.9.0") < version_parts("2.10.0"));
+        assert!(version_parts("2.135.0") >= version_parts("2.135.0"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_installed_binary_reporting_an_older_version_is_read_from_rs_info() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = store();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join("packages/bee-rs")).unwrap();
+        std::fs::write(root.join("packages/bee-rs/Cargo.toml"), "[workspace]\n").unwrap();
+        std::fs::create_dir_all(root.join(".claude-plugin")).unwrap();
+        std::fs::write(root.join(".claude-plugin/plugin.json"), r#"{"version":"2.135.0"}"#).unwrap();
+        std::fs::create_dir_all(root.join(".bee/bin")).unwrap();
+        let bin = root.join(".bee/bin/bee");
+        std::fs::write(&bin, "#!/bin/sh\necho '{\"bee_version\":\"2.134.0\"}'\n").unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(binary_older_than_source(root), Some(("2.134.0".to_string(), "2.135.0".to_string())));
+        std::fs::write(&bin, "#!/bin/sh\necho '{\"bee_version\":\"2.135.0\"}'\n").unwrap();
+        assert_eq!(binary_older_than_source(root), None);
     }
 }

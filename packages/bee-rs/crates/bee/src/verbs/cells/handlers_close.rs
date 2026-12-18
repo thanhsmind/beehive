@@ -358,6 +358,23 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
             )));
         }
     };
+    let cap_mode = cap_proof_mode(&crate::state::read_config_value(root)).map_err(|why| {
+        Fail::Thrown(format!("capCell: cell \"{id}\" refused — {why}"))
+    })?;
+    let mut would_refuse: Option<CapProofRule> = None;
+    if let Some((rule, refusal)) = code_cap_check(
+        root,
+        id,
+        &existing,
+        &proof_command,
+        report_value.get("tests").and_then(|v| v.as_str()).unwrap_or(""),
+        cell_verify,
+    ) {
+        if cap_mode == CapProofMode::Enforce {
+            return Err(Fail::Thrown(refusal));
+        }
+        would_refuse = Some(rule);
+    }
     if js_trim(&proof_command) != cell_verify {
         return Err(Fail::Thrown(format!(
             "capCell: cell \"{id}\" refused — proof command \"{proof_command}\" does not match approved cell verify command \"{cell_verify}\". FIX: copy the cell's approved verify string verbatim as the proof command segment (before the first \" — \")."
@@ -953,6 +970,19 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
     })();
     guard.release();
     let mut saved = saved?;
+    if let Some(rule) = would_refuse {
+        let feature = saved.get("feature").and_then(Value::as_str).unwrap_or("").to_string();
+        crate::audit::append(
+            root,
+            "cap-proof-would-refuse",
+            &feature,
+            Some(id),
+            &format!("cell {id} capped under cells.cap_proof_mode observe; enforce would refuse: {}", rule.as_str()),
+            "cells cap",
+            None,
+        )
+        .map_err(|e| Fail::Thrown(format!("capCell: cell \"{id}\" capped but the cap-proof-would-refuse audit row failed: {e}")))?;
+    }
     if let Err(reason) = crate::verbs::state_group::reconcile_capped_workers(root) {
         let reason_disp = match &reason {
             crate::verbs::reservations::Err2::Msg(m) => m.as_str(),

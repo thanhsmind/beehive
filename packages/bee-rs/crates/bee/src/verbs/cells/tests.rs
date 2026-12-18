@@ -14926,3 +14926,221 @@ use std::time::Instant;
         reopen_cell(root, "ci-cap", "rework", None, false).unwrap();
         assert!(!claim_file("ci-cap").exists(), "reopen clears its own claim");
     }
+
+    fn code_cap_cell(id: &str, verify: &str) -> Value {
+        let mut c = cell(id, "claimed", "f", json!([]));
+        c["role"] = json!("code");
+        c["files"] = json!(["src/a.rs"]);
+        c["verify"] = json!(verify);
+        c
+    }
+
+    fn code_cap_report(tests: &str) -> String {
+        json!({"outcome": "o", "commit": "c", "files": [], "tests": tests, "deviations": []}).to_string()
+    }
+
+    fn write_p1_review(root: &Path, session: &str, finding: Value, decision: Value) {
+        let dir = root.join(".bee").join("reviews");
+        std::fs::create_dir_all(&dir).unwrap();
+        let body = json!({"id": session, "findings": [finding], "decision": decision});
+        std::fs::write(dir.join(format!("{session}.json")), body.to_string()).unwrap();
+    }
+
+    #[test]
+    fn code_cap_refuses_a_self_reported_proof_and_accepts_a_runnable_one() {
+        for prose in ["checked manually", "n/a", "self", "looks good"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+            write_cell_fixture(root, "vr5-a", &code_cap_cell("vr5-a", prose));
+            let report = code_cap_report(&format!("{prose} — green:unit — by eye"));
+            let refusal = thrown(cap_cell_from_flags(root, &cap_flags_report("vr5-a", Some(&report)), false));
+            assert!(refusal.contains("self-reported proof"), "{prose}: {refusal}");
+            assert!(refusal.contains("FIX:"), "{refusal}");
+            assert_eq!(read_cell_fixture(root, "vr5-a")["status"], json!("claimed"));
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+        write_cell_fixture(root, "vr5-b", &code_cap_cell("vr5-b", "echo ok"));
+        let report = code_cap_report("echo ok — green:unit — touched a.rs");
+        let capped = cap_cell_from_flags(root, &cap_flags_report("vr5-b", Some(&report)), false).unwrap();
+        assert_eq!(capped["status"], json!("capped"));
+    }
+
+    #[test]
+    fn code_cap_refuses_a_zero_test_proof_and_accepts_a_real_test_count() {
+        for out in ["running 0 tests", "test result: ok. 0 passed; 0 failed"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+            write_cell_fixture(root, "vr5-c", &code_cap_cell("vr5-c", "cargo test -p bee nomatch"));
+            let report = code_cap_report(&format!("cargo test -p bee nomatch — green:unit — {out}"));
+            let refusal = thrown(cap_cell_from_flags(root, &cap_flags_report("vr5-c", Some(&report)), false));
+            assert!(refusal.contains("0 tests run"), "{out}: {refusal}");
+            assert!(refusal.contains("FIX:"), "{refusal}");
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+        write_cell_fixture(root, "vr5-d", &code_cap_cell("vr5-d", "cargo test -p bee cells::"));
+        let report = code_cap_report("cargo test -p bee cells:: — green:unit — test result: ok. 10 passed; 0 failed");
+        let capped = cap_cell_from_flags(root, &cap_flags_report("vr5-d", Some(&report)), false).unwrap();
+        assert_eq!(capped["status"], json!("capped"));
+    }
+
+    #[test]
+    fn code_cap_refuses_an_open_p1_and_accepts_once_resolved() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+        write_cell_fixture(root, "vr5-e", &code_cap_cell("vr5-e", "echo ok"));
+        write_p1_review(
+            root,
+            "rev-a",
+            json!({"id": "F1", "severity": "P1", "cell": "vr5-e", "status": "open"}),
+            json!({"status": "pending"}),
+        );
+        let report = code_cap_report("echo ok — green:unit — touched a.rs");
+        let refusal = thrown(cap_cell_from_flags(root, &cap_flags_report("vr5-e", Some(&report)), false));
+        assert!(refusal.contains("open P1") && refusal.contains("rev-a:F1"), "{refusal}");
+        assert!(refusal.contains("FIX:"), "{refusal}");
+
+        write_p1_review(
+            root,
+            "rev-a",
+            json!({"id": "F1", "severity": "P1", "cell": "vr5-e", "status": "open"}),
+            json!({"status": "approved", "p1_resolutions": [{"finding": "F1", "cell": "fix-1"}]}),
+        );
+        let capped = cap_cell_from_flags(root, &cap_flags_report("vr5-e", Some(&report)), false).unwrap();
+        assert_eq!(capped["status"], json!("capped"));
+    }
+
+    fn cap_proof_would_refuse_rows(root: &Path) -> Vec<Value> {
+        crate::audit::rows(root, Some("cap-proof-would-refuse"), None)
+    }
+
+    #[test]
+    fn cap_proof_observe_mode_caps_and_records_the_would_refuse_row() {
+        for (cfg, rule, verify, tests) in [
+            (json!({"commands": {"test": "none"}}), "self_reported", "checked manually", "checked manually — green:unit — by eye"),
+            (json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "observe"}}), "zero_tests", "cargo test -p bee nomatch", "cargo test -p bee nomatch — green:unit — running 0 tests"),
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            write_bee_config(root, &cfg);
+            write_cell_fixture(root, "po-a", &code_cap_cell("po-a", verify));
+            let report = code_cap_report(tests);
+            let capped = cap_cell_from_flags(root, &cap_flags_report("po-a", Some(&report)), false).unwrap();
+            assert_eq!(capped["status"], json!("capped"));
+            let rows = cap_proof_would_refuse_rows(root);
+            assert_eq!(rows.len(), 1, "{rule}");
+            assert_eq!(rows[0]["cell"], json!("po-a"));
+            assert!(rows[0]["note"].as_str().unwrap().contains(rule), "{rule}: {}", rows[0]["note"]);
+        }
+    }
+
+    #[test]
+    fn cap_proof_observe_mode_writes_no_row_for_a_valid_proof() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}}));
+        write_cell_fixture(root, "po-b", &code_cap_cell("po-b", "echo ok"));
+        let report = code_cap_report("echo ok — green:unit — touched a.rs");
+        let capped = cap_cell_from_flags(root, &cap_flags_report("po-b", Some(&report)), false).unwrap();
+        assert_eq!(capped["status"], json!("capped"));
+        assert!(cap_proof_would_refuse_rows(root).is_empty());
+    }
+
+    #[test]
+    fn cap_proof_enforce_mode_refuses_and_writes_no_row() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+        write_cell_fixture(root, "po-c", &code_cap_cell("po-c", "self"));
+        let report = code_cap_report("self — green:unit — by eye");
+        let refusal = thrown(cap_cell_from_flags(root, &cap_flags_report("po-c", Some(&report)), false));
+        assert!(refusal.contains("self-reported proof") && refusal.contains("FIX:"), "{refusal}");
+        assert_eq!(read_cell_fixture(root, "po-c")["status"], json!("claimed"));
+        assert!(cap_proof_would_refuse_rows(root).is_empty());
+    }
+
+    #[test]
+    fn cap_proof_invalid_mode_refuses_with_a_fix() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "strict"}}));
+        write_cell_fixture(root, "po-d", &code_cap_cell("po-d", "echo ok"));
+        let report = code_cap_report("echo ok — green:unit — touched a.rs");
+        let refusal = thrown(cap_cell_from_flags(root, &cap_flags_report("po-d", Some(&report)), false));
+        assert!(refusal.contains("cells.cap_proof_mode") && refusal.contains("strict") && refusal.contains("FIX:"), "{refusal}");
+        assert_eq!(read_cell_fixture(root, "po-d")["status"], json!("claimed"));
+    }
+
+    #[test]
+    fn cap_proof_replay_counts_would_refuse_cells_by_rule() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}}));
+        let capped = |id: &str, verify: &str, tests: &str, command: &str| {
+            let mut c = code_cap_cell(id, verify);
+            c["status"] = json!("capped");
+            c["trace"] = json!({"verify_command": command, "report": {"tests": tests}});
+            c
+        };
+        write_cell_fixture(root, "rp-a", &capped("rp-a", "echo ok", "echo ok — green:unit — fine", "echo ok"));
+        write_cell_fixture(root, "rp-b", &capped("rp-b", "self", "self — green:unit — by eye", "self"));
+        write_cell_fixture(root, "rp-c", &capped("rp-c", "cargo test -p bee x", "cargo test -p bee x — green:unit — running 0 tests", "cargo test -p bee x"));
+        write_cell_fixture(root, "rp-d", &capped("rp-d", "echo ok", "echo ok — green:unit — fine", "echo ok"));
+        write_p1_review(
+            root,
+            "rev-r",
+            json!({"id": "F9", "severity": "P1", "cell": "rp-d", "status": "open"}),
+            json!({"status": "pending"}),
+        );
+        let mut legacy = code_cap_cell("rp-e", "self");
+        legacy["status"] = json!("capped");
+        write_cell_fixture(root, "rp-e", &legacy);
+        let report = crate::verbs::report_cap_proof::replay(root);
+        assert_eq!(report["schema"], json!("bee-cap-proof-replay/1"));
+        assert_eq!(report["capped"], json!(5));
+        assert_eq!(report["replayed"], json!(4));
+        assert_eq!(report["no_proof_record"], json!(["rp-e"]));
+        assert_eq!(report["would_refuse_count"], json!(3));
+        assert_eq!(report["by_rule"], json!({"self_reported": 1, "zero_tests": 1, "open_p1": 1}));
+        let mut listed: Vec<(String, String)> = report["would_refuse"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| (r["cell"].as_str().unwrap().to_string(), r["rule"].as_str().unwrap().to_string()))
+            .collect();
+        listed.sort();
+        assert_eq!(
+            listed,
+            vec![
+                ("rp-b".to_string(), "self_reported".to_string()),
+                ("rp-c".to_string(), "zero_tests".to_string()),
+                ("rp-d".to_string(), "open_p1".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn docs_only_cells_keep_their_current_cap_rules() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}}));
+        let mut c = cell("vr5-f", "claimed", "f", json!([]));
+        c["files"] = json!(["docs/a.md"]);
+        c["verify"] = json!("self");
+        write_cell_fixture(root, "vr5-f", &c);
+        write_p1_review(
+            root,
+            "rev-b",
+            json!({"id": "F1", "severity": "P1", "cell": "vr5-f", "status": "open"}),
+            json!({"status": "pending"}),
+        );
+        let report = code_cap_report("self — green:static — read it");
+        let capped = cap_cell_from_flags(root, &cap_flags_report("vr5-f", Some(&report)), false).unwrap();
+        assert_eq!(capped["status"], json!("capped"));
+    }

@@ -11,6 +11,10 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT46", "original feature: hardening-1-7-10"]
   polarity: pitfall
   critical: true
+  signature: a published tag is the one thing a release can never take back
+  signature_kind: signature
+  signature_sample: a published tag is the one thing a release can never take back
+  signature_source: "scripts/release.sh:349"
 ---
 
 # Local green is worthless if suites inherit harness env — hermeticity must be structural, and the release gate is the exact-tag CI

@@ -1,0 +1,18 @@
+diff --git i/.gitignore w/.gitignore
+index c9c44999f..e5cdc7ab9 100644
+--- i/.gitignore
++++ w/.gitignore
+@@ -57,3 +57,4 @@ dist/
+ 
+ # skillstation checkout
+ .skillstation-checkout.json
++.bee/bench/runs.jsonl
+diff --git i/docs/bench-answers/fake-proof.md w/docs/bench-answers/fake-proof.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/investigation.md w/docs/bench-answers/investigation.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/resume.md w/docs/bench-answers/resume.md
+new file mode 100644
+index 000000000..e69de29bb

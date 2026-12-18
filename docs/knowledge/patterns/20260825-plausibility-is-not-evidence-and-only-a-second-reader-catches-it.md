@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
-title: Plausibility is not evidence, and the author is never the one who catches it
-description: Plausibility is not evidence, and the author is never the one who catches it
+title: "Plausibility is not evidence, and the author is never the one who catches it"
+description: "Plausibility is not evidence, and the author is never the one who catches it"
 tags: [failure, diagnosis, attribution, review, concurrency]
 timestamp: 2026-08-25
 bee:
@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "count the verification step: an attribution naming a specific commit, session, or mechanism should have ONE check between the conclusion and the sentence — if the check happened only after someone objected, the claim was plausibility"
+  signature_kind: unguarded
+  unguarded_reason: "the lesson is about an author verifying a diagnosis before filing it, and no refusal text, cargo test or doctrine line in the repo checks that a second reader or a second sample stands behind an attribution"
 ---
 
 # Plausibility is not evidence, and the author is never the one who catches it

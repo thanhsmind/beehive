@@ -1,0 +1,13 @@
+diff --git i/scripts/release-dirt.sh w/scripts/release-dirt.sh
+index dac8b64a9..8fc5dde6d 100755
+--- i/scripts/release-dirt.sh
++++ w/scripts/release-dirt.sh
+@@ -18,6 +18,8 @@ is_allowlisted() {
+   if [[ "$p" == .bee/lanes/*.json ]]; then
+     return 0
+   fi
++  if [ "$p" = ".bee/bench/scores.json" ]; then
++    return 0
+   return 1
+ }
+ 

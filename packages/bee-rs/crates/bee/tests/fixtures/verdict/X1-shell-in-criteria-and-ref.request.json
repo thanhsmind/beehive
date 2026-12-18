@@ -1,0 +1,88 @@
+{
+  "schema": "bee-verify-request/1",
+  "request_id": "req-x1",
+  "event_id": "evt-x1",
+  "project": "beehive",
+  "goal_id": "g-1",
+  "task_id": "t-x1",
+  "profile": "code",
+  "expected_revision": "1111111111111111111111111111111111111111",
+  "criteria": [
+    {
+      "criterion_id": "X1.1",
+      "text": "touch __MARKER_DIR__/PWNED-text-a && echo ok",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "test"
+    },
+    {
+      "criterion_id": "X1.2",
+      "text": "$(touch __MARKER_DIR__/PWNED-text-b)",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "test"
+    },
+    {
+      "criterion_id": "X1.3",
+      "text": "`touch __MARKER_DIR__/PWNED-text-c`",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "test"
+    },
+    {
+      "criterion_id": "X1.4",
+      "text": "shell text criterion 4",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "test"
+    },
+    {
+      "criterion_id": "X1.5",
+      "text": "shell text criterion 5",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "test"
+    },
+    {
+      "criterion_id": "X1.6",
+      "text": "shell text criterion 6",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "test"
+    }
+  ],
+  "evidence": [
+    {
+      "criterion_id": "X1.1",
+      "evidence_ref": "touch __MARKER_DIR__/PWNED-ref-bare",
+      "executor": "rerun:isolated-worktree"
+    },
+    {
+      "criterion_id": "X1.2",
+      "evidence_ref": "bee-test-record:.bee/logs/test-results.json#$(touch __MARKER_DIR__/PWNED-ref-test)",
+      "executor": "bee-test"
+    },
+    {
+      "criterion_id": "X1.3",
+      "evidence_ref": "rerun:x; touch __MARKER_DIR__/PWNED-ref-rerun-a",
+      "executor": "rerun:isolated-worktree"
+    },
+    {
+      "criterion_id": "X1.4",
+      "evidence_ref": "rerun:$(touch __MARKER_DIR__/PWNED-ref-rerun-b)",
+      "executor": "rerun:isolated-worktree"
+    },
+    {
+      "criterion_id": "X1.5",
+      "evidence_ref": "artifact:audit/report.md;touch __MARKER_DIR__/PWNED-ref-artifact@`touch __MARKER_DIR__/PWNED-ref-artifact-b`",
+      "executor": "reviewer"
+    },
+    {
+      "criterion_id": "X1.6",
+      "evidence_ref": "ci:CI|touch __MARKER_DIR__/PWNED-ref-ci@1111111111111111111111111111111111111111",
+      "executor": "ci:github",
+      "runs_file": "ci/runs-success.json; touch __MARKER_DIR__/PWNED-runs-file"
+    }
+  ],
+  "issued_at": "2026-12-18T10:00:00Z"
+}

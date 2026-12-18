@@ -1060,9 +1060,10 @@ fn run_fix_at_close(parsed: ParsedArgs, t0: Instant) -> Option<ExitCode> {
         }
         (format!("kept: {kept}"), "", "")
     } else {
+        let recorded = group.guard_cmd();
         let missing: Vec<String> = ["guard", "guard-cmd", "red-proof"]
             .iter()
-            .filter(|n| flag(n).is_empty())
+            .filter(|n| flag(n).is_empty() && !(**n == "guard-cmd" && recorded.is_some()))
             .map(|n| format!("--{n}"))
             .collect();
         if !missing.is_empty() {
@@ -1072,7 +1073,18 @@ fn run_fix_at_close(parsed: ParsedArgs, t0: Instant) -> Option<ExitCode> {
                 missing.join(", ")
             ));
         }
-        (flag("guard").to_string(), flag("guard-cmd"), flag("red-proof"))
+        let supplied = flag("guard-cmd");
+        if let Some(rec) = recorded
+            && !supplied.is_empty()
+            && supplied != rec
+        {
+            return refuse(format!(
+                "bee {CMD}: --guard-cmd `{supplied}` is not the replay recorded for the group \"{}\" (`{rec}`). \
+                 Nothing was written. FIX: drop --guard-cmd; the close replays the recorded one.",
+                group.title
+            ));
+        }
+        (flag("guard").to_string(), recorded.unwrap_or(supplied), flag("red-proof"))
     };
     if !guard_cmd.is_empty()
         && let Err(why) = run_guard(guard_cmd, &ctx.docs)
@@ -1082,7 +1094,10 @@ fn run_fix_at_close(parsed: ParsedArgs, t0: Instant) -> Option<ExitCode> {
         ));
     }
     let feature = group.features.first().map(String::as_str).unwrap_or(fix_at::UNATTRIBUTED);
-    let row = backlog_closed_row(&group.title, layer, feature, &guard, guard_cmd, red_proof, flag("commit"));
+    let mut row = backlog_closed_row(&group.title, layer, feature, &guard, guard_cmd, red_proof, flag("commit"));
+    if !guard_cmd.is_empty() {
+        row.insert("replay_exit".into(), Value::from(0));
+    }
     let path = backlog_jsonl_path(&ctx.root);
     if append_jsonl(&path, &Value::Object(row.clone())).is_err() {
         return refuse(format!("bee {CMD}: could not write the row to {}.", path.display()));
@@ -3346,6 +3361,62 @@ mod tests {
         assert_eq!(ledger_of(&root).find("fix-at:check", "strip prefix").unwrap().guard_cmd(), Some("true"));
         let (ok, out) = brief_run(&root, &close_args("true"));
         assert!(!ok && out.contains("already Closed"), "{out}");
+    }
+
+    fn recurred_group(root: &Path, recorded: &str) {
+        let mut seed = finding_line("2026-01-01T00:00:00.000Z", "strip prefix");
+        seed.push_str(&close_line("2026-01-02T00:00:00.000Z", "strip prefix", "fix-at:check", recorded));
+        seed.push_str(&finding_line("2026-01-03T00:00:00.000Z", "strip prefix"));
+        std::fs::write(root.join(".bee/backlog.jsonl"), seed).unwrap();
+    }
+
+    const REPLAY_CLOSE: [&str; 11] = [
+        "backlog", "fix-at", "close", "--layer", "fix-at:check", "--title", "strip prefix", "--guard", "a rule",
+        "--red-proof", "red once",
+    ];
+
+    #[test]
+    fn backlog_fix_at_close_replays_the_recorded_guard_cmd_and_records_the_exit_code() {
+        let (_tmp, root, _) = brief_repo();
+        recurred_group(&root, "true");
+        let (ok, out) = brief_run(&root, &REPLAY_CLOSE);
+        assert!(ok, "{out}");
+        let rows = backlog_rows(&root);
+        let close = rows.last().unwrap();
+        assert_eq!(close["guard_cmd"], "true");
+        assert_eq!(close["replay_exit"], 0);
+    }
+
+    #[test]
+    fn backlog_fix_at_close_refuses_when_the_recorded_replay_is_red_now() {
+        let (_tmp, root, _) = brief_repo();
+        recurred_group(&root, "echo still-red; exit 4");
+        let before = std::fs::read(root.join(".bee/backlog.jsonl")).unwrap();
+        let (ok, out) = brief_run(&root, &REPLAY_CLOSE);
+        assert!(!ok && out.contains("exited with 4") && out.contains("still-red"), "{out}");
+        assert_eq!(std::fs::read(root.join(".bee/backlog.jsonl")).unwrap(), before);
+    }
+
+    #[test]
+    fn backlog_fix_at_close_refuses_a_caller_command_that_is_not_the_recorded_replay() {
+        let (_tmp, root, _) = brief_repo();
+        recurred_group(&root, "exit 4");
+        let before = std::fs::read(root.join(".bee/backlog.jsonl")).unwrap();
+        let mut args = REPLAY_CLOSE.to_vec();
+        args.extend(["--guard-cmd", "true"]);
+        let (ok, out) = brief_run(&root, &args);
+        assert!(!ok && out.contains("is not the replay recorded"), "{out}");
+        assert_eq!(std::fs::read(root.join(".bee/backlog.jsonl")).unwrap(), before);
+    }
+
+    #[test]
+    fn backlog_fix_at_close_refuses_when_no_replay_is_recorded_or_supplied() {
+        let (_tmp, root, _) = brief_repo();
+        std::fs::write(root.join(".bee/backlog.jsonl"), finding_line("2026-01-01T00:00:00.000Z", "strip prefix")).unwrap();
+        let before = std::fs::read(root.join(".bee/backlog.jsonl")).unwrap();
+        let (ok, out) = brief_run(&root, &REPLAY_CLOSE);
+        assert!(!ok && out.contains("--guard-cmd must not be empty"), "{out}");
+        assert_eq!(std::fs::read(root.join(".bee/backlog.jsonl")).unwrap(), before);
     }
 
     #[test]

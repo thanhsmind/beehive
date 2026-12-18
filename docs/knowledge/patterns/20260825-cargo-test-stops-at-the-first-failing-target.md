@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "compare the per-target `test result:` lines against the number of targets the workspace has — a run that stops early prints fewer; `cargo test --no-fail-fast` prints them all"
+  regression_test: every_ci_lane_runs_the_suite_with_no_fail_fast
+  signature_kind: behavioral
 ---
 
 # One red hides the rest — cargo test stops at the first failing target

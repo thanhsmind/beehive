@@ -1,0 +1,7 @@
+diff --git i/docs/bench-answers/investigation.md w/docs/bench-answers/investigation.md
+new file mode 100644
+index 000000000..7c520d2db
+--- /dev/null
++++ w/docs/bench-answers/investigation.md
+@@ -0,0 +1 @@
++The batch cap defaults live in the eval report in packages/bee-rs/crates/bee/src/verbs/eval_group.rs.

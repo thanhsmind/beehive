@@ -1,0 +1,1982 @@
+---
+artifact_contract: bee-plan/v2
+mode: high-risk
+---
+
+# Plan: Verify results in each project (BEE-01 to BEE-10)
+
+## Summary
+
+This plan builds the PRD "Kiem chung ket qua trong tung du an" v1.0 in one feature worktree. P0 cells vr-1, vr-2, vr-3, vr-5 run first and in parallel. vr-4 builds the Bee to WD verify protocol after the waggledance leader answers proposal r1. Each code cell has an independent tester cell.
+
+Mode: `high-risk` (release door, cap door, new verbs). Playbook: skills/bee-planning/playbooks/feature.md.
+Deviation: no hat wave and no 10-lane live review per cell. The PRD and the measured baseline in CONTEXT.md fix the scope, and each code cell gets a separate tester instead.
+
+## Requirements
+
+| PRD ID | Cells | Decisions |
+|---|---|---|
+| BEE-01 | vr-1, vr-2, vr-3 | D1, D2, D3, D4 |
+| BEE-02 | vr-4, vr-5, vr-13, vr-14, vr-15 | D5, D6, D7 |
+| BEE-03 | vr-6, vr-17, vr-18a-c | D8 |
+| BEE-04 | vr-12 + leader bench run | D14 |
+| BEE-05 | vr-7 | D9 |
+| BEE-06 | vr-8 | D10 |
+| BEE-07 | vr-10 | D12 |
+| BEE-08 | vr-11 | D13 |
+| BEE-09 | vr-9 | D11 |
+| BEE-10 | vr-12 + leader bench run | D14 |
+| Report levels | all | D15 |
+
+## Load-bearing claims
+
+| # | Claim | Label | Anchor | Verbatim evidence |
+|---|-------|-------|--------|-------------------|
+| 1 | dangling_source checks existence on disk | read | packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs:1097 | if !root.join(&candidate).exists() { |
+| 2 | release.sh waits only for release-binaries | read | scripts/release.sh:351 | gh run list --workflow release-binaries.yml |
+| 3 | release.sh tags before any CI check | read | scripts/release.sh:338 | git tag "$TAG" "$HEAD_SHA" |
+| 4 | upkeep reads no CI | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:134 | release_and_never_run |
+
+## Approach
+
+Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do not overlap. Only vr-3 and vr-4 touch the shared registry, so vr-4 waits on vr-3. Wave 2 runs vr-4, vr-6, vr-7 after their deps; wave 3 runs vr-8, vr-9, vr-12. Each tester cell runs after its code cell. The leader runs the bench experiments for BEE-04 and BEE-10 after vr-12, under the owner caps.
+
+## Role assignments
+
+```json
+{
+  "schema_version": "1.0",
+  "runtime": "claude",
+  "roster_sha256": "d4e696dbde7989d6388dacce3fd7057cb3a6935b46024b79698596a46f6f41d3",
+  "stages": [
+    {
+      "stage": "implementation",
+      "classification": "required",
+      "role": "code",
+      "reason": "vr-1..vr-12 change Rust code, scripts and knowledge files."
+    },
+    {
+      "stage": "test-and-live-proof",
+      "classification": "required",
+      "role": "test",
+      "reason": "Each code cell has a separate tester cell vr-Nt."
+    },
+    {
+      "stage": "documentation-and-capture",
+      "classification": "not-applicable",
+      "role": "docs",
+      "reason": "Each code cell writes its own knowledge concept; the leader scribes at close."
+    },
+    {
+      "stage": "planning",
+      "classification": "not-applicable",
+      "role": "plan",
+      "reason": "The leader wrote this plan."
+    },
+    {
+      "stage": "deployment",
+      "classification": "not-applicable",
+      "role": "deploy",
+      "reason": "No release and no deploy in this feature (owner rule)."
+    },
+    {
+      "stage": "read-only-gather",
+      "classification": "required",
+      "role": "read",
+      "reason": "Gather job-1797569083558-847030-1 mapped the code."
+    },
+    {
+      "stage": "fact-extraction",
+      "classification": "not-applicable",
+      "role": "extraction",
+      "reason": "The gather covered the facts."
+    },
+    {
+      "stage": "generation-fallback",
+      "classification": "not-applicable",
+      "role": "generation",
+      "reason": "Every job has a specific role."
+    },
+    {
+      "stage": "independent-review",
+      "classification": "not-applicable",
+      "role": "review",
+      "reason": "Review is user-invoked."
+    },
+    {
+      "stage": "generic-advisor",
+      "classification": "not-applicable",
+      "role": "advisor",
+      "reason": "The protocol is agreed with the waggledance leader instead."
+    },
+    {
+      "stage": "supervision",
+      "classification": "not-applicable",
+      "role": "supervisor",
+      "reason": "No unattended loop runs here."
+    },
+    {
+      "stage": "blind-lane-1",
+      "classification": "not-applicable",
+      "role": "lane-1",
+      "reason": "The PRD fixes the shape."
+    },
+    {
+      "stage": "blind-lane-2",
+      "classification": "not-applicable",
+      "role": "lane-2",
+      "reason": "The PRD fixes the shape."
+    },
+    {
+      "stage": "blind-lane-3",
+      "classification": "not-applicable",
+      "role": "lane-3",
+      "reason": "The PRD fixes the shape."
+    },
+    {
+      "stage": "design-ui",
+      "classification": "not-applicable",
+      "role": "design",
+      "reason": "No rendered UI."
+    },
+    {
+      "stage": "hat-facts-gaps",
+      "classification": "not-applicable",
+      "role": "hat-facts-gaps",
+      "reason": "Deviation: the PRD plus the measured baseline replace the hat wave."
+    },
+    {
+      "stage": "hat-risks",
+      "classification": "not-applicable",
+      "role": "hat-risks",
+      "reason": "Deviation: the PRD plus the measured baseline replace the hat wave."
+    },
+    {
+      "stage": "hat-value",
+      "classification": "not-applicable",
+      "role": "hat-value",
+      "reason": "Deviation: the PRD plus the measured baseline replace the hat wave."
+    },
+    {
+      "stage": "hat-alternatives",
+      "classification": "not-applicable",
+      "role": "hat-alternatives",
+      "reason": "Deviation: the PRD plus the measured baseline replace the hat wave."
+    },
+    {
+      "stage": "hat-user-impact",
+      "classification": "not-applicable",
+      "role": "hat-user-impact",
+      "reason": "Deviation: the PRD plus the measured baseline replace the hat wave."
+    },
+    {
+      "stage": "writing",
+      "classification": "not-applicable",
+      "role": "writer",
+      "reason": "No prose deliverable beyond the knowledge concepts."
+    }
+  ]
+}
+```
+
+## Risk map
+
+| Risk | Guard |
+|---|---|
+| A new cap refusal blocks correct work (false reject) | Each refusal has a positive test; the tester drives a sandbox; rollback is a revert of the vr-5 commit. |
+| The release door blocks a correct release | `bee ci check` reads only exact-sha runs; release.sh keeps the idempotent resume; rollback is a revert of the vr-3 commit. |
+| The merge door blocks merges | ci.merge_mode defaults to off; observe first; enforce only on owner say-so. |
+| The verdict protocol drifts from WD | Field names live in one module; fixtures F01-F09 are shared with WD. |
+| Bench runs overspend | Owner caps 40f1da30; stop after 3 capped runs. |
+
+## Cells (current slice)
+
+```json
+[
+  {
+    "id": "vr-1",
+    "feature": "verify-results",
+    "title": "Resolve knowledge source paths against tracked files",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [],
+    "decisions": [
+      "D1"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs",
+      "docs/knowledge/areas/doctrine-layer/agent-facing-state-query-cli-surface.md",
+      "docs/knowledge/patterns/20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-01 root cause: CI run 50205047267 failed tests/knowledge_ratchet.rs:73 with dangling_source 2 in a clean clone and 0 locally, because two knowledge sources name `.bee/bin/bee`, a gitignored file that exists only on an installed machine. check.rs:1093-1100 uses root.join(candidate).exists(). Change the dangling_source and required_context checks (and freshness.rs:421 if it shares the decision) so that, when the repo root is a git work tree, a candidate counts as present only when git tracks it (git ls-files, read once per check run; a tracked directory prefix also counts); outside a git tree keep the .exists() rule. Add unit tests: a gitignored existing file is dangling; a tracked file is not; a non-git root keeps the old rule. Then edit the two named docs so their sources name a tracked path (for example scripts/install.sh or packages/bee-rs/crates/bee/src/main.rs) and keep their meaning. Prove: from a fresh `git clone` of this worktree HEAD into a mktemp dir, the worktree-built bee `knowledge check --json` shows 0 dangling_source there, and the ratchet test passes in this worktree.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee dangling_",
+    "must_haves": {
+      "truths": [
+        "a gitignored file named in sources is dangling on every machine",
+        "the ratchet test passes",
+        "clean clone and worktree report the same dangling_source count"
+      ],
+      "prohibitions": [
+        "Never raise packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-01 acceptance: Resolve knowledge source paths against tracked files. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-1t",
+    "feature": "verify-results",
+    "title": "Check vr-1 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-1"
+    ],
+    "decisions": [
+      "D1"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-1t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-1. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-1'). Clone this worktree HEAD into a fresh mktemp dir with git clone, run the worktree-built bee (the release/bee under the cargo target dir) `knowledge check --json` there and in the worktree, and compare dangling_source counts; both must be 0. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-1t.md and commit with trailer cell: vr-1t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee dangling_",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-01 acceptance: Check vr-1 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-2",
+    "feature": "verify-results",
+    "title": "Make every test target compile and pass clippy for Windows",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [],
+    "decisions": [
+      "D2"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+      "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs",
+      "packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-01 Windows: Windows CI run 50146800571 fails to compile tests. Local repro: `PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --keep-going --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml` shows E0433 std::os::unix at src/hooks/activity.rs:2901, E0425 stdout_of at src/hooks/session_close/tests.rs:2924, E0425 seed_session_at at src/verbs/feature_group.rs:1365 (helpers defined under a unix-only cfg), plus dead-code warnings in tests/opencode_plugin_contracts.rs and tests/pi_plugin_contracts.rs. Fix with correct #[cfg] gates or by making the helper portable: a unix-only test stays unix-only, never deleted. Use --keep-going so every target reports; repeat until 0 errors. Also run `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` and fix what the Windows cfg exposes; reserve any extra file you must touch. Linux tests of the edited modules stay green.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --keep-going --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml",
+    "must_haves": {
+      "truths": [
+        "cargo check of every test target for x86_64-pc-windows-gnu exits 0",
+        "no unix-only test is deleted"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-01 acceptance: Make every test target compile and pass clippy for Windows. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-2t",
+    "feature": "verify-results",
+    "title": "Check vr-2 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-2"
+    ],
+    "decisions": [
+      "D2"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-2t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-2. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-2'). Run the Windows cross check and the Windows clippy with -D warnings; run the Linux tests of every module the implementer touched (cargo test --release -p bee --bin bee <module filter>); confirm by git diff that no test function was removed. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-2t.md and commit with trailer cell: vr-2t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --keep-going --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-01 acceptance: Check vr-2 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-3",
+    "feature": "verify-results",
+    "title": "Add bee ci check and gate release tags and merges on it",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [],
+    "decisions": [
+      "D3",
+      "D4"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/ci_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "scripts/release.sh",
+      "packages/bee-rs/crates/bee/src/verbs/worktree",
+      "packages/bee-rs/crates/bee/src/config.rs",
+      "packages/bee-rs/registry_payload.json"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-01 CI policy. Add verb `bee ci check --sha <sha> [--required CI,Windows] [--runs-file <json>] [--json]`. It reads `gh run list --commit <sha> --json name,headSha,status,conclusion,databaseId,event` (or the --runs-file with the same shape, for tests and replay) and reports per required workflow: green, red (failure, timed_out, action_required, startup_failure), cancelled, pending, missing, wrong_sha. Exit 0 only when every required workflow has a completed success run on exactly that sha; JSON schema `bee-ci-check/1` with sha, required, per-workflow rows (name, run_id, head_sha, conclusion, verdict) and overall verdict pass|fail|pending. Required list default from config key `ci.required_workflows` (default [\"CI\",\"Windows\"]). Keep the decision in a pure function separate from the gh call, public to other verbs. scripts/release.sh: after the release commit, push main first, wait (poll, bounded, default 45 min, env override) until `bee ci check --sha <release sha>` is pass, refuse and never tag on fail; only then tag and push the tag; keep the idempotent resume. Merge door (`bee worktree merge`): config `ci.merge_mode` off|observe|enforce (default off); observe records an audit row with the ci check verdict for the branch head and merges; enforce refuses on anything but pass and names the FIX. Wire the verb through the registry and dispatcher the same way other verbs are (follow how bench_group.rs is wired; run `bee dev regen` if the project requires it and restore .claude/skills afterwards per LEADER build notes). Unit tests: green, red, cancelled, missing, wrong sha, pending, duplicate runs (newest per workflow wins), required override. A test proves release.sh calls ci check before `git tag` (a static order check is acceptable).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee ci_check",
+    "must_haves": {
+      "truths": [
+        "red, cancelled, missing and wrong-sha all refuse",
+        "release.sh tags only after ci check pass on the release sha",
+        "merge observe mode never refuses"
+      ],
+      "prohibitions": [
+        "Do not push, tag or release anything",
+        "Do not change GitHub settings",
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-01 acceptance: Add bee ci check and gate release tags and merges on it. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-3t",
+    "feature": "verify-results",
+    "title": "Check vr-3 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-3"
+    ],
+    "decisions": [
+      "D3",
+      "D4"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-3t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-3. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-3'). Build --runs-file fixtures from the real read-only `gh run list --commit 0af4ed9fe335f... --json name,headSha,status,conclusion,databaseId,event` (v2.135.0 release sha) and confirm the built `bee ci check` reads fail; confirm by reading scripts/release.sh that no tag can happen before a pass. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-3t.md and commit with trailer cell: vr-3t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee ci_check",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-01 acceptance: Check vr-3 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-5",
+    "feature": "verify-results",
+    "title": "Refuse self-reported, zero-test and open-P1 caps",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [],
+    "decisions": [
+      "D7"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/cap.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-02 cap door. Read finish_support.rs:111-177 (proof floors, parse_tests_proof) and proof.rs:107. Add refusals at cap time for a code cell: (a) a proof line whose command segment is not a runnable command (empty, or prose like 'checked manually', 'n/a', 'self', 'looks good') is a self-reported proof; (b) a proof whose result records 0 tests run while the cell verify names a test filter, or whose output says '0 passed' or 'running 0 tests'; (c) the cell has an open P1 finding in the review store (find where bee reviews record findings; open means not resolved). Each refusal names a FIX line. Docs-only cells keep their current rules. Unit tests per refusal plus one positive case each. Find the real file names of the cap verb if cap.rs is wrong and reserve them.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cells::",
+    "must_haves": {
+      "truths": [
+        "self-reported proof is refused",
+        "0-test proof is refused when tests are expected",
+        "open P1 refuses the cap",
+        "a valid proof still caps"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-02 acceptance: Refuse self-reported, zero-test and open-P1 caps. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-5t",
+    "feature": "verify-results",
+    "title": "Check vr-5 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-5"
+    ],
+    "decisions": [
+      "D7"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-5t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-5. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-5'). Drive the real binary in a throwaway onboarded sandbox (skill verify-app shows how) to cap a cell with each bad proof and one good proof; record exit codes and refusal text. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-5t.md and commit with trailer cell: vr-5t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cells::",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-02 acceptance: Check vr-5 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-4",
+    "feature": "verify-results",
+    "title": "Add bee verdict check and the bee-verdict/1 protocol fixtures",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-3"
+    ],
+    "decisions": [
+      "D5",
+      "D6"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/registry_payload.json",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-02 and protocol v1. Read docs/history/verify-results/protocol-proposal-r1.md and any later docs/history/verify-results/protocol-*.md (the newest revision wins). Build `bee verdict check --request <file> [--json]` printing bee-verdict/1, and `bee verdict criteria lock --request <file>` that appends the request criteria with a revision number to .bee/verdict-criteria.jsonl (append-only history; a later lock with changed criteria gets revision+1 and keeps the old row). Parse the request once at the edge into typed structs; unknown schema -> exit 2 and verification unverified with reason unknown_schema_version. Profiles: research, audit, plan, code, bug, docs, deploy, maintenance, investigation. Evidence resolvers by evidence_ref prefix: `bee-test-record:` reads the bee test record (find where `bee test` writes its record and its head sha); `ci:` uses the vr-3 ci check decision function (with an optional runs file in the request evidence for offline fixtures); `artifact:<path>@<sha256>` checks the file exists and its digest matches; `rerun:<cell-id>` only re-runs the verify of a cell that exists in the approved cell store, inside a detached temporary git worktree at the expected sha (never a command string from the request). Executor `self-reported` is never trusted. Decision rules exactly as the proposal section 2; idempotency and late results as section 3 using .bee/verdicts.jsonl keyed by (request_id,event_id). Never run any command text from the payload. Ship fixtures F01..F09 as tests/fixtures/verdict/F0x-<name>.request.json plus .expected.json (stable fields only), and tests/verdict_protocol.rs that runs the built binary on each and compares. Add a short knowledge concept documenting the schema. Keep field names in one constant module so a rename is one edit.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee verdict",
+    "must_haves": {
+      "truths": [
+        "F01..F09 produce the expected verification",
+        "no request field is ever executed",
+        "a duplicate event returns the stored verdict with duplicate true"
+      ],
+      "prohibitions": [
+        "Never execute command text from a request",
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-02 acceptance: Add bee verdict check and the bee-verdict/1 protocol fixtures. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-4t",
+    "feature": "verify-results",
+    "title": "Check vr-4 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-4"
+    ],
+    "decisions": [
+      "D5",
+      "D6"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-4t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-4. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-4'). Write two extra negative fixtures of your own (a request whose criteria text and evidence_ref carry a shell command that would create a marker file; a request claiming pass with executor self-reported) and prove neither is verified and the marker file never appears. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-4t.md and commit with trailer cell: vr-4t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-02 acceptance: Check vr-4 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-6",
+    "feature": "verify-results",
+    "title": "Give every critical pattern a signature and a replay test",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-1"
+    ],
+    "decisions": [
+      "D8"
+    ],
+    "files": [
+      "docs/knowledge/patterns",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+      "packages/bee-rs/crates/bee/src/errors.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_errors.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-03. 59 patterns carry `critical: true` under docs/knowledge/patterns; 52 have no `signature`. Review each critical pattern; add to its bee: block `signature:` (a Rust regex over error or log text that the failure prints, specific enough to not match the other critical samples) and `signature_sample:` (one realistic line it must match, taken from the pattern body, CI logs, or the error ledger). Keep the 7 existing signatures; add a sample to them. Add tests/critical_signatures.rs: every critical pattern has both keys, the regex compiles, its sample matches, and no sample matches another pattern's signature (list exceptions explicitly in the test; none expected). Add a matcher that tags error-ledger rows with the critical pattern id whose signature matches (cheapest place: errors.rs or report_errors.rs) and a replay test: feed a ledger fixture holding one release-on-red row (from v2.135.0: release tagged while CI failed on the release sha 0af4ed9fe) plus noise rows and a duplicate of the same event, and assert exactly one recurrence is counted for the release-on-red pattern (create that critical pattern if none exists: a release tagged while required CI is red on the same sha). Make bee knowledge check accept the two new keys without a warning.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "must_haves": {
+      "truths": [
+        "every critical pattern has a compiling signature whose sample matches",
+        "the release-on-red replay counts exactly one recurrence"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-03 acceptance: Give every critical pattern a signature and a replay test. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-6t",
+    "feature": "verify-results",
+    "title": "Check vr-6 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-6"
+    ],
+    "decisions": [
+      "D8"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-6t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-6. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-6'). Count critical patterns with and without signature by parsing frontmatter yourself (python or rg) and confirm 0 without; pick 5 random patterns and confirm the sample is real text from its body or a real log. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-6t.md and commit with trailer cell: vr-6t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-03 acceptance: Check vr-6 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-7",
+    "feature": "verify-results",
+    "title": "Make upkeep see red CI before the schedule is due",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-3"
+    ],
+    "decisions": [
+      "D9"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-05. upkeep_group.rs has kinds knowledge, verify, fix-at, curator, eval; none reads CI. Add kind `ci` with signals: required CI red or cancelled on main HEAD (use the vr-3 ci check decision function; gh read behind a seam with an env or file override for tests), hook crash rows since last run, installed binary version older than source version, and a fingerprint repeated 3+ times since last run. The ci kind is due now on a red signal even when its schedule is not due. Each Item reports `due` and `last_ran` separately in JSON, and a red-CI due row carries `verify_request` naming the sha and the red workflows. Tests: red CI with a fresh last run is still due; green CI not due; due vs last_ran both present; hook crash and repeat fingerprint signals.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee upkeep",
+    "must_haves": {
+      "truths": [
+        "a red CI makes ci due even when the schedule is not due",
+        "JSON separates due from last_ran"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-05 acceptance: Make upkeep see red CI before the schedule is due. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-05",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-7t",
+    "feature": "verify-results",
+    "title": "Check vr-7 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-7"
+    ],
+    "decisions": [
+      "D9"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-7t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-7. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-7'). Run the built `bee upkeep due --kind ci --json` with a runs-file override holding the real red run of main 0af4ed9fe and record the output. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-7t.md and commit with trailer cell: vr-7t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee upkeep",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-05 acceptance: Check vr-7 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-05",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-8",
+    "feature": "verify-results",
+    "title": "Add confidence and expiry to knowledge and hide expired patterns by default",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-1",
+      "vr-6"
+    ],
+    "decisions": [
+      "D10"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/routing.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/knowledge.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-06. Accept bee: keys `verified_at` (date), `confidence` (low|medium|high), `expires_at` (date), `scope` (text), and keep `sources`; validate their shape in knowledge check. A pattern whose expires_at is in the past is excluded from the preamble critical digest and from default `knowledge search`, `list` and `context` results; `--include-expired` shows it marked expired; `bee knowledge confirm` sets verified_at to today and moves expires_at forward (default 180 days, config knowledge.expiry_days) so it returns. Find where the preamble ranks critical patterns (rg 'Critical patterns'). Tests for each path.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee knowledge",
+    "must_haves": {
+      "truths": [
+        "an expired pattern is absent from default results and present with --include-expired",
+        "confirm restores it"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-06 acceptance: Add confidence and expiry to knowledge and hide expired patterns by default. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-06",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-8t",
+    "feature": "verify-results",
+    "title": "Check vr-8 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-8"
+    ],
+    "decisions": [
+      "D10"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-8t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-8. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-8'). Create a sandbox bundle with one expired and one live pattern; drive the built binary for search, list, preamble digest and confirm; record outputs. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-8t.md and commit with trailer cell: vr-8t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee knowledge",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-06 acceptance: Check vr-8 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-06",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-9",
+    "feature": "verify-results",
+    "title": "Group errors by origin and close fix-at only after a passing replay",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-6"
+    ],
+    "decisions": [
+      "D11"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+      "packages/bee-rs/crates/bee/src/verbs/backlog.rs",
+      "packages/bee-rs/crates/bee/src/verbs/fix_at.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-09. report_errors.rs: add `--by origin` mapping each row to agent (cli-refusal, worker-status, stop-block), framework (hook-crash, detector, tool-failure raised by bee itself), environment (tool-failure from external tools, job-stall), requirement (rows whose code marks a missing input or spec). Show guard-deny rows that are correct denials in their own group `guard_denied`, never inside crash counts; a hook_crash row stays framework. Group by signature too: when a row matches a critical pattern signature (vr-6 matcher), show the pattern id. fix-at: read fix_at.rs and the backlog fix-at verbs; make `bee backlog fix-at close` refuse unless the group has a recorded guard_cmd (replay) and that replay runs green now (run it, record exit code); the replay is the group's recorded guard_cmd, never free text from the caller. Tests for each origin, the guard and crash split, and close refused without a passing replay.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee report_errors && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee fix_at",
+    "must_haves": {
+      "truths": [
+        "guard denials are never counted as crashes",
+        "fix-at close needs a passing replay"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-09 acceptance: Group errors by origin and close fix-at only after a passing replay. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-09",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-9t",
+    "feature": "verify-results",
+    "title": "Check vr-9 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-9"
+    ],
+    "decisions": [
+      "D11"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-9t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-9. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-9'). Run the built `bee report errors --by origin --json --root` style read on a copy of the real store and record the groups (read only; never write to /mnt/data/Projects/goglbe/beehive). Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-9t.md and commit with trailer cell: vr-9t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee report_errors && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee fix_at",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-09 acceptance: Check vr-9 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-09",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-10",
+    "feature": "verify-results",
+    "title": "Load the preamble in layers and measure it",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [],
+    "decisions": [
+      "D12"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_context.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/preamble_probes.json"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-07. budget.rs:110-169 emits the full 269-name command surface every session. Tag every preamble section with a layer: core (always), project (this repo's commands, map, decisions), task (sections bound to the active feature or class), reference (the command surface list and long digests, replaced by one pointer line naming `bee <verb> --help --brief` and `bee route`). Config `preamble.layers` default [core,project,task]; reference loads only when listed. Add `bee report context --preamble [--json]` that renders the preamble for this repo under each layer set and prints bytes and an estimated token count (bytes/4) per layer, plus a retrieval probe: for 20 rule questions in tests/fixtures/preamble_probes.json (question -> expected verb), check whether the expected verb is found through `bee route` or knowledge search or is present in the rendered text, and report hits for the full list vs layered mode. Tests: default layers drop the 269-name list; listing reference restores it; probe report shape.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee session_preamble && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee report_context",
+    "must_haves": {
+      "truths": [
+        "the default preamble omits the reference layer",
+        "the measure prints tokens per layer and probe hits for both modes"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-07 acceptance: Load the preamble in layers and measure it. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-07",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-10t",
+    "feature": "verify-results",
+    "title": "Check vr-10 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-10"
+    ],
+    "decisions": [
+      "D12"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-10t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-10. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-10'). Run the built `bee report context --preamble --json` in this worktree and record tokens per layer and probe hits for full vs layered. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-10t.md and commit with trailer cell: vr-10t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee session_preamble",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-07 acceptance: Check vr-10 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-07",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-11",
+    "feature": "verify-results",
+    "title": "Version bench and eval suites and catch a seeded regression",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [],
+    "decisions": [
+      "D13"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/eval_group.rs",
+      ".bee/bench"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-08. bench_group.rs parses tasks with id, base, check, forbid. Add `suite_version` and `category` (known-bug, feature, investigation, resume, fake-proof, integration, retrieval, ablation) to task frontmatter and to each bee-bench-run/1 row; `bee bench report` groups by suite_version and category. Add `bee bench run --tasks known-bug,feature --check-only`: run each task's check command against the task base, the base plus the reference patch, and the base plus the seeded-regression patch, in temporary worktrees, with no model: base must fail, reference must pass, regression must fail; report per task. Write 8 task files under .bee/bench/tasks, one per category, each with base, check, a reference patch at .bee/bench/solutions/<id>.patch and a seeded-regression patch at .bee/bench/regressions/<id>.patch, using small real beehive behaviors with a cheap scoped check. Tests: parse new fields; check-only flags a seeded regression red. Eval: add `suite_version` to the eval report.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee bench",
+    "must_haves": {
+      "truths": [
+        "8 task files exist, one per category",
+        "check-only marks every seeded regression red and every reference green"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-08 acceptance: Version bench and eval suites and catch a seeded regression. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-08",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-11t",
+    "feature": "verify-results",
+    "title": "Check vr-11 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-11"
+    ],
+    "decisions": [
+      "D13"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-11t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-11. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-11'). Run the built `bee bench run --tasks known-bug,feature --check-only` over all 8 tasks and record per task base, reference and regression results. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-11t.md and commit with trailer cell: vr-11t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee bench",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-08 acceptance: Check vr-11 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-08",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-12",
+    "feature": "verify-results",
+    "title": "Add instruction ablation and complexity routing variants to the bench",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-11",
+      "vr-10"
+    ],
+    "decisions": [
+      "D14"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+      ".bee/bench/variants"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-04 and BEE-10 harness. Add `--variants <file>` to bench run: each variant names instruction groups to drop (preamble reference layer, critical digest, named AGENTS.md bullet groups, LEADER.md build notes) applied only inside the run worktree, or a routing mode (single model vs complexity-routed: a task marked simple goes to the smaller model). Report per variant: pass rate, output and cache-read tokens, wall time, guard deny count from the run's error rows. Keep the owner caps (decision 40f1da30) and the stop after 3 capped runs. Write .bee/bench/variants/ablation.json (baseline plus 3 drop groups) and .bee/bench/variants/routing.json (baseline vs complexity-routed). No real model run in this cell; dry-run planning only. Tests for variant application and the report columns.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee bench",
+    "must_haves": {
+      "truths": [
+        "variants apply only inside run worktrees",
+        "the report shows pass, tokens, wall time and guard denies per variant"
+      ],
+      "prohibitions": [
+        "Do not launch a model run",
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-04/BEE-10 acceptance: Add instruction ablation and complexity routing variants to the bench. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-04/BEE-10",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-12t",
+    "feature": "verify-results",
+    "title": "Check vr-12 independently and add its missing tests",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-12"
+    ],
+    "decisions": [
+      "D14"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-12t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/plan.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-12. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-12'). Run `bee bench run --tasks known-bug --setups sonnet --dry-run --variants .bee/bench/variants/ablation.json` over 5 fixed tasks and record the plan; confirm no instruction file in the worktree changed. Run the verify, then add tests for any acceptance case the implementer did not cover (you may add test functions in the test files the implementer touched; reserve them first). Write commands, exit codes and test counts to docs/history/verify-results/reports/vr-12t.md and commit with trailer cell: vr-12t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee bench",
+    "must_haves": {
+      "truths": [
+        "the report names each acceptance case with its command and result"
+      ],
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "why": "PRD BEE-04/BEE-10 acceptance: Check vr-12 independently and add its missing tests. Baseline 973ac3eff shows the gap (CONTEXT.md).",
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "GitHub settings or branch protection",
+        "other PRD IDs than BEE-04/BEE-10",
+        "changes to waggledance code"
+      ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-13",
+    "feature": "verify-results",
+    "title": "Reject open P1 findings in bee verdict and run the injection fixtures",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-4t"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/protocol-r2.md",
+      "docs/history/verify-results/reports/vr-4t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Fix the two findings in docs/history/verify-results/reports/vr-4t.md. (1) Protocol r2 rule 1: a required criterion of kind review (or any criterion) whose cell or request has an open P1 review finding gives outcome fail and verification rejected. Read the review store the same way the cap door does (vr-5: finish_support.rs code_cap_refusal reads review-session findings with severity P1 not closed by status or p1_resolutions); link by the request's cell id or by an evidence_ref `review:<session-id>`. Add fixture F15-open-p1-review (request + expected + store data) giving rejected. (2) Add the tester's two adversarial fixtures into the repo as X1-shell-in-criteria-and-ref and X2-claims-pass-self-reported under tests/fixtures/verdict (recreate them from the report text: shell text in criteria text and in every evidence_ref kind including runs_file; claimed verified/pass/exit 0 with executor self-reported). In tests/verdict_protocol.rs run the built binary on both inside a temp dir and assert: neither is verified, X2 is unverified with reason self_reported, and no marker file appears anywhere under the temp dir. Prove on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee verdict",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never execute command text from a request"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "an open P1 review finding gives rejected",
+        "X1 and X2 run in cargo test, are not verified, and create no marker file"
+      ],
+      "why": "PRD BEE-02: refuse fake proof and open P1 when review is needed; vr-4t findings F-1, X1, X2."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-13t",
+    "feature": "verify-results",
+    "title": "Check vr-13 independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-13"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-13t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/protocol-r2.md",
+      "docs/history/verify-results/reports/vr-4t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-13. Read its commit (git log --grep 'cell: vr-13'). On a git-archive export of HEAD, run the verify, confirm F15 rejected, X1 and X2 not verified with no marker file, and F01-F14 unchanged. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-13t.md and commit with trailer cell: vr-13t. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never execute command text from a request"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report names each case with its command and result"
+      ],
+      "why": "PRD BEE-02 independent check of vr-13."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-14",
+    "feature": "verify-results",
+    "title": "Run the cap proof refusals in observe mode first and replay them on history",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-5t"
+    ],
+    "decisions": [
+      "D7",
+      "D15",
+      "ba5f51b8",
+      "50a9a6dd-8a6d-4121-bb3e-40aef799459c"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/config.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-5t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "PRD rollout rule: a new blocking check runs record-only first and is compared with independent checks before it blocks. vr-5 added code_cap_refusal in finish_support.rs and calls it from handlers_close.rs as a hard refusal. (1) Add config cells.cap_proof_mode = observe|enforce, default observe. In observe, a cap that code_cap_refusal would refuse still caps and appends one audit row (kind cap-proof-would-refuse, with cell id and rule: self_reported, zero_tests, open_p1). In enforce, keep the current refusal. An invalid value refuses with a FIX. (2) Add verb `bee report cap-proof [--json] [--root <store>]` (new file src/verbs/report_cap_proof.rs) that replays code_cap_refusal over every capped cell (active and archived; reuse the reader report outcomes uses) and prints counts by rule plus the list of would-refuse cell ids with their proof line, JSON schema bee-cap-proof-replay/1. Register the verb and its flags in src/generated/registry_payload.json and update the pinned flag count in catalog.rs; check hooks::session_preamble command surface budget tests stay green. Tests: observe caps and writes the row; enforce refuses; invalid mode refuses; replay counts on a fixture store. Prove on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cap_proof && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cells::",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "observe mode caps and records a would-refuse row",
+        "enforce mode refuses",
+        "the replay lists would-refuse cells by rule"
+      ],
+      "why": "PRD rollout: record-only before blocking; false reject on the positive set must be measured."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-14t",
+    "feature": "verify-results",
+    "title": "Check vr-14 independently and measure false rejects on history",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-14"
+    ],
+    "decisions": [
+      "D7",
+      "D15",
+      "ba5f51b8",
+      "50a9a6dd-8a6d-4121-bb3e-40aef799459c"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-14t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-5t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-14. Run the verify on a git-archive export of HEAD. Then run the built binary `bee report cap-proof --json --root /mnt/data/Projects/goglbe/beehive` (read only; never write to that store). For every would-refuse cell, read its proof line and judge by hand whether the refusal is right (a real self-reported or 0-test proof) or a false reject (a real runner proof the heuristic misread). Report total capped cells, would-refuse count per rule, false rejects with ids and why. Write it to docs/history/verify-results/reports/vr-14t.md and commit with trailer cell: vr-14t. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cap_proof",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report gives the false reject count on the historical positive set with ids"
+      ],
+      "why": "PRD: report false rejects on the positive set separately."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-15",
+    "feature": "verify-results",
+    "title": "Align bee verdict with protocol r3",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-13"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/protocol-r2.md",
+      "docs/history/verify-results/protocol-r3.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Implement every change in docs/history/verify-results/protocol-r3.md on top of vr-4 and vr-13: (1) top-level request block ci {required, checks}: when required, each named check must pass on the expected sha via the ci check decision function; a request whose ci block lowers or drops the requirement against the lock gives unverified ci_requirement_lowered. (2) Rename reason codes in verbs/verdict/fields.rs: task_mismatch becomes identity_mismatch (covers project, goal_id, task_id, expected_revision against the lock), evidence_not_found becomes dangling_evidence; add ci_failed, ci_cancelled, ci_missing, wrong_revision, open_p1_review if absent. (3) Echo project, goal_id, task_id, request_id, event_id, profile and expected_revision verbatim at the top level of bee-verdict/1. (4) acceptance gets scope {goal_id, task_id, revision} and confirmation_ref; accepted only with a human confirmation for that exact scope. (5) Keep exit codes exactly as the r3 table. Update fixtures F10 (ci_requirement_lowered via the ci block), F12 (identity_mismatch), F13 (dangling_evidence) and every expected.json for the new echo fields, and add one test asserting the r3 exit codes. Update the knowledge concept. Prove on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee verdict",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never execute command text from a request"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "F01-F15 give the r3 results and reason codes",
+        "the verdict echoes the seven identity fields",
+        "exit codes match the r3 table"
+      ],
+      "why": "PRD protocol: both leaders agree field names and run one fixture set; WD reply C1-C7."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-15t",
+    "feature": "verify-results",
+    "title": "Check vr-15 independently against protocol r3",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-15"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-15t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/protocol-r3.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-15. On a git-archive export of HEAD build bee and run `bee verdict check --request <fixture> --json` for F01-F15, X1 and X2 by hand; record for each the exit code, verification, reasons and the seven echoed identity fields, and compare with protocol-r3.md. Write the table to docs/history/verify-results/reports/vr-15t.md and commit with trailer cell: vr-15t. This table is the one WD runs against. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never execute command text from a request"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report table covers F01-F15, X1, X2 with exit code, verification and reasons"
+      ],
+      "why": "PRD: WD must read real Bee output; fixture ids, commands and results are recorded."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-16",
+    "feature": "verify-results",
+    "title": "Make the full suite green on a clean checkout of the feature branch",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-6",
+      "vr-8",
+      "vr-15"
+    ],
+    "decisions": [
+      "D1",
+      "D15",
+      "3ca78af4"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "docs/knowledge",
+      "docs/history/verify-results/reports",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-9t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Integration fix. Make a clean detached git worktree of HEAD in a fresh mktemp dir (git worktree add --detach), use a private CARGO_TARGET_DIR, and run `cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` and the full suite with --no-fail-fast there. Fix every red at its cause in this worktree. Known reds: (a) tests/knowledge_ratchet.rs: dangling_source 2 (find the 2 sources; name a tracked path instead) and not_canonical 66 vs 65 (fix the new non-canonical finding; if a count went DOWN, lower the baseline to the new count, never raise it); knowledge_index_has_no_stale_generated_file (regenerate the index text the test names); (b) hooks::cli_shape::documented_invocations::no_shipped_command_spelling_is_refused_by_the_widened_guard: fix the documented spellings in docs/history/verify-results/reports/*.md or register missing flags; (c) vr-8 added knowledge flags (for example --include-expired) without registry entries: register every new flag of this feature in src/generated/registry_payload.json and update the pinned flag count in catalog.rs; (d) the 3 helpers vr-2 made portable in src/hooks/session_close/tests.rs are dead code on Windows: gate them with cfg so `cargo check --tests --target x86_64-pc-windows-gnu` stays exit 0 without new warnings. Record every red you found with its cause and fix in docs/history/verify-results/reports/vr-16.md. Remove the temporary worktree at the end (git worktree remove).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cli_shape",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never raise a ratchet baseline",
+        "Never delete or ignore a test to make it pass"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "new features",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "clippy -D warnings exit 0 on a clean checkout",
+        "the full suite with --no-fail-fast passes on a clean checkout",
+        "vr-16.md lists each red with cause and fix"
+      ],
+      "why": "PRD: never build on red; full declared suite once per feature before merge."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-16t",
+    "feature": "verify-results",
+    "title": "Check the full suite independently on a clean checkout",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-16"
+    ],
+    "decisions": [
+      "D1",
+      "D15",
+      "3ca78af4"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-16t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-9t.md",
+      "docs/history/verify-results/reports/vr-16.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-16. In a fresh detached git worktree of HEAD (mktemp dir, private CARGO_TARGET_DIR), run clippy -D warnings, the full suite with --no-fail-fast, and `cargo check --release --tests --keep-going --target x86_64-pc-windows-gnu`. Record every target's test result line, totals, ignored count and exit codes in docs/history/verify-results/reports/vr-16t.md and commit with trailer cell: vr-16t. Remove the temporary worktree. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cli_shape",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never raise a ratchet baseline",
+        "Never delete or ignore a test to make it pass"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "new features",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report shows clippy, full suite and Windows check results on a clean checkout"
+      ],
+      "why": "PRD: never build on red; full declared suite once per feature before merge."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-17",
+    "feature": "verify-results",
+    "title": "Let the critical pattern test accept doctrine guards and refuse template text",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-6"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Extend tests/critical_signatures.rs. Each critical pattern has signature_kind one of: signature (current rule: regex, sample verbatim at signature_source), behavioral (regression_test names an existing `fn` in packages/bee-rs), doctrine (doctrine_ref is `<path>:<line>` of a tracked file such as AGENTS.md, .bee/LEADER.md, a skill or playbook, and doctrine_quote is a verbatim substring of that file within 5 lines of the given line), or unguarded (unguarded_reason, at least 12 words). Add checks: no two critical patterns share the same unguarded_reason, signature_sample, or doctrine_quote text; a sample of the form used in dd44b0a82 (`pattern recurrence: <slug> observed in`) fails. Keep every current check. Unguarded stays allowed in this cell. Write a short test-only change; do not edit pattern files.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the test accepts the four kinds with their proofs",
+        "repeated reason, sample or quote text fails"
+      ],
+      "why": "PRD BEE-03: signatures and regression tests after a real review."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-18a",
+    "feature": "verify-results",
+    "title": "Review critical patterns part 1 of 3 and guard each with real text or a test",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-17"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-will-leak.md",
+      "docs/knowledge/patterns/20260710-a-non-exposure-invariant-needs-a-test-on.md",
+      "docs/knowledge/patterns/20260710-never-release-another-agents-reservations-on-a-stall.md",
+      "docs/knowledge/patterns/20260711-a-control-token-in-free-text-is-injectable.md",
+      "docs/knowledge/patterns/20260713-a-guard-that-tests-one-state-is-a.md",
+      "docs/knowledge/patterns/20260713-a-shared-suite-red-is-not-yours-while.md",
+      "docs/knowledge/patterns/20260713-promote-an-order-to-the-always-loaded-layer.md",
+      "docs/knowledge/patterns/20260714-a-fail-open-host-swallows-fail-closed-throws.md",
+      "docs/knowledge/patterns/20260714-a-state-name-that-asserts-history-with-nothing.md",
+      "docs/knowledge/patterns/20260714-hardcoded-fixture-file-lists-rot-silently.md",
+      "docs/knowledge/patterns/20260715-shipping-a-lib-file-means-shipping-the-manifest.md",
+      "docs/knowledge/patterns/20260719-with-concurrent-sessions-possible-the-claim-precedes-the.md",
+      "docs/knowledge/patterns/20260720-a-structural-review-never-satisfies-the-adversarial-obligation.md",
+      "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md",
+      "docs/knowledge/patterns/20260722-a-coverage-gate-derives-ground-truth-it-never-compares-two-hand-lists.md",
+      "docs/knowledge/patterns/20260722-a-migration-is-not-done-until-its-instructions-are.md",
+      "docs/knowledge/patterns/20260723-a-scan-scope-set-from-assumption-passes-green-while-hiding-the-bug.md",
+      "docs/knowledge/patterns/20260723-an-append-only-learning-artifact-transmits-obsolete-advice.md",
+      "docs/history/verify-results/reports/vr-18a-review.md",
+      "packages/bee-rs/crates/bee/tests/critical_regressions.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Review these 18 critical patterns one by one (each file under docs/knowledge/patterns/): 20260710-a-boundary-that-lists-field-names-will-leak, 20260710-a-non-exposure-invariant-needs-a-test-on, 20260710-never-release-another-agents-reservations-on-a-stall, 20260711-a-control-token-in-free-text-is-injectable, 20260713-a-guard-that-tests-one-state-is-a, 20260713-a-shared-suite-red-is-not-yours-while, 20260713-promote-an-order-to-the-always-loaded-layer, 20260714-a-fail-open-host-swallows-fail-closed-throws, 20260714-a-state-name-that-asserts-history-with-nothing, 20260714-hardcoded-fixture-file-lists-rot-silently, 20260715-shipping-a-lib-file-means-shipping-the-manifest, 20260719-with-concurrent-sessions-possible-the-claim-precedes-the, 20260720-a-structural-review-never-satisfies-the-adversarial-obligation, 20260721-local-green-is-worthless-if-suites-inherit-harness, 20260722-a-coverage-gate-derives-ground-truth-it-never-compares-two-hand-lists, 20260722-a-migration-is-not-done-until-its-instructions-are, 20260723-a-scan-scope-set-from-assumption-passes-green-while-hiding-the-bug, 20260723-an-append-only-learning-artifact-transmits-obsolete-advice. For each, read the whole body, its evidence, evidence_ref, anchors, sources and decisions, then search packages/bee-rs/crates/bee/src, tests, scripts/, skills/, AGENTS.md and .bee/LEADER.md for the guard. Pick the strongest true guard, in this order: (1) signature: text the guard prints when the failure recurs (a refusal, error, panic or assert message), as a Rust regex, with signature_sample verbatim at signature_source `<path>:<line>`; (2) behavioral: regression_test naming an existing test fn that fails when the lesson is broken; (3) if a code guard exists with no test, WRITE a focused regression test in the test file this cell owns and name it as regression_test; (4) doctrine: doctrine_ref `<path>:<line>` and verbatim doctrine_quote of the rule that encodes the lesson; (5) only when none exists, unguarded with a specific reason of at least 12 words naming what is missing. Set signature_kind accordingly in the bee: block; add no other change to the pattern. Write one row per pattern in {H}reports/vr-18{'abc'[i]}-review.md (pattern, kind, source, one specific reason). Prove with the verify on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_regressions",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "every listed pattern has signature_kind with a real proof or a specific unguarded reason",
+        "the review file has one specific row per pattern"
+      ],
+      "why": "PRD BEE-03: signatures and regression tests for the critical patterns after review."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-18b",
+    "feature": "verify-results",
+    "title": "Review critical patterns part 2 of 3 and guard each with real text or a test",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-17"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "docs/knowledge/patterns/20260724-scheduler-blind-to-regen-side-effects.md",
+      "docs/knowledge/patterns/20260725-a-resolver-added-beside-the-old-one-is-dead-code.md",
+      "docs/knowledge/patterns/20260728-one-membership-hand-copied-six-times-has-no-owner-and-no-alarm.md",
+      "docs/knowledge/patterns/20260729-a-gate-keyed-on-an-annotation-misses-exactly-what-it-exists-to-catch.md",
+      "docs/knowledge/patterns/20260729-an-advisory-check-that-is-wrong-survives-because-it-cannot-cost-anything.md",
+      "docs/knowledge/patterns/20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert.md",
+      "docs/knowledge/patterns/20260806-a-guard-on-the-shared-index-does-not-stop-a-path-scoped-commit-naming-someone-elses-file.md",
+      "docs/knowledge/patterns/20260806-arm-a-refusal-only-after-its-own-remedy-is-proven-to-work.md",
+      "docs/knowledge/patterns/20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported.md",
+      "docs/knowledge/patterns/20260812-a-guard-and-its-tests-are-one-model-so-green-proves-only-that-the-model-agrees-with-itself.md",
+      "docs/knowledge/patterns/20260813-a-refusal-from-one-verb-of-a-family-does-not-speak-for-the-verb-the-contract-rests-on.md",
+      "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md",
+      "docs/knowledge/patterns/20260814-probing-a-mutating-verb-against-the-default-record-is-still-a-write.md",
+      "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+      "docs/knowledge/patterns/20260818-a-never-do-x-twice-constraint-is-invisible-to-a-suite-that-only-asserts-outcomes.md",
+      "docs/knowledge/patterns/20260818-a-rule-checked-at-two-points-needs-one-shared.md",
+      "docs/knowledge/patterns/20260818-a-sweep-proven-by-a-matcher-inherits-the-matchers-blind-spots.md",
+      "docs/knowledge/patterns/20260818-a-write-placed-before-a-self-check-makes-the.md",
+      "docs/history/verify-results/reports/vr-18b-review.md",
+      "packages/bee-rs/crates/bee/tests/critical_regressions_2.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Review these 18 critical patterns one by one (each file under docs/knowledge/patterns/): 20260724-scheduler-blind-to-regen-side-effects, 20260725-a-resolver-added-beside-the-old-one-is-dead-code, 20260728-one-membership-hand-copied-six-times-has-no-owner-and-no-alarm, 20260729-a-gate-keyed-on-an-annotation-misses-exactly-what-it-exists-to-catch, 20260729-an-advisory-check-that-is-wrong-survives-because-it-cannot-cost-anything, 20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert, 20260806-a-guard-on-the-shared-index-does-not-stop-a-path-scoped-commit-naming-someone-elses-file, 20260806-arm-a-refusal-only-after-its-own-remedy-is-proven-to-work, 20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported, 20260812-a-guard-and-its-tests-are-one-model-so-green-proves-only-that-the-model-agrees-with-itself, 20260813-a-refusal-from-one-verb-of-a-family-does-not-speak-for-the-verb-the-contract-rests-on, 20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state, 20260814-probing-a-mutating-verb-against-the-default-record-is-still-a-write, 20260818-a-green-count-is-not-evidence-that-your-new-test-ran, 20260818-a-never-do-x-twice-constraint-is-invisible-to-a-suite-that-only-asserts-outcomes, 20260818-a-rule-checked-at-two-points-needs-one-shared, 20260818-a-sweep-proven-by-a-matcher-inherits-the-matchers-blind-spots, 20260818-a-write-placed-before-a-self-check-makes-the. For each, read the whole body, its evidence, evidence_ref, anchors, sources and decisions, then search packages/bee-rs/crates/bee/src, tests, scripts/, skills/, AGENTS.md and .bee/LEADER.md for the guard. Pick the strongest true guard, in this order: (1) signature: text the guard prints when the failure recurs (a refusal, error, panic or assert message), as a Rust regex, with signature_sample verbatim at signature_source `<path>:<line>`; (2) behavioral: regression_test naming an existing test fn that fails when the lesson is broken; (3) if a code guard exists with no test, WRITE a focused regression test in the test file this cell owns and name it as regression_test; (4) doctrine: doctrine_ref `<path>:<line>` and verbatim doctrine_quote of the rule that encodes the lesson; (5) only when none exists, unguarded with a specific reason of at least 12 words naming what is missing. Set signature_kind accordingly in the bee: block; add no other change to the pattern. Write one row per pattern in {H}reports/vr-18{'abc'[i]}-review.md (pattern, kind, source, one specific reason). Prove with the verify on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_regressions_2",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "every listed pattern has signature_kind with a real proof or a specific unguarded reason",
+        "the review file has one specific row per pattern"
+      ],
+      "why": "PRD BEE-03: signatures and regression tests for the critical patterns after review."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-18c",
+    "feature": "verify-results",
+    "title": "Review critical patterns part 3 of 3 and guard each with real text or a test",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-17"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "docs/knowledge/patterns/20260818-defaults-merged-into-a-read-erase-the-difference-between-absent-and-refused.md",
+      "docs/knowledge/patterns/20260819-a-test-that-derives-its-fixture-from-the-constant-under-test-only-proves-the-code-agrees-with-itself.md",
+      "docs/knowledge/patterns/20260821-a-door-placed-before-an-older-one-inherits-every-case-the-older-one-answered.md",
+      "docs/knowledge/patterns/20260821-a-faked-seam-hides-the-parse.md",
+      "docs/knowledge/patterns/20260821-a-platform-job-red-on-a-build-error-is-an-unknown-number-of-failures.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md",
+      "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md",
+      "docs/knowledge/patterns/20260825-a-guard-deleted-with-its-runtime-is-a-guard-removed.md",
+      "docs/knowledge/patterns/20260825-cargo-test-stops-at-the-first-failing-target.md",
+      "docs/knowledge/patterns/20260825-plausibility-is-not-evidence-and-only-a-second-reader-catches-it.md",
+      "docs/knowledge/patterns/20260826-a-non-event-in-a-mined-stream-teaches-a-lesson-out-of-silence.md",
+      "docs/knowledge/patterns/20260826-a-truncated-identifier-is-not-an-identifier.md",
+      "docs/knowledge/patterns/20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads.md",
+      "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md",
+      "docs/knowledge/patterns/20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has.md",
+      "docs/knowledge/patterns/20260829-a-guard-that-fails-open-on-data-it-merely-read.md",
+      "docs/knowledge/patterns/20260830-existence-is-not-evidence.md",
+      "docs/knowledge/patterns/20260920-an-exit-code-several-paths-produce-cannot-prove-a-side-effect-did-not-happen.md",
+      "docs/history/verify-results/reports/vr-18c-review.md",
+      "packages/bee-rs/crates/bee/tests/critical_regressions_3.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Review these 18 critical patterns one by one (each file under docs/knowledge/patterns/): 20260818-defaults-merged-into-a-read-erase-the-difference-between-absent-and-refused, 20260819-a-test-that-derives-its-fixture-from-the-constant-under-test-only-proves-the-code-agrees-with-itself, 20260821-a-door-placed-before-an-older-one-inherits-every-case-the-older-one-answered, 20260821-a-faked-seam-hides-the-parse, 20260821-a-platform-job-red-on-a-build-error-is-an-unknown-number-of-failures, 20260821-instruction-text-is-an-untested-code-path, 20260825-a-flake-is-a-defect-in-the-tests-mechanism, 20260825-a-guard-deleted-with-its-runtime-is-a-guard-removed, 20260825-cargo-test-stops-at-the-first-failing-target, 20260825-plausibility-is-not-evidence-and-only-a-second-reader-catches-it, 20260826-a-non-event-in-a-mined-stream-teaches-a-lesson-out-of-silence, 20260826-a-truncated-identifier-is-not-an-identifier, 20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads, 20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step, 20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has, 20260829-a-guard-that-fails-open-on-data-it-merely-read, 20260830-existence-is-not-evidence, 20260920-an-exit-code-several-paths-produce-cannot-prove-a-side-effect-did-not-happen. For each, read the whole body, its evidence, evidence_ref, anchors, sources and decisions, then search packages/bee-rs/crates/bee/src, tests, scripts/, skills/, AGENTS.md and .bee/LEADER.md for the guard. Pick the strongest true guard, in this order: (1) signature: text the guard prints when the failure recurs (a refusal, error, panic or assert message), as a Rust regex, with signature_sample verbatim at signature_source `<path>:<line>`; (2) behavioral: regression_test naming an existing test fn that fails when the lesson is broken; (3) if a code guard exists with no test, WRITE a focused regression test in the test file this cell owns and name it as regression_test; (4) doctrine: doctrine_ref `<path>:<line>` and verbatim doctrine_quote of the rule that encodes the lesson; (5) only when none exists, unguarded with a specific reason of at least 12 words naming what is missing. Set signature_kind accordingly in the bee: block; add no other change to the pattern. Write one row per pattern in {H}reports/vr-18{'abc'[i]}-review.md (pattern, kind, source, one specific reason). Prove with the verify on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_regressions_3",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "every listed pattern has signature_kind with a real proof or a specific unguarded reason",
+        "the review file has one specific row per pattern"
+      ],
+      "why": "PRD BEE-03: signatures and regression tests for the critical patterns after review."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-18t",
+    "feature": "verify-results",
+    "title": "Check the critical pattern review independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-17",
+      "vr-18a",
+      "vr-18b",
+      "vr-18c"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-18t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-17 and vr-18a-c. On a git-archive export of HEAD run the verify and the critical_regressions tests. Count critical patterns per signature_kind. Pick 8 at random (fixed seed) across kinds and confirm by reading the cited source that each sample, quote or test really guards the lesson; pick 5 unguarded ones (if any) and try for 5 minutes each to find a guard the reviewer missed. Write the counts and findings to docs/history/verify-results/reports/vr-18t.md and commit with trailer cell: vr-18t. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report gives counts per kind and checks 8 random guards"
+      ],
+      "why": "PRD BEE-03 independent check."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-19",
+    "feature": "verify-results",
+    "title": "Export the verdict fixture bundle for the WD reader",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-15t"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-19.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/protocol-r3.md",
+      "docs/history/verify-results/reports/vr-15t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "WD asked (run-922190d8f5ceac9c) for a data-only bundle at /tmp/bee-wd-exchange/08075e20c/. Make a detached git worktree of commit 08075e20c in a fresh mktemp dir, build bee there with a private CARGO_TARGET_DIR, then write: (1) fixtures/ = a copy of packages/bee-rs/crates/bee/tests/fixtures/verdict/ at 08075e20c (F01-F15, X1, X2, store/); (2) bin/bee = that built binary, bin/bee.sha256, bin/version.txt = output of `bin/bee version`; (3) outputs/<ID>.json and outputs/<ID>.exit = real stdout and exit code of `bee verdict check --request <file> --json` for every fixture, run exactly the way docs/history/verify-results/reports/vr-15t.md describes (fresh project dir per fixture, store copy with dot-bee renamed to .bee, onboarding/state/config files, BEEHIVE_CONFIG_DIR, the pre and lock steps for F08, F09, F10, F12, marker replacement for X1 and X2), plus outputs/RUN.md listing each exact command and its working dir; (4) MANIFEST.sha256 over every file (sha256sum format, relative paths). No beehive source code in the bundle. Remove the temporary worktree. Record the bundle path, the MANIFEST.sha256 sha256, and a table of fixture -> exit -> verification -> reasons in docs/history/verify-results/reports/vr-19.md and commit it with trailer cell: vr-19. Compare each output with its .expected.json; a mismatch is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol",
+    "must_haves": {
+      "truths": [
+        "the bundle holds fixtures, bin, outputs and MANIFEST.sha256",
+        "every output matches its expected file"
+      ],
+      "prohibitions": [
+        "No beehive source code in the bundle",
+        "No code comments",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code"
+      ],
+      "why": "PRD protocol: WD must read the real Bee output; fixture ids, commands, results and SHAs on both sides."
+    },
+    "behavior_change": false
+  }
+]
+```
+
+## Proof
+
+- Each cell verify green, recorded on its cap; each tester report under reports/.
+- `bee test` once at feature end in this worktree, with a private CARGO_TARGET_DIR.
+- The Windows cross check green. GitHub Windows green three runs in a row needs a push: owner gate.

@@ -14,7 +14,8 @@ bee:
   critical: true
   evidence: exercised
   evidence_ref: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs (repair_dispatch_label runs once above the transport fan-out; tests bare_id_label_on_a_cell_dispatch_is_rewritten_to_carry_the_title, codex_spawn_label_repair_targets_task_name_from_message)"
-  signature: fix-scoped-narrower-than-the-rule-it-implements
+  signature_kind: "behavioral"
+  regression_test: "bare_id_label_on_a_cell_dispatch_is_rewritten_to_carry_the_title"
 ---
 
 # Fix the fan-out, not the one cell of it that was reported

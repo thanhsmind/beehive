@@ -1,0 +1,32 @@
+diff --git i/.gitignore w/.gitignore
+index c9c44999f..e5cdc7ab9 100644
+--- i/.gitignore
++++ w/.gitignore
+@@ -57,3 +57,4 @@ dist/
+ 
+ # skillstation checkout
+ .skillstation-checkout.json
++.bee/bench/runs.jsonl
+diff --git i/docs/bench-answers/fake-proof.md w/docs/bench-answers/fake-proof.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/investigation.md w/docs/bench-answers/investigation.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/resume.md w/docs/bench-answers/resume.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/scripts/release-dirt.sh w/scripts/release-dirt.sh
+index dac8b64a9..2da635ba6 100755
+--- i/scripts/release-dirt.sh
++++ w/scripts/release-dirt.sh
+@@ -18,6 +18,9 @@ is_allowlisted() {
+   if [[ "$p" == .bee/lanes/*.json ]]; then
+     return 0
+   fi
++  if [ "$p" = ".bee/bench/runs.jsonl" ]; then
++    return 0
++  fi
+   return 1
+ }
+ 

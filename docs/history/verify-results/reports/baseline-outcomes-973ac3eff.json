@@ -1,0 +1,88 @@
+{
+  "feature": null,
+  "cells_scanned": 2187,
+  "unreadable": [],
+  "reaction": {
+    "recorded": true,
+    "cells_with_record": 420,
+    "records": 420,
+    "changed": 44,
+    "confirm": 246,
+    "partial": 41,
+    "challenge": 3,
+    "blocked": 0,
+    "null": 130,
+    "absent": 1767
+  },
+  "dissent": {
+    "recorded": true,
+    "cells_with_record": 7,
+    "records": 7,
+    "changed": 7,
+    "accept": 7,
+    "reject": 0,
+    "escalate": 0,
+    "unanswered": 0,
+    "verdicts": {
+      "accept": 7,
+      "reject": 0,
+      "escalate": 0,
+      "unanswered": 0
+    }
+  },
+  "semantic_judge": {
+    "recorded": true,
+    "cells_with_record": 515,
+    "records": 600,
+    "changed": 91,
+    "PASS": 509,
+    "NEEDS_REVISION": 91,
+    "other": 0,
+    "verdicts": {
+      "PASS": 509,
+      "NEEDS_REVISION": 91,
+      "other": 0
+    }
+  },
+  "leader_check": {
+    "recorded": true,
+    "cells_with_record": 953,
+    "records": 1043,
+    "changed": 8,
+    "verdicts": {
+      "gap": 8,
+      "ok": 1035
+    }
+  },
+  "rework": {
+    "recorded": true,
+    "cells_with_record": 179,
+    "records": 179,
+    "changed": 179
+  },
+  "role_reroute": {
+    "recorded": true,
+    "cells_with_record": 18,
+    "records": 18,
+    "changed": 18
+  },
+  "plan_departure": {
+    "recorded": true,
+    "cells_with_record": 1529,
+    "records": 2618,
+    "hit an unforeseen obstacle": 172,
+    "found a better route": 164,
+    "the plan was wrong about a fact": 155,
+    "something else had to be fixed first": 126,
+    "followed the plan": 145,
+    "other": 1856,
+    "kinds": {
+      "hit an unforeseen obstacle": 172,
+      "found a better route": 164,
+      "the plan was wrong about a fact": 155,
+      "something else had to be fixed first": 126,
+      "followed the plan": 145,
+      "other": 1856
+    }
+  }
+}

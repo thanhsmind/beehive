@@ -11,7 +11,7 @@ bee:
   decisions: ["knowledge-freshness-mechanic D1 (2b11f025): knowledge is pulled on demand, never pushed into briefs", "knowledge-freshness-mechanic D2 (93e1001d): the document homes rule", "knowledge-freshness-mechanic D3 (27ad96a5): freshness is derived from git through verified_at and verified_commit", "knowledge-freshness-mechanic D4 (e7e80d78): updates ride the cap sync door and promote", "knowledge-freshness-mechanic D5 (28fb074d): delete before write, work/ leaves the bundle", "knowledge-freshness-mechanic D6 (e7e133dc): pull rate is the measure", "knowledge-freshness-mechanic D7 (6a502ad0): the mechanic is portable and reaches hosts through onboarding", "knowledge-freshness-mechanic D8 (4148025d): bee.anchors is an explicit, seeded path list", "knowledge-docs-in-the-flow D1 (5c5ae146): documentation is a working part of the flow", "knowledge-docs-in-the-flow D2 (f3c5ad0f): the read set lives in CONTEXT.md and shape approval checks it", "knowledge-docs-in-the-flow D3 (2bc56fb6): every template's sections open with their question and sources, plus a deletion line", "knowledge-docs-in-the-flow D4 (e2f6e8c3): bee knowledge check refuses an unlinked area concept as missing_decision_link", "knowledge-docs-in-the-flow D5: the read set is pulled, nothing new is pushed into briefs (restates knowledge-freshness-mechanic D1)", "knowledge-docs-in-the-flow D6: the read-set gate and the decision-link check live in the binary and skills and reach hosts through onboarding (restates knowledge-freshness-mechanic D7)", "knowledge-useful-rules CONTEXT.md D2, D4 (check warns on missing Read-when, directory anchors, and long concepts; check and pack share read_when_line)"]
   sources: [docs/history/knowledge-freshness-mechanic/CONTEXT.md, docs/history/knowledge-freshness-mechanic/plan.md, docs/history/knowledge-docs-in-the-flow/CONTEXT.md, docs/history/knowledge-docs-in-the-flow/plan.md, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "okf-profile: the document homes rule, the anchor and verified fields, the cap re-confirm step, the host seed step, the pull-rate measure, the read set, the templates rule and its three writing warnings, and the decision-link error"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs, packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/src/verbs/drivers/context_table.rs, packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs, packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/src/verbs/drivers/context_table.rs, packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/routing.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/search.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/context.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
   verified_at: 2026-12-13
   verified_commit: 1c3d5a15bb2522cbf732fdd2fbaaf32dbb29234e
 ---
@@ -152,6 +152,18 @@ Once armed, any area concept whose `bee.decisions` field is absent or empty prod
 
 A `missing_decision_link` profile error makes `bee knowledge check` exit non-zero in every mode; `--strict` only adds warnings to what fails the command.
 
+## Expiry and confidence
+
+Read when: a pattern vanished from the critical digest or from `knowledge search`, or you are choosing what to put in `expires_at`.
+
+A pattern's `bee.expires_at` (YYYY-MM-DD) is a staleness bound a reader can trust without running git: a date in the
+past hides the pattern from the preamble critical digest and from default `knowledge search`, `list` and `context`.
+`--include-expired` brings it back marked expired. `bee knowledge confirm` is the restore, and it moves `expires_at`
+forward by `knowledge.expiry_days` in `.bee/config.json` (default 180) only when the concept already carries one, so
+a confirm never invents an expiry. Only `bee.pattern` concepts expire; an area concept carrying the key is ignored
+because areas are graded against git instead. `bee.confidence` (low|medium|high) and `bee.scope` (free text) are
+shape-checked by `knowledge check` and not otherwise acted on. The expiry day itself still counts as valid.
+
 ## Pointers (implementation)
 
 - Grade, bundle root, `seed-anchors` and `confirm`: `packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs`.
@@ -169,3 +181,4 @@ A `missing_decision_link` profile error makes `bee knowledge check` exit non-zer
 - Area spec and cut area templates: `skills/bee-capturing/references/area-spec.md`.
 - The capture-side step that cites this concept: `skills/bee-capturing/SKILL.md`.
 - Two body-and-frontmatter warnings, dangling_code_path (a backticked repo path missing) and unknown_area (a bee.areas slug with no directory): `packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs`. dangling_code_path judges a path against `git ls-files` and falls back to the disk only outside a git repository. The disk-only form was tried first and failed: untracked machine-local files under `.bee/logs/` made a cited path present on one machine and dangling on another, so the ratchet count differed per machine. A leading `./` is stripped before the lookup, because `git ls-files` never prints one and a cited `./packages/...` path that exists would otherwise read as dangling. Holds while the repo root is a git checkout; to find the live count, run `bee knowledge check --json`.
+- Expiry filter and its date shape checks: `packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs` (is_expired), `check.rs`, and the digest filter in `packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs`.

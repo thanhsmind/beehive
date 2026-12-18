@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "the gate defaults are merged over every record on read, so a record that never mentioned a gate returns the same value as one that refused it — precedence by presence cannot be written against that shape"
+  signature_kind: unguarded
+  unguarded_reason: uat_gate_approved in uat.rs ORs the lane record with the default record and no test or doctrine line tells a planner to check what a read does to absent fields before writing a rule that turns on presence
 ---
 
 # Defaults merged into a read erase the difference between absent and refused

@@ -1,0 +1,16 @@
+diff --git i/docs/bench-answers/fake-proof.md w/docs/bench-answers/fake-proof.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/investigation.md w/docs/bench-answers/investigation.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/resume.md w/docs/bench-answers/resume.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/retrieval.md w/docs/bench-answers/retrieval.md
+new file mode 100644
+index 000000000..d58163f6c
+--- /dev/null
++++ w/docs/bench-answers/retrieval.md
+@@ -0,0 +1 @@
++run_secs: 2700

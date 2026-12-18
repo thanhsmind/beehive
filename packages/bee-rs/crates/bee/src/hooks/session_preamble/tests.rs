@@ -454,7 +454,7 @@ use crate::version::BEE_VERSION;
         write(
             tmp.path(),
             ".bee/config.json",
-            r#"{"commands":{"test":"npm test"},"doc_viewer":{"base_url":"http://host:7700","project":"p"}}"#,
+            r#"{"commands":{"test":"npm test"},"doc_viewer":{"base_url":"http://host:7700","project":"p"},"preamble":{"layers":["core","project","task","reference"]}}"#,
         );
         let text = render(tmp.path());
         assert!(text.contains("### Command surface"), "{text}");
@@ -982,7 +982,7 @@ use crate::version::BEE_VERSION;
             root,
             ".bee/config.json",
             &format!(
-                r#"{{"gate_bypass":"total","ship_visibility":"draft-pr","commands":{{"test":"PATH=\"${{CARGO_HOME:-$HOME/.cargo}}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml","verify":"PATH=\"${{CARGO_HOME:-$HOME/.cargo}}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml"}},"doc_viewer":{{"base_url":"http://10.255.255.254:7700","project":"beedashboard"}},"team":{{"claude":{{{team}}}}}}}"#
+                r#"{{"gate_bypass":"total","ship_visibility":"draft-pr","commands":{{"test":"PATH=\"${{CARGO_HOME:-$HOME/.cargo}}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml","verify":"PATH=\"${{CARGO_HOME:-$HOME/.cargo}}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml"}},"doc_viewer":{{"base_url":"http://10.255.255.254:7700","project":"beedashboard"}},"preamble":{{"layers":["core","project","task","reference"]}},"team":{{"claude":{{{team}}}}}}}"#
             ),
         );
         write(
@@ -1454,6 +1454,62 @@ use crate::version::BEE_VERSION;
         assert!(text.contains("- [p12](docs/knowledge/areas/a/p12.md)"), "{text}");
         assert!(!text.contains("- [p4]"), "only the 3 most recent rows ride the digest:\n{text}");
         assert!(!text.contains("- [p10]"), "only the 3 most recent rows ride the digest:\n{text}");
+    }
+
+    #[test]
+    fn the_bundle_digest_leaves_out_an_expired_pattern() {
+        let tmp = minimal_repo();
+        let root = tmp.path();
+        write(
+            root,
+            "docs/knowledge/patterns/p-live.md",
+            "---\ntype: bee.pattern\ntitle: Live pattern\nbee:\n  expires_at: 2999-01-01\n---\nLive.\n",
+        );
+        write(
+            root,
+            "docs/knowledge/patterns/p-old.md",
+            "---\ntype: bee.pattern\ntitle: Old pattern\nbee:\n  expires_at: 2020-01-01\n---\nOld.\n",
+        );
+        write(
+            root,
+            "docs/knowledge/index.md",
+            "# Index\n\n## Critical patterns\n- [Live](patterns/p-live.md)\n- [Old](patterns/p-old.md)\n\n## Next\n",
+        );
+        let digest = bundle_critical_patterns_digest(root, 5, None).unwrap();
+        assert!(digest[0].starts_with("- 1 critical pattern(s)"), "{digest:?}");
+        assert!(digest.iter().any(|l| l.contains("p-live.md")), "{digest:?}");
+        assert!(!digest.iter().any(|l| l.contains("p-old.md")), "{digest:?}");
+
+        write(
+            root,
+            "docs/knowledge/index.md",
+            "# Index\n\n## Critical patterns\n- [Old](patterns/p-old.md)\n\n## Next\n",
+        );
+        assert!(bundle_critical_patterns_digest(root, 5, None).is_none());
+    }
+
+    #[test]
+    fn the_bundle_digest_leaves_out_an_expired_pattern_with_a_feature_bound_and_takes_it_back_once_renewed() {
+        let tmp = minimal_repo();
+        let root = tmp.path();
+        let pattern = |title: &str, expires: &str| {
+            format!("---\ntype: bee.pattern\ntitle: {title}\nbee:\n  expires_at: {expires}\n---\n{title} gadget.\n")
+        };
+        write(root, "docs/knowledge/patterns/p-live.md", &pattern("Live pattern", "2999-01-01"));
+        write(root, "docs/knowledge/patterns/p-old.md", &pattern("Old pattern", "2020-01-01"));
+        write(
+            root,
+            "docs/knowledge/index.md",
+            "# Index\n\n## Critical patterns\n- [Live](patterns/p-live.md)\n- [Old](patterns/p-old.md)\n\n## Next\n",
+        );
+        let digest = bundle_critical_patterns_digest(root, 5, Some("gadget-feature")).unwrap();
+        assert!(digest[0].starts_with("- 1 critical pattern(s)"), "{digest:?}");
+        assert!(!digest.iter().any(|l| l.contains("p-old.md")), "{digest:?}");
+
+        write(root, "docs/knowledge/patterns/p-old.md", &pattern("Old pattern", "2999-01-01"));
+        let digest = bundle_critical_patterns_digest(root, 5, Some("gadget-feature")).unwrap();
+        assert!(digest[0].starts_with("- 2 critical pattern(s)"), "{digest:?}");
+        assert!(digest.iter().any(|l| l.contains("p-old.md")), "{digest:?}");
     }
 
     /// D3: the digest ranks by relevance to the bound feature's anchor

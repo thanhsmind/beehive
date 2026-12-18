@@ -1,0 +1,55 @@
+# vr-5t: independent check of vr-5 (D7 cap refusals)
+
+Cell under test: vr-5, commit 3f8540aaf. Files: `cells/finish_support.rs` (`code_cap_refusal` and helpers) and `cells/handlers_close.rs` (the call sits before the verify-string match), plus four unit tests in `cells/tests.rs`.
+
+Verdict: **green.** All four vr-5 acceptance truths hold against the real release binary, and the cell verify passes. Every acceptance case already has a unit test, so this cell adds no tests.
+
+## Sandbox
+
+- Binary: `bash .bee/verify/verify-app/control-bee build`, a release build of this worktree.
+- Sandbox: run `20261218-123011-1635414`, onboarded by `control-bee launch`.
+- Evidence: `~/.local/state/bee-verify/evidence/20261218-123011-1635414/` (the `.cmd`, `.out` and `.exit` files for each step; snapshots `state-after-caps` and `state-final`).
+- Setup through real verbs only: `state start-feature vr5t`, `gate --preview`, `gate --merge --approved true`, `state route --set`, then `cells add`, `cells claim` and `state worker add` for five `role: code`, `lane: small` probe cells, each with its own file. One probe commit is `ab4e084`.
+- P1 findings were recorded with `reviews create` and `reviews record --kind finding|decision`.
+- Every cap ran `cells cap --id <id> --files src/<id>.txt --report '{"outcome":"probe","commit":"ab4e084","files":[...],"tests":"<proof>","deviations":[]}' --no-mistakes --json`.
+
+## Acceptance cases (vr-5 truths)
+
+| # | Case | Cell verify | Proof `tests` string | Exit | Result |
+|---|---|---|---|---|---|
+| 1 | Self-reported proof is refused | `checked manually` | `checked manually — green:unit — by eye` | 1 | `capCell: cell "vr5t-self" refused — self-reported proof: the command segment "checked manually" is not a runnable command. FIX: run the cell's verify command and pass it verbatim as the proof command segment.` (evidence 025) |
+| 2a | 0-test proof is refused | `cargo test nomatch` | `cargo test nomatch — green:unit — running 0 tests` | 1 | `capCell: cell "vr5t-zero" refused — the proof records 0 tests run ("0 passed" / "running 0 tests"), so nothing was proven. FIX: correct the test filter in the verify command so at least one test runs, run it, and cap with that output.` (026) |
+| 2b | 0-test proof is refused | `cargo test nomatch` | `… — test result: ok. 0 passed; 0 failed` | 1 | same refusal (027) |
+| 2c | 0-test proof is refused, runner-gated phrase | `cargo test nomatch` | `… — no tests ran` | 1 | same refusal (028) |
+| 3 | Open P1 refuses the cap | `test -f src/vr5t-p1.txt` | `test -f src/vr5t-p1.txt — green:unit — file exists`, with review `rev-vr5t` finding F1 `{severity P1, cell vr5t-p1, status open}` | 1 | `capCell: cell "vr5t-p1" refused — 1 open P1 review finding(s) (rev-vr5t:F1). P1 always blocks. FIX: land the fix, then record the review decision with p1_resolutions naming each P1 and the cell that fixed it, or mark the finding status resolved, then retry the cap.` (029) |
+| 4 | A valid proof still caps | `test -f src/vr5t-good.txt` | `test -f src/vr5t-good.txt — green:unit — file exists` | 0 | `status: capped`, `trace.verify_command: test -f src/vr5t-good.txt` (030) |
+
+The refused cells kept `status: claimed` (`cells show`, evidence 035 and 036). Every refusal names a FIX line.
+
+## Edges beyond the acceptance list, checked live
+
+| Case | Command and input | Exit | Result |
+|---|---|---|---|
+| P1 cleared by `p1_resolutions` | `reviews record --id rev-vr5t --kind decision` with `{"status":"approved","p1_resolutions":[{"finding":"F1","cell":"vr5t-p1-fix"}]}`, then the case 3 cap again | 0 | capped (032) |
+| A P1 with `status: resolved`, an open P2 on the same cell and an open P1 on another cell do not block; a real count passes the zero-test check | review `rev-vr5t-2` with findings R1 (P1, vr5t-zero, resolved), R2 (P2, vr5t-zero, open) and R3 (P1, other-cell, open), then cap vr5t-zero with `cargo test nomatch — green:unit — test result: ok. 3 passed; 0 failed` | 0 | capped (042) |
+| Multi-target output | cap vr5t-multi (verify `cargo test -p demo`) with `… — lib test result: ok. 12 passed; 0 failed; doc-tests running 0 tests` | 1 | zero-test refusal (033) |
+| Same cell, summary line only | `… — test result: ok. 12 passed; 0 failed` | 0 | capped (034) |
+
+Finding, severity consider: the multi-target row is a false reject. A real `cargo test` run that covers more than one target prints `running 0 tests` for an empty doc-test target even when other targets ran tests. vr-5 matches the phrase anywhere in the proof, which follows the vr-5 action text word for word ("whose output says '0 passed' or 'running 0 tests'"). The cost today is small: a worker pastes a summary line, not raw output, and the FIX line tells them how to recover. A follow-up could refuse only when no non-zero `N passed` appears. That is a product change, and this cell does not make it.
+
+## Verify
+
+Command: `PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cells::`
+
+- In this shared worktree it exited 101 with a compile error at `crates/bee/src/verbs/verdict/mod.rs:116` and `:177` (`unexpected end of macro invocation`). That file is uncommitted, in-progress work by a sibling cell (untracked `verbs/verdict/`, modified `verbs/mod.rs`); it is not vr-5 code.
+- On a `git archive HEAD` export of 3f2f567bb (which contains 3f8540aaf), with the generated `.pi/extensions/bee-guard` copied in because `build.rs` reads it and it is not tracked, and with `CARGO_TARGET_DIR=/tmp/vr5t/target`, it exited 0: `running 565 tests` and `test result: ok. 555 passed; 0 failed; 10 ignored; 0 measured; 6009 filtered out`. The four vr-5 tests passed: `code_cap_refuses_a_self_reported_proof_and_accepts_a_runnable_one`, `code_cap_refuses_a_zero_test_proof_and_accepts_a_real_test_count`, `code_cap_refuses_an_open_p1_and_accepts_once_resolved` and `docs_only_cells_keep_their_current_cap_rules`. The count matches vr-5's own report (555).
+
+## Tests added
+
+None. Each vr-5 truth has a unit test with a refusal and a positive case. Three edges have no unit test, and only the live drive above covers them:
+
+- a P1 cleared by finding `status: resolved` rather than `p1_resolutions`;
+- a P2, or another cell's P1, must not block;
+- the runner-gated phrases (`0 tests`, `no tests ran`) must not refuse when the verify names no test runner.
+
+Adding them needs a reservation on `cells/tests.rs`, and this round allows no bee command except notify. A follow-up test cell can pick them up.

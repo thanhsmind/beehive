@@ -11,6 +11,8 @@ bee:
   sources: ["worktree-concurrency-guard cells wcg-1/wcg-2/wcg-3 (capped, trace.friction each independently names the same shape); reports/validation-e2e3.md (plan-checker BLOCKER: wcg-2/wcg-3 both silently rewrite release-manifest.json and .bee/onboarding.json via regen_obligation_ack, only wcg-3 declared those paths, risking a lost update if scheduled as one parallel wave)"]
   polarity: pitfall
   critical: true
+  signature_kind: "behavioral"
+  regression_test: "compute_schedule_serializes_cells_sharing_a_regen_obligation_root"
 ---
 
 # A cell scheduler that serializes on declared files alone misses shared regen side-effects

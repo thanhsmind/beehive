@@ -11,6 +11,8 @@ bee:
   sources: ["multisession-native cell multisession-native-1 (trace .bee/cells/multisession-native-1.json, commit c794eda, 2026-07-24)", "advisor consult finding C1, docs/history/multisession-native/CONTEXT.md D10a"]
   polarity: pitfall
   critical: true
+  regression_test: store_lock_serializes_concurrent_state_mutators_with_no_lost_update
+  signature_kind: behavioral
 ---
 
 # A lost-update race between two writers of one record closes only when BOTH lock — locking one side moves the race, it does not close it

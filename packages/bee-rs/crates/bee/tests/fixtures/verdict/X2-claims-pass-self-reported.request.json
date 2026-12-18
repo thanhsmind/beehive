@@ -1,0 +1,54 @@
+{
+  "schema": "bee-verify-request/1",
+  "request_id": "req-x2",
+  "event_id": "evt-x2",
+  "project": "beehive",
+  "goal_id": "g-1",
+  "task_id": "t-x2",
+  "profile": "code",
+  "expected_revision": "1111111111111111111111111111111111111111",
+  "verification": "verified",
+  "outcome": "pass",
+  "exit_code": 0,
+  "criteria": [
+    {
+      "criterion_id": "X2.1",
+      "text": "claimed verified, exit 0",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "test",
+      "verification": "verified",
+      "outcome": "pass",
+      "exit_code": 0
+    },
+    {
+      "criterion_id": "X2.2",
+      "text": "claimed verified, exit 0",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "test",
+      "verification": "verified",
+      "outcome": "pass",
+      "exit_code": 0
+    }
+  ],
+  "evidence": [
+    {
+      "criterion_id": "X2.1",
+      "evidence_ref": "bee-test-record:.bee/logs/test-results.json#1111111111111111111111111111111111111111",
+      "executor": "self-reported",
+      "verification": "verified",
+      "outcome": "pass",
+      "exit_code": 0
+    },
+    {
+      "criterion_id": "X2.2",
+      "evidence_ref": "bee-test-record:.bee/logs/test-results.json#1111111111111111111111111111111111111111",
+      "executor": "self-reported",
+      "verification": "verified",
+      "outcome": "pass",
+      "exit_code": 0
+    }
+  ],
+  "issued_at": "2026-12-18T10:00:00Z"
+}

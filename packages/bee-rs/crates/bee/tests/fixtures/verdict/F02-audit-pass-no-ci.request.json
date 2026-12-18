@@ -1,0 +1,27 @@
+{
+  "schema": "bee-verify-request/1",
+  "request_id": "req-1",
+  "event_id": "evt-1",
+  "project": "beehive",
+  "goal_id": "g-1",
+  "task_id": "t-1",
+  "profile": "audit",
+  "expected_revision": null,
+  "criteria": [
+    {
+      "criterion_id": "AUD-1",
+      "text": "audit report exists",
+      "required": true,
+      "scope": [],
+      "evidence_kind": "artifact"
+    }
+  ],
+  "evidence": [
+    {
+      "criterion_id": "AUD-1",
+      "evidence_ref": "artifact:audit/report.md@80299d389b0bdb00246219e3facb3e8a89b003bda49058abd51b0698f45be374",
+      "executor": "reviewer"
+    }
+  ],
+  "issued_at": "2026-12-18T10:00:00Z"
+}

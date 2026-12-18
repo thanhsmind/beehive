@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
 title: Existence is not evidence — a plan that cannot be authored without reading is the only plan that was read
-description: Existence is not evidence — checking that a thing exists is not checking what it contains or whether its path runs; the fix is structural, never exhortative
+description: "Existence is not evidence — checking that a thing exists is not checking what it contains or whether its path runs; the fix is structural, never exhortative"
 tags: [planning, gates, verification, failure, evidence]
 timestamp: 2026-08-30
 bee:
@@ -13,6 +13,10 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "R139: a shape/merged approval refuses while the plan's load-bearing claims table is missing, malformed, or carries a guessed row (verbs/state_group/plan_claims.rs)"
+  signature: "the plan's shape rests on something nobody looked at"
+  signature_kind: signature
+  signature_sample: "the plan's shape rests on something nobody looked at"
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/state_group/plan_claims.rs:146"
 ---
 
 # Existence is not evidence

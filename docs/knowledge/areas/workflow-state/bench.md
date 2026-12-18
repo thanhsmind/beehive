@@ -12,7 +12,7 @@ bee:
   decisions: ["factory-p5-bench-runner D1, D2, D3, D4, D5, D6, D7 (docs/history/factory-p5-bench-runner/CONTEXT.md)"]
   sources: [docs/history/factory-p5-bench-runner/CONTEXT.md, docs/history/factory-p5-bench-runner/plan.md, docs/history/research/warp-self-improving-factory-plan.md]
   authoritative_for: "workflow-state: the bench task file, bee bench run and its caps, the bee-bench-run/1 row and bee bench report"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/bench_group.rs, docs/config-reference.md]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/bench_group.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, docs/config-reference.md]
   verified_at: 2026-12-13
 ---
 
@@ -85,6 +85,23 @@ Phase P5 of the factory plan benchmarks bee on its own history: take a commit wh
 - Whether a wrong run should keep a diff of its work in the row. Today a leader needs `--keep` and reads the worktree.
 - Whether `error` runs are retried. They are not: a retry would spend budget the owner capped, and the row stays as the record.
 - A full batch has not run yet, so the caps' fit to real tasks and the cost of a typical run are unmeasured here.
+
+## Suite version, categories and check-only (verify-results D13)
+
+- A task may carry `suite_version` and `category` (one of the eight in `CATEGORIES`); a row copies both, and `bee bench report` groups by them. A row with neither reads as `unversioned` / `uncategorized`, so rows written before this change still report.
+- `bee bench run --check-only --tasks <ids>` runs no model. It scores each task's `check` at `base`, at `base` plus `.bee/bench/solutions/<id>.patch` and at `base` plus `.bee/bench/regressions/<id>.patch`, each in a temporary worktree. A task holds only when the first is red, the second green and the third red; a missing patch is reported, never counted as a pass. The verb exits non-zero when any task does not hold.
+- Why the regression patch applies to `base`, not to the reference: a regression that only breaks a fix already in place needs two patches in order, and a patch that does not apply cleanly would read as a red check. Rejected: applying it on top of the reference. Boundary: a regression that is red only because it is a wrong fix does not prove the check catches a later break of a correct fix; read it as "the check refuses a plausible wrong answer".
+- Where the shipped tasks live and how many there are: list `.bee/bench/tasks`; the unit test `bench_shipped_suite_has_one_task_per_category_with_both_patches` pins one per category. Their checks are cheap shell tests on small repo files, chosen so `--check-only` is fast; they do not measure model skill on the Rust code. That fit is a guess until a real batch runs.
+- `bee eval run` reports `suite_version` in its `bee-eval-report/1` JSON; it is a constant in `eval_group.rs`, bumped by hand when the eval scoring changes.
+
+## Variants: instruction ablation and complexity routing (verify-results D14)
+
+- `bee bench run --variants <file>` runs every task once per variant in the file; the file is JSON, and the shipped examples are `.bee/bench/variants/ablation.json` and `routing.json`. A variant either drops instruction groups or picks a routing mode; a row carries the variant name, and `bee bench report` adds one per-variant block (pass rate, output and cache-read tokens, seconds, guard denies).
+- A drop is applied by editing files inside the run worktree only. `apply_drops` refuses any path that is the store checkout or not a `--bench-` sibling, so the real instructions are never changed (D14: no instruction or worker rule is removed by this feature; a result is only a proposal).
+- A drop that matches nothing is an error, not a silent baseline: a variant that changed nothing would read as "this group costs nothing". Boundary: the `preamble-reference` drop only pins the layers to core, project and task; the default already leaves `reference` off, so it differs from baseline only when the project config turned the layer on.
+- Routing `complexity` sends a task whose frontmatter says `complexity: simple` to the variant's `small_model` instead of the setup; duplicates this creates are planned once. The row's `setup` is the model that actually ran.
+- `guard_denies` counts transcript tool results with `is_error` whose text names a guard or a refusal. That match is a guess at the wording, not a contract: check it against a real transcript before reading a deny count as exact.
+- Caps are unchanged and shared by all variants: more variants mean more runs against the same batch budget and the same stop after `max_capped` capped runs.
 
 ## Decisions
 

@@ -1,0 +1,12 @@
+diff --git i/INSTALL.md w/INSTALL.md
+index d38662a35..2c666e49c 100644
+--- i/INSTALL.md
++++ w/INSTALL.md
+@@ -303,3 +303,7 @@ Re-run the same line to update it to the current orchestrator standard; project
+ | Hook crash suspected                                                                   | Hooks are fail-open; check`.bee/logs/hooks.jsonl`                                                                                                                                                                                                                                               |
+ | `cargo` not found                                                                    | Only reached when no published binary fits this host (or `--build-from-source` was passed). Install Rust (rustup) and reopen the terminal/session                                                                                                                                                                            |
+ | `bee: command not found`, or hooks print `bee: hook binary missing (.bee/bin/bee)` | The binary has not been built or copied into`<repo>/.bee/bin/`. Run the `cargo build --release` + copy from the Requirements section above                                                                                                                                                    |
++
++## Run a benchmark
++
++Run `bee bench reprot` to read the recorded batches.

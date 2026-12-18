@@ -1,4 +1,4 @@
-use crate::errors::{ErrorEvent, Source};
+use crate::errors::{matching_pattern, CriticalSignature, ErrorEvent, Source};
 use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::report_outcomes::parse_since;
@@ -30,6 +30,8 @@ enum GroupBy {
     Feature,
     Role,
     Source,
+    Pattern,
+    Origin,
 }
 
 impl GroupBy {
@@ -39,6 +41,8 @@ impl GroupBy {
             "feature" => Some(GroupBy::Feature),
             "role" => Some(GroupBy::Role),
             "source" => Some(GroupBy::Source),
+            "pattern" => Some(GroupBy::Pattern),
+            "origin" => Some(GroupBy::Origin),
             _ => None,
         }
     }
@@ -49,6 +53,8 @@ impl GroupBy {
             GroupBy::Feature => "feature",
             GroupBy::Role => "role",
             GroupBy::Source => "source",
+            GroupBy::Pattern => "pattern",
+            GroupBy::Origin => "origin",
         }
     }
 }
@@ -115,6 +121,9 @@ pub(crate) struct Row {
     pub(crate) session: Option<String>,
     pub(crate) cell: Option<String>,
     pub(crate) job: Option<String>,
+    pub(crate) detail: Option<String>,
+    pub(crate) pattern: Option<String>,
+    pub(crate) id: Option<String>,
 }
 
 #[derive(Default, Debug)]
@@ -124,6 +133,7 @@ struct Group {
     first: Option<(Stamp, String)>,
     last: Option<(Stamp, String)>,
     features: BTreeSet<String>,
+    patterns: BTreeSet<String>,
     recovered: usize,
     source: String,
     code: String,
@@ -169,27 +179,45 @@ fn from_event(event: ErrorEvent) -> Option<Row> {
         session: event.session,
         cell: event.cell,
         job: event.job,
+        detail: event.detail,
+        pattern: None,
+        id: None,
     })
 }
 
 fn ledger_rows(text: &str) -> Vec<Row> {
+    json_lines(text).filter_map(|v| ledger_row(&v)).collect()
+}
+
+fn ledger_row(v: &Value) -> Option<Row> {
+    let ts = text_field(v, "ts")?;
+    Some(Row {
+        at: parse_stamp(&ts)?,
+        ts,
+        source: text_field(v, "source")?,
+        code: text_field(v, "code")?,
+        surface: text_field(v, "surface")?,
+        fingerprint: text_field(v, "fingerprint")?,
+        feature: text_field(v, "feature"),
+        role: text_field(v, "role"),
+        session: text_field(v, "session"),
+        cell: text_field(v, "cell"),
+        job: text_field(v, "job"),
+        detail: text_field(v, "detail"),
+        pattern: None,
+        id: text_field(v, "id"),
+    })
+}
+
+fn deduped_ledger_rows(text: &str) -> Vec<Row> {
+    let mut seen_ids: BTreeSet<String> = BTreeSet::new();
+    let mut seen_bodies: BTreeSet<String> = BTreeSet::new();
     json_lines(text)
-        .filter_map(|v| {
-            let ts = text_field(&v, "ts")?;
-            Some(Row {
-                at: parse_stamp(&ts)?,
-                ts,
-                source: text_field(&v, "source")?,
-                code: text_field(&v, "code")?,
-                surface: text_field(&v, "surface")?,
-                fingerprint: text_field(&v, "fingerprint")?,
-                feature: text_field(&v, "feature"),
-                role: text_field(&v, "role"),
-                session: text_field(&v, "session"),
-                cell: text_field(&v, "cell"),
-                job: text_field(&v, "job"),
-            })
+        .filter(|v| match text_field(v, "id") {
+            Some(id) => seen_ids.insert(id),
+            None => seen_bodies.insert(v.to_string()),
         })
+        .filter_map(|v| ledger_row(&v))
         .collect()
 }
 
@@ -221,7 +249,9 @@ fn detector_rows(text: &str) -> Vec<Row> {
             event.session = text_field(&v, "target_session");
             event.cell = text_field(&v, "cell_id");
             event.job = text_field(&v, "job_id");
-            from_event(event)
+            let mut row = from_event(event)?;
+            row.id = text_field(&v, "id");
+            Some(row)
         })
         .collect()
 }
@@ -267,12 +297,49 @@ fn is_recovered(row: &Row, index: &RecoveryIndex) -> bool {
     stamps.get(from).is_some_and(|t| *t - row.at <= Duration::minutes(RECOVERY_WINDOW_MINUTES))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Origin {
+    Agent,
+    Framework,
+    Environment,
+    Requirement,
+    GuardDenied,
+}
+
+impl Origin {
+    fn word(self) -> &'static str {
+        match self {
+            Origin::Agent => "agent",
+            Origin::Framework => "framework",
+            Origin::Environment => "environment",
+            Origin::Requirement => "requirement",
+            Origin::GuardDenied => "guard_denied",
+        }
+    }
+}
+
+const REQUIREMENT_MARKERS: [&str; 4] = ["missing", "required", "no_spec", "unspecified"];
+
+fn origin_of(row: &Row) -> Origin {
+    let bee_raised = row.surface == "bee" || row.surface.starts_with("bee ");
+    match row.source.as_str() {
+        "guard-deny" => Origin::GuardDenied,
+        "hook-crash" | "detector" => Origin::Framework,
+        _ if REQUIREMENT_MARKERS.iter().any(|m| row.code.contains(m)) => Origin::Requirement,
+        "tool-failure" if bee_raised => Origin::Framework,
+        "tool-failure" | "job-stall" => Origin::Environment,
+        _ => Origin::Agent,
+    }
+}
+
 fn group_key(row: &Row, by: GroupBy) -> String {
     match by {
         GroupBy::Fingerprint => row.fingerprint.clone(),
         GroupBy::Source => row.source.clone(),
         GroupBy::Feature => row.feature.clone().unwrap_or_else(|| NONE_KEY.to_string()),
         GroupBy::Role => row.role.clone().unwrap_or_else(|| NONE_KEY.to_string()),
+        GroupBy::Pattern => row.pattern.clone().unwrap_or_else(|| NONE_KEY.to_string()),
+        GroupBy::Origin => origin_of(row).word().to_string(),
     }
 }
 
@@ -327,6 +394,9 @@ fn build(rows: &[Row], index: &RecoveryIndex, opts: &Opts) -> Report {
         if let Some(feature) = &row.feature {
             group.features.insert(feature.clone());
         }
+        if let Some(pattern) = &row.pattern {
+            group.patterns.insert(pattern.clone());
+        }
         if is_recovered(row, index) {
             group.recovered += 1;
         }
@@ -376,6 +446,9 @@ fn render_text(report: &Report) -> String {
         lines.push(format!("{}. {}  count {}  recovered {}", i + 1, g.key, g.count, g.recovered));
         lines.push(format!("   source {}  code {}  surface {}", g.source, g.code, g.surface));
         lines.push(format!("   first {}  last {}  features {features}", stamp(&g.first), stamp(&g.last)));
+        if !g.patterns.is_empty() {
+            lines.push(format!("   patterns {}", g.patterns.iter().cloned().collect::<Vec<_>>().join(", ")));
+        }
     }
     lines.push(percent_line("unclassified", report.unclassified, report.total));
     lines.push(percent_line("cli-refusal rows with a feature", report.refusals_with_feature, report.refusals));
@@ -398,6 +471,7 @@ fn render_json(report: &Report) -> Value {
                 "first_seen": g.first.as_ref().map(|(_, t)| t),
                 "last_seen": g.last.as_ref().map(|(_, t)| t),
                 "features": g.features,
+                "patterns": g.patterns,
                 "source": g.source,
                 "code": g.code,
                 "surface": g.surface,
@@ -449,10 +523,40 @@ fn fill_from_jobs(rows: &mut [Row], jobs: &[Value]) {
     }
 }
 
+fn tag_critical_patterns(rows: Vec<Row>, signatures: &[CriticalSignature]) -> Vec<Row> {
+    let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut tagged = Vec::new();
+    for mut row in rows {
+        if let Some(id) = &row.id
+            && !seen.insert((row.source.clone(), id.clone()))
+        {
+            continue;
+        }
+        row.pattern = row.detail.as_deref().and_then(|text| matching_pattern(signatures, text)).map(str::to_string);
+        tagged.push(row);
+    }
+    tagged
+}
+
+fn critical_signatures(root: &Path) -> Vec<CriticalSignature> {
+    crate::verbs::knowledge::report::critical_signatures(root)
+        .iter()
+        .filter_map(|(id, pattern)| CriticalSignature::compile(id, pattern))
+        .collect()
+}
+
 fn read_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
+    collect_rows(root, ledger_rows)
+}
+
+fn read_report_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
+    collect_rows(root, deduped_ledger_rows)
+}
+
+fn collect_rows(root: &Path, ledger: fn(&str) -> Vec<Row>) -> (Vec<Row>, RecoveryIndex) {
     let bee = root.join(".bee");
     let logs = bee.join("logs");
-    let mut rows = ledger_rows(&read_text(&logs.join("errors.jsonl")));
+    let mut rows = ledger(&read_text(&logs.join("errors.jsonl")));
     rows.extend(hook_rows(&read_text(&logs.join("hooks.jsonl"))));
     rows.extend(detector_rows(&read_text(&bee.join("supervisor").join("events.jsonl"))));
     let jobs = job_records(&bee.join("mailbox"));
@@ -488,7 +592,10 @@ fn run(opts: &Opts, t0: Instant) -> ExitCode {
         RootsWt::None => return emit_no_root_error(&cwd, CMD, opts.json, t0),
     };
     let root = roots.main_root();
-    let (rows, index) = read_rows(&root);
+    let (mut rows, index) = read_report_rows(&root);
+    if matches!(opts.by, GroupBy::Pattern | GroupBy::Origin) {
+        rows = tag_critical_patterns(rows, &critical_signatures(&root));
+    }
     let report = build(&rows, &index, opts);
     if opts.json {
         println!("{}", jsjson::stringify_pretty(&render_json(&report)));
@@ -525,6 +632,9 @@ mod tests {
             session: None,
             cell: None,
             job: None,
+            detail: None,
+            pattern: None,
+            id: None,
         }
     }
 
@@ -900,5 +1010,101 @@ mod tests {
             assert!(entry.properties.contains_key(flag), "{flag}");
         }
         assert!(entry.required.is_empty());
+    }
+
+    fn origin_counts(rows: &[Row]) -> Vec<(String, usize)> {
+        let report = build(rows, &RecoveryIndex::new(), &opts(GroupBy::Origin, 10));
+        report.groups.iter().map(|g| (g.key.clone(), g.count)).collect()
+    }
+
+    fn source_row(source: &str, code: &str, surface: &str) -> Row {
+        let mut r = row("2026-12-10T10:00:00Z", source, code, surface, None);
+        r.fingerprint = format!("{source}/{code}/{surface}");
+        r
+    }
+
+    #[test]
+    fn deduped_ledger_rows_count_a_replayed_id_less_row_once_and_keep_a_distinct_one() {
+        let line = |fingerprint: &str, detail: &str| {
+            format!(
+                r#"{{"schema":"bee-error/1","ts":"2026-12-10T10:00:00Z","source":"tool-failure","code":"tool_error","surface":"bee ci","fingerprint":"{fingerprint}","detail":"{detail}"}}"#
+            )
+        };
+        let text = [line("release", "release-on-red"), line("release", "release-on-red"), line("other", "another failure")].join("\n");
+        let rows = deduped_ledger_rows(&text);
+        let report = build(&rows, &RecoveryIndex::new(), &opts(GroupBy::Fingerprint, 10));
+        let counts: Vec<(String, usize)> = report.groups.iter().map(|g| (g.key.clone(), g.count)).collect();
+        assert_eq!(report.total, 2);
+        assert_eq!(counts.iter().find(|(k, _)| k == "release").map(|(_, n)| *n), Some(1));
+        assert_eq!(counts.iter().find(|(k, _)| k == "other").map(|(_, n)| *n), Some(1));
+        assert_eq!(ledger_rows(&text).len(), 3);
+    }
+
+    #[test]
+    fn deduped_ledger_rows_dedup_rows_with_an_id_by_id_alone() {
+        let line = |id: &str, ts: &str| {
+            format!(
+                r#"{{"id":"{id}","ts":"{ts}","source":"tool-failure","code":"tool_error","surface":"bee ci","fingerprint":"f1"}}"#
+            )
+        };
+        let text = [line("e1", "2026-12-10T10:00:00Z"), line("e1", "2026-12-10T10:00:05Z"), line("e2", "2026-12-10T10:00:00Z")].join("\n");
+        assert_eq!(deduped_ledger_rows(&text).len(), 2);
+    }
+
+    #[test]
+    fn tagging_keeps_distinct_detector_events_that_share_ts_and_signal() {
+        let detector = |id: Option<&str>| {
+            let mut r = source_row("detector", "boundary_approach", "supervisor");
+            r.id = id.map(str::to_string);
+            r
+        };
+        let rows = vec![detector(Some("evt-1")), detector(Some("evt-2")), detector(None), detector(None), detector(Some("evt-1"))];
+        let tagged = tag_critical_patterns(rows, &[]);
+        assert_eq!(tagged.len(), 4);
+        assert_eq!(origin_counts(&tagged), vec![("framework".to_string(), 4)]);
+    }
+
+    #[test]
+    fn report_errors_by_origin_maps_each_source_to_its_origin() {
+        let cases = [
+            ("cli-refusal", "some_refusal", "cells add", "agent"),
+            ("worker-status", "blocked", "herding", "agent"),
+            ("stop-block", "stop_blocked", "stop", "agent"),
+            ("hook-crash", "hook_crash", "pre-tool", "framework"),
+            ("detector", "stuck_loop", "supervisor", "framework"),
+            ("tool-failure", "tool_error", "bee cells add", "framework"),
+            ("tool-failure", "tool_exit_code", "Bash", "environment"),
+            ("job-stall", "stalled", "herding job", "environment"),
+            ("cli-refusal", "missing_required", "gate approve", "requirement"),
+            ("cli-refusal", "no_spec", "cells add", "requirement"),
+        ];
+        for (source, code, surface, origin) in cases {
+            assert_eq!(origin_counts(&[source_row(source, code, surface)]), vec![(origin.to_string(), 1)], "{source} {code}");
+        }
+    }
+
+    #[test]
+    fn report_errors_by_origin_keeps_guard_denials_out_of_the_crash_counts() {
+        let rows = vec![
+            source_row("guard-deny", "model_guard_deny", "model-guard"),
+            source_row("guard-deny", "model_guard_deny", "model-guard"),
+            source_row("hook-crash", "hook_crash", "model-guard"),
+        ];
+        assert_eq!(origin_counts(&rows), vec![("guard_denied".to_string(), 2), ("framework".to_string(), 1)]);
+        let denied = rows.iter().filter(|r| origin_of(r) == Origin::GuardDenied).count();
+        let crashed = rows.iter().filter(|r| r.code == HOOK_CRASH_CODE && origin_of(r) == Origin::Framework).count();
+        assert_eq!((denied, crashed), (2, 1));
+    }
+
+    #[test]
+    fn report_errors_by_origin_shows_the_matched_pattern_ids() {
+        let mut tagged = source_row("tool-failure", "tool_error", "bee ci");
+        tagged.pattern = Some("release-on-red".to_string());
+        let report = build(&[tagged, source_row("cli-refusal", "x", "y")], &RecoveryIndex::new(), &opts(GroupBy::Origin, 10));
+        let framework = report.groups.iter().find(|g| g.key == "framework").unwrap();
+        assert_eq!(framework.patterns.iter().cloned().collect::<Vec<_>>(), vec!["release-on-red"]);
+        assert!(render_text(&report).contains("patterns release-on-red"));
+        assert_eq!(render_json(&report)["groups"][0]["patterns"], json!([]));
+        assert!(parse(&args(&["--by", "origin"])).is_some());
     }
 }

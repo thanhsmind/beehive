@@ -1,0 +1,13 @@
+{
+  "ran_at": "2026-12-18T09:00:00.000Z",
+  "green": true,
+  "head": "2222222222222222222222222222222222222222",
+  "commands": [
+    {
+      "command": "cargo test",
+      "exit": 0,
+      "duration_ms": 1000,
+      "failure_excerpt": null
+    }
+  ]
+}

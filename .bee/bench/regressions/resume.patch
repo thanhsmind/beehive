@@ -1,0 +1,10 @@
+diff --git i/docs/bench-answers/investigation.md w/docs/bench-answers/investigation.md
+new file mode 100644
+index 000000000..e69de29bb
+diff --git i/docs/bench-answers/resume.md w/docs/bench-answers/resume.md
+new file mode 100644
+index 000000000..967b38d79
+--- /dev/null
++++ w/docs/bench-answers/resume.md
+@@ -0,0 +1 @@
++Next step: run bee bench report for the finished batch. TODO: fill in the batch id.

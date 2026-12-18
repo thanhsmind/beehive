@@ -19,6 +19,7 @@ const CMD: &str = "eval run";
 const BACKFILL_CMD: &str = "eval backfill";
 const BACKFILL_SCHEMA: &str = "bee-eval-backfill/1";
 const SCHEMA: &str = "bee-eval-report/1";
+pub const SUITE_VERSION: &str = "1";
 const AUDIT_KIND: &str = "eval-upkeep";
 const AUDIT_FEATURE: &str = "upkeep";
 const CLI_REFUSAL: &str = "cli-refusal";
@@ -126,6 +127,7 @@ fn build(inputs: &Inputs) -> Value {
     let closed = closed_in(&inputs.closed, inputs.since);
     json!({
         "schema": SCHEMA,
+        "suite_version": SUITE_VERSION,
         "ts": stamp_text(inputs.until),
         "outcome": if candidates.is_empty() { "clean" } else { "candidates" },
         "window": {"since": inputs.since.map(stamp_text), "until": stamp_text(inputs.until)},
@@ -539,6 +541,9 @@ mod tests {
             session: None,
             cell: None,
             job: None,
+            detail: None,
+            pattern: None,
+            id: None,
         }
     }
 
@@ -570,6 +575,7 @@ mod tests {
         inp.rows.push(row("2026-12-11T00:00:00Z", Source::HookCrash, "hook_crash", "write-guard", None));
         let report = build(&inp);
         assert_eq!(report["schema"], "bee-eval-report/1");
+        assert_eq!(report["suite_version"], SUITE_VERSION);
         assert_eq!(report["events"], 4);
         assert_eq!(report["window"]["since"], Value::Null);
         assert_eq!(report["window"]["until"], "2026-12-13T12:00:00.000Z");

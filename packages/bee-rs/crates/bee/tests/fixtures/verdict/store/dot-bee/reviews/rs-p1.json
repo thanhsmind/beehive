@@ -1,0 +1,7 @@
+{
+  "id": "rs-p1",
+  "findings": [
+    { "id": "f-1", "severity": "P1", "cell": "t-p1", "status": "open" },
+    { "id": "f-2", "severity": "P1", "cell": "t-p1-closed", "status": "resolved" }
+  ]
+}
