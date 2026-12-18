@@ -114,6 +114,7 @@ Phase P5 of the factory plan benchmarks bee on its own history: take a commit wh
 - Before the agent starts, `scrub_forbidden` still deletes every path the task lists in `forbid` (and the bench runs log under the bench tree) from the run directory. It matters when a future `base` tracks the bench tree. It skips absolute paths and any path with `..`, skips entries that are not files or directories there (such as `refs/heads/fix`), and refuses the store checkout like `apply_drops`. `add_worktree` and the removal also refuse any path that is the store, inside it, or not a `--bench-` name.
 - The transcript scan for `forbid` stays as the second line: a scrubbed path can still be named by the agent, and that still marks the run contaminated.
 - Rows written before this change carry `secs` 0 and the contaminated resume rows; read them as unmeasured, not as zero-second runs.
+- `bee bench report` applies that reading (vr-44): a row with `secs` 0 or missing takes its time from its job directory, `job.json` `created_at` to `activity.json` `at` when the last event is `SessionEnd`, and the cell line names the source (`runs.jsonl` or `job-record`) and the measured count. No end event, an end before the start, or no directory means not measured and left out of the mean. Rejected: counting such a row as 0 seconds, which pulled the mean and min of round 1 cells down. The job-record time includes the job's start-up, so it overstates the run.
 
 ## Decisions
 

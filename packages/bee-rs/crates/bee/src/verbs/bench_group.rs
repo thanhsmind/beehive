@@ -1055,6 +1055,44 @@ fn render_text(out: &Value) -> String {
 
 pub const REPORT_FOOTER: &str = "These numbers cannot show: run count (a few runs per cell, so a spread is not a confidence interval), one repo (bee's own history, not code in general), or task choice (the tasks were picked, not sampled). A capped run counts as not correct.";
 
+const SECS_SOURCE_ROW: &str = "runs.jsonl";
+
+fn job_dir_secs(root: &Path, row: &Value) -> Option<u64> {
+    let job_id = job_id_for(row["batch"].as_str()?, row["task"].as_str()?, row["variant"].as_str().filter(|v| !v.is_empty()), row["setup"].as_str()?, row["k"].as_u64()?);
+    let dir = root.join(".bee").join("mailbox").join(job_id);
+    let read = |name: &str| serde_json::from_str::<Value>(&std::fs::read_to_string(dir.join(name)).ok()?).ok();
+    let stamp = |v: &Value, key: &str| chrono::DateTime::parse_from_rfc3339(v.get(key)?.as_str()?).ok();
+    let start = stamp(&read("job.json")?, "created_at")?;
+    let activity = read("activity.json")?;
+    if activity.get("event").and_then(Value::as_str) != Some("SessionEnd") {
+        return None;
+    }
+    let ms = (stamp(&activity, "at")? - start).num_milliseconds();
+    (ms >= 0).then(|| (ms as f64 / 1000.0).round() as u64)
+}
+
+fn row_secs(root: &Path, row: &Value) -> Option<(u64, &'static str)> {
+    match row["secs"].as_u64().filter(|s| *s > 0) {
+        Some(secs) => Some((secs, SECS_SOURCE_ROW)),
+        None => job_dir_secs(root, row).map(|secs| (secs, SOURCE_JOB_RECORD)),
+    }
+}
+
+fn secs_json(root: &Path, runs: &[Value]) -> (Value, Value) {
+    let measured: Vec<(u64, &str)> = runs.iter().filter_map(|r| row_secs(root, r)).collect();
+    let from = |source: &str| measured.iter().filter(|(_, s)| *s == source).count();
+    let sources = json!({SECS_SOURCE_ROW: from(SECS_SOURCE_ROW), SOURCE_JOB_RECORD: from(SOURCE_JOB_RECORD)});
+    let spread = spread_json(&measured.iter().map(|(s, _)| *s).collect::<Vec<u64>>());
+    (spread, json!({"measured": measured.len(), "sources": sources}))
+}
+
+fn secs_note(v: &Value) -> String {
+    format!(
+        "{}/{}: {} {}, {} {}",
+        v["secs_count"]["measured"], v["runs"], SECS_SOURCE_ROW, v["secs_count"]["sources"][SECS_SOURCE_ROW], SOURCE_JOB_RECORD, v["secs_count"]["sources"][SOURCE_JOB_RECORD]
+    )
+}
+
 struct Spread {
     mean: u64,
     min: u64,
@@ -1100,8 +1138,8 @@ fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
         .iter()
         .map(|((suite_version, category, task, setup), runs)| {
             let count = |outcome: &str| runs.iter().filter(|r| r["outcome"] == outcome).count();
-            let column = |f: &dyn Fn(&Value) -> u64| runs.iter().map(f).collect::<Vec<u64>>();
             let measured = measured_of(runs);
+            let (secs, secs_count) = secs_json(root, runs);
             json!({
                 "suite_version": suite_version,
                 "category": category,
@@ -1114,7 +1152,8 @@ fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
                 "contaminated": count("contaminated"),
                 "output": spread_json(&measured.iter().map(|t| t.output).collect::<Vec<u64>>()),
                 "cache_read": spread_json(&measured.iter().map(|t| t.cache_read).collect::<Vec<u64>>()),
-                "secs": spread_json(&column(&|r| r["secs"].as_u64().unwrap_or(0))),
+                "secs": secs,
+                "secs_count": secs_count,
             })
         })
         .collect();
@@ -1129,8 +1168,9 @@ fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
             .iter()
             .map(|(name, runs)| {
                 let correct = runs.iter().filter(|r| r["outcome"] == "correct").count();
-                let column = |f: &dyn Fn(&Value) -> u64| runs.iter().map(f).collect::<Vec<u64>>();
+                let guard_denies: u64 = runs.iter().map(|r| r["guard_denies"].as_u64().unwrap_or(0)).sum();
                 let measured = measured_of(runs);
+                let (secs, secs_count) = secs_json(root, runs);
                 json!({
                     "variant": name,
                     "runs": runs.len(),
@@ -1139,8 +1179,9 @@ fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
                     "pass_rate": (correct as f64 / runs.len().max(1) as f64 * 100.0).round() as u64,
                     "output": spread_json(&measured.iter().map(|t| t.output).collect::<Vec<u64>>()),
                     "cache_read": spread_json(&measured.iter().map(|t| t.cache_read).collect::<Vec<u64>>()),
-                    "secs": spread_json(&column(&|r| r["secs"].as_u64().unwrap_or(0))),
-                    "guard_denies": column(&|r| r["guard_denies"].as_u64().unwrap_or(0)).iter().sum::<u64>(),
+                    "secs": secs,
+                    "secs_count": secs_count,
+                    "guard_denies": guard_denies,
                 })
             })
             .collect()
@@ -1167,7 +1208,7 @@ fn render_report(out: &Value) -> String {
                 group = here;
             }
             lines.push(format!(
-                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {} | tokens measured {}/{}",
+                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {} | tokens measured {}/{} | secs measured {}",
                 r["task"].as_str().unwrap_or_default(),
                 r["setup"].as_str().unwrap_or_default(),
                 r["runs"],
@@ -1179,6 +1220,7 @@ fn render_report(out: &Value) -> String {
                 cell(&r["secs"]),
                 r["measured"],
                 r["runs"],
+                secs_note(r),
             ));
         }
     }
@@ -1188,7 +1230,7 @@ fn render_report(out: &Value) -> String {
         let cell = |v: &Value| if v.is_null() { "not measured".to_string() } else { format!("{} ({}-{})", v["mean"], v["min"], v["max"]) };
         for v in &variants {
             lines.push(format!(
-                "  {}: pass {}% ({}/{}) | output {} | cache_read {} | secs {} | guard denies {} | tokens measured {}/{}",
+                "  {}: pass {}% ({}/{}) | output {} | cache_read {} | secs {} | guard denies {} | tokens measured {}/{} | secs measured {}",
                 v["variant"].as_str().unwrap_or_default(),
                 v["pass_rate"],
                 v["correct"],
@@ -1199,12 +1241,13 @@ fn render_report(out: &Value) -> String {
                 v["guard_denies"],
                 v["measured"],
                 v["runs"],
+                secs_note(v),
             ));
         }
     }
     lines.push(String::new());
     lines.push(format!(
-        "tokens measured in {} of {} rows; the others are not measured and are left out of token means",
+        "tokens measured in {} of {} rows; the others are not measured and are left out of token means. A row with secs 0 or none takes its time from the job directory (job-record) when it holds a start and a SessionEnd, else it is not measured and is left out of the secs mean.",
         out["tokens_measured"]["measured"], out["tokens_measured"]["rows"]
     ));
     lines.push(out["footer"].as_str().unwrap_or(REPORT_FOOTER).to_string());
@@ -1909,6 +1952,88 @@ mod tests {
         assert_eq!(find(out["rows"].as_array().unwrap(), "t1", "opus")["output"]["mean"].as_u64(), Some(55));
     }
 
+    fn write_job_times(root: &Path, job_id: &str, created_at: &str, last: Option<(&str, &str)>) {
+        let dir = root.join(".bee").join("mailbox").join(job_id);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("job.json"), json!({"job_id": job_id, "created_at": created_at}).to_string()).unwrap();
+        if let Some((event, at)) = last {
+            std::fs::write(dir.join("activity.json"), json!({"event": event, "at": at}).to_string()).unwrap();
+        }
+    }
+
+    fn zero_secs_row(task: &str, k: u32, secs: Option<u64>) -> Value {
+        let mut row = zero_row("b9", task, "opus", k, "correct");
+        match secs {
+            Some(s) => row["secs"] = json!(s),
+            None => {
+                row.as_object_mut().unwrap().remove("secs");
+            }
+        }
+        row
+    }
+
+    #[test]
+    fn bench_report_takes_a_zero_secs_row_time_from_the_job_directory_and_names_the_source() {
+        let tmp = store();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t1", 1, Some(0))).unwrap();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t1", 2, None)).unwrap();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t1", 3, Some(30))).unwrap();
+        write_job_times(tmp.path(), "bench-b9-t1-opus-1", "2026-12-18T08:00:00.000000000+00:00", Some(("SessionEnd", "2026-12-18T08:01:00.400Z")));
+        write_job_times(tmp.path(), "bench-b9-t1-opus-2", "2026-12-18T08:00:00+00:00", Some(("SessionEnd", "2026-12-18T08:02:00Z")));
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        let r = find(out["rows"].as_array().unwrap(), "t1", "opus");
+        assert_eq!((r["secs"]["mean"].as_u64(), r["secs"]["min"].as_u64(), r["secs"]["max"].as_u64()), (Some(70), Some(30), Some(120)));
+        assert_eq!(r["secs_count"], json!({"measured": 3, "sources": {"runs.jsonl": 1, "job-record": 2}}));
+        let text = render_report(&out);
+        assert!(text.contains("secs 70 (30-120)") && text.contains("secs measured 3/3: runs.jsonl 1, job-record 2"), "{text}");
+    }
+
+    #[test]
+    fn bench_report_leaves_a_row_with_no_recorded_time_out_of_the_secs_mean_and_never_counts_it_as_0() {
+        let tmp = store();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t1", 1, Some(0))).unwrap();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t1", 2, Some(0))).unwrap();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t1", 3, Some(0))).unwrap();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t1", 4, Some(50))).unwrap();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t2", 1, Some(0))).unwrap();
+        write_job_times(tmp.path(), "bench-b9-t1-opus-1", "2026-12-18T08:00:00+00:00", Some(("Stop", "2026-12-18T08:05:00Z")));
+        write_job_times(tmp.path(), "bench-b9-t1-opus-2", "2026-12-18T08:00:00+00:00", None);
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        let rows = out["rows"].as_array().unwrap();
+        let r = find(rows, "t1", "opus");
+        assert_eq!((r["runs"].as_u64(), r["secs"]["mean"].as_u64(), r["secs"]["min"].as_u64()), (Some(4), Some(50), Some(50)));
+        assert_eq!(r["secs_count"], json!({"measured": 1, "sources": {"runs.jsonl": 1, "job-record": 0}}));
+        let u = find(rows, "t2", "opus");
+        assert!(u["secs"].is_null());
+        assert_eq!(u["secs_count"]["measured"].as_u64(), Some(0));
+        let text = render_report(&out);
+        assert!(text.contains("secs not measured | tokens measured"), "{text}");
+        assert!(text.contains("secs measured 1/4: runs.jsonl 1, job-record 0") && text.contains("secs measured 0/1"), "{text}");
+        assert!(!text.contains("secs 0 (0-0)"), "{text}");
+    }
+
+    #[test]
+    fn bench_report_ignores_a_job_directory_whose_end_is_before_its_start() {
+        let tmp = store();
+        append_jsonl(&runs_path(tmp.path()), &zero_secs_row("t1", 1, Some(0))).unwrap();
+        write_job_times(tmp.path(), "bench-b9-t1-opus-1", "2026-12-18T08:10:00+00:00", Some(("SessionEnd", "2026-12-18T08:00:00Z")));
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        assert!(find(out["rows"].as_array().unwrap(), "t1", "opus")["secs"].is_null());
+    }
+
+    #[test]
+    fn bench_report_variant_rows_carry_the_secs_count_and_source() {
+        let tmp = store();
+        let mut row = zero_secs_row("t1", 1, Some(0));
+        row["variant"] = json!("v1");
+        append_jsonl(&runs_path(tmp.path()), &row).unwrap();
+        write_job_times(tmp.path(), "bench-b9-t1-v1-opus-1", "2026-12-18T08:00:00+00:00", Some(("SessionEnd", "2026-12-18T08:00:20Z")));
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        let v = &out["variants"].as_array().unwrap()[0];
+        assert_eq!((v["secs"]["mean"].as_u64(), v["secs_count"]["sources"]["job-record"].as_u64()), (Some(20), Some(1)));
+        assert!(render_report(&out).contains("secs measured 1/1: runs.jsonl 0, job-record 1"));
+    }
+
     fn report_opts(w: &[&str]) -> Opts {
         let mut a = vec!["bench", "report"];
         a.extend_from_slice(w);
@@ -1977,7 +2102,7 @@ mod tests {
         let cell = |v: &Value| format!("{} ({}-{})", v["mean"], v["min"], v["max"]);
         for r in out["rows"].as_array().unwrap() {
             let want = format!(
-                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {} | tokens measured {}/{}",
+                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {} | tokens measured {}/{} | secs measured {}/{}: runs.jsonl {}, job-record {}",
                 r["task"].as_str().unwrap(),
                 r["setup"].as_str().unwrap(),
                 r["runs"],
@@ -1988,11 +2113,15 @@ mod tests {
                 cell(&r["cache_read"]),
                 cell(&r["secs"]),
                 r["measured"],
-                r["runs"]
+                r["runs"],
+                r["secs_count"]["measured"],
+                r["runs"],
+                r["secs_count"]["sources"]["runs.jsonl"],
+                r["secs_count"]["sources"]["job-record"]
             );
             assert!(text.lines().any(|l| l == want), "{want}\n{text}");
         }
-        assert!(text.contains("  t1 opus: runs 4 correct 2 capped 1 contaminated 1 | output 375 (100-900) | cache_read 3750 (1000-9000) | secs 315 (60-900)"), "{text}");
+        assert!(text.contains("  t1 opus: runs 4 correct 2 capped 1 contaminated 1 | output 375 (100-900) | cache_read 3750 (1000-9000) | secs 315 (60-900) | tokens measured 4/4 | secs measured 4/4: runs.jsonl 4, job-record 0"), "{text}");
     }
 
     #[test]
