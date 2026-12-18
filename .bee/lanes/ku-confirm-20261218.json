@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "feature": "ku-confirm-20261218",
+  "mode": null,
+  "phase": "exploring",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"ku-confirm-20261218\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"ku-confirm-20261218\" (lane).",
+  "created_at": "2026-12-18T11:51:46.866Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "docs",
+    "lane": "tiny",
+    "flags": [],
+    "product_files": 0,
+    "rationale": "knowledge upkeep: confirm stamps on two held concepts",
+    "updated_at": "2026-12-18T11:52:18.300Z",
+    "feature": "ku-confirm-20261218"
+  },
+  "gate_preview": {
+    "feature": "ku-confirm-20261218",
+    "plan_sha256": "ab7a9a431868ba628c14bc82c8e5c9ca508961e78ebcecb954d25c3a75fe3ecf",
+    "previewed_at": "2026-12-18T11:55:50.563Z",
+    "cells": [
+      {
+        "id": "kuc1218-3",
+        "feature": "ku-confirm-20261218",
+        "lane": "tiny",
+        "title": "State the stub-upgrade gap in the present in the prompt work record",
+        "action": "In docs/knowledge/areas/workflow-state/prompt-work-record.md, Open Gaps, replace the bullet that begins 'The board rendering of a promoted card is a later slice' with one bullet: 'No skill line tells an agent when to upgrade a stub with `bee work set`, and nothing renders a promoted card on a board.' Change nothing else. Run bee knowledge index, then bee knowledge index --check.",
+        "must_haves": {
+          "truths": [
+            "prompt-work-record.md no longer contains the words 'later slice'",
+            "prompt-work-record.md Open Gaps says no skill line tells an agent when to upgrade a stub with bee work set",
+            "bee knowledge index --check passes"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 2,
+        "deps": [],
+        "decisions": [],
+        "read_first": [],
+        "role": "docs",
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+        ]
+      },
+      {
+        "id": "kuc1218-4",
+        "feature": "ku-confirm-20261218",
+        "lane": "tiny",
+        "title": "Check the rewritten gap against the tree",
+        "action": "Read the kuc1218-3 diff. Run rg -n 'bee work set' skills and confirm no match. Confirm the diff changes only the one Open Gaps bullet. Run bee knowledge index --check. Report held or drift.",
+        "must_haves": {
+          "truths": [
+            "the kuc1218-3 diff changes only the one Open Gaps bullet",
+            "rg 'bee work set' skills finds no match",
+            "bee knowledge index --check passes"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 2,
+        "deps": [
+          "kuc1218-3"
+        ],
+        "decisions": [
+          "0af0f2f6-8ac3-4199-9b0d-ac914d1a2205"
+        ],
+        "read_first": [],
+        "role": "test",
+        "affects_skills": [],
+        "affects_specs": []
+      }
+    ]
+  },
+  "approved_cell_packet": {
+    "feature": "ku-confirm-20261218",
+    "plan_sha256": "ab7a9a431868ba628c14bc82c8e5c9ca508961e78ebcecb954d25c3a75fe3ecf",
+    "previewed_at": "2026-12-18T11:55:50.563Z",
+    "cells": [
+      {
+        "id": "kuc1218-3",
+        "feature": "ku-confirm-20261218",
+        "lane": "tiny",
+        "title": "State the stub-upgrade gap in the present in the prompt work record",
+        "action": "In docs/knowledge/areas/workflow-state/prompt-work-record.md, Open Gaps, replace the bullet that begins 'The board rendering of a promoted card is a later slice' with one bullet: 'No skill line tells an agent when to upgrade a stub with `bee work set`, and nothing renders a promoted card on a board.' Change nothing else. Run bee knowledge index, then bee knowledge index --check.",
+        "must_haves": {
+          "truths": [
+            "prompt-work-record.md no longer contains the words 'later slice'",
+            "prompt-work-record.md Open Gaps says no skill line tells an agent when to upgrade a stub with bee work set",
+            "bee knowledge index --check passes"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 2,
+        "deps": [],
+        "decisions": [],
+        "read_first": [],
+        "role": "docs",
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+        ]
+      },
+      {
+        "id": "kuc1218-4",
+        "feature": "ku-confirm-20261218",
+        "lane": "tiny",
+        "title": "Check the rewritten gap against the tree",
+        "action": "Read the kuc1218-3 diff. Run rg -n 'bee work set' skills and confirm no match. Confirm the diff changes only the one Open Gaps bullet. Run bee knowledge index --check. Report held or drift.",
+        "must_haves": {
+          "truths": [
+            "the kuc1218-3 diff changes only the one Open Gaps bullet",
+            "rg 'bee work set' skills finds no match",
+            "bee knowledge index --check passes"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/workflow-state/prompt-work-record.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 2,
+        "deps": [
+          "kuc1218-3"
+        ],
+        "decisions": [
+          "0af0f2f6-8ac3-4199-9b0d-ac914d1a2205"
+        ],
+        "read_first": [],
+        "role": "test",
+        "affects_skills": [],
+        "affects_specs": []
+      }
+    ]
+  },
+  "merge_ready": {
+    "since": "2026-12-18T11:54:48.263Z",
+    "branch": "wt/ku-confirm-20261218",
+    "worktree_id": "beehive--wt--ku-confirm-20261218",
+    "uat": "pending",
+    "blocked_by": []
+  },
+  "gate_revoked_at": {
+    "execution": "2026-12-18T11:55:14.762Z"
+  }
+}

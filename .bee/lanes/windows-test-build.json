@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[2] `.bee/tmp/verify-results/run-vr-5.out` → head_sha `78ec82165ff29b89a311158377048140e0bf9950`, job `job-1797587064172-865079-1`",
-    "asked_at": "2026-12-18T09:50:09.805Z",
-    "session": "00fa2990-863c-41e2-9998-b3c7b206a11c"
+    "subject": "[4] `docs/knowledge/areas/workflow-state/verdict-protocol.md` § Why — request chỉ ghi bằng chứng nằm ở đâu; Bee tự đọc bằng chứng đó",
+    "asked_at": "2026-12-18T12:00:06.297Z",
+    "session": "6103630e-ef3e-469f-a8a9-d0a32422fef0"
   },
   "route": {
     "class": "bugfix",

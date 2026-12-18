@@ -1147,6 +1147,10 @@
     "contract:bench-variants",
     "dependency",
     "contract:cap-proof-mode",
-    "contract:knowledge-upkeep-20261218"
+    "contract:knowledge-upkeep-20261218",
+    "verdict",
+    "contract:ku-confirm-20261218",
+    "contract:ku-confirm-20261218-gap",
+    "verify-protocol"
   ]
 }
