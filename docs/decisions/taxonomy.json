@@ -1130,6 +1130,22 @@
     "contract:session-role",
     "contract:release-2-135-0",
     "test-flake",
-    "contract:detector-budget-flake"
+    "contract:detector-budget-flake",
+    "verify-results",
+    "prd",
+    "contract:knowledge-source-tracked",
+    "contract:windows-test-compile",
+    "contract:ci-check",
+    "contract:verdict-protocol-v1",
+    "contract:cap-proof-refusals",
+    "contract:critical-signatures",
+    "contract:upkeep-ci",
+    "contract:knowledge-expiry",
+    "contract:errors-origin",
+    "contract:preamble-layers",
+    "contract:bench-suite",
+    "contract:bench-variants",
+    "dependency",
+    "contract:cap-proof-mode"
   ]
 }

@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `bee backlog pbi list --json`, mục `p-298cb069` (trường `cos`)",
-    "asked_at": "2026-12-17T11:47:52.130Z",
-    "session": "b3b9725b-c750-48ca-a514-29984a172018"
+    "subject": "[6] `.bee/mailbox/job-1797565571941-529108-1/report-1.md`",
+    "asked_at": "2026-12-18T03:48:22.966Z",
+    "session": "0be7cefc-bd57-490a-95ed-e9cce5b8afb1"
   },
   "route": {
     "class": "bugfix",
