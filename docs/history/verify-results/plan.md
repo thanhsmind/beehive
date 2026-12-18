@@ -99,9 +99,9 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
     },
     {
       "stage": "independent-review",
-      "classification": "not-applicable",
+      "classification": "required",
       "role": "review",
-      "reason": "Review is user-invoked."
+      "reason": "The owner asked for an independent review of the PRD work in steer run-deb04814c4110c9b on afde89080."
     },
     {
       "stage": "generic-advisor",
