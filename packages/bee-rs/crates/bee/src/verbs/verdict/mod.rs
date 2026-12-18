@@ -4,6 +4,7 @@ pub mod fields;
 mod request;
 mod review;
 mod store;
+mod uat_ref;
 
 use self::decide::{CritResult, Outcome, Verification};
 use self::fields as f;
@@ -86,6 +87,7 @@ fn criterion_json(r: &CritResult) -> Value {
 }
 
 struct Decided<'a> {
+    root: &'a Path,
     req: &'a Request,
     results: Vec<CritResult>,
     gate: Vec<&'static str>,
@@ -108,9 +110,11 @@ fn verdict_json(d: &Decided) -> Value {
         verification = Verification::Unverified;
         gate.push(f::R_STALE_RESULT);
     }
-    let reasons = decide::reasons(&d.results, &gate, verification);
     let scope = request::Scope { goal_id: d.req.goal_id.clone(), task_id: d.req.task_id.clone(), revision: d.req.expected_revision.clone() };
-    let acceptance = decide::acceptance(d.req.profile, d.req.approval.as_ref(), &d.req.request_id, &scope);
+    let (acceptance, acceptance_reasons) =
+        decide::acceptance(d.req.profile, d.req.approval.as_ref(), &d.req.request_id, &scope, |r| uat_ref::trust(d.root, r));
+    gate.extend(acceptance_reasons);
+    let reasons = decide::reasons(&d.results, &gate, verification);
     let remaining: Vec<&str> = d.results.iter().filter(|r| r.required && r.outcome != Outcome::Pass).map(|r| r.id.as_str()).collect();
     let required = d.results.iter().filter(|r| r.required).count();
     let proof: Vec<&str> = d.results.iter().filter_map(|r| r.evidence_ref.as_deref()).collect();
@@ -186,7 +190,7 @@ fn decide_request(root: &Path, req: &Request) -> Value {
     if gate.is_empty() {
         results.extend(req.ci.as_ref().and_then(|block| evidence::ci_block(&ctx, block)));
     }
-    verdict_json(&Decided { req, results, gate, lock_revision: lock.map(|l| l.revision), late })
+    verdict_json(&Decided { root, req, results, gate, lock_revision: lock.map(|l| l.revision), late })
 }
 
 fn unknown_schema_verdict(schema: &str, request_id: &Option<String>, event_id: &Option<String>) -> Value {

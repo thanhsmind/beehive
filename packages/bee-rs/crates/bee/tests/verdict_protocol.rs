@@ -252,3 +252,133 @@ fn verdict_protocol_r3_the_verdict_echoes_the_seven_identity_fields_verbatim() {
         assert_eq!(verdict[key], request[key], "{key}");
     }
 }
+
+const FEATURE: &str = "uat-feature";
+const REVISION: &str = "1111111111111111111111111111111111111111";
+
+fn approval(decision: &str, confirmation: &str) -> Value {
+    let mut a = serde_json::json!({
+        "request_id": "req-1",
+        "actor": "human",
+        "decision": decision,
+        "scope": {"goal_id": "g-1", "task_id": "t-1", "revision": REVISION},
+        "at": "2026-12-18T10:30:00Z"
+    });
+    if !confirmation.is_empty() {
+        a["confirmation_ref"] = Value::from(confirmation);
+    }
+    a
+}
+
+fn check_with_approval(dir: &Path, approval: Value) -> Value {
+    let mut request: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join("A1-uat-acceptance-base.request.json")).unwrap()).unwrap();
+    request["acceptance"] = approval;
+    let file = dir.join("approval.run.json");
+    std::fs::write(&file, request.to_string()).unwrap();
+    let (code, verdict) = bee(dir, &["verdict", "check", "--request", file.to_str().unwrap(), "--json"]);
+    assert_eq!(code, 0, "{verdict}");
+    assert_eq!(verdict["verification"], "verified", "{verdict}");
+    verdict
+}
+
+fn audit_rows(dir: &Path) -> Vec<Value> {
+    std::fs::read_to_string(dir.join(".bee/audit.jsonl")).unwrap_or_default().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+}
+
+fn append_audit_row(dir: &Path, row: Value) {
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(".bee/audit.jsonl")).unwrap();
+    writeln!(file, "{row}").unwrap();
+}
+
+fn gate_row(id: &str, feature: &str, note: &str, bypass: Option<&str>) -> Value {
+    let mut row = serde_json::json!({"id": id, "ts": "2026-12-18T10:20:00Z", "kind": "gate", "feature": feature, "note": note, "source": "test"});
+    if let Some(level) = bypass {
+        row["bypass_level"] = Value::from(level);
+    }
+    row
+}
+
+fn uat_approved_by_user(dir: &Path, feature: &str) -> String {
+    if !dir.join(".bee/lanes").join(format!("{feature}.json")).exists() {
+        let (code, out) = bee(dir, &["state", "start-feature", "--feature", feature, "--as-lane", "--json"]);
+        assert_eq!(code, 0, "{out}");
+    }
+    let before = audit_rows(dir).len();
+    let (code, out) = bee(dir, &["gate", "--name", "uat", "--approved", "true", "--lane", feature, "--json"]);
+    assert_eq!(code, 0, "{out}");
+    let rows = audit_rows(dir);
+    let row = rows[before..].iter().find(|r| r["kind"] == "gate" && r["note"] == "gate uat set to true by user").unwrap_or_else(|| panic!("no user uat gate row in {rows:?}"));
+    row["id"].as_str().unwrap().to_string()
+}
+
+fn assert_pending(verdict: &Value, reasons: &[&str]) {
+    assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
+    let got: Vec<&str> = verdict["reasons"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert_eq!(got, reasons, "{verdict}");
+}
+
+#[test]
+fn verdict_protocol_n1_a_self_made_confirmation_file_with_the_right_hash_is_pending_human() {
+    use sha2::{Digest, Sha256};
+    let dir = project();
+    let text = b"human approved";
+    std::fs::write(dir.path().join("confirmation.json"), text).unwrap();
+    let sha: String = Sha256::digest(text).iter().map(|b| format!("{b:02x}")).collect();
+    let verdict = check_with_approval(dir.path(), approval("approved", &format!("confirmation:confirmation.json@{sha}")));
+    assert_pending(&verdict, &["human_decision_unverified"]);
+}
+
+#[test]
+fn verdict_protocol_n2_an_auto_gate_row_with_a_bypass_level_is_pending_human() {
+    let dir = project();
+    append_audit_row(dir.path(), gate_row("row-auto", FEATURE, "gate uat set to true by auto", Some("normal")));
+    let verdict = check_with_approval(dir.path(), approval("approved", &format!("bee-uat:{FEATURE}#row-auto")));
+    assert_pending(&verdict, &["human_decision_unverified"]);
+}
+
+#[test]
+fn verdict_protocol_n3_a_user_gate_row_for_another_feature_is_pending_human() {
+    let dir = project();
+    uat_approved_by_user(dir.path(), FEATURE);
+    let other = uat_approved_by_user(dir.path(), "other-feature");
+    let verdict = check_with_approval(dir.path(), approval("approved", &format!("bee-uat:{FEATURE}#{other}")));
+    assert_pending(&verdict, &["human_decision_unverified"]);
+}
+
+#[test]
+fn verdict_protocol_n4_a_bee_uat_ref_to_a_missing_row_is_pending_human_and_dangling() {
+    let dir = project();
+    uat_approved_by_user(dir.path(), FEATURE);
+    let verdict = check_with_approval(dir.path(), approval("approved", &format!("bee-uat:{FEATURE}#no-such-row")));
+    assert_pending(&verdict, &["dangling_evidence", "human_decision_unverified"]);
+}
+
+#[test]
+fn verdict_protocol_n5_a_user_gate_row_while_the_lane_uat_gate_is_false_is_pending_human() {
+    let dir = project();
+    let id = uat_approved_by_user(dir.path(), FEATURE);
+    let (code, out) = bee(dir.path(), &["gate", "--name", "uat", "--approved", "false", "--lane", FEATURE, "--json"]);
+    assert_eq!(code, 0, "{out}");
+    let verdict = check_with_approval(dir.path(), approval("approved", &format!("bee-uat:{FEATURE}#{id}")));
+    assert_pending(&verdict, &["human_decision_unverified"]);
+}
+
+#[test]
+fn verdict_protocol_p1_a_real_user_uat_gate_row_with_the_lane_gate_approved_is_accepted() {
+    let dir = project();
+    let id = uat_approved_by_user(dir.path(), FEATURE);
+    let reference = format!("bee-uat:{FEATURE}#{id}");
+    let verdict = check_with_approval(dir.path(), approval("approved", &reference));
+    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+    assert_eq!(verdict["acceptance"]["by"], "human", "{verdict}");
+    assert_eq!(verdict["acceptance"]["confirmation_ref"], reference.as_str(), "{verdict}");
+    assert!(verdict["reasons"].as_array().unwrap().is_empty(), "{verdict}");
+}
+
+#[test]
+fn verdict_protocol_d1_a_declined_human_decision_stays_declined() {
+    let dir = project();
+    let verdict = check_with_approval(dir.path(), approval("declined", ""));
+    assert_eq!(verdict["acceptance"]["state"], "declined", "{verdict}");
+}

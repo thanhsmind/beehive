@@ -154,20 +154,43 @@ pub fn reasons(results: &[CritResult], gate: &[&'static str], verification: Veri
     set.into_iter().collect()
 }
 
-pub fn acceptance(profile: Profile, approval: Option<&Approval>, request_id: &str, scope: &Scope) -> Acceptance {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trust {
+    Verified,
+    Unverified,
+    Dangling,
+}
+
+pub fn acceptance(
+    profile: Profile,
+    approval: Option<&Approval>,
+    request_id: &str,
+    scope: &Scope,
+    trust: impl Fn(&str) -> Trust,
+) -> (Acceptance, Vec<&'static str>) {
+    let mut why: Vec<&'static str> = Vec::new();
     if let Some(a) = approval {
         let human = a.actor == f::EXEC_HUMAN && a.request_id.as_deref().is_none_or(|id| id == request_id);
-        let confirmed_scope = a.confirmation_ref.is_some() && a.scope.as_ref().is_some_and(|s| s.matches(scope));
         match (a.decision, human) {
-            (Decision::Declined, true) => return Acceptance::Declined,
-            (Decision::Approved, true) if confirmed_scope => return Acceptance::Accepted,
+            (Decision::Declined, true) => return (Acceptance::Declined, why),
+            (Decision::Approved, true) => {
+                let in_scope = a.scope.as_ref().is_some_and(|s| s.matches(scope));
+                let found = a.confirmation_ref.as_deref().filter(|_| in_scope).map(&trust);
+                if found == Some(Trust::Verified) {
+                    return (Acceptance::Accepted, why);
+                }
+                why.push(f::R_HUMAN_UNVERIFIED);
+                if found == Some(Trust::Dangling) {
+                    why.push(f::R_DANGLING_EVIDENCE);
+                }
+            }
             _ => {}
         }
     }
     if profile.needs_human_acceptance() {
-        Acceptance::PendingHuman
+        (Acceptance::PendingHuman, why)
     } else {
-        Acceptance::NotRequired
+        (Acceptance::NotRequired, Vec::new())
     }
 }
 
@@ -238,32 +261,47 @@ mod tests {
         assert_eq!(run_state(&[a, b]), RunState::Failed);
     }
 
+    fn accept(profile: Profile, a: Option<&Approval>, scope: &Scope, trust: Trust) -> (Acceptance, Vec<&'static str>) {
+        acceptance(profile, a, "r", scope, |_| trust)
+    }
+
     #[test]
     fn verdict_decide_accepted_needs_a_human_confirmation_for_exactly_this_scope() {
         let ok = approval("human", Decision::Approved, Some(scope("abc")), Some("gate:1"));
-        assert_eq!(acceptance(Profile::Code, Some(&ok), "r", &scope("ABC")), Acceptance::Accepted);
+        assert_eq!(accept(Profile::Code, Some(&ok), &scope("ABC"), Trust::Verified).0, Acceptance::Accepted);
         let other_rev = approval("human", Decision::Approved, Some(scope("def")), Some("gate:1"));
-        assert_eq!(acceptance(Profile::Code, Some(&other_rev), "r", &scope("abc")), Acceptance::PendingHuman);
+        assert_eq!(accept(Profile::Code, Some(&other_rev), &scope("abc"), Trust::Verified).0, Acceptance::PendingHuman);
         let no_scope = approval("human", Decision::Approved, None, Some("gate:1"));
-        assert_eq!(acceptance(Profile::Code, Some(&no_scope), "r", &scope("abc")), Acceptance::PendingHuman);
+        assert_eq!(accept(Profile::Code, Some(&no_scope), &scope("abc"), Trust::Verified).0, Acceptance::PendingHuman);
         let no_confirmation = approval("human", Decision::Approved, Some(scope("abc")), None);
-        assert_eq!(acceptance(Profile::Code, Some(&no_confirmation), "r", &scope("abc")), Acceptance::PendingHuman);
+        assert_eq!(accept(Profile::Code, Some(&no_confirmation), &scope("abc"), Trust::Verified).0, Acceptance::PendingHuman);
         let mut other_task = scope("abc");
         other_task.task_id = Some("x".into());
         let swapped = approval("human", Decision::Approved, Some(other_task), Some("gate:1"));
-        assert_eq!(acceptance(Profile::Code, Some(&swapped), "r", &scope("abc")), Acceptance::PendingHuman);
+        assert_eq!(accept(Profile::Code, Some(&swapped), &scope("abc"), Trust::Verified).0, Acceptance::PendingHuman);
         let auto = approval("gate_bypass", Decision::Approved, Some(scope("abc")), Some("gate:1"));
-        assert_eq!(acceptance(Profile::Docs, Some(&auto), "r", &scope("abc")), Acceptance::NotRequired);
-        assert_eq!(acceptance(Profile::Code, Some(&auto), "r", &scope("abc")), Acceptance::PendingHuman);
+        assert_eq!(accept(Profile::Docs, Some(&auto), &scope("abc"), Trust::Verified).0, Acceptance::NotRequired);
+        assert_eq!(accept(Profile::Code, Some(&auto), &scope("abc"), Trust::Verified).0, Acceptance::PendingHuman);
+    }
+
+    #[test]
+    fn verdict_decide_a_confirmation_the_store_does_not_vouch_for_stays_pending_with_a_reason() {
+        let ok = approval("human", Decision::Approved, Some(scope("abc")), Some("bee-uat:f#1"));
+        let (state, why) = accept(Profile::Code, Some(&ok), &scope("abc"), Trust::Unverified);
+        assert_eq!((state, why), (Acceptance::PendingHuman, vec![f::R_HUMAN_UNVERIFIED]));
+        let (state, why) = accept(Profile::Code, Some(&ok), &scope("abc"), Trust::Dangling);
+        assert_eq!((state, why), (Acceptance::PendingHuman, vec![f::R_HUMAN_UNVERIFIED, f::R_DANGLING_EVIDENCE]));
+        let (state, why) = accept(Profile::Code, Some(&ok), &scope("abc"), Trust::Verified);
+        assert_eq!((state, why), (Acceptance::Accepted, vec![]));
     }
 
     #[test]
     fn verdict_decide_a_declined_human_stays_declined_and_other_requests_do_not_count() {
         let declined = approval("human", Decision::Declined, Some(scope("abc")), None);
-        assert_eq!(acceptance(Profile::Code, Some(&declined), "r", &scope("abc")), Acceptance::Declined);
+        assert_eq!(accept(Profile::Code, Some(&declined), &scope("abc"), Trust::Unverified).0, Acceptance::Declined);
         let mut elsewhere = approval("human", Decision::Approved, Some(scope("abc")), Some("gate:1"));
         elsewhere.request_id = Some("other".into());
-        assert_eq!(acceptance(Profile::Code, Some(&elsewhere), "r", &scope("abc")), Acceptance::PendingHuman);
-        assert_eq!(acceptance(Profile::Audit, None, "r", &scope("abc")), Acceptance::NotRequired);
+        assert_eq!(accept(Profile::Code, Some(&elsewhere), &scope("abc"), Trust::Verified).0, Acceptance::PendingHuman);
+        assert_eq!(accept(Profile::Audit, None, &scope("abc"), Trust::Verified).0, Acceptance::NotRequired);
     }
 }

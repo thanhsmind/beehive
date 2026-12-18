@@ -73,6 +73,7 @@ pub const REF_TEST: &str = "bee-test-record:";
 pub const REF_CI: &str = "ci:";
 pub const REF_ARTIFACT: &str = "artifact:";
 pub const REF_RERUN: &str = "rerun:";
+pub const REF_UAT: &str = "bee-uat:";
 
 pub const R_UNKNOWN_SCHEMA: &str = "unknown_schema_version";
 pub const R_DANGLING_EVIDENCE: &str = "dangling_evidence";
@@ -95,6 +96,7 @@ pub const R_RERUN_FAILED: &str = "rerun_failed";
 pub const R_STALE_RESULT: &str = "stale_result";
 pub const R_OPEN_P1: &str = "open_p1_review";
 pub const R_NO_REQUIRED: &str = "no_required_criteria";
+pub const R_HUMAN_UNVERIFIED: &str = "human_decision_unverified";
 
 pub const EXIT_CODE: &str = "exit_code";
 pub const RAN: &str = "ran";
