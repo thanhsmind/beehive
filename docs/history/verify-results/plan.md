@@ -4260,6 +4260,102 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "3ca78af4-b64c-47c8-a418-4c0f70b46003",
+      "6f66a551-d1b1-45bd-918c-4d7077adfd34"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-46",
+    "title": "Hold the knowledge ratchet at the clean-clone count and keep test support out of signature product text",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "docs/history/verify-results/reports/vr-46.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-43t.md"
+    ],
+    "action": "PRD BEE-01 and BEE-03, from vr-43t. (1) The full suite is red: knowledge_ratchet reports dangling_code_path 348 against the baseline 349 in packages/bee-rs/crates/bee/tests/fixtures/knowledge_ratchet.json. Measure the count at the committed HEAD in a fresh clone of this branch (git clone of the worktree into a temp dir, no untracked files) and in this worktree; if they agree, set the baseline to that value; if they differ, find and fix the cause of the clean-clone vs local drift and name it. Never raise a baseline. (2) product_text() in tests/critical_signatures.rs treats src/test_support.rs as product text: exclude every cfg(test) support file; confirm none of the 8 both rows depends on it, else downgrade that row in vr-41.md and vr-43.md. (3) If cheap, add a test that the 20260818 signature text is printed by the product path. Report in docs/history/verify-results/reports/vr-46.md and commit with trailer cell: vr-46.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "knowledge_ratchet passes at the clean-clone count",
+        "no signature counts on test support text"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03: 52 critical patterns need signature and regression test."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "3ca78af4-b64c-47c8-a418-4c0f70b46003",
+      "6f66a551-d1b1-45bd-918c-4d7077adfd34"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-46t",
+    "title": "Check vr-46 independently",
+    "deps": [
+      "vr-46"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-46t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-46.md"
+    ],
+    "action": "Independent tester for cell vr-46. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-46$') and report. Clone the branch HEAD into a temp dir and run the knowledge_ratchet test there and in the worktree; compare counts. Check the baseline only went down. Check product_text excludes test support files and recount both rows. Run the cell verify. Write commands, exit codes and findings to docs/history/verify-results/reports/vr-46t.md and commit with trailer cell: vr-46t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03 independent check."
+    }
   }
 ]
 ```
