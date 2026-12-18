@@ -3516,6 +3516,99 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
     ],
     "action": "Independent tester for cell vr-37. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-37$') and its report. Run the normalization unit tests, `cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml` and `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` if the target is installed, and drive `bee hook write-guard` on Linux with verbatim-style and mixed-slash store paths. Confirm the two release tests are cfg(unix), not deleted. Run the cell verify. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-37t.md and commit with trailer cell: vr-37t. A red result is a finding: record it and stop; do not fix product code.",
     "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard"
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "524a59df-8977-4ec0-8d38-523c89ed4c4c",
+      "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-38",
+    "title": "Match Windows verbatim store paths for directory writes without changing the shell tokenizer",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "docs/history/verify-results/reports/vr-38.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-37t.md",
+      "docs/history/verify-results/reports/vr-37.md"
+    ],
+    "action": "BEE-01 Windows run https://github.com/thanhsmind/beehive/actions/runs/50382018269 on 640cb24df (vr-37). Two problems. (1) vr-37 changed tokenizer-level behavior on Windows (hook_local.rs and/or guards.rs): these bin tests now fail only on Windows: hooks::cli_shape::tests::an_unquoted_windows_path_is_eaten_by_the_tokenizer (cli_shape.rs:1153), hooks::worker_guard::tests::read_only_table (worker_guard.rs:738, nested_wrapper(6) no longer says 'nested too deep'), hooks::write_guard::tests::d9_separator_lookalikes_are_not_boundaries (tests.rs:5472), hooks::write_guard::tests::tokenizer_matches_mjs_semantics (tests.rs:5023). They passed on Windows at 9e95ae7c3 (run 50378011838). Restore the tokenizer to its 9e95ae7c3 behavior on every platform (`git diff 9e95ae7c3 640cb24df -- packages/bee-rs/crates/bee/src/hooks` shows the change). (2) Still failing on Windows: verdict_acceptance_trust.rs:551 `cp -r forge/runtime forge/audit.jsonl \\\\?\\C:\\...\\Temp\\.tmpX/.bee/` and :667 `gtar -xf forge.tar -C \\\\?\\C:\\...\\.bee` are allowed (exit 0). Normalize paths only where a token is compared against the store records and the store directories (the vr-36 destination-directory match and the vr-35 record match): strip a \\\\?\\ prefix, fold \\ to /, fold drive-letter case, resolve against the project root, on every platform, after tokenization. Add plain unit tests of that normalizer and of the destination-directory match with verbatim and mixed-slash inputs; they run on Linux too. Run `cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml` if the target is installed. Keep the vr-37 cfg(unix) gates on the release tests. Report in docs/history/verify-results/reports/vr-38.md. Commit with trailer cell: vr-38.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard",
+    "must_haves": {
+      "truths": [
+        "the shell tokenizer behaves as at 9e95ae7c3 on every platform",
+        "verbatim and mixed-slash store paths are refused for record and directory writes"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-01: Windows green on the final sha."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No product code changed",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the write guard."
+    },
+    "id": "vr-38t",
+    "title": "Check vr-38 independently",
+    "deps": [
+      "vr-38"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-38t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-38.md"
+    ],
+    "action": "Independent tester for cell vr-38. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-38$') and its report. Run the normalization unit tests, `cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml` and `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` if the target is installed, and drive `bee hook write-guard` on Linux with verbatim-style and mixed-slash store paths. Confirm the two release tests are cfg(unix), not deleted. Run the cell verify. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-38t.md and commit with trailer cell: vr-38t. A red result is a finding: record it and stop; do not fix product code. Also confirm with `git diff 9e95ae7c3 HEAD -- packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs` and the tokenizer files that the tokenizer matches 9e95ae7c3.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard"
   }
 ]
 ```
