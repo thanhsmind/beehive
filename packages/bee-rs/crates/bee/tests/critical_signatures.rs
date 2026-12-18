@@ -18,6 +18,9 @@ struct Critical {
     source: Option<String>,
     kind: Option<String>,
     regression_test: Option<String>,
+    doctrine_ref: Option<String>,
+    doctrine_quote: Option<String>,
+    unguarded_reason: Option<String>,
 }
 
 fn repo_root() -> PathBuf {
@@ -73,6 +76,9 @@ fn criticals() -> Vec<Critical> {
             source: fields.get("signature_source").map(|v| unquote(v)),
             kind: fields.get("signature_kind").map(|v| unquote(v)),
             regression_test: fields.get("regression_test").map(|v| unquote(v)),
+            doctrine_ref: fields.get("doctrine_ref").map(|v| unquote(v)),
+            doctrine_quote: fields.get("doctrine_quote").map(|v| unquote(v)),
+            unguarded_reason: fields.get("unguarded_reason").map(|v| unquote(v)),
         });
     }
     out
@@ -80,6 +86,14 @@ fn criticals() -> Vec<Critical> {
 
 fn is_behavioral(c: &Critical) -> bool {
     c.kind.as_deref() == Some("behavioral")
+}
+
+fn is_doctrine(c: &Critical) -> bool {
+    c.kind.as_deref() == Some("doctrine")
+}
+
+fn is_declared_unguarded(c: &Critical) -> bool {
+    c.kind.as_deref() == Some("unguarded")
 }
 
 fn signature_patterns(all: &[Critical]) -> Vec<&Critical> {
@@ -124,6 +138,14 @@ fn every_critical_pattern_is_a_signature_behavioral_or_listed_unguarded() {
             if c.regression_test.as_deref().is_none_or(str::is_empty) || c.signature.is_some() || c.sample.is_some() {
                 bad.push(format!("{}: behavioral needs regression_test and no signature or sample", c.file));
             }
+        } else if is_doctrine(c) {
+            if c.signature.is_some() || c.sample.is_some() || c.doctrine_ref.is_none() || c.doctrine_quote.is_none() {
+                bad.push(format!("{}: doctrine needs doctrine_ref and doctrine_quote and no signature or sample", c.file));
+            }
+        } else if is_declared_unguarded(c) {
+            if c.signature.is_some() || c.sample.is_some() || c.unguarded_reason.is_none() || !unguarded.iter().any(|u| u == stem) {
+                bad.push(format!("{}: unguarded needs unguarded_reason, no signature or sample, and a row in vr-6-review.md", c.file));
+            }
         } else if c.signature.is_some() {
             let ok = c.sample.as_deref().is_some_and(|s| !s.is_empty()) && c.source.as_deref().is_some_and(|s| !s.is_empty());
             if !ok {
@@ -134,7 +156,7 @@ fn every_critical_pattern_is_a_signature_behavioral_or_listed_unguarded() {
         }
     }
     for u in &unguarded {
-        if !all.iter().any(|c| c.file.trim_end_matches(".md") == u && c.signature.is_none() && !is_behavioral(c)) {
+        if !all.iter().any(|c| c.file.trim_end_matches(".md") == u && c.signature.is_none() && !is_behavioral(c) && !is_doctrine(c)) {
             bad.push(format!("{u}: listed unguarded but carries a signature or is behavioral or is not critical"));
         }
     }
@@ -304,4 +326,139 @@ fn a_duplicated_release_on_red_row_counts_one_recurrence() {
 
 fn dunce_free_canonical(path: &Path) -> PathBuf {
     path.canonicalize().unwrap()
+}
+
+const KINDS: &[&str] = &["signature", "behavioral", "doctrine", "unguarded"];
+
+fn doctrine_problem(c: &Critical, tracked: &[String], read: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    let reference = c.doctrine_ref.as_deref()?;
+    let quote = c.doctrine_quote.as_deref().unwrap_or("");
+    let Some((path, line)) = reference.rsplit_once(':').and_then(|(p, l)| l.parse::<usize>().ok().map(|n| (p, n))) else {
+        return Some(format!("{}: doctrine_ref {reference:?} is not <path>:<line>", c.file));
+    };
+    if quote.is_empty() {
+        return Some(format!("{}: doctrine_quote is empty", c.file));
+    }
+    if !tracked.iter().any(|t| t == path) {
+        return Some(format!("{}: doctrine_ref path {path} is not a tracked file", c.file));
+    }
+    let Some(text) = read(path) else {
+        return Some(format!("{}: cannot read {path}", c.file));
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    let lo = line.saturating_sub(6);
+    let hi = (line + 5).min(lines.len());
+    if lo >= hi || !lines[lo..hi].join("\n").contains(quote) {
+        return Some(format!("{}: doctrine_quote {quote:?} is not verbatim within 5 lines of {reference}", c.file));
+    }
+    None
+}
+
+fn tracked_files() -> Vec<String> {
+    let out = Command::new("git").args(["ls-files"]).current_dir(repo_root()).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).lines().map(str::to_string).collect()
+}
+
+fn read_in_repo(path: &str) -> Option<String> {
+    std::fs::read_to_string(repo_root().join(path)).ok()
+}
+
+fn unguarded_reason_problem(c: &Critical) -> Option<String> {
+    let reason = c.unguarded_reason.as_deref()?;
+    (reason.split_whitespace().count() < 12).then(|| format!("{}: unguarded_reason has fewer than 12 words", c.file))
+}
+
+fn recurrence_template() -> Regex {
+    Regex::new(r"pattern recurrence: \S+ observed in").unwrap()
+}
+
+#[test]
+fn signature_kind_is_one_of_the_four_kinds_and_matches_its_fields() {
+    let mut bad = Vec::new();
+    for c in criticals() {
+        let Some(kind) = c.kind.as_deref() else { continue };
+        if !KINDS.contains(&kind) {
+            bad.push(format!("{}: signature_kind {kind:?} is not one of {KINDS:?}", c.file));
+        }
+        if kind == "signature" && (c.signature.is_none() || c.sample.is_none() || c.source.is_none()) {
+            bad.push(format!("{}: signature kind needs signature, signature_sample and signature_source", c.file));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn doctrine_patterns_quote_a_tracked_file_near_the_given_line() {
+    let tracked = tracked_files();
+    let bad: Vec<String> = criticals().iter().filter(|c| is_doctrine(c)).filter_map(|c| doctrine_problem(c, &tracked, &read_in_repo)).collect();
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn unguarded_reasons_are_specific_and_long_enough() {
+    let bad: Vec<String> = criticals().iter().filter_map(unguarded_reason_problem).collect();
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn no_two_critical_patterns_share_reason_sample_or_quote() {
+    let all = criticals();
+    let mut seen: BTreeMap<(&str, String), &str> = BTreeMap::new();
+    let mut shared = Vec::new();
+    for c in &all {
+        let texts = [("unguarded_reason", &c.unguarded_reason), ("signature_sample", &c.sample), ("doctrine_quote", &c.doctrine_quote)];
+        for (field, value) in texts {
+            let Some(value) = value.as_deref().map(str::trim).filter(|v| !v.is_empty()) else { continue };
+            if let Some(first) = seen.insert((field, value.to_string()), &c.file) {
+                shared.push(format!("{field} of {} repeats {first}", c.file));
+            }
+        }
+    }
+    assert!(shared.is_empty(), "{shared:#?}");
+}
+
+#[test]
+fn no_critical_sample_has_the_recurrence_template_form() {
+    let template = recurrence_template();
+    assert!(template.is_match("pattern recurrence: some-slug observed in"));
+    let bad: Vec<String> = criticals().iter().filter(|c| c.sample.as_deref().is_some_and(|s| template.is_match(s))).map(|c| c.file.clone()).collect();
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+fn synthetic(kind: &str) -> Critical {
+    Critical {
+        file: "synthetic.md".into(),
+        id: "synthetic".into(),
+        signature: None,
+        sample: None,
+        source: None,
+        kind: Some(kind.into()),
+        regression_test: None,
+        doctrine_ref: None,
+        doctrine_quote: None,
+        unguarded_reason: None,
+    }
+}
+
+#[test]
+fn the_doctrine_and_reason_checks_refuse_bad_input() {
+    let file = "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\n".to_string();
+    let read = |_: &str| Some(file.clone());
+    let tracked = vec!["AGENTS.md".to_string()];
+    let mut c = synthetic("doctrine");
+    c.doctrine_ref = Some("AGENTS.md:6".into());
+    c.doctrine_quote = Some("one".into());
+    assert!(doctrine_problem(&c, &tracked, &read).is_none());
+    c.doctrine_quote = Some("twelve".into());
+    assert!(doctrine_problem(&c, &tracked, &read).is_some());
+    c.doctrine_quote = Some("six".into());
+    c.doctrine_ref = Some("other.md:6".into());
+    assert!(doctrine_problem(&c, &tracked, &read).is_some());
+    c.doctrine_ref = Some("AGENTS.md".into());
+    assert!(doctrine_problem(&c, &tracked, &read).is_some());
+    let mut u = synthetic("unguarded");
+    u.unguarded_reason = Some("too short to say anything specific".into());
+    assert!(unguarded_reason_problem(&u).is_some());
+    u.unguarded_reason = Some("the failure lives in a human review habit and no repository text or runtime path shows it".into());
+    assert!(unguarded_reason_problem(&u).is_none());
 }
