@@ -8,10 +8,10 @@ bee:
   id: workflow-state-error-ledger-reader
   lifecycle: active
   areas: [workflow-state]
-  decisions: ["factory-p0b-error-ledger D9, D10, D11 (docs/history/factory-p0b-error-ledger/CONTEXT.md)", "factory-p1-eval-upkeep D6, D7 (docs/history/factory-p1-eval-upkeep/CONTEXT.md)"]
+  decisions: ["factory-p0b-error-ledger D9, D10, D11 (docs/history/factory-p0b-error-ledger/CONTEXT.md)", "factory-p1-eval-upkeep D6, D7 (docs/history/factory-p1-eval-upkeep/CONTEXT.md)", "verify-results D11 (docs/history/verify-results/CONTEXT.md)"]
   sources: [docs/history/factory-p0b-error-ledger/CONTEXT.md, docs/history/factory-p0b-error-ledger/plan.md]
   authoritative_for: "workflow-state: how the error ledger is read, grouped and fed to feedback"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/tests/critical_signatures.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/report_errors.rs, packages/bee-rs/crates/bee/src/verbs/backlog.rs, packages/bee-rs/crates/bee/src/verbs/fix_at.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/feedback.rs, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/tests/critical_signatures.rs]
   verified_at: 2026-12-12
 ---
 
@@ -28,6 +28,8 @@ Read when: `bee report errors` shows a count you cannot place, a hook crash or s
 <!-- /bee:not-a-deferral -->
 - The `unclassified` share and the share of `cli-refusal` rows carrying a feature are printed so the reader sees how much of the ledger it cannot explain; they are coverage numbers, not a verdict.
 - `--by pattern` tags each row whose `detail` text matches a critical pattern's `bee.signature` regex with that pattern's id, and counts an identical event written twice once. Rows with no `detail`, or no match, group under `(none)`. A pattern whose signature does not compile is skipped, not an error; `critical_signatures.rs` is what proves every critical pattern compiles, matches its `signature_sample` and matches no other pattern's sample. Lesson-style patterns carry a kebab slug as signature, the tag an author writes into a decision or cell note; only patterns whose failure prints text carry a prose regex.
+- `--by origin` answers who should fix a row, not what failed: guard denials form their own `guard_denied` group so a correct refusal is never read as a crash, `hook-crash` and `detector` rows stay framework, and a code that names a missing input or spec is requirement whatever its source. A `tool-failure` is framework only when its surface is `bee`-prefixed, otherwise environment: a guess that the surface names the tool that failed, wrong for a tool that wraps a bee call. Groups also list the critical pattern ids their rows matched.
+- `bee backlog fix-at close` replays the group's recorded `guard_cmd` (the one on its latest close row) and refuses a different `--guard-cmd`; the close row records `replay_exit`. A group that never had a close has no recorded command, so the first close still takes `--guard-cmd` from the caller and runs it green: a rejected option was a finding-row field, which needs a new `backlog add` flag and registry entry. `--kept` on a rejudge group closes with no replay.
 
 ## Feedback
 
