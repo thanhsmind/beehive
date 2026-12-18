@@ -12,8 +12,8 @@ bee:
   sources: ["claude-settings-baseline cell csb-1 (2026-11-10; the baseline constant, the add-only merge, the durable opt-out and the notice)", claude-settings-baseline cell csb-2 (2026-11-10; installer pass-through in install.sh and install.ps1), "verification-ships-to-hosts cells vsh-1..vsh-4 (2026-09-01; the skill pair, the copy-only render path, the offer notice and the consent split — capped traces, independently goal-checked, and driven end to end against a throwaway host repo)", "shim-retire D2 retirement pass (cells shim-retire-2, shim-retire-6 self-onboard proof, 2026-07-14)", "installer-hardening ih-1..ih-6 (cells, 2026-07-13; flushed capture stub 92c9bcf6)", "fanout-delegation D1 (stale advisor key tolerance, 2026-07-12)", "capture stub b57f6470-bac2-422a-9dea-1bb4cc93bc0e (shipped config sample carries a per-surface doc block, all model-slot shapes, gate-bypass levels, hook toggles, and the external-command tier's gather-only contract; flushed 2026-07-19)", "docs/specs/onboarding.md#R13", "docs/specs/onboarding.md#R14", "docs/specs/onboarding.md#E6", "docs/specs/onboarding.md#E15", "docs/specs/onboarding.md#P14", docs/history/nightly-product-drive/CONTEXT.md]
   authoritative_for: "onboarding: the artifacts a host project receives and keeps"
   anchors: [.claude/settings.json, packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs, packages/bee-rs/crates/bee/src/onboard/notices.rs, packages/bee-rs/crates/bee/src/onboard/templates.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee/AGENTS.windows.md, packages/bee-rs/crates/bee/src/onboard/merge.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs, scripts/install.sh, scripts/install.ps1, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/DEPLOY.template.md, skills/bee-deploying/references/nightly-drive.sh.template]
-  verified_at: 2026-12-12
-  verified_commit: 701e040a635e5a192db2626afbbeb0aec7f32c9d
+  verified_at: 2026-12-18
+  verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
 
 # Onboarding — The Artifacts a Host Project Receives and Keeps
@@ -301,7 +301,7 @@ not thereby agreed that every future commit should become slower.
   (`onboard/merge.rs`). Provenance: cell `wsd-1`, commit 8b93d749.
 
 - `.bee/config-sample.json` — the annotated, copyable configuration reference
-  (`_doc` block per top-level key); `.bee/config-sample-cli-executors.json` —
+  (one top-level `_doc` object, and inline notes inside each section); `.bee/config-sample-cli-executors.json` —
   full external-command executor examples; scripts/tests/test_config_samples_safe.mjs (retired with the Node runtime, 2026-08-02)
   keeps both inert (never diffs against the live `.bee/config.json`).
 
@@ -328,8 +328,9 @@ not thereby agreed that every future commit should become slower.
   which would write bee-* skills, the AGENTS block and `.bee/bin` from nothing.
   The `engine_not_found` refusal names this command when `.bee/verify/` holds a
   skill directory. The registry flag entry is hand-edited in
-  `generated/registry_payload.json` (no generator exists) and the distinct-flag
-  pin in `catalog.rs` moved to 246 for `verify-only`. Key test:
+  `packages/bee-rs/crates/bee/src/generated/registry_payload.json` (no generator
+  exists), and the cell bumped the distinct-flag pin `PINNED_FLAG_COUNT` in
+  `catalog.rs` for `verify-only` (the pin moves with every new flag). Key test:
   `verify_only_apply_renders_every_runtime_home_with_no_engine_visible`.
   Provenance: cell `vrs-1`.
 

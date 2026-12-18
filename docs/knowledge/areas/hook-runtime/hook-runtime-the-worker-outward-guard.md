@@ -11,8 +11,8 @@ bee:
   decisions: [merge-guard-live-count D1-D5, leader-call-thrift D3, worker-outward-guard D1-D11, guard-config-and-class D3, paseo-pi-hardening D5 be1699f8, paseo-pi-hardening D9 e2af1dab, "contract:worker-guard 9659395e", wave-chain-thrift D3]
   sources: [docs/history/merge-guard-live-count/CONTEXT.md, docs/history/worker-outward-guard/CONTEXT.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/wave-chain-thrift/CONTEXT.md]
   anchors: [packages/bee-rs/crates/bee/src/herding/run.rs, .pi/extensions/bee-guard/events.ts, .pi/extensions/bee-guard/index.ts, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/tests/pi_worker_guard_contracts.rs]
-  verified_at: 2026-12-01
-  verified_commit: daee1801ea3f6d63432a15b1f07ba3c2a0fbe4fb
+  verified_at: 2026-12-18
+  verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
 
 ## Purpose
@@ -61,7 +61,7 @@ The `worker-guard` hook guards shell commands for Paseo workers and the Pi super
 
 Under `BEE_HERDING_WORKER`, most hooks exit immediately with code 0. Four hook names run past the marker short-circuit: `activity`, `worker-guard`, `write-guard` and `agy-belt` (agy-runtime D9). `agy-belt` is a translator: the child hooks it starts inherit the marker and keep these same rules.
 
-For a read-only herded job (`BEE_HERDING_READ_ONLY` with `BEE_HERDING_JOB_ID`), the hook judges every tool request first, write tools included. All other checks (Mode A, Mode B and the full-suite check) judge only shell requests (`Bash` tool). It reads `PreToolUse` JSON input from stdin. Mode A and Mode B judge the command text alone; the read-only mailbox rule and the full-suite check resolve paths against the payload `cwd`.
+For a read-only herded job (`BEE_HERDING_READ_ONLY` with `BEE_HERDING_JOB_ID`), the hook judges every tool request first, write tools included. Mode A also denies every `mcp__paseo__*` tool request. Mode B and the full-suite check judge only shell requests (`Bash` tool). It reads `PreToolUse` JSON input from stdin. Mode A and Mode B judge the command text alone; the read-only mailbox rule and the full-suite check resolve paths against the payload `cwd`.
 
 ### Mode A: Paseo worker guard
 
