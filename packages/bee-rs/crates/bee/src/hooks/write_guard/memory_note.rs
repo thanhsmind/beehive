@@ -93,31 +93,30 @@ fn latest_touch(meta: &std::fs::Metadata) -> Option<SystemTime> {
 
 pub(crate) type NoteSnapshot = BTreeMap<String, String>;
 
+#[cfg(unix)]
+fn note_stamp(_path: &Path, meta: &std::fs::Metadata) -> String {
+    use std::os::unix::fs::MetadataExt;
+    format!(
+        "{}:{}:{}:{}.{}:{}.{}",
+        meta.dev(),
+        meta.ino(),
+        meta.len(),
+        meta.mtime(),
+        meta.mtime_nsec(),
+        meta.ctime(),
+        meta.ctime_nsec()
+    )
+}
+
+#[cfg(not(unix))]
 fn note_stamp(path: &Path, meta: &std::fs::Metadata) -> String {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        format!(
-            "{}:{}:{}:{}.{}:{}.{}",
-            meta.dev(),
-            meta.ino(),
-            meta.len(),
-            meta.mtime(),
-            meta.mtime_nsec(),
-            meta.ctime(),
-            meta.ctime_nsec()
-        )
-    }
-    #[cfg(not(unix))]
-    {
-        let modified = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).unwrap_or_default();
-        let digest = std::fs::read(path).map_or(0, |bytes| {
-            bytes
-                .iter()
-                .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3))
-        });
-        format!("0:0:{}:{}:{digest:016x}", meta.len(), modified.as_nanos())
-    }
+    let modified = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).unwrap_or_default();
+    let digest = std::fs::read(path).map_or(0, |bytes| {
+        bytes
+            .iter()
+            .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3))
+    });
+    format!("0:0:{}:{}:{digest:016x}", meta.len(), modified.as_nanos())
 }
 
 fn collect_notes(
