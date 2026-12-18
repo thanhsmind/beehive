@@ -3330,6 +3330,100 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
     ],
     "action": "Independent tester for cell vr-35. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-35$') and its report. Drive `bee hook write-guard` with real tool payloads as a worker (BEE_HERDING_WORKER=1) and as a leader: the 31 write cases of the vr-32t report plus perl -pi, dd of=, truncate, install, rsync and ln to .bee/audit.jsonl, .bee/runtime/workflows/*/state.json and .bee/lanes/*.json; then re-run case F5r of the vr-26t report end to end in a throwaway sandbox with the built binary and record the result. Never touch this repo's own .bee store. Run the cell verify. Add tests for any case not covered, in the test files this cell lists. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-35t.md and commit with trailer cell: vr-35t. A red result is a finding: record it and stop; do not fix product code.",
     "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust"
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "524a59df-8977-4ec0-8d38-523c89ed4c4c",
+      "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-36",
+    "title": "Refuse directory copies and archive extracts into the bee store and file CI at the merge door",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "docs/history/verify-results/reports/vr-36.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-35t.md",
+      "docs/history/verify-results/reports/vr-33t.md"
+    ],
+    "action": "BEE-02/BEE-01, red findings of docs/history/verify-results/reports/vr-35t.md and vr-33t.md. (1) store_write_verb (write_guard guards.rs about lines 85-96) never matches a destination directory: `cp -r forge/runtime forge/audit.jsonl .bee/`, `tar -xf forge.tar -C .bee`, and `cd .bee/lanes && truncate -s0 x.json` pass and forge F5r to accepted. Refuse any tool-call command whose write destination is the .bee directory itself or a directory that contains the protected records (.bee, .bee/runtime, .bee/runtime/workflows, .bee/lanes), for cp, mv, rsync, install, ln, tar -x/-C, unzip -d, git checkout/restore into those paths, and resolve a preceding cd in the same command. Worker and leader alike. (2) Fix verdict_acceptance_trust.rs project() which writes phase \"executing\", not a recognized phase, so leader tests pass via the phase guard instead of the store rule: use a real phase so the store rule is what refuses. (3) worktree/ci_door.rs calls ci_group::check_sha and ignores report.fixture: in enforce and observe mode, a fixture-sourced CI report never counts as pass at the merge door; record it as fixture. Tests through the real hook dispatch and the merge door function. Update verdict-protocol.md: list exactly what the guard covers and the residual (a process outside any agent hook, or a shell form the parser cannot see; WD keeps Bee accepted as a claim). Report in docs/history/verify-results/reports/vr-36.md. Commit with trailer cell: vr-36.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ci_door",
+    "must_haves": {
+      "truths": [
+        "a directory copy or archive extract into the bee store is refused for worker and leader",
+        "a fixture CI report never passes the merge door"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 and BEE-01."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No product code changed",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the write guard."
+    },
+    "id": "vr-36t",
+    "title": "Check vr-36 independently",
+    "deps": [
+      "vr-36"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-36t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-36.md"
+    ],
+    "action": "Independent tester for cell vr-36. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-36$') and its report. Drive `bee hook write-guard` with real tool payloads as a worker (BEE_HERDING_WORKER=1) and as a leader in phase swarming: every case of the vr-35t report, the cp -r, tar -C, unzip -d, rsync, cd-then-write forms into .bee, .bee/runtime, .bee/lanes; then re-run F5r end to end in a throwaway sandbox with the built binary. Check the merge door with a fixture CI file. Never touch this repo's own .bee store. Run the cell verify. Add tests for any case not covered, in the test files this cell lists. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-36t.md and commit with trailer cell: vr-36t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ci_door"
   }
 ]
 ```
