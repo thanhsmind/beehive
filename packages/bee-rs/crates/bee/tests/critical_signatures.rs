@@ -609,3 +609,91 @@ fn two_distinct_release_on_red_events_count_two_and_a_near_miss_stays_untagged()
     assert_eq!(none["count"], 1, "{report}");
     assert_eq!(groups.len(), 2, "{report}");
 }
+
+fn vr_41_rows() -> Vec<Vec<String>> {
+    let text = std::fs::read_to_string(repo_root().join("docs/history/verify-results/reports/vr-41.md")).unwrap();
+    text.lines()
+        .filter(|l| l.starts_with("| 2026"))
+        .map(|l| l.split('|').map(|c| c.trim().to_string()).collect())
+        .collect()
+}
+
+fn audited_stems() -> Vec<String> {
+    let text = std::fs::read_to_string(repo_root().join("docs/history/verify-results/reports/vr-30.md")).unwrap();
+    let first = text.split("## The 8 added").next().unwrap();
+    first.lines().filter(|l| l.starts_with("| 2026")).map(|l| l.split('|').nth(1).unwrap().trim().to_string()).collect()
+}
+
+fn pair_status(c: &Critical) -> &'static str {
+    let has_signature = !is_behavioral(c) && c.signature.is_some();
+    let has_test = c.regression_test.as_deref().is_some_and(|t| !t.is_empty());
+    match (has_signature, has_test) {
+        (true, true) => "both",
+        (true, false) => "signature only",
+        (false, true) => "test only",
+        (false, false) => "neither",
+    }
+}
+
+#[test]
+fn the_vr_41_table_matches_the_frontmatter() {
+    let all = criticals();
+    let rows = vr_41_rows();
+    let stems = audited_stems();
+    assert_eq!(stems.len(), 52, "vr-30.md must list the 52 audited patterns");
+    let mut named: Vec<&str> = rows.iter().map(|r| r[1].as_str()).collect();
+    named.sort_unstable();
+    let mut want: Vec<&str> = stems.iter().map(String::as_str).collect();
+    want.sort_unstable();
+    assert_eq!(named, want, "vr-41.md must have exactly one row for each of the 52 audited patterns");
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for row in &rows {
+        let c = all.iter().find(|c| c.file.trim_end_matches(".md") == row[1]).unwrap_or_else(|| panic!("{}: not a critical pattern", row[1]));
+        let status = pair_status(c);
+        assert_eq!(row[4], status, "{}: vr-41.md status differs from frontmatter", row[1]);
+        let want_signature = if status.starts_with("signature") || status == "both" {
+            format!("yes: `{}`", c.signature.clone().unwrap_or_default().replace('|', "/"))
+        } else {
+            "no".to_string()
+        };
+        assert_eq!(row[2], want_signature, "{}: vr-41.md signature cell differs from frontmatter", row[1]);
+        let want_test = match c.regression_test.as_deref().filter(|t| !t.is_empty()) {
+            Some(t) => format!("yes: `{t}`"),
+            None => "no".to_string(),
+        };
+        assert_eq!(row[3], want_test, "{}: vr-41.md regression test cell differs from frontmatter", row[1]);
+        if status != "both" {
+            assert!(!row[5].is_empty() && row[5] != "-", "{}: a row that is not both needs its reason", row[1]);
+            assert!(!row[6].is_empty() && row[6] != "-", "{}: a row that is not both needs a closing PRD ID or none", row[1]);
+        }
+        if is_declared_unguarded(c) {
+            assert_eq!(row[5], c.unguarded_reason.clone().unwrap_or_default().replace('|', "/"), "{}: exception reason differs from frontmatter", row[1]);
+            assert_ne!(status, "both", "{}: an exception is never counted as done", row[1]);
+        }
+        *counts.entry(status).or_default() += 1;
+    }
+    let count = |k: &str| counts.get(k).copied().unwrap_or(0);
+    let text = std::fs::read_to_string(repo_root().join("docs/history/verify-results/reports/vr-41.md")).unwrap();
+    let line = format!(
+        "Both signature and regression test: {} of 52. Signature only: {}. Test only: {}. Neither: {}.",
+        count("both"),
+        count("signature only"),
+        count("test only"),
+        count("neither")
+    );
+    assert!(text.contains(&line), "vr-41.md has no count line starting {line:?}");
+}
+
+#[test]
+fn every_named_regression_test_exists() {
+    let tree = source_tree_text();
+    let mut missing = Vec::new();
+    for c in criticals() {
+        if let Some(name) = c.regression_test.as_deref().filter(|t| !t.is_empty()) {
+            if !tree.contains(&format!("fn {name}(")) {
+                missing.push(format!("{}: regression_test {name} is not a fn in the bee source tree", c.file));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{missing:#?}");
+}

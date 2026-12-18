@@ -11,6 +11,7 @@ bee:
   sources: ["skill-report-stamps wave (cells srs-1, srs-2, srs-3 — all three capped with --sync-ack, 2026-08-25)", "wave-guard-gaps cell wgg-1 (decision f8be49c9 — the fix moved enforcement to authoring time)", "capture-queue measurement 2026-08-25: 157 pending stubs, 155 source touches-sweep, 0 settlements"]
   polarity: pitfall
   critical: true
+  regression_test: a_bare_skill_name_prediction_is_named_as_a_format_error
   signature: "predicted but untouched: \\S+"
   signature_sample: "predicted but untouched: bee-reviewing"
   signature_source: "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs:10739"

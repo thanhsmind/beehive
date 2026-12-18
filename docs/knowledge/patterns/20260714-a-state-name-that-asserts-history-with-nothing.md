@@ -11,6 +11,7 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT6", "original feature: chain-integrity"]
   polarity: pitfall
   critical: true
+  regression_test: compounding_is_never_settable_directly
   signature: is not settable directly — it is produced only by RECORDING a real scribing run
   signature_kind: signature
   signature_sample: is not settable directly — it is produced only by RECORDING a real scribing run

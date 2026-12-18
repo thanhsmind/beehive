@@ -11,6 +11,7 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT20", "original feature: model-tier-guard", docs/history/learnings/20260711-model-tier-guard.md]
   polarity: pitfall
   critical: true
+  regression_test: marker_allows_anchored_only
   signature: "does not count, and a marker in any other field is ignored"
   signature_kind: signature
   signature_sample: "start of the message does not count, and a marker in any other field is ignored"

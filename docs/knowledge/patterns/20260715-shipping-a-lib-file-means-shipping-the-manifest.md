@@ -12,6 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   anchors: [packages/bee-rs/crates/bee/src/devtools/release_manifest.rs, packages/bee-rs/crates/bee/src/verbs/cells/obligation.rs]
+  regression_test: regen_obligation_fires_refuses_and_can_be_acked
   signature: REGEN_OBLIGATION — cell
   signature_kind: signature
   signature_sample: REGEN_OBLIGATION — cell

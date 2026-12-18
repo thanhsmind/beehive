@@ -11,6 +11,7 @@ bee:
   sources: ["worktree-concurrency-guard session (2026-07-24): rel1150-1 (release-1-15-0, unrelated feature) blocked state start-feature in TWO separately created fresh worktrees before this feature could begin; filed as its own PBI p-9c48a67c, feature worktree-scaffolding-cell-leak"]
   polarity: pitfall
   critical: true
+  regression_test: start_feature_refuses_over_a_claimed_cell_with_zero_mutations
   signature: "startFeature: refused — claimed cell\\(s\\) remain: "
   signature_sample: "startFeature: refused — claimed cell(s) remain: "
   signature_source: "packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs:558"
