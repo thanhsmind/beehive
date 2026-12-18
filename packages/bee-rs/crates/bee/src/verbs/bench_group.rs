@@ -200,9 +200,52 @@ impl Tokens {
         self.cache_read += other.cache_read;
         self.cache_write += other.cache_write;
     }
+}
 
-    fn to_json(self) -> Value {
-        json!({"input": self.input, "output": self.output, "cache_read": self.cache_read, "cache_write": self.cache_write})
+pub const SOURCE_NONE: &str = "none";
+pub const SOURCE_TRANSCRIPT: &str = "transcript";
+pub const SOURCE_JOB_RECORD: &str = "job-record";
+pub const SOURCE_LEGACY: &str = "runs.jsonl";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Measured {
+    pub tokens: Tokens,
+    pub source: String,
+}
+
+fn tokens_json(measured: Option<&Measured>) -> Value {
+    match measured {
+        Some(m) => json!({"input": m.tokens.input, "output": m.tokens.output, "cache_read": m.tokens.cache_read, "cache_write": m.tokens.cache_write, "source": m.source}),
+        None => json!({"input": null, "output": null, "cache_read": null, "cache_write": null, "source": SOURCE_NONE}),
+    }
+}
+
+pub fn job_id_for(batch: &str, task: &str, variant: Option<&str>, setup: &str, k: u64) -> String {
+    format!("bench-{batch}-{task}-{}{setup}-{k}", variant.map(|v| format!("{v}-")).unwrap_or_default())
+}
+
+pub fn job_usage(root: &Path, job_id: &str) -> Option<Measured> {
+    let record = std::fs::read_to_string(root.join(".bee").join("mailbox").join(job_id).join("job.json")).ok()?;
+    let usage = serde_json::from_str::<Value>(&record).ok()?.get("usage")?.clone();
+    let n = |key: &str| usage.get(key).and_then(Value::as_u64);
+    Some(Measured {
+        tokens: Tokens { input: n("input")?, output: n("output")?, cache_read: n("cache_read")?, cache_write: n("cache_write")? },
+        source: usage.get("source").and_then(Value::as_str).filter(|s| !s.is_empty()).unwrap_or(SOURCE_JOB_RECORD).to_string(),
+    })
+}
+
+fn row_tokens(root: &Path, row: &Value) -> Option<Measured> {
+    let t = &row["tokens"];
+    let n = |key: &str| t.get(key).and_then(Value::as_u64).unwrap_or(0);
+    let source = t.get("source").and_then(Value::as_str);
+    let recorded = Tokens { input: n("input"), output: n("output"), cache_read: n("cache_read"), cache_write: n("cache_write") };
+    match source {
+        _ if recorded != Tokens::default() => Some(Measured { tokens: recorded, source: source.unwrap_or(SOURCE_LEGACY).to_string() }),
+        Some(s) if s != SOURCE_NONE => Some(Measured { tokens: recorded, source: s.to_string() }),
+        _ => {
+            let job_id = job_id_for(row["batch"].as_str()?, row["task"].as_str()?, row["variant"].as_str().filter(|v| !v.is_empty()), row["setup"].as_str()?, row["k"].as_u64()?);
+            job_usage(root, &job_id).map(|m| Measured { tokens: m.tokens, source: SOURCE_JOB_RECORD.to_string() })
+        }
     }
 }
 
@@ -441,6 +484,7 @@ pub trait Host {
     fn remove_worktree(&mut self, worktree: &Path);
     fn now(&self) -> f64;
     fn pause(&mut self);
+    fn usage(&self, job_id: &str) -> Option<Measured>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -476,8 +520,8 @@ pub struct RunSpec<'a> {
 }
 
 fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value, Tokens, Outcome) {
-    let job_id = format!("bench-{}-{}-{}{}-{}", spec.batch, spec.task.id, spec.variant.map(|v| format!("{}-", v.name)).unwrap_or_default(), spec.setup, spec.k);
-    let row = |outcome: Outcome, cap: Option<&str>, tokens: Tokens, secs: f64, commit: &str, checks: Vec<Value>, note: Option<String>, denies: u64| {
+    let job_id = job_id_for(spec.batch, &spec.task.id, spec.variant.map(|v| v.name.as_str()), spec.setup, spec.k as u64);
+    let row = |outcome: Outcome, cap: Option<&str>, tokens: Option<&Measured>, secs: f64, commit: &str, checks: Vec<Value>, note: Option<String>, denies: u64| {
         json!({
             "schema": ROW_SCHEMA,
             "batch": spec.batch,
@@ -491,7 +535,7 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
             "category": spec.task.category,
             "outcome": outcome.as_str(),
             "cap": cap,
-            "tokens": tokens.to_json(),
+            "tokens": tokens_json(tokens),
             "secs": secs.round() as u64,
             "commit": commit,
             "checks": checks,
@@ -500,7 +544,7 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
         })
     };
     if let Err(why) = host.add_worktree(&spec.worktree, &spec.task.base) {
-        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
+        return (row(Outcome::Error, None, None, 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
     }
     if let Some(variant) = spec.variant
         && let Err(why) = host.apply_variant(&spec.worktree, &variant.drops)
@@ -508,13 +552,13 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
         if !spec.keep {
             host.remove_worktree(&spec.worktree);
         }
-        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
+        return (row(Outcome::Error, None, None, 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
     }
     if let Err(why) = host.scrub(&spec.worktree, &spec.task.forbid) {
         if !spec.keep {
             host.remove_worktree(&spec.worktree);
         }
-        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
+        return (row(Outcome::Error, None, None, 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
     }
     let launch = Launch {
         job_id: job_id.clone(),
@@ -529,7 +573,7 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
         if !spec.keep {
             host.remove_worktree(&spec.worktree);
         }
-        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
+        return (row(Outcome::Error, None, None, 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
     }
     let started = host.now();
     let elapsed = |host: &dyn Host| (host.now() - started).max(0.0);
@@ -569,7 +613,9 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
     if !spec.keep {
         host.remove_worktree(&spec.worktree);
     }
-    (row(outcome, cap, tokens, secs, &commit, checks, note, guard_denies(&text)), tokens, outcome)
+    let recorded = host.usage(&job_id).or_else(|| (tokens != Tokens::default()).then(|| Measured { tokens, source: SOURCE_TRANSCRIPT.to_string() }));
+    let spent = recorded.as_ref().map_or(tokens, |m| m.tokens);
+    (row(outcome, cap, recorded.as_ref(), secs, &commit, checks, note, guard_denies(&text)), spent, outcome)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -776,6 +822,10 @@ impl Host for RealHost {
 
     fn now(&self) -> f64 {
         self.started.elapsed().as_secs_f64()
+    }
+
+    fn usage(&self, job_id: &str) -> Option<Measured> {
+        job_usage(&self.root, job_id)
     }
 
     fn pause(&mut self) {
@@ -1021,6 +1071,9 @@ fn spread(values: &[u64]) -> Spread {
 }
 
 fn spread_json(values: &[u64]) -> Value {
+    if values.is_empty() {
+        return Value::Null;
+    }
     let s = spread(values);
     json!({"mean": s.mean, "min": s.min, "max": s.max})
 }
@@ -1040,22 +1093,27 @@ fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
         let key = (label("suite_version", UNVERSIONED), label("category", UNCATEGORIZED), row["task"].as_str().unwrap_or_default().to_string(), row["setup"].as_str().unwrap_or_default().to_string());
         groups.entry(key).or_default().push(row);
     }
+    let measured_of = |runs: &[Value]| runs.iter().filter_map(|r| row_tokens(root, r)).map(|m| m.tokens).collect::<Vec<Tokens>>();
+    let all_rows: Vec<Value> = groups.values().flatten().cloned().collect();
+    let measured_rows = measured_of(&all_rows).len();
     let rows: Vec<Value> = groups
         .iter()
         .map(|((suite_version, category, task, setup), runs)| {
             let count = |outcome: &str| runs.iter().filter(|r| r["outcome"] == outcome).count();
             let column = |f: &dyn Fn(&Value) -> u64| runs.iter().map(f).collect::<Vec<u64>>();
+            let measured = measured_of(runs);
             json!({
                 "suite_version": suite_version,
                 "category": category,
                 "task": task,
                 "setup": setup,
                 "runs": runs.len(),
+                "measured": measured.len(),
                 "correct": count("correct"),
                 "capped": count("capped"),
                 "contaminated": count("contaminated"),
-                "output": spread_json(&column(&|r| r["tokens"]["output"].as_u64().unwrap_or(0))),
-                "cache_read": spread_json(&column(&|r| r["tokens"]["cache_read"].as_u64().unwrap_or(0))),
+                "output": spread_json(&measured.iter().map(|t| t.output).collect::<Vec<u64>>()),
+                "cache_read": spread_json(&measured.iter().map(|t| t.cache_read).collect::<Vec<u64>>()),
                 "secs": spread_json(&column(&|r| r["secs"].as_u64().unwrap_or(0))),
             })
         })
@@ -1072,20 +1130,22 @@ fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
             .map(|(name, runs)| {
                 let correct = runs.iter().filter(|r| r["outcome"] == "correct").count();
                 let column = |f: &dyn Fn(&Value) -> u64| runs.iter().map(f).collect::<Vec<u64>>();
+                let measured = measured_of(runs);
                 json!({
                     "variant": name,
                     "runs": runs.len(),
+                    "measured": measured.len(),
                     "correct": correct,
                     "pass_rate": (correct as f64 / runs.len().max(1) as f64 * 100.0).round() as u64,
-                    "output": spread_json(&column(&|r| r["tokens"]["output"].as_u64().unwrap_or(0))),
-                    "cache_read": spread_json(&column(&|r| r["tokens"]["cache_read"].as_u64().unwrap_or(0))),
+                    "output": spread_json(&measured.iter().map(|t| t.output).collect::<Vec<u64>>()),
+                    "cache_read": spread_json(&measured.iter().map(|t| t.cache_read).collect::<Vec<u64>>()),
                     "secs": spread_json(&column(&|r| r["secs"].as_u64().unwrap_or(0))),
                     "guard_denies": column(&|r| r["guard_denies"].as_u64().unwrap_or(0)).iter().sum::<u64>(),
                 })
             })
             .collect()
     };
-    Ok(json!({"batch": batch, "rows": rows, "variants": variants, "footer": REPORT_FOOTER}))
+    Ok(json!({"batch": batch, "rows": rows, "variants": variants, "tokens_measured": {"measured": measured_rows, "rows": all_rows.len()}, "footer": REPORT_FOOTER}))
 }
 
 fn render_report(out: &Value) -> String {
@@ -1098,7 +1158,7 @@ fn render_report(out: &Value) -> String {
             Some(b) => format!("bench report (batch {b}): mean (min-max)"),
             None => "bench report (all batches): mean (min-max)".to_string(),
         });
-        let cell = |v: &Value| format!("{} ({}-{})", v["mean"], v["min"], v["max"]);
+        let cell = |v: &Value| if v.is_null() { "not measured".to_string() } else { format!("{} ({}-{})", v["mean"], v["min"], v["max"]) };
         let mut group = (String::new(), String::new());
         for r in &rows {
             let here = (r["suite_version"].as_str().unwrap_or(UNVERSIONED).to_string(), r["category"].as_str().unwrap_or(UNCATEGORIZED).to_string());
@@ -1107,7 +1167,7 @@ fn render_report(out: &Value) -> String {
                 group = here;
             }
             lines.push(format!(
-                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {}",
+                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {} | tokens measured {}/{}",
                 r["task"].as_str().unwrap_or_default(),
                 r["setup"].as_str().unwrap_or_default(),
                 r["runs"],
@@ -1117,16 +1177,18 @@ fn render_report(out: &Value) -> String {
                 cell(&r["output"]),
                 cell(&r["cache_read"]),
                 cell(&r["secs"]),
+                r["measured"],
+                r["runs"],
             ));
         }
     }
     let variants = out["variants"].as_array().cloned().unwrap_or_default();
     if !variants.is_empty() {
         lines.push("per variant: pass rate | output | cache_read | secs | guard denies".to_string());
-        let cell = |v: &Value| format!("{} ({}-{})", v["mean"], v["min"], v["max"]);
+        let cell = |v: &Value| if v.is_null() { "not measured".to_string() } else { format!("{} ({}-{})", v["mean"], v["min"], v["max"]) };
         for v in &variants {
             lines.push(format!(
-                "  {}: pass {}% ({}/{}) | output {} | cache_read {} | secs {} | guard denies {}",
+                "  {}: pass {}% ({}/{}) | output {} | cache_read {} | secs {} | guard denies {} | tokens measured {}/{}",
                 v["variant"].as_str().unwrap_or_default(),
                 v["pass_rate"],
                 v["correct"],
@@ -1135,10 +1197,16 @@ fn render_report(out: &Value) -> String {
                 cell(&v["cache_read"]),
                 cell(&v["secs"]),
                 v["guard_denies"],
+                v["measured"],
+                v["runs"],
             ));
         }
     }
     lines.push(String::new());
+    lines.push(format!(
+        "tokens measured in {} of {} rows; the others are not measured and are left out of token means",
+        out["tokens_measured"]["measured"], out["tokens_measured"]["rows"]
+    ));
     lines.push(out["footer"].as_str().unwrap_or(REPORT_FOOTER).to_string());
     lines.join("\n")
 }
@@ -1224,6 +1292,7 @@ mod tests {
         at_launch: RefCell<Vec<bool>>,
         start_resets_clock: bool,
         scrubbed: RefCell<Vec<String>>,
+        usage: Option<Measured>,
     }
 
     impl Fake {
@@ -1248,6 +1317,7 @@ mod tests {
                 at_launch: RefCell::new(vec![]),
                 start_resets_clock: false,
                 scrubbed: RefCell::new(vec![]),
+                usage: None,
             }
         }
     }
@@ -1316,7 +1386,11 @@ mod tests {
         fn now(&self) -> f64 {
             self.clock
         }
-        fn pause(&mut self) {
+        fn usage(&self, _: &str) -> Option<Measured> {
+        self.usage.clone()
+    }
+
+    fn pause(&mut self) {
             self.clock += self.step;
             if let Some(next) = self.transcripts.pop_front() {
                 self.last = next;
@@ -1626,7 +1700,7 @@ mod tests {
         assert_eq!(first["schema"], ROW_SCHEMA);
         assert_eq!((first["task"].as_str(), first["setup"].as_str(), first["k"].as_u64()), (Some("t1"), Some("opus"), Some(1)));
         assert_eq!((first["base"].as_str(), first["commit"].as_str(), first["batch"].as_str()), (Some("abc123"), Some("deadbeef"), Some("b1")));
-        assert_eq!(first["tokens"], json!({"input": 1, "output": 10, "cache_read": 20, "cache_write": 2}));
+        assert_eq!(first["tokens"], json!({"input": 1, "output": 10, "cache_read": 20, "cache_write": 2, "source": "transcript"}));
         assert_eq!(written[3]["setup"], "sonnet");
         assert_eq!(written[3]["k"], 2);
     }
@@ -1728,6 +1802,113 @@ mod tests {
         tmp
     }
 
+    fn write_job_record(root: &Path, job_id: &str, usage: Value) {
+        let dir = root.join(".bee").join("mailbox").join(job_id);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("job.json"), json!({"job_id": job_id, "usage": usage}).to_string()).unwrap();
+    }
+
+    fn full_usage(output: u64) -> Value {
+        json!({"input": 3, "output": output, "cache_read": 40, "cache_write": 5, "total_tokens": 48 + output, "source": "claude-transcript"})
+    }
+
+    #[test]
+    fn bench_job_usage_reads_the_four_counts_and_the_source_from_the_job_record() {
+        let tmp = store();
+        write_job_record(tmp.path(), "bench-b1-t1-opus-1", full_usage(7));
+        let m = job_usage(tmp.path(), "bench-b1-t1-opus-1").unwrap();
+        assert_eq!(m.tokens, Tokens { input: 3, output: 7, cache_read: 40, cache_write: 5 });
+        assert_eq!(m.source, "claude-transcript");
+    }
+
+    #[test]
+    fn bench_job_usage_is_none_for_an_absent_record_and_for_a_partial_usage() {
+        let tmp = store();
+        assert_eq!(job_usage(tmp.path(), "bench-b1-t1-opus-1"), None);
+        write_job_record(tmp.path(), "bench-b1-t1-opus-2", json!({"output": 7, "source": "claude-transcript"}));
+        assert_eq!(job_usage(tmp.path(), "bench-b1-t1-opus-2"), None);
+        let dir = tmp.path().join(".bee").join("mailbox").join("bench-b1-t1-opus-3");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("job.json"), "{\"job_id\": \"x\"}").unwrap();
+        assert_eq!(job_usage(tmp.path(), "bench-b1-t1-opus-3"), None);
+    }
+
+    #[test]
+    fn bench_run_takes_tokens_from_the_job_record_and_records_its_source() {
+        let tmp = store();
+        let mut host = finishing(&line("m1", 10, 20));
+        host.usage = Some(Measured { tokens: Tokens { input: 3, output: 7, cache_read: 40, cache_write: 5 }, source: "claude-transcript".to_string() });
+        let r = run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[task()], &setups(&["opus"]), 1, false, TS);
+        assert_eq!(r.rows[0]["tokens"], json!({"input": 3, "output": 7, "cache_read": 40, "cache_write": 5, "source": "claude-transcript"}));
+    }
+
+    #[test]
+    fn bench_run_with_no_job_record_and_no_transcript_usage_writes_null_tokens_with_source_none() {
+        let tmp = store();
+        let mut host = finishing("");
+        let r = run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[task()], &setups(&["opus"]), 1, false, TS);
+        assert_eq!(r.rows[0]["tokens"], json!({"input": null, "output": null, "cache_read": null, "cache_write": null, "source": "none"}));
+        assert_eq!(rows(tmp.path())[0]["tokens"]["source"], "none");
+    }
+
+    #[test]
+    fn bench_error_row_before_the_launch_has_null_tokens_not_zero() {
+        let tmp = store();
+        let mut host = Fake::new(vec![]);
+        host.worktree_fails = true;
+        let r = run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[task()], &setups(&["opus"]), 1, false, TS);
+        assert!(r.rows[0]["tokens"]["output"].is_null());
+        assert_eq!(r.rows[0]["tokens"]["source"], "none");
+    }
+
+    fn zero_row(batch: &str, task: &str, setup: &str, k: u32, outcome: &str) -> Value {
+        json!({"schema": ROW_SCHEMA, "batch": batch, "task": task, "setup": setup, "variant": null, "k": k, "outcome": outcome, "tokens": {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0}, "secs": 10})
+    }
+
+    #[test]
+    fn bench_report_reads_a_zero_row_from_the_job_record_and_names_it_measured() {
+        let tmp = store();
+        append_jsonl(&runs_path(tmp.path()), &zero_row("b9", "t1", "opus", 1, "correct")).unwrap();
+        write_job_record(tmp.path(), "bench-b9-t1-opus-1", full_usage(70));
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        let r = find(out["rows"].as_array().unwrap(), "t1", "opus");
+        assert_eq!((r["measured"].as_u64(), r["output"]["mean"].as_u64(), r["cache_read"]["mean"].as_u64()), (Some(1), Some(70), Some(40)));
+        assert_eq!((out["tokens_measured"]["measured"].as_u64(), out["tokens_measured"]["rows"].as_u64()), (Some(1), Some(1)));
+    }
+
+    #[test]
+    fn bench_report_means_leave_out_rows_without_a_record_and_a_group_with_none_is_not_measured() {
+        let tmp = store();
+        for (k, outcome) in [(1, "correct"), (2, "wrong"), (3, "correct")] {
+            append_jsonl(&runs_path(tmp.path()), &zero_row("b9", "t1", "opus", k, outcome)).unwrap();
+        }
+        append_jsonl(&runs_path(tmp.path()), &zero_row("b9", "t2", "opus", 1, "correct")).unwrap();
+        write_job_record(tmp.path(), "bench-b9-t1-opus-1", full_usage(100));
+        write_job_record(tmp.path(), "bench-b9-t1-opus-3", full_usage(300));
+        write_job_record(tmp.path(), "bench-b9-t1-opus-2", json!({"output": 9999}));
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        let rows = out["rows"].as_array().unwrap();
+        let r = find(rows, "t1", "opus");
+        assert_eq!((r["runs"].as_u64(), r["measured"].as_u64(), r["output"]["mean"].as_u64()), (Some(3), Some(2), Some(200)));
+        let u = find(rows, "t2", "opus");
+        assert_eq!(u["measured"].as_u64(), Some(0));
+        assert!(u["output"].is_null());
+        assert_eq!((out["tokens_measured"]["measured"].as_u64(), out["tokens_measured"]["rows"].as_u64()), (Some(2), Some(4)));
+        let text = render_report(&out);
+        assert!(text.contains("output not measured"), "{text}");
+        assert!(text.contains("tokens measured in 2 of 4 rows"), "{text}");
+        assert!(!text.contains("output 0 (0-0)"), "{text}");
+    }
+
+    #[test]
+    fn bench_report_keeps_a_row_that_already_holds_nonzero_tokens_without_a_lookup() {
+        let tmp = store();
+        append_jsonl(&runs_path(tmp.path()), &fixture_row("b9", "t1", "opus", 1, "correct", 55, 66, 5)).unwrap();
+        write_job_record(tmp.path(), "bench-b9-t1-opus-1", full_usage(999));
+        let out = report(tmp.path(), &report_opts(&[])).unwrap();
+        assert_eq!(find(out["rows"].as_array().unwrap(), "t1", "opus")["output"]["mean"].as_u64(), Some(55));
+    }
+
     fn report_opts(w: &[&str]) -> Opts {
         let mut a = vec!["bench", "report"];
         a.extend_from_slice(w);
@@ -1796,7 +1977,7 @@ mod tests {
         let cell = |v: &Value| format!("{} ({}-{})", v["mean"], v["min"], v["max"]);
         for r in out["rows"].as_array().unwrap() {
             let want = format!(
-                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {}",
+                "  {} {}: runs {} correct {} capped {} contaminated {} | output {} | cache_read {} | secs {} | tokens measured {}/{}",
                 r["task"].as_str().unwrap(),
                 r["setup"].as_str().unwrap(),
                 r["runs"],
@@ -1805,7 +1986,9 @@ mod tests {
                 r["contaminated"],
                 cell(&r["output"]),
                 cell(&r["cache_read"]),
-                cell(&r["secs"])
+                cell(&r["secs"]),
+                r["measured"],
+                r["runs"]
             );
             assert!(text.lines().any(|l| l == want), "{want}\n{text}");
         }
