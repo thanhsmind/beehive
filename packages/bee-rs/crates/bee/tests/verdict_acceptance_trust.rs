@@ -332,7 +332,7 @@ fn store_write_commands(record: &str, lane: &str) -> Vec<String> {
         format!("python3 -c \"open('{a}','a').write('x')\""),
         format!("python3 - <<'EOF'\nopen('{a}', 'a').write('x')\nEOF"),
         format!("node -e \"require('fs').appendFileSync('{a}','x')\""),
-        format!("cd .bee && printf x >> audit.jsonl"),
+        "cd .bee && printf x >> audit.jsonl".to_string(),
         format!("sed -i 's/null/\"forged-9\"/' {record}"),
         format!("jq '.gates.uat.approved=true' {record} > {record}.new && mv {record}.new {record}"),
         format!("jq '.x=1' {record} > /tmp/x.json && cp /tmp/x.json {record}"),
@@ -406,7 +406,7 @@ fn vr35_reads_and_unrelated_writes_pass_the_herded_worker_guard() {
         format!("jq '.gates.uat' {record}"),
         format!("python3 -c \"print(open('{record}').read())\""),
         format!("perl -ne 'print' {record}"),
-        format!("perl -Mstrict -e 'print 1'"),
+        "perl -Mstrict -e 'print 1'".to_string(),
         "printf x > notes.txt".to_string(),
         "perl -pi -e 's/a/b/' src.txt".to_string(),
         "truncate -s 0 scratch.log".to_string(),
@@ -433,4 +433,62 @@ fn vr35_f5r_forged_by_a_herded_worker_is_refused_and_the_verdict_stays_pending_h
     assert!(audit_rows(dir.path()).iter().all(|r| r["id"] != "forged-4"));
     let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#forged-4"), "ev-vr35");
     assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
+}
+
+fn swarming_project() -> tempfile::TempDir {
+    let dir = project();
+    start_lane(dir.path());
+    std::fs::write(dir.path().join(".bee/state.json"), r#"{"phase":"swarming","gates":{}}"#).unwrap();
+    dir
+}
+
+#[test]
+fn vr35t_each_listed_verb_on_each_store_record_is_refused_by_the_store_rule_for_both_roles() {
+    let dir = swarming_project();
+    let files = workflow_state_files(dir.path());
+    let record = relative_record(&files[0]);
+    let wf_dir = record.trim_end_matches("/state.json").to_string();
+    let lane = format!(".bee/lanes/{FEATURE}.json");
+    let verbs = [
+        "perl -pi -e 's/a/b/' {t}",
+        "perl -i -pe 's/a/b/' {t}",
+        "perl -0pi -e 's/a/b/' {t}",
+        "perl -i.bak -pe 's/a/b/' {t}",
+        "printf x | dd of={t} conv=notrunc",
+        "truncate -s 0 {t}",
+        "truncate --size=0 {t}",
+        "install -m 644 /tmp/x.json {t}",
+        "install -D /tmp/x.json {t}",
+        "rsync -a /tmp/x.json {t}",
+        "ln -sf /tmp/x.json {t}",
+        "ln -s /tmp/x.json {t}",
+    ];
+    let mut commands: Vec<String> = Vec::new();
+    for target in [".bee/audit.jsonl", record.as_str(), lane.as_str()] {
+        commands.extend(verbs.iter().map(|v| v.replace("{t}", target)));
+    }
+    commands.push(format!("cp /tmp/state.json {wf_dir}/"));
+    commands.push(format!("rsync -a /tmp/state.json {wf_dir}/"));
+    let before: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    for worker in [true, false] {
+        for command in &commands {
+            let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "worker={worker} {command}: {stderr}");
+            assert!(stderr.contains("bee direct-edit guard") && stderr.contains("FIX:"), "worker={worker} {command}: {stderr}");
+        }
+    }
+    let after: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    assert_eq!(before, after);
+}
+
+#[test]
+fn vr35t_a_cd_stranded_store_record_is_refused_for_a_herded_worker() {
+    let dir = swarming_project();
+    let record = relative_record(&workflow_state_files(dir.path())[0]);
+    let wf_dir = record.trim_end_matches("/state.json").to_string();
+    for command in [format!("cd {wf_dir} && perl -pi -e 's/a/b/' state.json"), "cd .bee && printf x | dd of=audit.jsonl conv=notrunc".to_string()] {
+        let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), true);
+        assert_eq!(out.status.code(), Some(2), "{command}: {}", String::from_utf8_lossy(&out.stderr));
+    }
 }
