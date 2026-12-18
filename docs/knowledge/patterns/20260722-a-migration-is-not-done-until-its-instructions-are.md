@@ -11,6 +11,8 @@ bee:
   sources: ["okf-integration-close-f4 (the seven-gap audit and its four closing cells; CONTEXT.md `docs/history/okf-integration-close-f4/CONTEXT.md`, 2026-07-22)", red evidence `docs/history/okf-integration-close-f4/reports/red-preamble-before.md`]
   polarity: pitfall
   critical: true
+  signature_kind: unguarded
+  unguarded_reason: 'the audit counts old and new path mentions in skills and preambles by hand, and no check or test fails when a routing reference never names the new tree'
 ---
 
 # A migration is not done until its instruction layer and its generated orientation are migrated too

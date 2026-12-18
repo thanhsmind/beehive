@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT7", "original feature: shim-retire", docs/history/learnings/20260714-shim-retire.md]
   polarity: pitfall
   critical: true
+  signature_kind: unguarded
+  unguarded_reason: 'the hand-listed lib fixtures were Node-era and retired, and no Rust test compares a fixture file list against the directory it mirrors'
 ---
 
 # Hardcoded fixture file-lists rot silently — and fail-open makes rot look like PASS

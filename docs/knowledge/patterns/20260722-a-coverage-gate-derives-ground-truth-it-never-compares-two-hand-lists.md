@@ -11,6 +11,8 @@ bee:
   sources: [docs/history/learnings/20260722-okf-foundation.md, "removed 2026-08-16: scripts/okf_migrate.mjs no longer exists on disk (the okf-foundation coverage-gate script this pattern diagnoses, retired with the JS→Rust migration) — the defect described is historical; bee knowledge check (packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs) is the current coverage gate for this bundle", docs/history/okf-foundation/reports/advisor-digest-s1.md]
   polarity: pitfall
   critical: true
+  signature_kind: unguarded
+  unguarded_reason: 'the hand-list coverage script it diagnoses was retired with the Node runtime, and bee knowledge check has no test pinning that its ground truth is derived'
 ---
 
 # A coverage gate derives its ground truth; it never compares two hand-authored lists

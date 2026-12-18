@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT31", "original feature: terminal-phase-gate"]
   polarity: pitfall
   critical: true
+  regression_test: 'the_write_guard_treats_both_terminal_phases_as_closed_for_source_edits'
+  signature_kind: behavioral
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs (is_terminal_phase tests the SET {idle, compounding-complete}, never one state)"
 ---

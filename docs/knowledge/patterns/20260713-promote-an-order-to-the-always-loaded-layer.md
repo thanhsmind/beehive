@@ -12,6 +12,9 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT30", "original feature: tier-transport-doctrine"]
   polarity: pitfall
   critical: true
+  signature_kind: doctrine
+  doctrine_ref: 'packages/bee-rs/crates/bee/src/hooks/model_guard.rs:548'
+  doctrine_quote: 'Every subagent/worker dispatch starts with `.bee/bin/bee dispatch prepare'
 ---
 
 # Promote an order to the always-loaded layer and its transport must ride along

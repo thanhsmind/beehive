@@ -11,6 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT32", "original feature: fresh-session-handoff", docs/history/learnings/20260714-fresh-session-handoff.md]
   polarity: pitfall
   critical: true
+  regression_test: 'a_write_guard_deny_reaches_the_host_as_exit_two_on_stderr'
+  signature_kind: behavioral
 ---
 
 # A fail-open host swallows fail-closed throws into an allow

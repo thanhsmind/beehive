@@ -11,6 +11,8 @@ bee:
   sources: ["okf-integration-close-f4 (an instruction-layer audit whose own grep omitted hooks/, where the P1 was; trace in `.bee/cells/`, 2026-07-22)", "judge-record-tags cells jrt-1, jrt-2 (a tagless-decision census scoped to lib/** that passed green while bee.mjs carried a live instance; traces in `.bee/cells/`, 2026-07-23)"]
   polarity: pitfall
   critical: true
+  signature_kind: unguarded
+  unguarded_reason: 'a scan whose scope was typed from memory looks identical to a correct one, and nothing in the repository measures any census or audit scope against an unrestricted search'
 ---
 
 # A scan scope set from assumption passes green while hiding the very bug it was built to catch
