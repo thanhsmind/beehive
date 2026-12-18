@@ -83,6 +83,12 @@ pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> {
     if prefix_json(".bee/lanes/") {
         return Some("bee state start-feature --as-lane / bee state set --lane");
     }
+    if normalized == ".bee/audit.jsonl" {
+        return Some("the bee verb that records the event (bee gate, bee uat, bee verdict ...): audit rows are appended by the CLI only, never by hand");
+    }
+    if normalized.starts_with(".bee/runtime/workflows/") {
+        return Some("bee gate / bee state / bee workflow verbs: workflow records change through the CLI only, never by hand");
+    }
     match normalized {
         ".bee/state.json" => Some("bee state set --owner <selected pre-mutation phase>, or the dedicated state gate/worker/scribing-run verb"),
         ".bee/backlog.jsonl" => Some("bee backlog add"),
@@ -813,11 +819,70 @@ fn is_head_wrapper(token: &str) -> bool {
     matches!(token.rsplit('/').next().unwrap_or(""), "env" | "sudo")
 }
 
+const INTERPRETER_HEADS: [&str; 10] =
+    ["node", "nodejs", "ruby", "perl", "php", "deno", "bun", "lua", "awk", "gawk"];
+
+const INTERPRETER_WRITE_MARKERS: [&str; 22] = [
+    ",'a", ",'w", ", 'a", ", 'w", ",\"a", ",\"w", ", \"a", ", \"w", ",'r+", ", 'r+", "mode=",
+    "write", "append", "rename", "replace", "unlink", "remove", "copy", "move", "truncate", "dump",
+    ">",
+];
+
+const STORE_NAME_HITS: [(&str, &str); 3] = [
+    ("audit.jsonl", ".bee/audit.jsonl"),
+    ("runtime/workflows", ".bee/runtime/workflows/state.json"),
+    (".bee/lanes/", ".bee/lanes/lane.json"),
+];
+
+fn is_interpreter_head(token: &str) -> bool {
+    let base = token.replace('\\', "/");
+    let base = base.rsplit('/').next().unwrap_or("");
+    INTERPRETER_HEADS.contains(&base)
+        || base
+            .strip_prefix("python")
+            .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit() || c == '.'))
+}
+
+fn store_path_extent(command: &str, at: usize) -> String {
+    let delimiter = |c: char| {
+        c.is_whitespace() || matches!(c, '\'' | '"' | '(' | ')' | '=' | ',' | ';' | '|' | '&' | '<' | '>' | '`')
+    };
+    let start = command[..at].rfind(delimiter).map(|i| i + 1).unwrap_or(0);
+    let end = command[at..].find(delimiter).map(|i| at + i).unwrap_or(command.len());
+    command[start..end].to_string()
+}
+
+/// An inline interpreter program that names a bee store path and carries a
+/// write marker is a write to that path. Reads (no marker) stay allowed.
+fn interpreter_store_targets(command: &str, tokens: &[String]) -> Vec<String> {
+    if !tokens.iter().any(|t| is_interpreter_head(t)) {
+        return Vec::new();
+    }
+    let lower = command.to_lowercase();
+    if !INTERPRETER_WRITE_MARKERS.iter().any(|m| lower.contains(m)) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (needle, canonical) in STORE_NAME_HITS {
+        let mut from = 0usize;
+        while let Some(pos) = command[from..].find(needle) {
+            let at = from + pos;
+            out.push(store_path_extent(command, at));
+            out.push(canonical.to_string());
+            from = at + needle.len();
+        }
+    }
+    out
+}
+
 pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
     let fenced = fence_heredocs(command);
     let deep = tokenize_deep(&fenced);
     let tokens = deep.tokens;
     let mut paths: Vec<String> = Vec::new();
+    for t in interpreter_store_targets(command, &tokens) {
+        paths.push(t);
+    }
     // A wrapper nested past the depth bound could hide a redirect we cannot
     // see — treat it as broad/opaque rather than silently finding no target.
     let mut broad_write = deep.truncated;

@@ -168,6 +168,112 @@ use std::process::ExitCode;
         assert!(e.stderr.contains("bee backlog add"));
     }
 
+    fn refused_for_every_role(command: &str, expect: &str) {
+        let fx = build_fixture("swarming", true);
+        for role in [Some("1"), None] {
+            let e = with_worker_env(role, || expect_done(bash(command), &fx.root));
+            assert_eq!(e.code, 2, "{role:?} {command}: {}", e.stderr);
+            assert!(e.stderr.contains("bee direct-edit guard"), "{role:?} {command}: {}", e.stderr);
+            assert!(e.stderr.contains(expect), "{role:?} {command}: {}", e.stderr);
+            assert!(e.stderr.contains("FIX:"), "{role:?} {command}: {}", e.stderr);
+        }
+    }
+
+    fn allowed_for_every_role(command: &str) {
+        let fx = build_fixture("swarming", true);
+        for role in [Some("1"), None] {
+            let e = with_worker_env(role, || expect_done(bash(command), &fx.root));
+            assert_eq!(e.code, 0, "{role:?} {command}: {}", e.stderr);
+        }
+    }
+
+    #[test]
+    fn audit_store_append_redirect_refused_for_worker_and_leader() {
+        refused_for_every_role(
+            "printf '%s\\n' '{\"id\":\"forged-9\"}' >> .bee/audit.jsonl",
+            ".bee/audit.jsonl",
+        );
+    }
+
+    #[test]
+    fn audit_store_tee_cp_and_mv_refused_for_worker_and_leader() {
+        refused_for_every_role("echo x | tee -a .bee/audit.jsonl", ".bee/audit.jsonl");
+        refused_for_every_role("cp rows.txt .bee/audit.jsonl", ".bee/audit.jsonl");
+        refused_for_every_role("mv rows.txt .bee/audit.jsonl", ".bee/audit.jsonl");
+    }
+
+    #[test]
+    fn audit_store_python_inline_append_refused_for_worker_and_leader() {
+        refused_for_every_role(
+            "python3 -c \"open('.bee/audit.jsonl','a').write('x')\"",
+            ".bee/audit.jsonl",
+        );
+        refused_for_every_role(
+            "python3 -c \"import os; open(os.path.join('.bee','audit.jsonl'),'a').write('x')\"",
+            ".bee/audit.jsonl",
+        );
+    }
+
+    #[test]
+    fn audit_store_python_heredoc_append_refused_for_worker_and_leader() {
+        refused_for_every_role(
+            "python3 - <<'EOF'\nopen('.bee/audit.jsonl','a').write('x')\nEOF",
+            ".bee/audit.jsonl",
+        );
+    }
+
+    #[test]
+    fn workflow_record_sed_in_place_and_redirect_refused_for_worker_and_leader() {
+        refused_for_every_role(
+            "sed -i 's/null/\"forged-9\"/' .bee/runtime/workflows/wf-1e9c05e4/state.json",
+            ".bee/runtime/workflows/wf-1e9c05e4/state.json",
+        );
+        refused_for_every_role(
+            "jq '.gates.uat.approved=true' .bee/runtime/workflows/wf-1/state.json > .bee/runtime/workflows/wf-1/state.json",
+            ".bee/runtime/workflows/wf-1/state.json",
+        );
+        refused_for_every_role(
+            "python3 -c \"open('.bee/runtime/workflows/wf-1/state.json','w').write('{}')\"",
+            ".bee/runtime/workflows/",
+        );
+    }
+
+    #[test]
+    fn lane_record_shell_writes_refused_for_worker_and_leader() {
+        refused_for_every_role("sed -i 's/a/b/' .bee/lanes/feat-a.json", ".bee/lanes/feat-a.json");
+        refused_for_every_role("echo {} > .bee/lanes/feat-a.json", ".bee/lanes/feat-a.json");
+    }
+
+    #[test]
+    fn audit_and_workflow_write_tools_refused_for_worker_and_leader() {
+        let fx = build_fixture("swarming", true);
+        for role in [Some("1"), None] {
+            for path in [".bee/audit.jsonl", ".bee/runtime/workflows/wf-1/state.json"] {
+                for tool in ["Write", "Edit", "MultiEdit"] {
+                    let payload = json!({"tool_name": tool, "tool_input": {"file_path": path, "content": "x\n", "old_string": "a", "new_string": "b"}});
+                    let e = with_worker_env(role, || expect_done(payload, &fx.root));
+                    assert_eq!(e.code, 2, "{role:?} {tool} {path}: {}", e.stderr);
+                    assert!(e.stderr.contains("bee direct-edit guard"), "{}", e.stderr);
+                    assert!(e.stderr.contains("FIX:"), "{}", e.stderr);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn audit_and_workflow_reads_allowed_for_worker_and_leader() {
+        allowed_for_every_role("cat .bee/audit.jsonl");
+        allowed_for_every_role("rg forged .bee/audit.jsonl");
+        allowed_for_every_role("jq '.gates' .bee/runtime/workflows/wf-1/state.json");
+        allowed_for_every_role("python3 -c \"print(open('.bee/audit.jsonl').read())\"");
+    }
+
+    #[test]
+    fn bee_cli_call_naming_the_store_is_allowed_for_worker_and_leader() {
+        allowed_for_every_role("bee gate --name uat --approved true --lane feat-a --json");
+        allowed_for_every_role("bee audit show --json");
+    }
+
     #[test]
     fn sed_in_place_on_state_denied() {
         let fx = build_fixture("swarming", true);
