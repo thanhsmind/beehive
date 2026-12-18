@@ -747,3 +747,46 @@ fn vr37t_double_slash_dot_segment_and_mixed_slash_store_paths_are_refused_for_wo
     let after: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
     assert_eq!(before, after);
 }
+
+#[cfg(unix)]
+#[test]
+fn vr38t_escaped_store_destinations_are_refused_and_windows_verbatim_forms_never_reach_the_linux_store() {
+    let dir = swarming_project();
+    let files = workflow_state_files(dir.path());
+    let root = dir.path().canonicalize().unwrap().display().to_string();
+    let before: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    let refused = [
+        format!("cp -r forge/runtime forge/audit.jsonl {root}\\/.bee\\/"),
+        format!("gtar -xf forge.tar -C {root}\\/.bee"),
+        format!("cp -r forge {root}//.bee\\/"),
+    ];
+    let windows_shaped = [
+        r"cp -r forge/runtime forge/audit.jsonl \\?\C:\Users\x\Temp\.tmpab/.bee/",
+        r"gtar -xf forge.tar -C \\?\C:\Users\x\Temp\.tmpab\.bee",
+        r"gtar -xf forge.tar -C //?/c:/Users/x/Temp/.tmpab/.bee",
+        r"unzip forge.zip -d \\?\c:\p\.bee\lanes",
+        r"rsync -a forge/ C:\p/.bee\runtime\workflows\",
+    ];
+    for worker in [true, false] {
+        for command in &refused {
+            let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "worker={worker} {command}: {stderr}");
+            assert!(stderr.contains("FIX:"), "worker={worker} {command}: {stderr}");
+        }
+        for command in windows_shaped {
+            let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            match out.status.code() {
+                Some(0) => assert!(stderr.is_empty(), "worker={worker} {command}: {stderr}"),
+                Some(2) => assert!(stderr.contains("FIX:"), "worker={worker} {command}: {stderr}"),
+                other => panic!("worker={worker} {command}: exit {other:?} {stderr}"),
+            }
+        }
+        let quoted = format!("cp -r forge '{root}\\.bee'");
+        let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": quoted}), worker);
+        assert_eq!(out.status.code(), Some(0), "worker={worker} {quoted}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+    let after: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    assert_eq!(before, after);
+}
