@@ -12,8 +12,8 @@ bee:
   sources: ["knowledge-first-lean-decisions cells kbc-2, kbc-3, kbc-4 (traces in .bee/cells/, 2026-11-07)", "outcome-scorecard cells osc-2/osc-2t (docs/history/outcome-scorecard/plan.md, 2026-11-17)", packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/audit.rs, packages/bee/LEADER.md (§ Capture what settles)]
   authoritative_for: "decision-memory: what belongs in the audit log and what stays a decision"
   anchors: [packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs]
-  verified_at: 2026-12-17
-  verified_commit: 0e61a4080cd4b7bc4b48509f588475b821dc73a4
+  verified_at: 2026-12-18
+  verified_commit: 5f23924b63ca81a1f99dc1c8528fbb0c9046641c
 ---
 
 # Decision Memory — the audit log for bookkeeping
@@ -48,9 +48,9 @@ tracked file with `merge=union`, written by `bee audit log --kind <k> --feature
 <f> --note "<text>"` and read by `bee audit list`. It is tracked on purpose:
 `.bee/logs/` is git-ignored, so rows there would never reach main through a
 worktree merge, and the close doors run on main. The kind set is closed
-at 26 kinds (`KINDS` in `audit.rs`): `gate`, `gate-bypass`, `close`, `merge`,
+at 27 kinds (`KINDS` in `audit.rs`): `gate`, `gate-bypass`, `close`, `merge`,
 `release`, `scribing`, `promote`, `handoff`, `handoff-waived`,
-`handoff-dispatched`, `policy`, the four upkeep kinds (`knowledge-upkeep`,
+`handoff-dispatched`, `policy`, `cap-proof-would-refuse`, the four upkeep kinds (`knowledge-upkeep`,
 `verify-upkeep`, `fix-at-upkeep`, `curator-run`), `eval-upkeep`, `eval-l1` and nine `*-deferral` kinds
 (judge, uat, capture, knowledge-freshness, impact, routing, doc, leader-check,
 dissent).
@@ -92,3 +92,5 @@ beside it for auto. A refused set writes nothing. Find the writer by searching
   doctrine line steers it to the audit log.
 
 `eval-upkeep` is the fifth upkeep row (the last run of the `eval` kind). `eval-l1` is a separate kind because an audit row holds a note, not typed fields: `bee upkeep due --kind eval` reads its newest row for the `l1` bound. Nothing in the P1 code writes `eval-l1`.
+
+`ci` is the sixth upkeep kind (`bee upkeep due --kind ci`) and its audit kind is `ci-upkeep`. `ci-upkeep` is not in `KINDS`, so `bee audit log --kind ci-upkeep` refuses it with the unknown-kind message (`packages/bee-rs/crates/bee/src/verbs/audit.rs`); the since-last-run signals of the `ci` kind therefore have no row that can clear them until the kind is added to `KINDS`, the registry enum and the description together.
