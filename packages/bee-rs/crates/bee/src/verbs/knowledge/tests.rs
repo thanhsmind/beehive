@@ -1472,6 +1472,52 @@ use std::time::Instant;
         assert!(msg(dangling[0]).contains("notes/local.md"), "{:?}", report.warnings);
     }
 
+    #[test]
+    fn dangling_required_context_non_git_root_keeps_the_exists_rule() {
+        let (tmp, dir) = bundle();
+        std::fs::create_dir_all(tmp.path().join("notes")).unwrap();
+        std::fs::write(tmp.path().join("notes/kept.md"), "x\n").unwrap();
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("required_context", json!(["notes/kept.md", "notes/ghost.md"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_required_context");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains("notes/ghost.md"), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_source_untracked_existing_file_is_dangling_in_a_git_root() {
+        let (tmp, dir) = git_root_with(&["scripts/install.sh", "scripts/local.sh"], "");
+        git_in(tmp.path(), &["add", "scripts/install.sh"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("sources", json!(["scripts/install.sh", "scripts/local.sh"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_source");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains("scripts/local.sh"), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_source_dot_slash_tracked_path_is_present_in_a_git_root() {
+        let (tmp, dir) = git_root_with(&["scripts/install.sh"], "");
+        git_in(tmp.path(), &["add", "-A"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("sources", json!(["./scripts/install.sh", "./scripts/ghost.sh"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_source");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains("scripts/ghost.sh"), "{:?}", report.warnings);
+    }
+
     /// A body `[text](target.md)` link resolves against the CONTAINING
     /// file's directory, must stay inside the bundle, and only a relative
     /// `.md` target is even a candidate: http(s), mailto, absolute (`/…`)
