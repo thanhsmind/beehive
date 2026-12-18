@@ -559,7 +559,7 @@ fn same_value_zero(a: &Value, b: &Value) -> bool {
     a == b
 }
 
-fn session_covers_candidate(session: &Value, candidate: &Value) -> bool {
+pub(crate) fn session_covers_candidate(session: &Value, candidate: &Value) -> bool {
     let Some(Value::Array(included)) = session.get("included") else { return false };
     let cand_feature = candidate.get("feature");
     let feature_match = included.iter().any(|e| {

@@ -15083,6 +15083,64 @@ use std::time::Instant;
         assert!(refusal.contains("0 tests run"), "{refusal}");
     }
 
+    fn write_session_review(root: &Path, session: &str, included: Value, excluded: Value) {
+        let dir = root.join(".bee").join("reviews");
+        std::fs::create_dir_all(&dir).unwrap();
+        let body = json!({
+            "id": session,
+            "included": included,
+            "excluded": excluded,
+            "findings": [{"id": "F1", "severity": "P1", "status": "open"}],
+            "decision": {"status": "blocked"},
+        });
+        std::fs::write(dir.join(format!("{session}.json")), body.to_string()).unwrap();
+    }
+
+    #[test]
+    fn code_cap_refuses_a_keyless_p1_in_a_feature_scoped_session_unless_the_cell_is_excluded() {
+        let report = code_cap_report("echo ok — green:unit — touched a.rs");
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+        write_cell_fixture(root, "vr5-k", &code_cap_cell("vr5-k", "echo ok"));
+        write_session_review(root, "rev-f", json!([{"type": "feature", "id": "f"}]), json!([]));
+        let refusal = thrown(cap_cell_from_flags(root, &cap_flags_report("vr5-k", Some(&report)), false));
+        assert!(refusal.contains("open P1") && refusal.contains("rev-f:F1"), "{refusal}");
+
+        write_session_review(
+            root,
+            "rev-f",
+            json!([{"type": "feature", "id": "f"}]),
+            json!([{"type": "cell", "id": "vr5-k", "reason": "unrelated"}]),
+        );
+        let capped = cap_cell_from_flags(root, &cap_flags_report("vr5-k", Some(&report)), false).unwrap();
+        assert_eq!(capped["status"], json!("capped"));
+    }
+
+    #[test]
+    fn code_cap_refuses_a_failing_libtest_result_and_accepts_an_ok_one() {
+        let cases = [
+            ("cargo test -p bee — green:unit — test result: FAILED. 0 passed; 2 failed", false),
+            ("cargo test -p bee — green:unit — test result: FAILED. 5 passed; 1 failed", false),
+            ("cargo test -p bee — green:unit — test result: ok. 12 passed; 0 failed", true),
+        ];
+        for (i, (proof, caps)) in cases.iter().enumerate() {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+            let id = format!("vr5-fl{i}");
+            write_cell_fixture(root, &id, &code_cap_cell(&id, "cargo test -p bee"));
+            let report = code_cap_report(proof);
+            let result = cap_cell_from_flags(root, &cap_flags_report(&id, Some(&report)), false);
+            if *caps {
+                assert_eq!(result.unwrap()["status"], json!("capped"), "{proof}");
+            } else {
+                let refusal = thrown(result);
+                assert!(refusal.contains("failing libtest result"), "{refusal}");
+            }
+        }
+    }
+
     #[test]
     fn code_cap_sums_inline_test_results_anywhere_in_the_proof_text() {
         let cases = [

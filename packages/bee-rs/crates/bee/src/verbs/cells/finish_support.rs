@@ -11,6 +11,7 @@ use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_store_root, Roots, StoreRoots};
 use crate::state as bstate;
 use crate::verbs::reservations as rsv;
+use crate::verbs::reviews::session_covers_candidate;
 use crate::verbs::reservations::{Err2, FlagV, Out, R2};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{json, Map, Number, Value};
@@ -188,6 +189,18 @@ fn libtest_tests_run(proof: &str) -> Option<u64> {
     seen.then_some(total)
 }
 
+fn proof_reports_failed_tests(proof: &str) -> bool {
+    let lower = proof.to_lowercase();
+    lower.split("test result:").skip(1).any(|segment| {
+        let rest = segment.lines().next().unwrap_or("");
+        rest.trim_start().starts_with("failed")
+            || rest.split(';').any(|part| {
+                let part = part.rsplit('.').next().unwrap_or(part);
+                count_before(part, " failed").is_some_and(|n| n > 0)
+            })
+    })
+}
+
 pub(crate) fn proof_ran_zero_tests(verify: &str, proof: &str) -> bool {
     if let Some(total) = libtest_tests_run(proof) {
         return total == 0;
@@ -229,28 +242,36 @@ fn resolution_names(session: &Value, index: usize, finding: &Value) -> bool {
         })
 }
 
-fn session_scopes_cell(session: &Value, cell_id: &str) -> bool {
-    session.get("included").and_then(Value::as_array).is_some_and(|items| {
+fn session_scopes_cell(session: &Value, cell_id: &str, feature: Option<&str>) -> bool {
+    let excluded = session.get("excluded").and_then(Value::as_array).is_some_and(|items| {
         items.iter().any(|e| {
             e.get("type").and_then(Value::as_str) == Some("cell") && e.get("id").and_then(Value::as_str) == Some(cell_id)
         })
-    })
+    });
+    if excluded {
+        return false;
+    }
+    let mut candidate = json!({"cells": [cell_id]});
+    if let Some(feature) = feature {
+        candidate["feature"] = json!(feature);
+    }
+    session_covers_candidate(session, &candidate)
 }
 
-fn finding_is_for_cell(session: &Value, finding: &Value, cell_id: &str) -> bool {
+fn finding_is_for_cell(session: &Value, finding: &Value, cell_id: &str, feature: Option<&str>) -> bool {
     match finding.get("cell") {
-        None | Some(Value::Null) => session_scopes_cell(session, cell_id),
+        None | Some(Value::Null) => session_scopes_cell(session, cell_id, feature),
         Some(c) => c.as_str() == Some(cell_id),
     }
 }
 
-pub(crate) fn open_p1_for_cell(sessions: &[Value], cell_id: &str) -> Vec<String> {
+pub(crate) fn open_p1_for_cell(sessions: &[Value], cell_id: &str, feature: Option<&str>) -> Vec<String> {
     let mut open = Vec::new();
     for session in sessions {
         let Some(findings) = session.get("findings").and_then(Value::as_array) else { continue };
         for (i, f) in findings.iter().enumerate() {
             let is_p1 = f.get("severity").and_then(Value::as_str) == Some("P1");
-            let for_cell = finding_is_for_cell(session, f, cell_id);
+            let for_cell = finding_is_for_cell(session, f, cell_id, feature);
             if is_p1 && for_cell && !finding_is_closed(f) && !resolution_names(session, i, f) {
                 let sid = session.get("id").and_then(Value::as_str).unwrap_or("?");
                 let fid = f.get("id").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| format!("#{i}"));
@@ -334,12 +355,18 @@ pub(crate) fn code_cap_check(
             "capCell: cell \"{id}\" refused — self-reported proof: the command segment \"{proof_command}\" is not a runnable command. FIX: run the cell's verify command and pass it verbatim as the proof command segment."
         )));
     }
+    if proof_reports_failed_tests(proof_text) {
+        return Some((CapProofRule::ZeroTests, format!(
+            "capCell: cell \"{id}\" refused — the proof records a failing libtest result (\"test result: FAILED\" or a failed count above 0), so the tests did not pass. FIX: fix the failing tests, rerun the verify command, and cap with the green output."
+        )));
+    }
     if proof_ran_zero_tests(verify, proof_text) {
         return Some((CapProofRule::ZeroTests, format!(
             "capCell: cell \"{id}\" refused — the proof records 0 tests run (\"0 passed\" / \"running 0 tests\"), so nothing was proven. FIX: correct the test filter in the verify command so at least one test runs, run it, and cap with that output."
         )));
     }
-    let open = open_p1_for_cell(&read_review_sessions(root), id);
+    let feature = cell.get("feature").and_then(Value::as_str);
+    let open = open_p1_for_cell(&read_review_sessions(root), id, feature);
     if open.is_empty() {
         return None;
     }
