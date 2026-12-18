@@ -468,7 +468,7 @@ mod dissent;
 mod park;
 pub mod leader_check;
 mod schedule;
-mod finish_support;
+pub(crate) mod finish_support;
 mod design_rule;
 mod sync_door;
 pub(crate) mod proof;

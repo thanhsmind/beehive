@@ -2,6 +2,7 @@ mod decide;
 mod evidence;
 pub mod fields;
 mod request;
+mod review;
 mod store;
 
 use self::decide::{CritResult, Outcome, Verification};
@@ -150,6 +151,8 @@ fn decide_request(root: &Path, req: &Request) -> Value {
         None => req.criteria.clone(),
     };
     let ctx = evidence::Ctx { root, expected: req.expected_revision.as_deref() };
+    let reviews = review::ReviewStore::read(root);
+    let request_p1 = reviews.cell_has_open_p1(req.task_id.as_deref());
     let results: Vec<CritResult> = criteria
         .iter()
         .map(|c| {
@@ -158,6 +161,11 @@ fn decide_request(root: &Path, req: &Request) -> Value {
             }
             let ev = req.evidence.iter().find(|e| e.criterion_id == c.id);
             let mut r = evidence::resolve(&ctx, c, ev);
+            if request_p1 || reviews.ref_has_open_p1(ev.and_then(|e| e.evidence_ref.as_deref())) {
+                r.outcome = Outcome::Fail;
+                r.reason = Some(f::R_OPEN_P1);
+                return r;
+            }
             if ev.is_none() && !c.required {
                 r.outcome = Outcome::NotApplicable;
                 r.reason = None;

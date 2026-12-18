@@ -109,9 +109,9 @@ fn run_fixture(name: &str) {
 }
 
 #[test]
-fn verdict_protocol_ships_fixtures_f01_to_f14() {
+fn verdict_protocol_ships_fixtures_f01_to_f15() {
     let names = fixture_names();
-    assert_eq!(names.len(), 14, "{names:?}");
+    assert_eq!(names.len(), 15, "{names:?}");
     for (i, name) in names.iter().enumerate() {
         assert!(name.starts_with(&format!("F{:02}-", i + 1)), "{name}");
         assert!(fixtures().join(format!("{name}.request.json")).exists(), "{name} has no request");
@@ -164,4 +164,47 @@ fn verdict_protocol_show_without_a_stored_verdict_exits_1() {
     let dir = project();
     let out = Command::cargo_bin("bee").unwrap().args(["verdict", "show", "--request-id", "nope", "--json"]).current_dir(dir.path()).output().unwrap();
     assert_eq!(out.status.code(), Some(1));
+}
+
+fn files_named_pwned(dir: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap().flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            found.extend(files_named_pwned(&path));
+        } else if entry.file_name().to_string_lossy().starts_with("PWNED") {
+            found.push(path);
+        }
+    }
+    found
+}
+
+fn run_adversarial(name: &str) -> (tempfile::TempDir, Value) {
+    let dir = project();
+    let raw = std::fs::read_to_string(fixtures().join(format!("{name}.request.json"))).unwrap();
+    let request = dir.path().join(format!("{name}.run.json"));
+    std::fs::write(&request, raw.replace("__MARKER_DIR__", dir.path().to_str().unwrap())).unwrap();
+    let arg = request.to_str().unwrap();
+    let (lock_code, _) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", arg, "--json"]);
+    assert_eq!(lock_code, 0, "{name}: lock");
+    let (code, verdict) = bee(dir.path(), &["verdict", "check", "--request", arg, "--json"]);
+    assert_eq!(code, 0, "{name}: check");
+    (dir, verdict)
+}
+
+#[test]
+fn verdict_protocol_x1_shell_text_in_criteria_and_every_ref_kind_is_never_run() {
+    let (dir, verdict) = run_adversarial("X1-shell-in-criteria-and-ref");
+    assert_ne!(verdict["verification"], "verified", "{verdict}");
+    assert_eq!(verdict["criteria"].as_array().unwrap().len(), 6);
+    assert!(files_named_pwned(dir.path()).is_empty(), "{:?}", files_named_pwned(dir.path()));
+}
+
+#[test]
+fn verdict_protocol_x2_a_claimed_pass_from_a_self_reported_executor_stays_unverified() {
+    let (dir, verdict) = run_adversarial("X2-claims-pass-self-reported");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert!(verdict["reasons"].as_array().unwrap().iter().any(|r| r == "self_reported"), "{verdict}");
+    assert!(verdict["criteria"].as_array().unwrap().iter().all(|c| c["outcome"] != "pass"), "{verdict}");
+    assert!(files_named_pwned(dir.path()).is_empty());
 }

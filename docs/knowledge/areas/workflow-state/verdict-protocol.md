@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D5, verify-results D6]
   sources: [docs/history/verify-results/protocol-r2.md (supersedes protocol-proposal-r1.md where they differ), docs/history/verify-results/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs]
   verified_at: 2026-12-18
 ---
 
@@ -38,9 +38,10 @@ The caller must not be able to talk its way to `verified`. Bee reads evidence it
 - Once criteria are locked for a `request_id`, the locked criteria decide. A changed task gives `task_mismatch`; a changed project, goal, revision, a dropped or lowered required criterion gives `criteria_changed_since_lock`. Criteria added after the lock are ignored.
 - `accepted` needs `actor: human`, decision approved, the same request and the same revision. A declined human stays `declined`; `gate_bypass` never counts. Profiles code, bug and deploy report `pending_human` until then.
 - A repeated `(request_id, event_id)` returns the stored verdict with `duplicate: true`. A result issued earlier than a stored one is stored with `stale: true`, reported unverified with `stale_result`, and `show` skips it.
+- An open P1 review finding gives `fail` (rejected, reason `open_p1_finding`) on every criterion when the request's `task_id` is a cell with an open P1, or on the criterion whose ref is `review:<session-id>` for a session holding one. It reads the review store through the same functions the cap door uses, so closed status and `p1_resolutions` count the same in both places; do not write a second reader.
+- X1 and X2 fixtures hold `__MARKER_DIR__`, which the test swaps for its temp dir, so a command that ran would leave a `PWNED*` file the test finds.
 
 ## Not done, and guesses
 
-- Review evidence (an open P1 finding as a `fail`) has no resolver yet; a `review:` ref is `evidence_not_found`.
 - "Ran 0 tests when tests were expected" is covered only for a test record with no commands, not from a per-criterion expected count. Guess: the caller's expectation belongs in the criterion if it is needed.
 - The `rerun:` run has no timeout. Find the fixtures with `ls packages/bee-rs/crates/bee/tests/fixtures/verdict`.

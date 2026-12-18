@@ -88,6 +88,7 @@ pub const R_CI_PENDING: &str = "ci_pending";
 pub const R_DIGEST_MISMATCH: &str = "artifact_digest_mismatch";
 pub const R_RERUN_FAILED: &str = "rerun_failed";
 pub const R_STALE_RESULT: &str = "stale_result";
+pub const R_OPEN_P1: &str = "open_p1_finding";
 pub const R_NO_REQUIRED: &str = "no_required_criteria";
 
 pub const EXIT_CODE: &str = "exit_code";
