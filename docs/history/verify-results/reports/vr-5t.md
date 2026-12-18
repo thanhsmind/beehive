@@ -53,3 +53,41 @@ None. Each vr-5 truth has a unit test with a refusal and a positive case. Three 
 - the runner-gated phrases (`0 tests`, `no tests ran`) must not refuse when the verify names no test runner.
 
 Adding them needs a reservation on `cells/tests.rs`, and this round allows no bee command except notify. A follow-up test cell can pick them up.
+
+## Rework round
+
+Commits under test: 091ad07cb and 1a0129d9b (the newest commit with trailer `cell: vr-5`). They change `finish_support.rs` in two ways. A keyless P1 counts against a cell when its session's `included` names that cell with `type: cell`. The zero-test check also sums every `test result:` count in the proof text.
+
+Verdict: **green, with one finding.** Both rework cases hold on the real binary, and the cell verify passes. A keyless P1 in a session scoped by feature does not block the cap (finding R1 below).
+
+### Sandbox
+
+- Binary: `bash .bee/verify/verify-app/control-bee build`, a release build of HEAD 1a0129d9b (clean tree).
+- Run `20261218-164205-850190`. Evidence: `~/.local/state/bee-verify/evidence/20261218-164205-850190/`, snapshot `state-rework-final`.
+- HEAD now defaults `cells.cap_proof_mode` to `observe`, so the sandbox ran `config set --key cells.cap_proof_mode --value enforce` (evidence 005, exit 0).
+- Setup used real verbs only: `state start-feature vr5r`, `put` CONTEXT.md and plan.md, `gate --preview`, `gate --merge --approved true`, `state route --set`, then `cells add`, `cells claim` and `state worker add` for six `role: code` probe cells. The probe commit is `bf2bd06`.
+- Reviews were created with `reviews create` and filled with `reviews record --kind finding`. No finding has a `cell` key.
+
+### Cases
+
+| # | Case | Command and input | Exit | Result |
+|---|---|---|---|---|
+| R-a | Keyless open P1, cell in session scope (the reopen path) | `reviews create` rev-r3 `included:[{type:cell,id:r-p1other}]` (cell already capped), `reviews record` K3 `{severity P1, status open}` with no cell key, `cells reopen`, `cells claim`, then `cells cap --id r-p1other` with `test -f src/r-p1other.txt — green:unit — file exists` | 1 | `capCell: cell "r-p1other" refused — 1 open P1 review finding(s) (rev-r3:K3). P1 always blocks. FIX: …` (085 to 089) |
+| R-b | Keyless open P1 in a session scoping another cell | rev-r1 created naming r-p1cell, keyless P1 K1, then cap r-p1other | 0 | capped (073) |
+| R-c | Mixed multi-target output, all targets 0 | cap r-allzero (verify `cargo test -p demo`) with `… — test result: ok. 0 passed; 0 failed; 0 ignored; doc-tests running 0 tests test result: ok. 0 passed; 0 failed` | 1 | `capCell: cell "r-allzero" refused — the proof records 0 tests run … FIX: …` (079) |
+| R-d | Mixed multi-target, inline: 12 lib tests, 0 doc-tests | cap r-multi with `… — lib test result: ok. 12 passed; 0 failed; 0 ignored; doc-tests running 0 tests test result: ok. 0 passed; 0 failed` | 0 | capped (080). This closes the round-1 false reject (evidence 033 of run 20261218-123011-1635414). |
+| R-e | Mixed multi-target, multi-line raw output | cap r-allzero with `running 12 tests\ntest result: ok. 12 passed; 0 failed; 0 ignored\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored` | 0 | capped (081) |
+
+### Findings
+
+- **R1 (consider, maybe P2): a keyless P1 in a session scoped by feature does not block.** Steps: rev-r2 `included:[{type:feature,id:vr5r}]`, keyless open P1 K2, then cap r-p1feat (feature vr5r). The cap exited 0 (076 to 078). `session_scopes_cell` matches only `type: cell` entries. The review store's own coverage rule (`reviews.rs` `session_covers_candidate`) counts a feature entry as covering every cell of that feature, and a feature scope is the shape `reviews create` keeps for an active feature. This is a product change, so it goes to vr-5's owner; this cell does not fix it.
+- **R2 (note): the cell-scope route can only fire on a reopened cell.** `reviews create` moves a claimed cell from `included` to `excluded` with reason `in progress` (rev-r1, evidence 069). A cap needs a claimed cell, so a cell-scoped session only links a keyless P1 when the review was created while the cell was capped, before a reopen. Case R-a drives exactly that path.
+- **R3 (outside D7): a failing proof caps.** Cap r-fail with `cargo test -p demo — green:unit — test result: FAILED. 0 passed; 2 failed` exited 0 (082). D7 covers only self-reported, 0-test and open-P1 proofs, so this is not a vr-5 defect; it is noted for the leader.
+
+### Verify
+
+Command: `PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cells::`, run in this worktree on the clean HEAD 1a0129d9b. Exit 0: `test result: ok. 564 passed; 0 failed; 10 ignored; 0 measured; 6093 filtered out`. The four rework tests passed: `code_cap_refuses_a_keyless_p1_in_a_session_scoping_the_cell`, `code_cap_ignores_a_keyless_p1_in_a_session_scoping_another_cell`, `code_cap_accepts_multi_target_output_where_only_doc_tests_ran_zero` and `code_cap_sums_inline_test_results_anywhere_in_the_proof_text`.
+
+### Tests added
+
+None. The rework's own four tests cover R-a, R-b, R-d and R-e, and R-c is the existing zero-test refusal. A test for R1 would pin behaviour vr-5 does not yet have, so R1 is a finding, not a test. This round also allows no reservation command.
