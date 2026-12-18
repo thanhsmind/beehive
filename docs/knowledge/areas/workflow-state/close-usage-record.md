@@ -12,8 +12,8 @@ bee:
   sources: [docs/history/knowledge-work/usage-in-bee-store/delivery.md, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/hooks/session_close/perf.rs, docs/history/herding-job-feature/plan.md, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/verbs/mailbox.rs, packages/bee-rs/crates/bee/src/verbs/report.rs]
   authoritative_for: "workflow-state: the close usage record — accounting, home, and persistence"
   anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/perf.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs]
-  verified_at: 2026-12-13
-  verified_commit: da5b78d6c80702038b71b4cd9144255ed56a417c
+  verified_at: 2026-12-18
+  verified_commit: a4c1656b0ebd26c858b668668af01f00e8ca325e
 ---
 
 # Workflow State — the close usage record: token accounting, its home, and its persistence
