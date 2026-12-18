@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"ku-confirm-20261218\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"ku-confirm-20261218\" (lane).",
+  "next_action": "Merged into main at b591a05; capture what settled, then bee close --feature ku-confirm-20261218, then write the handoff and continue in this session.",
   "created_at": "2026-12-18T11:51:46.866Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "docs",
@@ -149,13 +149,6 @@
         "affects_specs": []
       }
     ]
-  },
-  "merge_ready": {
-    "since": "2026-12-18T11:54:48.263Z",
-    "branch": "wt/ku-confirm-20261218",
-    "worktree_id": "beehive--wt--ku-confirm-20261218",
-    "uat": "pending",
-    "blocked_by": []
   },
   "gate_revoked_at": {
     "execution": "2026-12-18T11:55:14.762Z"
