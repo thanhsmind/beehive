@@ -13,8 +13,6 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "before trusting a red from a binary-deriving test, run `file $(command -v <tool>)` — a shell script or a shim means the test read wrapper bytes, not the tool; the opencode resolver now follows both, so a red there is a wrapper it cannot follow"
-  signature: wrapper-on-path-read-as-the-binary
-  signature_sample: "pattern recurrence: wrapper-on-path-read-as-the-binary observed in a capped cell deviation note"
 ---
 
 # A wrapper on PATH is not the binary a derivation reads

@@ -12,8 +12,6 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT30", "original feature: tier-transport-doctrine"]
   polarity: pitfall
   critical: true
-  signature: always-loaded-order-promoted-without-its-transport
-  signature_sample: "pattern recurrence: always-loaded-order-promoted-without-its-transport observed in a capped cell deviation note"
 ---
 
 # Promote an order to the always-loaded layer and its transport must ride along

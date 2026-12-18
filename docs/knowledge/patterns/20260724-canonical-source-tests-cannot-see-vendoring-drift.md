@@ -11,8 +11,8 @@ bee:
   sources: [i54-closeout-9 (tokenize-command.mjs missing from HOOK_FILENAMES; write guard ERR_MODULE_NOT_FOUND fail-open on fresh repo-hooks installs; caught only by canary P5), docs/history/i54-closeout/reports/validation-canary.md]
   polarity: pitfall
   critical: true
-  signature: canonical-source-test-missed-vendoring-drift
-  signature_sample: "pattern recurrence: canonical-source-test-missed-vendoring-drift observed in a capped cell deviation note"
+  regression_test: canonical_and_vendored_statusline_are_byte_identical
+  signature_kind: behavioral
 ---
 
 # A test that runs the canonical source can never catch vendoring drift — only a fresh-install subprocess can

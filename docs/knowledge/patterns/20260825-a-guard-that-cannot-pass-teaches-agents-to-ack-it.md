@@ -11,10 +11,11 @@ bee:
   sources: ["skill-report-stamps wave (cells srs-1, srs-2, srs-3 — all three capped with --sync-ack, 2026-08-25)", "wave-guard-gaps cell wgg-1 (decision f8be49c9 — the fix moved enforcement to authoring time)", "capture-queue measurement 2026-08-25: 157 pending stubs, 155 source touches-sweep, 0 settlements"]
   polarity: pitfall
   critical: true
+  signature: "predicted but untouched: \\S+"
+  signature_sample: "predicted but untouched: bee-reviewing"
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs:10739"
   evidence: wired
   evidence_ref: "count how often a door is answered with its own escape hatch rather than by satisfying it — three of three caps in one wave passing --sync-ack, or a blocker that has fired every session for weeks, is the measurement"
-  signature: guard-that-cannot-pass-taught-agents-to-ack-it
-  signature_sample: "pattern recurrence: guard-that-cannot-pass-taught-agents-to-ack-it observed in a capped cell deviation note"
 ---
 
 # A guard that cannot pass teaches agents to ack it

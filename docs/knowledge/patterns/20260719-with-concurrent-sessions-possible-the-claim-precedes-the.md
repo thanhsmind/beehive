@@ -11,8 +11,6 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT38", "original feature: codex-native-transport"]
   polarity: pitfall
   critical: true
-  signature: worker-spawned-before-the-claim-or-session-id-handed-down
-  signature_sample: "pattern recurrence: worker-spawned-before-the-claim-or-session-id-handed-down observed in a capped cell deviation note"
 ---
 
 # With concurrent sessions possible, the claim precedes the spawn — and session ids are self-derived, never handed down

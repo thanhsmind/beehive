@@ -13,8 +13,6 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "before deciding a red test is noise, ask what it asserted and whether the product could actually produce that value — a hermetic test that fails is reporting something real until proven otherwise"
-  signature: flake-retried-past-instead-of-fixed-in-mechanism
-  signature_sample: "pattern recurrence: flake-retried-past-instead-of-fixed-in-mechanism observed in a capped cell deviation note"
 ---
 
 # A flake is a defect in the test's mechanism, not noise to retry past

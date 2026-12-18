@@ -11,8 +11,6 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT20", "original feature: model-tier-guard", docs/history/learnings/20260711-model-tier-guard.md]
   polarity: pitfall
   critical: true
-  signature: control-token-in-free-text-injected
-  signature_sample: "pattern recurrence: control-token-in-free-text-injected observed in a capped cell deviation note"
 ---
 
 # A control token in free text is injectable by construction; a fail-open contract needs malformed-input rows

@@ -11,8 +11,6 @@ bee:
   sources: ["multisession-native cell multisession-native-17 (resolveContext(cwd) added beside resolveRoots with zero production call sites reading its new fields; trace .bee/cells/multisession-native-17.json, commit bd8f755, 2026-07-25)", multisession-native re-slice decision 89a4a87b (msn-18 honest block and the 18a/18b/18c/18d re-slice that followed), docs/history/multisession-native/reports/advisor-digest-slice4.md (condition 3/F4)]
   polarity: pitfall
   critical: true
-  signature: resolver-added-beside-old-one-last-consumer-unswept
-  signature_sample: "pattern recurrence: resolver-added-beside-old-one-last-consumer-unswept observed in a capped cell deviation note"
 ---
 
 # A resolver added beside the old one is dead code until every call site is swept — the seam ships when the LAST consumer moves, not when the new function lands

@@ -123,6 +123,7 @@ pub(crate) struct Row {
     pub(crate) job: Option<String>,
     pub(crate) detail: Option<String>,
     pub(crate) pattern: Option<String>,
+    pub(crate) id: Option<String>,
 }
 
 #[derive(Default, Debug)]
@@ -180,6 +181,7 @@ fn from_event(event: ErrorEvent) -> Option<Row> {
         job: event.job,
         detail: event.detail,
         pattern: None,
+        id: None,
     })
 }
 
@@ -201,6 +203,7 @@ fn ledger_rows(text: &str) -> Vec<Row> {
                 job: text_field(&v, "job"),
                 detail: text_field(&v, "detail"),
                 pattern: None,
+                id: text_field(&v, "id"),
             })
         })
         .collect()
@@ -234,7 +237,9 @@ fn detector_rows(text: &str) -> Vec<Row> {
             event.session = text_field(&v, "target_session");
             event.cell = text_field(&v, "cell_id");
             event.job = text_field(&v, "job_id");
-            from_event(event)
+            let mut row = from_event(event)?;
+            row.id = text_field(&v, "id");
+            Some(row)
         })
         .collect()
 }
@@ -507,11 +512,12 @@ fn fill_from_jobs(rows: &mut [Row], jobs: &[Value]) {
 }
 
 fn tag_critical_patterns(rows: Vec<Row>, signatures: &[CriticalSignature]) -> Vec<Row> {
-    let mut seen: BTreeSet<(String, String, String, String, Option<String>)> = BTreeSet::new();
+    let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
     let mut tagged = Vec::new();
     for mut row in rows {
-        let key = (row.ts.clone(), row.source.clone(), row.code.clone(), row.surface.clone(), row.detail.clone());
-        if !seen.insert(key) {
+        if let Some(id) = &row.id
+            && !seen.insert((row.source.clone(), id.clone()))
+        {
             continue;
         }
         row.pattern = row.detail.as_deref().and_then(|text| matching_pattern(signatures, text)).map(str::to_string);
@@ -608,6 +614,7 @@ mod tests {
             job: None,
             detail: None,
             pattern: None,
+            id: None,
         }
     }
 
@@ -994,6 +1001,19 @@ mod tests {
         let mut r = row("2026-12-10T10:00:00Z", source, code, surface, None);
         r.fingerprint = format!("{source}/{code}/{surface}");
         r
+    }
+
+    #[test]
+    fn tagging_keeps_distinct_detector_events_that_share_ts_and_signal() {
+        let detector = |id: Option<&str>| {
+            let mut r = source_row("detector", "boundary_approach", "supervisor");
+            r.id = id.map(str::to_string);
+            r
+        };
+        let rows = vec![detector(Some("evt-1")), detector(Some("evt-2")), detector(None), detector(None), detector(Some("evt-1"))];
+        let tagged = tag_critical_patterns(rows, &[]);
+        assert_eq!(tagged.len(), 4);
+        assert_eq!(origin_counts(&tagged), vec![("framework".to_string(), 4)]);
     }
 
     #[test]

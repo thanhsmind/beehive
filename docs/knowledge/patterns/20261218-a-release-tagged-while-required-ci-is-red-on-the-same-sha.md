@@ -12,8 +12,9 @@ bee:
   sources: [docs/history/verify-results/CONTEXT.md]
   polarity: pitfall
   critical: true
-  signature: "(?i)release v?\\d+\\.\\d+\\.\\d+ tagged while required (CI|checks?|workflows?) (failed|was red|red) on the release sha [0-9a-f]{9,40}"
-  signature_sample: release v2.135.0 tagged while required CI failed on the release sha 0af4ed9fe
+  signature: "required CI is not green on \\S+ — nothing tagged"
+  signature_sample: "required CI is not green on ${HEAD_SHA:0:8} — nothing tagged"
+  signature_source: "scripts/release.sh:349"
 ---
 
 # A release tagged while required CI is red on the same sha

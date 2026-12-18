@@ -13,8 +13,6 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "wherever an id is shortened to make a filename or a key, ask what happens when two ids share the surviving prefix — if the answer is 'they collide', the shortening needs a hash tail, not a longer prefix"
-  signature: truncated-identifier-treated-as-an-identifier
-  signature_sample: "pattern recurrence: truncated-identifier-treated-as-an-identifier observed in a capped cell deviation note"
 ---
 
 # A truncated identifier is not an identifier

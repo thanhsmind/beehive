@@ -13,8 +13,6 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/tests/statusline_contract.rs — the restored byte-identity sweep plus three fixtures that EXECUTE the vendored script; the execution half is what the identity half could never prove"
-  signature: guard-deleted-with-its-runtime
-  signature_sample: "pattern recurrence: guard-deleted-with-its-runtime observed in a capped cell deviation note"
 ---
 
 # A guard deleted with its runtime is a guard removed

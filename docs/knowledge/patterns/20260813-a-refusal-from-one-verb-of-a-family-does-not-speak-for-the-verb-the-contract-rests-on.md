@@ -14,8 +14,6 @@ bee:
   critical: true
   evidence: observed
   evidence_ref: "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs (cells finish runs from a granted worktree: record and claim at the main store, declared tests with cwd in the worktree, holds released through hold_topology)"
-  signature: sibling-refusals-generalized-onto-the-untested-contract-verb
-  signature_sample: "pattern recurrence: sibling-refusals-generalized-onto-the-untested-contract-verb observed in a capped cell deviation note"
 ---
 
 # A refusal from one verb of a family does not speak for the verb the contract rests on

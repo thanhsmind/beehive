@@ -11,8 +11,6 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT13", "original feature: evolving-loop"]
   polarity: pitfall
   critical: true
-  signature: reservations-released-on-a-stall-signal-of-another-agent
-  signature_sample: "pattern recurrence: reservations-released-on-a-stall-signal-of-another-agent observed in a capped cell deviation note"
 ---
 
 # Never release another agent's reservations on a stall signal

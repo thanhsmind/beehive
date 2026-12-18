@@ -14,8 +14,6 @@ bee:
   critical: true
   evidence: observed
   evidence_ref: "the scribing-debt door counts cells whose trace carries behavior_change with no capture recorded, independent of the phase field"
-  signature: phase-record-drifts-while-counting-guard-holds
-  signature_sample: "pattern recurrence: phase-record-drifts-while-counting-guard-holds observed in a capped cell deviation note"
 ---
 
 # A drifted phase record is caught by the guard that counts things, never by the guard that reads state

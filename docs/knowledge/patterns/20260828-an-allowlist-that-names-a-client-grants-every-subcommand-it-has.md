@@ -13,8 +13,6 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "for any role declared read-only, read its allowlist entries as the union of every subcommand each named binary accepts — an entry naming a multiplexer or database client is a write grant; replace it with the narrow verbs the product already owns"
-  signature: allowlist-naming-a-client-granted-every-subcommand
-  signature_sample: "pattern recurrence: allowlist-naming-a-client-granted-every-subcommand observed in a capped cell deviation note"
 ---
 
 # An allowlist that names a client grants every subcommand it has

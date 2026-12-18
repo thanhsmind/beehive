@@ -11,8 +11,6 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT6", "original feature: chain-integrity"]
   polarity: pitfall
   critical: true
-  signature: state-name-asserts-history-nothing-checks-it
-  signature_sample: "pattern recurrence: state-name-asserts-history-nothing-checks-it observed in a capped cell deviation note"
 ---
 
 # A state name that ASSERTS history, with nothing checking it, becomes the shortcut
