@@ -1,3 +1,4 @@
+mod authority;
 mod decide;
 mod evidence;
 pub mod fields;
@@ -104,6 +105,28 @@ fn revision_json(req: &Request) -> Value {
     json!({(f::KIND): kind, (f::SHA): seen.first().map(String::as_str).or(expected), (f::MATCHES_EXPECTED): matches})
 }
 
+fn work_root(store_root: &Path) -> PathBuf {
+    std::env::current_dir()
+        .ok()
+        .and_then(|cwd| match resolve_store_root_worktree(&cwd) {
+            RootsWt::Go(roots) => Some(roots.work_root),
+            _ => None,
+        })
+        .unwrap_or_else(|| store_root.to_path_buf())
+}
+
+fn attested_or_store(d: &Decided, scope: &request::Scope, reference: &str) -> decide::Trust {
+    if reference.starts_with(f::REF_UAT_SIG) {
+        let Some(approval) = d.req.approval.as_ref() else { return decide::Trust::Unverified };
+        let project_root = work_root(d.root);
+        let places = authority::Places { project_root: &project_root, store_root: d.root };
+        let claim = authority::Claim { project: &d.req.project, request_id: &d.req.request_id, scope, decision: approval.decision };
+        authority::trust(&places, &claim, reference)
+    } else {
+        uat_ref::trust(d.root, reference)
+    }
+}
+
 fn verdict_json(d: &Decided) -> Value {
     let mut verification = decide::verification(&d.results, &d.gate);
     let mut gate = d.gate.clone();
@@ -111,9 +134,16 @@ fn verdict_json(d: &Decided) -> Value {
         verification = Verification::Unverified;
         gate.push(f::R_STALE_RESULT);
     }
+    let fixture = d.results.iter().any(|r| r.executor == f::EXEC_FIXTURE);
+    if fixture {
+        if verification == Verification::Verified {
+            verification = Verification::Unverified;
+        }
+        gate.push(f::R_FIXTURE_EVIDENCE);
+    }
     let scope = request::Scope { goal_id: d.req.goal_id.clone(), task_id: d.req.task_id.clone(), revision: d.req.expected_revision.clone() };
     let (acceptance, acceptance_reasons) =
-        decide::acceptance(d.req.profile, d.req.approval.as_ref(), &d.req.request_id, &scope, |r| uat_ref::trust(d.root, r));
+        decide::acceptance(d.req.profile, d.req.approval.as_ref(), &d.req.request_id, &scope, |r| attested_or_store(d, &scope, r));
     gate.extend(acceptance_reasons);
     let reasons = decide::reasons(&d.results, &gate, verification);
     let remaining: Vec<&str> = d.results.iter().filter(|r| r.required && r.outcome != Outcome::Pass).map(|r| r.id.as_str()).collect();
@@ -133,6 +163,7 @@ fn verdict_json(d: &Decided) -> Value {
         (f::LOCK_REVISION): d.lock_revision,
         (f::RUN_STATE): decide::run_state(&d.results).as_str(),
         (f::VERIFICATION): verification.as_str(),
+        (f::EVIDENCE_MODE): if fixture { f::MODE_FIXTURE } else { f::MODE_LIVE },
         (f::ACCEPTANCE): json!({
             (f::STATE): acceptance.as_str(),
             (f::BY): approved_by.map(|a| a.actor.clone()),
@@ -206,6 +237,7 @@ fn unknown_schema_verdict(schema: &str, request_id: &Option<String>, event_id: &
         (f::EXPECTED_REVISION): Value::Null,
         (f::RUN_STATE): decide::RunState::Finished.as_str(),
         (f::VERIFICATION): Verification::Unverified.as_str(),
+        (f::EVIDENCE_MODE): f::MODE_LIVE,
         (f::ACCEPTANCE): json!({(f::STATE): decide::Acceptance::NotRequired.as_str(), (f::BY): Value::Null, (f::AT): Value::Null}),
         (f::CRITERIA): Vec::<Value>::new(),
         (f::REMAINING): Vec::<Value>::new(),

@@ -10,7 +10,8 @@
     "expected_revision": "1111111111111111111111111111111111111111",
     "verification": "rejected",
     "reasons": [
-      "ci_failed"
+      "ci_failed",
+      "fixture_evidence"
     ],
     "acceptance": {
       "state": "pending_human"

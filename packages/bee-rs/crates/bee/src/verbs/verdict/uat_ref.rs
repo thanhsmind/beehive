@@ -35,7 +35,7 @@ pub fn trust(root: &Path, reference: &str) -> Trust {
         && crate::uat::uat_gate_approved(root, parsed.feature)
         && recorded.as_deref() == Some(parsed.row_id)
     {
-        Trust::Verified
+        Trust::StoreOnly
     } else {
         Trust::Unverified
     }

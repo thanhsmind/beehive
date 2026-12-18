@@ -157,8 +157,10 @@ pub fn reasons(results: &[CritResult], gate: &[&'static str], verification: Veri
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trust {
     Verified,
+    StoreOnly,
     Unverified,
     Dangling,
+    Unconfigured,
 }
 
 pub fn acceptance(
@@ -179,7 +181,11 @@ pub fn acceptance(
                 if found == Some(Trust::Verified) {
                     return (Acceptance::Accepted, why);
                 }
-                why.push(f::R_HUMAN_UNVERIFIED);
+                if found == Some(Trust::Unconfigured) {
+                    why.push(f::R_HUMAN_AUTHORITY_UNCONFIGURED);
+                } else {
+                    why.push(f::R_HUMAN_UNVERIFIED);
+                }
                 if found == Some(Trust::Dangling) {
                     why.push(f::R_DANGLING_EVIDENCE);
                 }
@@ -293,6 +299,15 @@ mod tests {
         assert_eq!((state, why), (Acceptance::PendingHuman, vec![f::R_HUMAN_UNVERIFIED, f::R_DANGLING_EVIDENCE]));
         let (state, why) = accept(Profile::Code, Some(&ok), &scope("abc"), Trust::Verified);
         assert_eq!((state, why), (Acceptance::Accepted, vec![]));
+    }
+
+    #[test]
+    fn verdict_decide_a_store_only_confirmation_never_accepts_and_an_unconfigured_authority_says_so() {
+        let ok = approval("human", Decision::Approved, Some(scope("abc")), Some("bee-uat:f#1"));
+        let (state, why) = accept(Profile::Code, Some(&ok), &scope("abc"), Trust::StoreOnly);
+        assert_eq!((state, why), (Acceptance::PendingHuman, vec![f::R_HUMAN_UNVERIFIED]));
+        let (state, why) = accept(Profile::Code, Some(&ok), &scope("abc"), Trust::Unconfigured);
+        assert_eq!((state, why), (Acceptance::PendingHuman, vec![f::R_HUMAN_AUTHORITY_UNCONFIGURED]));
     }
 
     #[test]

@@ -365,15 +365,14 @@ fn verdict_protocol_n5_a_user_gate_row_while_the_lane_uat_gate_is_false_is_pendi
 }
 
 #[test]
-fn verdict_protocol_p1_a_real_user_uat_gate_row_with_the_lane_gate_approved_is_accepted() {
+fn verdict_protocol_p1_a_real_user_uat_gate_row_with_the_lane_gate_approved_alone_is_pending_human() {
     let dir = project();
     let id = uat_approved_by_user(dir.path(), FEATURE);
     let reference = format!("bee-uat:{FEATURE}#{id}");
     let verdict = check_with_approval(dir.path(), approval("approved", &reference));
-    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
-    assert_eq!(verdict["acceptance"]["by"], "human", "{verdict}");
-    assert_eq!(verdict["acceptance"]["confirmation_ref"], reference.as_str(), "{verdict}");
-    assert!(verdict["reasons"].as_array().unwrap().is_empty(), "{verdict}");
+    assert_pending(&verdict, &["human_decision_unverified"]);
+    assert!(verdict["acceptance"]["by"].is_null(), "{verdict}");
+    assert!(verdict["acceptance"]["confirmation_ref"].is_null(), "{verdict}");
 }
 
 #[test]
@@ -494,10 +493,10 @@ fn verdict_protocol_c2_a_request_named_runs_file_without_the_flag_never_passes_t
 #[test]
 fn verdict_protocol_c3_the_same_runs_file_with_the_flag_passes_and_is_labelled_fixture() {
     let verdict = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, true, false, true, true);
-    assert_eq!(verdict["verification"], "verified", "{verdict}");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
     assert_eq!(ci_outcomes(&verdict), vec![("C1".to_string(), "pass".to_string(), "fixture".to_string())], "{verdict}");
     let verdict = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, false, true, false, true);
-    assert_eq!(verdict["verification"], "verified", "{verdict}");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
     assert_eq!(ci_outcomes(&verdict), vec![("ci".to_string(), "pass".to_string(), "fixture".to_string())], "{verdict}");
 }
 
@@ -554,7 +553,7 @@ fn verdict_protocol_c3a_the_runs_file_environment_variable_without_the_flag_neve
 #[test]
 fn verdict_protocol_c3b_the_runs_file_environment_variable_with_the_flag_passes_labelled_fixture() {
     let code_criterion = ci_check_with_env(false, true);
-    assert_eq!(code_criterion["verification"], "verified", "{code_criterion}");
+    assert_eq!(code_criterion["verification"], "unverified", "{code_criterion}");
     assert_eq!(ci_outcomes(&code_criterion), vec![("C1".to_string(), "pass".to_string(), "fixture".to_string())], "{code_criterion}");
     let block = ci_check_with_env(true, true);
     assert_eq!(ci_outcomes(&block), vec![("ci".to_string(), "pass".to_string(), "fixture".to_string())], "{block}");
@@ -748,7 +747,7 @@ fn verdict_protocol_c7_a_runs_file_named_in_both_evidence_and_ci_block_is_honour
     assert_eq!(ci_outcomes(&off), vec![triple("C1", "missing", "ci:github"), triple("ci", "missing", "ci:github")], "{off}");
     assert_eq!(ci_reasons(&off), vec![triple("C1", "missing", "ci_missing"), triple("ci", "missing", "ci_missing")], "{off}");
     let on = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, true, true, true, true);
-    assert_eq!(on["verification"], "verified", "{on}");
+    assert_eq!(on["verification"], "unverified", "{on}");
     assert_eq!(ci_outcomes(&on), vec![triple("C1", "pass", "fixture"), triple("ci", "pass", "fixture")], "{on}");
 }
 
@@ -783,7 +782,7 @@ fn verdict_protocol_c9_a_runs_file_stored_in_the_criteria_lock_stays_inert_witho
         let (code, verdict) = bee_without_gh(dir.path(), &args);
         assert_eq!(code, 0, "{verdict}");
         if flag {
-            assert_eq!(verdict["verification"], "verified", "{verdict}");
+            assert_eq!(verdict["verification"], "unverified", "{verdict}");
             assert_eq!(ci_outcomes(&verdict), vec![triple("C1", "pass", "fixture"), triple("ci", "pass", "fixture")], "{verdict}");
         } else {
             assert_eq!(verdict["verification"], "unverified", "{verdict}");

@@ -21,6 +21,11 @@ pub const CI: &str = "ci";
 pub const CHECKS: &str = "checks";
 pub const CONFIRMATION_REF: &str = "confirmation_ref";
 pub const ISSUED_AT: &str = "issued_at";
+pub const EVIDENCE_MODE: &str = "evidence_mode";
+pub const IDENTITY: &str = "identity";
+pub const SIGNED_AT: &str = "signed_at";
+pub const MODE_LIVE: &str = "live";
+pub const MODE_FIXTURE: &str = "fixture";
 
 pub const CRITERION_ID: &str = "criterion_id";
 pub const TEXT: &str = "text";
@@ -75,6 +80,10 @@ pub const REF_CI: &str = "ci:";
 pub const REF_ARTIFACT: &str = "artifact:";
 pub const REF_RERUN: &str = "rerun:";
 pub const REF_UAT: &str = "bee-uat:";
+pub const REF_UAT_SIG: &str = "bee-uat-sig:";
+pub const ATTESTATION_SCHEMA: &str = "bee-uat-attestation/1";
+pub const UAT_NAMESPACE: &str = "bee-uat";
+pub const ENV_ALLOWED_SIGNERS: &str = "BEE_UAT_ALLOWED_SIGNERS";
 
 pub const R_UNKNOWN_SCHEMA: &str = "unknown_schema_version";
 pub const R_DANGLING_EVIDENCE: &str = "dangling_evidence";
@@ -98,6 +107,8 @@ pub const R_STALE_RESULT: &str = "stale_result";
 pub const R_OPEN_P1: &str = "open_p1_review";
 pub const R_NO_REQUIRED: &str = "no_required_criteria";
 pub const R_HUMAN_UNVERIFIED: &str = "human_decision_unverified";
+pub const R_HUMAN_AUTHORITY_UNCONFIGURED: &str = "human_authority_unconfigured";
+pub const R_FIXTURE_EVIDENCE: &str = "fixture_evidence";
 
 pub const EXIT_CODE: &str = "exit_code";
 pub const RAN: &str = "ran";

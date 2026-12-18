@@ -118,7 +118,7 @@ fn f3_a_forged_row_with_the_right_shape_after_a_real_approval_is_pending_human()
     let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#forged-1"), "ev-forged");
     assert_pending_unverified(&verdict);
     let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#{real}"), "ev-real");
-    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+    assert_pending_unverified(&verdict);
 }
 
 #[test]
@@ -136,15 +136,14 @@ fn w1_a_worker_session_cannot_approve_the_uat_gate_and_no_row_is_written() {
 }
 
 #[test]
-fn p1_a_real_gate_approval_row_is_accepted() {
+fn p1_a_real_gate_approval_row_alone_is_pending_human() {
     let dir = project();
     start_lane(dir.path());
     let id = gate_uat(dir.path(), "true").unwrap();
     let reference = format!("bee-uat:{FEATURE}#{id}");
     let verdict = check(dir.path(), &reference, "ev-p1");
-    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
-    assert_eq!(verdict["acceptance"]["confirmation_ref"], reference.as_str(), "{verdict}");
-    assert!(verdict["reasons"].as_array().unwrap().is_empty(), "{verdict}");
+    assert_pending_unverified(&verdict);
+    assert!(verdict["acceptance"]["confirmation_ref"].is_null(), "{verdict}");
 }
 
 #[test]
@@ -225,7 +224,7 @@ fn f5_a_forged_row_with_a_hand_approved_workflow_record_and_no_recorded_row_is_p
 }
 
 #[test]
-fn w1b_a_worker_session_cannot_revoke_the_uat_gate_and_the_human_row_stays_accepted() {
+fn w1b_a_worker_session_cannot_revoke_the_uat_gate_and_the_human_row_alone_stays_pending_human() {
     let dir = project();
     start_lane(dir.path());
     let id = gate_uat(dir.path(), "true").unwrap();
@@ -234,7 +233,7 @@ fn w1b_a_worker_session_cannot_revoke_the_uat_gate_and_the_human_row_stays_accep
     assert_ne!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stdout));
     assert_eq!(audit_rows(dir.path()).len(), before);
     let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#{id}"), "ev-w1b");
-    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+    assert_pending_unverified(&verdict);
 }
 
 #[test]
