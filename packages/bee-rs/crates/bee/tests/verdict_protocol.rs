@@ -552,3 +552,83 @@ fn verdict_protocol_c6_the_fixture_flag_is_a_check_flag_only() {
     let (code, _) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", "x.json", "--ci-runs-fixture", "--json"]);
     assert_ne!(code, 0);
 }
+
+fn ci_reasons(verdict: &Value) -> Vec<(String, String, String)> {
+    verdict["criteria"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| (c["criterion_id"].as_str().unwrap().to_string(), c["outcome"].as_str().unwrap().to_string(), c["reason"].as_str().unwrap_or("").to_string()))
+        .collect()
+}
+
+fn triple(a: &str, b: &str, c: &str) -> (String, String, String) {
+    (a.to_string(), b.to_string(), c.to_string())
+}
+
+#[test]
+fn verdict_protocol_c7_a_runs_file_named_in_both_evidence_and_ci_block_is_honoured_only_with_the_flag() {
+    let off = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, true, true, true, false);
+    assert_eq!(off["verification"], "unverified", "{off}");
+    assert_eq!(ci_outcomes(&off), vec![triple("C1", "missing", "ci:github"), triple("ci", "missing", "ci:github")], "{off}");
+    assert_eq!(ci_reasons(&off), vec![triple("C1", "missing", "ci_missing"), triple("ci", "missing", "ci_missing")], "{off}");
+    let on = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, true, true, true, true);
+    assert_eq!(on["verification"], "verified", "{on}");
+    assert_eq!(ci_outcomes(&on), vec![triple("C1", "pass", "fixture"), triple("ci", "pass", "fixture")], "{on}");
+}
+
+#[test]
+fn verdict_protocol_c8_red_cancelled_and_wrong_sha_files_without_the_flag_read_ci_missing_and_on_the_block_keep_outcomes_with_it() {
+    let other = "2222222222222222222222222222222222222222";
+    for (runs, evidence_sha, expected) in [("ci/runs-failure.json", CI_SHA, CI_SHA), ("ci/runs-cancelled.json", CI_SHA, CI_SHA), ("ci/runs-success.json", CI_SHA, other)] {
+        let off = ci_check(runs, evidence_sha, expected, true, true, true, false);
+        assert_eq!(off["verification"], "unverified", "{runs} {expected}: {off}");
+        assert_eq!(ci_reasons(&off), vec![triple("C1", "missing", "ci_missing"), triple("ci", "missing", "ci_missing")], "{runs} {expected}: {off}");
+    }
+    let red = ci_check("ci/runs-failure.json", CI_SHA, CI_SHA, false, true, false, true);
+    assert_eq!(red["verification"], "rejected", "{red}");
+    assert_eq!(ci_reasons(&red), vec![triple("ci", "fail", "ci_failed")], "{red}");
+    assert_eq!(ci_outcomes(&red), vec![triple("ci", "fail", "fixture")], "{red}");
+    let cancelled = ci_check("ci/runs-cancelled.json", CI_SHA, CI_SHA, false, true, false, true);
+    assert_eq!(cancelled["verification"], "unverified", "{cancelled}");
+    assert_eq!(ci_reasons(&cancelled), vec![triple("ci", "missing", "ci_cancelled")], "{cancelled}");
+}
+
+#[test]
+fn verdict_protocol_c9_a_runs_file_stored_in_the_criteria_lock_stays_inert_without_the_flag() {
+    for flag in [false, true] {
+        let dir = project();
+        let request = ci_request(dir.path(), "ci/runs-success.json", CI_SHA, CI_SHA, true, true, true);
+        let (code, _) = bee_without_gh(dir.path(), &["verdict", "criteria", "lock", "--request", &request, "--json"]);
+        assert_eq!(code, 0);
+        let mut args = vec!["verdict", "check", "--request", request.as_str(), "--json"];
+        if flag {
+            args.push("--ci-runs-fixture");
+        }
+        let (code, verdict) = bee_without_gh(dir.path(), &args);
+        assert_eq!(code, 0, "{verdict}");
+        if flag {
+            assert_eq!(verdict["verification"], "verified", "{verdict}");
+            assert_eq!(ci_outcomes(&verdict), vec![triple("C1", "pass", "fixture"), triple("ci", "pass", "fixture")], "{verdict}");
+        } else {
+            assert_eq!(verdict["verification"], "unverified", "{verdict}");
+            assert_eq!(ci_reasons(&verdict), vec![triple("C1", "missing", "ci_missing"), triple("ci", "missing", "ci_missing")], "{verdict}");
+        }
+    }
+}
+
+#[test]
+fn verdict_protocol_c10_with_the_flag_a_missing_or_escaping_runs_file_never_passes() {
+    let gone = ci_check("ci/no-such-runs.json", CI_SHA, CI_SHA, true, false, true, true);
+    assert_eq!(ci_reasons(&gone), vec![triple("C1", "missing", "dangling_evidence")], "{gone}");
+    let outside = tempfile::tempdir().unwrap();
+    let forged = outside.path().join("runs.json");
+    std::fs::copy(fixtures().join("store/ci/runs-success.json"), &forged).unwrap();
+    let forged = forged.to_str().unwrap();
+    let escape = ci_check(forged, CI_SHA, CI_SHA, true, false, true, true);
+    assert_eq!(escape["verification"], "unverified", "{escape}");
+    assert_eq!(ci_reasons(&escape), vec![triple("C1", "missing", "dangling_evidence")], "{escape}");
+    let escape_block = ci_check(forged, CI_SHA, CI_SHA, false, true, false, true);
+    assert_eq!(escape_block["verification"], "unverified", "{escape_block}");
+    assert_eq!(ci_reasons(&escape_block), vec![triple("ci", "missing", "ci_missing")], "{escape_block}");
+}
