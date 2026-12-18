@@ -543,6 +543,7 @@ mod tests {
             job: None,
             detail: None,
             pattern: None,
+            id: None,
         }
     }
 
