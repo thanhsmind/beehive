@@ -13,6 +13,10 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "R139: a shape/merged approval refuses while the plan's load-bearing claims table is missing, malformed, or carries a guessed row (verbs/state_group/plan_claims.rs)"
+  signature_kind: signature
+  signature: 'the plan''s shape rests on something nobody looked at'
+  signature_sample: 'the plan''s shape rests on something nobody looked at'
+  signature_source: 'packages/bee-rs/crates/bee/src/verbs/state_group/plan_claims.rs:146'
 ---
 
 # Existence is not evidence

@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: prose
   evidence_ref: "the Windows lane runs `cargo test --release` with no preceding build step (.github/workflows/windows.yml), so a compile error and a failing assertion arrive as the same red; the Linux lane (.github/workflows/ci.yml) already builds separately"
+  signature_kind: unguarded
+  unguarded_reason: 'windows.yml runs one cargo test --release step with no cargo test --no-run step before it, so a compile error still arrives as the same red as a failing assertion and nothing refuses that'
 ---
 
 # A platform job red on a build error is an unknown number of failures

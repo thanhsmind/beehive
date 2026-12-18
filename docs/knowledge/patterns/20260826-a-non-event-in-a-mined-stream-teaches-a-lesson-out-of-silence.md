@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "before writing a record meaning NOTHING HAPPENED, ask who reads that stream in bulk — if anything mines it for patterns, the non-event needs its own field, not a row alongside real events"
+  signature_kind: behavioral
+  regression_test: 'one_run_a_short_line_and_a_plan_followed_statement_log_nothing'
 ---
 
 # A non-event written into a mined stream teaches a lesson out of silence

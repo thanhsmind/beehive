@@ -13,17 +13,17 @@ Method: for each of the 60 I extracted the quoted strings of the body and search
 | 20260710-a-boundary-that-lists-field-names-will-leak | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260710-a-non-exposure-invariant-needs-a-test-on | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260710-never-release-another-agents-reservations-on-a-stall | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260711-a-control-token-in-free-text-is-injectable | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260713-a-guard-that-tests-one-state-is-a | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
+| 20260711-a-control-token-in-free-text-is-injectable | signature | `packages/bee-rs/crates/bee/src/hooks/model_guard.rs:989` | signature printed on recurrence at the cited line |
+| 20260713-a-guard-that-tests-one-state-is-a | behavioral | `the_write_guard_treats_both_terminal_phases_as_closed_for_source_edits` | regression test fails when the lesson is broken |
 | 20260713-a-shared-suite-red-is-not-yours-while | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260713-promote-an-order-to-the-always-loaded-layer | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260714-a-fail-open-host-swallows-fail-closed-throws | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260714-a-state-name-that-asserts-history-with-nothing | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
+| 20260713-promote-an-order-to-the-always-loaded-layer | doctrine | `packages/bee-rs/crates/bee/src/hooks/model_guard.rs:548` | doctrine line that encodes the lesson |
+| 20260714-a-fail-open-host-swallows-fail-closed-throws | behavioral | `a_write_guard_deny_reaches_the_host_as_exit_two_on_stderr` | regression test fails when the lesson is broken |
+| 20260714-a-state-name-that-asserts-history-with-nothing | signature | `packages/bee-rs/crates/bee/src/verbs/state_group/store.rs:230` | signature printed on recurrence at the cited line |
 | 20260714-hardcoded-fixture-file-lists-rot-silently | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260715-shipping-a-lib-file-means-shipping-the-manifest | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260719-with-concurrent-sessions-possible-the-claim-precedes-the | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
+| 20260715-shipping-a-lib-file-means-shipping-the-manifest | signature | `packages/bee-rs/crates/bee/src/verbs/cells/obligation.rs:217` | signature printed on recurrence at the cited line |
+| 20260719-with-concurrent-sessions-possible-the-claim-precedes-the | doctrine | `skills/bee-swarming/references/swarming-reference.md:87` | doctrine line that encodes the lesson |
 | 20260720-a-structural-review-never-satisfies-the-adversarial-obligation | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260721-local-green-is-worthless-if-suites-inherit-harness | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
+| 20260721-local-green-is-worthless-if-suites-inherit-harness | signature | `scripts/release.sh:349` | signature printed on recurrence at the cited line |
 | 20260722-a-coverage-gate-derives-ground-truth-it-never-compares-two-hand-lists | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260722-a-migration-is-not-done-until-its-instructions-are | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260723-a-scan-scope-set-from-assumption-passes-green-while-hiding-the-bug | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
@@ -50,23 +50,8 @@ Method: for each of the 60 I extracted the quoted strings of the body and search
 | 20260818-a-sweep-proven-by-a-matcher-inherits-the-matchers-blind-spots | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260818-a-write-placed-before-a-self-check-makes-the | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260818-defaults-merged-into-a-read-erase-the-difference-between-absent-and-refused | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260819-a-test-that-derives-its-fixture-from-the-constant-under-test-only-proves-the-code-agrees-with-itself | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260821-a-door-placed-before-an-older-one-inherits-every-case-the-older-one-answered | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260821-a-faked-seam-hides-the-parse | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260821-a-platform-job-red-on-a-build-error-is-an-unknown-number-of-failures | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260821-a-vendored-binary-is-a-second-place-the-feature-must-land | behavioral | `vendored_binary_planned_when_host_binary_stale` | onboard plans the vendored binary copy when the host binary is stale |
-| 20260821-instruction-text-is-an-untested-code-path | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260825-a-flake-is-a-defect-in-the-tests-mechanism | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260825-a-guard-deleted-with-its-runtime-is-a-guard-removed | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260825-a-guard-that-cannot-pass-teaches-agents-to-ack-it | signature | `packages/bee-rs/crates/bee/src/verbs/cells/tests.rs:10739` | sync door prints this diff line when a predicted file was never touched |
-| 20260825-cargo-test-stops-at-the-first-failing-target | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260825-plausibility-is-not-evidence-and-only-a-second-reader-catches-it | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260826-a-non-event-in-a-mined-stream-teaches-a-lesson-out-of-silence | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260826-a-truncated-identifier-is-not-an-identifier | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260829-a-guard-that-fails-open-on-data-it-merely-read | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260830-existence-is-not-evidence | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260920-an-exit-code-several-paths-produce-cannot-prove-a-side-effect-did-not-happen | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20261218-a-release-tagged-while-required-ci-is-red-on-the-same-sha | signature | `scripts/release.sh:349` | release.sh refuses to tag when required CI is not green on the head sha |
