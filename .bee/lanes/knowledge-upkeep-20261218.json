@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0",
+  "feature": "knowledge-upkeep-20261218",
+  "mode": "tiny",
+  "phase": "exploring",
+  "approved_gates": {
+    "context": false,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"knowledge-upkeep-20261218\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"knowledge-upkeep-20261218\" (lane).",
+  "created_at": "2026-12-18T09:50:55.306Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "gate_preview": {
+    "feature": "knowledge-upkeep-20261218",
+    "plan_sha256": "3024f1c0f9e2d02318fb88cfe1384022bdda0bca76b18f2d5a4a35c6a5401d25",
+    "previewed_at": "2026-12-18T09:51:35.031Z",
+    "cells": [
+      {
+        "id": "kup1218-1",
+        "feature": "knowledge-upkeep-20261218",
+        "lane": "tiny",
+        "title": "Correct drift in the audit log, freshness and CI check concepts",
+        "action": "In audit-log.md, state 27 kinds with cap-proof-would-refuse, six upkeep kinds with ci as the sixth (audit kind ci-upkeep), and that ci-upkeep is not in KINDS so bee audit log refuses it. In freshness-and-document-homes.md, state that a pattern has no grade and is never seeded, but can carry bee.anchors and confirm stamps it. In ci-check-release-and-merge-gate.md, change the ci-upkeep allowlist guess into a fact. Revise in place. Regenerate the knowledge index.",
+        "must_haves": {
+          "truths": [
+            "audit-log.md says the closed kind set has 27 kinds and names cap-proof-would-refuse (audit.rs:6, audit.rs:33)",
+            "audit-log.md names ci as the sixth upkeep kind with audit kind ci-upkeep (upkeep_group.rs:36, upkeep_group.rs:75)",
+            "audit-log.md and ci-check-release-and-merge-gate.md state that ci-upkeep is not in KINDS and bee audit log refuses it (verbs/audit.rs:40)",
+            "freshness-and-document-homes.md says confirm can stamp a pattern that carries bee.anchors (freshness.rs:599)",
+            "bee knowledge check --strict and bee knowledge index --check pass"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/decision-memory/audit-log.md",
+          "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+          "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 1,
+        "deps": [],
+        "decisions": [],
+        "read_first": [],
+        "role": "docs",
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/decision-memory/audit-log.md",
+          "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+          "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+        ]
+      },
+      {
+        "id": "kup1218-2",
+        "feature": "knowledge-upkeep-20261218",
+        "lane": "tiny",
+        "title": "Check the corrected concepts against their sources",
+        "action": "Read the three edited concepts against audit.rs:6 and 33, upkeep_group.rs:36 and 75, verbs/audit.rs:40 and knowledge/freshness.rs:599. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+        "must_haves": {
+          "truths": [
+            "each edited claim matches its cited source line",
+            "bee knowledge check --strict and bee knowledge index --check pass"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/decision-memory/audit-log.md",
+          "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+          "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 1,
+        "deps": [
+          "kup1218-1"
+        ],
+        "decisions": [],
+        "read_first": [],
+        "role": "test",
+        "affects_skills": [],
+        "affects_specs": []
+      }
+    ]
+  },
+  "approved_cell_packet": {
+    "feature": "knowledge-upkeep-20261218",
+    "plan_sha256": "3024f1c0f9e2d02318fb88cfe1384022bdda0bca76b18f2d5a4a35c6a5401d25",
+    "previewed_at": "2026-12-18T09:51:35.031Z",
+    "cells": [
+      {
+        "id": "kup1218-1",
+        "feature": "knowledge-upkeep-20261218",
+        "lane": "tiny",
+        "title": "Correct drift in the audit log, freshness and CI check concepts",
+        "action": "In audit-log.md, state 27 kinds with cap-proof-would-refuse, six upkeep kinds with ci as the sixth (audit kind ci-upkeep), and that ci-upkeep is not in KINDS so bee audit log refuses it. In freshness-and-document-homes.md, state that a pattern has no grade and is never seeded, but can carry bee.anchors and confirm stamps it. In ci-check-release-and-merge-gate.md, change the ci-upkeep allowlist guess into a fact. Revise in place. Regenerate the knowledge index.",
+        "must_haves": {
+          "truths": [
+            "audit-log.md says the closed kind set has 27 kinds and names cap-proof-would-refuse (audit.rs:6, audit.rs:33)",
+            "audit-log.md names ci as the sixth upkeep kind with audit kind ci-upkeep (upkeep_group.rs:36, upkeep_group.rs:75)",
+            "audit-log.md and ci-check-release-and-merge-gate.md state that ci-upkeep is not in KINDS and bee audit log refuses it (verbs/audit.rs:40)",
+            "freshness-and-document-homes.md says confirm can stamp a pattern that carries bee.anchors (freshness.rs:599)",
+            "bee knowledge check --strict and bee knowledge index --check pass"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/decision-memory/audit-log.md",
+          "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+          "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 1,
+        "deps": [],
+        "decisions": [],
+        "read_first": [],
+        "role": "docs",
+        "affects_skills": [],
+        "affects_specs": [
+          "docs/knowledge/areas/decision-memory/audit-log.md",
+          "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+          "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+        ]
+      },
+      {
+        "id": "kup1218-2",
+        "feature": "knowledge-upkeep-20261218",
+        "lane": "tiny",
+        "title": "Check the corrected concepts against their sources",
+        "action": "Read the three edited concepts against audit.rs:6 and 33, upkeep_group.rs:36 and 75, verbs/audit.rs:40 and knowledge/freshness.rs:599. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+        "must_haves": {
+          "truths": [
+            "each edited claim matches its cited source line",
+            "bee knowledge check --strict and bee knowledge index --check pass"
+          ]
+        },
+        "files": [
+          "docs/knowledge/areas/decision-memory/audit-log.md",
+          "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+          "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+        ],
+        "verify": ".bee/bin/bee knowledge index --check",
+        "slice": 1,
+        "deps": [
+          "kup1218-1"
+        ],
+        "decisions": [],
+        "read_first": [],
+        "role": "test",
+        "affects_skills": [],
+        "affects_specs": []
+      }
+    ]
+  },
+  "route": {
+    "class": "docs",
+    "lane": "tiny",
+    "flags": [],
+    "product_files": 0,
+    "rationale": "knowledge upkeep corrections, docs/knowledge only, zero product files",
+    "updated_at": "2026-12-18T11:33:01.940Z",
+    "feature": "knowledge-upkeep-20261218"
+  },
+  "merge_ready": {
+    "since": "2026-12-18T11:38:33.121Z",
+    "branch": "wt/knowledge-upkeep-20261218",
+    "worktree_id": "beehive--wt--knowledge-upkeep-20261218",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}

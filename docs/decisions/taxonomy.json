@@ -1146,6 +1146,7 @@
     "contract:bench-suite",
     "contract:bench-variants",
     "dependency",
-    "contract:cap-proof-mode"
+    "contract:cap-proof-mode",
+    "contract:knowledge-upkeep-20261218"
   ]
 }
