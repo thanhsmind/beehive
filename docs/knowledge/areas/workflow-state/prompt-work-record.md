@@ -13,7 +13,7 @@ bee:
   authoritative_for: "workflow-state: the prompt work record, its statuses, and its acceptance"
   anchors: [packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/verbs/work.rs]
   verified_at: 2026-12-18
-  verified_commit: 30de7185e92e6565186c3690158bc78de4fc93c4
+  verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
 
 # Workflow State — the prompt work record and its acceptance

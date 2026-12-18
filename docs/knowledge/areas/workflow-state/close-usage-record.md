@@ -13,7 +13,7 @@ bee:
   authoritative_for: "workflow-state: the close usage record — accounting, home, and persistence"
   anchors: [packages/bee-rs/crates/bee/src/hooks/session_close/perf.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs]
   verified_at: 2026-12-18
-  verified_commit: a4c1656b0ebd26c858b668668af01f00e8ca325e
+  verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
 
 # Workflow State — the close usage record: token accounting, its home, and its persistence

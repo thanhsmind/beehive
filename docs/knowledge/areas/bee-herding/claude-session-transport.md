@@ -13,8 +13,8 @@ bee:
   authoritative_for: "bee-herding: the claude-session transport, its spawn argv and poll decisions, steer_to, and the dispatch door switch that selects it"
   owns.code: [packages/bee-rs/crates/bee/src/herding/claude_session.rs]
   anchors: [packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
-  verified_at: 2026-12-13
-  verified_commit: c76ebc68b204a0c502afb57d4ad3892b5649cebe
+  verified_at: 2026-12-18
+  verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
 
 # Bee Herding — the claude-session transport, and how a leader steers a Claude worker
