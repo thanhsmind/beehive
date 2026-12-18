@@ -706,3 +706,44 @@ fn vr36t_store_lookalike_directories_and_store_reads_pass_the_guard_for_a_herded
         assert_eq!(out.status.code(), Some(0), "{command}: {}", String::from_utf8_lossy(&out.stderr));
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn vr37t_double_slash_dot_segment_and_mixed_slash_store_paths_are_refused_for_worker_and_leader() {
+    let dir = swarming_project();
+    let files = workflow_state_files(dir.path());
+    let root = dir.path().canonicalize().unwrap().display().to_string();
+    let before: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    let commands = [
+        format!("printf x >> /{root}/.bee/audit.jsonl"),
+        format!("printf x >> {root}//.bee//audit.jsonl"),
+        format!("printf x >> {root}/./.bee/../.bee/audit.jsonl"),
+        format!("printf x >> {root}/.bee/lanes/../audit.jsonl"),
+        format!("cp -r forge /{root}/.bee/"),
+        format!("cp -r forge {root}//.bee"),
+        format!("tar -xf forge.tar -C /{root}//.bee"),
+        "printf x >> ./.bee/./audit.jsonl".to_string(),
+    ];
+    let writes = [
+        format!("/{root}/.bee/audit.jsonl"),
+        format!("{root}/./.bee/../.bee/audit.jsonl"),
+        format!("{root}/.bee\\audit.jsonl"),
+        format!("{root}\\.bee\\audit.jsonl"),
+    ];
+    for worker in [true, false] {
+        for command in &commands {
+            let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "worker={worker} {command}: {stderr}");
+            assert!(stderr.contains("FIX:"), "worker={worker} {command}: {stderr}");
+        }
+        for path in &writes {
+            let out = role_guard(dir.path(), "Write", serde_json::json!({"file_path": path, "content": "x\n"}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "worker={worker} Write {path}: {stderr}");
+            assert!(stderr.contains("bee direct-edit guard"), "worker={worker} Write {path}: {stderr}");
+        }
+    }
+    let after: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    assert_eq!(before, after);
+}
