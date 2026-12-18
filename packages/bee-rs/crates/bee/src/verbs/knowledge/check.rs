@@ -348,6 +348,17 @@ fn tracked_paths(root: &Path) -> Option<HashSet<String>> {
     Some(set)
 }
 
+fn repo_path_present(
+    tracked: &mut Option<Option<HashSet<String>>>,
+    root: &Path,
+    path: &str,
+) -> bool {
+    match tracked.get_or_insert_with(|| tracked_paths(root)) {
+        Some(set) => set.contains(path.trim_start_matches("./").trim_end_matches('/')),
+        None => root.join(path).exists(),
+    }
+}
+
 pub(crate) fn code_path_candidates(body: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut in_fence = false;
@@ -944,11 +955,7 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
 
         if let Some(root) = repo_root {
             for path in code_path_candidates(&body) {
-                let present = match tracked.get_or_insert_with(|| tracked_paths(root)) {
-                    Some(set) => set.contains(path.trim_start_matches("./").trim_end_matches('/')),
-                    None => root.join(&path).exists(),
-                };
-                if !present {
+                if !repo_path_present(&mut tracked, root, &path) {
                     warnings.push(finding(
                         rel,
                         "dangling_code_path",
@@ -1066,7 +1073,10 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
                         }
                         .map(|p| p.exists())
                         .unwrap_or(false);
-                        in_bundle || repo_root.map(|root| root.join(s).exists()).unwrap_or(false)
+                        in_bundle
+                            || repo_root
+                                .map(|root| repo_path_present(&mut tracked, root, s))
+                                .unwrap_or(false)
                     }
                     _ => false,
                 };
@@ -1094,7 +1104,7 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
             for source in sources {
                 let Value::String(s) = source else { continue };
                 let Some(candidate) = dangling_source_candidate(s) else { continue };
-                if !root.join(&candidate).exists() {
+                if !repo_path_present(&mut tracked, root, &candidate) {
                     warnings.push(finding(
                         &concept.path,
                         "dangling_source",

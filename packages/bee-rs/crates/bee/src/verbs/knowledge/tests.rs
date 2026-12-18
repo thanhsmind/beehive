@@ -1401,6 +1401,77 @@ use std::time::Instant;
         assert!(clean.ok);
     }
 
+    fn git_in(root: &Path, args: &[&str]) {
+        let out = std::process::Command::new("git").args(args).current_dir(root).output().unwrap();
+        assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+
+    fn git_root_with(files: &[&str], ignore: &str) -> (tempfile::TempDir, PathBuf) {
+        let (tmp, dir) = bundle();
+        let root = tmp.path();
+        git_in(root, &["init", "-q"]);
+        std::fs::write(root.join(".gitignore"), ignore).unwrap();
+        for f in files {
+            let abs = root.join(f);
+            std::fs::create_dir_all(abs.parent().unwrap()).unwrap();
+            std::fs::write(abs, "x\n").unwrap();
+        }
+        (tmp, dir)
+    }
+
+    #[test]
+    fn dangling_source_gitignored_existing_file_is_dangling_in_a_git_root() {
+        let (tmp, dir) = git_root_with(&[".bee/bin/bee", "scripts/install.sh"], ".bee/\n");
+        git_in(tmp.path(), &["add", "-A"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("sources", json!([".bee/bin/bee", "scripts/install.sh"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_source");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains(".bee/bin/bee"), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_source_tracked_file_and_tracked_directory_prefix_are_present() {
+        let (tmp, dir) = git_root_with(&["scripts/install.sh", "src/cli/main.rs"], "");
+        git_in(tmp.path(), &["add", "-A"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("sources", json!(["scripts/install.sh", "src/cli/"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        assert!(of_code(&report.warnings, "dangling_source").is_empty(), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_source_non_git_root_keeps_the_exists_rule() {
+        let (tmp, dir) = bundle();
+        std::fs::create_dir_all(tmp.path().join(".bee/bin")).unwrap();
+        std::fs::write(tmp.path().join(".bee/bin/bee"), "x\n").unwrap();
+        put(&dir, "patterns/linked.md", Cx::new("linked").bee("sources", json!([".bee/bin/bee"])));
+        let report = check_bundle(&dir, false).unwrap();
+        assert!(of_code(&report.warnings, "dangling_source").is_empty(), "{:?}", report.warnings);
+    }
+
+    #[test]
+    fn dangling_required_context_gitignored_existing_file_is_dangling_in_a_git_root() {
+        let (tmp, dir) = git_root_with(&["notes/kept.md", "notes/local.md"], "notes/local.md\n");
+        git_in(tmp.path(), &["add", "-A"]);
+        put(
+            &dir,
+            "patterns/linked.md",
+            Cx::new("linked").bee("required_context", json!(["notes/kept.md", "notes/local.md"])),
+        );
+        let report = check_bundle(&dir, false).unwrap();
+        let dangling = of_code(&report.warnings, "dangling_required_context");
+        assert_eq!(dangling.len(), 1, "{:?}", report.warnings);
+        assert!(msg(dangling[0]).contains("notes/local.md"), "{:?}", report.warnings);
+    }
+
     /// A body `[text](target.md)` link resolves against the CONTAINING
     /// file's directory, must stay inside the bundle, and only a relative
     /// `.md` target is even a candidate: http(s), mailto, absolute (`/…`)
