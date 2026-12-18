@@ -1,0 +1,97 @@
+{
+  "id": "ku1219-2",
+  "feature": "knowledge-upkeep-1219",
+  "title": "Check the corrected write-guard request shapes anchors against detectors.rs",
+  "lane": "tiny",
+  "role": "test",
+  "files": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "ku1219-1"
+  ],
+  "decisions": [
+    "cb2b9287-d06d-48e6-b285-da37f7910c6f"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e \".counts.errors == 0\"",
+  "action": "Independent check, no edits. The ku1219-1 commit on wt/knowledge-upkeep-1219 revised the line anchors near lines 390-393 of docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md. Read its git show. For each changed anchor, open packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs at the cited line and check: line 193 holds the `utf16_len(h) > 12` call; lines 236-240 hold the `!old.is_ascii()` guard and `return Err(Nd)`; lines 241-243 hold the `js_trim_end(&old[..11])` rewrite. Confirm nothing else in the file changed. Cap with held or drift per anchor and file:line citations. Run the verify.",
+  "must_haves": {
+    "truths": [
+      "each revised anchor in write-guard-request-shapes.md points at the code it names in detectors.rs"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "read_first": [],
+  "trace": {
+    "worker": "ku1219-w2",
+    "outcome": "All three revised detectors.rs anchors (193, 236-240, 241-243) held; no edits, no commit (reviewed 644ca78d3)",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T18:51:36.029Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0' — green:static — check-only cell, no files touched",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "ab335b43-bb8b-49c7-9c90-14a40b30ac95",
+    "verify_command": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e \".counts.errors == 0\"",
+    "claimed_at": "2026-12-18T18:51:06.837Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "read each cited line instead of trusting the upstream report"
+      }
+    ],
+    "commit_pending": "check-only test cell: no edits, verdicts held for all three anchors in the job report",
+    "changed_lines": 6,
+    "report": {
+      "outcome": "All three revised detectors.rs anchors (193, 236-240, 241-243) held; no edits, no commit (reviewed 644ca78d3)",
+      "commit": "644ca78d31f5294f89f470e4d229940807ff106b",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e \".counts.errors == 0\" — green:static — .bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0' — green:static — check-only cell, no files touched",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — read each cited line instead of trusting the upstream report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — no code changed"
+      ],
+      "patch_id": "d7be92eab34b0ea86fbc4272da4aaf85464e0979"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — no code changed"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 17093,
+    "cached": 67288,
+    "total": 84381,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 17093,
+        "cached": 67288,
+        "total": 84381
+      }
+    },
+    "jobs": [
+      "job-1797619870542-1693070-1"
+    ]
+  }
+}

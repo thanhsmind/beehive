@@ -1,0 +1,98 @@
+{
+  "id": "ku1219-1",
+  "feature": "knowledge-upkeep-1219",
+  "title": "Correct two stale detectors.rs line anchors in the write-guard request shapes concept",
+  "lane": "tiny",
+  "role": "docs",
+  "files": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0'",
+  "action": "Docs only. Edit only docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md. Revise in place; write no new claim. The leader checked both fixes against source at 01c6d2e35. (1) Near line 390: change `packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs:159` to `packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs:193` (the `utf16_len(h) > 12` call is now at line 193). (2) Near lines 392-393: change `detectors.rs:201-207` to `detectors.rs:236-240` (the `!old.is_ascii()` guard and the `return Err(Nd)` delegation fall-through) and change `detectors.rs:207-215` to `detectors.rs:241-243` (the `js_trim_end(&old[..11])` rewrite). Open those lines with Read to confirm before you edit. Change nothing else.",
+  "must_haves": {
+    "truths": [
+      "write-guard-request-shapes.md cites detectors.rs:193 for the utf16_len call",
+      "write-guard-request-shapes.md cites detectors.rs:236-240 for the ASCII guard and detectors.rs:241-243 for the rewrite"
+    ]
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "deps": [],
+  "decisions": [],
+  "read_first": [],
+  "trace": {
+    "worker": "ku1219-w1",
+    "outcome": "Corrected three stale detectors.rs line anchors in write-guard-request-shapes.md, commit 644ca78d3",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T18:51:01.171Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only anchor edit",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "ab335b43-bb8b-49c7-9c90-14a40b30ac95",
+    "verify_command": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0'",
+    "claimed_at": "2026-12-18T18:50:41.585Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 6,
+    "report": {
+      "outcome": "Corrected three stale detectors.rs line anchors in write-guard-request-shapes.md, commit 644ca78d3",
+      "commit": "644ca78d31f5294f89f470e4d229940807ff106b",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0' — green:static — docs-only anchor edit",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "patch_id": "d7be92eab34b0ea86fbc4272da4aaf85464e0979"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "write-guard-request-shapes.md cites detectors.rs:193 for the utf16_len call",
+            "artifact": "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+          },
+          {
+            "requirement": "write-guard-request-shapes.md cites detectors.rs:236-240 for the ASCII guard and detectors.rs:241-243 for the rewrite",
+            "artifact": "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+          }
+        ],
+        "recorded_at": "2026-12-18T18:52:11.267Z",
+        "recorded_by": "ab335b43-bb8b-49c7-9c90-14a40b30ac95",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 16210,
+    "cached": 66834,
+    "total": 83044,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 16210,
+        "cached": 66834,
+        "total": 83044
+      }
+    },
+    "jobs": [
+      "job-1797619846310-1690953-1"
+    ]
+  }
+}
