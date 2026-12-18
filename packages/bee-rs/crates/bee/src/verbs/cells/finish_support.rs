@@ -234,36 +234,78 @@ pub(crate) fn read_review_sessions(root: &Path) -> Vec<Value> {
         .collect()
 }
 
-pub(crate) fn code_cap_refusal(
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CapProofRule {
+    SelfReported,
+    ZeroTests,
+    OpenP1,
+}
+
+impl CapProofRule {
+    pub(crate) const ALL: [CapProofRule; 3] = [CapProofRule::SelfReported, CapProofRule::ZeroTests, CapProofRule::OpenP1];
+
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            CapProofRule::SelfReported => "self_reported",
+            CapProofRule::ZeroTests => "zero_tests",
+            CapProofRule::OpenP1 => "open_p1",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CapProofMode {
+    Observe,
+    Enforce,
+}
+
+pub(crate) fn cap_proof_mode(config: &Value) -> Result<CapProofMode, String> {
+    match config.get("cells").and_then(|c| c.get("cap_proof_mode")) {
+        None | Some(Value::Null) => Ok(CapProofMode::Observe),
+        Some(Value::String(s)) => match s.as_str() {
+            "observe" => Ok(CapProofMode::Observe),
+            "enforce" => Ok(CapProofMode::Enforce),
+            other => Err(format!(
+                "config cells.cap_proof_mode is \"{other}\" — it must be observe or enforce. FIX: set cells.cap_proof_mode to observe or enforce in .bee/config.json"
+            )),
+        },
+        Some(_) => Err(
+            "config cells.cap_proof_mode must be observe or enforce. FIX: set cells.cap_proof_mode to observe or enforce in .bee/config.json"
+                .to_string(),
+        ),
+    }
+}
+
+pub(crate) fn code_cap_check(
     root: &Path,
     id: &str,
     cell: &Value,
     proof_command: &str,
     proof_text: &str,
     verify: &str,
-) -> Option<String> {
+) -> Option<(CapProofRule, String)> {
     if !is_code_cell(cell) {
         return None;
     }
     if !proof_command_is_runnable(proof_command) {
-        return Some(format!(
+        return Some((CapProofRule::SelfReported, format!(
             "capCell: cell \"{id}\" refused — self-reported proof: the command segment \"{proof_command}\" is not a runnable command. FIX: run the cell's verify command and pass it verbatim as the proof command segment."
-        ));
+        )));
     }
     if proof_ran_zero_tests(verify, proof_text) {
-        return Some(format!(
+        return Some((CapProofRule::ZeroTests, format!(
             "capCell: cell \"{id}\" refused — the proof records 0 tests run (\"0 passed\" / \"running 0 tests\"), so nothing was proven. FIX: correct the test filter in the verify command so at least one test runs, run it, and cap with that output."
-        ));
+        )));
     }
     let open = open_p1_for_cell(&read_review_sessions(root), id);
     if open.is_empty() {
         return None;
     }
-    Some(format!(
+    Some((CapProofRule::OpenP1, format!(
         "capCell: cell \"{id}\" refused — {} open P1 review finding(s) ({}). P1 always blocks. FIX: land the fix, then record the review decision with p1_resolutions naming each P1 and the cell that fixed it, or mark the finding status resolved, then retry the cap.",
         open.len(),
         open.join(", ")
-    ))
+    )))
 }
 
 pub(crate) fn proof_meets_floor(floor: &str, result: &str) -> bool {

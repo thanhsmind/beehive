@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D3, verify-results D4, verify-results D9]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)"]
   authoritative_for: "verify-pipeline: CI verdict per commit, release tag gate, merge door ci.merge_mode"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
   verified_at: 2026-12-18
 ---
 
@@ -49,3 +49,9 @@ Deciding missing as pending inside the verb: it would let a release read as not-
 ## Flag vocabulary
 
 D4 locks the spellings `--sha`, `--required` and `--runs-file`. No existing flag name means the same thing (`--commit` and `--file` name other concepts), so the catalog's distinct-flag pin in catalog.rs rose by these three, on purpose.
+
+## Cap proof rules roll out record-only (cells.cap_proof_mode)
+
+Read when: a cap that used to refuse now caps, an audit row of kind cap-proof-would-refuse appears, or you decide whether to flip cells.cap_proof_mode to enforce.
+
+D7's three cap refusals (self-reported proof, zero tests run, open P1) follow the PRD rule that a new blocking check records first and blocks only after it is compared with an independent read. Default `observe`: the cap goes through and one audit row names the cell and the rule. `enforce` restores the hard refusal; any other value refuses the cap with a FIX, so a typo never silently picks a side. `bee report cap-proof` replays the same rule function over every capped cell, so the false-reject rate on the historical positive set is measured before enforce is chosen. The replay reads each cell's stored proof record; a legacy cell with none is listed as no-record, never counted as passing. An open P1 is judged against today's review sessions, so a replay can differ from what the cap saw then.

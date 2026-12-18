@@ -158,7 +158,7 @@ pub(crate) fn command_surface_header_note() -> String {
     let total = entries.len();
     let with_json = entries.iter().filter(|e| e.properties.contains_key("json")).count();
     format!(
-        "Names only ({total} commands). Flags: a wrong flag is refused and the refusal lists the verb's flags; see them first with `bee <verb> --help --brief`; most commands also take a `json` flag ({with_json} of {total})."
+        "Names only ({total} commands). Flags: a wrong flag is refused and lists the verb's flags; see them first with `bee <verb> --help --brief`; most commands also take a `json` flag ({with_json} of {total})."
     )
 }
 
