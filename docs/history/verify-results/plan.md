@@ -3158,7 +3158,10 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "scripts/release.sh",
       "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
       "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
-      "docs/history/verify-results/reports/vr-33.md"
+      "docs/history/verify-results/reports/vr-33.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/workflow-state/bench.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
     ],
     "read_first": [
       "docs/history/verify-results/reports/vr-27t.md",
@@ -3166,13 +3169,14 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
     ],
     "affects_skills": [],
     "affects_specs": [],
-    "action": "BEE-02/BEE-01, finding of docs/history/verify-results/reports/vr-27t.md: BEE_CI_RUNS_FILE pointing at a forged success file, with no --ci-runs-fixture, makes a code criterion and the ci block verified with executor ci:github. Decision 8a7103f9 allows a runs file only behind the caller's explicit fixture flag. (1) In bee verdict, honour BEE_CI_RUNS_FILE only together with --ci-runs-fixture, and then label the executor fixture like the request runs_file; without the flag ignore it. (2) In bee ci check, when the runs come from BEE_CI_RUNS_FILE or --runs-file, print the source as fixture in text and JSON. (3) scripts/release.sh refuses to run when BEE_CI_RUNS_FILE is set, so a release tag can never rest on a file. Keep existing ci check and release tests green (they may set the env inside their own test process; adjust only how they read the source label). Tests: env forged success without flag -> not verified; env with flag -> pass labelled fixture; ci check JSON names the fixture source; a static or shell test that release.sh refuses with the env set. Report in docs/history/verify-results/reports/vr-33.md. Commit with trailer cell: vr-33.",
-    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict:: ci_group ci_check",
+    "action": "BEE-02/BEE-01, finding of docs/history/verify-results/reports/vr-27t.md: BEE_CI_RUNS_FILE pointing at a forged success file, with no --ci-runs-fixture, makes a code criterion and the ci block verified with executor ci:github. Decision 8a7103f9 allows a runs file only behind the caller's explicit fixture flag. (1) In bee verdict, honour BEE_CI_RUNS_FILE only together with --ci-runs-fixture, and then label the executor fixture like the request runs_file; without the flag ignore it. (2) In bee ci check, when the runs come from BEE_CI_RUNS_FILE or --runs-file, print the source as fixture in text and JSON. (3) scripts/release.sh refuses to run when BEE_CI_RUNS_FILE is set, so a release tag can never rest on a file. Keep existing ci check and release tests green (they may set the env inside their own test process; adjust only how they read the source label). Tests: env forged success without flag -> not verified; env with flag -> pass labelled fixture; ci check JSON names the fixture source; a static or shell test that release.sh refuses with the env set. Report in docs/history/verify-results/reports/vr-33.md. Commit with trailer cell: vr-33. Also: vr-29t found that token-economy-of-injected-context.md names `tests/preamble_layers.rs`, not a tracked path, so knowledge_ratchet fails; vr-27 and vr-31 saw the dangling_code_path count rise to 351 against the 349 baseline. Run the knowledge_ratchet test, list every dangling_code_path finding added on this branch since 04f6e279a (compare with `git diff 04f6e279a -- docs/knowledge`), and fix each in the concept text by spelling the full tracked path. Do not raise the baseline. Put this in the same report and commit.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict:: ci_group ci_check && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
     "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
     "must_haves": {
       "truths": [
         "no environment variable makes CI verified without the caller's fixture flag",
-        "a release cannot run with a CI runs file set"
+        "a release cannot run with a CI runs file set",
+        "knowledge_ratchet is green with the baseline unchanged"
       ],
       "prohibitions": [
         "No code comments",
@@ -3212,7 +3216,7 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
     "affects_skills": [],
     "affects_specs": [],
     "action": "Independent tester for cell vr-33. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-33$') and its report. In a throwaway sandbox drive the built binary: BEE_CI_RUNS_FILE forged success with and without --ci-runs-fixture for a code criterion and the ci block; bee ci check with the env; run scripts/release.sh with the env set and a fake version in a throwaway copy only to see the refusal (never in this repo, never push or tag). Run the cell verify. Add tests for any case not covered, in the test files this cell lists. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-33t.md and commit with trailer cell: vr-33t. A red result is a finding: record it and stop; do not fix product code.",
-    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict:: ci_group ci_check",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict:: ci_group ci_check && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
     "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
     "must_haves": {
       "truths": [
@@ -3231,54 +3235,6 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
         "other PRD IDs"
       ],
       "why": "PRD BEE-02 independent check."
-    },
-    "behavior_change": false
-  },
-  {
-    "id": "vr-34",
-    "feature": "verify-results",
-    "title": "Spell the full test paths in the knowledge concepts so the ratchet reads them",
-    "lane": "high-risk",
-    "role": "docs",
-    "deps": [
-      "vr-32",
-      "vr-33"
-    ],
-    "decisions": [
-      "D12"
-    ],
-    "files": [
-      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
-      "docs/knowledge/areas/workflow-state/bench.md",
-      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
-      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
-      "docs/history/verify-results/reports/vr-34.md"
-    ],
-    "read_first": [
-      "docs/history/verify-results/reports/vr-29t.md"
-    ],
-    "affects_skills": [],
-    "affects_specs": [],
-    "action": "vr-29t found that token-economy-of-injected-context.md names `tests/preamble_layers.rs`, not a tracked path, so knowledge_ratchet fails; vr-27 and vr-31 saw the dangling_code_path count rise to 351 against the 349 baseline. Run the knowledge_ratchet test, list every dangling_code_path finding added on this branch since 04f6e279a (compare with `git diff 04f6e279a -- docs/knowledge`), and fix each in the concept text by spelling the full tracked path. Do not raise the baseline. Report in docs/history/verify-results/reports/vr-34.md. Commit with trailer cell: vr-34.",
-    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
-    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
-    "must_haves": {
-      "truths": [
-        "knowledge_ratchet is green with the baseline unchanged"
-      ],
-      "prohibitions": [
-        "No baseline raised",
-        "No code comments",
-        "No bee state edited by hand",
-        "No write to this repo's real gates or audit store",
-        "No assertion weakened or removed"
-      ],
-      "out_of_scope": [
-        "push, tag, release or deploy",
-        "changes to waggledance code",
-        "other PRD IDs"
-      ],
-      "why": "Full suite green before merge."
     },
     "behavior_change": false
   }
