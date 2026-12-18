@@ -342,7 +342,7 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
 
 Read when: a handoff label reads "context 0k tokens past 120k mark", or a context reading of 0 counts as past the mark.
 
-The session record's `context.tokens` is written only after a Bash bee verb, so a session that never ran one has no reading. An absent reading turned into 0 (`unwrap_or(0)`) and the context-mark line and every `bee state handoff send` label read past the mark. Now the write guard returns before the record write when the reading is 0, so it never records a 0 reading (`hooks/write_guard/main.rs`, the `if tokens == 0` return before the sessions directory write). `handoff send` is gone as a dispatcher (`own-project-handoff` D4); the 0-reading rule stands. The mark stays advisory. Decisions: `docs/history/handoff-reading-and-followup/CONTEXT.md` D1, D2.
+The session record's `context.tokens` is written only after a Bash bee verb, so a session that never ran one has no reading. An absent reading turned into 0 (`unwrap_or(0)`) and the context-mark line and every `bee state handoff send` label read past the mark. Now the write guard returns before the record write when the reading is 0, so it never records a 0 reading (`packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs`, the `if tokens == 0` return before the sessions directory write). `handoff send` is gone as a dispatcher (`own-project-handoff` D4); the 0-reading rule stands. The mark stays advisory. Decisions: `docs/history/handoff-reading-and-followup/CONTEXT.md` D1, D2.
 
 ## The preamble loads in layers, and `bee report context --preamble` prices them (verify-results D12)
 
