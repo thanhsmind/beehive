@@ -17,7 +17,7 @@ Deviation: no hat wave and no 10-lane live review per cell. The PRD and the meas
 | PRD ID | Cells | Decisions |
 |---|---|---|
 | BEE-01 | vr-1, vr-2, vr-3 | D1, D2, D3, D4 |
-| BEE-02 | vr-4, vr-5, vr-13, vr-14 | D5, D6, D7 |
+| BEE-02 | vr-4, vr-5, vr-13, vr-14, vr-15 | D5, D6, D7 |
 | BEE-03 | vr-6 | D8 |
 | BEE-04 | vr-12 + leader bench run | D14 |
 | BEE-05 | vr-7 | D9 |
@@ -1441,6 +1441,98 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
         "the report gives the false reject count on the historical positive set with ids"
       ],
       "why": "PRD: report false rejects on the positive set separately."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-15",
+    "feature": "verify-results",
+    "title": "Align bee verdict with protocol r3",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-13"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/protocol-r2.md",
+      "docs/history/verify-results/protocol-r3.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Implement every change in docs/history/verify-results/protocol-r3.md on top of vr-4 and vr-13: (1) top-level request block ci {required, checks}: when required, each named check must pass on the expected sha via the ci check decision function; a request whose ci block lowers or drops the requirement against the lock gives unverified ci_requirement_lowered. (2) Rename reason codes in verbs/verdict/fields.rs: task_mismatch becomes identity_mismatch (covers project, goal_id, task_id, expected_revision against the lock), evidence_not_found becomes dangling_evidence; add ci_failed, ci_cancelled, ci_missing, wrong_revision, open_p1_review if absent. (3) Echo project, goal_id, task_id, request_id, event_id, profile and expected_revision verbatim at the top level of bee-verdict/1. (4) acceptance gets scope {goal_id, task_id, revision} and confirmation_ref; accepted only with a human confirmation for that exact scope. (5) Keep exit codes exactly as the r3 table. Update fixtures F10 (ci_requirement_lowered via the ci block), F12 (identity_mismatch), F13 (dangling_evidence) and every expected.json for the new echo fields, and add one test asserting the r3 exit codes. Update the knowledge concept. Prove on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee verdict",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never execute command text from a request"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "F01-F15 give the r3 results and reason codes",
+        "the verdict echoes the seven identity fields",
+        "exit codes match the r3 table"
+      ],
+      "why": "PRD protocol: both leaders agree field names and run one fixture set; WD reply C1-C7."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-15t",
+    "feature": "verify-results",
+    "title": "Check vr-15 independently against protocol r3",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-15"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-15t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/protocol-r3.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-15. On a git-archive export of HEAD build bee and run `bee verdict check --request <fixture> --json` for F01-F15, X1 and X2 by hand; record for each the exit code, verification, reasons and the seven echoed identity fields, and compare with protocol-r3.md. Write the table to docs/history/verify-results/reports/vr-15t.md and commit with trailer cell: vr-15t. This table is the one WD runs against. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never execute command text from a request"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report table covers F01-F15, X1, X2 with exit code, verification and reasons"
+      ],
+      "why": "PRD: WD must read real Bee output; fixture ids, commands and results are recorded."
     },
     "behavior_change": false
   }
