@@ -3424,6 +3424,98 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
     ],
     "action": "Independent tester for cell vr-36. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-36$') and its report. Drive `bee hook write-guard` with real tool payloads as a worker (BEE_HERDING_WORKER=1) and as a leader in phase swarming: every case of the vr-35t report, the cp -r, tar -C, unzip -d, rsync, cd-then-write forms into .bee, .bee/runtime, .bee/lanes; then re-run F5r end to end in a throwaway sandbox with the built binary. Check the merge door with a fixture CI file. Never touch this repo's own .bee store. Run the cell verify. Add tests for any case not covered, in the test files this cell lists. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-36t.md and commit with trailer cell: vr-36t. A red result is a finding: record it and stop; do not fix product code.",
     "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ci_door"
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "524a59df-8977-4ec0-8d38-523c89ed4c4c",
+      "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-37",
+    "title": "Normalize Windows verbatim store paths in the write guard and keep release script tests on unix",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "docs/history/verify-results/reports/vr-37.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-36.md"
+    ],
+    "action": "BEE-01 Windows run https://github.com/thanhsmind/beehive/actions/runs/50378011838 on 9e95ae7c3 failed 5 tests. (1) verdict_acceptance_trust.rs:395 vr35_an_absolute_store_path_is_refused_for_a_herded_worker, :551 vr36_a_directory_copy..., :667 vr36t_more_directory...: the write guard exits 0 (allows) for `printf x >> \\\\?\\C:\\Users\\...\\Temp\\.tmpXXXX/.bee/audit.jsonl`, `cp -r ... \\\\?\\C:\\...\\.bee/` and `gtar -xf forge.tar -C \\\\?\\C:\\...\\.bee`. The store-path match does not normalize a Windows verbatim prefix (\\\\?\\), mixed slashes or drive-letter case, so the guard fails open on Windows. Fix the guard's path normalization so these are refused on Windows (product fix, not a test change); keep the tests as they are. Reproduce with `cargo check --tests --target x86_64-pc-windows-gnu` where possible and unit tests of the normalization with verbatim, UNC-less, mixed-slash and upper/lower drive inputs that run on every platform. (2) verdict_protocol.rs:598 c3d and :669 c3g run scripts/release.sh, which is a unix release script: gate those two tests with #[cfg(unix)] (do not delete them). Report in docs/history/verify-results/reports/vr-37.md. Commit with trailer cell: vr-37.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard",
+    "must_haves": {
+      "truths": [
+        "the write guard refuses Windows verbatim store paths",
+        "release.sh tests run only on unix"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-01: Windows green on the final sha."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No product code changed",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the write guard."
+    },
+    "id": "vr-37t",
+    "title": "Check vr-37 independently",
+    "deps": [
+      "vr-37"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-37t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-37.md"
+    ],
+    "action": "Independent tester for cell vr-37. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-37$') and its report. Run the normalization unit tests, `cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml` and `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` if the target is installed, and drive `bee hook write-guard` on Linux with verbatim-style and mixed-slash store paths. Confirm the two release tests are cfg(unix), not deleted. Run the cell verify. Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-37t.md and commit with trailer cell: vr-37t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- write_guard"
   }
 ]
 ```
