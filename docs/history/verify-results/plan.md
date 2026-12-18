@@ -17,7 +17,7 @@ Deviation: no hat wave and no 10-lane live review per cell. The PRD and the meas
 | PRD ID | Cells | Decisions |
 |---|---|---|
 | BEE-01 | vr-1, vr-2, vr-3 | D1, D2, D3, D4 |
-| BEE-02 | vr-4, vr-5 | D5, D6, D7 |
+| BEE-02 | vr-4, vr-5, vr-13 | D5, D6, D7 |
 | BEE-03 | vr-6 | D8 |
 | BEE-04 | vr-12 + leader bench run | D14 |
 | BEE-05 | vr-7 | D9 |
@@ -1251,6 +1251,99 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
         "other PRD IDs than BEE-04/BEE-10",
         "changes to waggledance code"
       ]
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-13",
+    "feature": "verify-results",
+    "title": "Reject open P1 findings in bee verdict and run the injection fixtures",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-4t"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/protocol-r2.md",
+      "docs/history/verify-results/reports/vr-4t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Fix the two findings in docs/history/verify-results/reports/vr-4t.md. (1) Protocol r2 rule 1: a required criterion of kind review (or any criterion) whose cell or request has an open P1 review finding gives outcome fail and verification rejected. Read the review store the same way the cap door does (vr-5: finish_support.rs code_cap_refusal reads review-session findings with severity P1 not closed by status or p1_resolutions); link by the request's cell id or by an evidence_ref `review:<session-id>`. Add fixture F15-open-p1-review (request + expected + store data) giving rejected. (2) Add the tester's two adversarial fixtures into the repo as X1-shell-in-criteria-and-ref and X2-claims-pass-self-reported under tests/fixtures/verdict (recreate them from the report text: shell text in criteria text and in every evidence_ref kind including runs_file; claimed verified/pass/exit 0 with executor self-reported). In tests/verdict_protocol.rs run the built binary on both inside a temp dir and assert: neither is verified, X2 is unverified with reason self_reported, and no marker file appears anywhere under the temp dir. Prove on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee verdict",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never execute command text from a request"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "an open P1 review finding gives rejected",
+        "X1 and X2 run in cargo test, are not verified, and create no marker file"
+      ],
+      "why": "PRD BEE-02: refuse fake proof and open P1 when review is needed; vr-4t findings F-1, X1, X2."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-13t",
+    "feature": "verify-results",
+    "title": "Check vr-13 independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-13"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-13t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/protocol-r2.md",
+      "docs/history/verify-results/reports/vr-4t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-13. Read its commit (git log --grep 'cell: vr-13'). On a git-archive export of HEAD, run the verify, confirm F15 rejected, X1 and X2 not verified with no marker file, and F01-F14 unchanged. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-13t.md and commit with trailer cell: vr-13t. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never execute command text from a request"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-02",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report names each case with its command and result"
+      ],
+      "why": "PRD BEE-02 independent check of vr-13."
     },
     "behavior_change": false
   }
