@@ -9357,3 +9357,60 @@ To research an external repo, clone it into a fresh dir from mktemp -d and read 
             assert!(!p.starts_with(r"\\"), "{p}");
         }
     }
+
+    #[test]
+    fn vr38_the_store_token_normalizer_strips_verbatim_folds_slashes_and_drive_case() {
+        for (raw, want) in [
+            (r"\\?\C:\Users\x\.bee\", "C:/Users/x/.bee/"),
+            (r"\\?\c:/Users/x/.bee", "C:/Users/x/.bee"),
+            ("//?/d:/proj\\.bee/lanes", "D:/proj/.bee/lanes"),
+            (r"c:\p/.bee\runtime", "C:/p/.bee/runtime"),
+            (r"\\?\UNC\host\share\.bee", "//?/UNC/host/share/.bee"),
+            ("/tmp/p/.bee", "/tmp/p/.bee"),
+            (".bee/lanes", ".bee/lanes"),
+        ] {
+            assert_eq!(normalize_store_token(raw), want, "{raw}");
+        }
+    }
+
+    #[test]
+    fn vr38_a_verbatim_or_mixed_slash_destination_directory_matches_the_store_containers() {
+        for (dest, probe) in [
+            ("C:/Users/x/Temp/.tmpab/.bee", "C:/Users/x/Temp/.tmpab/.bee/audit.jsonl"),
+            ("C:/Users/x/Temp/.tmpab/.bee/", "C:/Users/x/Temp/.tmpab/.bee/audit.jsonl"),
+            ("C:/p/.bee/lanes", "C:/p/.bee/lanes/directory-write.json"),
+            ("C:/p/.bee/runtime/workflows", "C:/p/.bee/runtime/workflows/directory-write"),
+            ("/tmp/p/.bee", "/tmp/p/.bee/audit.jsonl"),
+        ] {
+            let mut extras = Vec::new();
+            dir_probe(&Cwd::Start, dest, &mut extras);
+            assert_eq!(extras, vec![probe.to_string()], "{dest}");
+        }
+        let mut none = Vec::new();
+        dir_probe(&Cwd::Start, "C:/p/src", &mut none);
+        dir_probe(&Cwd::At("C:/p".to_string()), "C:/q/docs", &mut none);
+        assert!(none.is_empty(), "{none:?}");
+        let mut via_cd = Vec::new();
+        dir_probe(&Cwd::At("/work".to_string()), "C:/p/.bee", &mut via_cd);
+        assert_eq!(via_cd, vec!["C:/p/.bee/audit.jsonl".to_string()]);
+    }
+
+    #[test]
+    fn vr38_verbatim_store_destinations_surface_as_probe_records_on_every_platform() {
+        for (cmd, want) in [
+            (r"cp -r forge/runtime forge/audit.jsonl \\?\C:\Users\x\Temp\.tmpab/.bee/", "C:/Users/x/Temp/.tmpab/.bee/audit.jsonl"),
+            (r"gtar -xf forge.tar -C \\?\C:\Users\x\Temp\.tmpab\.bee", "C:/Users/x/Temp/.tmpab/.bee/audit.jsonl"),
+            (r"unzip forge.zip -d \\?\c:\p\.bee\lanes", "C:/p/.bee/lanes/directory-write.json"),
+            (r"rsync -a forge/ C:\p/.bee\runtime\workflows\", "C:/p/.bee/runtime/workflows/directory-write"),
+        ] {
+            let t = extract_bash_targets(cmd);
+            assert!(t.paths.iter().any(|p| p == want), "{cmd}: {:?}", t.paths);
+        }
+    }
+
+    #[test]
+    fn vr38_the_default_tokenizer_unescapes_every_backslash_on_every_platform() {
+        assert_eq!(tokenize(r"cp a \\?\C:\p\.bee")[2], r"\?C:p.bee");
+        assert_eq!(tokenize(".bee\\bin\\bee.exe cells cap")[0], ".beebinbee.exe");
+        assert_eq!(tokenize_for(r"cp a \\?\C:\p\.bee", true)[2], r"\\?\C:\p\.bee");
+    }

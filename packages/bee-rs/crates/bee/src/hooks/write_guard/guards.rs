@@ -304,14 +304,14 @@ pub(crate) fn check_read(rel: &str) -> ReadVerdict {
 // tokenize — byte-identical algorithm, hand-synced there, single port here) ──
 
 pub(crate) fn tokenize(command: &str) -> Vec<String> {
-    tokenize_for(command, cfg!(windows))
+    tokenize_for(command, false)
 }
 
-fn backslash_escapes(windows: bool, next: char) -> bool {
-    !windows || next.is_whitespace() || next == '"' || next == '\''
+fn backslash_escapes(literal: bool, next: char) -> bool {
+    !literal || next.is_whitespace() || next == '"' || next == '\''
 }
 
-pub(crate) fn tokenize_for(command: &str, windows: bool) -> Vec<String> {
+pub(crate) fn tokenize_for(command: &str, literal: bool) -> Vec<String> {
     let chars: Vec<char> = command.chars().collect();
     let mut tokens: Vec<String> = Vec::new();
     let mut current = String::new();
@@ -336,7 +336,7 @@ pub(crate) fn tokenize_for(command: &str, windows: bool) -> Vec<String> {
             continue;
         }
         if ch == '\\' && i + 1 < chars.len() {
-            if backslash_escapes(windows, chars[i + 1]) {
+            if backslash_escapes(literal, chars[i + 1]) {
                 current.push(chars[i + 1]);
                 i += 2;
             } else {
@@ -458,12 +458,16 @@ pub(crate) struct DeepTokens {
 /// `tokenize`, then expand every `sh`/`bash`/`dash`/`zsh`/`ksh -c` and `eval`
 /// wrapper payload in place and re-scan, bounded at `WRAPPER_MAX_DEPTH`.
 pub(crate) fn tokenize_deep(command: &str) -> DeepTokens {
+    tokenize_deep_for(command, false)
+}
+
+fn tokenize_deep_for(command: &str, literal: bool) -> DeepTokens {
     let mut truncated = false;
-    let tokens = expand_wrappers(tokenize(command), 0, &mut truncated);
+    let tokens = expand_wrappers(tokenize_for(command, literal), 0, &mut truncated, literal);
     DeepTokens { tokens, truncated }
 }
 
-fn expand_wrappers(tokens: Vec<String>, depth: usize, truncated: &mut bool) -> Vec<String> {
+fn expand_wrappers(tokens: Vec<String>, depth: usize, truncated: &mut bool, literal: bool) -> Vec<String> {
     if depth >= WRAPPER_MAX_DEPTH {
         if contains_wrapper_shape(&tokens) {
             *truncated = true;
@@ -482,7 +486,7 @@ fn expand_wrappers(tokens: Vec<String>, depth: usize, truncated: &mut bool) -> V
         let base = wrapper_basename(token);
         if is_wrapper_shell_name(&base) && tokens.get(i + 1).map(String::as_str) == Some("-c")
             && let Some(payload) = tokens.get(i + 2) {
-                let inner = expand_wrappers(tokenize(payload), depth + 1, truncated);
+                let inner = expand_wrappers(tokenize_for(payload, literal), depth + 1, truncated, literal);
                 out.push(";".to_string());
                 out.extend(inner);
                 out.push(";".to_string());
@@ -496,7 +500,7 @@ fn expand_wrappers(tokens: Vec<String>, depth: usize, truncated: &mut bool) -> V
             }
             if j > i + 1 {
                 let payload = tokens[i + 1..j].join(" ");
-                let inner = expand_wrappers(tokenize(&payload), depth + 1, truncated);
+                let inner = expand_wrappers(tokenize_for(&payload, literal), depth + 1, truncated, literal);
                 out.push(";".to_string());
                 out.extend(inner);
                 out.push(";".to_string());
@@ -981,14 +985,14 @@ const STORE_CONTAINERS: [(&str, &str); 4] = [
 ];
 
 #[derive(Clone, PartialEq)]
-enum Cwd {
+pub(crate) enum Cwd {
     Start,
     At(String),
     Lost,
 }
 
 fn lex_join(base: &str, arg: &str) -> String {
-    let full = if arg.starts_with('/') || base.is_empty() {
+    let full = if is_absolute_operand(arg) || base.is_empty() {
         arg.to_string()
     } else {
         format!("{base}/{arg}")
@@ -1020,7 +1024,7 @@ fn resolve_in(cwd: &Cwd, path: &str) -> Option<String> {
     match cwd {
         Cwd::Start => Some(lex_join("", path)),
         Cwd::At(dir) => Some(lex_join(dir, path)),
-        Cwd::Lost => path.starts_with('/').then(|| lex_join("", path)),
+        Cwd::Lost => is_absolute_operand(path).then(|| lex_join("", path)),
     }
 }
 
@@ -1029,7 +1033,7 @@ fn store_dir_probe(path: &str) -> Option<String> {
     STORE_CONTAINERS.iter().find_map(|(dir, probe)| {
         if normalized == *dir {
             Some(probe.to_string())
-        } else if normalized.starts_with('/') && normalized.ends_with(&format!("/{dir}")) {
+        } else if is_absolute_operand(&normalized) && normalized.ends_with(&format!("/{dir}")) {
             Some(format!("{}{}", &normalized[..normalized.len() - dir.len()], probe))
         } else {
             None
@@ -1037,7 +1041,7 @@ fn store_dir_probe(path: &str) -> Option<String> {
     })
 }
 
-fn dir_probe(cwd: &Cwd, dest: &str, extras: &mut Vec<String>) {
+pub(crate) fn dir_probe(cwd: &Cwd, dest: &str, extras: &mut Vec<String>) {
     if let Some(resolved) = resolve_in(cwd, dest)
         && let Some(probe) = store_dir_probe(&resolved)
     {
@@ -1132,9 +1136,45 @@ fn archive_extract_dirs(cmd: &str, args: &[String]) -> Option<Vec<String>> {
 }
 
 pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
+    let mut base = extract_bash_targets_for(command, false);
+    if command.contains('\\') {
+        let literal = extract_bash_targets_for(command, true);
+        for (path, opaque) in literal.paths.into_iter().zip(literal.cd_opaque) {
+            if is_drive_absolute(&path) && !base.paths.contains(&path) {
+                base.paths.push(path);
+                base.cd_opaque.push(opaque);
+            }
+        }
+    }
+    base
+}
+
+pub(crate) fn normalize_store_token(raw: &str) -> String {
+    let mut folded = super::hook_local::strip_verbatim_prefix(raw).replace('\\', "/");
+    let drive = folded.as_bytes();
+    if drive.len() >= 2 && drive[0].is_ascii_alphabetic() && drive[1] == b':' {
+        folded[..1].make_ascii_uppercase();
+    }
+    folded
+}
+
+fn is_drive_absolute(path: &str) -> bool {
+    let b = path.as_bytes();
+    b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'/'
+}
+
+fn is_absolute_operand(path: &str) -> bool {
+    path.starts_with('/') || is_drive_absolute(path)
+}
+
+fn extract_bash_targets_for(command: &str, literal: bool) -> BashTargets {
     let fenced = fence_heredocs(command);
-    let deep = tokenize_deep(&fenced);
-    let tokens = deep.tokens;
+    let deep = tokenize_deep_for(&fenced, literal);
+    let tokens: Vec<String> = if literal {
+        deep.tokens.iter().map(|t| normalize_store_token(t)).collect()
+    } else {
+        deep.tokens
+    };
     let mut paths: Vec<String> = Vec::new();
     for t in interpreter_store_targets(command, &tokens) {
         paths.push(t);
