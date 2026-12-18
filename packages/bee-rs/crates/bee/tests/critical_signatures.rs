@@ -479,3 +479,71 @@ fn doctrine_paths_fall_back_to_the_file_on_disk_when_git_lists_nothing() {
     assert!(doctrine_problem(&c, &None, &absent).is_some());
     assert!(doctrine_problem(&c, &Some(Vec::new()), &on_disk).is_some());
 }
+
+fn current_kind(c: &Critical) -> &str {
+    match c.kind.as_deref() {
+        Some(k) => k,
+        None if c.signature.is_some() => "signature",
+        None => "unguarded",
+    }
+}
+
+fn review_rows() -> Vec<Vec<String>> {
+    let text = std::fs::read_to_string(repo_root().join("docs/history/verify-results/reports/vr-6-review.md")).unwrap();
+    text.lines()
+        .filter(|l| l.starts_with("| 2026"))
+        .map(|l| l.split('|').map(|c| c.trim().to_string()).collect())
+        .collect()
+}
+
+#[test]
+fn review_totals_match_the_frontmatter_kinds() {
+    let all = criticals();
+    let count = |kind: &str| all.iter().filter(|c| current_kind(c) == kind).count();
+    let want = format!(
+        "Totals: {} signature, {} behavioral, {} doctrine, {} unguarded ({} critical).",
+        count("signature"),
+        count("behavioral"),
+        count("doctrine"),
+        count("unguarded"),
+        all.len()
+    );
+    let text = std::fs::read_to_string(repo_root().join("docs/history/verify-results/reports/vr-6-review.md")).unwrap();
+    assert!(text.lines().any(|l| l == want), "vr-6-review.md has no line {want:?}");
+    let rows = review_rows();
+    assert_eq!(rows.len(), all.len(), "vr-6-review.md rows do not cover every critical pattern");
+    for c in &all {
+        let stem = c.file.trim_end_matches(".md");
+        let row = rows.iter().find(|r| r[1] == stem).unwrap_or_else(|| panic!("{stem}: no row in vr-6-review.md"));
+        assert_eq!(row[2], current_kind(c), "{stem}: review row kind differs from frontmatter");
+    }
+}
+
+#[test]
+fn review_unguarded_rows_carry_the_frontmatter_reason() {
+    let rows = review_rows();
+    for c in criticals().iter().filter(|c| is_declared_unguarded(c)) {
+        let stem = c.file.trim_end_matches(".md");
+        let row = rows.iter().find(|r| r[1] == stem).unwrap_or_else(|| panic!("{stem}: no row in vr-6-review.md"));
+        let reason = c.unguarded_reason.clone().unwrap_or_default().replace('|', "/");
+        assert_eq!(row[4], reason, "{stem}: review reason differs from frontmatter unguarded_reason");
+        assert!(!row[4].contains("a design or process lesson"), "{stem}: template reason");
+    }
+}
+
+#[test]
+fn the_vr_30_reconciliation_names_the_current_kind_of_every_audited_pattern() {
+    let text = std::fs::read_to_string(repo_root().join("docs/history/verify-results/reports/vr-30.md")).unwrap();
+    let all = criticals();
+    let tables = text.split("## Exceptions").next().unwrap();
+    let mut audited = 0;
+    for line in tables.lines().filter(|l| l.starts_with("| 2026")) {
+        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+        let stem = cells[1];
+        let c = all.iter().find(|c| c.file.trim_end_matches(".md") == stem).unwrap_or_else(|| panic!("{stem}: not a critical pattern"));
+        let kind = if cells.len() == 4 { cells[2] } else { cells[3] };
+        assert_eq!(kind, current_kind(c), "{stem}: vr-30.md kind differs from frontmatter");
+        audited += 1;
+    }
+    assert_eq!(audited, 60, "vr-30.md must name the 52 audited and the 8 added patterns");
+}
