@@ -2222,6 +2222,91 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD BEE-01 independent check."
     },
     "behavior_change": false
+  },
+  {
+    "id": "vr-23",
+    "feature": "verify-results",
+    "title": "Make clippy green on Linux after the Windows note stamp change",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-22t"
+    ],
+    "decisions": [
+      "D2",
+      "3bdd516c-2fd6-4077-8cfc-fc95f4d70ce0"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+      "docs/history/verify-results/reports/vr-23.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-22.md",
+      "docs/history/verify-results/reports/vr-22t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-01. vr-22 (6480b8f8b) made `cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` red on Linux: note_stamp's `path` parameter is unused on unix at src/hooks/write_guard/memory_note.rs:96:15, and CI run 50303886050 failed. Fix it so the parameter is used or only exists where it is used, with no allow attribute that hides other lints and no behavior change on any platform. Prove Linux clippy -D warnings exit 0, the Windows-target cargo check exit 0, and Linux hooks tests green. Write the fix in docs/history/verify-results/reports/vr-23.md. Commit with trailer cell: vr-23.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- hooks::",
+    "must_haves": {
+      "truths": [
+        "Linux clippy -D warnings exits 0"
+      ],
+      "prohibitions": [
+        "No assertion weakened or removed",
+        "No cfg gate that hides a product path reachable on Windows",
+        "No code comments",
+        "No bee state edited by hand",
+        "No change to the Windows workflow timeout"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ],
+      "why": "PRD BEE-01: CI green on the exact SHA."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-23t",
+    "feature": "verify-results",
+    "title": "Check vr-23 independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-23"
+    ],
+    "decisions": [
+      "D2",
+      "3bdd516c-2fd6-4077-8cfc-fc95f4d70ce0"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-23t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-23.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-23. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-23$'). Check: no assertion was weakened or removed; every new cfg gate matches a product path that is itself unix-only; each hang fix removes the cause and does not only add a timeout. Run the cell verify and `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`. Write commands, exit codes, test counts and findings to docs/history/verify-results/reports/vr-23t.md and commit with trailer cell: vr-23t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "must_haves": {
+      "truths": [
+        "the report names each check with its command and result"
+      ],
+      "prohibitions": [
+        "No product code changed",
+        "No code comments",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code"
+      ],
+      "why": "PRD BEE-01 independent check."
+    },
+    "behavior_change": false
   }
 ]
 ```
