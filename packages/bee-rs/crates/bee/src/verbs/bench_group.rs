@@ -331,6 +331,10 @@ fn rewrite(path: &Path, f: &dyn Fn(&str) -> Option<String>, what: &str) -> Resul
     std::fs::write(path, next).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
+pub fn run_parent() -> PathBuf {
+    std::env::temp_dir().join("bee-bench-runs")
+}
+
 fn require_bench_worktree(root: &Path, worktree: &Path) -> Result<(), String> {
     let inside = worktree != root && !worktree.starts_with(root) && worktree.file_name().is_some_and(|n| n.to_string_lossy().contains("--bench-"));
     if inside {
@@ -584,7 +588,7 @@ pub fn plan(root: &Path, tasks: &[TaskFile], setups: &[String], runs: u32) -> Ve
 
 pub fn plan_variants(root: &Path, tasks: &[TaskFile], setups: &[String], variants: &[Variant], runs: u32) -> Vec<Planned> {
     let repo = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let parent = root.parent().unwrap_or(root);
+    let parent = run_parent();
     let mut out: Vec<Planned> = Vec::new();
     let named: Vec<Option<&Variant>> = if variants.is_empty() { vec![None] } else { variants.iter().map(Some).collect() };
     for task in tasks {
@@ -664,18 +668,27 @@ impl RealHost {
 
 impl Host for RealHost {
     fn add_worktree(&mut self, worktree: &Path, base: &str) -> Result<(), String> {
+        require_bench_worktree(&self.root, worktree)?;
         let wt = worktree.to_string_lossy().to_string();
-        let out = Command::new("git")
-            .arg("-C")
-            .arg(&self.root)
-            .args(["worktree", "add", "--detach", &wt, base])
-            .output()
-            .map_err(|e| format!("git worktree add failed to start: {e}"))?;
-        if out.status.success() {
-            Ok(())
-        } else {
-            Err(format!("git worktree add {wt} {base}: {}", String::from_utf8_lossy(&out.stderr).trim()))
+        let root = self.root.to_string_lossy().to_string();
+        let steps: [(&Path, Vec<&str>); 3] = [
+            (self.root.as_path(), vec!["clone", "--quiet", "--no-local", "--no-checkout", &root, &wt]),
+            (worktree, vec!["remote", "remove", "origin"]),
+            (worktree, vec!["checkout", "--quiet", "--detach", base]),
+        ];
+        for (dir, args) in steps {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(dir)
+                .args(&args)
+                .output()
+                .map_err(|e| format!("git {} failed to start: {e}", args[0]))?;
+            if !out.status.success() {
+                let _ = std::fs::remove_dir_all(worktree);
+                return Err(format!("git {} for {wt} at {base}: {}", args[0], String::from_utf8_lossy(&out.stderr).trim()));
+            }
         }
+        Ok(())
     }
 
     fn start(&mut self, l: &Launch) -> Result<(), String> {
@@ -756,8 +769,9 @@ impl Host for RealHost {
     }
 
     fn remove_worktree(&mut self, worktree: &Path) {
-        let wt = worktree.to_string_lossy().to_string();
-        self.git(&self.root, &["worktree", "remove", "--force", &wt]);
+        if require_bench_worktree(&self.root, worktree).is_ok() {
+            let _ = std::fs::remove_dir_all(worktree);
+        }
     }
 
     fn now(&self) -> f64 {
@@ -837,7 +851,7 @@ fn check_variant(host: &mut dyn Host, task: &TaskFile, worktree: &Path, patch: O
 
 pub fn check_only(root: &Path, host: &mut dyn Host, tasks: &[TaskFile]) -> Value {
     let repo = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let parent = root.parent().unwrap_or(root);
+    let parent = run_parent();
     let mut rows = Vec::new();
     for task in tasks {
         let reference = solutions_dir(root).join(format!("{}.patch", task.id));
@@ -1465,8 +1479,61 @@ mod tests {
         let _ = run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[forbidding], &setups(&["opus"]), 1, false, TS);
         assert_eq!(*host.at_launch.borrow(), vec![false, false, false, true]);
         assert_eq!(host.scrubbed.borrow().len(), 1);
-        let wt = tmp.path().parent().unwrap().join(format!("{}--bench-t1-opus-1", tmp.path().file_name().unwrap().to_string_lossy()));
+        let wt = run_parent().join(format!("{}--bench-t1-opus-1", tmp.path().file_name().unwrap().to_string_lossy()));
         let _ = std::fs::remove_dir_all(wt);
+    }
+
+    fn git_store() -> (tempfile::TempDir, String) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("store");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        git_in(&root, &["init", "--quiet"]);
+        std::fs::write(root.join("src/a.txt"), "base").unwrap();
+        git_in(&root, &["add", "-A"]);
+        git_in(&root, &["commit", "--quiet", "-m", "base"]);
+        let base = git_in(&root, &["rev-parse", "HEAD"]);
+        std::fs::create_dir_all(root.join(".bee/bench/solutions")).unwrap();
+        std::fs::write(root.join(".bee/bench/solutions/t1.patch"), "answer").unwrap();
+        git_in(&root, &["add", "-A"]);
+        git_in(&root, &["commit", "--quiet", "-m", "solutions"]);
+        (tmp, base)
+    }
+
+    #[test]
+    fn bench_run_directory_is_a_standalone_clone_with_its_own_git_common_dir() {
+        let (tmp, base) = git_store();
+        let root = tmp.path().join("store");
+        let plan = plan(&root, &[task()], &setups(&["opus"]), 1);
+        let wt = plan[0].worktree.clone();
+        assert!(!wt.starts_with(tmp.path()));
+        assert!(wt.starts_with(std::env::temp_dir()));
+        let mut host = RealHost::new(&root).unwrap();
+        host.add_worktree(&wt, &base).unwrap();
+        let common = git_in(&wt, &["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+        assert_eq!(std::fs::canonicalize(&common).unwrap(), std::fs::canonicalize(wt.join(".git")).unwrap());
+        assert_ne!(std::fs::canonicalize(&common).unwrap(), std::fs::canonicalize(root.join(".git")).unwrap());
+        assert!(wt.join(".git").is_dir());
+        assert_eq!(git_in(&wt, &["rev-parse", "HEAD"]), base);
+        assert_eq!(git_in(&wt, &["worktree", "list", "--porcelain"]).matches("worktree ").count(), 1);
+        assert!(git_in(&wt, &["remote"]).is_empty());
+        assert!(!git_in(&root, &["worktree", "list", "--porcelain"]).contains("--bench-"));
+        assert!(wt.join("src/a.txt").exists());
+        assert!(!wt.join(".bee/bench").exists());
+        host.remove_worktree(&wt);
+        assert!(!wt.exists());
+    }
+
+    #[test]
+    fn bench_run_clone_refuses_a_path_inside_the_store_and_an_unknown_base() {
+        let (tmp, base) = git_store();
+        let root = tmp.path().join("store");
+        let mut host = RealHost::new(&root).unwrap();
+        assert!(host.add_worktree(&root.join("x--bench-t1-opus-1"), &base).is_err());
+        let wt = run_parent().join(format!("{}--bench-t1-badbase", tmp.path().file_name().unwrap().to_string_lossy()));
+        assert!(host.add_worktree(&wt, "0000000000000000000000000000000000000000").is_err());
+        assert!(!wt.exists());
+        host.remove_worktree(&root);
+        assert!(root.join("src/a.txt").exists());
     }
 
     #[test]

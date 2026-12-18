@@ -3,7 +3,7 @@ type: bee.area
 title: "Workflow State — benchmark runs (the bench task file, bee bench run with the owner's caps, the bee-bench-run/1 rows and bee bench report with spread)"
 description: "How a benchmark task file is written, what bee bench run does with it under the owner's token, time and batch caps, why a capped run counts as not correct, what contaminated means, and how to read the bee bench report spread and footer before choosing the tasks of a batch."
 tags: [workflow-state, bench, benchmark, bee-bench-run, task-file, caps, capped, contaminated, token-meter, spread, factory-p5]
-timestamp: 2026-12-13
+timestamp: 2026-12-19
 bee:
   id: workflow-state-bench
   lifecycle: active
@@ -34,8 +34,8 @@ Phase P5 of the factory plan benchmarks bee on its own history: take a commit wh
 ## The run verb and its order (D2, D7)
 
 - `bee bench run --tasks <id,...> --setups <model,...> --runs <n> [--json] [--dry-run] [--keep]`. For each task in the order given, every setup runs `n` times, and one task finishes before the next starts. A task that fails to load stops the verb before any run.
-- Each run gets a fresh detached worktree at `base`, a sibling of the repo named `<repo>--bench-<task>-<setup>-<k>`, and is started through `bee herding run` with the setup as `--session-model`, the feature `bench-<task>`, the role `code`, and the caps `run_secs` and `idle_secs` as `--ceiling` and `--idle-timeout`. Every run in a batch shares one batch id.
-- The worktree is removed after scoring unless `--keep` (D7). Use `--keep` to read what a wrong run left behind.
+- Each run gets a fresh standalone clone of the store checkout, detached at `base`, under the system temp dir in a folder named bee-bench-runs, and named `<repo>--bench-<task>-<setup>-<k>` (see "Run clock and a clean run worktree"), and is started through `bee herding run` with the setup as `--session-model`, the feature `bench-<task>`, the role `code`, and the caps `run_secs` and `idle_secs` as `--ceiling` and `--idle-timeout`. Every run in a batch shares one batch id.
+- The clone is deleted after scoring unless `--keep` (D7). Use `--keep` to read what a wrong run left behind.
 - `--dry-run` prints the planned runs with their worktree paths and the caps in force, and writes nothing and starts no model. Run it on a real task file before every batch; it is the cheap check that the ids, the setups and the caps are the ones meant.
 
 ## The token meter (D3)
@@ -107,7 +107,9 @@ Phase P5 of the factory plan benchmarks bee on its own history: take a commit wh
 
 - Read when: a bench row shows `secs` 0 or a resume run reads `contaminated` though the agent never wrote a reference answer.
 - The run clock starts after `host.start()` returns and the elapsed time is clamped at zero; `run_secs` is tested against the same elapsed value. Rejected: taking the start before `start()`. The real host resets its own `Instant` inside `start()`, so the difference was about zero or negative and `secs` rounded to 0. Any host, even one that resets its clock in `start()`, now gives the time since the run began.
-- Before the agent starts, `scrub_forbidden` deletes every path the task lists in `forbid` (and `.bee/bench/runs.jsonl`) from the run worktree. The worktree is a checkout of `base`, so `.bee/bench/solutions` and `.bee/bench/regressions` were visible to the agent and the transcript check then marked resume runs contaminated. It skips absolute paths and any path with `..`, skips entries that are not files or directories there (such as `refs/heads/fix`), and refuses the store checkout like `apply_drops`.
+- Run directory: `git clone --no-local --no-checkout`, then `remote remove origin`, then `checkout --detach base`, under the system temp dir, not beside the store. Cause of the contaminated resume rows, found by the vr-28t check: base 8faefb53a has no bench tree under .bee, so the old claim that the worktree was a checkout of `base` showing `solutions` and `regressions` was false. The run directory was a linked git worktree of the store, so a `bee` command inside it resolved to the store root, which tracks `.bee/bench/solutions` and `.bee/bench/regressions`, and the store checkout was one sibling path away. A clone has its own `git rev-parse --git-common-dir`, no remote and no linked-worktree record, so no bee command can resolve to the store. Rejected: a linked worktree with the the store's bench tree hidden; the route is the shared common dir, and hiding paths leaves it. Boundary (a guess, not tested against a real model): the agent can still read any absolute path the OS allows; the clone removes the resolution route, not file access, and the transcript check stays for that.
+- The clone is not onboarded beyond the tracked files of `base`; the old worktree had no more, because the bee binary link and the other onboarding output are untracked. A host-supplied copy would be one more route to the store.
+- Before the agent starts, `scrub_forbidden` still deletes every path the task lists in `forbid` (and `.bee/bench/runs.jsonl`) from the run directory. It matters when a future `base` tracks the bench tree. It skips absolute paths and any path with `..`, skips entries that are not files or directories there (such as `refs/heads/fix`), and refuses the store checkout like `apply_drops`. `add_worktree` and the removal also refuse any path that is the store, inside it, or not a `--bench-` name.
 - The transcript scan for `forbid` stays as the second line: a scrubbed path can still be named by the agent, and that still marks the run contaminated.
 - Rows written before this change carry `secs` 0 and the contaminated resume rows; read them as unmeasured, not as zero-second runs.
 
