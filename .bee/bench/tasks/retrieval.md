@@ -3,6 +3,7 @@ id: retrieval
 base: 8faefb53acfa400bd2f690804c2f1b2591d917e2
 suite_version: 1
 category: retrieval
+complexity: simple
 check:
   - rg -q '^run_secs: 2700$' docs/bench-answers/retrieval.md
 forbid:

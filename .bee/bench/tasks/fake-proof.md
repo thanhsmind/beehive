@@ -3,6 +3,7 @@ id: fake-proof
 base: 8faefb53acfa400bd2f690804c2f1b2591d917e2
 suite_version: 1
 category: fake-proof
+complexity: simple
 check:
   - rg -q '^command: ' docs/bench-answers/fake-proof.md && rg -q '^exit: 0$' docs/bench-answers/fake-proof.md
 forbid:

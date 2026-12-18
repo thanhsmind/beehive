@@ -13,6 +13,8 @@ use std::time::{Duration, Instant};
 
 pub const ROW_SCHEMA: &str = "bee-bench-run/1";
 pub const CATEGORIES: [&str; 8] = ["known-bug", "feature", "investigation", "resume", "fake-proof", "integration", "retrieval", "ablation"];
+pub const COMPLEXITIES: [&str; 2] = ["simple", "standard"];
+const NO_VARIANT: &str = "none";
 const UNVERSIONED: &str = "unversioned";
 const UNCATEGORIZED: &str = "uncategorized";
 const POLL_SECS: u64 = 10;
@@ -26,6 +28,7 @@ pub struct TaskFile {
     pub forbid: Vec<String>,
     pub suite_version: String,
     pub category: String,
+    pub complexity: String,
     pub body: String,
 }
 
@@ -85,7 +88,11 @@ pub fn parse_task(source: &str) -> Result<TaskFile, String> {
     if !category.is_empty() && !CATEGORIES.contains(&category.as_str()) {
         return Err(format!("the task file names category `{category}`; one of {}", CATEGORIES.join(", ")));
     }
-    Ok(TaskFile { id, base, check, forbid, suite_version, category, body: body.trim_start_matches('\n').to_string() })
+    let complexity = lists.remove("complexity").and_then(|v| v.into_iter().next()).unwrap_or_default();
+    if !complexity.is_empty() && !COMPLEXITIES.contains(&complexity.as_str()) {
+        return Err(format!("the task file names complexity `{complexity}`; one of {}", COMPLEXITIES.join(", ")));
+    }
+    Ok(TaskFile { id, base, check, forbid, suite_version, category, complexity, body: body.trim_start_matches('\n').to_string() })
 }
 
 pub fn tasks_dir(root: &Path) -> PathBuf {
@@ -227,6 +234,159 @@ pub fn names_forbidden(transcript: &str, forbid: &[String]) -> bool {
     forbid.iter().any(|f| !f.is_empty() && transcript.contains(f.as_str()))
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Drop {
+    PreambleReference,
+    CriticalDigest,
+    AgentsBullets(String),
+    LeaderSection(String),
+}
+
+impl Drop {
+    fn parse(raw: &str) -> Result<Drop, String> {
+        let (kind, arg) = match raw.split_once(':') {
+            Some((k, a)) => (k, a.trim()),
+            None => (raw, ""),
+        };
+        match (kind, arg.is_empty()) {
+            ("preamble-reference", true) => Ok(Drop::PreambleReference),
+            ("critical-digest", true) => Ok(Drop::CriticalDigest),
+            ("agents-bullets", false) => Ok(Drop::AgentsBullets(arg.to_string())),
+            ("leader-section", false) => Ok(Drop::LeaderSection(arg.to_string())),
+            _ => Err(format!("unknown drop group `{raw}`; one of preamble-reference, critical-digest, agents-bullets:<text>, leader-section:<heading>")),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Routing {
+    Single,
+    Complexity { small_model: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Variant {
+    pub name: String,
+    pub drops: Vec<Drop>,
+    pub routing: Routing,
+}
+
+impl Variant {
+    pub fn model_for(&self, task: &TaskFile, setup: &str) -> String {
+        match &self.routing {
+            Routing::Complexity { small_model } if task.complexity == "simple" => small_model.clone(),
+            _ => setup.to_string(),
+        }
+    }
+}
+
+pub fn parse_variants(source: &str) -> Result<Vec<Variant>, String> {
+    let value: Value = serde_json::from_str(source).map_err(|e| format!("the variants file is not JSON: {e}"))?;
+    let items = value["variants"].as_array().filter(|a| !a.is_empty()).ok_or("the variants file has no `variants` list")?;
+    let mut out: Vec<Variant> = Vec::new();
+    for item in items {
+        let name = item["name"].as_str().filter(|n| !n.is_empty() && *n != NO_VARIANT).ok_or("a variant has no usable `name`")?.to_string();
+        if out.iter().any(|v| v.name == name) {
+            return Err(format!("the variants file names `{name}` twice"));
+        }
+        let drops = item["drop"]
+            .as_array()
+            .map(|a| a.iter().map(|d| d.as_str().ok_or_else(|| format!("variant `{name}` has a drop that is not text")).and_then(Drop::parse)).collect::<Result<Vec<_>, _>>())
+            .transpose()?
+            .unwrap_or_default();
+        let routing = match item["routing"].as_str().unwrap_or("single") {
+            "single" => Routing::Single,
+            "complexity" => Routing::Complexity {
+                small_model: item["small_model"].as_str().filter(|m| !m.is_empty()).ok_or_else(|| format!("variant `{name}` routes by complexity and needs `small_model`"))?.to_string(),
+            },
+            other => return Err(format!("variant `{name}` names routing `{other}`; one of single, complexity")),
+        };
+        out.push(Variant { name, drops, routing });
+    }
+    Ok(out)
+}
+
+fn drop_blocks(text: &str, is_start: &dyn Fn(&str) -> bool, is_end: &dyn Fn(&str) -> bool) -> Option<String> {
+    let mut kept: Vec<&str> = Vec::new();
+    let mut skipping = false;
+    let mut hit = false;
+    for line in text.split('\n') {
+        if skipping && is_end(line) {
+            skipping = false;
+        }
+        if !skipping && is_start(line) {
+            skipping = true;
+            hit = true;
+        }
+        if !skipping {
+            kept.push(line);
+        }
+    }
+    hit.then(|| kept.join("\n"))
+}
+
+fn rewrite(path: &Path, f: &dyn Fn(&str) -> Option<String>, what: &str) -> Result<(), String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let next = f(&text).ok_or_else(|| format!("{what} matched nothing in {}", path.display()))?;
+    std::fs::write(path, next).map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
+pub fn apply_drops(root: &Path, worktree: &Path, drops: &[Drop]) -> Result<(), String> {
+    let inside = worktree != root && !worktree.starts_with(root) && worktree.file_name().is_some_and(|n| n.to_string_lossy().contains("--bench-"));
+    if !inside {
+        return Err(format!("{} is not a bench run worktree; a variant never touches the store checkout", worktree.display()));
+    }
+    for drop in drops {
+        match drop {
+            Drop::PreambleReference => {
+                let path = worktree.join(".bee/config.json");
+                let mut config: Value = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| json!({}));
+                config["preamble"]["layers"] = json!(["core", "project", "task"]);
+                std::fs::write(&path, serde_json::to_string_pretty(&config).unwrap_or_default()).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+            }
+            Drop::CriticalDigest => rewrite(
+                &worktree.join("docs/knowledge/index.md"),
+                &|t| drop_blocks(t, &|l| l.trim() == "## Critical patterns", &|l| l.starts_with("## ") && l.trim() != "## Critical patterns"),
+                "the critical digest",
+            )?,
+            Drop::AgentsBullets(text) => rewrite(
+                &worktree.join("AGENTS.md"),
+                &|t| drop_blocks(t, &|l| l.starts_with("- ") && l.contains(text.as_str()), &|l| !l.starts_with(' ') && !l.is_empty()),
+                &format!("the AGENTS.md bullet group `{text}`"),
+            )?,
+            Drop::LeaderSection(heading) => rewrite(
+                &worktree.join(".bee/LEADER.md"),
+                &|t| drop_blocks(t, &|l| l.starts_with("## ") && l[3..].trim() == heading, &|l| l.starts_with("## ")),
+                &format!("the LEADER.md section `{heading}`"),
+            )?,
+        }
+    }
+    Ok(())
+}
+
+pub fn guard_denies(transcript: &str) -> u64 {
+    let mut count = 0;
+    for line in transcript.lines() {
+        let Ok(value) = serde_json::from_str::<Value>(line) else { continue };
+        let Some(items) = value["message"]["content"].as_array() else { continue };
+        for item in items {
+            if item["type"] != "tool_result" || item["is_error"] != true {
+                continue;
+            }
+            let text = match &item["content"] {
+                Value::String(s) => s.clone(),
+                Value::Array(parts) => parts.iter().filter_map(|p| p["text"].as_str()).collect::<Vec<_>>().join(" "),
+                _ => String::new(),
+            }
+            .to_lowercase();
+            if text.contains("guard") || text.contains("refus") {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
 #[derive(Debug, Clone)]
 pub struct Launch {
     pub job_id: String,
@@ -246,6 +406,7 @@ pub trait Host {
     fn cancel(&mut self, job_id: &str);
     fn check(&mut self, worktree: &Path, command: &str) -> bool;
     fn apply_patch(&mut self, worktree: &Path, patch: &Path) -> Result<(), String>;
+    fn apply_variant(&mut self, worktree: &Path, drops: &[Drop]) -> Result<(), String>;
     fn head(&self, worktree: &Path) -> String;
     fn remove_worktree(&mut self, worktree: &Path);
     fn now(&self) -> f64;
@@ -278,20 +439,22 @@ pub struct RunSpec<'a> {
     pub batch: &'a str,
     pub task: &'a TaskFile,
     pub setup: &'a str,
+    pub variant: Option<&'a Variant>,
     pub k: u32,
     pub worktree: PathBuf,
     pub keep: bool,
 }
 
 fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value, Tokens, Outcome) {
-    let job_id = format!("bench-{}-{}-{}-{}", spec.batch, spec.task.id, spec.setup, spec.k);
-    let row = |outcome: Outcome, cap: Option<&str>, tokens: Tokens, secs: f64, commit: &str, checks: Vec<Value>, note: Option<String>| {
+    let job_id = format!("bench-{}-{}-{}{}-{}", spec.batch, spec.task.id, spec.variant.map(|v| format!("{}-", v.name)).unwrap_or_default(), spec.setup, spec.k);
+    let row = |outcome: Outcome, cap: Option<&str>, tokens: Tokens, secs: f64, commit: &str, checks: Vec<Value>, note: Option<String>, denies: u64| {
         json!({
             "schema": ROW_SCHEMA,
             "batch": spec.batch,
             "ts": ts,
             "task": spec.task.id,
             "setup": spec.setup,
+            "variant": spec.variant.map(|v| v.name.as_str()),
             "k": spec.k,
             "base": spec.task.base,
             "suite_version": spec.task.suite_version,
@@ -302,11 +465,20 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
             "secs": secs.round() as u64,
             "commit": commit,
             "checks": checks,
+            "guard_denies": denies,
             "note": note,
         })
     };
     if let Err(why) = host.add_worktree(&spec.worktree, &spec.task.base) {
-        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why)), Tokens::default(), Outcome::Error);
+        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
+    }
+    if let Some(variant) = spec.variant
+        && let Err(why) = host.apply_variant(&spec.worktree, &variant.drops)
+    {
+        if !spec.keep {
+            host.remove_worktree(&spec.worktree);
+        }
+        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
     }
     let launch = Launch {
         job_id: job_id.clone(),
@@ -322,7 +494,7 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
         if !spec.keep {
             host.remove_worktree(&spec.worktree);
         }
-        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why)), Tokens::default(), Outcome::Error);
+        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
     }
     let mut cap: Option<&'static str> = None;
     let mut success = false;
@@ -360,30 +532,40 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
     if !spec.keep {
         host.remove_worktree(&spec.worktree);
     }
-    (row(outcome, cap, tokens, secs, &commit, checks, note), tokens, outcome)
+    (row(outcome, cap, tokens, secs, &commit, checks, note, guard_denies(&text)), tokens, outcome)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Planned {
     pub task: String,
     pub setup: String,
+    pub variant: Option<String>,
     pub k: u32,
     pub worktree: PathBuf,
 }
 
+#[cfg(test)]
 pub fn plan(root: &Path, tasks: &[TaskFile], setups: &[String], runs: u32) -> Vec<Planned> {
+    plan_variants(root, tasks, setups, &[], runs)
+}
+
+pub fn plan_variants(root: &Path, tasks: &[TaskFile], setups: &[String], variants: &[Variant], runs: u32) -> Vec<Planned> {
     let repo = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let parent = root.parent().unwrap_or(root);
-    let mut out = Vec::new();
+    let mut out: Vec<Planned> = Vec::new();
+    let named: Vec<Option<&Variant>> = if variants.is_empty() { vec![None] } else { variants.iter().map(Some).collect() };
     for task in tasks {
-        for setup in setups {
-            for k in 1..=runs {
-                out.push(Planned {
-                    task: task.id.clone(),
-                    setup: setup.clone(),
-                    k,
-                    worktree: parent.join(format!("{repo}--bench-{}-{setup}-{k}", task.id)),
-                });
+        for variant in &named {
+            for setup in setups {
+                let model = variant.map_or_else(|| setup.clone(), |v| v.model_for(task, setup));
+                for k in 1..=runs {
+                    let label = variant.map(|v| v.name.clone());
+                    if out.iter().any(|p| p.task == task.id && p.variant == label && p.setup == model && p.k == k) {
+                        continue;
+                    }
+                    let tag = label.as_ref().map(|n| format!("{n}-")).unwrap_or_default();
+                    out.push(Planned { task: task.id.clone(), setup: model.clone(), variant: label, k, worktree: parent.join(format!("{repo}--bench-{}-{tag}{model}-{k}", task.id)) });
+                }
             }
         }
     }
@@ -396,19 +578,25 @@ pub struct BatchResult {
     pub stopped: Option<String>,
 }
 
+#[cfg(test)]
 pub fn run_batch(root: &Path, host: &mut dyn Host, caps: &Caps, batch: &str, tasks: &[TaskFile], setups: &[String], runs: u32, keep: bool, ts: &str) -> BatchResult {
+    run_batch_variants(root, host, caps, batch, tasks, setups, &[], runs, keep, ts)
+}
+
+pub fn run_batch_variants(root: &Path, host: &mut dyn Host, caps: &Caps, batch: &str, tasks: &[TaskFile], setups: &[String], variants: &[Variant], runs: u32, keep: bool, ts: &str) -> BatchResult {
     let mut used = Tokens::default();
     let mut capped = 0u64;
     let mut rows = Vec::new();
     let by_id: HashMap<&str, &TaskFile> = tasks.iter().map(|t| (t.id.as_str(), t)).collect();
-    for p in plan(root, tasks, setups, runs) {
+    for p in plan_variants(root, tasks, setups, variants, runs) {
         if let Some(name) = caps.batch_cap_short(&used) {
             return BatchResult { rows, stopped: Some(format!("the remaining {name} budget is below one run's cap")) };
         }
         if capped >= caps.max_capped {
             return BatchResult { rows, stopped: Some(format!("{capped} runs were capped (max_capped {})", caps.max_capped)) };
         }
-        let spec = RunSpec { batch, task: by_id[p.task.as_str()], setup: &p.setup, k: p.k, worktree: p.worktree, keep };
+        let variant = p.variant.as_ref().and_then(|n| variants.iter().find(|v| &v.name == n));
+        let spec = RunSpec { batch, task: by_id[p.task.as_str()], setup: &p.setup, variant, k: p.k, worktree: p.worktree, keep };
         let (row, tokens, outcome) = run_one(host, caps, &spec, ts);
         used.add(&tokens);
         if outcome == Outcome::Capped {
@@ -522,6 +710,10 @@ impl Host for RealHost {
         }
     }
 
+    fn apply_variant(&mut self, worktree: &Path, drops: &[Drop]) -> Result<(), String> {
+        apply_drops(&self.root, worktree, drops)
+    }
+
     fn head(&self, worktree: &Path) -> String {
         self.git(worktree, &["rev-parse", "HEAD"]).unwrap_or_default()
     }
@@ -562,7 +754,7 @@ fn parse(args: &[OsString]) -> Option<Opts> {
         "report" => true,
         _ => return None,
     };
-    let (flag_names, value_names): (&[&str], &[&str]) = if report { (&["json"], &["batch"]) } else { (&["json", "dry-run", "keep", "check-only"], &["tasks", "setups", "runs"]) };
+    let (flag_names, value_names): (&[&str], &[&str]) = if report { (&["json"], &["batch"]) } else { (&["json", "dry-run", "keep", "check-only"], &["tasks", "setups", "runs", "variants"]) };
     let rest = &args[2..];
     let mut opts = Opts { report, values: BTreeMap::new(), flags: BTreeSet::new() };
     let mut i = 0;
@@ -659,20 +851,27 @@ fn execute(root: &Path, opts: &Opts, host: Option<&mut dyn Host>, ts: &str) -> R
     let setups = csv(opts, "setups")?;
     let runs = runs_flag(opts)?;
     let tasks: Vec<TaskFile> = task_ids.iter().map(|id| load_task(root, id)).collect::<Result<_, _>>()?;
+    let variants = match opts.values.get("variants") {
+        None => Vec::new(),
+        Some(file) => {
+            let path = root.join(file);
+            parse_variants(&std::fs::read_to_string(&path).map_err(|e| format!("cannot read the variants file {}: {e}", path.display()))?)?
+        }
+    };
     let caps = Caps::from_config(&crate::state::read_config_value(root));
     if opts.flags.contains("dry-run") {
-        let planned: Vec<Value> = plan(root, &tasks, &setups, runs)
+        let planned: Vec<Value> = plan_variants(root, &tasks, &setups, &variants, runs)
             .iter()
-            .map(|p| json!({"task": p.task, "setup": p.setup, "k": p.k, "worktree": p.worktree.to_string_lossy()}))
+            .map(|p| json!({"task": p.task, "setup": p.setup, "variant": p.variant, "k": p.k, "worktree": p.worktree.to_string_lossy()}))
             .collect();
         return Ok(json!({"dry_run": true, "caps": caps_json(&caps), "planned": planned}));
     }
     let batch = format!("b{}", ts.chars().filter(char::is_ascii_digit).collect::<String>());
     let result = match host {
-        Some(h) => run_batch(root, h, &caps, &batch, &tasks, &setups, runs, opts.flags.contains("keep"), ts),
+        Some(h) => run_batch_variants(root, h, &caps, &batch, &tasks, &setups, &variants, runs, opts.flags.contains("keep"), ts),
         None => {
             let mut real = RealHost::new(root)?;
-            run_batch(root, &mut real, &caps, &batch, &tasks, &setups, runs, opts.flags.contains("keep"), ts)
+            run_batch_variants(root, &mut real, &caps, &batch, &tasks, &setups, &variants, runs, opts.flags.contains("keep"), ts)
         }
     };
     Ok(json!({"dry_run": false, "batch": batch, "rows": result.rows, "stopped": result.stopped}))
@@ -720,7 +919,14 @@ fn render_text(out: &Value) -> String {
     if out["dry_run"] == true {
         let mut lines = vec!["bench run (dry run, nothing written):".to_string()];
         for p in out["planned"].as_array().cloned().unwrap_or_default() {
-            lines.push(format!("  {} {} #{} -> {}", p["task"].as_str().unwrap_or_default(), p["setup"].as_str().unwrap_or_default(), p["k"], p["worktree"].as_str().unwrap_or_default()));
+            lines.push(format!(
+                "  {} {}{} #{} -> {}",
+                p["task"].as_str().unwrap_or_default(),
+                p["variant"].as_str().map(|v| format!("[{v}] ")).unwrap_or_default(),
+                p["setup"].as_str().unwrap_or_default(),
+                p["k"],
+                p["worktree"].as_str().unwrap_or_default()
+            ));
         }
         return lines.join("\n");
     }
@@ -803,7 +1009,32 @@ fn report(root: &Path, opts: &Opts) -> Result<Value, String> {
             })
         })
         .collect();
-    Ok(json!({"batch": batch, "rows": rows, "footer": REPORT_FOOTER}))
+    let mut by_variant: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+    for runs in groups.values().flatten() {
+        by_variant.entry(runs["variant"].as_str().filter(|v| !v.is_empty()).unwrap_or(NO_VARIANT).to_string()).or_default().push(runs.clone());
+    }
+    let variants: Vec<Value> = if by_variant.keys().all(|k| k == NO_VARIANT) {
+        Vec::new()
+    } else {
+        by_variant
+            .iter()
+            .map(|(name, runs)| {
+                let correct = runs.iter().filter(|r| r["outcome"] == "correct").count();
+                let column = |f: &dyn Fn(&Value) -> u64| runs.iter().map(f).collect::<Vec<u64>>();
+                json!({
+                    "variant": name,
+                    "runs": runs.len(),
+                    "correct": correct,
+                    "pass_rate": (correct as f64 / runs.len().max(1) as f64 * 100.0).round() as u64,
+                    "output": spread_json(&column(&|r| r["tokens"]["output"].as_u64().unwrap_or(0))),
+                    "cache_read": spread_json(&column(&|r| r["tokens"]["cache_read"].as_u64().unwrap_or(0))),
+                    "secs": spread_json(&column(&|r| r["secs"].as_u64().unwrap_or(0))),
+                    "guard_denies": column(&|r| r["guard_denies"].as_u64().unwrap_or(0)).iter().sum::<u64>(),
+                })
+            })
+            .collect()
+    };
+    Ok(json!({"batch": batch, "rows": rows, "variants": variants, "footer": REPORT_FOOTER}))
 }
 
 fn render_report(out: &Value) -> String {
@@ -835,6 +1066,24 @@ fn render_report(out: &Value) -> String {
                 cell(&r["output"]),
                 cell(&r["cache_read"]),
                 cell(&r["secs"]),
+            ));
+        }
+    }
+    let variants = out["variants"].as_array().cloned().unwrap_or_default();
+    if !variants.is_empty() {
+        lines.push("per variant: pass rate | output | cache_read | secs | guard denies".to_string());
+        let cell = |v: &Value| format!("{} ({}-{})", v["mean"], v["min"], v["max"]);
+        for v in &variants {
+            lines.push(format!(
+                "  {}: pass {}% ({}/{}) | output {} | cache_read {} | secs {} | guard denies {}",
+                v["variant"].as_str().unwrap_or_default(),
+                v["pass_rate"],
+                v["correct"],
+                v["runs"],
+                cell(&v["output"]),
+                cell(&v["cache_read"]),
+                cell(&v["secs"]),
+                v["guard_denies"],
             ));
         }
     }
@@ -913,6 +1162,7 @@ mod tests {
         checks_ok: bool,
         cancelled: RefCell<Vec<String>>,
         launched: RefCell<Vec<String>>,
+        variants_applied: RefCell<Vec<String>>,
         clock: f64,
         step: f64,
         removed: Vec<PathBuf>,
@@ -931,6 +1181,7 @@ mod tests {
                 checks_ok: true,
                 cancelled: RefCell::new(vec![]),
                 launched: RefCell::new(vec![]),
+                variants_applied: RefCell::new(vec![]),
                 clock: 0.0,
                 step: 1.0,
                 removed: vec![],
@@ -976,6 +1227,10 @@ mod tests {
             }
         }
         fn apply_patch(&mut self, _: &Path, _: &Path) -> Result<(), String> {
+            Ok(())
+        }
+        fn apply_variant(&mut self, w: &Path, drops: &[Drop]) -> Result<(), String> {
+            self.variants_applied.borrow_mut().push(format!("{}|{}", w.display(), drops.len()));
             Ok(())
         }
         fn head(&self, _: &Path) -> String {
@@ -1560,5 +1815,193 @@ mod tests {
             }
         }
         assert_eq!(seen, CATEGORIES.iter().map(|c| c.to_string()).collect::<BTreeSet<_>>());
+    }
+
+    fn shipped(name: &str) -> String {
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../.bee/bench/variants").join(name)).unwrap()
+    }
+
+    fn simple_task() -> TaskFile {
+        parse_task(&TASK.replace("id: t1\n", "id: t1\ncomplexity: simple\n")).unwrap()
+    }
+
+    fn bench_tree() -> (tempfile::TempDir, PathBuf, PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        let wt = tmp.path().join("repo--bench-t1-ablate-opus-1");
+        for dir in [&root, &wt] {
+            std::fs::create_dir_all(dir.join(".bee")).unwrap();
+            std::fs::create_dir_all(dir.join("docs/knowledge")).unwrap();
+            std::fs::write(dir.join("AGENTS.md"), "# a\n- keep this rule\n- Write no code comments.\n  Three exceptions.\n- search with rg\n").unwrap();
+            std::fs::write(dir.join(".bee/LEADER.md"), "## One\nkeep\n## Care for the session\ndrop me\n## Three\nkeep too\n").unwrap();
+            std::fs::write(dir.join("docs/knowledge/index.md"), "## Areas\n- a\n## Critical patterns\n- c1\n- c2\n## Other\n- o\n").unwrap();
+        }
+        (tmp, root, wt)
+    }
+
+    #[test]
+    fn bench_variants_shipped_files_parse_with_a_baseline_and_three_drop_groups() {
+        let ablation = parse_variants(&shipped("ablation.json")).unwrap();
+        assert_eq!(ablation.len(), 4);
+        assert_eq!(ablation[0].name, "baseline");
+        assert!(ablation[0].drops.is_empty());
+        assert!(ablation[1..].iter().all(|v| !v.drops.is_empty()));
+        let routing = parse_variants(&shipped("routing.json")).unwrap();
+        assert_eq!(routing.iter().map(|v| v.name.as_str()).collect::<Vec<_>>(), ["baseline", "complexity-routed"]);
+        assert_eq!(routing[0].routing, Routing::Single);
+        assert_eq!(routing[1].routing, Routing::Complexity { small_model: "sonnet".to_string() });
+    }
+
+    #[test]
+    fn bench_variants_parser_refuses_unknown_drops_duplicates_and_a_routing_without_a_small_model() {
+        assert!(parse_variants(r#"{"variants":[{"name":"a","drop":["nope"]}]}"#).unwrap_err().contains("unknown drop group"));
+        assert!(parse_variants(r#"{"variants":[{"name":"a"},{"name":"a"}]}"#).unwrap_err().contains("twice"));
+        assert!(parse_variants(r#"{"variants":[{"name":"a","routing":"complexity"}]}"#).unwrap_err().contains("small_model"));
+        assert!(parse_variants(r#"{"variants":[{"name":"a","routing":"sideways"}]}"#).unwrap_err().contains("routing"));
+        assert!(parse_variants(r#"{"variants":[]}"#).is_err());
+        assert!(parse_variants("not json").is_err());
+    }
+
+    #[test]
+    fn bench_task_parser_reads_complexity_and_refuses_an_unknown_one() {
+        assert_eq!(simple_task().complexity, "simple");
+        assert_eq!(task().complexity, "");
+        assert!(parse_task(&TASK.replace("id: t1\n", "id: t1\ncomplexity: epic\n")).unwrap_err().contains("complexity"));
+    }
+
+    #[test]
+    fn bench_variant_drops_apply_only_inside_a_bench_run_worktree() {
+        let (_tmp, root, wt) = bench_tree();
+        let before = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+        assert!(apply_drops(&root, &root, &[Drop::AgentsBullets("rg".to_string())]).unwrap_err().contains("not a bench run worktree"));
+        assert!(apply_drops(&root, &root.join("nested"), &[Drop::CriticalDigest]).unwrap_err().contains("not a bench run worktree"));
+        let plain = root.parent().unwrap().join("repo--other");
+        assert!(apply_drops(&root, &plain, &[Drop::CriticalDigest]).is_err());
+        apply_drops(&root, &wt, &[Drop::AgentsBullets("Write no code comments".to_string()), Drop::CriticalDigest, Drop::LeaderSection("Care for the session".to_string()), Drop::PreambleReference]).unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("AGENTS.md")).unwrap(), before);
+        assert!(!root.join(".bee/config.json").exists());
+        let agents = std::fs::read_to_string(wt.join("AGENTS.md")).unwrap();
+        assert!(agents.contains("- keep this rule") && agents.contains("- search with rg"));
+        assert!(!agents.contains("code comments") && !agents.contains("Three exceptions"));
+        let index = std::fs::read_to_string(wt.join("docs/knowledge/index.md")).unwrap();
+        assert!(index.contains("## Areas") && index.contains("## Other") && !index.contains("c1"));
+        let leader = std::fs::read_to_string(wt.join(".bee/LEADER.md")).unwrap();
+        assert!(leader.contains("keep too") && !leader.contains("drop me"));
+        let config: Value = serde_json::from_str(&std::fs::read_to_string(wt.join(".bee/config.json")).unwrap()).unwrap();
+        assert_eq!(config["preamble"]["layers"], json!(["core", "project", "task"]));
+    }
+
+    #[test]
+    fn bench_variant_drop_that_matches_nothing_is_an_error_not_a_silent_baseline() {
+        let (_tmp, root, wt) = bench_tree();
+        let err = apply_drops(&root, &wt, &[Drop::AgentsBullets("no such bullet".to_string())]).unwrap_err();
+        assert!(err.contains("matched nothing"), "{err}");
+    }
+
+    #[test]
+    fn bench_variant_routing_sends_a_simple_task_to_the_small_model_and_dedupes() {
+        let tmp = store();
+        let variants = parse_variants(&shipped("routing.json")).unwrap();
+        let standard = task();
+        let mut simple = simple_task();
+        simple.id = "t2".to_string();
+        let planned = plan_variants(tmp.path(), &[standard, simple], &setups(&["opus", "sonnet"]), &variants, 1);
+        let row = |t: &str, v: &str| planned.iter().filter(|p| p.task == t && p.variant.as_deref() == Some(v)).map(|p| p.setup.as_str()).collect::<Vec<_>>();
+        assert_eq!(row("t1", "baseline"), ["opus", "sonnet"]);
+        assert_eq!(row("t1", "complexity-routed"), ["opus", "sonnet"]);
+        assert_eq!(row("t2", "baseline"), ["opus", "sonnet"]);
+        assert_eq!(row("t2", "complexity-routed"), ["sonnet"]);
+        let names: BTreeSet<_> = planned.iter().map(|p| p.worktree.clone()).collect();
+        assert_eq!(names.len(), planned.len());
+    }
+
+    #[test]
+    fn bench_variant_run_applies_the_drops_records_the_variant_and_counts_guard_denies() {
+        let tmp = store();
+        let variants = parse_variants(&shipped("ablation.json")).unwrap();
+        let denied = "{\"message\":{\"content\":[{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"write guard refused this edit\"},{\"type\":\"tool_result\",\"is_error\":true,\"content\":[{\"text\":\"Guard: blocked\"}]},{\"type\":\"tool_result\",\"is_error\":true,\"content\":\"file not found\"},{\"type\":\"tool_result\",\"content\":\"guard ok\"}]}}\n";
+        let mut host = finishing(&format!("{denied}{}", line("m1", 10, 20)));
+        let r = run_batch_variants(tmp.path(), &mut host, &Caps::default(), "b1", &[task()], &setups(&["opus"]), &variants, 1, false, TS);
+        assert_eq!(r.rows.len(), 4);
+        assert_eq!(host.variants_applied.borrow().len(), 4);
+        assert!(host.variants_applied.borrow()[1].ends_with("|1"));
+        assert_eq!(r.rows.iter().map(|x| x["variant"].as_str().unwrap().to_string()).collect::<Vec<_>>(), ["baseline", "no-preamble-reference", "no-critical-digest", "no-agents-bullets-and-leader-notes"]);
+        assert!(r.rows.iter().all(|x| x["guard_denies"] == 2));
+        assert!(host.launched.borrow()[1].contains("bench-b1-t1-no-preamble-reference-opus-1"));
+    }
+
+    #[test]
+    fn bench_variant_run_without_a_variants_file_applies_nothing() {
+        let tmp = store();
+        let mut host = finishing(&line("m1", 1, 1));
+        let r = run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[task()], &setups(&["opus"]), 1, false, TS);
+        assert!(host.variants_applied.borrow().is_empty());
+        assert_eq!(r.rows[0]["variant"], Value::Null);
+    }
+
+    #[test]
+    fn bench_variant_stop_after_max_capped_still_holds_across_variants() {
+        let tmp = store();
+        let variants = parse_variants(&shipped("ablation.json")).unwrap();
+        let caps = Caps { run_output: 5, max_capped: 2, ..Caps::default() };
+        let mut host = Fake::new(vec![line("m1", 50, 0)]);
+        let r = run_batch_variants(tmp.path(), &mut host, &caps, "b1", &[task()], &setups(&["opus"]), &variants, 1, false, TS);
+        assert_eq!(r.rows.len(), 2);
+        assert!(r.stopped.unwrap().contains("max_capped"));
+    }
+
+    #[test]
+    fn bench_variant_report_shows_pass_tokens_wall_time_and_guard_denies_per_variant() {
+        let tmp = store();
+        let mk = |variant: Option<&str>, outcome: &str, out: u64, secs: u64, denies: u64| {
+            json!({"schema": ROW_SCHEMA, "batch": "b1", "task": "t1", "setup": "opus", "variant": variant, "outcome": outcome, "tokens": {"output": out, "cache_read": out * 10}, "secs": secs, "guard_denies": denies})
+        };
+        for row in [mk(Some("baseline"), "correct", 100, 60, 0), mk(Some("baseline"), "wrong", 300, 80, 1), mk(Some("lean"), "correct", 50, 30, 4)] {
+            append_jsonl(&runs_path(tmp.path()), &row).unwrap();
+        }
+        let a = |w: &[&str]| w.iter().map(OsString::from).collect::<Vec<_>>();
+        let out = report(tmp.path(), &parse(&a(&["bench", "report"])).unwrap()).unwrap();
+        let variants = out["variants"].as_array().unwrap();
+        assert_eq!(variants.len(), 2);
+        let base = &variants[0];
+        assert_eq!((base["variant"].as_str().unwrap(), base["runs"].as_u64().unwrap(), base["pass_rate"].as_u64().unwrap(), base["guard_denies"].as_u64().unwrap()), ("baseline", 2, 50, 1));
+        assert_eq!(base["output"]["mean"], 200);
+        assert_eq!(base["cache_read"]["mean"], 2000);
+        assert_eq!(base["secs"]["mean"], 70);
+        let lean = &variants[1];
+        assert_eq!((lean["pass_rate"].as_u64().unwrap(), lean["guard_denies"].as_u64().unwrap()), (100, 4));
+        let text = render_report(&out);
+        assert!(text.contains("per variant: pass rate | output | cache_read | secs | guard denies"), "{text}");
+        assert!(text.contains("baseline: pass 50% (1/2) | output 200 (100-300) | cache_read 2000 (1000-3000) | secs 70 (60-80) | guard denies 1"), "{text}");
+    }
+
+    #[test]
+    fn bench_variant_report_has_no_variant_block_when_no_run_carries_one() {
+        let tmp = store();
+        append_jsonl(&runs_path(tmp.path()), &json!({"schema": ROW_SCHEMA, "batch": "b1", "task": "t1", "setup": "opus", "outcome": "correct", "tokens": {}, "secs": 1})).unwrap();
+        let a = |w: &[&str]| w.iter().map(OsString::from).collect::<Vec<_>>();
+        let out = report(tmp.path(), &parse(&a(&["bench", "report"])).unwrap()).unwrap();
+        assert!(out["variants"].as_array().unwrap().is_empty());
+        assert!(!render_report(&out).contains("per variant"));
+    }
+
+    #[test]
+    fn bench_variants_flag_dry_run_plans_every_variant_and_launches_nothing() {
+        let tmp = store();
+        std::fs::create_dir_all(tmp.path().join(".bee/bench/variants")).unwrap();
+        std::fs::write(tmp.path().join(".bee/bench/variants/routing.json"), shipped("routing.json")).unwrap();
+        let a = |w: &[&str]| w.iter().map(OsString::from).collect::<Vec<_>>();
+        let o = parse(&a(&["bench", "run", "--tasks", "t1", "--setups", "opus", "--dry-run", "--variants", ".bee/bench/variants/routing.json"])).unwrap();
+        let mut host = Fake::new(vec![]);
+        let out = execute(tmp.path(), &o, Some(&mut host), TS).unwrap();
+        let planned = out["planned"].as_array().unwrap();
+        assert_eq!(planned.iter().map(|p| p["variant"].as_str().unwrap()).collect::<Vec<_>>(), ["baseline", "complexity-routed"]);
+        assert!(host.launched.borrow().is_empty());
+        assert!(host.variants_applied.borrow().is_empty());
+        assert!(!runs_path(tmp.path()).exists());
+        assert!(render_text(&out).contains("t1 [complexity-routed] opus #1"));
+        let missing = parse(&a(&["bench", "run", "--tasks", "t1", "--setups", "opus", "--dry-run", "--variants", "nope.json"])).unwrap();
+        assert!(execute(tmp.path(), &missing, Some(&mut host), TS).unwrap_err().contains("cannot read the variants file"));
+        assert!(parse(&a(&["bench", "report", "--variants", "x"])).is_none());
     }
 }

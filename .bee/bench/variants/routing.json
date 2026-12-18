@@ -1,0 +1,7 @@
+{
+  "schema": "bee-bench-variants/1",
+  "variants": [
+    {"name": "baseline", "routing": "single"},
+    {"name": "complexity-routed", "routing": "complexity", "small_model": "sonnet"}
+  ]
+}
