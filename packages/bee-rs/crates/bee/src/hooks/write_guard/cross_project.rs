@@ -287,8 +287,11 @@ fn rule(text: &str) -> Why {
 }
 
 pub(crate) fn waggledance_binary(scope: &Scope) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    for dir in std::env::split_paths(&path) {
+    waggledance_binary_in(scope, &std::env::var_os("PATH")?)
+}
+
+pub(crate) fn waggledance_binary_in(scope: &Scope, search: &std::ffi::OsStr) -> Option<PathBuf> {
+    for dir in std::env::split_paths(search) {
         let candidate = dir.join("waggledance");
         let Ok(real) = dunce::canonicalize(&candidate) else { continue };
         if real.is_file() && !real.parent().is_some_and(|d| scope.is_this_project(d)) {
@@ -299,8 +302,12 @@ pub(crate) fn waggledance_binary(scope: &Scope) -> Option<PathBuf> {
 }
 
 pub(crate) fn waggledance_binary_for_root(root: &Path) -> Option<PathBuf> {
+    waggledance_binary_for_root_in(root, &std::env::var_os("PATH")?)
+}
+
+pub(crate) fn waggledance_binary_for_root_in(root: &Path, search: &std::ffi::OsStr) -> Option<PathBuf> {
     let scope = Scope::load(root, root, None);
-    waggledance_binary(&scope)
+    waggledance_binary_in(&scope, search)
 }
 
 fn parse_registry(bytes: &[u8]) -> Option<Vec<PathBuf>> {
