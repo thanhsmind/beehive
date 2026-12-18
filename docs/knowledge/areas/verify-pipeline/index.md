@@ -10,6 +10,7 @@ never a generation timestamp or any other wall-clock value.
 
 ## Concepts
 
+- [Verify Pipeline — bee ci check, the release tag gate and the merge door](ci-check-release-and-merge-gate.md) — One CI reader decides whether the required workflows are green on an exact commit; scripts/release.sh tags only after it passes, and bee worktree merge consults it per ci.merge_mode (off, observe, enforce). Why a red, cancelled, missing or other-sha run refuses.
 - [Verify Pipeline — concurrency safety and hermetic runs](concurrency-and-hermetic-runs.md) — Keeping whole-tree regeneration lock-serialized and atomic-swapped, keeping every child suite hermetic to session identity, and the deterministic race/isolation proofs that back both claims.
 - [Verify Pipeline — purpose, test execution, and proof discipline](overview.md) — The verification pipeline that proves correctness: running declared test commands, managing concurrency, ensuring hermetic runs, and validating skill pointer integrity.
 - [Verify Pipeline — skill reference pointer integrity](skill-reference-pointer-integrity.md) — The gate that proves every pointer an instruction document makes to a reference document still resolves, why it checks named sections and not just files, why a citation naming several headings points at every one of them, and why its negative controls are the part that matters.

@@ -1359,6 +1359,9 @@ pub(crate) fn run_merge_with_caller(
     if let Err(message) = full_suite::check(&main_root, &id, full_suite_waiver.as_deref()) {
         return Some(ctx.fail(&message));
     }
+    if let Err(message) = ci_door::check(&main_root, &id) {
+        return Some(ctx.fail(&message));
+    }
 
     // ── every delegation gate, decided BEFORE the first lock ──────────────
     // Campaign rule 2: lock.rs appends a `result: "acquired"` row to

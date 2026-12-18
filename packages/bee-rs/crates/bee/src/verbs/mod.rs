@@ -21,6 +21,7 @@ pub mod bench_group;
 pub mod brief;
 pub mod blind;
 pub mod capture;
+pub mod ci_group;
 pub mod cells;
 pub mod config;
 pub mod decisions;
@@ -152,6 +153,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(code);
     }
     if let Some(code) = bench_group::try_native(args, t0) {
+        return Some(code);
+    }
+    if let Some(code) = ci_group::try_native(args, t0) {
         return Some(code);
     }
     if let Some(code) = lead_group::try_native(args, t0) {
