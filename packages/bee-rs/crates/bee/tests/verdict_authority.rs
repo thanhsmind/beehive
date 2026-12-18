@@ -605,3 +605,50 @@ fn vr45_a_file_owned_by_another_account_is_not_trusted_for_a_signer_it_does_not_
     let verdict = sb.check("approved", &sig_ref(&att), Some(root_owned));
     assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
+
+#[cfg(unix)]
+#[test]
+fn vr45t_a_symlinked_directory_into_a_read_only_user_owned_directory_is_refused() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let att = sb.signed("ok.json", |_| {});
+    let dir = sb.outside.path().join("locked");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("allowed_signers"), signers_line(&sb.key)).unwrap();
+    set_mode(&dir.join("allowed_signers"), 0o444);
+    set_mode(&dir, 0o555);
+    let link = sb.home.path().join("linked_dir");
+    std::os::unix::fs::symlink(&dir, &link).unwrap();
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&link.join("allowed_signers")));
+    set_mode(&dir, 0o755);
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+}
+
+#[test]
+#[ignore = "vr-45t F1: a verdict row the worker writes into .bee/verdicts.jsonl is replayed as accepted"]
+fn vr45t_a_forged_verdict_row_in_the_store_is_not_replayed_as_accepted() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let worker = Key::new(sb.project.path(), "worker_key");
+    let att = sb.attestation("worker.json", |_| {});
+    worker.sign(&att);
+    let forged = serde_json::json!({
+        "request_id": "req-1",
+        "event_id": "ev-0",
+        "verdict": {
+            "schema": "bee-verdict/1", "request_id": "req-1", "event_id": "ev-0",
+            "verification": "verified", "evidence_mode": "live",
+            "acceptance": {"state": "accepted", "by": "human"}, "reasons": []
+        }
+    });
+    let store = sb.project.path().join(".bee/verdicts.jsonl");
+    let mut rows = std::fs::read_to_string(&store).unwrap_or_default();
+    rows.push_str(&format!("{forged}\n"));
+    std::fs::write(&store, rows).unwrap();
+    let verdict = sb.check("approved", &sig_ref(&att), None);
+    assert_ne!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+}
