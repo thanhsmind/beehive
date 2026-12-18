@@ -84,10 +84,10 @@ fn run_fixture(name: &str) {
         assert_eq!(code, 0, "{name}: setup lock");
     }
     if file("pre.request").exists() {
-        let (code, _) = bee(dir.path(), &["verdict", "check", "--request", &arg(&file("pre.request")), "--json"]);
+        let (code, _) = bee(dir.path(), &["verdict", "check", "--request", &arg(&file("pre.request")), "--json", "--ci-runs-fixture"]);
         assert_eq!(code, 0, "{name}: setup check");
     }
-    let (code, verdict) = bee(dir.path(), &["verdict", "check", "--request", &arg(&file("request")), "--json"]);
+    let (code, verdict) = bee(dir.path(), &["verdict", "check", "--request", &arg(&file("request")), "--json", "--ci-runs-fixture"]);
     let expected: Value = serde_json::from_str(&std::fs::read_to_string(file("expected")).unwrap()).unwrap();
     let mut misses = Vec::new();
     if code as i64 != expected["exit_code"].as_i64().unwrap() {
@@ -187,7 +187,7 @@ fn run_adversarial(name: &str) -> (tempfile::TempDir, Value) {
     let arg = request.to_str().unwrap();
     let (lock_code, _) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", arg, "--json"]);
     assert_eq!(lock_code, 0, "{name}: lock");
-    let (code, verdict) = bee(dir.path(), &["verdict", "check", "--request", arg, "--json"]);
+    let (code, verdict) = bee(dir.path(), &["verdict", "check", "--request", arg, "--json", "--ci-runs-fixture"]);
     assert_eq!(code, 0, "{name}: check");
     (dir, verdict)
 }
@@ -213,10 +213,10 @@ fn verdict_protocol_x2_a_claimed_pass_from_a_self_reported_executor_stays_unveri
 fn verdict_protocol_r3_exit_codes_are_0_for_any_verdict_1_for_no_stored_verdict_2_for_usage_or_unknown_major() {
     let dir = project();
     let request = |name: &str| fixtures().join(format!("{name}.request.json")).to_str().unwrap().to_string();
-    let (code, rejected) = bee(dir.path(), &["verdict", "check", "--request", &request("F05-ci-failed"), "--json"]);
+    let (code, rejected) = bee(dir.path(), &["verdict", "check", "--request", &request("F05-ci-failed"), "--json", "--ci-runs-fixture"]);
     assert_eq!((code, rejected["verification"].as_str()), (0, Some("rejected")));
     let other = project();
-    let (code, unverified) = bee(other.path(), &["verdict", "check", "--request", &request("F14-ci-cancelled"), "--json"]);
+    let (code, unverified) = bee(other.path(), &["verdict", "check", "--request", &request("F14-ci-cancelled"), "--json", "--ci-runs-fixture"]);
     assert_eq!((code, unverified["verification"].as_str()), (0, Some("unverified")));
     let (code, shown) = bee(dir.path(), &["verdict", "show", "--request-id", "req-1", "--json"]);
     assert_eq!((code, shown["event_id"].as_str()), (0, Some("evt-1")));
@@ -408,4 +408,147 @@ fn verdict_protocol_d2_a_declined_human_decision_with_a_trusted_ref_stays_declin
     let verdict = check_with_approval(dir.path(), approval("declined", &format!("bee-uat:{FEATURE}#{id}")));
     assert_eq!(verdict["acceptance"]["state"], "declined", "{verdict}");
     assert!(verdict["reasons"].as_array().unwrap().is_empty(), "{verdict}");
+}
+
+const CI_SHA: &str = "1111111111111111111111111111111111111111";
+
+fn bee_without_gh(dir: &Path, args: &[&str]) -> (i32, Value) {
+    let empty = dir.join("no-gh-bin");
+    std::fs::create_dir_all(&empty).unwrap();
+    let out = Command::cargo_bin("bee")
+        .unwrap()
+        .args(args)
+        .current_dir(dir)
+        .env("BEEHIVE_CONFIG_DIR", dir.join("global"))
+        .env("PATH", &empty)
+        .env_remove("BEE_CI_RUNS_FILE")
+        .env_remove("BEE_HERDING_WORKER")
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    let parsed = serde_json::from_str(stdout.trim()).unwrap_or_else(|e| panic!("{args:?} printed no JSON ({e}): {stdout}\n{}", String::from_utf8_lossy(&out.stderr)));
+    (out.status.code().unwrap_or(-1), parsed)
+}
+
+fn ci_request(dir: &Path, runs: &str, evidence_sha: &str, expected: &str, in_evidence: bool, in_block: bool, required_criterion: bool) -> String {
+    let criteria = if required_criterion { serde_json::json!([{"criterion_id": "C1", "required": true, "evidence_kind": "ci"}]) } else { serde_json::json!([]) };
+    let evidence = if required_criterion {
+        let mut item = serde_json::json!({"criterion_id": "C1", "evidence_ref": format!("ci:101@{evidence_sha}"), "executor": "ci:github"});
+        if in_evidence {
+            item["runs_file"] = Value::String(runs.to_string());
+        }
+        serde_json::json!([item])
+    } else {
+        serde_json::json!([])
+    };
+    let mut req = serde_json::json!({
+        "schema": "bee-verify-request/1", "request_id": "req-ci", "event_id": "evt-ci", "project": "beehive", "goal_id": "g-1", "task_id": "t-1",
+        "profile": "code", "expected_revision": expected, "criteria": criteria, "evidence": evidence, "issued_at": "2026-12-18T10:00:00Z"
+    });
+    if in_block {
+        req["ci"] = serde_json::json!({"required": true, "checks": ["CI"], "runs_file": runs});
+    }
+    let path = dir.join("ci-request.json");
+    std::fs::write(&path, serde_json::to_string(&req).unwrap()).unwrap();
+    path.to_str().unwrap().to_string()
+}
+
+fn ci_check(runs: &str, evidence_sha: &str, expected: &str, in_evidence: bool, in_block: bool, required_criterion: bool, flag: bool) -> Value {
+    let dir = project();
+    let request = ci_request(dir.path(), runs, evidence_sha, expected, in_evidence, in_block, required_criterion);
+    let mut args = vec!["verdict", "check", "--request", request.as_str(), "--json"];
+    if flag {
+        args.push("--ci-runs-fixture");
+    }
+    let (code, verdict) = bee_without_gh(dir.path(), &args);
+    assert_eq!(code, 0, "{verdict}");
+    verdict
+}
+
+fn ci_outcomes(verdict: &Value) -> Vec<(String, String, String)> {
+    verdict["criteria"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| (c["criterion_id"].as_str().unwrap().to_string(), c["outcome"].as_str().unwrap().to_string(), c["executor"].as_str().unwrap().to_string()))
+        .collect()
+}
+
+#[test]
+fn verdict_protocol_c1_a_request_named_runs_file_without_the_flag_never_passes_a_code_criterion() {
+    let verdict = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, true, false, true, false);
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert_eq!(verdict["criteria"][0]["outcome"], "missing", "{verdict}");
+    assert_eq!(verdict["criteria"][0]["executor"], "ci:github", "{verdict}");
+    assert!(verdict["reasons"].as_array().unwrap().iter().any(|r| r == "ci_missing"), "{verdict}");
+}
+
+#[test]
+fn verdict_protocol_c2_a_request_named_runs_file_without_the_flag_never_passes_the_ci_block() {
+    let verdict = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, false, true, false, false);
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert_eq!(ci_outcomes(&verdict), vec![("ci".to_string(), "missing".to_string(), "ci:github".to_string())], "{verdict}");
+    assert!(verdict["reasons"].as_array().unwrap().iter().any(|r| r == "ci_missing"), "{verdict}");
+}
+
+#[test]
+fn verdict_protocol_c3_the_same_runs_file_with_the_flag_passes_and_is_labelled_fixture() {
+    let verdict = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, true, false, true, true);
+    assert_eq!(verdict["verification"], "verified", "{verdict}");
+    assert_eq!(ci_outcomes(&verdict), vec![("C1".to_string(), "pass".to_string(), "fixture".to_string())], "{verdict}");
+    let verdict = ci_check("ci/runs-success.json", CI_SHA, CI_SHA, false, true, false, true);
+    assert_eq!(verdict["verification"], "verified", "{verdict}");
+    assert_eq!(ci_outcomes(&verdict), vec![("ci".to_string(), "pass".to_string(), "fixture".to_string())], "{verdict}");
+}
+
+#[test]
+fn verdict_protocol_c4_red_cancelled_wrong_sha_and_missing_keep_their_outcomes_through_the_flag() {
+    let red = ci_check("ci/runs-failure.json", CI_SHA, CI_SHA, true, false, true, true);
+    assert_eq!((red["verification"].as_str(), red["criteria"][0]["outcome"].as_str(), red["criteria"][0]["reason"].as_str()), (Some("rejected"), Some("fail"), Some("ci_failed")), "{red}");
+    let cancelled = ci_check("ci/runs-cancelled.json", CI_SHA, CI_SHA, true, false, true, true);
+    assert_eq!((cancelled["criteria"][0]["outcome"].as_str(), cancelled["criteria"][0]["reason"].as_str()), (Some("missing"), Some("ci_cancelled")), "{cancelled}");
+    let other = "2222222222222222222222222222222222222222";
+    let wrong = ci_check("ci/runs-success.json", CI_SHA, other, true, false, true, true);
+    assert_eq!((wrong["verification"].as_str(), wrong["criteria"][0]["outcome"].as_str()), (Some("unverified"), Some("stale")), "{wrong}");
+    let wrong_block = ci_check("ci/runs-success.json", other, other, false, true, false, true);
+    assert_eq!((wrong_block["criteria"][0]["outcome"].as_str(), wrong_block["criteria"][0]["reason"].as_str()), (Some("stale"), Some("wrong_revision")), "{wrong_block}");
+    let gone = ci_check("ci/no-such-runs.json", CI_SHA, CI_SHA, true, false, true, true);
+    assert_eq!(gone["criteria"][0]["outcome"], "missing", "{gone}");
+    assert_ne!(gone["verification"], "verified", "{gone}");
+    let gone_block = ci_check("ci/no-such-runs.json", CI_SHA, CI_SHA, false, true, false, true);
+    assert_eq!((gone_block["criteria"][0]["outcome"].as_str(), gone_block["criteria"][0]["reason"].as_str()), (Some("missing"), Some("ci_missing")), "{gone_block}");
+}
+
+#[test]
+fn verdict_protocol_c5_a_request_with_no_required_criterion_and_no_required_ci_never_reads_verified() {
+    let dir = project();
+    let mut req = serde_json::json!({
+        "schema": "bee-verify-request/1", "request_id": "req-empty", "event_id": "evt-empty", "project": "beehive", "goal_id": "g-1", "task_id": "t-1",
+        "profile": "code", "expected_revision": CI_SHA, "criteria": [], "evidence": [], "issued_at": "2026-12-18T10:00:00Z"
+    });
+    let path = dir.path().join("empty.json");
+    for ci in [None, Some(serde_json::json!({"required": false, "checks": ["CI"], "runs_file": "ci/runs-success.json"}))] {
+        if let Some(block) = ci {
+            req["ci"] = block;
+        }
+        std::fs::write(&path, serde_json::to_string(&req).unwrap()).unwrap();
+        for flag in [false, true] {
+            let mut args = vec!["verdict", "check", "--request", path.to_str().unwrap(), "--json"];
+            if flag {
+                args.push("--ci-runs-fixture");
+            }
+            let (code, verdict) = bee_without_gh(dir.path(), &args);
+            assert_eq!(code, 0, "{verdict}");
+            assert_eq!(verdict["verification"], "unverified", "{verdict}");
+            assert!(verdict["criteria"].as_array().unwrap().is_empty(), "{verdict}");
+            assert!(verdict["reasons"].as_array().unwrap().iter().any(|r| r == "no_required_criteria"), "{verdict}");
+        }
+    }
+}
+
+#[test]
+fn verdict_protocol_c6_the_fixture_flag_is_a_check_flag_only() {
+    let dir = project();
+    let (code, _) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", "x.json", "--ci-runs-fixture", "--json"]);
+    assert_ne!(code, 0);
 }

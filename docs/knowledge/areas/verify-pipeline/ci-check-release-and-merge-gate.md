@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D3, verify-results D4, verify-results D9]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)"]
   authoritative_for: "verify-pipeline: CI verdict per commit, release tag gate, merge door ci.merge_mode"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
   verified_at: 2026-12-18
 ---
 
@@ -41,6 +41,12 @@ Four releases were tagged while CI or Windows was red on the same commit. The ta
 ## Upkeep sees red CI (kind ci)
 
 `bee upkeep due` kind `ci` is due on a red or cancelled required workflow on main HEAD whatever its schedule, so a fresh last run never hides a red build. It reuses `check_sha`, so `BEE_CI_RUNS_FILE` is its test seam. An unreadable `gh`, a missing run or a pending run is not a red signal: only red and cancelled are. Other signals count only rows after the last `ci-upkeep` audit row: hook crash rows, a fingerprint seen three or more times, and (in a source checkout) an installed binary older than `.claude-plugin/plugin.json`. A red row carries `verify_request` with the sha and the red workflow names. Every item now reports `due` and `last_ran` apart. Guess: the `ci-upkeep` audit kind is not yet in the audit allowlist, so no row can clear the since-last-run signals until it is added.
+
+## Where `bee verdict check` reads CI runs from
+
+Read when: a verdict reads ci_missing although a runs file is named in the request, or you write a fixture that needs green CI offline.
+
+A `runs_file` inside a request (an evidence item or the ci block) is payload, and the payload's author is the agent being verified: it could write that file and declare green CI on the right sha. So `bee verdict check` ignores `runs_file` unless the caller passes `--ci-runs-fixture` on the command line, which a payload cannot set. Without the flag the runs come from `fetch_runs` for the expected sha; when `gh` is unreachable the criterion reads missing with `ci_missing`, never pass. With the flag the criterion's executor reads `fixture`, so a stored verdict shows it did not come from real CI. `criteria lock` does not take the flag. Rejected: trusting the file only when it sits under a fixed directory, because the agent can write there too. `BEE_CI_RUNS_FILE` stays a caller-environment seam, outside the payload.
 
 ## Rejected
 

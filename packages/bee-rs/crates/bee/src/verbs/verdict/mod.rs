@@ -23,7 +23,7 @@ pub const EXIT_NOT_FOUND: u8 = 1;
 
 #[derive(Debug, PartialEq, Eq)]
 enum Cmd {
-    Check { request: String, json: bool },
+    Check { request: String, json: bool, ci_runs_fixture: bool },
     Lock { request: String, json: bool },
     Show { request_id: String, task_id: Option<String>, json: bool },
 }
@@ -36,11 +36,12 @@ fn parse(args: &[OsString]) -> Option<Cmd> {
         ["verdict", "show", rest @ ..] => ("show", rest),
         _ => return None,
     };
-    let (mut json, mut request, mut request_id, mut task_id) = (false, None, None, None);
+    let (mut json, mut request, mut request_id, mut task_id, mut ci_runs_fixture) = (false, None, None, None, false);
     let mut i = 0;
     while i < rest.len() {
         match rest[i].strip_prefix("--")? {
             "json" => json = true,
+            "ci-runs-fixture" if verb == "check" => ci_runs_fixture = true,
             "request" if verb != "show" => {
                 i += 1;
                 request = Some(rest.get(i)?.to_string());
@@ -58,7 +59,7 @@ fn parse(args: &[OsString]) -> Option<Cmd> {
         i += 1;
     }
     Some(match verb {
-        "check" => Cmd::Check { request: request?, json },
+        "check" => Cmd::Check { request: request?, json, ci_runs_fixture },
         "lock" => Cmd::Lock { request: request?, json },
         _ => Cmd::Show { request_id: request_id?, task_id, json },
     })
@@ -155,14 +156,14 @@ fn verdict_json(d: &Decided) -> Value {
     })
 }
 
-fn decide_request(root: &Path, req: &Request) -> Value {
+fn decide_request(root: &Path, req: &Request, ci_fixture: bool) -> Value {
     let lock = store::latest_lock(root, &req.request_id);
     let gate = lock.as_ref().map(|l| store::gate_reasons(l, req)).unwrap_or_default();
     let criteria = match &lock {
         Some(l) => l.criteria.clone(),
         None => req.criteria.clone(),
     };
-    let ctx = evidence::Ctx { root, expected: req.expected_revision.as_deref() };
+    let ctx = evidence::Ctx { root, expected: req.expected_revision.as_deref(), ci_fixture };
     let reviews = review::ReviewStore::read(root);
     let request_p1 = reviews.cell_has_open_p1(req.task_id.as_deref());
     let results: Vec<CritResult> = criteria
@@ -245,7 +246,7 @@ fn summary(v: &Value) -> String {
     format!("verdict {}: {}{tail}", v[f::REQUEST_ID].as_str().unwrap_or("?"), v[f::VERIFICATION].as_str().unwrap_or("?"))
 }
 
-fn run_check(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, bool) {
+fn run_check(cwd: &Path, root: &Path, request: &str, json: bool, ci_fixture: bool) -> (ExitCode, bool) {
     let raw = match read_request(cwd, request) {
         Ok(r) => r,
         Err(why) => return (fail(&why, json), false),
@@ -264,7 +265,7 @@ fn run_check(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, b
         emit(&stored, json, || summary(&stored));
         return (ExitCode::SUCCESS, true);
     }
-    let verdict = decide_request(root, &req);
+    let verdict = decide_request(root, &req, ci_fixture);
     let late = verdict[f::STALE].as_bool() == Some(true);
     if let Err(why) = store::append_verdict(root, &req, late, &verdict) {
         return (fail(&why, json), false);
@@ -325,7 +326,7 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     };
     let root = roots.root.clone();
     let (label, (code, ok)) = match &cmd {
-        Cmd::Check { request, json } => ("verdict check", run_check(&cwd, &root, request, *json)),
+        Cmd::Check { request, json, ci_runs_fixture } => ("verdict check", run_check(&cwd, &root, request, *json, *ci_runs_fixture)),
         Cmd::Lock { request, json } => ("verdict criteria lock", run_lock(&cwd, &root, request, *json)),
         Cmd::Show { request_id, task_id, json } => ("verdict show", run_show(&root, request_id, task_id.as_deref(), *json)),
     };
@@ -371,7 +372,7 @@ mod tests {
 
     #[test]
     fn verdict_cli_parse_accepts_the_three_verbs_and_declines_the_rest() {
-        assert_eq!(parse(&os(&["verdict", "check", "--request", "f.json", "--json"])), Some(Cmd::Check { request: "f.json".into(), json: true }));
+        assert_eq!(parse(&os(&["verdict", "check", "--request", "f.json", "--json"])), Some(Cmd::Check { request: "f.json".into(), json: true, ci_runs_fixture: false }));
         assert_eq!(parse(&os(&["verdict", "criteria", "lock", "--request", "f.json"])), Some(Cmd::Lock { request: "f.json".into(), json: false }));
         assert_eq!(
             parse(&os(&["verdict", "show", "--request-id", "r", "--task-id", "t", "--json"])),
@@ -380,6 +381,11 @@ mod tests {
         assert!(parse(&os(&["verdict", "check"])).is_none());
         assert!(parse(&os(&["verdict", "check", "--request-id", "r"])).is_none());
         assert!(parse(&os(&["verdict", "show", "--request", "f"])).is_none());
+        assert_eq!(
+            parse(&os(&["verdict", "check", "--request", "f.json", "--ci-runs-fixture"])),
+            Some(Cmd::Check { request: "f.json".into(), json: false, ci_runs_fixture: true })
+        );
+        assert!(parse(&os(&["verdict", "criteria", "lock", "--request", "f.json", "--ci-runs-fixture"])).is_none());
         assert!(parse(&os(&["verdict", "bogus"])).is_none());
         assert!(parse(&os(&["ci", "check"])).is_none());
     }
@@ -387,7 +393,7 @@ mod tests {
     #[test]
     fn verdict_check_an_audit_artifact_pass_is_verified_with_no_acceptance_needed() {
         let dir = store();
-        let v = decide_request(dir.path(), &parsed(&request_text("e1", "2026-12-18T10:00:00Z", "reviewer")));
+        let v = decide_request(dir.path(), &parsed(&request_text("e1", "2026-12-18T10:00:00Z", "reviewer")), false);
         assert_eq!(v[f::VERIFICATION], "verified");
         assert_eq!(v[f::ACCEPTANCE][f::STATE], "not_required");
         assert_eq!(v[f::CRITERIA][0][f::OUTCOME], "pass");
@@ -398,7 +404,7 @@ mod tests {
     #[test]
     fn verdict_check_a_self_reported_executor_is_unverified_even_with_a_matching_artifact() {
         let dir = store();
-        let v = decide_request(dir.path(), &parsed(&request_text("e1", "2026-12-18T10:00:00Z", "self-reported")));
+        let v = decide_request(dir.path(), &parsed(&request_text("e1", "2026-12-18T10:00:00Z", "self-reported")), false);
         assert_eq!(v[f::VERIFICATION], "unverified");
         assert_eq!(v[f::REASONS], json!([f::R_SELF_REPORTED]));
     }
@@ -409,9 +415,9 @@ mod tests {
         let file = dir.path().join("req.json");
         std::fs::write(&file, request_text("e1", "2026-12-18T10:00:00Z", "reviewer")).unwrap();
         let path = file.to_str().unwrap();
-        assert_eq!(run_check(dir.path(), dir.path(), path, true).0, ExitCode::SUCCESS);
+        assert_eq!(run_check(dir.path(), dir.path(), path, true, false).0, ExitCode::SUCCESS);
         assert_eq!(rows(dir.path()), 1);
-        assert_eq!(run_check(dir.path(), dir.path(), path, true).0, ExitCode::SUCCESS);
+        assert_eq!(run_check(dir.path(), dir.path(), path, true, false).0, ExitCode::SUCCESS);
         assert_eq!(rows(dir.path()), 1);
         let stored = store::find_duplicate(dir.path(), "r", "e1").unwrap();
         assert_eq!(stored[f::DUPLICATE], false);
@@ -421,10 +427,10 @@ mod tests {
     fn verdict_check_a_late_result_is_stored_stale_and_never_replaces_the_newer_verdict() {
         let dir = store();
         let newer = parsed(&request_text("e2", "2026-12-18T11:00:00Z", "reviewer"));
-        let v2 = decide_request(dir.path(), &newer);
+        let v2 = decide_request(dir.path(), &newer, false);
         store::append_verdict(dir.path(), &newer, false, &v2).unwrap();
         let older = parsed(&request_text("e1", "2026-12-18T09:00:00Z", "reviewer"));
-        let v1 = decide_request(dir.path(), &older);
+        let v1 = decide_request(dir.path(), &older, false);
         assert_eq!(v1[f::STALE], true);
         assert_eq!(v1[f::VERIFICATION], "unverified");
         assert!(v1[f::REASONS].as_array().unwrap().contains(&json!(f::R_STALE_RESULT)));
@@ -441,12 +447,12 @@ mod tests {
         store::lock_criteria(dir.path(), &locked).unwrap();
         let mut lowered = request_text("e2", "2026-12-18T10:05:00Z", "reviewer");
         lowered = lowered.replace(r#""required":true"#, r#""required":false"#);
-        let v = decide_request(dir.path(), &parsed(&lowered));
+        let v = decide_request(dir.path(), &parsed(&lowered), false);
         assert_eq!(v[f::VERIFICATION], "unverified");
         assert_eq!(v[f::REASONS], json!([f::R_CRITERIA_CHANGED]));
         assert_eq!(v[f::LOCK_REVISION], 1);
         let swapped = request_text("e3", "2026-12-18T10:06:00Z", "reviewer").replace(r#""task_id":"t""#, r#""task_id":"other""#);
-        let v = decide_request(dir.path(), &parsed(&swapped));
+        let v = decide_request(dir.path(), &parsed(&swapped), false);
         assert_eq!(v[f::REASONS], json!([f::R_IDENTITY_MISMATCH]));
     }
 
@@ -457,7 +463,7 @@ mod tests {
             r#""evidence_kind":"artifact"}]"#,
             r#""evidence_kind":"artifact"},{"criterion_id":"opt","required":false}]"#,
         );
-        let v = decide_request(dir.path(), &parsed(&text));
+        let v = decide_request(dir.path(), &parsed(&text), false);
         assert_eq!(v[f::VERIFICATION], "verified");
         assert_eq!(v[f::CRITERIA][1][f::OUTCOME], "not_applicable");
     }
@@ -467,7 +473,7 @@ mod tests {
         let dir = store();
         let file = dir.path().join("req.json");
         std::fs::write(&file, r#"{"schema":"bee-verify-request/9","request_id":"r","event_id":"e"}"#).unwrap();
-        let (code, ok) = run_check(dir.path(), dir.path(), file.to_str().unwrap(), true);
+        let (code, ok) = run_check(dir.path(), dir.path(), file.to_str().unwrap(), true, false);
         assert_eq!(code, ExitCode::from(EXIT_USAGE));
         assert!(ok);
         assert_eq!(rows(dir.path()), 0);
@@ -481,7 +487,7 @@ mod tests {
         let dir = store();
         assert_eq!(run_show(dir.path(), "r", None, true).0, ExitCode::from(EXIT_NOT_FOUND));
         let req = parsed(&request_text("e1", "2026-12-18T10:00:00Z", "reviewer"));
-        let v = decide_request(dir.path(), &req);
+        let v = decide_request(dir.path(), &req, false);
         store::append_verdict(dir.path(), &req, false, &v).unwrap();
         assert_eq!(run_show(dir.path(), "r", Some("t"), true).0, ExitCode::SUCCESS);
         assert_eq!(run_show(dir.path(), "r", Some("x"), true).0, ExitCode::from(EXIT_NOT_FOUND));
@@ -497,9 +503,9 @@ mod tests {
             &format!(r#""evidence_kind":"artifact","command":"touch {}","verify":"touch {}","text":"touch {}"}}"#, shown, shown, shown),
         );
         let text = text.replace(r#""issued_at""#, &format!(r#""run":"touch {}","issued_at""#, shown));
-        decide_request(dir.path(), &parsed(&text));
+        decide_request(dir.path(), &parsed(&text), false);
         let rerun = text.replace("artifact:a.md@", &format!("rerun:touch {} #", shown));
-        decide_request(dir.path(), &parsed(&rerun));
+        decide_request(dir.path(), &parsed(&rerun), false);
         assert!(!marker.exists());
     }
 }

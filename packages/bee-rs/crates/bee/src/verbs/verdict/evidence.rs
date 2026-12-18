@@ -10,6 +10,7 @@ use std::process::{Command, Stdio};
 pub struct Ctx<'a> {
     pub root: &'a Path,
     pub expected: Option<&'a str>,
+    pub ci_fixture: bool,
 }
 
 enum Seen {
@@ -68,11 +69,14 @@ pub fn resolve(ctx: &Ctx, criterion: &Criterion, evidence: Option<&Evidence>) ->
     let body = &evidence_ref[prefix.len()..];
     let seen = match prefix {
         f::REF_TEST => test_record(ctx.root, body),
-        f::REF_CI => ci_run(ctx.root, body, ev.runs_file.as_deref()),
+        f::REF_CI => ci_run(ctx.root, body, ev.runs_file.as_deref().filter(|_| ctx.ci_fixture)),
         f::REF_ARTIFACT => artifact(ctx.root, body),
         _ => rerun(ctx.root, body, ctx.expected),
     };
     out.observed_at = Some(chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string());
+    if prefix == f::REF_CI && ctx.ci_fixture && ev.runs_file.is_some() {
+        out.executor = f::EXEC_FIXTURE.to_string();
+    }
     match seen {
         Seen::NotFound(reason) => {
             out.reason = Some(reason);
@@ -152,7 +156,7 @@ fn ci_run(root: &Path, body: &str, runs_file: Option<&str>) -> Seen {
         None => ci_group::fetch_runs(root, sha),
     };
     let Ok(runs) = runs else {
-        return Seen::NotFound(f::R_DANGLING_EVIDENCE);
+        return Seen::NotFound(if runs_file.is_some() { f::R_DANGLING_EVIDENCE } else { f::R_CI_MISSING });
     };
     let Some(cited) = runs.iter().find(|r| r.database_id == run_id && same_sha(&r.head_sha, sha)) else {
         return Seen::NotFound(f::R_DANGLING_EVIDENCE);
@@ -183,7 +187,11 @@ pub fn ci_block(ctx: &Ctx, block: &CiBlock) -> Option<CritResult> {
         out.reason = Some(f::R_NO_EXPECTED_REVISION);
         return Some(out);
     };
-    let runs = match block.runs_file.as_deref() {
+    let fixture = ctx.ci_fixture && block.runs_file.is_some();
+    if fixture {
+        out.executor = f::EXEC_FIXTURE.to_string();
+    }
+    let runs = match block.runs_file.as_deref().filter(|_| ctx.ci_fixture) {
         Some(rel) => confine(ctx.root, rel).and_then(|p| std::fs::read_to_string(p).ok()).ok_or_else(|| "runs file unreadable".to_string()).and_then(|raw| ci_group::parse_runs(&raw)),
         None => ci_group::fetch_runs(ctx.root, sha),
     };
@@ -320,7 +328,7 @@ mod tests {
     }
 
     fn run_it(root: &Path, e: &Evidence) -> CritResult {
-        resolve(&Ctx { root, expected: Some(SHA) }, &crit(), Some(e))
+        resolve(&Ctx { root, expected: Some(SHA), ci_fixture: true }, &crit(), Some(e))
     }
 
     #[test]
@@ -359,7 +367,7 @@ mod tests {
         write(dir.path(), "r.json", r#"{"green":true,"head":"bbbb","commands":[{"command":"x","exit":0}]}"#);
         let got = run_it(dir.path(), &ev("bee-test-record:r.json#bbbb", "bee-test"));
         assert_eq!((got.outcome, got.reason), (Outcome::Stale, Some(f::R_WRONG_REVISION)));
-        let none = resolve(&Ctx { root: dir.path(), expected: None }, &crit(), Some(&ev("bee-test-record:r.json#bbbb", "bee-test")));
+        let none = resolve(&Ctx { root: dir.path(), expected: None, ci_fixture: false }, &crit(), Some(&ev("bee-test-record:r.json#bbbb", "bee-test")));
         assert_eq!(none.reason, Some(f::R_NO_EXPECTED_REVISION));
     }
 
@@ -372,7 +380,7 @@ mod tests {
         assert_eq!(run_it(dir.path(), &ev(&r, "human")).reason, Some(f::R_UNTRUSTED));
         assert_eq!(run_it(dir.path(), &ev(&r, "ci:github")).reason, Some(f::R_UNTRUSTED));
         assert_eq!(run_it(dir.path(), &ev("mystery:1", "bee-test")).reason, Some(f::R_DANGLING_EVIDENCE));
-        let none = resolve(&Ctx { root: dir.path(), expected: Some(SHA) }, &crit(), None);
+        let none = resolve(&Ctx { root: dir.path(), expected: Some(SHA), ci_fixture: true }, &crit(), None);
         assert_eq!(none.reason, Some(f::R_EVIDENCE_MISSING));
     }
 
@@ -402,7 +410,7 @@ mod tests {
         let check = |runs: Vec<String>, checks: &[&str]| {
             write(dir.path(), "runs.json", &format!("[{}]", runs.join(",")));
             let block = CiBlock { required: true, checks: checks.iter().map(|c| c.to_string()).collect(), runs_file: Some("runs.json".into()) };
-            let got = ci_block(&Ctx { root: dir.path(), expected: Some(SHA) }, &block).unwrap();
+            let got = ci_block(&Ctx { root: dir.path(), expected: Some(SHA), ci_fixture: true }, &block).unwrap();
             (got.outcome, got.reason)
         };
         let green = |n: &str, id| run(n, SHA, "completed", "success", id);
@@ -412,7 +420,7 @@ mod tests {
         assert_eq!(check(vec![run("CI", SHA, "completed", "cancelled", 1)], &["CI"]), (Outcome::Missing, Some(f::R_CI_CANCELLED)));
         assert_eq!(check(vec![run("CI", "bbbb", "completed", "success", 1)], &["CI"]), (Outcome::Stale, Some(f::R_WRONG_REVISION)));
         let off = CiBlock { required: false, checks: vec!["CI".into()], runs_file: None };
-        assert!(ci_block(&Ctx { root: dir.path(), expected: Some(SHA) }, &off).is_none());
+        assert!(ci_block(&Ctx { root: dir.path(), expected: Some(SHA), ci_fixture: true }, &off).is_none());
     }
 
     #[test]
@@ -456,7 +464,7 @@ mod tests {
         git(dir.path(), &["commit", "-q", "-m", "one"]);
         let sha = git(dir.path(), &["rev-parse", "HEAD"]);
         write(dir.path(), "marker.txt", "two");
-        let ctx = Ctx { root: dir.path(), expected: Some(&sha) };
+        let ctx = Ctx { root: dir.path(), expected: Some(&sha), ci_fixture: false };
         let pass = resolve(&ctx, &crit(), Some(&ev("rerun:pass", "rerun:isolated-worktree")));
         assert_eq!(pass.outcome, Outcome::Pass);
         let fail = resolve(&ctx, &crit(), Some(&ev("rerun:fail", "rerun:isolated-worktree")));

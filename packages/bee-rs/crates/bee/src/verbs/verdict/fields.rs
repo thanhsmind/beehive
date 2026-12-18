@@ -67,6 +67,7 @@ pub const EXEC_CI: &str = "ci:github";
 pub const EXEC_RERUN: &str = "rerun:isolated-worktree";
 pub const EXEC_REVIEWER: &str = "reviewer";
 pub const EXEC_SELF: &str = "self-reported";
+pub const EXEC_FIXTURE: &str = "fixture";
 pub const EXEC_HUMAN: &str = "human";
 
 pub const REF_TEST: &str = "bee-test-record:";
