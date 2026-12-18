@@ -13,8 +13,8 @@ bee:
   authoritative_for: "bee-herding: the Paseo channel, paseo agent block configuration, worker execution, and lifecycle management"
   owns.code: [packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs]
   anchors: [skills/, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, .pi/extensions/, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, .pi/extensions/bee-guard/paseo-heartbeat.ts, .pi/extensions/bee-guard/result-inbox.ts, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/src/verbs/lead_group.rs, packages/bee-rs/crates/bee/tests/paseo_live_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
-  verified_at: 2026-12-17
-  verified_commit: bef7ca77337caae631132dd9c1bbb6a6a2fdb2cd
+  verified_at: 2026-12-18
+  verified_commit: 644ca78d31f5294f89f470e4d229940807ff106b
 ---
 
 # Bee Herding — the Paseo channel, worker execution, and lifecycle

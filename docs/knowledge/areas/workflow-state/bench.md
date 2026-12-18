@@ -13,7 +13,8 @@ bee:
   sources: [docs/history/factory-p5-bench-runner/CONTEXT.md, docs/history/factory-p5-bench-runner/plan.md, docs/history/research/warp-self-improving-factory-plan.md]
   authoritative_for: "workflow-state: the bench task file, bee bench run and its caps, the bee-bench-run/1 row and bee bench report"
   anchors: [packages/bee-rs/crates/bee/src/verbs/bench_group.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/eval_group.rs, docs/config-reference.md]
-  verified_at: 2026-12-13
+  verified_at: 2026-12-18
+  verified_commit: 644ca78d31f5294f89f470e4d229940807ff106b
 ---
 
 # Workflow State — benchmark runs
