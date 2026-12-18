@@ -331,11 +331,36 @@ fn rewrite(path: &Path, f: &dyn Fn(&str) -> Option<String>, what: &str) -> Resul
     std::fs::write(path, next).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
-pub fn apply_drops(root: &Path, worktree: &Path, drops: &[Drop]) -> Result<(), String> {
+fn require_bench_worktree(root: &Path, worktree: &Path) -> Result<(), String> {
     let inside = worktree != root && !worktree.starts_with(root) && worktree.file_name().is_some_and(|n| n.to_string_lossy().contains("--bench-"));
-    if !inside {
-        return Err(format!("{} is not a bench run worktree; a variant never touches the store checkout", worktree.display()));
+    if inside {
+        Ok(())
+    } else {
+        Err(format!("{} is not a bench run worktree; a variant never touches the store checkout", worktree.display()))
     }
+}
+
+pub fn scrub_forbidden(root: &Path, worktree: &Path, forbid: &[String]) -> Result<(), String> {
+    require_bench_worktree(root, worktree)?;
+    let runs = Path::new(".bee/bench/runs.jsonl");
+    let relative = |p: &Path| p.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir));
+    for rel in forbid.iter().map(|f| Path::new(f.as_str())).chain(std::iter::once(runs)) {
+        if rel.as_os_str().is_empty() || !relative(rel) {
+            continue;
+        }
+        let path = worktree.join(rel);
+        let removed = match std::fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_dir() => std::fs::remove_dir_all(&path),
+            Ok(_) => std::fs::remove_file(&path),
+            Err(_) => continue,
+        };
+        removed.map_err(|e| format!("cannot remove {} from the run worktree: {e}", path.display()))?;
+    }
+    Ok(())
+}
+
+pub fn apply_drops(root: &Path, worktree: &Path, drops: &[Drop]) -> Result<(), String> {
+    require_bench_worktree(root, worktree)?;
     for drop in drops {
         match drop {
             Drop::PreambleReference => {
@@ -407,6 +432,7 @@ pub trait Host {
     fn check(&mut self, worktree: &Path, command: &str) -> bool;
     fn apply_patch(&mut self, worktree: &Path, patch: &Path) -> Result<(), String>;
     fn apply_variant(&mut self, worktree: &Path, drops: &[Drop]) -> Result<(), String>;
+    fn scrub(&mut self, worktree: &Path, forbid: &[String]) -> Result<(), String>;
     fn head(&self, worktree: &Path) -> String;
     fn remove_worktree(&mut self, worktree: &Path);
     fn now(&self) -> f64;
@@ -480,6 +506,12 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
         }
         return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
     }
+    if let Err(why) = host.scrub(&spec.worktree, &spec.task.forbid) {
+        if !spec.keep {
+            host.remove_worktree(&spec.worktree);
+        }
+        return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
+    }
     let launch = Launch {
         job_id: job_id.clone(),
         worktree: spec.worktree.clone(),
@@ -489,13 +521,14 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
         ceiling: caps.run_secs,
         idle: caps.idle_secs,
     };
-    let started = host.now();
     if let Err(why) = host.start(&launch) {
         if !spec.keep {
             host.remove_worktree(&spec.worktree);
         }
         return (row(Outcome::Error, None, Tokens::default(), 0.0, "", vec![], Some(why), 0), Tokens::default(), Outcome::Error);
     }
+    let started = host.now();
+    let elapsed = |host: &dyn Host| (host.now() - started).max(0.0);
     let mut cap: Option<&'static str> = None;
     let mut success = false;
     let mut tokens;
@@ -503,7 +536,7 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
         let exit = host.exited();
         let text = host.transcript(&job_id).unwrap_or_default();
         tokens = meter(&text);
-        cap = caps.run_cap_crossed(&tokens, host.now() - started).or(cap);
+        cap = caps.run_cap_crossed(&tokens, elapsed(host)).or(cap);
         if let Some(code) = exit {
             success = code;
             break;
@@ -514,7 +547,7 @@ fn run_one(host: &mut dyn Host, caps: &Caps, spec: &RunSpec, ts: &str) -> (Value
         }
         host.pause();
     }
-    let secs = host.now() - started;
+    let secs = elapsed(host);
     let text = host.transcript(&job_id).unwrap_or_default();
     let contaminated = names_forbidden(&text, &spec.task.forbid);
     let commit = host.head(&spec.worktree);
@@ -712,6 +745,10 @@ impl Host for RealHost {
 
     fn apply_variant(&mut self, worktree: &Path, drops: &[Drop]) -> Result<(), String> {
         apply_drops(&self.root, worktree, drops)
+    }
+
+    fn scrub(&mut self, worktree: &Path, forbid: &[String]) -> Result<(), String> {
+        scrub_forbidden(&self.root, worktree, forbid)
     }
 
     fn head(&self, worktree: &Path) -> String {
@@ -1169,6 +1206,10 @@ mod tests {
         worktree_fails: bool,
         variant_fails: bool,
         regression_green: bool,
+        seed: Vec<String>,
+        at_launch: RefCell<Vec<bool>>,
+        start_resets_clock: bool,
+        scrubbed: RefCell<Vec<String>>,
     }
 
     impl Fake {
@@ -1189,19 +1230,36 @@ mod tests {
                 worktree_fails: false,
                 variant_fails: false,
                 regression_green: false,
+                seed: vec![],
+                at_launch: RefCell::new(vec![]),
+                start_resets_clock: false,
+                scrubbed: RefCell::new(vec![]),
             }
         }
     }
 
     impl Host for Fake {
-        fn add_worktree(&mut self, _: &Path, _: &str) -> Result<(), String> {
+        fn add_worktree(&mut self, w: &Path, _: &str) -> Result<(), String> {
             if self.worktree_fails {
-                Err("no such base".to_string())
-            } else {
-                Ok(())
+                return Err("no such base".to_string());
             }
+            for rel in &self.seed {
+                let path = w.join(rel);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, "reference").unwrap();
+            }
+            Ok(())
+        }
+        fn scrub(&mut self, w: &Path, forbid: &[String]) -> Result<(), String> {
+            self.scrubbed.borrow_mut().push(forbid.join(","));
+            scrub_forbidden(&PathBuf::from("/nonexistent-store"), w, forbid)
         }
         fn start(&mut self, l: &Launch) -> Result<(), String> {
+            let seen = self.seed.iter().map(|rel| l.worktree.join(rel).exists()).collect::<Vec<_>>();
+            self.at_launch.borrow_mut().extend(seen);
+            if self.start_resets_clock {
+                self.clock = 0.0;
+            }
             self.launched.borrow_mut().push(format!("{}|{}|{}|{}|{}", l.job_id, l.setup, l.feature, l.ceiling, l.idle));
             self.polls = 0;
             Ok(())
@@ -1355,6 +1413,73 @@ mod tests {
         let r = run_batch(tmp.path(), &mut host, &caps, "b2", &[task()], &setups(&["opus"]), 1, false, TS);
         assert_eq!(r.rows[0]["cap"], "run_secs");
         assert_eq!(r.rows[0]["outcome"], "capped");
+    }
+
+    #[test]
+    fn bench_row_secs_is_the_real_elapsed_time_from_the_run_start() {
+        let tmp = store();
+        let mut host = Fake::new(vec![]);
+        host.exit_after = 3;
+        host.step = 5.0;
+        host.clock = 100.0;
+        let r = run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[task()], &setups(&["opus"]), 1, false, TS);
+        assert_eq!(r.rows[0]["secs"], 15);
+    }
+
+    #[test]
+    fn bench_row_secs_is_positive_and_never_negative_when_start_resets_the_clock() {
+        let tmp = store();
+        let mut host = Fake::new(vec![]);
+        host.exit_after = 2;
+        host.step = 4.0;
+        host.clock = 500.0;
+        host.start_resets_clock = true;
+        let r = run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[task()], &setups(&["opus"]), 1, false, TS);
+        assert_eq!(r.rows[0]["secs"], 8);
+    }
+
+    #[test]
+    fn bench_run_secs_cap_fires_on_the_run_clock_not_the_host_clock() {
+        let tmp = store();
+        let caps = Caps { run_secs: 10, ..Caps::default() };
+        let mut host = Fake::new(vec![]);
+        host.clock = 1_000.0;
+        host.step = 4.0;
+        host.start_resets_clock = true;
+        let r = run_batch(tmp.path(), &mut host, &caps, "b1", &[task()], &setups(&["opus"]), 1, false, TS);
+        assert_eq!((r.rows[0]["cap"].as_str(), r.rows[0]["secs"].as_u64()), (Some("run_secs"), Some(12)));
+        let mut host = finishing("");
+        host.clock = 1_000.0;
+        host.start_resets_clock = true;
+        let r = run_batch(tmp.path(), &mut host, &caps, "b2", &[task()], &setups(&["opus"]), 1, false, TS);
+        assert!(r.rows[0]["cap"].is_null());
+    }
+
+    #[test]
+    fn bench_run_worktree_holds_no_forbidden_path_or_run_store_when_the_agent_starts() {
+        let tmp = store();
+        let mut forbidding = task();
+        forbidding.forbid = vec![".bee/bench/solutions".to_string(), ".bee/bench/regressions".to_string(), "refs/heads/fix".to_string()];
+        let mut host = finishing("");
+        host.seed = vec![".bee/bench/solutions/t1.patch".into(), ".bee/bench/regressions/t1.patch".into(), ".bee/bench/runs.jsonl".into(), "keep/me.txt".into()];
+        let _ = run_batch(tmp.path(), &mut host, &Caps::default(), "b1", &[forbidding], &setups(&["opus"]), 1, false, TS);
+        assert_eq!(*host.at_launch.borrow(), vec![false, false, false, true]);
+        assert_eq!(host.scrubbed.borrow().len(), 1);
+        let wt = tmp.path().parent().unwrap().join(format!("{}--bench-t1-opus-1", tmp.path().file_name().unwrap().to_string_lossy()));
+        let _ = std::fs::remove_dir_all(wt);
+    }
+
+    #[test]
+    fn bench_scrub_refuses_the_store_checkout_and_paths_that_climb_out() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("store");
+        let wt = tmp.path().join("store--bench-t1-opus-1");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&wt).unwrap();
+        std::fs::write(tmp.path().join("outside.txt"), "x").unwrap();
+        assert!(scrub_forbidden(&root, &root, &[]).is_err());
+        scrub_forbidden(&root, &wt, &["../outside.txt".to_string(), "/etc/hostname".to_string(), String::new()]).unwrap();
+        assert!(tmp.path().join("outside.txt").exists());
     }
 
     #[test]

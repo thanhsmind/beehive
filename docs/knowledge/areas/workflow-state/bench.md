@@ -103,6 +103,14 @@ Phase P5 of the factory plan benchmarks bee on its own history: take a commit wh
 - `guard_denies` counts transcript tool results with `is_error` whose text names a guard or a refusal. That match is a guess at the wording, not a contract: check it against a real transcript before reading a deny count as exact.
 - Caps are unchanged and shared by all variants: more variants mean more runs against the same batch budget and the same stop after `max_capped` capped runs.
 
+## Run clock and a clean run worktree (verify-results BEE-10, BEE-04)
+
+- Read when: a bench row shows `secs` 0 or a resume run reads `contaminated` though the agent never wrote a reference answer.
+- The run clock starts after `host.start()` returns and the elapsed time is clamped at zero; `run_secs` is tested against the same elapsed value. Rejected: taking the start before `start()`. The real host resets its own `Instant` inside `start()`, so the difference was about zero or negative and `secs` rounded to 0. Any host, even one that resets its clock in `start()`, now gives the time since the run began.
+- Before the agent starts, `scrub_forbidden` deletes every path the task lists in `forbid` (and `.bee/bench/runs.jsonl`) from the run worktree. The worktree is a checkout of `base`, so `.bee/bench/solutions` and `.bee/bench/regressions` were visible to the agent and the transcript check then marked resume runs contaminated. It skips absolute paths and any path with `..`, skips entries that are not files or directories there (such as `refs/heads/fix`), and refuses the store checkout like `apply_drops`.
+- The transcript scan for `forbid` stays as the second line: a scrubbed path can still be named by the agent, and that still marks the run contaminated.
+- Rows written before this change carry `secs` 0 and the contaminated resume rows; read them as unmeasured, not as zero-second runs.
+
 ## Decisions
 
 - factory-p5-bench-runner D1 — a task is a file with `id`, `base`, `check`, `forbid` and the request body.
