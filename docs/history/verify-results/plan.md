@@ -2045,7 +2045,98 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD BEE-01 independent check."
     },
     "behavior_change": false
-  }
+  },
+    {
+      "id": "vr-21",
+      "feature": "verify-results",
+      "title": "Fix the 35 Windows test failures of the second Windows run",
+      "lane": "high-risk",
+      "role": "code",
+      "deps": [
+        "vr-20t"
+      ],
+      "decisions": [
+        "D2",
+        "3bdd516c-2fd6-4077-8cfc-fc95f4d70ce0"
+      ],
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks",
+        "packages/bee-rs/crates/bee/src/verbs",
+        "packages/bee-rs/crates/bee/src/herding",
+        "packages/bee-rs/crates/bee/tests",
+        "docs/history/verify-results/reports/vr-21.md"
+      ],
+      "read_first": [
+        "docs/history/verify-results/CONTEXT.md",
+        "docs/history/verify-results/reports/vr-20.md",
+        "docs/history/verify-results/reports/vr-20t.md",
+        ".bee/tmp/verify-results/win2-failed.txt"
+      ],
+      "affects_skills": [],
+      "affects_specs": [],
+      "action": "BEE-01 Windows runtime, round 2. Windows run 50295901249 at e3159d9fe finished in time (no hang) but 35 tests FAILED: 25 in the bee unit binary (22 hooks::activity, 2 hooks::write_guard, 1 hooks::session_init) and 10 in integration targets under crates/bee/tests that never ran on Windows before. The full log with every panic message is /mnt/data/Projects/goglbe/beehive/.bee/tmp/verify-results/win2.log; the names are in /mnt/data/Projects/goglbe/beehive/.bee/tmp/verify-results/win2-failed.txt. For each failure read its panic text in the log, find the Windows cause, and fix it: fix product code when the product is wrong on Windows; fix the test when only the test assumes unix. Gate a test with cfg(unix) only when the product path it drives is itself unix-only. Never weaken or remove an assertion. Prove on this machine: `cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml` exit 0 and the Linux tests of every module and test target you touched stay green. Windows clippy is out of scope. In docs/history/verify-results/reports/vr-21.md list each of the 35 with its panic line, cause and fix. Commit with trailer cell: vr-21.",
+      "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee",
+      "must_haves": {
+        "truths": [
+          "each of the 35 failures has a cause and a fix in the report"
+        ],
+        "prohibitions": [
+          "No assertion weakened or removed",
+          "No cfg gate that hides a product path reachable on Windows",
+          "No code comments",
+          "No bee state edited by hand",
+          "No change to the Windows workflow timeout"
+        ],
+        "out_of_scope": [
+          "push, tag, release or deploy",
+          "other PRD IDs than BEE-01",
+          "changes to waggledance code"
+        ],
+        "why": "PRD BEE-01: Windows green three runs in a row. The second Windows run shows 35 failures with panic text."
+      },
+      "behavior_change": true
+    },
+    {
+      "id": "vr-21t",
+      "feature": "verify-results",
+      "title": "Check vr-21 independently",
+      "lane": "high-risk",
+      "role": "test",
+      "deps": [
+        "vr-21"
+      ],
+      "decisions": [
+        "D2",
+        "3bdd516c-2fd6-4077-8cfc-fc95f4d70ce0"
+      ],
+      "files": [
+        "docs/history/verify-results/reports/vr-21t.md"
+      ],
+      "read_first": [
+        "docs/history/verify-results/CONTEXT.md",
+        "docs/history/verify-results/reports/vr-21.md"
+      ],
+      "affects_skills": [],
+      "affects_specs": [],
+      "action": "Independent tester for cell vr-21. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-21$'). Check: no assertion was weakened or removed; every new cfg gate matches a product path that is itself unix-only; each hang fix removes the cause and does not only add a timeout. Run the cell verify and `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`. Write commands, exit codes, test counts and findings to docs/history/verify-results/reports/vr-21t.md and commit with trailer cell: vr-21t. A red result is a finding: record it and stop; do not fix product code.",
+      "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml",
+      "must_haves": {
+        "truths": [
+          "the report names each check with its command and result"
+        ],
+        "prohibitions": [
+          "No product code changed",
+          "No code comments",
+          "No bee state edited by hand"
+        ],
+        "out_of_scope": [
+          "push, tag, release or deploy",
+          "changes to waggledance code"
+        ],
+        "why": "PRD BEE-01 independent check."
+      },
+      "behavior_change": false
+    }
 ]
 ```
 
