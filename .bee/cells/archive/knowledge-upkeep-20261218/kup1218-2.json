@@ -1,0 +1,104 @@
+{
+  "id": "kup1218-2",
+  "feature": "knowledge-upkeep-20261218",
+  "lane": "tiny",
+  "title": "Check the corrected concepts against their sources",
+  "action": "Read the three edited concepts against audit.rs:6 and 33, upkeep_group.rs:36 and 75, verbs/audit.rs:40 and knowledge/freshness.rs:599. Run bee knowledge check --strict and bee knowledge index --check. Report held or drift per concept.",
+  "must_haves": {
+    "truths": [
+      "each edited claim matches its cited source line",
+      "bee knowledge check --strict and bee knowledge index --check pass"
+    ]
+  },
+  "files": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+    "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check",
+  "slice": 1,
+  "deps": [
+    "kup1218-1"
+  ],
+  "decisions": [
+    "5a3efa1e-b90b-43be-9fd0-19525ab94602"
+  ],
+  "read_first": [],
+  "role": "test",
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "kup-test-1",
+    "outcome": "All three corrected concepts held against their sources; index --check OK; check --strict FAILs on 921 pre-existing repo-wide warnings; no commit (read-only cell)",
+    "files_changed": [
+      "docs/history/knowledge-upkeep-20261218/CONTEXT.md",
+      "docs/history/knowledge-upkeep-20261218/plan.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T11:38:32.121Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge index --check — green:static — doc-only check; cargo clippy+test green:unit",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "bc3878b6-37f2-498c-8700-81542b1a1eea",
+    "verify_command": ".bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-18T11:33:20.274Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "commit_pending": "read-only source check cell; it changed no file, so it has no commit",
+    "changed_lines": 19,
+    "report": {
+      "outcome": "All three corrected concepts held against their sources; index --check OK; check --strict FAILs on 921 pre-existing repo-wide warnings; no commit (read-only cell)",
+      "commit": "a4c1656b0ebd26c858b668668af01f00e8ca325e",
+      "files": [
+        "docs/history/knowledge-upkeep-20261218/CONTEXT.md",
+        "docs/history/knowledge-upkeep-20261218/plan.md",
+        "docs/knowledge/areas/decision-memory/audit-log.md",
+        "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check — green:static — .bee/bin/bee knowledge index --check — green:static — doc-only check; cargo clippy+test green:unit",
+      "deviations": [],
+      "knowledge_used": [],
+      "reaction": "partial",
+      "found": [
+        "freshness-and-document-homes.md names 'verbs/knowledge/check.rs' (5x) without the packages/bee-rs/crates/bee/src prefix; check --strict flags it as dangling"
+      ],
+      "stopped": "truth 'check --strict passes' — it fails with 921 pre-existing warnings repo-wide, including a dangling_code_path 'verbs/knowledge/check.rs' in freshness-and-document-homes.md that was already present in 5f23924b6",
+      "patch_id": "ee6d0224abbb68007b107c2b06c0ca57e2ff9555"
+    },
+    "reaction": "partial",
+    "found": [
+      "freshness-and-document-homes.md names 'verbs/knowledge/check.rs' (5x) without the packages/bee-rs/crates/bee/src prefix; check --strict flags it as dangling"
+    ],
+    "stopped": "truth 'check --strict passes' — it fails with 921 pre-existing warnings repo-wide, including a dangling_code_path 'verbs/knowledge/check.rs' in freshness-and-document-homes.md that was already present in 5f23924b6",
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 20795,
+    "cached": 207481,
+    "total": 228276,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 20795,
+        "cached": 207481,
+        "total": 228276
+      }
+    },
+    "jobs": [
+      "job-1797593603630-1560353-1"
+    ]
+  }
+}

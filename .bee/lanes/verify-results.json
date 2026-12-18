@@ -3874,5 +3874,12 @@
       "hook-runtime"
     ],
     "next_action": "Record the judge verdicts for vr-1..vr-15, then close; UAT stays with the owner"
+  },
+  "merge_ready": {
+    "since": "2026-12-18T11:39:23.115Z",
+    "branch": "wt/verify-results",
+    "worktree_id": "beehive--wt--verify-results",
+    "uat": "pending",
+    "blocked_by": []
   }
 }

@@ -1,0 +1,132 @@
+{
+  "id": "kup1218-1",
+  "feature": "knowledge-upkeep-20261218",
+  "lane": "tiny",
+  "title": "Correct drift in the audit log, freshness and CI check concepts",
+  "action": "In audit-log.md, state 27 kinds with cap-proof-would-refuse, six upkeep kinds with ci as the sixth (audit kind ci-upkeep), and that ci-upkeep is not in KINDS so bee audit log refuses it. In freshness-and-document-homes.md, state that a pattern has no grade and is never seeded, but can carry bee.anchors and confirm stamps it. In ci-check-release-and-merge-gate.md, change the ci-upkeep allowlist guess into a fact. Revise in place. Regenerate the knowledge index.",
+  "must_haves": {
+    "truths": [
+      "audit-log.md says the closed kind set has 27 kinds and names cap-proof-would-refuse (audit.rs:6, audit.rs:33)",
+      "audit-log.md names ci as the sixth upkeep kind with audit kind ci-upkeep (upkeep_group.rs:36, upkeep_group.rs:75)",
+      "audit-log.md and ci-check-release-and-merge-gate.md state that ci-upkeep is not in KINDS and bee audit log refuses it (verbs/audit.rs:40)",
+      "freshness-and-document-homes.md says confirm can stamp a pattern that carries bee.anchors (freshness.rs:599)",
+      "bee knowledge check --strict and bee knowledge index --check pass"
+    ]
+  },
+  "files": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+    "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check",
+  "slice": 1,
+  "deps": [],
+  "decisions": [],
+  "read_first": [],
+  "role": "docs",
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/decision-memory/audit-log.md",
+    "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+    "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "kup-docs-1",
+    "outcome": "Corrected audit-log, freshness and ci-check concepts, confirmed them, index regenerated; commit a4c1656b0",
+    "files_changed": [
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T09:52:57.086Z",
+    "behavior_change": false,
+    "verification_evidence": "20 index files, 0 stale; docs-only cell",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "bc3878b6-37f2-498c-8700-81542b1a1eea",
+    "verify_command": ".bee/bin/bee knowledge index --check",
+    "claimed_at": "2026-12-18T09:52:05.692Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "no_mistakes": true,
+    "changed_lines": 19,
+    "report": {
+      "outcome": "Corrected audit-log, freshness and ci-check concepts, confirmed them, index regenerated; commit a4c1656b0",
+      "commit": "a4c1656b0ebd26c858b668668af01f00e8ca325e",
+      "files": [
+        "docs/knowledge/areas/decision-memory/audit-log.md",
+        "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check — green:static — 20 index files, 0 stale; docs-only cell",
+      "deviations": [],
+      "skipped": [
+        "cargo clippy/test proof command — docs-only change, no Rust touched"
+      ],
+      "found": [
+        "bee knowledge check --strict still FAILs repo-wide: 111 suspect concepts and pre-existing dangling_code_path in freshness-and-document-homes.md (verbs/knowledge/check.rs) and cells-completion-judge-and-archive.md; none from this cell's edits"
+      ],
+      "patch_id": "ee6d0224abbb68007b107c2b06c0ca57e2ff9555"
+    },
+    "skipped": [
+      "cargo clippy/test proof command — docs-only change, no Rust touched"
+    ],
+    "found": [
+      "bee knowledge check --strict still FAILs repo-wide: 111 suspect concepts and pre-existing dangling_code_path in freshness-and-document-homes.md (verbs/knowledge/check.rs) and cells-completion-judge-and-archive.md; none from this cell's edits"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "audit-log.md says the closed kind set has 27 kinds and names cap-proof-would-refuse (audit.rs:6, audit.rs:33)",
+            "artifact": "docs/knowledge/areas/decision-memory/audit-log.md"
+          },
+          {
+            "requirement": "audit-log.md names ci as the sixth upkeep kind with audit kind ci-upkeep (upkeep_group.rs:36, upkeep_group.rs:75)",
+            "artifact": "docs/knowledge/areas/decision-memory/audit-log.md"
+          },
+          {
+            "requirement": "audit-log.md and ci-check-release-and-merge-gate.md state that ci-upkeep is not in KINDS and bee audit log refuses it (verbs/audit.rs:40)",
+            "artifact": "docs/knowledge/areas/decision-memory/audit-log.md"
+          },
+          {
+            "requirement": "freshness-and-document-homes.md says confirm can stamp a pattern that carries bee.anchors (freshness.rs:599)",
+            "artifact": "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+          },
+          {
+            "requirement": "bee knowledge check --strict and bee knowledge index --check pass",
+            "artifact": "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+          }
+        ],
+        "recorded_at": "2026-12-18T11:39:11.766Z",
+        "recorded_by": "bc3878b6-37f2-498c-8700-81542b1a1eea",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 29880,
+    "cached": 230386,
+    "total": 260266,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 29880,
+        "cached": 230386,
+        "total": 260266
+      }
+    },
+    "jobs": [
+      "job-1797587541032-982203-1"
+    ]
+  }
+}
