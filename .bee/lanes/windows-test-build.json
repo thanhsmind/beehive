@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] `waggledance mail send` → `{\"seq\":591}`; `waggledance hold` → `until 2026-12-18T17:06:10Z`",
-    "asked_at": "2026-12-18T15:06:40.450Z",
-    "session": "ba2cc4be-b221-4a97-930f-f388307827c6"
+    "subject": "[2] `bee upkeep due --kind knowledge --json`, ghi chú `last_run`, và `bee knowledge check --json` → `counts.warnings`.",
+    "asked_at": "2026-12-18T18:46:44.470Z",
+    "session": "ab335b43-bb8b-49c7-9c90-14a40b30ac95"
   },
   "route": {
     "class": "bugfix",

@@ -1154,6 +1154,7 @@
     "verify-protocol",
     "contract:windows-test-run",
     "contract:verdict-human-acceptance",
-    "contract:knowledge-upkeep-1218b"
+    "contract:knowledge-upkeep-1218b",
+    "contract:knowledge-upkeep-1219"
   ]
 }
