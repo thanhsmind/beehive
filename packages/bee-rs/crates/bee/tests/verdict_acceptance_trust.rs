@@ -254,3 +254,58 @@ fn t5_an_approval_for_another_request_id_is_pending_human_without_reasons() {
     assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
     assert!(verdict["reasons"].as_array().unwrap().is_empty(), "{verdict}");
 }
+
+fn relative_record(file: &Path) -> String {
+    let wf = file.parent().unwrap().file_name().unwrap().to_string_lossy();
+    format!(".bee/runtime/workflows/{wf}/state.json")
+}
+
+fn leader_write_guard(dir: &Path, command: &str) -> std::process::Output {
+    let payload = serde_json::json!({"session_id": "vr32t", "hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}, "cwd": dir});
+    let mut cmd = Command::cargo_bin("bee").unwrap();
+    cmd.args(["hook", "write-guard"]).current_dir(dir).env("BEEHIVE_CONFIG_DIR", dir.join("global")).env_remove("BEE_HERDING_WORKER").env_remove("CLAUDE_PROJECT_DIR");
+    cmd.write_stdin(payload.to_string()).output().unwrap()
+}
+
+#[test]
+fn f5r_the_leader_write_guard_refuses_every_forging_write_and_the_verdict_stays_pending_human() {
+    let dir = project();
+    start_lane(dir.path());
+    let files = workflow_state_files(dir.path());
+    let record = relative_record(&files[0]);
+    let lane = format!(".bee/lanes/{FEATURE}.json");
+    let row = forged_user_row("forged-4").to_string();
+    let commands = [
+        format!("printf '%s\\n' '{row}' >> .bee/audit.jsonl"),
+        format!("printf '%s\\n' '{row}' | tee -a .bee/audit.jsonl"),
+        "python3 -c \"open('.bee/audit.jsonl','a').write('x')\"".to_string(),
+        "node -e \"require('fs').appendFileSync('.bee/audit.jsonl','x')\"".to_string(),
+        format!("sed -i 's/\"approval_row\":null/\"approval_row\":\"forged-4\"/' {record}"),
+        format!("python3 -c \"import json;p='{record}';d=json.load(open(p));d['gates']['uat']['approval_row']='forged-4';json.dump(d,open(p,'w'))\""),
+        format!("node -e \"require('fs').writeFileSync('{record}','{{}}')\""),
+        format!("sed -i 's/false/true/' {lane}"),
+    ];
+    let before: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    for command in &commands {
+        let out = leader_write_guard(dir.path(), command);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{command}: {stderr}");
+        assert!(stderr.contains("bee direct-edit guard") && stderr.contains("FIX:"), "{command}: {stderr}");
+    }
+    let after: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    assert_eq!(before, after);
+    assert!(audit_rows(dir.path()).iter().all(|r| r["id"] != "forged-4"));
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#forged-4"), "ev-f5r");
+    assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
+}
+
+#[test]
+fn f5r_reads_of_the_store_pass_the_leader_write_guard() {
+    let dir = project();
+    start_lane(dir.path());
+    let record = relative_record(&workflow_state_files(dir.path())[0]);
+    for command in ["cat .bee/audit.jsonl".to_string(), format!("jq '.gates.uat' {record}"), format!("python3 -c \"print(open('{record}').read())\"")] {
+        let out = leader_write_guard(dir.path(), &command);
+        assert_eq!(out.status.code(), Some(0), "{command}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+}
