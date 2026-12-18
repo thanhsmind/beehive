@@ -1971,6 +1971,80 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD protocol: WD must read the real Bee output; fixture ids, commands, results and SHAs on both sides."
     },
     "behavior_change": false
+  },
+  {
+    "id": "vr-20",
+    "feature": "verify-results",
+    "title": "Make the Windows test run finish and fix the Windows test failures",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": ["vr-16t"],
+    "decisions": ["D2", "D3"],
+    "files": [
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+      "packages/bee-rs/crates/bee/src/hooks/supply_chain",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard",
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "docs/history/verify-results/reports/vr-20.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-2t.md",
+      ".bee/tmp/verify-results/win1-failed.txt"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-01 Windows runtime. The Windows workflow run 50288248033 at 25b38a3cf now compiles but never finishes: the job hit its 40 minute timeout. The full log is at /mnt/data/Projects/goglbe/beehive/.bee/tmp/verify-results/win1b.log (read it, grep for FAILED and 'running for over'). Two tests hang on Windows: herding::run::tests::execute_cancelled_records_closed_pane_true and herding::run::tests::execute_interrupted_leaves_pane_open. 57 tests of the bee unit binary FAILED; their names are in /mnt/data/Projects/goglbe/beehive/.bee/tmp/verify-results/win1-failed.txt (42 in hooks::activity, 4 verbs::lead_group, 3 hooks::write_guard, 3 hooks::supply_chain, 3 hooks::session_init, 1 hooks::adapter, 1 verbs::verdict). The log has no panic text because libtest prints failures only at the end. (1) Find why each hanging test blocks on Windows (a unix signal, a child process that never exits, a pipe never closed, a sh spawn) and fix the cause so the test ends on Windows; if the behavior under test is truly unix-only in the product code (the product path is itself cfg(unix)), gate the test with the same cfg, never otherwise. (2) For each failed test, read the test and the code it drives and fix the Windows cause where it is evident: path separators, HOME versus USERPROFILE, drive letters, sh or bash spawns, file modes, case of paths, CRLF. Fix product code when the product is wrong on Windows; fix the test when only the test assumes unix. Never weaken or delete an assertion. (3) Prove on this machine: `cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml` exit 0, `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` exit 0, and the Linux tests of every module you touched stay green. GitHub Windows is the only runner; the leader pushes and reads it. In docs/history/verify-results/reports/vr-20.md list each hang and each failed test with its cause, its fix, or why it needs the next Windows log.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- herding::run hooks::activity hooks::session_init hooks::adapter hooks::supply_chain hooks::write_guard verbs::lead_group verbs::verdict",
+    "must_haves": {
+      "truths": [
+        "the two hanging tests end on Windows or are gated with the cfg of a unix-only product path",
+        "the report names a cause for each of the 57 failed tests or says it needs the next Windows log"
+      ],
+      "prohibitions": [
+        "No assertion weakened or removed",
+        "No cfg gate that hides a product path reachable on Windows",
+        "No code comments",
+        "No bee state edited by hand",
+        "No change to the Windows workflow timeout"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ],
+      "why": "PRD BEE-01: Windows green three runs in a row. The first compiled run shows hangs and 57 failures."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-20t",
+    "feature": "verify-results",
+    "title": "Check vr-20 independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": ["vr-20"],
+    "decisions": ["D2"],
+    "files": ["docs/history/verify-results/reports/vr-20t.md"],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-20.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-20. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-20$'). Check: no assertion was weakened or removed; every new cfg gate matches a product path that is itself unix-only; each hang fix removes the cause and does not only add a timeout. Run the cell verify and `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`. Write commands, exit codes, test counts and findings to docs/history/verify-results/reports/vr-20t.md and commit with trailer cell: vr-20t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml",
+    "must_haves": {
+      "truths": ["the report names each check with its command and result"],
+      "prohibitions": ["No product code changed", "No code comments", "No bee state edited by hand"],
+      "out_of_scope": ["push, tag, release or deploy", "changes to waggledance code"],
+      "why": "PRD BEE-01 independent check."
+    },
+    "behavior_change": false
   }
 ]
 ```
