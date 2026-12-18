@@ -38,11 +38,15 @@ fn git_out(root: &Path, args: &[&str]) -> Option<String> {
 fn hooks_dir(root: &Path) -> Option<PathBuf> {
     if let Some(configured) = git_out(root, &["config", "--get", "core.hooksPath"]) {
         let path = PathBuf::from(configured);
-        return Some(if path.is_absolute() { path } else { root.join(path) });
+        return Some(normalized(if path.is_absolute() { path } else { root.join(path) }));
     }
     let common = PathBuf::from(git_out(root, &["rev-parse", "--git-common-dir"])?);
     let common = if common.is_absolute() { common } else { root.join(common) };
-    Some(common.join("hooks"))
+    Some(normalized(common).join("hooks"))
+}
+
+fn normalized(path: PathBuf) -> PathBuf {
+    path.components().collect()
 }
 
 fn hash(path: &Path) -> Option<String> {
@@ -59,7 +63,7 @@ fn watch_list(root: &Path, home: Option<&Path>) -> Vec<PathBuf> {
     }
     files.push(root.join(".claude").join("settings.local.json"));
     if let Some(home) = home {
-        files.extend(HOME_WATCH.iter().map(|rel| home.join(rel)));
+        files.extend(HOME_WATCH.iter().map(|rel| rel.split('/').fold(home.to_path_buf(), |acc, part| acc.join(part))));
     }
     files.sort();
     files.dedup();

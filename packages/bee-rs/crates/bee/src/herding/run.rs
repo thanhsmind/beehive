@@ -7281,7 +7281,7 @@ mod tests {
         let job_id = opts.job_id.clone();
         let bee_dir_clone = bee_dir.clone();
         let writer = std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(50));
+            wait_for_pane_stamp(&bee_dir_clone, &job_id);
             mailbox::write_mark(&bee_dir_clone, &job_id, mailbox::Mark::Interrupted, "user").unwrap();
         });
         let fake = FakeHerdr::new();
@@ -7301,7 +7301,7 @@ mod tests {
         let job_id = opts.job_id.clone();
         let bee_dir_clone = bee_dir.clone();
         let writer = std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(50));
+            wait_for_pane_stamp(&bee_dir_clone, &job_id);
             mailbox::write_mark(&bee_dir_clone, &job_id, mailbox::Mark::Cancelled, "user").unwrap();
         });
         let fake = FakeHerdr::new();
@@ -8040,6 +8040,19 @@ mod tests {
         let dir = mailbox::mailbox_dir(&bee_dir, job_id);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(mailbox::ack_path(&bee_dir, job_id, round), "{}").unwrap();
+    }
+
+    fn wait_for_pane_stamp(bee_dir: &Path, job_id: &str) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while std::time::Instant::now() < deadline {
+            if let crate::fsutil::ReadJson::Parsed(v) = crate::fsutil::read_json(&mailbox::job_path(bee_dir, job_id))
+                && v.get("pane_id").is_some()
+            {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("execute never stamped the pane into job.json");
     }
 
     /// herding-activity-hook D2: writes the activity record the pane's own

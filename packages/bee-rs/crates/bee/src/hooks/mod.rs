@@ -166,6 +166,7 @@ thread_local! {
 pub(crate) struct ScratchHome {
     _lock: std::sync::MutexGuard<'static, ()>,
     prior: Option<OsString>,
+    prior_profile: Option<OsString>,
     dir: tempfile::TempDir,
 }
 
@@ -175,10 +176,14 @@ impl ScratchHome {
         let lock = herding_env_lock();
         let dir = tempfile::tempdir().unwrap();
         let prior = std::env::var_os("HOME");
+        let prior_profile = std::env::var_os("USERPROFILE");
         // SAFETY: the guard holds `herding_env_lock` for its life.
-        unsafe { std::env::set_var("HOME", dir.path()) };
+        unsafe {
+            std::env::set_var("HOME", dir.path());
+            std::env::set_var("USERPROFILE", dir.path());
+        }
         SCRATCH_HOME_DEPTH.with(|d| d.set(d.get() + 1));
-        Self { _lock: lock, prior, dir }
+        Self { _lock: lock, prior, prior_profile, dir }
     }
 
     pub(crate) fn ensure() -> Option<Self> {
@@ -271,6 +276,10 @@ impl Drop for ScratchHome {
         match &self.prior {
             Some(v) => unsafe { std::env::set_var("HOME", v) },
             None => unsafe { std::env::remove_var("HOME") },
+        }
+        match &self.prior_profile {
+            Some(v) => unsafe { std::env::set_var("USERPROFILE", v) },
+            None => unsafe { std::env::remove_var("USERPROFILE") },
         }
     }
 }

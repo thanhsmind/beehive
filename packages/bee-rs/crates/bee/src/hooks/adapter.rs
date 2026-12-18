@@ -438,7 +438,7 @@ mod tests {
 
         let ctx = read_hook_context_in("adapter-test", &[], "not json at all {{{", fixture.path().to_path_buf());
 
-        let root = std::fs::canonicalize(fixture.path()).unwrap();
+        let root = dunce::canonicalize(fixture.path()).unwrap();
         assert_eq!(ctx.root.as_deref(), Some(root.as_path()));
         let log = std::fs::read_to_string(bee.join("logs").join("hooks.jsonl"))
             .expect("the gap row lands in the fallback root's hook log");

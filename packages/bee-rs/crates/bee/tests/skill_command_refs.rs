@@ -209,7 +209,7 @@ fn command_offences(root: &Path) -> Vec<String> {
     markdown_files(&root.join("packages/bee"), &mut files);
     let mut found = BTreeSet::new();
     for file in files {
-        let rel = file.strip_prefix(root).unwrap().to_string_lossy().to_string();
+        let rel = file.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/");
         let text = std::fs::read_to_string(&file).unwrap();
         for offence in text_offences(&text, &commands) {
             found.insert(format!("{rel} :: {offence}"));

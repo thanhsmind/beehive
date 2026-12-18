@@ -53,7 +53,7 @@ fn terminal_phase_membership_copies_agree_and_are_the_known_four() {
     files.sort();
     let mut copies = Vec::new();
     for path in &files {
-        let rel = path.strip_prefix(&src).unwrap().to_string_lossy().into_owned();
+        let rel = path.strip_prefix(&src).unwrap().to_string_lossy().replace('\\', "/");
         copies.extend(phase_membership_copies(&rel, &std::fs::read_to_string(path).unwrap()));
     }
     let mut names: Vec<String> = copies.iter().map(|c| format!("{}:{}", c.file, c.name)).collect();

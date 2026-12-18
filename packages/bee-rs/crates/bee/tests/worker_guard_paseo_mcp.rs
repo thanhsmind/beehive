@@ -5,7 +5,13 @@ const MODE_A_DENIAL: &str = "bee worker-guard denied this shell command: `mcp__p
 
 fn run_worker_guard(tool_name: &str, mode_a: bool) -> Output {
     let dir = tempfile::tempdir().unwrap();
-    let payload = format!(r#"{{"hook_event_name":"PreToolUse","tool_name":"{tool_name}","tool_input":{{}},"cwd":"{}"}}"#, dir.path().display());
+    let payload = serde_json::json!({
+        "hook_event_name": "PreToolUse",
+        "tool_name": tool_name,
+        "tool_input": {},
+        "cwd": dir.path().to_string_lossy(),
+    })
+    .to_string();
     let mut command = Command::new(assert_cmd::cargo::cargo_bin("bee"));
     command
         .args(["hook", "worker-guard"])

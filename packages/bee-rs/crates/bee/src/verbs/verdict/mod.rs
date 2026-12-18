@@ -487,13 +487,14 @@ mod tests {
     fn verdict_check_no_request_field_is_executed() {
         let dir = store();
         let marker = dir.path().join("pwned");
+        let shown = marker.display().to_string().replace('\\', "/");
         let text = request_text("e1", "2026-12-18T10:00:00Z", "reviewer").replace(
             r#""evidence_kind":"artifact"}"#,
-            &format!(r#""evidence_kind":"artifact","command":"touch {}","verify":"touch {}","text":"touch {}"}}"#, marker.display(), marker.display(), marker.display()),
+            &format!(r#""evidence_kind":"artifact","command":"touch {}","verify":"touch {}","text":"touch {}"}}"#, shown, shown, shown),
         );
-        let text = text.replace(r#""issued_at""#, &format!(r#""run":"touch {}","issued_at""#, marker.display()));
+        let text = text.replace(r#""issued_at""#, &format!(r#""run":"touch {}","issued_at""#, shown));
         decide_request(dir.path(), &parsed(&text));
-        let rerun = text.replace("artifact:a.md@", &format!("rerun:touch {} #", marker.display()));
+        let rerun = text.replace("artifact:a.md@", &format!("rerun:touch {} #", shown));
         decide_request(dir.path(), &parsed(&rerun));
         assert!(!marker.exists());
     }

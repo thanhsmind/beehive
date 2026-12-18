@@ -85,12 +85,20 @@ pub(crate) fn lead_dir(root: &Path) -> PathBuf {
     root.join(".bee").join("lead")
 }
 
+fn file_id(id: &str) -> String {
+    if cfg!(windows) {
+        id.replace('%', "%25").replace(':', "%3A")
+    } else {
+        id.to_string()
+    }
+}
+
 pub(crate) fn request_path(root: &Path, id: &str) -> PathBuf {
-    lead_dir(root).join("requests").join(format!("{id}.json"))
+    lead_dir(root).join("requests").join(format!("{}.json", file_id(id)))
 }
 
 pub(crate) fn mail_dir(root: &Path, corr: &str) -> PathBuf {
-    lead_dir(root).join("mail").join(corr)
+    lead_dir(root).join("mail").join(file_id(corr))
 }
 
 pub(crate) fn read_row(path: &Path) -> Option<Value> {
@@ -227,7 +235,7 @@ fn open_leader(ctx: &Ctx, corr: &str, task: &str) -> Result<Value, String> {
 }
 
 fn next_follow_up(root: &Path, parent: &str) -> u32 {
-    let prefix = format!("{parent}:r");
+    let prefix = file_id(&format!("{parent}:r"));
     let dir = lead_dir(root).join("requests");
     let taken = std::fs::read_dir(dir)
         .into_iter()
@@ -317,7 +325,7 @@ fn mail(ctx: &Ctx, values: &BTreeMap<String, String>) -> Result<Value, String> {
 }
 
 fn answered_path(root: &Path, id: &str) -> PathBuf {
-    lead_dir(root).join("answered").join(format!("{id}.json"))
+    lead_dir(root).join("answered").join(format!("{}.json", file_id(id)))
 }
 
 fn accept_id(corr: &str) -> String {
@@ -815,7 +823,7 @@ mod tests {
         assert_eq!(file.as_deref(), Some("more work"));
         assert_eq!(row["corr"], "c1:r2");
         assert_eq!(row["parent"], "c1");
-        assert!(read_row(&tmp.path().join(".bee/lead/requests/c1:r2.json")).is_some());
+        assert!(read_row(&request_path(tmp.path(), "c1:r2")).is_some());
         let third = dispatch(&c, &vals(&[("follow-up-of", "c1"), ("task", "again")]), false).unwrap();
         assert_eq!(third["corr"], "c1:r3");
     }

@@ -1247,13 +1247,17 @@ mod tests {
         assert!(forbid.contains(".bee/LEADER.md"), "{forbid}");
     }
 
-    struct HomeRestore(Option<std::ffi::OsString>);
+    struct HomeRestore(Option<std::ffi::OsString>, Option<std::ffi::OsString>);
 
     impl Drop for HomeRestore {
         fn drop(&mut self) {
             match &self.0 {
                 Some(v) => unsafe { std::env::set_var("HOME", v) },
                 None => unsafe { std::env::remove_var("HOME") },
+            }
+            match &self.1 {
+                Some(v) => unsafe { std::env::set_var("USERPROFILE", v) },
+                None => unsafe { std::env::remove_var("USERPROFILE") },
             }
         }
     }
@@ -1263,8 +1267,12 @@ mod tests {
         let _env = crate::hooks::UnherdedEnv::new();
         let home = tempfile::tempdir().unwrap();
         let prior_home = std::env::var_os("HOME");
-        unsafe { std::env::set_var("HOME", home.path()) };
-        let _restore = HomeRestore(prior_home);
+        let prior_profile = std::env::var_os("USERPROFILE");
+        unsafe {
+            std::env::set_var("HOME", home.path());
+            std::env::set_var("USERPROFILE", home.path());
+        }
+        let _restore = HomeRestore(prior_home, prior_profile);
         let tmp = tempfile::tempdir().unwrap();
         crate::hooks::adopt_root(tmp.path());
         let memory = home.path().join(".claude").join("projects").join(crate::hooks::own_key()).join("memory");
@@ -1310,8 +1318,12 @@ mod tests {
         let _env = crate::hooks::UnherdedEnv::new();
         let home = tempfile::tempdir().unwrap();
         let prior_home = std::env::var_os("HOME");
-        unsafe { std::env::set_var("HOME", home.path()) };
-        let _restore = HomeRestore(prior_home);
+        let prior_profile = std::env::var_os("USERPROFILE");
+        unsafe {
+            std::env::set_var("HOME", home.path());
+            std::env::set_var("USERPROFILE", home.path());
+        }
+        let _restore = HomeRestore(prior_home, prior_profile);
         let projects = home.path().join(".claude").join("projects");
         let many: Vec<String> = (0..12).map(|n| format!("-home-u-proj{n}")).collect();
         let scoped: Vec<&str> = many.iter().map(String::as_str).chain(["-home-u-late"]).collect();
@@ -1338,7 +1350,7 @@ mod tests {
         let late = projects.join("-home-u-late").join("memory").join("late.md");
         assert!(out.contains(&edited.to_string_lossy().into_owned()), "{out}");
         assert!(out.contains(&late.to_string_lossy().into_owned()), "{out}");
-        assert_eq!(out.matches("/memory/").count(), 2, "{out}");
+        assert_eq!(out.matches(&format!("{0}memory{0}", std::path::MAIN_SEPARATOR)).count(), 2, "{out}");
     }
 
     #[test]
@@ -1346,8 +1358,12 @@ mod tests {
         let _env = crate::hooks::UnherdedEnv::new();
         let home = tempfile::tempdir().unwrap();
         let prior_home = std::env::var_os("HOME");
-        unsafe { std::env::set_var("HOME", home.path()) };
-        let _restore = HomeRestore(prior_home);
+        let prior_profile = std::env::var_os("USERPROFILE");
+        unsafe {
+            std::env::set_var("HOME", home.path());
+            std::env::set_var("USERPROFILE", home.path());
+        }
+        let _restore = HomeRestore(prior_home, prior_profile);
         let tmp = tempfile::tempdir().unwrap();
         vendored_repo(tmp.path());
         run(&[], &payload_with(tmp.path(), "startup", Some("t12-empty")));
@@ -1370,8 +1386,12 @@ mod tests {
         let _env = crate::hooks::UnherdedEnv::new();
         let home = tempfile::tempdir().unwrap();
         let prior_home = std::env::var_os("HOME");
-        unsafe { std::env::set_var("HOME", home.path()) };
-        let _restore = HomeRestore(prior_home);
+        let prior_profile = std::env::var_os("USERPROFILE");
+        unsafe {
+            std::env::set_var("HOME", home.path());
+            std::env::set_var("USERPROFILE", home.path());
+        }
+        let _restore = HomeRestore(prior_home, prior_profile);
         let tmp = tempfile::tempdir().unwrap();
         crate::hooks::adopt_root(tmp.path());
         let memory = home.path().join(".claude").join("projects").join(crate::hooks::own_key()).join("memory");

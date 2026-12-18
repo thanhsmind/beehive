@@ -206,6 +206,10 @@ pub(crate) fn read_hub_for_session(control_root: &Path, session_id: &str) -> Str
 
 fn fetch_board(control_root: &Path) -> Option<Board> {
     let binary = crate::hooks::write_guard::waggledance_binary_for_root(control_root)?;
+    fetch_board_from(binary, control_root)
+}
+
+fn fetch_board_from(binary: std::path::PathBuf, control_root: &Path) -> Option<Board> {
     let mut cmd = Command::new(binary);
     cmd.args(["board", "--json", "--cwd"]).arg(control_root);
     if let Some(agent) = std::env::var("PASEO_AGENT_ID").ok().filter(|v| !v.trim().is_empty()) {
@@ -711,7 +715,7 @@ mod tests {
         _bin: tempfile::TempDir,
         project: tempfile::TempDir,
         argv_file: std::path::PathBuf,
-        prior_path: Option<std::ffi::OsString>,
+        search: std::ffi::OsString,
         prior_agent: Option<std::ffi::OsString>,
     }
 
@@ -739,14 +743,14 @@ mod tests {
             if let Some(p) = &prior_path {
                 dirs.extend(std::env::split_paths(p));
             }
+            let search = std::env::join_paths(dirs).unwrap();
             unsafe {
-                std::env::set_var("PATH", std::env::join_paths(dirs).unwrap());
                 match agent {
                     Some(a) => std::env::set_var("PASEO_AGENT_ID", a),
                     None => std::env::remove_var("PASEO_AGENT_ID"),
                 }
             }
-            Self { _env_lock: env_lock, _cwd_lock: cwd_lock, _bin: bin, project, argv_file, prior_path, prior_agent }
+            Self { _env_lock: env_lock, _cwd_lock: cwd_lock, _bin: bin, project, argv_file, search, prior_agent }
         }
 
         fn root(&self) -> &Path {
@@ -754,7 +758,12 @@ mod tests {
         }
 
         fn resolve(&self) -> (SessionRole, Option<Board>) {
-            resolve_down(&RoleInputs::default(), || fetch_board(self.root()))
+            resolve_down(&RoleInputs::default(), || self.fetch())
+        }
+
+        fn fetch(&self) -> Option<Board> {
+            let binary = crate::hooks::write_guard::waggledance_binary_for_root_in(self.root(), &self.search)?;
+            fetch_board_from(binary, self.root())
         }
 
         fn argv(&self) -> Vec<String> {
@@ -770,10 +779,6 @@ mod tests {
     impl Drop for FakeBoard {
         fn drop(&mut self) {
             unsafe {
-                match &self.prior_path {
-                    Some(v) => std::env::set_var("PATH", v),
-                    None => std::env::remove_var("PATH"),
-                }
                 match &self.prior_agent {
                     Some(v) => std::env::set_var("PASEO_AGENT_ID", v),
                     None => std::env::remove_var("PASEO_AGENT_ID"),
@@ -915,9 +920,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn no_waggledance_on_path_resolves_leader() {
-        let fake = FakeBoard::install(SUPERVISOR_BOARD, None);
+        let mut fake = FakeBoard::install(SUPERVISOR_BOARD, None);
         let empty = tempfile::tempdir().unwrap();
-        unsafe { std::env::set_var("PATH", empty.path()) };
+        fake.search = empty.path().as_os_str().to_owned();
         assert_eq!(fake.resolve(), (SessionRole::Leader, None));
     }
     #[cfg(unix)]
@@ -926,7 +931,7 @@ mod tests {
         let fake = FakeBoard::install(r#"echo '{"role":"leader","project_id":"beehive","run_id":null}'"#, None);
         let r = resolve_role(
             &RoleInputs::default(),
-            || fetch_board(fake.root()),
+            || fake.fetch(),
             || true,
             || Board { role: "supervisor".into(), project_id: Some("beehive".into()), hub: HUB_BEE.into(), ..Board::default() },
         );

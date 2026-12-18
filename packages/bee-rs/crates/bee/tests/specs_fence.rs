@@ -153,7 +153,7 @@ struct Scan {
 fn scan_surface(specs: &Path, bundle: &Path) -> Scan {
     let mut scan = Scan::default();
     for path in md_files(specs) {
-        let name = path.strip_prefix(specs).unwrap().to_string_lossy().into_owned();
+        let name = path.strip_prefix(specs).unwrap().to_string_lossy().replace('\\', "/");
         let text = std::fs::read_to_string(&path).unwrap();
         match classify(&name, &text, bundle) {
             Verdict::Stub => {
