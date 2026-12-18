@@ -1591,6 +1591,53 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD: never build on red; full declared suite once per feature before merge."
     },
     "behavior_change": false
+  },
+  {
+    "id": "vr-16t",
+    "feature": "verify-results",
+    "title": "Check the full suite independently on a clean checkout",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-16"
+    ],
+    "decisions": [
+      "D1",
+      "D15",
+      "3ca78af4"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-16t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-9t.md",
+      "docs/history/verify-results/reports/vr-16.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-16. In a fresh detached git worktree of HEAD (mktemp dir, private CARGO_TARGET_DIR), run clippy -D warnings, the full suite with --no-fail-fast, and `cargo check --release --tests --keep-going --target x86_64-pc-windows-gnu`. Record every target's test result line, totals, ignored count and exit codes in docs/history/verify-results/reports/vr-16t.md and commit with trailer cell: vr-16t. Remove the temporary worktree. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cli_shape",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "Never raise a ratchet baseline",
+        "Never delete or ignore a test to make it pass"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "new features",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report shows clippy, full suite and Windows check results on a clean checkout"
+      ],
+      "why": "PRD: never build on red; full declared suite once per feature before merge."
+    },
+    "behavior_change": false
   }
 ]
 ```
