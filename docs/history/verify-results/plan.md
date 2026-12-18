@@ -3969,6 +3969,297 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD: evidence per ID for BEE-05/06/08/09."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "6f66a551-d1b1-45bd-918c-4d7077adfd34"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-43",
+    "title": "Back each audited critical pattern signature with printed product text and allow a signature beside a behavioral test",
+    "deps": [],
+    "files": [
+      "docs/knowledge/patterns",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge",
+      "docs/history/verify-results/reports/vr-43.md",
+      "docs/history/verify-results/reports/vr-41.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-41.md",
+      "docs/history/verify-results/reports/vr-41t.md"
+    ],
+    "action": "PRD BEE-03 follow-up of vr-41 and vr-41t. (1) vr-41t found the 20260829-a-guard-that-fails-open-on-data-it-merely-read signature `expected a native verdict, got Delegate` is only a test-helper panic, never printed by the product: replace it with text the product prints for that lesson, or remove it and mark the row test only. Add a check in tests/critical_signatures.rs that every signature of the 52 matches text in non-test product source (packages/bee-rs/crates/*/src excluding test modules and tests.rs files, or scripts/), so a test-only text can never count. (2) The schema keeps behavioral and signature kinds exclusive, which blocks 23 test-only rows. Allow a pattern to carry a signature and signature_sample beside its behavioral test (keep each kind's own checks; update the contract text in the knowledge concept that owns critical signatures). Then for each of the 23 test-only rows and the 5 doctrine rows, add a signature only when the product prints a stable line on a recurrence of the lesson and the named test exercises that path; otherwise keep the specific reason. (3) Update vr-41.md table and counts; write vr-43.md with what changed per row and the new counts; an exception is never counted as done. Commit with trailer cell: vr-43.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- knowledge",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "every signature of the 52 matches non-test product text",
+        "no exception is counted as done"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03: 52 critical patterns need signature and regression test."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "6f66a551-d1b1-45bd-918c-4d7077adfd34"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-43t",
+    "title": "Check vr-43 independently",
+    "deps": [
+      "vr-43"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-43t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-43.md"
+    ],
+    "action": "Independent tester for cell vr-43. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-43$'), vr-43.md and vr-41.md. For every row marked both, check with rg that the signature text is printed by non-test product code and that the named test exists and passes. Recount statuses with a script. Check no test was weakened (git diff). Run the cell verify. Write commands, exit codes and findings to docs/history/verify-results/reports/vr-43t.md and commit with trailer cell: vr-43t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- knowledge",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03 independent check."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D14",
+      "d48316d2-4419-40ea-9d8a-d3cf91ab234b"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-44",
+    "title": "Show bench report time as not measured for runs with no recorded time and name its source",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/bench_group.rs",
+      "docs/history/verify-results/reports/vr-44.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-40t.md",
+      "docs/history/verify-results/reports/bench-r3.md"
+    ],
+    "action": "PRD BEE-04/10 follow-up of vr-40t. `bee bench report` puts round 1 rows with secs 0 (time not recorded before the vr-28 fix) into the mean and min of the secs column, and names no time source. Change it: a row with secs 0 or missing takes its time from the job directory (job.json created_at to activity.json SessionEnd at) when both exist, with source job-record; otherwise not measured and left out of the mean; print the measured count and source per cell. Unit tests with a temp store for each case. Run the built binary's `bench report` read-only against the store and paste the relevant lines into docs/history/verify-results/reports/vr-44.md; compare them to bench-r3.md. Commit with trailer cell: vr-44.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- bench",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "bench report never counts an unrecorded time as 0 seconds"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-04/10: token 0 in 162 runs is not measured."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D14",
+      "d48316d2-4419-40ea-9d8a-d3cf91ab234b"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-44t",
+    "title": "Check vr-44 independently",
+    "deps": [
+      "vr-44"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-44t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-44.md",
+      "docs/history/verify-results/reports/bench-r3.md"
+    ],
+    "action": "Independent tester for cell vr-44. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-44$') and vr-44.md. Run the built `bee bench report` read-only on the store; for at least 6 round 1 rows check the time by hand from .bee/mailbox/<job-id>/job.json and activity.json; confirm no unrecorded time is averaged as 0 and the source is named. Run the cell verify. Write commands, exit codes and findings to docs/history/verify-results/reports/vr-44t.md and commit with trailer cell: vr-44t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- bench",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed",
+        "No new bench run"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-04/10 independent check."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-45",
+    "title": "Refuse a UAT authority file whose directory chain the running user can write",
+    "deps": [
+      "vr-39t"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "docs/history/verify-results/reports/vr-45.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-39.md",
+      "docs/history/verify-results/reports/vr-39t.md"
+    ],
+    "action": "PRD BEE-02 follow-up of vr-39 and vr-39t. vr-39 checks only that allowed_signers itself is not writable by the running user; a writable parent directory lets a worker rename or replace the file. Resolve symlinks, then refuse the source (pending_human, human_authority_unconfigured) when the file or any ancestor directory up to the filesystem root is writable by the running user or owned by the running user with write bits, except a root-owned sticky directory. Fix every red finding of vr-39t that sits in vr-39 code; name each one. Add sandbox tests for a writable parent, a symlink to a protected file inside a writable directory, and a symlink from a protected path into a writable file. Write docs/history/verify-results/reports/vr-45.md and commit with trailer cell: vr-45.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "a writable directory on the authority file path never yields accepted"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 P1 from vr-36t: decision-layer trust."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-45t",
+    "title": "Check vr-45 independently",
+    "deps": [
+      "vr-45"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-45t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-45.md",
+      "docs/history/verify-results/reports/vr-39t.md"
+    ],
+    "action": "Independent tester for cell vr-45. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-45$') and report. In a throwaway sandbox (tempdir project and HOME, own test key, never a real UAT), build your own cases: writable parent directory, symlinked file and directory, replaced file after signing, a positive control from a protected path, the F5r forged store, a payload that names another allowed_signers path, and fixture evidence. Confirm that each vr-39t finding is fixed or named. Run the cell verify. Write commands, exit codes and findings to docs/history/verify-results/reports/vr-45t.md and commit with trailer cell: vr-45t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
