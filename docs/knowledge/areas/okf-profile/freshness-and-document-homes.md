@@ -12,8 +12,8 @@ bee:
   sources: [docs/history/knowledge-freshness-mechanic/CONTEXT.md, docs/history/knowledge-freshness-mechanic/plan.md, docs/history/knowledge-docs-in-the-flow/CONTEXT.md, docs/history/knowledge-docs-in-the-flow/plan.md, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "okf-profile: the document homes rule, the anchor and verified fields, the cap re-confirm step, the host seed step, the pull-rate measure, the read set, the templates rule and its three writing warnings, and the decision-link error"
   anchors: [packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs, packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/src/verbs/drivers/context_table.rs, packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/routing.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/search.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/context.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
-  verified_at: 2026-12-13
-  verified_commit: 1c3d5a15bb2522cbf732fdd2fbaaf32dbb29234e
+  verified_at: 2026-12-18
+  verified_commit: 5f23924b63ca81a1f99dc1c8528fbb0c9046641c
 ---
 
 # Bee OKF Profile (freshness, anchors and the document homes)
@@ -56,7 +56,7 @@ treated, lives in `docs/history/knowledge-freshness-mechanic/plan.md` under Appr
 cited here and not restated. Search, show, context and pack print each concept's grade; the session preamble
 prints one bundle-wide count of the grades, never a grade per concept.
 
-Patterns carry a date and no grade: they are neither anchored, seeded nor graded.
+A pattern has no grade and is never seeded, but it can carry `bee.anchors`, and `bee knowledge confirm` stamps a pattern the same way it stamps an area concept (it loads both `areas/` and `patterns/`).
 
 ## The cap step
 

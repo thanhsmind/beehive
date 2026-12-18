@@ -12,8 +12,8 @@ bee:
   sources: [docs/history/owner-brief/CONTEXT.md, docs/history/owner-brief/spec.md, docs/briefs/owner-brief.md]
   authoritative_for: "decision-memory: the owner brief contract"
   anchors: [packages/bee-rs/crates/bee/src/verbs/brief.rs, packages/bee-rs/crates/bee/src/verbs/backlog.rs, packages/bee-rs/crates/bee/src/doctor.rs, skills/bee-shaping/SKILL.md, skills/bee-planning/SKILL.md, skills/bee-capturing/SKILL.md]
-  verified_at: 2026-12-13
-  verified_commit: da5b78d6c80702038b71b4cd9144255ed56a417c
+  verified_at: 2026-12-18
+  verified_commit: a4c1656b0ebd26c858b668668af01f00e8ca325e
 ---
 
 # Decision Memory — The Owner Brief Contract
