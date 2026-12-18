@@ -1488,6 +1488,30 @@ use crate::version::BEE_VERSION;
         assert!(bundle_critical_patterns_digest(root, 5, None).is_none());
     }
 
+    #[test]
+    fn the_bundle_digest_leaves_out_an_expired_pattern_with_a_feature_bound_and_takes_it_back_once_renewed() {
+        let tmp = minimal_repo();
+        let root = tmp.path();
+        let pattern = |title: &str, expires: &str| {
+            format!("---\ntype: bee.pattern\ntitle: {title}\nbee:\n  expires_at: {expires}\n---\n{title} gadget.\n")
+        };
+        write(root, "docs/knowledge/patterns/p-live.md", &pattern("Live pattern", "2999-01-01"));
+        write(root, "docs/knowledge/patterns/p-old.md", &pattern("Old pattern", "2020-01-01"));
+        write(
+            root,
+            "docs/knowledge/index.md",
+            "# Index\n\n## Critical patterns\n- [Live](patterns/p-live.md)\n- [Old](patterns/p-old.md)\n\n## Next\n",
+        );
+        let digest = bundle_critical_patterns_digest(root, 5, Some("gadget-feature")).unwrap();
+        assert!(digest[0].starts_with("- 1 critical pattern(s)"), "{digest:?}");
+        assert!(!digest.iter().any(|l| l.contains("p-old.md")), "{digest:?}");
+
+        write(root, "docs/knowledge/patterns/p-old.md", &pattern("Old pattern", "2999-01-01"));
+        let digest = bundle_critical_patterns_digest(root, 5, Some("gadget-feature")).unwrap();
+        assert!(digest[0].starts_with("- 2 critical pattern(s)"), "{digest:?}");
+        assert!(digest.iter().any(|l| l.contains("p-old.md")), "{digest:?}");
+    }
+
     /// D3: the digest ranks by relevance to the bound feature's anchor
     /// instead of recency — and the header always names which mode produced
     /// the rows, so a stale or unbound repo degrades visibly, never silently.

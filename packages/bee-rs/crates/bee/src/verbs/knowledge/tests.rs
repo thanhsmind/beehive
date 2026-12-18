@@ -4571,6 +4571,59 @@ mod freshness_tests {
         let expected = parse_iso_date(&today_iso()).unwrap() + chrono::Duration::days(30);
         assert_eq!(field(&root, "stale", "expires_at"), Some(expected.format("%Y-%m-%d").to_string()));
     }
+
+    #[test]
+    fn expiry_window_falls_back_to_the_default_when_config_is_missing_or_not_positive() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        assert_eq!(expiry_days(root), DEFAULT_EXPIRY_DAYS);
+        for raw in ["0", "-5", "\"30\"", "null"] {
+            put(root, ".bee/config.json", &format!("{{\"knowledge\":{{\"expiry_days\":{raw}}}}}\n"));
+            assert_eq!(expiry_days(root), DEFAULT_EXPIRY_DAYS, "expiry_days {raw}");
+        }
+    }
+
+    #[test]
+    fn the_cli_hides_an_expired_pattern_in_search_list_and_context_until_confirm_restores_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(tmp.path()).unwrap().join("repo");
+        expiry_repo(&root);
+        put(
+            &root,
+            "docs/knowledge/tasks/w1/item.md",
+            "---\ntype: bee.work-item\ntitle: Gadget work\ndescription: gadget\nbee:\n  id: w1\n  lifecycle: active\n---\ngadget work\n",
+        );
+        put(&root, ".bee/onboarding.json", "{}\n");
+        let run =|args: &[&str]| super::report_upkeep_wiring_tests::verb_stdout(&root, args);
+        let stale_line = |out: &str| out.lines().find(|l| l.contains("stale.md")).map(str::to_string);
+
+        let search = run(&["search", "--text", "gadget"]);
+        assert!(search.contains("fresh.md") && stale_line(&search).is_none(), "{search}");
+        let search_all = run(&["search", "--text", "gadget", "--include-expired"]);
+        let line = stale_line(&search_all).unwrap_or_else(|| panic!("{search_all}"));
+        assert!(line.contains("[pattern, expired]"), "{line}");
+
+        let context = run(&["context", "--work", "w1", "--budget", "20000"]);
+        assert!(context.contains("fresh.md") && stale_line(&context).is_none(), "{context}");
+        let context_all = run(&["context", "--work", "w1", "--budget", "20000", "--include-expired"]);
+        let line = stale_line(&context_all).unwrap_or_else(|| panic!("{context_all}"));
+        assert!(line.contains(", expired)"), "{line}");
+
+        let list_json = run(&["list", "--include-expired", "--json"]);
+        assert_eq!(list_json.matches("\"expired\": true").count(), 1, "{list_json}");
+
+        let confirm = run(&["confirm", "--id", "stale"]);
+        assert!(confirm.contains("stale.md: confirmed at"), "{confirm}");
+        for args in [
+            &["search", "--text", "gadget"][..],
+            &["list"][..],
+            &["context", "--work", "w1", "--budget", "20000"][..],
+        ] {
+            let out = run(args);
+            let line = stale_line(&out).unwrap_or_else(|| panic!("{args:?} after confirm:\n{out}"));
+            assert!(!line.contains("expired"), "{args:?}: {line}");
+        }
+    }
 }
 
 mod report_upkeep_wiring_tests {
