@@ -115,7 +115,7 @@ fn without_test_module(text: &str) -> &str {
 }
 
 fn product_text() -> String {
-    let mut out = String::new();
+    let mut files: Vec<(std::path::PathBuf, String)> = Vec::new();
     let mut stack = vec![repo_root().join("scripts")];
     let crates = repo_root().join("packages/bee-rs/crates");
     for krate in std::fs::read_dir(&crates).unwrap().flatten() {
@@ -130,17 +130,33 @@ fn product_text() -> String {
                 if name != "tests" {
                     stack.push(path);
                 }
-            } else if path.extension().is_some_and(|e| e == "rs") {
-                if name != "tests.rs" {
-                    let text = std::fs::read_to_string(&path).unwrap_or_default();
-                    out.push_str(without_test_module(&text));
-                    out.push('\n');
-                }
-            } else if path.extension().is_some_and(|e| e == "sh") && path.starts_with(repo_root().join("scripts")) {
-                out.push_str(&std::fs::read_to_string(&path).unwrap_or_default());
-                out.push('\n');
+            } else if path.extension().is_some_and(|e| e == "rs") || (path.extension().is_some_and(|e| e == "sh") && path.starts_with(repo_root().join("scripts"))) {
+                let text = std::fs::read_to_string(&path).unwrap_or_default();
+                files.push((path, text));
             }
         }
+    }
+    let test_mod = Regex::new(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+(\w+)\s*;").unwrap();
+    let mut test_files: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    test_files.insert("tests".to_string());
+    for (_, text) in &files {
+        for cap in test_mod.captures_iter(text) {
+            test_files.insert(cap[1].to_string());
+        }
+    }
+    let mut out = String::new();
+    for (path, text) in &files {
+        if path.extension().is_some_and(|e| e == "sh") {
+            out.push_str(text);
+        } else {
+            let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+            let owner = if stem == "mod" { path.parent().and_then(|d| d.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() } else { stem };
+            if test_files.contains(&owner) {
+                continue;
+            }
+            out.push_str(without_test_module(text));
+        }
+        out.push('\n');
     }
     let placeholder = Regex::new(r"\{[A-Za-z0-9_:.#?]*\}").unwrap();
     let filled = placeholder.replace_all(&out, "7").into_owned();
