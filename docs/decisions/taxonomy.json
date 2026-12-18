@@ -1151,6 +1151,7 @@
     "verdict",
     "contract:ku-confirm-20261218",
     "contract:ku-confirm-20261218-gap",
-    "verify-protocol"
+    "verify-protocol",
+    "contract:windows-test-run"
   ]
 }
