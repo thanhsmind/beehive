@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"verify-results\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"verify-results\" (lane).",
+  "next_action": "Merged into main at fa27c45; reload the product and test \"verify-results\", then either approve uat (\"bee gate --name uat --approved true --lane verify-results\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-18T04:43:50.357Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: verify-results",
+    "asked_at": "2026-12-18T08:52:36.598Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "high-risk",
@@ -3861,19 +3866,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-18T08:35:40.068Z",
-    "branch": "wt/verify-results",
-    "worktree_id": "beehive--wt--verify-results",
-    "uat": "pending",
-    "blocked_by": [
-      "scribing-debt",
-      "judge-debt",
-      "dissent-debt",
-      "leader-check",
-      "routing",
-      "doc-deferral"
-    ]
   }
 }
