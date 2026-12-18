@@ -73,14 +73,17 @@ pub(crate) fn under_allowed_prefix_intake(rel: &str) -> bool {
 
 /// provenance: guards.mjs DIRECT_EDIT_DENY. E2 (guard-hardening) extends the
 /// set to the cells/lanes stores and the onboarding marker.
-pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> {
-    // E2: whole CLI-owned stores — any .json under the prefix is owned.
-    let prefix_json =
-        |prefix: &str| normalized.starts_with(prefix) && normalized.ends_with(".json");
-    if prefix_json(".bee/cells/") {
-        return Some("bee cells add/finish");
-    }
-    if prefix_json(".bee/lanes/") {
+pub(crate) fn direct_edit_message(normalized: &str, verb: &str) -> String {
+    format!(
+        "bee direct-edit guard: \"{}\" is CLI-owned — direct edits are blocked in every phase. \
+Hand-edited state files reintroduce schema drift (the exact class the CLI validates away). \
+FIX: use {} instead of editing this file directly.",
+        normalized, verb
+    )
+}
+
+pub(crate) fn store_write_verb(normalized: &str) -> Option<&'static str> {
+    if normalized.starts_with(".bee/lanes/") && normalized.ends_with(".json") {
         return Some("bee state start-feature --as-lane / bee state set --lane");
     }
     if normalized == ".bee/audit.jsonl" {
@@ -88,6 +91,19 @@ pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> {
     }
     if normalized.starts_with(".bee/runtime/workflows/") {
         return Some("bee gate / bee state / bee workflow verbs: workflow records change through the CLI only, never by hand");
+    }
+    None
+}
+
+pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> {
+    // E2: whole CLI-owned stores — any .json under the prefix is owned.
+    let prefix_json =
+        |prefix: &str| normalized.starts_with(prefix) && normalized.ends_with(".json");
+    if prefix_json(".bee/cells/") {
+        return Some("bee cells add/finish");
+    }
+    if let Some(verb) = store_write_verb(normalized) {
+        return Some(verb);
     }
     match normalized {
         ".bee/state.json" => Some("bee state set --owner <selected pre-mutation phase>, or the dedicated state gate/worker/scribing-run verb"),
@@ -852,8 +868,6 @@ fn store_path_extent(command: &str, at: usize) -> String {
     command[start..end].to_string()
 }
 
-/// An inline interpreter program that names a bee store path and carries a
-/// write marker is a write to that path. Reads (no marker) stay allowed.
 fn interpreter_store_targets(command: &str, tokens: &[String]) -> Vec<String> {
     if !tokens.iter().any(|t| is_interpreter_head(t)) {
         return Vec::new();
@@ -873,6 +887,77 @@ fn interpreter_store_targets(command: &str, tokens: &[String]) -> Vec<String> {
         }
     }
     out
+}
+
+fn names_store_record(operand: &str) -> bool {
+    operand.ends_with(".json")
+        || operand.ends_with(".jsonl")
+        || STORE_NAME_HITS.iter().any(|(needle, _)| operand.contains(needle))
+}
+
+fn perl_in_place_flag(token: &str) -> bool {
+    let Some(cluster) = token.strip_prefix('-').filter(|c| !c.starts_with('-')) else {
+        return false;
+    };
+    for c in cluster.chars() {
+        match c {
+            'i' => return true,
+            'e' | 'E' | 'M' | 'm' | 'I' | 'x' | 'C' | 'd' | 'D' | 'V' | 'F' => return false,
+            _ => {}
+        }
+    }
+    false
+}
+
+fn shell_write_operands(cmd: &str, args: &[String]) -> Vec<String> {
+    let flagless = |skip_script: bool| -> Vec<String> {
+        let mut out = Vec::new();
+        let mut j = 0usize;
+        while j < args.len() {
+            let t = &args[j];
+            if skip_script && matches!(t.as_str(), "-e" | "-E") {
+                j += 2;
+                continue;
+            }
+            if !t.starts_with('-') {
+                out.push(t.clone());
+            }
+            j += 1;
+        }
+        out
+    };
+    match cmd {
+        "perl" if args.iter().any(|t| perl_in_place_flag(t)) => flagless(true),
+        "dd" => args
+            .iter()
+            .filter_map(|t| t.strip_prefix("of=").map(str::to_string))
+            .collect(),
+        "truncate" => flagless(false),
+        "install" | "rsync" | "ln" => {
+            let mut out = Vec::new();
+            let mut j = 0usize;
+            while j < args.len() {
+                let t = &args[j];
+                if matches!(t.as_str(), "-t" | "--target-directory") {
+                    if let Some(dir) = args.get(j + 1) {
+                        out.push(dir.clone());
+                    }
+                    j += 2;
+                    continue;
+                }
+                if let Some(dir) = t.strip_prefix("--target-directory=") {
+                    out.push(dir.to_string());
+                }
+                j += 1;
+            }
+            let operands = flagless(false);
+            if let Some(last) = operands.last() {
+                out.push(last.clone());
+            }
+            out
+        }
+        _ => Vec::new(),
+    }
 }
 
 pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
@@ -1155,6 +1240,19 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
                 broad_write = true;
             }
             i = last + 1;
+            continue;
+        }
+        if at_head && matches!(cmd, "perl" | "dd" | "truncate" | "install" | "rsync" | "ln") {
+            let mut end = i + 1;
+            while end < tokens.len() && !is_separator(&tokens[end]) {
+                end += 1;
+            }
+            for t in shell_write_operands(cmd, &tokens[i + 1..end]) {
+                if names_store_record(&t) {
+                    add_target(&t, &mut broad_write, &mut paths);
+                }
+            }
+            i = end;
             continue;
         }
         at_head = false;

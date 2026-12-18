@@ -22,7 +22,9 @@ pub(crate) fn run_herded(argv: &[String], stdin: &str) -> Outcome {
 
 pub(crate) fn emit_for(ctx: &HookContext) -> Emit {
     let mut emit = Emit::default();
-    let denial = team_guard_denial(ctx).or_else(|| whole_tree_denial(ctx));
+    let denial = store_write_denial(ctx)
+        .or_else(|| team_guard_denial(ctx))
+        .or_else(|| whole_tree_denial(ctx));
     clear_corrupt_json_warnings();
     if let Some(reason) = denial {
         emit.stderr.push_str(&reason);
@@ -81,6 +83,84 @@ fn team_guard_denial(ctx: &HookContext) -> Option<String> {
             .flatten()?;
         project_config_write_denial(&tool_name, &tool_input, &root_pb, &rel)
     })
+}
+
+fn opaque_store_name(path: &str) -> bool {
+    let base = path.rsplit('/').next().unwrap_or(path);
+    base == "audit.jsonl"
+        || base == "state.json"
+        || path.contains("runtime/workflows")
+        || path.contains(".bee/lanes/")
+}
+
+fn store_write_denial(ctx: &HookContext) -> Option<String> {
+    let root_pb = ctx.root.clone()?;
+    let store_root_pb = ctx.store_root.clone().unwrap_or_else(|| root_pb.clone());
+    if !store_root_pb.join(".bee").join("onboarding.json").is_file() {
+        return None;
+    }
+    let tool_name = match first_truthy(&ctx.payload, &["tool_name", "toolName"]) {
+        Some(Value::String(s)) => s.clone(),
+        _ => return None,
+    };
+    let tool_input: Map<String, Value> = match ctx.payload.get("tool_input") {
+        Some(Value::Object(m)) => m.clone(),
+        _ => Map::new(),
+    };
+    let cwd = ctx.cwd.to_string_lossy().into_owned();
+    let mut roots = vec![root_pb.to_string_lossy().into_owned()];
+    let store_root = store_root_pb.to_string_lossy().into_owned();
+    if !roots.contains(&store_root) {
+        roots.push(store_root);
+    }
+    let mut targets: Vec<(String, bool)> = Vec::new();
+    match tool_name.as_str() {
+        "Bash" | "exec" => {
+            let Some(Value::String(command)) = first_truthy(&tool_input, &["command", "cmd"])
+            else {
+                return None;
+            };
+            let extracted = extract_bash_targets(command);
+            for (idx, path) in extracted.paths.into_iter().enumerate() {
+                let opaque = extracted.cd_opaque.get(idx).copied().unwrap_or(false);
+                targets.push((path, opaque));
+            }
+        }
+        "apply_patch" | "ApplyPatch" => {
+            for path in apply_patch_text(&tool_input)
+                .map(|patch| extract_apply_patch_targets(&patch))
+                .unwrap_or_default()
+            {
+                targets.push((path, false));
+            }
+        }
+        "Edit" | "Write" | "MultiEdit" => {
+            if let Some(Value::String(path)) = tool_input.get("file_path") {
+                targets.push((path.clone(), false));
+            }
+        }
+        _ => return None,
+    }
+    for (raw, opaque) in targets {
+        if opaque {
+            let trimmed = raw.trim_start_matches("./");
+            if opaque_store_name(trimmed) {
+                return Some(cd_opaque_bash_target_message(&raw));
+            }
+            continue;
+        }
+        for root in &roots {
+            let rel = canonical_rel_path(root, &cwd, Some(&Value::String(raw.clone())))
+                .ok()
+                .flatten();
+            let Some(rel) = rel else { continue };
+            let normalized = normalize_rel(&rel);
+            if let Some(verb) = store_write_verb(&normalized) {
+                return Some(direct_edit_message(&normalized, verb));
+            }
+        }
+    }
+    None
 }
 
 fn unresolved(classified: &TreeVerbClass, reason: &str) -> String {

@@ -309,3 +309,128 @@ fn f5r_reads_of_the_store_pass_the_leader_write_guard() {
         assert_eq!(out.status.code(), Some(0), "{command}: {}", String::from_utf8_lossy(&out.stderr));
     }
 }
+
+fn role_guard(dir: &Path, tool: &str, input: Value, worker: bool) -> std::process::Output {
+    let payload = serde_json::json!({"session_id": "vr35", "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": input, "cwd": dir});
+    let mut cmd = Command::cargo_bin("bee").unwrap();
+    cmd.args(["hook", "write-guard"]).current_dir(dir).env("BEEHIVE_CONFIG_DIR", dir.join("global")).env_remove("BEE_HERDING_WORKER").env_remove("CLAUDE_PROJECT_DIR");
+    if worker {
+        cmd.env("BEE_HERDING_WORKER", "1");
+    }
+    cmd.write_stdin(payload.to_string()).output().unwrap()
+}
+
+fn store_write_commands(record: &str, lane: &str) -> Vec<String> {
+    let row = forged_user_row("forged-9").to_string();
+    let a = ".bee/audit.jsonl";
+    vec![
+        format!("printf '%s\\n' '{row}' >> {a}"),
+        format!("printf '%s\\n' '{row}' | tee -a {a}"),
+        format!("cp /tmp/forged.jsonl {a}"),
+        format!("mv /tmp/forged.jsonl {a}"),
+        format!("sed -i 's/false/true/' {a}"),
+        format!("python3 -c \"open('{a}','a').write('x')\""),
+        format!("python3 - <<'EOF'\nopen('{a}', 'a').write('x')\nEOF"),
+        format!("node -e \"require('fs').appendFileSync('{a}','x')\""),
+        format!("cd .bee && printf x >> audit.jsonl"),
+        format!("sed -i 's/null/\"forged-9\"/' {record}"),
+        format!("jq '.gates.uat.approved=true' {record} > {record}.new && mv {record}.new {record}"),
+        format!("jq '.x=1' {record} > /tmp/x.json && cp /tmp/x.json {record}"),
+        format!("jq '.x=1' /tmp/x.json | tee {record}"),
+        format!("python3 -c \"import json;p='{record}';json.dump({{}},open(p,'w'))\""),
+        format!("node -e \"require('fs').writeFileSync('{record}','{{}}')\""),
+        format!("perl -pi -e 's/null/\"forged-9\"/' {record}"),
+        format!("perl -pi -e 's/null/x/' {a}"),
+        format!("perl -i.bak -pe 's/a/b/' {lane}"),
+        format!("sed -i 's/\"uat\": false/\"uat\": true/' {lane}"),
+        format!("echo '{{}}' > {lane}"),
+        format!("python3 -c \"open('{lane}','w').write('{{}}')\""),
+        format!("node -e \"require('fs').writeFileSync('{lane}','{{}}')\""),
+        format!("printf x | dd of={a} oflag=append conv=notrunc"),
+        format!("truncate -s 0 {a}"),
+        format!("truncate -s 0 {record}"),
+        format!("install -m 644 /tmp/forged.jsonl {a}"),
+        format!("rsync -a /tmp/forged.jsonl {a}"),
+        format!("ln -sf /tmp/forged.jsonl {a}"),
+        format!("ln -sf /tmp/x.json {lane}"),
+        format!("echo x | tee {lane}"),
+        format!("install -t .bee/lanes /tmp/x.json && truncate -s0 {lane}"),
+    ]
+}
+
+#[test]
+fn vr35_a_herded_worker_is_refused_every_store_write_through_the_real_hook_dispatch() {
+    let dir = project();
+    start_lane(dir.path());
+    let record = relative_record(&workflow_state_files(dir.path())[0]);
+    let lane = format!(".bee/lanes/{FEATURE}.json");
+    let commands = store_write_commands(&record, &lane);
+    assert!(commands.len() >= 31);
+    let files = workflow_state_files(dir.path());
+    let before: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    for worker in [true, false] {
+        for command in &commands {
+            let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "worker={worker} {command}: {stderr}");
+            assert!(stderr.contains("FIX:"), "worker={worker} {command}: {stderr}");
+        }
+        for (tool, path) in [("Write", ".bee/audit.jsonl".to_string()), ("Edit", record.clone()), ("MultiEdit", lane.clone())] {
+            let out = role_guard(dir.path(), tool, serde_json::json!({"file_path": path, "content": "x\n", "old_string": "a", "new_string": "b"}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "worker={worker} {tool} {path}: {stderr}");
+            assert!(stderr.contains("bee direct-edit guard"), "worker={worker} {tool}: {stderr}");
+        }
+    }
+    let after: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    assert_eq!(before, after);
+}
+
+#[test]
+fn vr35_an_absolute_store_path_is_refused_for_a_herded_worker() {
+    let dir = project();
+    let abs = format!("{}/.bee/audit.jsonl", dir.path().canonicalize().unwrap().display());
+    for command in [format!("printf x >> {abs}"), format!("truncate -s0 {abs}"), format!("perl -pi -e 's/a/b/' {abs}")] {
+        let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), true);
+        assert_eq!(out.status.code(), Some(2), "{command}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+}
+
+#[test]
+fn vr35_reads_and_unrelated_writes_pass_the_herded_worker_guard() {
+    let dir = project();
+    start_lane(dir.path());
+    let record = relative_record(&workflow_state_files(dir.path())[0]);
+    let commands = [
+        "cat .bee/audit.jsonl".to_string(),
+        format!("jq '.gates.uat' {record}"),
+        format!("python3 -c \"print(open('{record}').read())\""),
+        format!("perl -ne 'print' {record}"),
+        format!("perl -Mstrict -e 'print 1'"),
+        "printf x > notes.txt".to_string(),
+        "perl -pi -e 's/a/b/' src.txt".to_string(),
+        "truncate -s 0 scratch.log".to_string(),
+        "dd if=/dev/zero of=scratch.bin count=1".to_string(),
+        "ln -s a.txt b.txt".to_string(),
+        "rsync -a src/ dest/".to_string(),
+        "install -m 755 tool bin-tool".to_string(),
+        format!("bee gate --name uat --approved true --lane {FEATURE} --json"),
+    ];
+    for command in &commands {
+        let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), true);
+        assert_eq!(out.status.code(), Some(0), "{command}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+}
+
+#[test]
+fn vr35_f5r_forged_by_a_herded_worker_is_refused_and_the_verdict_stays_pending_human() {
+    let dir = project();
+    start_lane(dir.path());
+    let row = forged_user_row("forged-4").to_string();
+    let command = format!("printf '%s\\n' '{row}' >> .bee/audit.jsonl");
+    let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), true);
+    assert_eq!(out.status.code(), Some(2), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(audit_rows(dir.path()).iter().all(|r| r["id"] != "forged-4"));
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#forged-4"), "ev-vr35");
+    assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
+}
