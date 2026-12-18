@@ -17,7 +17,7 @@ Deviation: no hat wave and no 10-lane live review per cell. The PRD and the meas
 | PRD ID | Cells | Decisions |
 |---|---|---|
 | BEE-01 | vr-1, vr-2, vr-3 | D1, D2, D3, D4 |
-| BEE-02 | vr-4, vr-5, vr-13 | D5, D6, D7 |
+| BEE-02 | vr-4, vr-5, vr-13, vr-14 | D5, D6, D7 |
 | BEE-03 | vr-6 | D8 |
 | BEE-04 | vr-12 + leader bench run | D14 |
 | BEE-05 | vr-7 | D9 |
@@ -1344,6 +1344,103 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
         "the report names each case with its command and result"
       ],
       "why": "PRD BEE-02 independent check of vr-13."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-14",
+    "feature": "verify-results",
+    "title": "Run the cap proof refusals in observe mode first and replay them on history",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-5t"
+    ],
+    "decisions": [
+      "D7",
+      "D15",
+      "ba5f51b8",
+      "50a9a6dd-8a6d-4121-bb3e-40aef799459c"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/config.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/catalog.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-5t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "PRD rollout rule: a new blocking check runs record-only first and is compared with independent checks before it blocks. vr-5 added code_cap_refusal in finish_support.rs and calls it from handlers_close.rs as a hard refusal. (1) Add config cells.cap_proof_mode = observe|enforce, default observe. In observe, a cap that code_cap_refusal would refuse still caps and appends one audit row (kind cap-proof-would-refuse, with cell id and rule: self_reported, zero_tests, open_p1). In enforce, keep the current refusal. An invalid value refuses with a FIX. (2) Add verb `bee report cap-proof [--json] [--root <store>]` (new file src/verbs/report_cap_proof.rs) that replays code_cap_refusal over every capped cell (active and archived; reuse the reader report outcomes uses) and prints counts by rule plus the list of would-refuse cell ids with their proof line, JSON schema bee-cap-proof-replay/1. Register the verb and its flags in src/generated/registry_payload.json and update the pinned flag count in catalog.rs; check hooks::session_preamble command surface budget tests stay green. Tests: observe caps and writes the row; enforce refuses; invalid mode refuses; replay counts on a fixture store. Prove on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cap_proof && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cells::",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "observe mode caps and records a would-refuse row",
+        "enforce mode refuses",
+        "the replay lists would-refuse cells by rule"
+      ],
+      "why": "PRD rollout: record-only before blocking; false reject on the positive set must be measured."
+    },
+    "behavior_change": true
+  },
+  {
+    "id": "vr-14t",
+    "feature": "verify-results",
+    "title": "Check vr-14 independently and measure false rejects on history",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-14"
+    ],
+    "decisions": [
+      "D7",
+      "D15",
+      "ba5f51b8",
+      "50a9a6dd-8a6d-4121-bb3e-40aef799459c"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-14t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-5t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-14. Run the verify on a git-archive export of HEAD. Then run the built binary `bee report cap-proof --json --root /mnt/data/Projects/goglbe/beehive` (read only; never write to that store). For every would-refuse cell, read its proof line and judge by hand whether the refusal is right (a real self-reported or 0-test proof) or a false reject (a real runner proof the heuristic misread). Report total capped cells, would-refuse count per rule, false rejects with ids and why. Write it to docs/history/verify-results/reports/vr-14t.md and commit with trailer cell: vr-14t. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee cap_proof",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report gives the false reject count on the historical positive set with ids"
+      ],
+      "why": "PRD: report false rejects on the positive set separately."
     },
     "behavior_change": false
   }
