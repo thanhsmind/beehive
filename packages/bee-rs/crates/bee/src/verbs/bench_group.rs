@@ -1167,6 +1167,7 @@ mod tests {
         step: f64,
         removed: Vec<PathBuf>,
         worktree_fails: bool,
+        variant_fails: bool,
         regression_green: bool,
     }
 
@@ -1186,6 +1187,7 @@ mod tests {
                 step: 1.0,
                 removed: vec![],
                 worktree_fails: false,
+                variant_fails: false,
                 regression_green: false,
             }
         }
@@ -1231,7 +1233,7 @@ mod tests {
         }
         fn apply_variant(&mut self, w: &Path, drops: &[Drop]) -> Result<(), String> {
             self.variants_applied.borrow_mut().push(format!("{}|{}", w.display(), drops.len()));
-            Ok(())
+            if self.variant_fails { Err("the critical digest matched nothing".to_string()) } else { Ok(()) }
         }
         fn head(&self, _: &Path) -> String {
             "deadbeef".to_string()
@@ -2003,5 +2005,33 @@ mod tests {
         let missing = parse(&a(&["bench", "run", "--tasks", "t1", "--setups", "opus", "--dry-run", "--variants", "nope.json"])).unwrap();
         assert!(execute(tmp.path(), &missing, Some(&mut host), TS).unwrap_err().contains("cannot read the variants file"));
         assert!(parse(&a(&["bench", "report", "--variants", "x"])).is_none());
+    }
+
+    #[test]
+    fn bench_variant_drops_refuse_a_bench_named_worktree_nested_inside_the_store() {
+        let (_tmp, root, _wt) = bench_tree();
+        let nested = root.join("repo--bench-t1-ablate-opus-1");
+        std::fs::create_dir_all(nested.join("docs/knowledge")).unwrap();
+        std::fs::copy(root.join("docs/knowledge/index.md"), nested.join("docs/knowledge/index.md")).unwrap();
+        let err = apply_drops(&root, &nested, &[Drop::CriticalDigest]).unwrap_err();
+        assert!(err.contains("not a bench run worktree"), "{err}");
+        assert!(std::fs::read_to_string(nested.join("docs/knowledge/index.md")).unwrap().contains("c1"));
+    }
+
+    #[test]
+    fn bench_variant_that_fails_to_apply_records_an_error_row_removes_the_worktree_and_launches_nothing() {
+        let tmp = store();
+        let variants = parse_variants(&shipped("ablation.json")).unwrap();
+        let mut host = finishing(&line("m1", 10, 20));
+        host.variant_fails = true;
+        let r = run_batch_variants(tmp.path(), &mut host, &Caps::default(), "b1", &[task()], &setups(&["opus"]), &variants[2..3], 1, false, TS);
+        assert_eq!(r.rows.len(), 1);
+        assert_eq!(r.rows[0]["outcome"], "error");
+        assert_eq!(r.rows[0]["variant"], "no-critical-digest");
+        assert!(r.rows[0]["note"].as_str().unwrap().contains("matched nothing"));
+        assert_eq!(r.rows[0]["guard_denies"], 0);
+        assert!(host.launched.borrow().is_empty());
+        assert_eq!(host.removed.len(), 1);
+        assert!(host.removed[0].to_string_lossy().contains("--bench-t1-no-critical-digest-opus-1"));
     }
 }
