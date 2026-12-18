@@ -454,7 +454,7 @@ use crate::version::BEE_VERSION;
         write(
             tmp.path(),
             ".bee/config.json",
-            r#"{"commands":{"test":"npm test"},"doc_viewer":{"base_url":"http://host:7700","project":"p"}}"#,
+            r#"{"commands":{"test":"npm test"},"doc_viewer":{"base_url":"http://host:7700","project":"p"},"preamble":{"layers":["core","project","task","reference"]}}"#,
         );
         let text = render(tmp.path());
         assert!(text.contains("### Command surface"), "{text}");
@@ -982,7 +982,7 @@ use crate::version::BEE_VERSION;
             root,
             ".bee/config.json",
             &format!(
-                r#"{{"gate_bypass":"total","ship_visibility":"draft-pr","commands":{{"test":"PATH=\"${{CARGO_HOME:-$HOME/.cargo}}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml","verify":"PATH=\"${{CARGO_HOME:-$HOME/.cargo}}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml"}},"doc_viewer":{{"base_url":"http://10.255.255.254:7700","project":"beedashboard"}},"team":{{"claude":{{{team}}}}}}}"#
+                r#"{{"gate_bypass":"total","ship_visibility":"draft-pr","commands":{{"test":"PATH=\"${{CARGO_HOME:-$HOME/.cargo}}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml","verify":"PATH=\"${{CARGO_HOME:-$HOME/.cargo}}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml"}},"doc_viewer":{{"base_url":"http://10.255.255.254:7700","project":"beedashboard"}},"preamble":{{"layers":["core","project","task","reference"]}},"team":{{"claude":{{{team}}}}}}}"#
             ),
         );
         write(

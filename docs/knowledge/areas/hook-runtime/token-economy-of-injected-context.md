@@ -343,3 +343,13 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
 Read when: a handoff label reads "context 0k tokens past 120k mark", or a context reading of 0 counts as past the mark.
 
 The session record's `context.tokens` is written only after a Bash bee verb, so a session that never ran one has no reading. An absent reading turned into 0 (`unwrap_or(0)`) and the context-mark line and every `bee state handoff send` label read past the mark. Now a 0 reading is parsed as none in `session_context_tokens` and the write guard never records it. `handoff send` is gone as a dispatcher (`own-project-handoff` D4); the 0-reading rule stands. The mark stays advisory. Decisions: `docs/history/handoff-reading-and-followup/CONTEXT.md` D1, D2.
+
+## The preamble loads in layers, and `bee report context --preamble` prices them
+
+Read when: the session preamble lists every command name again, a section needs a layer, or you want the first-turn token cost and rule-retrieval hits of a layer set.
+
+The preamble tags each section core (always), project (standard commands, doc links, project map, recent decisions, critical-pattern digest), task (route and principles, handoff, knowledge bridge, scribing, fix-at, ladder, open maps) or reference (the command-name list). `preamble.layers` in `.bee/config.json` picks the set; the default is core, project, task, and core is always on. Reference off leaves one pointer line naming `bee <verb> --help --brief` and `bee route`. A listed name that is not a layer is ignored.
+
+Why the command list left the default: it was the one section that grew with the verb count and answered a question the reader can ask on demand. The rejected option was to keep it and shorten the names; the list still scaled with the registry.
+
+The measure verb renders each layer set with no byte budget, so the drop order does not hide a layer's size. Its probe is a heuristic, and "found" is a guess at retrieval: a verb counts when it is in the rendered text, in `.bee/playbooks` or LEADER.md text, or in `docs/knowledge` text. Run it to read the current numbers; they are not recorded here because the store and the registry change them.

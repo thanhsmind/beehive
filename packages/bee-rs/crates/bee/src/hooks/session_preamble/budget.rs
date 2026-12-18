@@ -171,6 +171,49 @@ pub(crate) fn command_surface_section() -> Vec<String> {
     lines
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PreambleLayer {
+    Core,
+    Project,
+    Task,
+    Reference,
+}
+
+impl PreambleLayer {
+    pub(crate) const ALL: [PreambleLayer; 4] =
+        [PreambleLayer::Core, PreambleLayer::Project, PreambleLayer::Task, PreambleLayer::Reference];
+    pub(crate) const DEFAULT: [PreambleLayer; 3] =
+        [PreambleLayer::Core, PreambleLayer::Project, PreambleLayer::Task];
+
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            PreambleLayer::Core => "core",
+            PreambleLayer::Project => "project",
+            PreambleLayer::Task => "task",
+            PreambleLayer::Reference => "reference",
+        }
+    }
+
+    fn parse(raw: &str) -> Option<PreambleLayer> {
+        PreambleLayer::ALL.into_iter().find(|l| l.name() == raw)
+    }
+}
+
+pub(crate) fn preamble_layers(config: &Map<String, Value>) -> Vec<PreambleLayer> {
+    let listed = config
+        .get("preamble")
+        .and_then(|p| p.get("layers"))
+        .and_then(Value::as_array)
+        .map(|items| items.iter().filter_map(|v| v.as_str().and_then(PreambleLayer::parse)).collect::<Vec<_>>());
+    let mut layers = listed.unwrap_or_else(|| PreambleLayer::DEFAULT.to_vec());
+    if !layers.contains(&PreambleLayer::Core) {
+        layers.insert(0, PreambleLayer::Core);
+    }
+    layers
+}
+
+pub(crate) const REFERENCE_POINTER_LINE: &str = "- Command surface not listed (preamble layer `reference` is off): `bee <verb> --help --brief` shows a verb's flags, `bee route` classifies a task.";
+
 const TEST_COMMAND_NOTE: &str = "full suite, once per feature: `bee test` before `bee worktree merge`; a cell verify adds a filter";
 
 pub(crate) fn standard_command_line(key: &str, command: &str) -> String {
@@ -595,6 +638,17 @@ pub fn build_session_preamble_within(
     runtime: &str,
     budget_bytes: usize,
 ) -> String {
+    build_session_preamble_layered(root, session_id, handoff_outcome, runtime, budget_bytes, None)
+}
+
+pub(crate) fn build_session_preamble_layered(
+    root: &Path,
+    session_id: Option<&str>,
+    handoff_outcome: Option<&HandoffOutcome>,
+    runtime: &str,
+    budget_bytes: usize,
+    layers_override: Option<&[PreambleLayer]>,
+) -> String {
     let runtime = if crate::verbs::drivers::DISPATCH_RUNTIMES.contains(&runtime) {
         runtime
     } else {
@@ -653,6 +707,11 @@ pub fn build_session_preamble_within(
         }
     }
     let config = read_config_raw_open(root);
+    let layers: Vec<PreambleLayer> = match layers_override {
+        Some(set) => set.to_vec(),
+        None => preamble_layers(&config),
+    };
+    let on = |layer: PreambleLayer| layers.contains(&layer);
     for line in bypass_banner_lines(bypass_level(&config)) {
         lines.push(line);
     }
@@ -670,7 +729,7 @@ pub fn build_session_preamble_within(
         lines.push(
             "- Route: not bound to this session — classify the task, then run `bee orient --class <c>` for its playbook and principles".to_string(),
         );
-    } else if let Some(route) = active.get("route").filter(|r| truthy(r)) {
+    } else if let Some(route) = active.get("route").filter(|r| truthy(r)).filter(|_| on(PreambleLayer::Task)) {
         let flags = vget(route, "flags");
         let (flag_count, flag_list) = match flags {
             Some(Value::Array(items)) => (items.len().to_string(), js_join(items, ",")),
@@ -695,7 +754,8 @@ pub fn build_session_preamble_within(
             &crate::principles::Hints::from_route(route),
         ));
     }
-    if handoff_outcome.map(|o| o.ok).unwrap_or(false) {
+    if !on(PreambleLayer::Task) {
+    } else if handoff_outcome.map(|o| o.ok).unwrap_or(false) {
         // fsh-10 (D1): adoption succeeded — start-now, no confirmation needed.
         // adoptHandoff already cleared .bee/HANDOFF.json, so `handoff` above
         // is already None by the time this renders — handoff_outcome is the
@@ -735,7 +795,7 @@ pub fn build_session_preamble_within(
         .copied()
         .filter(|key| opt_truthy(commands.get(*key)))
         .collect();
-    if !recorded_keys.is_empty() {
+    if !recorded_keys.is_empty() && on(PreambleLayer::Project) {
         lines.push(String::new());
         lines.push("### Standard commands (host project)".to_string());
         for key in &recorded_keys {
@@ -786,7 +846,11 @@ pub fn build_session_preamble_within(
     // session_preamble/tests.rs (`ends_with`).
     let surface_start = lines.len();
     lines.push(String::new());
-    lines.extend(command_surface_section());
+    if on(PreambleLayer::Reference) {
+        lines.extend(command_surface_section());
+    } else {
+        lines.push(REFERENCE_POINTER_LINE.to_string());
+    }
     blocks.push(("Command surface", surface_start, lines.len()));
 
     // doc-viewer-links (decision 4205835b): rendered only when the key
@@ -794,7 +858,7 @@ pub fn build_session_preamble_within(
     // today. Placed right after Standard commands, never appended at the
     // end: the closing trailer's exact bytes are pinned by
     // session_preamble/tests.rs (`ends_with`).
-    if let Some(prefix) = doc_viewer_prefix(&config) {
+    if let Some(prefix) = doc_viewer_prefix(&config).filter(|_| on(PreambleLayer::Project)) {
         lines.push(String::new());
         lines.push("### Doc links".to_string());
         lines.push(format!(
@@ -804,7 +868,7 @@ pub fn build_session_preamble_within(
 
     // okf-8 (D38): the startup bridge sits ahead of the project map. D2:
     // reads the session's active feature, not pipeline_record unconditionally.
-    let knowledge = knowledge_context_lines(root, &active);
+    let knowledge = if on(PreambleLayer::Task) { knowledge_context_lines(root, &active) } else { Vec::new() };
     if !knowledge.is_empty() {
         lines.push(String::new());
         lines.extend(knowledge);
@@ -812,12 +876,17 @@ pub fn build_session_preamble_within(
 
     let project_map_start = lines.len();
     lines.push(String::new());
-    lines.extend(project_map_lines(root, bundle));
-    blocks.push(("Project map", project_map_start, lines.len()));
+    if on(PreambleLayer::Project) {
+        lines.extend(project_map_lines(root, bundle));
+        blocks.push(("Project map", project_map_start, lines.len()));
+    } else {
+        lines.pop();
+    }
 
     // D11: capture-mode spine. okf-integration-close-f4 D3: the nudge names
     // the RESOLVED target rather than hardcoding docs/specs/.
-    let (debt_count, debt_cells) = scribing_debt(root);
+    let task = on(PreambleLayer::Task);
+    let (debt_count, debt_cells) = if task { scribing_debt(root) } else { (0, Vec::new()) };
     if debt_count > 0 {
         lines.push(String::new());
         lines.push(format!(
@@ -834,7 +903,8 @@ pub fn build_session_preamble_within(
     }
 
     // scribing-integrity si-1: the orphan sweep, one loud line.
-    let (orphan_count, orphan_features) = global_scribing_debt(root);
+    let (orphan_count, orphan_features) =
+        if task { global_scribing_debt(root) } else { (0, Vec::new()) };
     if orphan_count > 0 {
         lines.push(String::new());
         lines.push(format!(
@@ -868,7 +938,7 @@ pub fn build_session_preamble_within(
     }
 
     // Decision 0017: capture stubs queued mid-flow, awaiting their flush pass.
-    let queue_count = capture_queue_count(root);
+    let queue_count = if task { capture_queue_count(root) } else { 0 };
     if queue_count > 0 {
         lines.push(String::new());
         lines.push(format!("### Capture queue: {queue_count} stub(s) pending flush"));
@@ -877,7 +947,10 @@ pub fn build_session_preamble_within(
         );
     }
 
-    if let Some(debt) = crate::verbs::fix_at::debt(root, chrono::Utc::now()).filter(|d| d.open() > 0) {
+    if let Some(debt) = crate::verbs::fix_at::debt(root, chrono::Utc::now())
+        .filter(|d| d.open() > 0)
+        .filter(|_| task)
+    {
         let fix_at_start = lines.len();
         lines.push(String::new());
         lines.push(format!("### Fix-at debt: {}", debt.describe()));
@@ -886,7 +959,7 @@ pub fn build_session_preamble_within(
     }
 
     let ladder = crate::verbs::policy::ladder(root, chrono::Utc::now()).summary();
-    if ladder.tighten + ladder.add + ladder.loosen > 0 {
+    if ladder.tighten + ladder.add + ladder.loosen > 0 && task {
         let ladder_start = lines.len();
         lines.push(String::new());
         lines.push(format!(
@@ -898,7 +971,7 @@ pub fn build_session_preamble_within(
     }
 
     // D3 (kf-2): a promote proposal `bee close` wrote and nobody applied.
-    let promote_lines = promote_proposal_lines(root);
+    let promote_lines = if task { promote_proposal_lines(root) } else { Vec::new() };
     if !promote_lines.is_empty() {
         lines.push(String::new());
         lines.extend(promote_lines);
@@ -906,7 +979,7 @@ pub fn build_session_preamble_within(
 
     // D4 (D4a): a worktree `bee worktree merge` never reached and nobody
     // pruned — same blank-line separator as the promote-proposal block above.
-    let reclaimable_lines = reclaimable_worktree_lines(root);
+    let reclaimable_lines = if task { reclaimable_worktree_lines(root) } else { Vec::new() };
     if !reclaimable_lines.is_empty() {
         lines.push(String::new());
         lines.extend(reclaimable_lines);
@@ -918,7 +991,7 @@ pub fn build_session_preamble_within(
     // `scan_discovery` (verbs/discovery.rs) independently — the same scan
     // `build_status` (verbs/status_full/build.rs) reads for the JSON status
     // field and text renderer.
-    let open_maps_lines = open_maps_lines(root);
+    let open_maps_lines = if task { open_maps_lines(root) } else { Vec::new() };
     if !open_maps_lines.is_empty() {
         lines.push(String::new());
         lines.extend(open_maps_lines);
@@ -928,7 +1001,7 @@ pub fn build_session_preamble_within(
     // flag and the feature's cells, never a retired tier value; the remedy
     // line names dropping the escalation, because there is no longer a
     // "generation/extraction" to re-tier a cell to.
-    if let Some((pct, escalated, cells)) = ceiling_scarcity_warning(root) {
+    if let Some((pct, escalated, cells)) = ceiling_scarcity_warning(root).filter(|_| task) {
         lines.push(String::new());
         lines.push(format!(
             "### Ceiling-model scarcity: {}% of this feature's cells escalated",
@@ -944,7 +1017,12 @@ pub fn build_session_preamble_within(
     // same one the knowledge bridge above reads) — never the default
     // record's feature unconditionally.
     let bound_feature = active.get("feature").and_then(Value::as_str).filter(|f| !f.is_empty());
-    if let Some(digest) = critical_patterns_digest(root, PATTERN_DIGEST_LINES, bundle, bound_feature) {
+    let digest = if on(PreambleLayer::Project) {
+        critical_patterns_digest(root, PATTERN_DIGEST_LINES, bundle, bound_feature)
+    } else {
+        None
+    };
+    if let Some(digest) = digest {
         let digest_start = lines.len();
         lines.push(String::new());
         lines.push("### Critical patterns (digest)".to_string());
@@ -952,8 +1030,11 @@ pub fn build_session_preamble_within(
         blocks.push(("Critical patterns (digest)", digest_start, lines.len()));
     }
 
-    let decisions: Vec<Value> =
-        crate::audit::hide_audit_tagged(active_decisions(root, None), None).into_iter().take(3).collect();
+    let decisions: Vec<Value> = if on(PreambleLayer::Project) {
+        crate::audit::hide_audit_tagged(active_decisions(root, None), None).into_iter().take(3).collect()
+    } else {
+        Vec::new()
+    };
     if !decisions.is_empty() {
         let decisions_start = lines.len();
         lines.push(String::new());
@@ -1060,6 +1141,7 @@ mod fix_at_debt_tests {
     #[test]
     fn preamble_command_surface_block_has_no_help_first_line_and_names_help_brief() {
         let tmp = repo();
+        with_layers(tmp.path(), &["core", "project", "task", "reference"]);
         let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
         let block = surface_block(&text);
         assert!(!block.contains("FIRST use"), "{block}");
@@ -1069,10 +1151,64 @@ mod fix_at_debt_tests {
     #[test]
     fn preamble_command_surface_full_render_stays_inside_the_byte_budget() {
         let tmp = repo();
+        with_layers(tmp.path(), &["core", "project", "task", "reference"]);
         write_backlog(tmp.path(), &debt_rows());
         let text = build_session_preamble_within(tmp.path(), None, None, "claude", PREAMBLE_BUDGET_BYTES);
         assert!(text.contains("### Command surface"), "{text}");
         assert!(text.len() <= PREAMBLE_BUDGET_BYTES, "{} bytes over {PREAMBLE_BUDGET_BYTES}", text.len());
+    }
+
+    fn with_layers(root: &Path, layers: &[&str]) {
+        std::fs::write(
+            root.join(".bee/config.json"),
+            serde_json::json!({"preamble": {"layers": layers}}).to_string(),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn default_layers_drop_the_command_name_list_and_point_at_help_and_route() {
+        let tmp = repo();
+        let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
+        assert!(!text.contains("### Command surface"), "{text}");
+        assert!(!text.contains("Names only ("), "{text}");
+        assert!(text.contains(REFERENCE_POINTER_LINE), "{text}");
+        assert!(text.contains("`bee <verb> --help --brief`") && text.contains("`bee route`"), "{text}");
+        let listed = command_surface_lines().join("\n");
+        assert!(!text.contains(&listed), "{text}");
+    }
+
+    #[test]
+    fn listing_reference_restores_the_command_name_list() {
+        let tmp = repo();
+        with_layers(tmp.path(), &["core", "project", "task", "reference"]);
+        let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
+        assert!(text.contains("### Command surface"), "{text}");
+        assert!(text.contains(&command_surface_lines().join("\n")), "{text}");
+        assert!(!text.contains(REFERENCE_POINTER_LINE), "{text}");
+    }
+
+    #[test]
+    fn core_is_always_loaded_and_unknown_layer_names_are_ignored() {
+        let tmp = repo();
+        with_layers(tmp.path(), &["bogus"]);
+        let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
+        assert!(text.contains("- Gates:"), "{text}");
+        assert!(text.contains(REFERENCE_POINTER_LINE), "{text}");
+        let config = read_config_raw_open(tmp.path());
+        assert_eq!(preamble_layers(&config), vec![PreambleLayer::Core]);
+    }
+
+    #[test]
+    fn the_task_layer_gates_the_fix_at_block() {
+        let tmp = repo();
+        write_backlog(tmp.path(), &debt_rows());
+        with_layers(tmp.path(), &["core", "project"]);
+        let without = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
+        assert!(!without.contains("### Fix-at debt"), "{without}");
+        with_layers(tmp.path(), &["core", "project", "task"]);
+        let with = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
+        assert!(with.contains("### Fix-at debt"), "{with}");
     }
 
     #[test]

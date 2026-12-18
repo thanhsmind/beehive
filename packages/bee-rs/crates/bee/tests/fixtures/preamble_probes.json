@@ -1,0 +1,82 @@
+[
+  {
+    "question": "How do I claim a cell before editing its files?",
+    "verb": "cells.claim"
+  },
+  {
+    "question": "How do I cap a finished cell with a proof line?",
+    "verb": "cells.cap"
+  },
+  {
+    "question": "How do I reopen a cell that failed review?",
+    "verb": "cells.reopen"
+  },
+  {
+    "question": "How do I record that a cell is blocked?",
+    "verb": "cells.block"
+  },
+  {
+    "question": "How does a worker record a disagreement with its cell?",
+    "verb": "cells.dissent"
+  },
+  {
+    "question": "How do I see the current phase and gates?",
+    "verb": "status"
+  },
+  {
+    "question": "How do I record the route class for this task?",
+    "verb": "state.route"
+  },
+  {
+    "question": "How do I get the playbook and principles for a task class?",
+    "verb": "orient"
+  },
+  {
+    "question": "How do I search project knowledge for a pattern?",
+    "verb": "knowledge.search"
+  },
+  {
+    "question": "How do I check that knowledge anchors still resolve?",
+    "verb": "knowledge.check"
+  },
+  {
+    "question": "How do I log a decision with its reason?",
+    "verb": "decisions.log"
+  },
+  {
+    "question": "How do I look up earlier decisions on a topic?",
+    "verb": "decisions.search"
+  },
+  {
+    "question": "How do I run the full test suite before a merge?",
+    "verb": "test"
+  },
+  {
+    "question": "How do I merge a feature worktree back?",
+    "verb": "worktree.merge"
+  },
+  {
+    "question": "How do I take the next piece of fix-at debt?",
+    "verb": "backlog.fix-at.next"
+  },
+  {
+    "question": "How do I record a mistake for later review?",
+    "verb": "mailbox.reflect"
+  },
+  {
+    "question": "How do I prepare a dispatch to a worker?",
+    "verb": "dispatch.prepare"
+  },
+  {
+    "question": "How do I read a config value?",
+    "verb": "config.get"
+  },
+  {
+    "question": "How do I see the policy ladder?",
+    "verb": "policy.report"
+  },
+  {
+    "question": "How do I report errors grouped by origin?",
+    "verb": "report.errors"
+  }
+]
