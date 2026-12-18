@@ -677,13 +677,13 @@ mod tests {
             assert_eq!(l.tokens, l.bytes / 4);
         }
         let reference = report.layers.iter().find(|l| l.layer == "reference").unwrap();
-        assert!(reference.bytes > 3000, "{}", reference.bytes);
+        assert!(reference.bytes > 1000, "{}", reference.bytes);
         let modes: Vec<&str> = report.modes.iter().map(|m| m.mode).collect();
         assert_eq!(modes, vec!["full", "layered"]);
         let (full, layered) = (&report.modes[0], &report.modes[1]);
         assert!(full.bytes > layered.bytes);
         assert_eq!(full.rendered_hits, 20);
-        assert!(layered.rendered_hits < full.rendered_hits);
+        assert_eq!(layered.rendered_hits, full.rendered_hits);
         assert!(layered.hits >= layered.rendered_hits);
         let value = report.to_json();
         assert_eq!(value["probes"].as_array().unwrap().len(), 20);
@@ -754,9 +754,10 @@ mod tests {
             assert_eq!(full.layers, vec!["core", "project", "task", "reference"], "{listed}");
             assert_eq!(layered.layers, vec!["core", "project", "task"], "{listed}");
             assert_eq!(full.rendered_hits, 20, "{listed}");
-            assert!(layered.rendered_hits < full.rendered_hits, "{listed}");
+            assert_eq!(layered.rendered_hits, full.rendered_hits, "{listed}");
+            assert!(layered.bytes < full.bytes, "{listed}");
             let reference = report.layers.iter().find(|l| l.layer == "reference").unwrap();
-            assert!(reference.bytes > 3000, "{listed}: {}", reference.bytes);
+            assert!(reference.bytes > 1000, "{listed}: {}", reference.bytes);
         }
     }
 

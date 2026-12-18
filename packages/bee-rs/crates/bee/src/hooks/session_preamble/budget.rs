@@ -212,7 +212,19 @@ pub(crate) fn preamble_layers(config: &Map<String, Value>) -> Vec<PreambleLayer>
     layers
 }
 
-pub(crate) const REFERENCE_POINTER_LINE: &str = "- Command surface not listed (preamble layer `reference` is off): `bee <verb> --help --brief` shows a verb's flags, `bee route` classifies a task.";
+pub(crate) const REFERENCE_POINTER_LINE: &str = "- Leader verbs, names only (preamble layer `reference` is off; `bee <verb> --help --brief` shows a verb's flags and the groups not listed):";
+
+pub(crate) const LEADER_VERB_GROUPS: [&str; 14] = [
+    "backlog", "cells", "config", "decisions", "dispatch", "knowledge", "mailbox", "orient", "policy", "report", "state", "status",
+    "test", "worktree",
+];
+
+pub(crate) fn leader_verb_lines() -> Vec<String> {
+    command_surface_lines()
+        .into_iter()
+        .filter(|l| LEADER_VERB_GROUPS.contains(&l.split_once(':').map_or(l.as_str(), |(h, _)| h)))
+        .collect()
+}
 
 const TEST_COMMAND_NOTE: &str = "full suite, once per feature: `bee test` before `bee worktree merge`; a cell verify adds a filter";
 
@@ -860,6 +872,7 @@ pub(crate) fn build_session_preamble_layered(
         lines.extend(command_surface_section());
     } else {
         lines.push(REFERENCE_POINTER_LINE.to_string());
+        lines.extend(leader_verb_lines());
     }
     blocks.push(("Command surface", surface_start, lines.len()));
 
@@ -1177,13 +1190,14 @@ mod fix_at_debt_tests {
     }
 
     #[test]
-    fn default_layers_drop_the_command_name_list_and_point_at_help_and_route() {
+    fn default_layers_drop_the_command_name_list_and_point_at_help_and_list_leader_verbs() {
         let tmp = repo();
         let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
         assert!(!text.contains("### Command surface"), "{text}");
         assert!(!text.contains("Names only ("), "{text}");
         assert!(text.contains(REFERENCE_POINTER_LINE), "{text}");
-        assert!(text.contains("`bee <verb> --help --brief`") && text.contains("`bee route`"), "{text}");
+        assert!(text.contains("`bee <verb> --help --brief`") && !text.contains("`bee route`"), "{text}");
+        assert!(text.contains(&leader_verb_lines().join("\n")), "{text}");
         let listed = command_surface_lines().join("\n");
         assert!(!text.contains(&listed), "{text}");
     }
