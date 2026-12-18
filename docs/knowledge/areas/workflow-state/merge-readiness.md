@@ -12,8 +12,8 @@ bee:
   sources: ["merge-ready-fact cells mrf-1 and mrf-2 (2026-08-22 — the one helper every writer calls, and the four verbs wired through it)", cell-question-park cell cqp-4 (parked counts as outstanding), agent-efficiency cell aef-4 (leader-check gap reopen), slp-dissent-stop-and-ask cell sd-2 (dissent release), docs/history/merge-ready-fact/CONTEXT.md, docs/history/cell-question-park/CONTEXT.md, docs/history/agent-efficiency/CONTEXT.md, docs/history/merge-ready-fact/plan.md, "the user's ask of 2026-08-22 from the waggledance session — a board needs a stored, file-readable 'Ready to merge' fact instead of deriving one"]
   authoritative_for: "workflow-state: the merge_ready fact on a feature record — its meaning, fields, lifecycle, and read rules"
   anchors: [packages/bee-rs/crates/bee/src/verbs/workflow_store/merge_ready.rs, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/verbs/drivers/proof_pointers.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs, packages/bee-rs/crates/bee/src/verbs/cells/dissent.rs, packages/bee-rs/crates/bee/src/verbs/cells/park.rs]
-  verified_at: 2026-12-01
-  verified_commit: baac67dc6abe6811a46f0de2090f4ad4ac7bca02
+  verified_at: 2026-12-18
+  verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
 
 # Workflow State — merge-readiness, the stored fact that a feature is waiting for its merge
@@ -102,8 +102,8 @@ an empty list. The write happens as soon as the doors are known, before the
 close decides whether to refuse, so a *blocked* close still records why it was
 blocked. That is the whole value of the field: a reader learns "ready except
 for these two things" without running anything (decision e069ef73).
-The write sits on every exit of the close, never only on the success path: a
-close can stop at several different doors, and a refusal arm that skipped the
+The write sits on every exit after the doors are known, refusal arms included,
+never only on the success path: a close can stop at several different doors, and a refusal arm that skipped the
 write would leave the previous answer standing — a green-looking list for a
 close that never happened (merge-ready-fact cell mrf-2, pattern
 `pattern-20260823-a-best-effort-write-sits-on-every-exit-outside-the-locks`).
