@@ -91,8 +91,7 @@ record can therefore leave `open` with no `bee work set` from the agent.
   test still names a generator script that is not in the tree, so a new
   command's registry entry is declared by hand off the real argument
   parsing. (Observed while declaring the work verb.)
-- The board rendering of a promoted card is a later slice; the skill
-  line telling an agent WHEN to upgrade a stub belongs with that slice.
+- No skill line tells an agent when to upgrade a stub with `bee work set`, and nothing renders a promoted card on a board.
 
 ## Pointers (implementation)
 
