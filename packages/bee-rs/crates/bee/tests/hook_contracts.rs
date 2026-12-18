@@ -30,6 +30,8 @@
 // each matrix asserts that enough rows stayed native for the test to mean
 // something — a suite where everything delegated must never report green.
 
+#![cfg_attr(not(unix), allow(dead_code, unused_macros))]
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};

@@ -93,6 +93,8 @@
 // The design and any environment-skip behavior are recorded in
 // `docs/history/opencode-support/discovery.md`.
 
+#![cfg_attr(not(unix), allow(dead_code, unused_macros))]
+
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;

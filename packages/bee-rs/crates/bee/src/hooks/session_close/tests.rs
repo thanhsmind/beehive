@@ -2869,7 +2869,6 @@ so the next session can resume cleanly, or record a capture stub for what settle
         }
     }
 
-    #[cfg(unix)]
     fn stdout_of(f: impl FnOnce()) -> String {
         crate::hooks::adapter::capture_hook_stdout(f)
     }

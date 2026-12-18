@@ -73,6 +73,8 @@
 // cancels it and learns nothing; bounded, it is a red test whose message names
 // the timeout and prints what the child had produced so far.
 
+#![cfg_attr(not(unix), allow(dead_code, unused_macros))]
+
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::io::{Read, Write};

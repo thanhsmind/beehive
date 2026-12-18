@@ -1271,7 +1271,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     fn seed_session_at(repo: &Path, sid: &str, tokens: u64) {
         let dir = repo.join(".bee").join("sessions");
         std::fs::create_dir_all(&dir).unwrap();
