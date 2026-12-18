@@ -8,10 +8,10 @@ bee:
   lifecycle: active
   areas: [verify-pipeline]
   required_context: [areas/verify-pipeline/overview.md]
-  decisions: [verify-results D3, verify-results D4]
+  decisions: [verify-results D3, verify-results D4, verify-results D9]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)"]
   authoritative_for: "verify-pipeline: CI verdict per commit, release tag gate, merge door ci.merge_mode"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
   verified_at: 2026-12-18
 ---
 
@@ -37,6 +37,10 @@ Four releases were tagged while CI or Windows was red on the same commit. The ta
 ## Merge door
 
 `ci.merge_mode` is `off` (default, no read), `observe` (writes a `merge` audit row with the verdict for the branch head and always merges, even when `gh` is unreadable) or `enforce` (refuses on anything but pass, and on an unreadable verdict, naming the FIX). An unknown mode value refuses rather than guessing. The door sits in the main-checkout path of `worktree merge`, beside the full-suite check.
+
+## Upkeep sees red CI (kind ci)
+
+`bee upkeep due` kind `ci` is due on a red or cancelled required workflow on main HEAD whatever its schedule, so a fresh last run never hides a red build. It reuses `check_sha`, so `BEE_CI_RUNS_FILE` is its test seam. An unreadable `gh`, a missing run or a pending run is not a red signal: only red and cancelled are. Other signals count only rows after the last `ci-upkeep` audit row: hook crash rows, a fingerprint seen three or more times, and (in a source checkout) an installed binary older than `.claude-plugin/plugin.json`. A red row carries `verify_request` with the sha and the red workflow names. Every item now reports `due` and `last_ran` apart. Guess: the `ci-upkeep` audit kind is not yet in the audit allowlist, so no row can clear the since-last-run signals until it is added.
 
 ## Rejected
 
