@@ -14,7 +14,7 @@ impl ReviewStore {
     }
 
     pub fn cell_has_open_p1(&self, cell_id: Option<&str>) -> bool {
-        cell_id.is_some_and(|id| !open_p1_for_cell(&self.sessions, id).is_empty())
+        cell_id.is_some_and(|id| !open_p1_for_cell(&self.sessions, id, None).is_empty())
     }
 
     pub fn ref_has_open_p1(&self, evidence_ref: Option<&str>) -> bool {
@@ -28,7 +28,7 @@ impl ReviewStore {
                 .filter_map(|f| f.get("cell").and_then(Value::as_str))
                 .collect();
             let one = std::slice::from_ref(session);
-            cells.into_iter().any(|cell| !open_p1_for_cell(one, cell).is_empty())
+            cells.into_iter().any(|cell| !open_p1_for_cell(one, cell, None).is_empty())
         })
     }
 }
