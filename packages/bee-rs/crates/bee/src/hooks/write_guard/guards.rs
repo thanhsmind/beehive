@@ -960,6 +960,164 @@ fn shell_write_operands(cmd: &str, args: &[String]) -> Vec<String> {
     }
 }
 
+const STORE_CONTAINERS: [(&str, &str); 4] = [
+    (".bee", ".bee/audit.jsonl"),
+    (".bee/runtime", ".bee/runtime/workflows/directory-write"),
+    (".bee/runtime/workflows", ".bee/runtime/workflows/directory-write"),
+    (".bee/lanes", ".bee/lanes/directory-write.json"),
+];
+
+#[derive(Clone, PartialEq)]
+enum Cwd {
+    Start,
+    At(String),
+    Lost,
+}
+
+fn lex_join(base: &str, arg: &str) -> String {
+    let full = if arg.starts_with('/') || base.is_empty() {
+        arg.to_string()
+    } else {
+        format!("{base}/{arg}")
+    };
+    let lead = full.starts_with('/');
+    let mut parts: Vec<&str> = Vec::new();
+    for comp in full.split('/') {
+        match comp {
+            "" | "." => {}
+            ".." => {
+                if parts.last().is_some_and(|last| *last != "..") {
+                    parts.pop();
+                } else if !lead {
+                    parts.push("..");
+                }
+            }
+            other => parts.push(other),
+        }
+    }
+    let joined = parts.join("/");
+    match (lead, joined.is_empty()) {
+        (true, _) => format!("/{joined}"),
+        (false, true) => ".".to_string(),
+        (false, false) => joined,
+    }
+}
+
+fn resolve_in(cwd: &Cwd, path: &str) -> Option<String> {
+    match cwd {
+        Cwd::Start => Some(lex_join("", path)),
+        Cwd::At(dir) => Some(lex_join(dir, path)),
+        Cwd::Lost => path.starts_with('/').then(|| lex_join("", path)),
+    }
+}
+
+fn store_dir_probe(path: &str) -> Option<String> {
+    let normalized = lex_join("", path);
+    STORE_CONTAINERS.iter().find_map(|(dir, probe)| {
+        if normalized == *dir {
+            Some(probe.to_string())
+        } else if normalized.starts_with('/') && normalized.ends_with(&format!("/{dir}")) {
+            Some(format!("{}{}", &normalized[..normalized.len() - dir.len()], probe))
+        } else {
+            None
+        }
+    })
+}
+
+fn dir_probe(cwd: &Cwd, dest: &str, extras: &mut Vec<String>) {
+    if let Some(resolved) = resolve_in(cwd, dest)
+        && let Some(probe) = store_dir_probe(&resolved)
+    {
+        extras.push(probe);
+    }
+}
+
+fn cd_destination(cwd: &Cwd, args: &[String]) -> Cwd {
+    let Some(arg) = args.iter().find(|t| !t.starts_with('-') && match_redirect(t).is_none()) else {
+        return Cwd::Lost;
+    };
+    if arg.contains('$') || arg.contains('`') || arg.starts_with('~') {
+        return Cwd::Lost;
+    }
+    match resolve_in(cwd, arg) {
+        Some(path) => Cwd::At(path),
+        None => Cwd::Lost,
+    }
+}
+
+fn archive_extract_dirs(cmd: &str, args: &[String]) -> Option<Vec<String>> {
+    let mut dirs: Vec<String> = Vec::new();
+    if cmd == "unzip" {
+        let mut j = 0usize;
+        while j < args.len() {
+            let t = &args[j];
+            if t == "-d" {
+                if let Some(dir) = args.get(j + 1) {
+                    dirs.push(dir.clone());
+                }
+                j += 2;
+                continue;
+            }
+            if let Some(dir) = t.strip_prefix("-d").filter(|d| !d.is_empty()) {
+                dirs.push(dir.to_string());
+            } else if t.starts_with('-')
+                && !t.starts_with("--")
+                && t.chars().skip(1).any(|c| matches!(c, 'l' | 'p' | 't' | 'Z' | 'v'))
+            {
+                return None;
+            }
+            j += 1;
+        }
+        return Some(dirs);
+    }
+    let mut extract = false;
+    let mut j = 0usize;
+    while j < args.len() {
+        let t = &args[j];
+        if t == "--extract" || t == "--get" {
+            extract = true;
+        } else if t == "--directory" {
+            if let Some(dir) = args.get(j + 1) {
+                dirs.push(dir.clone());
+            }
+            j += 1;
+        } else if let Some(dir) = t.strip_prefix("--directory=") {
+            dirs.push(dir.to_string());
+        } else if !t.starts_with("--") && (t.starts_with('-') || j == 0) {
+            let old_style = !t.starts_with('-');
+            let cluster: Vec<char> = t.trim_start_matches('-').chars().collect();
+            let mut next = j + 1;
+            for (ci, c) in cluster.iter().enumerate() {
+                match c {
+                    'x' => extract = true,
+                    'C' | 'f' => {
+                        let rest: String = cluster[ci + 1..].iter().collect();
+                        let value = if !old_style && !rest.is_empty() {
+                            Some(rest)
+                        } else {
+                            let v = args.get(next).cloned();
+                            next += 1;
+                            v
+                        };
+                        if *c == 'C'
+                            && let Some(dir) = value
+                        {
+                            dirs.push(dir);
+                        }
+                        if !old_style && ci + 1 < cluster.len() {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            j = next - 1;
+        }
+        j += 1;
+    }
+    extract.then_some(dirs)
+}
+
 pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
     let fenced = fence_heredocs(command);
     let deep = tokenize_deep(&fenced);
@@ -977,6 +1135,9 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
     // marker is enough to classify every target without threading a flag
     // through `add_target` and every one of its call sites.
     let mut cd_marker: Option<usize> = None;
+    let mut cwd = Cwd::Start;
+    let mut cwd_marks: Vec<(usize, Cwd)> = Vec::new();
+    let mut extras: Vec<String> = Vec::new();
     let add_target = |target: &str, broad: &mut bool, paths: &mut Vec<String>| {
         if target.is_empty() || target == "/dev/null" || target == "NUL" {
             return;
@@ -1052,6 +1213,8 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
             if cd_marker.is_none() {
                 cd_marker = Some(paths.len());
             }
+            cwd = cd_destination(&cwd, &tokens[i + 1..end]);
+            cwd_marks.push((paths.len(), cwd.clone()));
             i = end;
             continue;
         }
@@ -1102,6 +1265,7 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
             let segment: Vec<String> = tokens[i + 2..end].to_vec();
             for t in git_content_pathspecs(&git_verb, &segment) {
                 add_target(&t, &mut broad_write, &mut paths);
+                dir_probe(&cwd, &t, &mut extras);
             }
             i = end;
             continue;
@@ -1157,6 +1321,7 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
             // non-redirect operand is a target.
             let mut operands: Vec<String> = Vec::new();
             let mut target_dir: Option<String> = None;
+            let mut mv_last: Option<String> = None;
             while j < tokens.len() && !is_separator(&tokens[j]) {
                 let t = &tokens[j];
                 // A redirect glued into this same argv (`2>/dev/null`,
@@ -1215,6 +1380,7 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
                         // mv: every operand is a write target (source and
                         // destination alike). rm/mkdir/touch/tee: unchanged.
                         add_target(t, &mut broad_write, &mut paths);
+                        mv_last = Some(t.clone());
                     }
                     saw_any = true;
                 }
@@ -1226,8 +1392,10 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
                     // Every operand is a source when -t/--target-directory
                     // names the write target explicitly.
                     add_target(&dir, &mut broad_write, &mut paths);
+                    dir_probe(&cwd, &dir, &mut extras);
                 } else if let Some(dst) = operands.last() {
                     add_target(dst, &mut broad_write, &mut paths);
+                    dir_probe(&cwd, dst, &mut extras);
                 }
             } else if is_mv
                 && let Some(dir) = target_dir {
@@ -1235,7 +1403,11 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
                     // write target — every source operand was already
                     // extracted above.
                     add_target(&dir, &mut broad_write, &mut paths);
+                    dir_probe(&cwd, &dir, &mut extras);
                 }
+            if let Some(dst) = &mv_last {
+                dir_probe(&cwd, dst, &mut extras);
+            }
             if cmd == "rm" && !saw_any {
                 broad_write = true;
             }
@@ -1250,6 +1422,30 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
             for t in shell_write_operands(cmd, &tokens[i + 1..end]) {
                 if names_store_record(&t) {
                     add_target(&t, &mut broad_write, &mut paths);
+                }
+                dir_probe(&cwd, &t, &mut extras);
+                if matches!(cwd, Cwd::At(_))
+                    && !t.starts_with('/')
+                    && let Some(joined) = resolve_in(&cwd, &t)
+                    && store_write_verb(&normalize_rel(&joined)).is_some()
+                {
+                    extras.push(joined);
+                }
+            }
+            i = end;
+            continue;
+        }
+        if at_head && matches!(cmd, "tar" | "bsdtar" | "gtar" | "unzip") {
+            let mut end = i + 1;
+            while end < tokens.len() && !is_separator(&tokens[end]) {
+                end += 1;
+            }
+            if let Some(dirs) = archive_extract_dirs(cmd, &tokens[i + 1..end]) {
+                if dirs.is_empty() {
+                    dir_probe(&cwd, ".", &mut extras);
+                }
+                for dir in &dirs {
+                    dir_probe(&cwd, dir, &mut extras);
                 }
             }
             i = end;
@@ -1266,6 +1462,23 @@ pub(crate) fn extract_bash_targets(command: &str) -> BashTargets {
             .collect(),
         None => vec![false; paths.len()],
     };
+    let mut cd_opaque = cd_opaque;
+    for (idx, path) in paths.iter().enumerate() {
+        if path.starts_with('/') {
+            continue;
+        }
+        let state = cwd_marks.iter().rev().find(|(mark, _)| *mark <= idx).map(|(_, c)| c);
+        if let Some(Cwd::At(dir)) = state {
+            let joined = lex_join(dir, path);
+            if store_write_verb(&normalize_rel(&joined)).is_some() {
+                extras.push(joined);
+            }
+        }
+    }
+    for extra in extras {
+        paths.push(extra);
+        cd_opaque.push(false);
+    }
     BashTargets { paths, broad_write, cd_opaque }
 }
 

@@ -9274,3 +9274,43 @@ To research an external repo, clone it into a fresh dir from mktemp -d and read 
             assert_not_supervisor_refused(&emit);
         }
     }
+
+    #[test]
+    fn vr36_a_directory_destination_that_holds_store_records_is_extracted_as_a_probe_record() {
+        for (cmd, probe) in [
+            ("cp -r forge/runtime forge/audit.jsonl .bee/", ".bee/audit.jsonl"),
+            ("mv forge/runtime .bee", ".bee/audit.jsonl"),
+            ("rsync -a forge/ .bee/lanes/", ".bee/lanes/directory-write.json"),
+            ("install -t .bee/runtime forge/x", ".bee/runtime/workflows/directory-write"),
+            ("tar -xf forge.tar -C .bee", ".bee/audit.jsonl"),
+            ("tar xzf forge.tgz --directory=.bee/runtime/workflows", ".bee/runtime/workflows/directory-write"),
+            ("unzip forge.zip -d .bee/lanes", ".bee/lanes/directory-write.json"),
+            ("git checkout HEAD -- .bee/lanes", ".bee/lanes/directory-write.json"),
+            ("cd .bee && tar -xf ../forge.tar", ".bee/audit.jsonl"),
+            ("cd .bee/lanes && cp /tmp/x.json y.json", ".bee/lanes/y.json"),
+            ("cp x /home/u/proj/.bee/", "/home/u/proj/.bee/audit.jsonl"),
+        ] {
+            let t = extract_bash_targets(cmd);
+            assert!(t.paths.iter().any(|p| p == probe), "{cmd}: {:?}", t.paths);
+            let idx = t.paths.iter().position(|p| p == probe).unwrap();
+            assert!(!t.cd_opaque[idx], "{cmd}");
+        }
+    }
+
+    #[test]
+    fn vr36_directories_outside_the_store_and_archive_reads_add_no_probe() {
+        for cmd in [
+            "cp -r forge/runtime out/",
+            "tar -xf forge.tar -C out",
+            "tar -tf forge.tar",
+            "tar -cf forge.tar .bee",
+            "unzip -l forge.zip",
+            "unzip -d out forge.zip",
+            "cd src && tar -xf ../forge.tar",
+            "rsync -a forge/ sub/.bee/",
+            "git checkout -- src",
+        ] {
+            let t = extract_bash_targets(cmd);
+            assert!(t.paths.iter().all(|p| !p.contains("directory-write") && p != ".bee/audit.jsonl"), "{cmd}: {:?}", t.paths);
+        }
+    }

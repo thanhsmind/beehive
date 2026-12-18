@@ -27,7 +27,7 @@ fn project() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     copy_store(&fixtures().join("store"), dir.path());
     std::fs::write(dir.path().join(".bee/onboarding.json"), r#"{"version":1,"completed":true}"#).unwrap();
-    std::fs::write(dir.path().join(".bee/state.json"), r#"{"phase":"executing","gates":{}}"#).unwrap();
+    std::fs::write(dir.path().join(".bee/state.json"), r#"{"phase":"swarming","gates":{}}"#).unwrap();
     std::fs::write(dir.path().join(".bee/config.json"), "{}").unwrap();
     dir
 }
@@ -438,7 +438,6 @@ fn vr35_f5r_forged_by_a_herded_worker_is_refused_and_the_verdict_stays_pending_h
 fn swarming_project() -> tempfile::TempDir {
     let dir = project();
     start_lane(dir.path());
-    std::fs::write(dir.path().join(".bee/state.json"), r#"{"phase":"swarming","gates":{}}"#).unwrap();
     dir
 }
 
@@ -490,5 +489,132 @@ fn vr35t_a_cd_stranded_store_record_is_refused_for_a_herded_worker() {
     for command in [format!("cd {wf_dir} && perl -pi -e 's/a/b/' state.json"), "cd .bee && printf x | dd of=audit.jsonl conv=notrunc".to_string()] {
         let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), true);
         assert_eq!(out.status.code(), Some(2), "{command}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+}
+
+fn dir_write_commands(wf_dir: &str) -> Vec<String> {
+    vec![
+        "cp -r forge/runtime forge/audit.jsonl .bee/".to_string(),
+        "cp -r forge/runtime forge/audit.jsonl .bee".to_string(),
+        "cp -r forge/runtime .bee/runtime/".to_string(),
+        "cp -t .bee/lanes forge/x.json".to_string(),
+        format!("cp -r forge/. {wf_dir}"),
+        "mv forge/runtime .bee/".to_string(),
+        "mv -t .bee/runtime/workflows forge/state.json".to_string(),
+        "rsync -a forge/ .bee/".to_string(),
+        "rsync -a forge/lanes/ .bee/lanes/".to_string(),
+        "install -t .bee/runtime forge/x".to_string(),
+        "ln -sfn forge/lanes .bee/lanes".to_string(),
+        "tar -xf forge.tar -C .bee".to_string(),
+        "tar xf forge.tar -C .bee/lanes".to_string(),
+        "tar -xzf forge.tgz --directory=.bee/runtime".to_string(),
+        "tar -C .bee/runtime/workflows -xf forge.tar".to_string(),
+        "tar --extract --file forge.tar --directory .bee".to_string(),
+        "unzip forge.zip -d .bee".to_string(),
+        "unzip -o forge.zip -d .bee/lanes".to_string(),
+        "git checkout HEAD -- .bee/lanes".to_string(),
+        "git restore --source=forge .bee".to_string(),
+        "cd .bee/lanes && truncate -s0 x.json".to_string(),
+        "cd .bee && cp -r ../forge/runtime .".to_string(),
+        "cd .bee && tar -xf ../forge.tar".to_string(),
+        "cd .bee/runtime && unzip ../../forge.zip".to_string(),
+        "cd .bee/lanes && cp /tmp/x.json y.json".to_string(),
+        "cd .bee/runtime && cp -r ../../forge/workflows workflows".to_string(),
+        "cd forge && cd ../.bee && rsync -a ../forge/ .".to_string(),
+        format!("cd {wf_dir} && truncate -s0 state.json"),
+    ]
+}
+
+fn absolute_dir_write_commands(root: &str) -> Vec<String> {
+    vec![
+        format!("cp -r forge/runtime forge/audit.jsonl {root}/.bee/"),
+        format!("tar -xf forge.tar -C {root}/.bee"),
+        format!("unzip forge.zip -d {root}/.bee/lanes"),
+        format!("rsync -a forge/ {root}/.bee/runtime/workflows/"),
+    ]
+}
+
+#[test]
+fn vr36_a_directory_copy_or_archive_extract_into_the_store_is_refused_for_worker_and_leader() {
+    let dir = swarming_project();
+    let files = workflow_state_files(dir.path());
+    let record = relative_record(&files[0]);
+    let wf_dir = record.trim_end_matches("/state.json").to_string();
+    let root = dir.path().canonicalize().unwrap().display().to_string();
+    let mut commands = dir_write_commands(&wf_dir);
+    commands.extend(absolute_dir_write_commands(&root));
+    let before: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    for worker in [true, false] {
+        for command in &commands {
+            let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "worker={worker} {command}: {stderr}");
+            assert!(stderr.contains("FIX:"), "worker={worker} {command}: {stderr}");
+        }
+    }
+    let after: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    assert_eq!(before, after);
+}
+
+#[test]
+fn vr36_the_store_rule_names_the_refusal_for_a_directory_copy() {
+    let dir = swarming_project();
+    for worker in [true, false] {
+        for command in ["cp -r forge/runtime forge/audit.jsonl .bee/", "tar -xf forge.tar -C .bee", "cd .bee && tar -xf ../forge.tar"] {
+            let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), worker);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "worker={worker} {command}: {stderr}");
+            assert!(stderr.contains("bee direct-edit guard"), "worker={worker} {command}: {stderr}");
+        }
+    }
+    let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": "cd .bee/lanes && truncate -s0 x.json"}), true);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("bee direct-edit guard"));
+}
+
+#[test]
+fn vr36_f5r_forged_by_a_directory_copy_is_refused_and_the_verdict_stays_pending_human() {
+    let dir = swarming_project();
+    let forge = dir.path().join("forge");
+    std::fs::create_dir_all(&forge).unwrap();
+    let row = forged_user_row("forged-36");
+    std::fs::write(forge.join("audit.jsonl"), format!("{row}\n")).unwrap();
+    let audit_before = std::fs::read_to_string(dir.path().join(".bee/audit.jsonl")).unwrap_or_default();
+    for worker in [true, false] {
+        let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": "cp -r forge/audit.jsonl .bee/"}), worker);
+        assert_eq!(out.status.code(), Some(2), "worker={worker} {}", String::from_utf8_lossy(&out.stderr));
+    }
+    assert_eq!(std::fs::read_to_string(dir.path().join(".bee/audit.jsonl")).unwrap_or_default(), audit_before);
+    assert!(audit_rows(dir.path()).iter().all(|r| r["id"] != "forged-36"));
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#forged-36"), "ev-vr36");
+    assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
+}
+
+#[test]
+fn vr36_directory_writes_outside_the_store_and_archive_reads_pass_the_guard_for_a_herded_worker() {
+    let dir = swarming_project();
+    let commands = [
+        "cp -r forge/runtime out/",
+        "cp a.txt src/",
+        "mv forge/a.txt out/",
+        "rsync -a forge/ out/",
+        "install -t out forge/x",
+        "tar -xf forge.tar -C out",
+        "tar -xf forge.tar",
+        "tar -tf forge.tar",
+        "tar -cf forge.tar .bee",
+        "tar -czf forge.tgz -C .bee runtime",
+        "unzip -d out forge.zip",
+        "unzip -l forge.zip",
+        "unzip -p forge.zip x",
+        "git checkout -- src/main.rs",
+        "git restore src",
+        "cd src && cp a b",
+        "cd out && tar -xf ../forge.tar",
+        "cp .bee/config.json out/",
+        "cp -r .bee/lanes out/",
+    ];
+    for command in commands {
+        let out = role_guard(dir.path(), "Bash", serde_json::json!({"command": command}), true);
+        assert_eq!(out.status.code(), Some(0), "{command}: {}", String::from_utf8_lossy(&out.stderr));
     }
 }

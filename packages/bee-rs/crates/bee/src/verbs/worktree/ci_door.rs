@@ -13,6 +13,11 @@ pub(crate) enum Decision {
 pub(crate) fn decide(mode: MergeMode, id: &str, head: &str, verdict: &Result<Report, String>) -> Decision {
     match (mode, verdict) {
         (MergeMode::Off, _) => Decision::Skip,
+        (MergeMode::Observe, Ok(report)) if report.fixture => Decision::Record(format!("ci observe: fixture for {head}, not counted as pass")),
+        (MergeMode::Enforce, Ok(report)) if report.fixture => Decision::Refuse(format!(
+            "[WORKTREE_MERGE_CI_FIXTURE] worktree {id}'s head {head} has only a fixture CI report (source: fixture), which never counts as pass at the merge door and config ci.merge_mode is \"enforce\". FIX: unset the CI runs file environment variable, push the branch, wait for {} to pass on exactly {head} (check with: bee ci check --sha {head}), then merge again",
+            report.required.join(" and ")
+        )),
         (MergeMode::Observe, Ok(report)) => Decision::Record(format!(
             "ci observe: {} for {head} ({})",
             report.overall.as_str(),
@@ -66,6 +71,13 @@ mod tests {
 
     const HEAD: &str = "abc123";
 
+    fn fixture_report(conclusion: &str) -> Result<Report, String> {
+        report(conclusion).map(|mut r| {
+            r.fixture = true;
+            r
+        })
+    }
+
     fn report(conclusion: &str) -> Result<Report, String> {
         let runs = vec![
             Run { name: "CI".into(), head_sha: HEAD.into(), status: "completed".into(), conclusion: conclusion.into(), database_id: 1, event: "push".into() },
@@ -102,6 +114,20 @@ mod tests {
     fn ci_check_merge_enforce_refuses_when_the_verdict_cannot_be_read() {
         let Decision::Refuse(message) = decide(MergeMode::Enforce, "w1", HEAD, &Err("gh missing".into())) else { panic!("must refuse") };
         assert!(message.contains("FIX:") && message.contains("gh missing"), "{message}");
+    }
+
+    #[test]
+    fn ci_check_merge_a_fixture_report_never_passes_enforce_and_is_recorded_as_fixture_in_observe() {
+        let Decision::Refuse(message) = decide(MergeMode::Enforce, "w1", HEAD, &fixture_report("success")) else { panic!("a fixture pass must refuse") };
+        assert!(message.contains("FIX:") && message.contains("fixture") && message.contains(HEAD), "{message}");
+        let Decision::Record(note) = decide(MergeMode::Observe, "w1", HEAD, &fixture_report("success")) else { panic!("observe records") };
+        assert!(note.contains("fixture") && note.contains("not counted as pass") && !note.contains("pass for"), "{note}");
+        assert_eq!(decide(MergeMode::Off, "w1", HEAD, &fixture_report("success")), Decision::Skip);
+    }
+
+    #[test]
+    fn ci_check_merge_a_github_report_still_passes_enforce() {
+        assert_eq!(decide(MergeMode::Enforce, "w1", HEAD, &report("success")), Decision::Record(format!("ci enforce: pass for {HEAD}")));
     }
 
     #[test]
