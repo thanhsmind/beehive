@@ -12,8 +12,8 @@ bee:
   sources: [prompt-work-record capture stubs 754cfe7e and 36f69784 (flushed 2026-08-26), packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/verbs/work.rs]
   authoritative_for: "workflow-state: the prompt work record, its statuses, and its acceptance"
   anchors: [packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/verbs/work.rs]
-  verified_at: 2026-12-13
-  verified_commit: 98ab1b762d05960bb8b95fca58a889a1a471d364
+  verified_at: 2026-12-18
+  verified_commit: 30de7185e92e6565186c3690158bc78de4fc93c4
 ---
 
 # Workflow State — the prompt work record and its acceptance
