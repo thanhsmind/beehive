@@ -60,6 +60,8 @@ CODEX_JSON=".codex-plugin/plugin.json"
 BEE_CONFIG=".bee/config.json"
 BEE_BIN=".bee/bin/bee"
 
+[ -z "${BEE_CI_RUNS_FILE:-}" ] || fail "BEE_CI_RUNS_FILE is set — a release tag must rest on real CI, never on a runs file; unset it and re-run. nothing was changed"
+
 # ---------- 0. arguments ----------
 # No `--help`: a release is done only when the `OK` line prints, so this
 # script has exactly one successful exit and never returns 0 early. The usage

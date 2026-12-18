@@ -69,12 +69,12 @@ pub fn resolve(ctx: &Ctx, criterion: &Criterion, evidence: Option<&Evidence>) ->
     let body = &evidence_ref[prefix.len()..];
     let seen = match prefix {
         f::REF_TEST => test_record(ctx.root, body),
-        f::REF_CI => ci_run(ctx.root, body, ev.runs_file.as_deref().filter(|_| ctx.ci_fixture)),
+        f::REF_CI => ci_run(ctx.root, body, ev.runs_file.as_deref().filter(|_| ctx.ci_fixture), ctx.ci_fixture),
         f::REF_ARTIFACT => artifact(ctx.root, body),
         _ => rerun(ctx.root, body, ctx.expected),
     };
     out.observed_at = Some(chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string());
-    if prefix == f::REF_CI && ctx.ci_fixture && ev.runs_file.is_some() {
+    if prefix == f::REF_CI && ctx.ci_fixture && (ev.runs_file.is_some() || ci_group::env_runs_file().is_some()) {
         out.executor = f::EXEC_FIXTURE.to_string();
     }
     match seen {
@@ -141,20 +141,22 @@ fn test_record(root: &Path, body: &str) -> Seen {
     Seen::Found { outcome, reason, sha: Some(sha.to_string()), tests, run_hint: hint }
 }
 
-fn ci_run(root: &Path, body: &str, runs_file: Option<&str>) -> Seen {
+fn verdict_runs(root: &Path, sha: &str, runs_file: Option<&str>, fixture: bool) -> Result<Vec<Run>, String> {
+    match runs_file {
+        Some(rel) => confine(root, rel).and_then(|p| std::fs::read_to_string(p).ok()).ok_or_else(|| "runs file unreadable".to_string()).and_then(|raw| ci_group::parse_runs(&raw)),
+        None if fixture => ci_group::fetch_runs(root, sha),
+        None => ci_group::fetch_gh_runs(root, sha),
+    }
+}
+
+fn ci_run(root: &Path, body: &str, runs_file: Option<&str>, fixture: bool) -> Seen {
     let Some((id_text, sha)) = body.split_once('@') else {
         return Seen::NotFound(f::R_DANGLING_EVIDENCE);
     };
     let Ok(run_id) = id_text.parse::<u64>() else {
         return Seen::NotFound(f::R_DANGLING_EVIDENCE);
     };
-    let runs: Result<Vec<Run>, String> = match runs_file {
-        Some(rel) => match confine(root, rel).and_then(|p| std::fs::read_to_string(p).ok()) {
-            Some(raw) => ci_group::parse_runs(&raw),
-            None => Err("runs file unreadable".to_string()),
-        },
-        None => ci_group::fetch_runs(root, sha),
-    };
+    let runs = verdict_runs(root, sha, runs_file, fixture);
     let Ok(runs) = runs else {
         return Seen::NotFound(if runs_file.is_some() { f::R_DANGLING_EVIDENCE } else { f::R_CI_MISSING });
     };
@@ -187,14 +189,11 @@ pub fn ci_block(ctx: &Ctx, block: &CiBlock) -> Option<CritResult> {
         out.reason = Some(f::R_NO_EXPECTED_REVISION);
         return Some(out);
     };
-    let fixture = ctx.ci_fixture && block.runs_file.is_some();
+    let fixture = ctx.ci_fixture && (block.runs_file.is_some() || ci_group::env_runs_file().is_some());
     if fixture {
         out.executor = f::EXEC_FIXTURE.to_string();
     }
-    let runs = match block.runs_file.as_deref().filter(|_| ctx.ci_fixture) {
-        Some(rel) => confine(ctx.root, rel).and_then(|p| std::fs::read_to_string(p).ok()).ok_or_else(|| "runs file unreadable".to_string()).and_then(|raw| ci_group::parse_runs(&raw)),
-        None => ci_group::fetch_runs(ctx.root, sha),
-    };
+    let runs = verdict_runs(ctx.root, sha, block.runs_file.as_deref().filter(|_| ctx.ci_fixture), ctx.ci_fixture);
     let Ok(runs) = runs else { return Some(out) };
     if block.checks.is_empty() {
         return Some(out);

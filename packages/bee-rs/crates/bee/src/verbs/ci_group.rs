@@ -12,6 +12,8 @@ use std::time::Instant;
 pub const SCHEMA: &str = "bee-ci-check/1";
 pub const DEFAULT_REQUIRED: [&str; 2] = ["CI", "Windows"];
 pub const RUNS_FILE_ENV: &str = "BEE_CI_RUNS_FILE";
+pub const SOURCE_FIXTURE: &str = "fixture";
+pub const SOURCE_GITHUB: &str = "github";
 pub const EXIT_FAIL: u8 = 1;
 pub const EXIT_USAGE: u8 = 2;
 pub const EXIT_PENDING: u8 = 3;
@@ -87,6 +89,7 @@ pub struct Report {
     pub required: Vec<String>,
     pub rows: Vec<Row>,
     pub overall: Overall,
+    pub fixture: bool,
 }
 
 impl Report {
@@ -110,7 +113,12 @@ impl Report {
             "required": self.required,
             "workflows": rows,
             "verdict": self.overall.as_str(),
+            "source": self.source(),
         })
+    }
+
+    pub fn source(&self) -> &'static str {
+        if self.fixture { SOURCE_FIXTURE } else { SOURCE_GITHUB }
     }
 
     pub fn exit_code(&self) -> u8 {
@@ -184,7 +192,7 @@ pub fn evaluate(sha: &str, required: &[String], runs: &[Run]) -> Report {
     } else {
         Overall::Pass
     };
-    Report { sha: sha.to_string(), required: required.to_vec(), rows, overall }
+    Report { sha: sha.to_string(), required: required.to_vec(), rows, overall, fixture: false }
 }
 
 pub fn parse_runs(raw: &str) -> Result<Vec<Run>, String> {
@@ -202,11 +210,19 @@ pub fn required_from_config(config: &Value) -> Result<Vec<String>, String> {
     }
 }
 
+pub fn env_runs_file() -> Option<std::ffi::OsString> {
+    std::env::var_os(RUNS_FILE_ENV).filter(|p| !p.is_empty())
+}
+
 pub fn fetch_runs(cwd: &Path, sha: &str) -> Result<Vec<Run>, String> {
-    if let Some(path) = std::env::var_os(RUNS_FILE_ENV).filter(|p| !p.is_empty()) {
+    if let Some(path) = env_runs_file() {
         let raw = std::fs::read_to_string(&path).map_err(|e| format!("cannot read {}: {e}", Path::new(&path).display()))?;
         return parse_runs(&raw);
     }
+    fetch_gh_runs(cwd, sha)
+}
+
+pub fn fetch_gh_runs(cwd: &Path, sha: &str) -> Result<Vec<Run>, String> {
     let out = Command::new("gh")
         .current_dir(cwd)
         .args(["run", "list", "--commit", sha, "--limit", "100", "--json", "name,headSha,status,conclusion,databaseId,event"])
@@ -220,7 +236,9 @@ pub fn fetch_runs(cwd: &Path, sha: &str) -> Result<Vec<Run>, String> {
 
 pub fn check_sha(cwd: &Path, sha: &str, required: &[String]) -> Result<Report, String> {
     let runs = fetch_runs(cwd, sha)?;
-    Ok(evaluate(sha, required, &runs))
+    let mut report = evaluate(sha, required, &runs);
+    report.fixture = env_runs_file().is_some();
+    Ok(report)
 }
 
 pub fn merge_mode_from_config(config: &Value) -> Result<MergeMode, String> {
@@ -287,18 +305,20 @@ fn required_list(opts: &Opts, config: &Value) -> Result<Vec<String>, String> {
 fn execute(cwd: &Path, config: &Value, opts: &Opts) -> Result<Report, String> {
     let sha = opts.values.get("sha").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).ok_or_else(|| "--sha <commit sha> is required".to_string())?;
     let required = required_list(opts, config)?;
-    let runs = match opts.values.get("runs-file") {
+    let (runs, fixture) = match opts.values.get("runs-file") {
         Some(path) => {
             let raw = std::fs::read_to_string(path).map_err(|e| format!("cannot read --runs-file {path}: {e}"))?;
-            parse_runs(&raw)?
+            (parse_runs(&raw)?, true)
         }
-        None => fetch_runs(cwd, &sha)?,
+        None => (fetch_runs(cwd, &sha)?, env_runs_file().is_some()),
     };
-    Ok(evaluate(&sha, &required, &runs))
+    let mut report = evaluate(&sha, &required, &runs);
+    report.fixture = fixture;
+    Ok(report)
 }
 
 fn render_text(report: &Report) -> String {
-    let mut lines = vec![format!("ci check {}: {}", report.sha, report.overall.as_str())];
+    let mut lines = vec![format!("ci check {}: {} (source {})", report.sha, report.overall.as_str(), report.source())];
     for r in &report.rows {
         let run = r.run_id.map(|id| format!(" run {id}")).unwrap_or_default();
         lines.push(format!("  {} {}{}", r.name, r.verdict.as_str(), run));

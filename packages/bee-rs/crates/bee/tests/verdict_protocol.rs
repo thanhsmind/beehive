@@ -501,6 +501,103 @@ fn verdict_protocol_c3_the_same_runs_file_with_the_flag_passes_and_is_labelled_f
     assert_eq!(ci_outcomes(&verdict), vec![("ci".to_string(), "pass".to_string(), "fixture".to_string())], "{verdict}");
 }
 
+fn bee_with_runs_env(dir: &Path, args: &[&str], runs_env: &Path) -> (i32, Value) {
+    let empty = dir.join("no-gh-bin");
+    std::fs::create_dir_all(&empty).unwrap();
+    let out = Command::cargo_bin("bee")
+        .unwrap()
+        .args(args)
+        .current_dir(dir)
+        .env("BEEHIVE_CONFIG_DIR", dir.join("global"))
+        .env("PATH", &empty)
+        .env("BEE_CI_RUNS_FILE", runs_env)
+        .env_remove("BEE_HERDING_WORKER")
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    let parsed = serde_json::from_str(stdout.trim()).unwrap_or_else(|e| panic!("{args:?} printed no JSON ({e}): {stdout}\n{}", String::from_utf8_lossy(&out.stderr)));
+    (out.status.code().unwrap_or(-1), parsed)
+}
+
+fn ci_check_with_env(in_block: bool, flag: bool) -> Value {
+    let dir = project();
+    let runs = dir.path().join("ci/runs-success.json");
+    assert!(runs.is_file(), "the fixture project ships {}", runs.display());
+    let request = ci_request(dir.path(), "", CI_SHA, CI_SHA, false, false, !in_block);
+    let request = if in_block {
+        let mut req: Value = serde_json::from_str(&std::fs::read_to_string(&request).unwrap()).unwrap();
+        req["ci"] = serde_json::json!({"required": true, "checks": ["CI"]});
+        std::fs::write(&request, serde_json::to_string(&req).unwrap()).unwrap();
+        request
+    } else {
+        request
+    };
+    let mut args = vec!["verdict", "check", "--request", request.as_str(), "--json"];
+    if flag {
+        args.push("--ci-runs-fixture");
+    }
+    let (code, verdict) = bee_with_runs_env(dir.path(), &args, &runs);
+    assert_eq!(code, 0, "{verdict}");
+    verdict
+}
+
+#[test]
+fn verdict_protocol_c3a_the_runs_file_environment_variable_without_the_flag_never_verifies_ci() {
+    let code_criterion = ci_check_with_env(false, false);
+    assert_eq!(code_criterion["verification"], "unverified", "{code_criterion}");
+    assert_eq!(ci_outcomes(&code_criterion), vec![("C1".to_string(), "missing".to_string(), "ci:github".to_string())], "{code_criterion}");
+    let block = ci_check_with_env(true, false);
+    assert_eq!(block["verification"], "unverified", "{block}");
+    assert_eq!(ci_outcomes(&block), vec![("ci".to_string(), "missing".to_string(), "ci:github".to_string())], "{block}");
+}
+
+#[test]
+fn verdict_protocol_c3b_the_runs_file_environment_variable_with_the_flag_passes_labelled_fixture() {
+    let code_criterion = ci_check_with_env(false, true);
+    assert_eq!(code_criterion["verification"], "verified", "{code_criterion}");
+    assert_eq!(ci_outcomes(&code_criterion), vec![("C1".to_string(), "pass".to_string(), "fixture".to_string())], "{code_criterion}");
+    let block = ci_check_with_env(true, true);
+    assert_eq!(ci_outcomes(&block), vec![("ci".to_string(), "pass".to_string(), "fixture".to_string())], "{block}");
+}
+
+#[test]
+fn verdict_protocol_c3c_ci_check_names_a_runs_file_source_as_fixture_and_a_live_read_as_github() {
+    let dir = project();
+    let runs = dir.path().join("ci/runs-success.json");
+    let sha = "1111111111111111111111111111111111111111";
+    let required = "CI";
+    let by_flag = bee_with_runs_env(dir.path(), &["ci", "check", "--sha", sha, "--required", required, "--json"], &runs);
+    assert_eq!(by_flag.1["source"], "fixture", "{}", by_flag.1);
+    let by_file = bee_without_gh(dir.path(), &["ci", "check", "--sha", sha, "--required", required, "--runs-file", runs.to_str().unwrap(), "--json"]);
+    assert_eq!(by_file.1["source"], "fixture", "{}", by_file.1);
+    let live = bee_without_gh(dir.path(), &["ci", "check", "--sha", sha, "--required", required, "--json"]);
+    assert!(live.1.get("source").is_none() && live.1["error"].is_string(), "{}", live.1);
+    let text = Command::cargo_bin("bee")
+        .unwrap()
+        .args(["ci", "check", "--sha", sha, "--required", required, "--runs-file", runs.to_str().unwrap()])
+        .current_dir(dir.path())
+        .env("BEEHIVE_CONFIG_DIR", dir.path().join("global"))
+        .env_remove("BEE_CI_RUNS_FILE")
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&text.stdout).contains("source fixture"), "{}", String::from_utf8_lossy(&text.stdout));
+}
+
+#[test]
+fn verdict_protocol_c3d_release_refuses_to_run_with_a_ci_runs_file_set() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().to_path_buf();
+    let out = Command::new("bash")
+        .arg(root.join("scripts/release.sh"))
+        .arg("0.0.1")
+        .current_dir(&root)
+        .env("BEE_CI_RUNS_FILE", "/tmp/forged-runs.json")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("BEE_CI_RUNS_FILE is set") && err.contains("nothing was changed"), "{err}");
+}
+
 #[test]
 fn verdict_protocol_c4_red_cancelled_wrong_sha_and_missing_keep_their_outcomes_through_the_flag() {
     let red = ci_check("ci/runs-failure.json", CI_SHA, CI_SHA, true, false, true, true);
