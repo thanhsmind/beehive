@@ -36,24 +36,32 @@ fn inside(path: &Path, root: &Path) -> bool {
 }
 
 #[cfg(unix)]
-fn protected(meta: &std::fs::Metadata) -> bool {
+fn foreign_and_unwritable(path: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::MetadataExt;
+    let Ok(meta) = std::fs::metadata(path) else { return false };
+    let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else { return false };
     // SAFETY: geteuid takes no arguments, touches no memory and cannot fail.
     let euid = unsafe { libc::geteuid() };
-    let mode = meta.mode();
-    meta.is_file() && mode & 0o022 == 0 && !(meta.uid() == euid && mode & 0o200 != 0)
+    // SAFETY: c_path is a valid NUL-terminated string that outlives the call.
+    let writable = unsafe { libc::faccessat(libc::AT_FDCWD, c_path.as_ptr(), libc::W_OK, libc::AT_EACCESS) } == 0;
+    meta.uid() != euid && !writable
+}
+
+#[cfg(unix)]
+fn chain_protected(file: &Path) -> bool {
+    file.is_file() && file.ancestors().all(foreign_and_unwritable)
 }
 
 #[cfg(not(unix))]
-fn protected(_meta: &std::fs::Metadata) -> bool {
+fn chain_protected(_file: &Path) -> bool {
     false
 }
 
 impl Authority {
-    pub fn resolve(places: &Places) -> Option<Authority> {
+    fn resolve(places: &Places, protected: fn(&Path) -> bool) -> Option<Authority> {
         let allowed_signers = configured_path()?.canonicalize().ok()?;
-        let meta = std::fs::metadata(&allowed_signers).ok()?;
-        if !protected(&meta) || inside(&allowed_signers, places.project_root) || inside(&allowed_signers, places.store_root) {
+        if !protected(&allowed_signers) || inside(&allowed_signers, places.project_root) || inside(&allowed_signers, places.store_root) {
             return None;
         }
         Some(Authority { allowed_signers })
@@ -105,10 +113,14 @@ fn binds(att: &Value, claim: &Claim) -> bool {
 }
 
 pub fn trust(places: &Places, claim: &Claim, reference: &str) -> Trust {
+    trust_with(places, claim, reference, chain_protected)
+}
+
+fn trust_with(places: &Places, claim: &Claim, reference: &str, protected: fn(&Path) -> bool) -> Trust {
     let Some(rel) = reference.strip_prefix(f::REF_UAT_SIG).filter(|p| !p.is_empty()) else {
         return Trust::Unverified;
     };
-    let Some(authority) = Authority::resolve(places) else {
+    let Some(authority) = Authority::resolve(places, protected) else {
         return Trust::Unconfigured;
     };
     let file = if Path::new(rel).is_absolute() { PathBuf::from(rel) } else { places.store_root.join(rel) };
@@ -134,5 +146,156 @@ pub fn trust(places: &Places, claim: &Claim, reference: &str) -> Trust {
         Trust::Verified
     } else {
         Trust::Unverified
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::sync::Mutex;
+
+    static ENV: Mutex<()> = Mutex::new(());
+    use std::process::Command as Proc;
+
+    const REVISION: &str = "1111111111111111111111111111111111111111";
+
+    fn have_ssh_keygen() -> bool {
+        let present = Proc::new("ssh-keygen").arg("-?").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok();
+        if !present {
+            println!("SKIPPED: ssh-keygen is not installed, so no test key can be made or verified");
+        }
+        present
+    }
+
+    fn keygen(args: &[&str]) {
+        let status = Proc::new("ssh-keygen").args(args).stdout(Stdio::null()).stderr(Stdio::null()).status().unwrap();
+        assert!(status.success(), "ssh-keygen {args:?}");
+    }
+
+    fn always(_: &Path) -> bool {
+        true
+    }
+
+    struct Rig {
+        project: tempfile::TempDir,
+        outside: tempfile::TempDir,
+        private: PathBuf,
+    }
+
+    impl Rig {
+        fn new() -> Rig {
+            let project = tempfile::tempdir().unwrap();
+            let outside = tempfile::tempdir().unwrap();
+            let private = outside.path().join("human_key");
+            keygen(&["-q", "-t", "ed25519", "-N", "", "-C", "test", "-f", private.to_str().unwrap()]);
+            let public = std::fs::read_to_string(format!("{}.pub", private.display())).unwrap();
+            let key = public.split_whitespace().take(2).collect::<Vec<_>>().join(" ");
+            std::fs::write(outside.path().join("allowed_signers"), format!("tester namespaces=\"bee-uat\" {key}\n")).unwrap();
+            Rig { project, outside, private }
+        }
+
+        fn signers(&self) -> PathBuf {
+            self.outside.path().join("allowed_signers")
+        }
+
+        fn signed(&self, name: &str, edit: impl Fn(&mut Value)) -> String {
+            let mut att = json!({
+                "schema": "bee-uat-attestation/1", "identity": "tester", "project": "beehive", "request_id": "req-1",
+                "goal_id": "g-1", "task_id": "t-1", "revision": REVISION, "decision": "approved", "signed_at": "2026-12-18T10:30:00Z"
+            });
+            edit(&mut att);
+            let path = self.outside.path().join(name);
+            std::fs::write(&path, att.to_string()).unwrap();
+            keygen(&["-Y", "sign", "-f", self.private.to_str().unwrap(), "-n", "bee-uat", path.to_str().unwrap()]);
+            format!("bee-uat-sig:{}", path.display())
+        }
+
+        fn trust(&self, decision: Decision, reference: &str, protected: fn(&Path) -> bool) -> Trust {
+            let _guard = ENV.lock().unwrap_or_else(|e| e.into_inner());
+            // SAFETY: every test that touches this variable holds the ENV lock.
+            unsafe { std::env::set_var(f::ENV_ALLOWED_SIGNERS, self.signers()) };
+            let scope = Scope { goal_id: Some("g-1".into()), task_id: Some("t-1".into()), revision: Some(REVISION.into()) };
+            let places = Places { project_root: self.project.path(), store_root: self.project.path() };
+            let claim = Claim { project: "beehive", request_id: "req-1", scope: &scope, decision };
+            trust_with(&places, &claim, reference, protected)
+        }
+    }
+
+    #[test]
+    fn a_trusted_source_through_the_test_seam_accepts_exactly_the_bound_scope() {
+        if !have_ssh_keygen() {
+            return;
+        }
+        let rig = Rig::new();
+        let ok = rig.signed("ok.json", |_| {});
+        assert_eq!(rig.trust(Decision::Approved, &ok, always), Trust::Verified);
+        assert_eq!(rig.trust(Decision::Declined, &ok, always), Trust::Unverified);
+        let declined = rig.signed("declined.json", |a| a["decision"] = Value::from("declined"));
+        assert_eq!(rig.trust(Decision::Declined, &declined, always), Trust::Verified);
+        assert_eq!(rig.trust(Decision::Approved, &declined, always), Trust::Unverified);
+        let upper = rig.signed("upper.json", |a| a["revision"] = Value::from(REVISION.to_ascii_uppercase()));
+        assert_eq!(rig.trust(Decision::Approved, &upper, always), Trust::Verified);
+        let unbound: Vec<(&str, Box<dyn Fn(&mut Value)>)> = vec![
+            ("wrong-goal", Box::new(|a| a["goal_id"] = Value::from("g-other"))),
+            ("wrong-task", Box::new(|a| a["task_id"] = Value::from("t-other"))),
+            ("swapped", Box::new(|a| {
+                a["goal_id"] = Value::from("t-1");
+                a["task_id"] = Value::from("g-1");
+            })),
+            ("wrong-revision", Box::new(|a| a["revision"] = Value::from("2222222222222222222222222222222222222222"))),
+            ("short-sha", Box::new(|a| a["revision"] = Value::from(&REVISION[..7]))),
+            ("wrong-request", Box::new(|a| a["request_id"] = Value::from("req-other"))),
+            ("wrong-project", Box::new(|a| a["project"] = Value::from("other"))),
+            ("wrong-schema", Box::new(|a| a["schema"] = Value::from("bee-uat-attestation/2"))),
+        ];
+        for (name, edit) in unbound {
+            let reference = rig.signed(&format!("{name}.json"), edit);
+            assert_eq!(rig.trust(Decision::Approved, &reference, always), Trust::Unverified, "{name}");
+        }
+        assert_eq!(rig.trust(Decision::Approved, "bee-uat-signed:whatever", always), Trust::Unverified);
+        assert_eq!(rig.trust(Decision::Approved, "bee-uat-sig:", always), Trust::Unverified);
+        let missing = format!("bee-uat-sig:{}", rig.outside.path().join("nope.json").display());
+        assert_eq!(rig.trust(Decision::Approved, &missing, always), Trust::Dangling);
+    }
+
+    #[test]
+    fn a_source_the_user_owns_or_can_reach_is_refused_even_with_valid_signatures() {
+        if !have_ssh_keygen() {
+            return;
+        }
+        let rig = Rig::new();
+        let ok = rig.signed("ok.json", |_| {});
+        let signers = rig.signers();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&signers, std::fs::Permissions::from_mode(0o444)).unwrap();
+        assert_eq!(rig.trust(Decision::Approved, &ok, chain_protected), Trust::Unconfigured);
+        std::fs::set_permissions(rig.outside.path(), std::fs::Permissions::from_mode(0o555)).unwrap();
+        assert_eq!(rig.trust(Decision::Approved, &ok, chain_protected), Trust::Unconfigured);
+        std::fs::set_permissions(rig.outside.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(rig.trust(Decision::Approved, &ok, chain_protected), Trust::Unconfigured);
+    }
+
+    #[test]
+    fn the_ownership_rule_needs_the_file_and_every_ancestor_foreign_and_unwritable() {
+        let root_owned = Path::new("/etc/passwd");
+        let mine = tempfile::tempdir().unwrap();
+        let own_file = mine.path().join("signers");
+        std::fs::write(&own_file, "x").unwrap();
+        assert!(!chain_protected(&own_file));
+        let link = mine.path().join("link_to_own");
+        std::os::unix::fs::symlink(&own_file, &link).unwrap();
+        assert!(!chain_protected(&link.canonicalize().unwrap()));
+        assert!(!chain_protected(mine.path()));
+        // SAFETY: geteuid takes no arguments, touches no memory and cannot fail.
+        let euid = unsafe { libc::geteuid() };
+        if !root_owned.is_file() || euid == 0 {
+            println!("SKIPPED: no root-owned file to stand in for another account's file, or the tests run as root");
+            return;
+        }
+        assert!(chain_protected(root_owned));
+        let link = mine.path().join("link_to_root_owned");
+        std::os::unix::fs::symlink(root_owned, &link).unwrap();
+        assert!(chain_protected(&link.canonicalize().unwrap()));
     }
 }

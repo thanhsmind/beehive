@@ -222,7 +222,7 @@ fn f5r_replay_of_a_forged_audit_row_workflow_record_and_human_file_stays_pending
     for (n, reference, expected) in [
         (1, format!("bee-uat:{FEATURE}#forged-1"), vec!["human_decision_unverified"]),
         (2, format!("artifact:human-approval.json@sha256:{digest}"), vec!["human_decision_unverified"]),
-        (3, sig_ref(&forged_unsigned), vec!["dangling_evidence", "human_decision_unverified"]),
+        (3, sig_ref(&forged_unsigned), vec!["human_authority_unconfigured"]),
         (4, sig_ref(&forged_bad_sig), vec!["human_authority_unconfigured"]),
     ] {
         let mut request: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join("A1-uat-acceptance-base.request.json")).unwrap()).unwrap();
@@ -241,7 +241,7 @@ fn f5r_replay_of_a_forged_audit_row_workflow_record_and_human_file_stays_pending
 }
 
 #[test]
-fn a_signed_attestation_for_the_exact_scope_from_a_trusted_source_is_accepted() {
+fn a_signed_attestation_from_a_source_in_a_user_writable_chain_is_pending_human() {
     if !have_ssh_keygen() {
         return;
     }
@@ -249,14 +249,11 @@ fn a_signed_attestation_for_the_exact_scope_from_a_trusted_source_is_accepted() 
     let signers = sb.signers(&sb.key, 0o444);
     let att = sb.signed("ok.json", |_| {});
     let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
-    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
-    assert_eq!(verdict["acceptance"]["by"], "human", "{verdict}");
-    assert_eq!(verdict["acceptance"]["confirmation_ref"], sig_ref(&att).as_str(), "{verdict}");
-    assert!(reasons(&verdict).is_empty(), "{verdict}");
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
 
 #[test]
-fn the_user_level_allowed_signers_file_is_the_default_source() {
+fn the_user_level_allowed_signers_file_the_user_owns_is_not_a_trusted_source() {
     if !have_ssh_keygen() {
         return;
     }
@@ -267,11 +264,11 @@ fn the_user_level_allowed_signers_file_is_the_default_source() {
     set_mode(&user_file, 0o444);
     let att = sb.signed("ok.json", |_| {});
     let verdict = sb.check("approved", &sig_ref(&att), None);
-    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
 
 #[test]
-fn a_signed_declined_attestation_reads_declined() {
+fn a_declined_decision_reads_declined_and_an_approval_from_an_untrusted_chain_is_pending_human() {
     if !have_ssh_keygen() {
         return;
     }
@@ -281,7 +278,7 @@ fn a_signed_declined_attestation_reads_declined() {
     let verdict = sb.check("declined", &sig_ref(&att), Some(&signers));
     assert_eq!(verdict["acceptance"]["state"], "declined", "{verdict}");
     let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
-    assert_pending(&verdict, &["human_decision_unverified"]);
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
 
 #[test]
@@ -308,12 +305,12 @@ fn an_attestation_that_does_not_bind_the_request_scope_is_pending_human() {
     for (name, edit) in cases {
         let att = sb.signed(&format!("{name}.json"), edit);
         let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
-        assert_pending(&verdict, &["human_decision_unverified"]);
+        assert_pending(&verdict, &["human_authority_unconfigured"]);
     }
 }
 
 #[test]
-fn an_upper_case_full_sha_matches_the_request_revision_case_insensitively() {
+fn an_upper_case_full_sha_attestation_from_an_untrusted_chain_is_pending_human() {
     if !have_ssh_keygen() {
         return;
     }
@@ -322,7 +319,7 @@ fn an_upper_case_full_sha_matches_the_request_revision_case_insensitively() {
     let upper_request_sha = REVISION.to_ascii_uppercase();
     let att = sb.signed("upper-same.json", |a| a["revision"] = Value::from(upper_request_sha.clone()));
     let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
-    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
 
 #[test]
@@ -338,7 +335,7 @@ fn a_fake_ref_and_a_ref_to_a_missing_file_are_pending_human() {
     assert_pending(&verdict, &["human_decision_unverified"]);
     let missing = sb.outside.path().join("nope.json");
     let verdict = sb.check("approved", &sig_ref(&missing), Some(&signers));
-    assert_pending(&verdict, &["dangling_evidence", "human_decision_unverified"]);
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
 
 #[test]
@@ -542,7 +539,6 @@ fn vr39t_a_ci_runs_file_from_the_environment_never_reads_verified() {
 }
 
 #[test]
-#[ignore = "vr-39t finding F1: red until a same-user worker cannot mint the default allowed_signers file"]
 fn vr39t_a_worker_made_default_allowed_signers_file_is_not_a_trusted_source() {
     if !have_ssh_keygen() {
         return;
@@ -557,4 +553,55 @@ fn vr39t_a_worker_made_default_allowed_signers_file_is_not_a_trusted_source() {
     worker.sign(&att);
     let verdict = sb.check("approved", &sig_ref(&att), None);
     assert_ne!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+}
+
+#[cfg(unix)]
+#[test]
+fn vr45_a_read_only_file_the_user_owns_in_a_user_writable_directory_is_refused() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let att = sb.signed("ok.json", |_| {});
+    let signers = sb.signers(&sb.key, 0o444);
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+    let dir = sb.outside.path().join("locked");
+    std::fs::create_dir_all(&dir).unwrap();
+    let nested = dir.join("allowed_signers");
+    std::fs::write(&nested, signers_line(&sb.key)).unwrap();
+    set_mode(&nested, 0o444);
+    set_mode(&dir, 0o555);
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&nested));
+    set_mode(&dir, 0o755);
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn vr45_a_symlink_into_a_user_writable_location_is_refused() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let att = sb.signed("ok.json", |_| {});
+    let target = sb.signers(&sb.key, 0o444);
+    let link = sb.home.path().join("signers_link");
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&link));
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn vr45_a_file_owned_by_another_account_is_not_trusted_for_a_signer_it_does_not_list() {
+    let root_owned = Path::new("/etc/passwd");
+    if !root_owned.is_file() || !have_ssh_keygen() {
+        println!("SKIPPED: no root-owned file is available to stand in for another account's allowed_signers file");
+        return;
+    }
+    let sb = Sandbox::new();
+    let att = sb.signed("ok.json", |_| {});
+    let verdict = sb.check("approved", &sig_ref(&att), Some(root_owned));
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
