@@ -76,7 +76,7 @@ pub fn evaluate(stdin: &str, client: &dyn OsvClient, now: u64) -> Output {
         .map(|list| list.iter().filter_map(Value::as_str).collect())
         .unwrap_or_default();
     let store = ctx.store_root.clone().unwrap_or_else(|| root.clone());
-    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    let home = crate::hooks::activity::harness_home();
     let tool_use_id = ctx.payload.get("tool_use_id").and_then(Value::as_str).unwrap_or("");
     if ctx.event == "PostToolUse" {
         if !parse_command(command).package_manager {

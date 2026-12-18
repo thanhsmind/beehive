@@ -7552,8 +7552,15 @@ use std::process::ExitCode;
         let clone = cp_temp_clone(&fx, &["xia-e", "repo"]);
         let (_outside, repo) = cp_outside_repo();
         let ups = "../".repeat(clone.components().count() - 1);
-        let rel = repo.join("o.txt");
-        let rel = rel.strip_prefix("/").unwrap().to_string_lossy().into_owned();
+        let rel = repo
+            .join("o.txt")
+            .components()
+            .filter_map(|c| match c {
+                std::path::Component::Normal(part) => Some(part.to_string_lossy().into_owned()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("/");
         let raw = format!("{}/{ups}{rel}", clone.to_string_lossy());
         let e = expect_done(json!({ "tool_name": "Read", "tool_input": { "file_path": raw } }), &fx.root);
         cp_refused(&e, &repo);
@@ -8941,7 +8948,7 @@ To research an external repo, clone it into a fresh dir from mktemp -d and read 
         let guard_refused = mgct_write(&hx, &path, "Likes tea.\n").code == 2;
         std::fs::write(&path, "Likes tea.\n").unwrap();
         let since = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
-        let scan_flags = unhomed_memory_notes(&hx.home, since, &crate::hooks::every_project_key(&hx.home)).iter().any(|p| p.ends_with("sub/MEMORY.md"));
+        let scan_flags = unhomed_memory_notes(&hx.home, since, &crate::hooks::every_project_key(&hx.home)).iter().any(|p| Path::new(p).ends_with(Path::new("sub").join("MEMORY.md")));
         assert_eq!(guard_refused, scan_flags, "guard refused={guard_refused} scan flags={scan_flags}");
     }
 
