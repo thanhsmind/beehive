@@ -164,7 +164,34 @@ fn has_zero_count_phrase(text: &str, phrase: &str) -> bool {
     })
 }
 
+fn count_before(text: &str, marker: &str) -> Option<u64> {
+    let head = text.trim_end().strip_suffix(marker)?;
+    head.rsplit(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
+}
+
+fn libtest_tests_run(proof: &str) -> Option<u64> {
+    let lower = proof.to_lowercase();
+    let mut total = 0u64;
+    let mut seen = false;
+    for line in lower.lines() {
+        let Some(rest) = line.trim().strip_prefix("test result:") else { continue };
+        for part in rest.split(';') {
+            let part = part.rsplit('.').next().unwrap_or(part);
+            for marker in [" passed", " failed"] {
+                if let Some(n) = count_before(part, marker) {
+                    total += n;
+                    seen = true;
+                }
+            }
+        }
+    }
+    seen.then_some(total)
+}
+
 pub(crate) fn proof_ran_zero_tests(verify: &str, proof: &str) -> bool {
+    if let Some(total) = libtest_tests_run(proof) {
+        return total == 0;
+    }
     if has_zero_count_phrase(proof, "0 passed") || has_zero_count_phrase(proof, "running 0 tests") {
         return true;
     }
@@ -202,13 +229,28 @@ fn resolution_names(session: &Value, index: usize, finding: &Value) -> bool {
         })
 }
 
+fn session_scopes_cell(session: &Value, cell_id: &str) -> bool {
+    session.get("included").and_then(Value::as_array).is_some_and(|items| {
+        items.iter().any(|e| {
+            e.get("type").and_then(Value::as_str) == Some("cell") && e.get("id").and_then(Value::as_str) == Some(cell_id)
+        })
+    })
+}
+
+fn finding_is_for_cell(session: &Value, finding: &Value, cell_id: &str) -> bool {
+    match finding.get("cell") {
+        None | Some(Value::Null) => session_scopes_cell(session, cell_id),
+        Some(c) => c.as_str() == Some(cell_id),
+    }
+}
+
 pub(crate) fn open_p1_for_cell(sessions: &[Value], cell_id: &str) -> Vec<String> {
     let mut open = Vec::new();
     for session in sessions {
         let Some(findings) = session.get("findings").and_then(Value::as_array) else { continue };
         for (i, f) in findings.iter().enumerate() {
             let is_p1 = f.get("severity").and_then(Value::as_str) == Some("P1");
-            let for_cell = f.get("cell").and_then(Value::as_str) == Some(cell_id);
+            let for_cell = finding_is_for_cell(session, f, cell_id);
             if is_p1 && for_cell && !finding_is_closed(f) && !resolution_names(session, i, f) {
                 let sid = session.get("id").and_then(Value::as_str).unwrap_or("?");
                 let fid = f.get("id").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| format!("#{i}"));
