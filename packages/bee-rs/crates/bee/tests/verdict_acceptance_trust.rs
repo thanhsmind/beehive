@@ -174,3 +174,83 @@ fn a_legacy_approval_without_a_recorded_row_id_is_pending_human() {
     let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#{id}"), "ev-legacy");
     assert_pending_unverified(&verdict);
 }
+
+fn edit_json(file: &Path, edit: impl Fn(&mut Value)) {
+    let mut value: Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+    edit(&mut value);
+    std::fs::write(file, value.to_string()).unwrap();
+}
+
+#[test]
+fn f1b_a_self_made_file_named_as_an_artifact_with_its_digest_is_pending_human() {
+    use sha2::{Digest, Sha256};
+    let dir = project();
+    let text = b"human approved\n";
+    std::fs::write(dir.path().join("confirmation.json"), text).unwrap();
+    let sha: String = Sha256::digest(text).iter().map(|b| format!("{b:02x}")).collect();
+    let verdict = check(dir.path(), &format!("artifact:confirmation.json@sha256:{sha}"), "ev-f1b");
+    assert_pending_unverified(&verdict);
+}
+
+#[test]
+fn f4_a_forged_row_with_a_hand_approved_lane_file_is_pending_human() {
+    let dir = project();
+    start_lane(dir.path());
+    append_audit_row(dir.path(), forged_user_row("forged-2"));
+    edit_json(&dir.path().join(".bee/lanes").join(format!("{FEATURE}.json")), |lane| {
+        lane["approved_gates"]["uat"] = Value::Bool(true);
+    });
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#forged-2"), "ev-f4");
+    assert_pending_unverified(&verdict);
+}
+
+#[test]
+fn f5_a_forged_row_with_a_hand_approved_workflow_record_and_no_recorded_row_is_pending_human() {
+    let dir = project();
+    start_lane(dir.path());
+    append_audit_row(dir.path(), forged_user_row("forged-4"));
+    let files = workflow_state_files(dir.path());
+    assert!(!files.is_empty());
+    for file in files {
+        edit_json(&file, |state| {
+            if let Some(entry) = state.get_mut("gates").and_then(|g| g.get_mut("uat")).and_then(Value::as_object_mut) {
+                entry.insert("approved".into(), Value::Bool(true));
+                entry.insert("state".into(), Value::from("approved"));
+                entry.insert("actor".into(), Value::from("user"));
+            }
+        });
+    }
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#forged-4"), "ev-f5");
+    assert_pending_unverified(&verdict);
+}
+
+#[test]
+fn w1b_a_worker_session_cannot_revoke_the_uat_gate_and_the_human_row_stays_accepted() {
+    let dir = project();
+    start_lane(dir.path());
+    let id = gate_uat(dir.path(), "true").unwrap();
+    let before = audit_rows(dir.path()).len();
+    let out = bee_raw(dir.path(), &["gate", "--name", "uat", "--approved", "false", "--lane", FEATURE, "--json"], true);
+    assert_ne!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(audit_rows(dir.path()).len(), before);
+    let verdict = check(dir.path(), &format!("bee-uat:{FEATURE}#{id}"), "ev-w1b");
+    assert_eq!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+}
+
+#[test]
+fn t5_an_approval_for_another_request_id_is_pending_human_without_reasons() {
+    let dir = project();
+    start_lane(dir.path());
+    let id = gate_uat(dir.path(), "true").unwrap();
+    let mut request: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join("A1-uat-acceptance-base.request.json")).unwrap()).unwrap();
+    let mut acceptance = approval(&format!("bee-uat:{FEATURE}#{id}"));
+    acceptance["request_id"] = Value::from("req-other");
+    request["acceptance"] = acceptance;
+    request["event_id"] = Value::from("ev-t5");
+    let file = dir.path().join("approval.run.json");
+    std::fs::write(&file, request.to_string()).unwrap();
+    let (code, verdict) = bee(dir.path(), &["verdict", "check", "--request", file.to_str().unwrap(), "--json"]);
+    assert_eq!(code, 0, "{verdict}");
+    assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
+    assert!(verdict["reasons"].as_array().unwrap().is_empty(), "{verdict}");
+}
