@@ -4356,6 +4356,104 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-03 independent check."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-47",
+    "title": "Decide a duplicate verdict event again instead of replaying the stored row",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "docs/history/verify-results/reports/vr-47.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-45t.md"
+    ],
+    "action": "PRD BEE-02 P1 from vr-45t F1. verdict/mod.rs:295 store::find_duplicate returns any stored .bee/verdicts.jsonl row for (request_id, event_id) before deciding, so a worker-written row replays acceptance accepted by human with duplicate true. Change the duplicate path: always decide the request again from its evidence and the authority source; set duplicate true when a stored row exists for the same pair; never copy acceptance, verification or reasons from the stored row. When the fresh decision differs from the stored row, report the fresh one and add reason stored_verdict_mismatch (add it to fields.rs and the knowledge concept). Keep the protocol duplicate-event fixture passing (update its expected file only if the fresh decision differs, and name it in the report so WD can re-run it). Un-ignore vr45t_a_forged_verdict_row_in_the_store_is_not_replayed_as_accepted so it passes. Add tests: a forged accepted row, a forged verified row, and an honest duplicate that matches. Write docs/history/verify-results/reports/vr-47.md and commit with trailer cell: vr-47.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "a stored verdict row never supplies acceptance or verification"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 P1 from vr-36t: decision-layer trust."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-47t",
+    "title": "Check vr-47 independently",
+    "deps": [
+      "vr-47"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-47t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-47.md",
+      "docs/history/verify-results/reports/vr-45t.md"
+    ],
+    "action": "Independent tester for cell vr-47. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-47$') and report. In a throwaway sandbox (tempdir project and HOME, never a real UAT), as a worker forge .bee/verdicts.jsonl rows (accepted, verified, rejected flipped to verified) for the same request_id and event_id and run bee verdict check; also edit the lock file and the store rows together. Confirm no forged value reaches the output, the duplicate flag still works for an honest repeat, and the protocol fixtures still pass. Run the cell verify. Write commands, exit codes and findings to docs/history/verify-results/reports/vr-47t.md and commit with trailer cell: vr-47t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
