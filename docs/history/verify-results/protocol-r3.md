@@ -27,3 +27,8 @@ Sources: r2, WD reply run-69e07e06f7f9ab37 (C1 to C7), coordinator steer run-bf2
 ## Fixtures
 
 F01 to F14 keep their r2 file names. F10 expects `ci_requirement_lowered`, F12 expects `identity_mismatch`, F13 expects `dangling_evidence`. F15 open P1 review gives `rejected` with `open_p1_review`.
+
+## Amendment r3.1 (after the real CLI table in reports/vr-15t.md)
+
+1. The shared reason list adds `stale_result`. Bee gives it to a late result that is kept with `stale: true`.
+2. For an unknown schema major (F07), Bee reads only `request_id` and `event_id`. The other five identity fields are null, and Bee stores no row. The verification is `unverified`, the reason is `unknown_schema_version`, and the exit code is 2. Bee does not echo fields from a schema it cannot parse.
