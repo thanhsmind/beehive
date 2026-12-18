@@ -30,25 +30,12 @@ Method: for each of the 60 I extracted the quoted strings of the body and search
 | 20260723-an-append-only-learning-artifact-transmits-obsolete-advice | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260724-a-lost-update-race-closes-only-when-both-writers-lock | behavioral | `store_lock_serializes_concurrent_state_mutators_with_no_lost_update` | concurrency.rs test races state mutators under the store lock |
 | 20260724-canonical-source-tests-cannot-see-vendoring-drift | behavioral | `canonical_and_vendored_statusline_are_byte_identical` | compares canonical and vendored copies byte for byte |
-| 20260724-scheduler-blind-to-regen-side-effects | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260724-worktree-inherits-stale-cells | signature | `packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs:558` | start-feature refuses and prints this line when a claimed cell is inherited |
-| 20260725-a-resolver-added-beside-the-old-one-is-dead-code | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260728-one-membership-hand-copied-six-times-has-no-owner-and-no-alarm | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260729-a-gate-keyed-on-an-annotation-misses-exactly-what-it-exists-to-catch | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260729-an-advisory-check-that-is-wrong-survives-because-it-cannot-cost-anything | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260806-a-guard-on-the-shared-index-does-not-stop-a-path-scoped-commit-naming-someone-elses-file | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260806-arm-a-refusal-only-after-its-own-remedy-is-proven-to-work | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260812-a-guard-and-its-tests-are-one-model-so-green-proves-only-that-the-model-agrees-with-itself | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260813-a-refusal-from-one-verb-of-a-family-does-not-speak-for-the-verb-the-contract-rests-on | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260814-probing-a-mutating-verb-against-the-default-record-is-still-a-write | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260818-a-green-count-is-not-evidence-that-your-new-test-ran | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260818-a-never-do-x-twice-constraint-is-invisible-to-a-suite-that-only-asserts-outcomes | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260818-a-rule-checked-at-two-points-needs-one-shared | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260818-a-sweep-proven-by-a-matcher-inherits-the-matchers-blind-spots | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
-| 20260818-a-write-placed-before-a-self-check-makes-the | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260818-defaults-merged-into-a-read-erase-the-difference-between-absent-and-refused | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260821-a-platform-job-red-on-a-build-error-is-an-unknown-number-of-failures | unguarded | - | a design or process lesson with no text printed on recurrence and no cargo test that guards it |
 | 20260821-a-vendored-binary-is-a-second-place-the-feature-must-land | behavioral | `vendored_binary_planned_when_host_binary_stale` | onboard plans the vendored binary copy when the host binary is stale |

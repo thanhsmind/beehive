@@ -13,6 +13,9 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "run the sweep's own pattern against the pre-fix content first — a pattern that cannot match the text you are removing proves nothing when it later matches nothing"
+  signature_kind: "doctrine"
+  doctrine_ref: "skills/bee-principle-red-before-green/SKILL.md:25"
+  doctrine_quote: "The observed red is the evidence that this test detects this bug"
 ---
 
 # A sweep proven by a matcher inherits the matcher's blind spots

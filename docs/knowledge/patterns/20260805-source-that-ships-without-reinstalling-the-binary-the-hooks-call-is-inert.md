@@ -14,6 +14,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/doctor.rs (bee doctor row binary_freshness, source-checkout only; doctor-binary-freshness dbf-1, 2026-08-11)"
+  signature_kind: "behavioral"
+  regression_test: "binary_freshness_reports_not_ok_on_a_newer_source_input"
 ---
 
 # Source that ships without reinstalling the binary the hooks call is inert

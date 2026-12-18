@@ -12,6 +12,8 @@ bee:
   sources: ["cli-surface-in-context wave, 2026-08-06: cell csc-1's commit 7fc5439b carried 133 deleted lines of router.rs — sibling cell csc-4's in-progress edit — and needed corrective commit f94f262a to restore it", "the guard's own refusal text: a path-scoped commit is named as the sanctioned escape"]
   polarity: pitfall
   critical: true
+  signature_kind: "unguarded"
+  unguarded_reason: "the git commit arm of the write guard only flags --all and -a, and the pathspecs after -- are never checked against another worker's reservation, so a scoped commit naming a sibling's reserved file still passes"
 ---
 
 # A guard on the shared index does not stop a path-scoped commit naming someone else's file

@@ -13,6 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs (stop_reads_the_transcript_exactly_once_per_turn and a_late_perf_refresh_failure_still_reads_the_transcript_exactly_once — a cfg(test) thread-local in reads.rs logs every path read_jsonl is called with, so the assertion counts reads instead of inspecting outcomes)"
+  signature_kind: "behavioral"
+  regression_test: "stop_reads_the_transcript_exactly_once_per_turn"
 ---
 
 # A "never do X twice" constraint is invisible to a suite that only asserts outcomes
