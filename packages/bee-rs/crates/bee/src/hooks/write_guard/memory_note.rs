@@ -93,7 +93,7 @@ fn latest_touch(meta: &std::fs::Metadata) -> Option<SystemTime> {
 
 pub(crate) type NoteSnapshot = BTreeMap<String, String>;
 
-fn note_stamp(meta: &std::fs::Metadata) -> String {
+fn note_stamp(path: &Path, meta: &std::fs::Metadata) -> String {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -111,7 +111,12 @@ fn note_stamp(meta: &std::fs::Metadata) -> String {
     #[cfg(not(unix))]
     {
         let modified = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).unwrap_or_default();
-        format!("0:0:{}:{}", meta.len(), modified.as_nanos())
+        let digest = std::fs::read(path).map_or(0, |bytes| {
+            bytes
+                .iter()
+                .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3))
+        });
+        format!("0:0:{}:{}:{digest:016x}", meta.len(), modified.as_nanos())
     }
 }
 
@@ -203,7 +208,7 @@ fn all_notes(home: &Path, scope: &[String]) -> Vec<(PathBuf, std::fs::Metadata)>
 pub(crate) fn memory_note_snapshot(home: &Path, scope: &[String]) -> NoteSnapshot {
     all_notes(home, scope)
         .into_iter()
-        .map(|(path, meta)| (note_key(&path), note_stamp(&meta)))
+        .map(|(path, meta)| (note_key(&path), note_stamp(&path, &meta)))
         .collect()
 }
 
@@ -240,7 +245,7 @@ fn touch_of(path: &Path, meta: &std::fs::Metadata) -> Option<SystemTime> {
 
 fn changed_since(path: &Path, meta: &std::fs::Metadata, since: SystemTime, snapshot: Option<&NoteSnapshot>) -> bool {
     match snapshot {
-        Some(snap) => snap.get(&note_key(path)) != Some(&note_stamp(meta)),
+        Some(snap) => snap.get(&note_key(path)) != Some(&note_stamp(path, meta)),
         None => touch_of(path, meta).is_some_and(|t| t >= since),
     }
 }
