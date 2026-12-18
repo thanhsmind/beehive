@@ -14,12 +14,7 @@
   "next_action": "Merged into main at ade838c; reload the product and test \"verify-results\", then either approve uat (\"bee gate --name uat --approved true --lane verify-results\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-18T04:43:50.357Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: verify-results",
-    "asked_at": "2026-12-18T14:18:51.734Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "high-risk",
@@ -31,8 +26,8 @@
   },
   "gate_preview": {
     "feature": "verify-results",
-    "plan_sha256": "cf4693dccfdff479da25e494398f367a01981f18d35e994d19e85d52ce4b388d",
-    "previewed_at": "2026-12-18T13:58:18.664Z",
+    "plan_sha256": "a7ba6ce5364d36a7e6b91e2b0dfaef493f4154aa017cff2a259d854d5ce2e217",
+    "previewed_at": "2026-12-18T15:03:15.999Z",
     "cells": [
       {
         "id": "vr-1",
@@ -2253,6 +2248,99 @@
             "changes to waggledance code"
           ],
           "why": "PRD BEE-01 independent check."
+        },
+        "behavior_change": false
+      },
+      {
+        "id": "vr-25",
+        "feature": "verify-results",
+        "title": "Accept a verdict only on a human UAT decision found in the Bee store",
+        "lane": "high-risk",
+        "role": "code",
+        "deps": [
+          "vr-24t"
+        ],
+        "decisions": [
+          "D5",
+          "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/verdict",
+          "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+          "packages/bee-rs/crates/bee/tests/fixtures/verdict",
+          "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+          "docs/history/verify-results/reports/vr-25.md"
+        ],
+        "read_first": [
+          "docs/history/verify-results/protocol-r3.md",
+          "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+          "packages/bee-rs/crates/bee/src/uat.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "BEE-02 acceptance. src/verbs/verdict/decide.rs acceptance() (about line 159) gives Accepted when the payload says actor human, confirmation_ref is_some and the scope matches: the payload decides alone. Implement contract decision 8f8a66f1-a09b-4d02-af49-349dcf238f46 exactly: Accepted only when confirmation_ref has the shape bee-uat:<feature>#<audit_row_id>, the row with that id exists in the project's .bee/audit.jsonl, has kind gate, the same feature, the note 'gate uat set to true by user', and no bypass_level; and the uat gate of that feature's lane reads approved now (reuse the uat gate resolver in src/uat.rs, do not copy it). Read the store at the verdict's project root only; never read a path from the payload for this. Every other approved-by-human case gives PendingHuman with the reason human_decision_unverified (add it to the reason constants and to docs/knowledge/areas/workflow-state/verdict-protocol.md); a bee-uat ref whose row is missing also adds dangling_evidence. Declined by a human stays Declined. Do not change the 17 existing fixture results. Add fixtures and tests that run the built binary in a temporary project: N1 a file at the WD confirmation path with a correct sha256, scope and by=human written by the test (no gate row) with ref confirmation:<path>@<sha256> -> pending_human; N2 a gate row 'gate uat set to true by auto' with bypass_level -> pending_human; N3 a real user gate row for another feature -> pending_human; N4 bee-uat ref to a missing row id -> pending_human with dangling_evidence; N5 a gate row by user but the lane uat gate is false now -> pending_human; P1 the test runs the real `bee gate --name uat --approved true --lane <feature>` as user inside the temporary project, takes that audit row id, and gets accepted; D1 declined -> declined. Never touch this repo's own .bee store or gates. Report commands and results in docs/history/verify-results/reports/vr-25.md. Commit with trailer cell: vr-25.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict::",
+        "must_haves": {
+          "truths": [
+            "a self-made confirmation file with right path, hash, scope and by=human gives pending_human",
+            "only a user uat gate row in the Bee store for the same feature with the lane uat gate approved gives accepted",
+            "the 17 existing fixtures keep their results"
+          ],
+          "prohibitions": [
+            "No new approval flow or permission system",
+            "No write to this repo's real gates or audit store",
+            "No assertion weakened or removed",
+            "No code comments",
+            "No bee state edited by hand"
+          ],
+          "out_of_scope": [
+            "push, tag, release or deploy",
+            "changes to waggledance code",
+            "blocking mode"
+          ],
+          "why": "Owner critique 18/12: a hash proves content only; acceptance needs a trusted human decision source."
+        },
+        "behavior_change": true
+      },
+      {
+        "id": "vr-25t",
+        "feature": "verify-results",
+        "title": "Check vr-25 independently with forged and trusted acceptance cases",
+        "lane": "high-risk",
+        "role": "test",
+        "deps": [
+          "vr-25"
+        ],
+        "decisions": [
+          "D5",
+          "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+        ],
+        "files": [
+          "docs/history/verify-results/reports/vr-25t.md",
+          "packages/bee-rs/crates/bee/tests/verdict_protocol.rs"
+        ],
+        "read_first": [
+          "docs/history/verify-results/reports/vr-25.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Independent tester for cell vr-25. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-25$'). In a throwaway onboarded sandbox (skill verify-app shows how), drive the real built binary: forge as a worker would a confirmation file with the right path, sha256, scope and by=human and no human decision, and confirm the verdict is never accepted; also try a forged audit.jsonl line appended by shell with note 'gate uat set to true by user' and record what Bee does (report it; a forged store line that is accepted is a finding). Run the positive control with a real `bee gate --name uat --approved true` in the sandbox, declined, wrong feature and a fake ref. Never touch this repo's own .bee store or gates. Run the cell verify. Add tests for any case not covered (reserve the test file first). Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-25t.md and commit with trailer cell: vr-25t. A red result is a finding: record it and stop; do not fix product code.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict::",
+        "must_haves": {
+          "truths": [
+            "the report gives each forged and trusted case with command and result"
+          ],
+          "prohibitions": [
+            "No product code changed",
+            "No write to this repo's real gates or audit store",
+            "No code comments",
+            "No bee state edited by hand"
+          ],
+          "out_of_scope": [
+            "push, tag, release or deploy",
+            "changes to waggledance code"
+          ],
+          "why": "PRD BEE-02 independent check of human acceptance."
         },
         "behavior_change": false
       }
@@ -2393,8 +2481,8 @@
   },
   "approved_cell_packet": {
     "feature": "verify-results",
-    "plan_sha256": "cf4693dccfdff479da25e494398f367a01981f18d35e994d19e85d52ce4b388d",
-    "previewed_at": "2026-12-18T13:58:18.664Z",
+    "plan_sha256": "a7ba6ce5364d36a7e6b91e2b0dfaef493f4154aa017cff2a259d854d5ce2e217",
+    "previewed_at": "2026-12-18T15:03:15.999Z",
     "cells": [
       {
         "id": "vr-1",
@@ -4615,6 +4703,99 @@
             "changes to waggledance code"
           ],
           "why": "PRD BEE-01 independent check."
+        },
+        "behavior_change": false
+      },
+      {
+        "id": "vr-25",
+        "feature": "verify-results",
+        "title": "Accept a verdict only on a human UAT decision found in the Bee store",
+        "lane": "high-risk",
+        "role": "code",
+        "deps": [
+          "vr-24t"
+        ],
+        "decisions": [
+          "D5",
+          "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/verdict",
+          "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+          "packages/bee-rs/crates/bee/tests/fixtures/verdict",
+          "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+          "docs/history/verify-results/reports/vr-25.md"
+        ],
+        "read_first": [
+          "docs/history/verify-results/protocol-r3.md",
+          "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+          "packages/bee-rs/crates/bee/src/uat.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "BEE-02 acceptance. src/verbs/verdict/decide.rs acceptance() (about line 159) gives Accepted when the payload says actor human, confirmation_ref is_some and the scope matches: the payload decides alone. Implement contract decision 8f8a66f1-a09b-4d02-af49-349dcf238f46 exactly: Accepted only when confirmation_ref has the shape bee-uat:<feature>#<audit_row_id>, the row with that id exists in the project's .bee/audit.jsonl, has kind gate, the same feature, the note 'gate uat set to true by user', and no bypass_level; and the uat gate of that feature's lane reads approved now (reuse the uat gate resolver in src/uat.rs, do not copy it). Read the store at the verdict's project root only; never read a path from the payload for this. Every other approved-by-human case gives PendingHuman with the reason human_decision_unverified (add it to the reason constants and to docs/knowledge/areas/workflow-state/verdict-protocol.md); a bee-uat ref whose row is missing also adds dangling_evidence. Declined by a human stays Declined. Do not change the 17 existing fixture results. Add fixtures and tests that run the built binary in a temporary project: N1 a file at the WD confirmation path with a correct sha256, scope and by=human written by the test (no gate row) with ref confirmation:<path>@<sha256> -> pending_human; N2 a gate row 'gate uat set to true by auto' with bypass_level -> pending_human; N3 a real user gate row for another feature -> pending_human; N4 bee-uat ref to a missing row id -> pending_human with dangling_evidence; N5 a gate row by user but the lane uat gate is false now -> pending_human; P1 the test runs the real `bee gate --name uat --approved true --lane <feature>` as user inside the temporary project, takes that audit row id, and gets accepted; D1 declined -> declined. Never touch this repo's own .bee store or gates. Report commands and results in docs/history/verify-results/reports/vr-25.md. Commit with trailer cell: vr-25.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict::",
+        "must_haves": {
+          "truths": [
+            "a self-made confirmation file with right path, hash, scope and by=human gives pending_human",
+            "only a user uat gate row in the Bee store for the same feature with the lane uat gate approved gives accepted",
+            "the 17 existing fixtures keep their results"
+          ],
+          "prohibitions": [
+            "No new approval flow or permission system",
+            "No write to this repo's real gates or audit store",
+            "No assertion weakened or removed",
+            "No code comments",
+            "No bee state edited by hand"
+          ],
+          "out_of_scope": [
+            "push, tag, release or deploy",
+            "changes to waggledance code",
+            "blocking mode"
+          ],
+          "why": "Owner critique 18/12: a hash proves content only; acceptance needs a trusted human decision source."
+        },
+        "behavior_change": true
+      },
+      {
+        "id": "vr-25t",
+        "feature": "verify-results",
+        "title": "Check vr-25 independently with forged and trusted acceptance cases",
+        "lane": "high-risk",
+        "role": "test",
+        "deps": [
+          "vr-25"
+        ],
+        "decisions": [
+          "D5",
+          "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+        ],
+        "files": [
+          "docs/history/verify-results/reports/vr-25t.md",
+          "packages/bee-rs/crates/bee/tests/verdict_protocol.rs"
+        ],
+        "read_first": [
+          "docs/history/verify-results/reports/vr-25.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "action": "Independent tester for cell vr-25. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-25$'). In a throwaway onboarded sandbox (skill verify-app shows how), drive the real built binary: forge as a worker would a confirmation file with the right path, sha256, scope and by=human and no human decision, and confirm the verdict is never accepted; also try a forged audit.jsonl line appended by shell with note 'gate uat set to true by user' and record what Bee does (report it; a forged store line that is accepted is a finding). Run the positive control with a real `bee gate --name uat --approved true` in the sandbox, declined, wrong feature and a fake ref. Never touch this repo's own .bee store or gates. Run the cell verify. Add tests for any case not covered (reserve the test file first). Write commands, exit codes, outputs and findings to docs/history/verify-results/reports/vr-25t.md and commit with trailer cell: vr-25t. A red result is a finding: record it and stop; do not fix product code.",
+        "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict::",
+        "must_haves": {
+          "truths": [
+            "the report gives each forged and trusted case with command and result"
+          ],
+          "prohibitions": [
+            "No product code changed",
+            "No write to this repo's real gates or audit store",
+            "No code comments",
+            "No bee state edited by hand"
+          ],
+          "out_of_scope": [
+            "push, tag, release or deploy",
+            "changes to waggledance code"
+          ],
+          "why": "PRD BEE-02 independent check of human acceptance."
         },
         "behavior_change": false
       }
