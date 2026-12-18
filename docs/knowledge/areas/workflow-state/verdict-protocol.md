@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Workflow State — bee verdict check, the bee-verdict/1 protocol and its criteria lock"
-description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (evidence_not_found, criteria_changed_since_lock, task_mismatch, unknown_schema_version)."
+description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version)."
 timestamp: 2026-12-18
 bee:
   id: workflow-state-verdict-protocol
@@ -9,7 +9,7 @@ bee:
   areas: [workflow-state]
   required_context: [areas/verify-pipeline/ci-check-release-and-merge-gate.md]
   decisions: [verify-results D5, verify-results D6]
-  sources: [docs/history/verify-results/protocol-r2.md (supersedes protocol-proposal-r1.md where they differ), docs/history/verify-results/CONTEXT.md]
+  sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
   anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs]
   verified_at: 2026-12-18
@@ -28,17 +28,19 @@ The caller must not be able to talk its way to `verified`. Bee reads evidence it
 - `bee verdict check --request <file>` prints `bee-verdict/1` and appends it to the store file .bee/verdicts.jsonl. Exit 0 for any computed verdict, 2 for an unreadable request or an unknown schema major (verdict `unverified`, reason `unknown_schema_version`, nothing stored).
 - `bee verdict criteria lock --request <file>` appends to the store file .bee/verdict-criteria.jsonl: changed content gets revision+1 and the old row stays; an identical lock writes nothing.
 - `bee verdict show --request-id <id> [--task-id <id>]` prints the newest non-stale stored verdict, exit 1 when none.
-- The request carries `evidence: [{criterion_id, evidence_ref, executor, runs_file?}]` and an optional `acceptance` approval relayed by the caller. This evidence and approval shape is bee's own choice inside r2, which names the refs but not where they sit in the request; the caller should confirm it. Field names live in `packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs`; one edit renames one.
+- The request carries `evidence: [{criterion_id, evidence_ref, executor, runs_file?}]` and an optional `acceptance` approval relayed by the caller. This evidence and approval shape is bee's own choice inside r3, which names the refs but not where they sit in the request; the caller should confirm it. Two more optional pieces are bee's own too: `ci.runs_file` (an offline runs list, as `evidence.runs_file`) and the approval's `scope` and `confirmation_ref` keys. Field names live in `packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs`; one edit renames one.
 
 ## Rules that surprise
 
-- Evidence resolves by prefix: `bee-test-record:<path>#<sha>`, `ci:<run_id>@<sha>`, `artifact:<path>@<sha256>`, `rerun:<cell-id>`. Paths are confined to the store root. An unresolved ref is `evidence_not_found`; a resolved ref at another revision is `stale`, never pass.
+- Evidence resolves by prefix: `bee-test-record:<path>#<sha>`, `ci:<run_id>@<sha>`, `artifact:<path>@<sha256>`, `rerun:<cell-id>`. Paths are confined to the store root. An unresolved ref is `dangling_evidence`; a resolved ref at another revision is `stale`, never pass.
 - The executor must match the ref kind (`bee-test`, `ci:github`, `rerun:isolated-worktree`, `reviewer` for artifacts). `self-reported`, `human` and any mismatch never pass.
 - CI uses the `bee ci check` decision: failure or timed_out is `fail` (rejected); cancelled and pending are `missing` (unverified), because a cancelled run says nothing about the sha. A release still refuses on it through `bee ci check`.
-- Once criteria are locked for a `request_id`, the locked criteria decide. A changed task gives `task_mismatch`; a changed project, goal, revision, a dropped or lowered required criterion gives `criteria_changed_since_lock`. Criteria added after the lock are ignored.
-- `accepted` needs `actor: human`, decision approved, the same request and the same revision. A declined human stays `declined`; `gate_bypass` never counts. Profiles code, bug and deploy report `pending_human` until then.
+- Once criteria are locked for a `request_id`, the locked criteria decide. A changed project, goal, task or expected revision gives `identity_mismatch`; a dropped or lowered required criterion gives `criteria_changed_since_lock`; a `ci` block that drops or lowers a locked required ci block (required off, a locked check no longer named) gives `ci_requirement_lowered`. The lock stores the ci block, so a changed block is a new lock revision. Criteria added after the lock are ignored.
+- A request `ci: {required, checks}` with required true adds one required criterion `ci` that passes only when every named check has a success run on `expected_revision`, decided by the `bee ci check` function: failure is `ci_failed` (rejected), cancelled `ci_cancelled`, no run `ci_missing`, a run on another sha `wrong_revision` (unverified). The verdict never carries a field that lowers it.
+- `accepted` needs `actor: human`, decision approved, the same request, an approval `scope` equal to the request's goal_id, task_id and expected_revision, and a `confirmation_ref`. The verdict echoes that scope and the ref under `acceptance`; an approval with the old bare `revision` key no longer counts. A declined human stays `declined`; `gate_bypass` never counts. Profiles code, bug and deploy report `pending_human` until then.
 - A repeated `(request_id, event_id)` returns the stored verdict with `duplicate: true`. A result issued earlier than a stored one is stored with `stale: true`, reported unverified with `stale_result`, and `show` skips it.
-- An open P1 review finding gives `fail` (rejected, reason `open_p1_finding`) on every criterion when the request's `task_id` is a cell with an open P1, or on the criterion whose ref is `review:<session-id>` for a session holding one. It reads the review store through the same functions the cap door uses, so closed status and `p1_resolutions` count the same in both places; do not write a second reader.
+- An open P1 review finding gives `fail` (rejected, reason `open_p1_review`) on every criterion when the request's `task_id` is a cell with an open P1, or on the criterion whose ref is `review:<session-id>` for a session holding one. It reads the review store through the same functions the cap door uses, so closed status and `p1_resolutions` count the same in both places; do not write a second reader.
+- The verdict echoes project, goal_id, task_id, request_id, event_id, profile and expected_revision from the request at the top level; the request sets them, so `revision.matches_expected` is a courtesy and the caller compares the sha itself. Exit codes are in the r3 table; one test asserts them.
 - X1 and X2 fixtures hold `__MARKER_DIR__`, which the test swaps for its temp dir, so a command that ran would leave a `PWNED*` file the test finds.
 
 ## Not done, and guesses

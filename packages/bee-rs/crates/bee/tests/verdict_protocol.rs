@@ -208,3 +208,47 @@ fn verdict_protocol_x2_a_claimed_pass_from_a_self_reported_executor_stays_unveri
     assert!(verdict["criteria"].as_array().unwrap().iter().all(|c| c["outcome"] != "pass"), "{verdict}");
     assert!(files_named_pwned(dir.path()).is_empty());
 }
+
+#[test]
+fn verdict_protocol_r3_exit_codes_are_0_for_any_verdict_1_for_no_stored_verdict_2_for_usage_or_unknown_major() {
+    let dir = project();
+    let request = |name: &str| fixtures().join(format!("{name}.request.json")).to_str().unwrap().to_string();
+    let (code, rejected) = bee(dir.path(), &["verdict", "check", "--request", &request("F05-ci-failed"), "--json"]);
+    assert_eq!((code, rejected["verification"].as_str()), (0, Some("rejected")));
+    let other = project();
+    let (code, unverified) = bee(other.path(), &["verdict", "check", "--request", &request("F14-ci-cancelled"), "--json"]);
+    assert_eq!((code, unverified["verification"].as_str()), (0, Some("unverified")));
+    let (code, shown) = bee(dir.path(), &["verdict", "show", "--request-id", "req-1", "--json"]);
+    assert_eq!((code, shown["event_id"].as_str()), (0, Some("evt-1")));
+    let (code, _) = bee(dir.path(), &["verdict", "show", "--request-id", "nope", "--json"]);
+    assert_eq!(code, 1);
+
+    let (code, locked) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", &request("F05-ci-failed"), "--json"]);
+    assert_eq!((code, locked["unchanged"].as_bool()), (0, Some(false)));
+    let (code, locked) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", &request("F05-ci-failed"), "--json"]);
+    assert_eq!((code, locked["unchanged"].as_bool()), (0, Some(true)));
+
+    let future = dir.path().join("future.json");
+    std::fs::write(&future, r#"{"schema":"bee-verify-request/2","request_id":"req-9","event_id":"evt-9"}"#).unwrap();
+    let future = future.to_str().unwrap();
+    let (code, verdict) = bee(dir.path(), &["verdict", "check", "--request", future, "--json"]);
+    assert_eq!((code, verdict["verification"].as_str()), (2, Some("unverified")));
+    assert_eq!(verdict["reasons"][0], "unknown_schema_version");
+    let (code, _) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", future, "--json"]);
+    assert_eq!(code, 2);
+    let (code, _) = bee(dir.path(), &["verdict", "check", "--request", "no-such-file.json", "--json"]);
+    assert_eq!(code, 2);
+    let (code, _) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", "no-such-file.json", "--json"]);
+    assert_eq!(code, 2);
+}
+
+#[test]
+fn verdict_protocol_r3_the_verdict_echoes_the_seven_identity_fields_verbatim() {
+    let dir = project();
+    let file = fixtures().join("F01-code-pass.request.json");
+    let request: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    let (_, verdict) = bee(dir.path(), &["verdict", "check", "--request", file.to_str().unwrap(), "--json"]);
+    for key in ["project", "goal_id", "task_id", "request_id", "event_id", "profile", "expected_revision"] {
+        assert_eq!(verdict[key], request[key], "{key}");
+    }
+}

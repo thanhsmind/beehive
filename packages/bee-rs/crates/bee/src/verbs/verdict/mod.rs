@@ -109,7 +109,8 @@ fn verdict_json(d: &Decided) -> Value {
         gate.push(f::R_STALE_RESULT);
     }
     let reasons = decide::reasons(&d.results, &gate, verification);
-    let acceptance = decide::acceptance(d.req.profile, d.req.approval.as_ref(), &d.req.request_id, d.req.expected_revision.as_deref());
+    let scope = request::Scope { goal_id: d.req.goal_id.clone(), task_id: d.req.task_id.clone(), revision: d.req.expected_revision.clone() };
+    let acceptance = decide::acceptance(d.req.profile, d.req.approval.as_ref(), &d.req.request_id, &scope);
     let remaining: Vec<&str> = d.results.iter().filter(|r| r.required && r.outcome != Outcome::Pass).map(|r| r.id.as_str()).collect();
     let required = d.results.iter().filter(|r| r.required).count();
     let proof: Vec<&str> = d.results.iter().filter_map(|r| r.evidence_ref.as_deref()).collect();
@@ -122,11 +123,18 @@ fn verdict_json(d: &Decided) -> Value {
         (f::GOAL_ID): opt(&d.req.goal_id),
         (f::TASK_ID): opt(&d.req.task_id),
         (f::PROFILE): d.req.profile.as_str(),
+        (f::EXPECTED_REVISION): opt(&d.req.expected_revision),
         (f::REVISION): revision_json(d.req),
         (f::LOCK_REVISION): d.lock_revision,
         (f::RUN_STATE): decide::run_state(&d.results).as_str(),
         (f::VERIFICATION): verification.as_str(),
-        (f::ACCEPTANCE): json!({(f::STATE): acceptance.as_str(), (f::BY): approved_by.map(|a| a.actor.clone()), (f::AT): approved_by.and_then(|a| a.at.clone())}),
+        (f::ACCEPTANCE): json!({
+            (f::STATE): acceptance.as_str(),
+            (f::BY): approved_by.map(|a| a.actor.clone()),
+            (f::AT): approved_by.and_then(|a| a.at.clone()),
+            (f::SCOPE): json!({(f::GOAL_ID): opt(&scope.goal_id), (f::TASK_ID): opt(&scope.task_id), (f::REVISION): opt(&scope.revision)}),
+            (f::CONFIRMATION_REF): approved_by.map_or(Value::Null, |a| opt(&a.confirmation_ref)),
+        }),
         (f::CRITERIA): d.results.iter().map(criterion_json).collect::<Vec<_>>(),
         (f::REMAINING): remaining,
         (f::REASONS): reasons,
@@ -174,6 +182,10 @@ fn decide_request(root: &Path, req: &Request) -> Value {
         })
         .collect();
     let late = store::is_late(root, req);
+    let mut results = results;
+    if gate.is_empty() {
+        results.extend(req.ci.as_ref().and_then(|block| evidence::ci_block(&ctx, block)));
+    }
     verdict_json(&Decided { req, results, gate, lock_revision: lock.map(|l| l.revision), late })
 }
 
@@ -182,7 +194,11 @@ fn unknown_schema_verdict(schema: &str, request_id: &Option<String>, event_id: &
         (f::SCHEMA): f::VERDICT_SCHEMA,
         (f::REQUEST_ID): opt(request_id),
         (f::EVENT_ID): opt(event_id),
+        (f::PROJECT): Value::Null,
+        (f::GOAL_ID): Value::Null,
+        (f::TASK_ID): Value::Null,
         (f::PROFILE): Value::Null,
+        (f::EXPECTED_REVISION): Value::Null,
         (f::RUN_STATE): decide::RunState::Finished.as_str(),
         (f::VERIFICATION): Verification::Unverified.as_str(),
         (f::ACCEPTANCE): json!({(f::STATE): decide::Acceptance::NotRequired.as_str(), (f::BY): Value::Null, (f::AT): Value::Null}),
@@ -427,7 +443,7 @@ mod tests {
         assert_eq!(v[f::LOCK_REVISION], 1);
         let swapped = request_text("e3", "2026-12-18T10:06:00Z", "reviewer").replace(r#""task_id":"t""#, r#""task_id":"other""#);
         let v = decide_request(dir.path(), &parsed(&swapped));
-        assert_eq!(v[f::REASONS], json!([f::R_TASK_MISMATCH]));
+        assert_eq!(v[f::REASONS], json!([f::R_IDENTITY_MISMATCH]));
     }
 
     #[test]

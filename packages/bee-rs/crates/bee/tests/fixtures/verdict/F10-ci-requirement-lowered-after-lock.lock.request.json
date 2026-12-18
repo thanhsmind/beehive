@@ -17,5 +17,12 @@
     }
   ],
   "evidence": [],
+  "ci": {
+    "required": true,
+    "checks": [
+      "CI"
+    ],
+    "runs_file": "ci/runs-success.json"
+  },
   "issued_at": "2026-12-18T10:00:00Z"
 }

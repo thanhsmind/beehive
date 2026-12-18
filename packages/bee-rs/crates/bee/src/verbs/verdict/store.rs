@@ -1,5 +1,5 @@
 use super::fields as f;
-use super::request::{Criterion, Request};
+use super::request::{CiBlock, Criterion, Request};
 use crate::fsutil::append_jsonl;
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
@@ -19,10 +19,24 @@ pub struct Lock {
     pub task_id: Option<String>,
     pub expected_revision: Option<String>,
     pub criteria: Vec<Criterion>,
+    pub ci: Option<CiBlock>,
 }
 
 fn opt(v: &Option<String>) -> Value {
     v.as_ref().map_or(Value::Null, |s| Value::String(s.clone()))
+}
+
+pub fn ci_json(ci: &Option<CiBlock>) -> Value {
+    match ci {
+        None => Value::Null,
+        Some(c) => {
+            let mut out = json!({(f::REQUIRED): c.required, (f::CHECKS): c.checks});
+            if let Some(file) = &c.runs_file {
+                out[f::RUNS_FILE] = Value::String(file.clone());
+            }
+            out
+        }
+    }
 }
 
 fn criteria_json(criteria: &[Criterion]) -> Vec<Value> {
@@ -43,6 +57,7 @@ impl Lock {
             task_id: text(f::TASK_ID),
             expected_revision: text(f::EXPECTED_REVISION),
             criteria: super::request::parse_criteria(row).ok()?,
+            ci: super::request::parse_ci(row).ok()?,
         })
     }
 
@@ -56,6 +71,7 @@ impl Lock {
             (f::TASK_ID): opt(&self.task_id),
             (f::EXPECTED_REVISION): opt(&self.expected_revision),
             (f::CRITERIA): criteria_json(&self.criteria),
+            (f::CI): ci_json(&self.ci),
             (f::LOCKED_AT): locked_at,
         })
     }
@@ -66,6 +82,7 @@ impl Lock {
             && self.task_id == other.task_id
             && self.expected_revision == other.expected_revision
             && self.criteria == other.criteria
+            && self.ci == other.ci
     }
 }
 
@@ -78,6 +95,7 @@ pub fn lock_of(req: &Request, revision: u64) -> Lock {
         task_id: req.task_id.clone(),
         expected_revision: req.expected_revision.clone(),
         criteria: req.criteria.clone(),
+        ci: req.ci.clone(),
     }
 }
 
@@ -100,18 +118,29 @@ pub fn lock_criteria(root: &Path, req: &Request) -> Result<(Lock, bool), String>
     Ok((next, false))
 }
 
+pub fn ci_lowered(lock: &Lock, req: &Request) -> bool {
+    let Some(locked) = lock.ci.as_ref().filter(|c| c.required) else { return false };
+    match &req.ci {
+        Some(now) => !now.required || locked.checks.iter().any(|name| !now.checks.contains(name)),
+        None => true,
+    }
+}
+
 pub fn gate_reasons(lock: &Lock, req: &Request) -> Vec<&'static str> {
     let mut out = Vec::new();
-    if lock.task_id != req.task_id {
-        out.push(f::R_TASK_MISMATCH);
+    let same_revision = lock.expected_revision.as_deref().map(str::to_ascii_lowercase) == req.expected_revision.as_deref().map(str::to_ascii_lowercase);
+    if lock.project != req.project || lock.goal_id != req.goal_id || lock.task_id != req.task_id || !same_revision {
+        out.push(f::R_IDENTITY_MISMATCH);
     }
-    let header_changed = lock.project != req.project || lock.goal_id != req.goal_id || lock.expected_revision.as_deref().map(str::to_ascii_lowercase) != req.expected_revision.as_deref().map(str::to_ascii_lowercase);
     let lowered = lock.criteria.iter().any(|locked| match req.criteria.iter().find(|c| c.id == locked.id) {
         None => true,
         Some(c) => (locked.required && !c.required) || locked.evidence_kind != c.evidence_kind,
     });
-    if header_changed || lowered {
+    if lowered {
         out.push(f::R_CRITERIA_CHANGED);
+    }
+    if ci_lowered(lock, req) {
+        out.push(f::R_CI_REQUIREMENT_LOWERED);
     }
     out
 }
@@ -199,7 +228,10 @@ mod tests {
         let dir = store();
         let (lock, _) = lock_criteria(dir.path(), &req("t", true, "")).unwrap();
         assert!(gate_reasons(&lock, &req("t", true, "")).is_empty());
-        assert_eq!(gate_reasons(&lock, &req("other", true, "")), vec![f::R_TASK_MISMATCH]);
+        assert_eq!(gate_reasons(&lock, &req("other", true, "")), vec![f::R_IDENTITY_MISMATCH]);
+        let mut moved = req("t", true, "");
+        moved.expected_revision = Some("def".into());
+        assert_eq!(gate_reasons(&lock, &moved), vec![f::R_IDENTITY_MISMATCH]);
         assert_eq!(gate_reasons(&lock, &req("t", false, "")), vec![f::R_CRITERIA_CHANGED]);
         assert!(gate_reasons(&lock, &req("t", true, r#",{"criterion_id":"extra"}"#)).is_empty());
         let dropped = parse(r#"{"schema":"bee-verify-request/1","request_id":"r","event_id":"e","project":"p","goal_id":"g","task_id":"t","profile":"code","expected_revision":"abc","criteria":[],"issued_at":"2026-12-18T10:00:00Z"}"#);

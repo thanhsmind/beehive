@@ -1,5 +1,5 @@
 use super::fields as f;
-use super::request::{Approval, Criterion, Decision, Profile};
+use super::request::{Approval, Criterion, Decision, Profile, Scope};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,17 +154,13 @@ pub fn reasons(results: &[CritResult], gate: &[&'static str], verification: Veri
     set.into_iter().collect()
 }
 
-pub fn acceptance(profile: Profile, approval: Option<&Approval>, request_id: &str, revision: Option<&str>) -> Acceptance {
+pub fn acceptance(profile: Profile, approval: Option<&Approval>, request_id: &str, scope: &Scope) -> Acceptance {
     if let Some(a) = approval {
-        let same_request = a.request_id.as_deref().is_none_or(|id| id == request_id);
-        let same_revision = match (a.revision.as_deref(), revision) {
-            (Some(x), Some(y)) => super::request::same_sha(x, y),
-            _ => false,
-        };
-        let human = a.actor == f::EXEC_HUMAN;
-        match (a.decision, human && same_request) {
+        let human = a.actor == f::EXEC_HUMAN && a.request_id.as_deref().is_none_or(|id| id == request_id);
+        let confirmed_scope = a.confirmation_ref.is_some() && a.scope.as_ref().is_some_and(|s| s.matches(scope));
+        match (a.decision, human) {
             (Decision::Declined, true) => return Acceptance::Declined,
-            (Decision::Approved, true) if same_revision => return Acceptance::Accepted,
+            (Decision::Approved, true) if confirmed_scope => return Acceptance::Accepted,
             _ => {}
         }
     }
@@ -187,8 +183,12 @@ mod tests {
         CritResult::blank(&crit(required), outcome, Some(f::R_EVIDENCE_MISSING))
     }
 
-    fn approval(actor: &str, decision: Decision, revision: Option<&str>) -> Approval {
-        Approval { request_id: None, actor: actor.into(), decision, revision: revision.map(str::to_string), at: None }
+    fn scope(revision: &str) -> Scope {
+        Scope { goal_id: Some("g".into()), task_id: Some("t".into()), revision: Some(revision.into()) }
+    }
+
+    fn approval(actor: &str, decision: Decision, scope: Option<Scope>, confirmation: Option<&str>) -> Approval {
+        Approval { request_id: None, actor: actor.into(), decision, scope, confirmation_ref: confirmation.map(str::to_string), at: None }
     }
 
     #[test]
@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn verdict_decide_a_gate_reason_beats_a_clean_pass_and_a_fail() {
-        let gate = [f::R_TASK_MISMATCH];
+        let gate = [f::R_IDENTITY_MISMATCH];
         assert_eq!(verification(&[result(true, Outcome::Pass)], &gate), Verification::Unverified);
         assert_eq!(verification(&[result(true, Outcome::Fail)], &gate), Verification::Unverified);
     }
@@ -221,7 +221,7 @@ mod tests {
     #[test]
     fn verdict_decide_reasons_are_sorted_unique_and_never_empty_when_unverified() {
         let rs = vec![result(true, Outcome::Missing), result(true, Outcome::Missing)];
-        assert_eq!(reasons(&rs, &[f::R_TASK_MISMATCH], Verification::Unverified), vec![f::R_EVIDENCE_MISSING, f::R_TASK_MISMATCH]);
+        assert_eq!(reasons(&rs, &[f::R_IDENTITY_MISMATCH], Verification::Unverified), vec![f::R_EVIDENCE_MISSING, f::R_IDENTITY_MISMATCH]);
         assert_eq!(reasons(&[], &[], Verification::Unverified), vec![f::R_NO_REQUIRED]);
         assert!(reasons(&[result(true, Outcome::Pass)], &[], Verification::Verified).is_empty());
     }
@@ -239,25 +239,31 @@ mod tests {
     }
 
     #[test]
-    fn verdict_decide_accepted_needs_a_human_approval_for_the_same_revision() {
-        let ok = approval("human", Decision::Approved, Some("abc"));
-        assert_eq!(acceptance(Profile::Code, Some(&ok), "r", Some("ABC")), Acceptance::Accepted);
-        let other_rev = approval("human", Decision::Approved, Some("def"));
-        assert_eq!(acceptance(Profile::Code, Some(&other_rev), "r", Some("abc")), Acceptance::PendingHuman);
-        let no_rev = approval("human", Decision::Approved, None);
-        assert_eq!(acceptance(Profile::Code, Some(&no_rev), "r", Some("abc")), Acceptance::PendingHuman);
-        let auto = approval("gate_bypass", Decision::Approved, Some("abc"));
-        assert_eq!(acceptance(Profile::Docs, Some(&auto), "r", Some("abc")), Acceptance::NotRequired);
-        assert_eq!(acceptance(Profile::Code, Some(&auto), "r", Some("abc")), Acceptance::PendingHuman);
+    fn verdict_decide_accepted_needs_a_human_confirmation_for_exactly_this_scope() {
+        let ok = approval("human", Decision::Approved, Some(scope("abc")), Some("gate:1"));
+        assert_eq!(acceptance(Profile::Code, Some(&ok), "r", &scope("ABC")), Acceptance::Accepted);
+        let other_rev = approval("human", Decision::Approved, Some(scope("def")), Some("gate:1"));
+        assert_eq!(acceptance(Profile::Code, Some(&other_rev), "r", &scope("abc")), Acceptance::PendingHuman);
+        let no_scope = approval("human", Decision::Approved, None, Some("gate:1"));
+        assert_eq!(acceptance(Profile::Code, Some(&no_scope), "r", &scope("abc")), Acceptance::PendingHuman);
+        let no_confirmation = approval("human", Decision::Approved, Some(scope("abc")), None);
+        assert_eq!(acceptance(Profile::Code, Some(&no_confirmation), "r", &scope("abc")), Acceptance::PendingHuman);
+        let mut other_task = scope("abc");
+        other_task.task_id = Some("x".into());
+        let swapped = approval("human", Decision::Approved, Some(other_task), Some("gate:1"));
+        assert_eq!(acceptance(Profile::Code, Some(&swapped), "r", &scope("abc")), Acceptance::PendingHuman);
+        let auto = approval("gate_bypass", Decision::Approved, Some(scope("abc")), Some("gate:1"));
+        assert_eq!(acceptance(Profile::Docs, Some(&auto), "r", &scope("abc")), Acceptance::NotRequired);
+        assert_eq!(acceptance(Profile::Code, Some(&auto), "r", &scope("abc")), Acceptance::PendingHuman);
     }
 
     #[test]
     fn verdict_decide_a_declined_human_stays_declined_and_other_requests_do_not_count() {
-        let declined = approval("human", Decision::Declined, Some("abc"));
-        assert_eq!(acceptance(Profile::Code, Some(&declined), "r", Some("abc")), Acceptance::Declined);
-        let mut elsewhere = approval("human", Decision::Approved, Some("abc"));
+        let declined = approval("human", Decision::Declined, Some(scope("abc")), None);
+        assert_eq!(acceptance(Profile::Code, Some(&declined), "r", &scope("abc")), Acceptance::Declined);
+        let mut elsewhere = approval("human", Decision::Approved, Some(scope("abc")), Some("gate:1"));
         elsewhere.request_id = Some("other".into());
-        assert_eq!(acceptance(Profile::Code, Some(&elsewhere), "r", Some("abc")), Acceptance::PendingHuman);
-        assert_eq!(acceptance(Profile::Audit, None, "r", None), Acceptance::NotRequired);
+        assert_eq!(acceptance(Profile::Code, Some(&elsewhere), "r", &scope("abc")), Acceptance::PendingHuman);
+        assert_eq!(acceptance(Profile::Audit, None, "r", &scope("abc")), Acceptance::NotRequired);
     }
 }

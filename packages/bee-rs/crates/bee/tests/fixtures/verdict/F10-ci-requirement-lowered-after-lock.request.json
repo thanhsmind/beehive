@@ -11,7 +11,7 @@
     {
       "criterion_id": "BEE-01.a",
       "text": "CI green on the sha",
-      "required": false,
+      "required": true,
       "scope": [],
       "evidence_kind": "ci"
     }
@@ -24,5 +24,10 @@
       "runs_file": "ci/runs-success.json"
     }
   ],
+  "ci": {
+    "required": false,
+    "checks": [],
+    "runs_file": "ci/runs-success.json"
+  },
   "issued_at": "2026-12-18T10:00:00Z"
 }

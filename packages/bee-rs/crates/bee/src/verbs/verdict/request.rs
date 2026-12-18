@@ -115,8 +115,23 @@ pub struct Approval {
     pub request_id: Option<String>,
     pub actor: String,
     pub decision: Decision,
-    pub revision: Option<String>,
+    pub scope: Option<Scope>,
+    pub confirmation_ref: Option<String>,
     pub at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CiBlock {
+    pub required: bool,
+    pub checks: Vec<String>,
+    pub runs_file: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Scope {
+    pub goal_id: Option<String>,
+    pub task_id: Option<String>,
+    pub revision: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -131,6 +146,7 @@ pub struct Request {
     pub criteria: Vec<Criterion>,
     pub evidence: Vec<Evidence>,
     pub approval: Option<Approval>,
+    pub ci: Option<CiBlock>,
     pub issued_at: DateTime<Utc>,
     pub issued_at_text: String,
 }
@@ -197,9 +213,28 @@ fn parse_known(v: &Value) -> Result<Request, String> {
         criteria,
         evidence,
         approval,
+        ci: parse_ci(v)?,
         issued_at,
         issued_at_text,
     })
+}
+
+pub fn parse_ci(v: &Value) -> Result<Option<CiBlock>, String> {
+    let block = match v.get(f::CI) {
+        None | Some(Value::Null) => return Ok(None),
+        Some(b) if b.is_object() => b,
+        Some(_) => return Err(format!("`{}` must be an object", f::CI)),
+    };
+    let checks = match block.get(f::CHECKS) {
+        None | Some(Value::Null) => Vec::new(),
+        Some(c) => c
+            .as_array()
+            .ok_or_else(|| format!("`{}.{}` must be a list", f::CI, f::CHECKS))?
+            .iter()
+            .map(|n| n.as_str().map(str::to_string).ok_or_else(|| format!("`{}.{}` holds only strings", f::CI, f::CHECKS)))
+            .collect::<Result<Vec<_>, _>>()?,
+    };
+    Ok(Some(CiBlock { required: block.get(f::REQUIRED).and_then(Value::as_bool).unwrap_or(false), checks, runs_file: text(block, f::RUNS_FILE) }))
 }
 
 pub fn parse_criteria(v: &Value) -> Result<Vec<Criterion>, String> {
@@ -243,7 +278,28 @@ fn parse_approval(a: &Value) -> Result<Approval, String> {
         "declined" => Decision::Declined,
         other => return Err(format!("`{}.{}` is `{other}`; it must be approved or declined", f::ACCEPTANCE, f::DECISION)),
     };
-    Ok(Approval { request_id: text(a, f::REQUEST_ID), actor: need(a, f::ACTOR)?, decision, revision: text(a, f::REVISION), at: text(a, f::AT) })
+    let scope = a.get(f::SCOPE).filter(|s| s.is_object()).map(|s| Scope { goal_id: text(s, f::GOAL_ID), task_id: text(s, f::TASK_ID), revision: text(s, f::REVISION) });
+    Ok(Approval {
+        request_id: text(a, f::REQUEST_ID),
+        actor: need(a, f::ACTOR)?,
+        decision,
+        scope,
+        confirmation_ref: text(a, f::CONFIRMATION_REF),
+        at: text(a, f::AT),
+    })
+}
+
+impl Scope {
+    pub fn matches(&self, other: &Scope) -> bool {
+        self.goal_id.is_some()
+            && self.task_id.is_some()
+            && self.goal_id == other.goal_id
+            && self.task_id == other.task_id
+            && match (self.revision.as_deref(), other.revision.as_deref()) {
+                (Some(a), Some(b)) => same_sha(a, b),
+                _ => false,
+            }
+    }
 }
 
 pub fn same_sha(a: &str, b: &str) -> bool {
