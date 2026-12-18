@@ -2307,6 +2307,93 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD BEE-01 independent check."
     },
     "behavior_change": false
+  },
+  {
+    "id": "vr-24",
+    "feature": "verify-results",
+    "title": "Stop the session role tests from changing PATH under parallel git tests",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-23t"
+    ],
+    "decisions": [
+      "D2",
+      "3bdd516c-2fd6-4077-8cfc-fc95f4d70ce0"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/src/hooks/session_role.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+      "docs/history/verify-results/reports/vr-24.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-20t.md",
+      "docs/history/verify-results/reports/vr-21t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "BEE-01 flake. The full suite at 96a27b199 went red locally: hooks::write_guard::tests::git_reset_hard_still_counts_an_idle_no_signal_session and git_merge_refuses_two_live_leaders_and_names_each_session panicked at src/hooks/write_guard/tests.rs:3114 with NotFound from run_git. Cause found by vr-20t and vr-21t: tests in src/hooks/session_role.rs (set_var PATH at lines 743, 774-775 and 920, added in 98d6ddf48) change PATH for the whole test process, so a parallel test that spawns git finds no git. Fix the cause: make those tests not change the process PATH (for example pass the search dirs or the waggledance binary path into the resolver through a test seam), or, if a process-wide change cannot be avoided, hold one shared env lock that every test that spawns a process by name also takes. Keep every assertion. Prove: run the bin test target 5 times in a row with no failure (`for i in 1 2 3 4 5; do cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- hooks:: || exit 1; done`), Linux clippy -D warnings exit 0, the Windows-target cargo check exit 0. Report in docs/history/verify-results/reports/vr-24.md. Commit with trailer cell: vr-24.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- hooks::",
+    "must_haves": {
+      "truths": [
+        "no session role test changes the process PATH without the shared lock",
+        "the hooks tests pass 5 runs in a row"
+      ],
+      "prohibitions": [
+        "No assertion weakened or removed",
+        "No cfg gate that hides a product path reachable on Windows",
+        "No code comments",
+        "No bee state edited by hand",
+        "No change to the Windows workflow timeout"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-01",
+        "changes to waggledance code"
+      ],
+      "why": "PRD BEE-01: CI and Windows green; a flake makes a red that is not a defect of the change."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-24t",
+    "feature": "verify-results",
+    "title": "Check vr-24 independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-24"
+    ],
+    "decisions": [
+      "D2",
+      "3bdd516c-2fd6-4077-8cfc-fc95f4d70ce0"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-24t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-24.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for cell vr-24. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-24$'). Check: no assertion was weakened or removed; every new cfg gate matches a product path that is itself unix-only; each hang fix removes the cause and does not only add a timeout. Run the cell verify and `cargo clippy --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`. Write commands, exit codes, test counts and findings to docs/history/verify-results/reports/vr-24t.md and commit with trailer cell: vr-24t. A red result is a finding: record it and stop; do not fix product code.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- hooks::",
+    "must_haves": {
+      "truths": [
+        "the report names each check with its command and result"
+      ],
+      "prohibitions": [
+        "No product code changed",
+        "No code comments",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code"
+      ],
+      "why": "PRD BEE-01 independent check."
+    },
+    "behavior_change": false
   }
 ]
 ```
