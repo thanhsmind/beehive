@@ -583,6 +583,7 @@ fn verdict_protocol_c3c_ci_check_names_a_runs_file_source_as_fixture_and_a_live_
     assert!(String::from_utf8_lossy(&text.stdout).contains("source fixture"), "{}", String::from_utf8_lossy(&text.stdout));
 }
 
+#[cfg(unix)]
 #[test]
 fn verdict_protocol_c3d_release_refuses_to_run_with_a_ci_runs_file_set() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().to_path_buf();
@@ -634,6 +635,7 @@ fn verdict_protocol_c3f_ci_check_labels_an_environment_runs_file_fixture_in_text
     assert!(stdout.contains(&format!("ci check {sha}: pass (source fixture)")), "{stdout}");
 }
 
+#[cfg(unix)]
 fn release_in_copy(runs_env: &str, args: &[&str]) -> (Option<i32>, String, Vec<PathBuf>) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().to_path_buf();
     let copy = tempfile::tempdir().unwrap();
@@ -661,6 +663,7 @@ fn release_in_copy(runs_env: &str, args: &[&str]) -> (Option<i32>, String, Vec<P
     (out.status.code(), String::from_utf8_lossy(&out.stderr).into_owned(), files)
 }
 
+#[cfg(unix)]
 #[test]
 fn verdict_protocol_c3g_release_in_a_throwaway_copy_refuses_every_argument_form_and_writes_nothing() {
     for args in [vec![], vec!["0.0.1"], vec!["9.9.9", "--no-test", "--confirm"]] {

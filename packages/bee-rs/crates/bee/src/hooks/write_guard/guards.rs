@@ -304,6 +304,14 @@ pub(crate) fn check_read(rel: &str) -> ReadVerdict {
 // tokenize — byte-identical algorithm, hand-synced there, single port here) ──
 
 pub(crate) fn tokenize(command: &str) -> Vec<String> {
+    tokenize_for(command, cfg!(windows))
+}
+
+fn backslash_escapes(windows: bool, next: char) -> bool {
+    !windows || next.is_whitespace() || next == '"' || next == '\''
+}
+
+pub(crate) fn tokenize_for(command: &str, windows: bool) -> Vec<String> {
     let chars: Vec<char> = command.chars().collect();
     let mut tokens: Vec<String> = Vec::new();
     let mut current = String::new();
@@ -328,9 +336,14 @@ pub(crate) fn tokenize(command: &str) -> Vec<String> {
             continue;
         }
         if ch == '\\' && i + 1 < chars.len() {
-            current.push(chars[i + 1]);
+            if backslash_escapes(windows, chars[i + 1]) {
+                current.push(chars[i + 1]);
+                i += 2;
+            } else {
+                current.push(ch);
+                i += 1;
+            }
             has_current = true;
-            i += 2;
             continue;
         }
         if ch == '"' || ch == '\'' {

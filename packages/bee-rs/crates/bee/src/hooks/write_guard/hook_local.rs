@@ -339,8 +339,12 @@ pub(crate) fn is_home_prefixed(raw: &str) -> bool {
 /// path.sep): identity on Windows; on POSIX a backslash not followed by JS
 /// whitespace becomes '/'.
 pub(crate) fn normalize_tool_path(raw: &str) -> String {
-    if cfg!(windows) {
-        return raw.to_string();
+    normalize_tool_path_for(raw, cfg!(windows))
+}
+
+pub(crate) fn normalize_tool_path_for(raw: &str, windows: bool) -> String {
+    if windows {
+        return strip_verbatim_prefix(raw).to_string();
     }
     let chars: Vec<char> = raw.chars().collect();
     let mut out = String::new();
@@ -357,12 +361,30 @@ pub(crate) fn normalize_tool_path(raw: &str) -> String {
     out
 }
 
+pub(crate) fn strip_verbatim_prefix(raw: &str) -> &str {
+    let b = raw.as_bytes();
+    let sep = |c: u8| c == b'\\' || c == b'/';
+    if b.len() >= 7
+        && sep(b[0])
+        && sep(b[1])
+        && b[2] == b'?'
+        && sep(b[3])
+        && b[4].is_ascii_alphabetic()
+        && b[5] == b':'
+        && sep(b[6])
+    {
+        return &raw[4..];
+    }
+    raw
+}
+
 /// provenance: bee-write-guard.mjs lexicalRelPath.
 pub(crate) fn lexical_rel_path(root: &str, cwd: &str, raw: Option<&Value>) -> R<Option<String>> {
     let raw_s = match raw {
         Some(Value::String(s)) if !s.is_empty() => s.clone(),
         _ => return Ok(None),
     };
+    let raw_s = if cfg!(windows) { strip_verbatim_prefix(&raw_s).to_string() } else { raw_s };
     np_check_modelable(&raw_s)?;
     let base = if !cwd.is_empty() { cwd } else { root };
     let abs = if np_is_absolute(&raw_s) {

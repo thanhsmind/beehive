@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D5, verify-results D6]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/uat_ref.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs, packages/bee-rs/crates/bee/src/uat.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/uat_ref.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_trust.rs, packages/bee-rs/crates/bee/src/uat.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs]
   verified_at: 2026-12-19
 ---
 
@@ -51,3 +51,9 @@ The caller must not be able to talk its way to `verified`. Bee reads evidence it
 
 - "Ran 0 tests when tests were expected" is covered only for a test record with no commands, not from a per-criterion expected count. Guess: the caller's expectation belongs in the criterion if it is needed.
 - The `rerun:` run has no timeout. Find the fixtures with `ls packages/bee-rs/crates/bee/tests/fixtures/verdict`.
+
+## Windows store paths fail open unless normalized at the guard's edge
+
+Read when: the store write rule passes on unix but a Windows run lets a `\\?\C:\...\.bee\audit.jsonl` write, copy or extract through.
+
+Two causes, both on Windows only. The path resolver refuses a `\\?\` verbatim prefix as unmodelable, and an unmodelable target delegates, which allows; `normalize_tool_path` now strips a verbatim drive prefix (not `\\?\UNC\`) before resolving. The shell tokenizer also ate every backslash as an escape, so a `cp`/`tar` operand lost its separators; on Windows it now escapes only before whitespace or a quote. A guess, not proven on a Windows host from this checkout: other shells that rewrite backslashes before the hook sees the command are not covered. Find the pure functions by `strip_verbatim_prefix` and `tokenize_for`; their unit tests run on every platform.

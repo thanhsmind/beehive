@@ -9314,3 +9314,46 @@ To research an external repo, clone it into a fresh dir from mktemp -d and read 
             assert!(t.paths.iter().all(|p| !p.contains("directory-write") && p != ".bee/audit.jsonl"), "{cmd}: {:?}", t.paths);
         }
     }
+
+    #[test]
+    fn vr37_a_verbatim_drive_prefix_is_stripped_and_nothing_else() {
+        for (raw, want) in [
+            (r"\\?\C:\Users\x\.bee\audit.jsonl", r"C:\Users\x\.bee\audit.jsonl"),
+            (r"\\?\c:/Users/x/.bee/audit.jsonl", "c:/Users/x/.bee/audit.jsonl"),
+            ("//?/D:/proj/.bee", "D:/proj/.bee"),
+            (r"\\?/C:\proj", r"C:\proj"),
+            (r"\\?\UNC\host\share\.bee", r"\\?\UNC\host\share\.bee"),
+            (r"\\host\share\.bee", r"\\host\share\.bee"),
+            (r"\\?\C:", r"\\?\C:"),
+            (r"C:\proj\.bee", r"C:\proj\.bee"),
+            ("/tmp/.bee/audit.jsonl", "/tmp/.bee/audit.jsonl"),
+        ] {
+            assert_eq!(strip_verbatim_prefix(raw), want, "{raw}");
+            assert_eq!(normalize_tool_path_for(raw, true), want, "{raw}");
+        }
+    }
+
+    #[test]
+    fn vr37_windows_tokenizing_keeps_backslashes_in_paths_and_posix_still_unescapes() {
+        let cmd = r"cp -r forge \\?\C:\Users\x\Temp\.tmpab\.bee\";
+        assert_eq!(
+            tokenize_for(cmd, true),
+            vec!["cp", "-r", "forge", r"\\?\C:\Users\x\Temp\.tmpab\.bee\"]
+        );
+        assert_eq!(tokenize_for(r"tar -xf a.tar -C C:\p\.bee", true).last().unwrap(), r"C:\p\.bee");
+        assert_eq!(tokenize_for(r"cp a My\ Dir", true).last().unwrap(), "My Dir");
+        assert_eq!(tokenize_for(r"cp a My\ Dir", false).last().unwrap(), "My Dir");
+        assert_eq!(tokenize_for(r"cp a b\\c", false).last().unwrap(), r"b\c");
+    }
+
+    #[test]
+    fn vr37_a_verbatim_store_path_reduces_to_the_same_relative_record_as_a_plain_one() {
+        let plain = normalize_tool_path_for(r"C:\Users\x\Temp\.tmpab/.bee/audit.jsonl", true);
+        let verbatim = normalize_tool_path_for(r"\\?\C:\Users\x\Temp\.tmpab/.bee/audit.jsonl", true);
+        let lower = normalize_tool_path_for(r"\\?\c:\Users\x\Temp\.tmpab\.bee\audit.jsonl", true);
+        assert_eq!(plain, verbatim);
+        assert!(lower.starts_with("c:"));
+        for p in [&plain, &verbatim, &lower] {
+            assert!(!p.starts_with(r"\\"), "{p}");
+        }
+    }
