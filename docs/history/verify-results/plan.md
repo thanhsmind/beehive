@@ -18,7 +18,7 @@ Deviation: no hat wave and no 10-lane live review per cell. The PRD and the meas
 |---|---|---|
 | BEE-01 | vr-1, vr-2, vr-3 | D1, D2, D3, D4 |
 | BEE-02 | vr-4, vr-5, vr-13, vr-14, vr-15 | D5, D6, D7 |
-| BEE-03 | vr-6 | D8 |
+| BEE-03 | vr-6, vr-17, vr-18a-c | D8 |
 | BEE-04 | vr-12 + leader bench run | D14 |
 | BEE-05 | vr-7 | D9 |
 | BEE-06 | vr-8 | D10 |
@@ -1636,6 +1636,296 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
         "the report shows clippy, full suite and Windows check results on a clean checkout"
       ],
       "why": "PRD: never build on red; full declared suite once per feature before merge."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-17",
+    "feature": "verify-results",
+    "title": "Let the critical pattern test accept doctrine guards and refuse template text",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-6"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/CONTEXT.md",
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Extend tests/critical_signatures.rs. Each critical pattern has signature_kind one of: signature (current rule: regex, sample verbatim at signature_source), behavioral (regression_test names an existing `fn` in packages/bee-rs), doctrine (doctrine_ref is `<path>:<line>` of a tracked file such as AGENTS.md, .bee/LEADER.md, a skill or playbook, and doctrine_quote is a verbatim substring of that file within 5 lines of the given line), or unguarded (unguarded_reason, at least 12 words). Add checks: no two critical patterns share the same unguarded_reason, signature_sample, or doctrine_quote text; a sample of the form used in dd44b0a82 (`pattern recurrence: <slug> observed in`) fails. Keep every current check. Unguarded stays allowed in this cell. Write a short test-only change; do not edit pattern files.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the test accepts the four kinds with their proofs",
+        "repeated reason, sample or quote text fails"
+      ],
+      "why": "PRD BEE-03: signatures and regression tests after a real review."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-18a",
+    "feature": "verify-results",
+    "title": "Review critical patterns part 1 of 3 and guard each with real text or a test",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-17"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-will-leak.md",
+      "docs/knowledge/patterns/20260710-a-non-exposure-invariant-needs-a-test-on.md",
+      "docs/knowledge/patterns/20260710-never-release-another-agents-reservations-on-a-stall.md",
+      "docs/knowledge/patterns/20260711-a-control-token-in-free-text-is-injectable.md",
+      "docs/knowledge/patterns/20260713-a-guard-that-tests-one-state-is-a.md",
+      "docs/knowledge/patterns/20260713-a-shared-suite-red-is-not-yours-while.md",
+      "docs/knowledge/patterns/20260713-promote-an-order-to-the-always-loaded-layer.md",
+      "docs/knowledge/patterns/20260714-a-fail-open-host-swallows-fail-closed-throws.md",
+      "docs/knowledge/patterns/20260714-a-state-name-that-asserts-history-with-nothing.md",
+      "docs/knowledge/patterns/20260714-hardcoded-fixture-file-lists-rot-silently.md",
+      "docs/knowledge/patterns/20260715-shipping-a-lib-file-means-shipping-the-manifest.md",
+      "docs/knowledge/patterns/20260719-with-concurrent-sessions-possible-the-claim-precedes-the.md",
+      "docs/knowledge/patterns/20260720-a-structural-review-never-satisfies-the-adversarial-obligation.md",
+      "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md",
+      "docs/knowledge/patterns/20260722-a-coverage-gate-derives-ground-truth-it-never-compares-two-hand-lists.md",
+      "docs/knowledge/patterns/20260722-a-migration-is-not-done-until-its-instructions-are.md",
+      "docs/knowledge/patterns/20260723-a-scan-scope-set-from-assumption-passes-green-while-hiding-the-bug.md",
+      "docs/knowledge/patterns/20260723-an-append-only-learning-artifact-transmits-obsolete-advice.md",
+      "docs/history/verify-results/reports/vr-18a-review.md",
+      "packages/bee-rs/crates/bee/tests/critical_regressions.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Review these 18 critical patterns one by one (each file under docs/knowledge/patterns/): 20260710-a-boundary-that-lists-field-names-will-leak, 20260710-a-non-exposure-invariant-needs-a-test-on, 20260710-never-release-another-agents-reservations-on-a-stall, 20260711-a-control-token-in-free-text-is-injectable, 20260713-a-guard-that-tests-one-state-is-a, 20260713-a-shared-suite-red-is-not-yours-while, 20260713-promote-an-order-to-the-always-loaded-layer, 20260714-a-fail-open-host-swallows-fail-closed-throws, 20260714-a-state-name-that-asserts-history-with-nothing, 20260714-hardcoded-fixture-file-lists-rot-silently, 20260715-shipping-a-lib-file-means-shipping-the-manifest, 20260719-with-concurrent-sessions-possible-the-claim-precedes-the, 20260720-a-structural-review-never-satisfies-the-adversarial-obligation, 20260721-local-green-is-worthless-if-suites-inherit-harness, 20260722-a-coverage-gate-derives-ground-truth-it-never-compares-two-hand-lists, 20260722-a-migration-is-not-done-until-its-instructions-are, 20260723-a-scan-scope-set-from-assumption-passes-green-while-hiding-the-bug, 20260723-an-append-only-learning-artifact-transmits-obsolete-advice. For each, read the whole body, its evidence, evidence_ref, anchors, sources and decisions, then search packages/bee-rs/crates/bee/src, tests, scripts/, skills/, AGENTS.md and .bee/LEADER.md for the guard. Pick the strongest true guard, in this order: (1) signature: text the guard prints when the failure recurs (a refusal, error, panic or assert message), as a Rust regex, with signature_sample verbatim at signature_source `<path>:<line>`; (2) behavioral: regression_test naming an existing test fn that fails when the lesson is broken; (3) if a code guard exists with no test, WRITE a focused regression test in the test file this cell owns and name it as regression_test; (4) doctrine: doctrine_ref `<path>:<line>` and verbatim doctrine_quote of the rule that encodes the lesson; (5) only when none exists, unguarded with a specific reason of at least 12 words naming what is missing. Set signature_kind accordingly in the bee: block; add no other change to the pattern. Write one row per pattern in {H}reports/vr-18{'abc'[i]}-review.md (pattern, kind, source, one specific reason). Prove with the verify on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_regressions",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "every listed pattern has signature_kind with a real proof or a specific unguarded reason",
+        "the review file has one specific row per pattern"
+      ],
+      "why": "PRD BEE-03: signatures and regression tests for the critical patterns after review."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-18b",
+    "feature": "verify-results",
+    "title": "Review critical patterns part 2 of 3 and guard each with real text or a test",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-17"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "docs/knowledge/patterns/20260724-scheduler-blind-to-regen-side-effects.md",
+      "docs/knowledge/patterns/20260725-a-resolver-added-beside-the-old-one-is-dead-code.md",
+      "docs/knowledge/patterns/20260728-one-membership-hand-copied-six-times-has-no-owner-and-no-alarm.md",
+      "docs/knowledge/patterns/20260729-a-gate-keyed-on-an-annotation-misses-exactly-what-it-exists-to-catch.md",
+      "docs/knowledge/patterns/20260729-an-advisory-check-that-is-wrong-survives-because-it-cannot-cost-anything.md",
+      "docs/knowledge/patterns/20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert.md",
+      "docs/knowledge/patterns/20260806-a-guard-on-the-shared-index-does-not-stop-a-path-scoped-commit-naming-someone-elses-file.md",
+      "docs/knowledge/patterns/20260806-arm-a-refusal-only-after-its-own-remedy-is-proven-to-work.md",
+      "docs/knowledge/patterns/20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported.md",
+      "docs/knowledge/patterns/20260812-a-guard-and-its-tests-are-one-model-so-green-proves-only-that-the-model-agrees-with-itself.md",
+      "docs/knowledge/patterns/20260813-a-refusal-from-one-verb-of-a-family-does-not-speak-for-the-verb-the-contract-rests-on.md",
+      "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md",
+      "docs/knowledge/patterns/20260814-probing-a-mutating-verb-against-the-default-record-is-still-a-write.md",
+      "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+      "docs/knowledge/patterns/20260818-a-never-do-x-twice-constraint-is-invisible-to-a-suite-that-only-asserts-outcomes.md",
+      "docs/knowledge/patterns/20260818-a-rule-checked-at-two-points-needs-one-shared.md",
+      "docs/knowledge/patterns/20260818-a-sweep-proven-by-a-matcher-inherits-the-matchers-blind-spots.md",
+      "docs/knowledge/patterns/20260818-a-write-placed-before-a-self-check-makes-the.md",
+      "docs/history/verify-results/reports/vr-18b-review.md",
+      "packages/bee-rs/crates/bee/tests/critical_regressions_2.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Review these 18 critical patterns one by one (each file under docs/knowledge/patterns/): 20260724-scheduler-blind-to-regen-side-effects, 20260725-a-resolver-added-beside-the-old-one-is-dead-code, 20260728-one-membership-hand-copied-six-times-has-no-owner-and-no-alarm, 20260729-a-gate-keyed-on-an-annotation-misses-exactly-what-it-exists-to-catch, 20260729-an-advisory-check-that-is-wrong-survives-because-it-cannot-cost-anything, 20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert, 20260806-a-guard-on-the-shared-index-does-not-stop-a-path-scoped-commit-naming-someone-elses-file, 20260806-arm-a-refusal-only-after-its-own-remedy-is-proven-to-work, 20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported, 20260812-a-guard-and-its-tests-are-one-model-so-green-proves-only-that-the-model-agrees-with-itself, 20260813-a-refusal-from-one-verb-of-a-family-does-not-speak-for-the-verb-the-contract-rests-on, 20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state, 20260814-probing-a-mutating-verb-against-the-default-record-is-still-a-write, 20260818-a-green-count-is-not-evidence-that-your-new-test-ran, 20260818-a-never-do-x-twice-constraint-is-invisible-to-a-suite-that-only-asserts-outcomes, 20260818-a-rule-checked-at-two-points-needs-one-shared, 20260818-a-sweep-proven-by-a-matcher-inherits-the-matchers-blind-spots, 20260818-a-write-placed-before-a-self-check-makes-the. For each, read the whole body, its evidence, evidence_ref, anchors, sources and decisions, then search packages/bee-rs/crates/bee/src, tests, scripts/, skills/, AGENTS.md and .bee/LEADER.md for the guard. Pick the strongest true guard, in this order: (1) signature: text the guard prints when the failure recurs (a refusal, error, panic or assert message), as a Rust regex, with signature_sample verbatim at signature_source `<path>:<line>`; (2) behavioral: regression_test naming an existing test fn that fails when the lesson is broken; (3) if a code guard exists with no test, WRITE a focused regression test in the test file this cell owns and name it as regression_test; (4) doctrine: doctrine_ref `<path>:<line>` and verbatim doctrine_quote of the rule that encodes the lesson; (5) only when none exists, unguarded with a specific reason of at least 12 words naming what is missing. Set signature_kind accordingly in the bee: block; add no other change to the pattern. Write one row per pattern in {H}reports/vr-18{'abc'[i]}-review.md (pattern, kind, source, one specific reason). Prove with the verify on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_regressions_2",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "every listed pattern has signature_kind with a real proof or a specific unguarded reason",
+        "the review file has one specific row per pattern"
+      ],
+      "why": "PRD BEE-03: signatures and regression tests for the critical patterns after review."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-18c",
+    "feature": "verify-results",
+    "title": "Review critical patterns part 3 of 3 and guard each with real text or a test",
+    "lane": "high-risk",
+    "role": "code",
+    "deps": [
+      "vr-17"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "docs/knowledge/patterns/20260818-defaults-merged-into-a-read-erase-the-difference-between-absent-and-refused.md",
+      "docs/knowledge/patterns/20260819-a-test-that-derives-its-fixture-from-the-constant-under-test-only-proves-the-code-agrees-with-itself.md",
+      "docs/knowledge/patterns/20260821-a-door-placed-before-an-older-one-inherits-every-case-the-older-one-answered.md",
+      "docs/knowledge/patterns/20260821-a-faked-seam-hides-the-parse.md",
+      "docs/knowledge/patterns/20260821-a-platform-job-red-on-a-build-error-is-an-unknown-number-of-failures.md",
+      "docs/knowledge/patterns/20260821-instruction-text-is-an-untested-code-path.md",
+      "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md",
+      "docs/knowledge/patterns/20260825-a-guard-deleted-with-its-runtime-is-a-guard-removed.md",
+      "docs/knowledge/patterns/20260825-cargo-test-stops-at-the-first-failing-target.md",
+      "docs/knowledge/patterns/20260825-plausibility-is-not-evidence-and-only-a-second-reader-catches-it.md",
+      "docs/knowledge/patterns/20260826-a-non-event-in-a-mined-stream-teaches-a-lesson-out-of-silence.md",
+      "docs/knowledge/patterns/20260826-a-truncated-identifier-is-not-an-identifier.md",
+      "docs/knowledge/patterns/20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads.md",
+      "docs/knowledge/patterns/20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step.md",
+      "docs/knowledge/patterns/20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has.md",
+      "docs/knowledge/patterns/20260829-a-guard-that-fails-open-on-data-it-merely-read.md",
+      "docs/knowledge/patterns/20260830-existence-is-not-evidence.md",
+      "docs/knowledge/patterns/20260920-an-exit-code-several-paths-produce-cannot-prove-a-side-effect-did-not-happen.md",
+      "docs/history/verify-results/reports/vr-18c-review.md",
+      "packages/bee-rs/crates/bee/tests/critical_regressions_3.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Review these 18 critical patterns one by one (each file under docs/knowledge/patterns/): 20260818-defaults-merged-into-a-read-erase-the-difference-between-absent-and-refused, 20260819-a-test-that-derives-its-fixture-from-the-constant-under-test-only-proves-the-code-agrees-with-itself, 20260821-a-door-placed-before-an-older-one-inherits-every-case-the-older-one-answered, 20260821-a-faked-seam-hides-the-parse, 20260821-a-platform-job-red-on-a-build-error-is-an-unknown-number-of-failures, 20260821-instruction-text-is-an-untested-code-path, 20260825-a-flake-is-a-defect-in-the-tests-mechanism, 20260825-a-guard-deleted-with-its-runtime-is-a-guard-removed, 20260825-cargo-test-stops-at-the-first-failing-target, 20260825-plausibility-is-not-evidence-and-only-a-second-reader-catches-it, 20260826-a-non-event-in-a-mined-stream-teaches-a-lesson-out-of-silence, 20260826-a-truncated-identifier-is-not-an-identifier, 20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads, 20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step, 20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has, 20260829-a-guard-that-fails-open-on-data-it-merely-read, 20260830-existence-is-not-evidence, 20260920-an-exit-code-several-paths-produce-cannot-prove-a-side-effect-did-not-happen. For each, read the whole body, its evidence, evidence_ref, anchors, sources and decisions, then search packages/bee-rs/crates/bee/src, tests, scripts/, skills/, AGENTS.md and .bee/LEADER.md for the guard. Pick the strongest true guard, in this order: (1) signature: text the guard prints when the failure recurs (a refusal, error, panic or assert message), as a Rust regex, with signature_sample verbatim at signature_source `<path>:<line>`; (2) behavioral: regression_test naming an existing test fn that fails when the lesson is broken; (3) if a code guard exists with no test, WRITE a focused regression test in the test file this cell owns and name it as regression_test; (4) doctrine: doctrine_ref `<path>:<line>` and verbatim doctrine_quote of the rule that encodes the lesson; (5) only when none exists, unguarded with a specific reason of at least 12 words naming what is missing. Set signature_kind accordingly in the bee: block; add no other change to the pattern. Write one row per pattern in {H}reports/vr-18{'abc'[i]}-review.md (pattern, kind, source, one specific reason). Prove with the verify on a git-archive export of HEAD.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_regressions_3",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "every listed pattern has signature_kind with a real proof or a specific unguarded reason",
+        "the review file has one specific row per pattern"
+      ],
+      "why": "PRD BEE-03: signatures and regression tests for the critical patterns after review."
+    },
+    "behavior_change": false
+  },
+  {
+    "id": "vr-18t",
+    "feature": "verify-results",
+    "title": "Check the critical pattern review independently",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-17",
+      "vr-18a",
+      "vr-18b",
+      "vr-18c"
+    ],
+    "decisions": [
+      "D8",
+      "6f66a551",
+      "d0bbb5bf"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-18t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-6t.md",
+      "docs/history/verify-results/reports/vr-6-review.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "Independent tester for vr-17 and vr-18a-c. On a git-archive export of HEAD run the verify and the critical_regressions tests. Count critical patterns per signature_kind. Pick 8 at random (fixed seed) across kinds and confirm by reading the cited source that each sample, quote or test really guards the lesson; pick 5 unguarded ones (if any) and try for 5 minutes each to find a guard the reviewer missed. Write the counts and findings to docs/history/verify-results/reports/vr-18t.md and commit with trailer cell: vr-18t. A red result is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "must_haves": {
+      "prohibitions": [
+        "No code comments",
+        "No assertion weakened or removed",
+        "No bee state edited by hand",
+        "No template text: every reason and sample is specific to its pattern",
+        "Never change a pattern's lesson or its critical flag"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs than BEE-03",
+        "changes to waggledance code"
+      ],
+      "truths": [
+        "the report gives counts per kind and checks 8 random guards"
+      ],
+      "why": "PRD BEE-03 independent check."
     },
     "behavior_change": false
   }
