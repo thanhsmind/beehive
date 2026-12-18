@@ -1350,7 +1350,7 @@ mod tests {
         let late = projects.join("-home-u-late").join("memory").join("late.md");
         assert!(out.contains(&edited.to_string_lossy().into_owned()), "{out}");
         assert!(out.contains(&late.to_string_lossy().into_owned()), "{out}");
-        assert_eq!(out.matches("/memory/").count(), 2, "{out}");
+        assert_eq!(out.matches(&format!("{0}memory{0}", std::path::MAIN_SEPARATOR)).count(), 2, "{out}");
     }
 
     #[test]

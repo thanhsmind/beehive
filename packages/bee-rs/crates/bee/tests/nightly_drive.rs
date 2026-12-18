@@ -61,8 +61,22 @@ fn nightly_repo(controls: &[(&str, &str)]) -> Repo {
     repo
 }
 
+fn bash_program() -> PathBuf {
+    if cfg!(windows) {
+        let exec = Command::new("git").arg("--exec-path").output().expect("git runs");
+        let exec = PathBuf::from(String::from_utf8_lossy(&exec.stdout).trim());
+        if let Some(root) = exec.ancestors().nth(3) {
+            let bash = root.join("bin").join("bash.exe");
+            if bash.exists() {
+                return bash;
+            }
+        }
+    }
+    PathBuf::from("bash")
+}
+
 fn run_nightly(repo: &Repo) -> Output {
-    Command::new("bash")
+    Command::new(bash_program())
         .arg("scripts/nightly-drive.sh")
         .current_dir(&repo.root)
         .output()

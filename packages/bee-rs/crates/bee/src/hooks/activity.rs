@@ -2642,14 +2642,14 @@ mod tests {
         let home = crate::hooks::ScratchHome::new();
         let bad = home.note("bad.md", "---\ntype: user\n---\nLikes tea.\n");
         for tool in ["Bash", "exec", "apply_patch", "ApplyPatch"] {
-            let out = crate::hooks::adapter::capture_hook_stdout(|| {
+            let out = json_paths_raw(crate::hooks::adapter::capture_hook_stdout(|| {
                 ok(fire_locked(
                     &repo,
                     serde_json::json!({
                         "hook_event_name": "PostToolUse", "session_id": format!("mn1-{tool}"), "tool_name": tool
                     }),
                 ));
-            });
+            }));
             assert!(out.contains("\"decision\":\"block\""), "{tool}: {out}");
             assert!(out.contains(&bad.to_string_lossy().into_owned()), "{tool}: {out}");
             assert!(out.contains("FIX:"), "{tool}: {out}");
@@ -2695,8 +2695,12 @@ mod tests {
         assert!(out.is_empty(), "{out}");
     }
 
+    fn json_paths_raw(out: String) -> String {
+        if cfg!(windows) { out.replace("\\\\", "\\") } else { out }
+    }
+
     fn memory_note_fire_bash(repo: &Repo, payload: Value) -> String {
-        crate::hooks::adapter::capture_hook_stdout(|| ok(fire_locked(repo, payload)))
+        json_paths_raw(crate::hooks::adapter::capture_hook_stdout(|| ok(fire_locked(repo, payload))))
     }
 
     fn memory_note_age(path: &Path, seconds: u64) {
@@ -2793,7 +2797,7 @@ mod tests {
     fn msp_fire_from(cwd: &Path, session: &str) -> String {
         let payload = serde_json::json!({"hook_event_name": "PostToolUse", "session_id": session, "tool_name": "Bash",
             "cwd": cwd.to_string_lossy()});
-        crate::hooks::adapter::capture_hook_stdout(|| ok(run_inner(&[], &payload.to_string())))
+        json_paths_raw(crate::hooks::adapter::capture_hook_stdout(|| ok(run_inner(&[], &payload.to_string()))))
     }
 
     fn msp_git(dir: &Path, args: &[&str]) {
@@ -3158,7 +3162,10 @@ mod tests {
         let repo = repo();
         let home = crate::hooks::ScratchHome::new();
         home.note("bad.md", "no pointer\n");
-        unsafe { std::env::remove_var("HOME") };
+        unsafe {
+            std::env::remove_var("HOME");
+            std::env::remove_var("USERPROFILE");
+        }
         let mut code = None;
         let out = crate::hooks::adapter::capture_hook_stdout(|| {
             code = Some(fire_locked(
@@ -3332,7 +3339,7 @@ mod tests {
         home.note("empty.md", "");
         let out = memory_note_bash(&repo, "t10-shapes");
         assert!(out.contains("\"decision\":\"block\""), "{out}");
-        assert!(out.contains("/rule") && out.contains(".hidden.md") && out.contains("empty.md"), "{out}");
+        assert!(out.contains(&format!("{}rule", std::path::MAIN_SEPARATOR)) && out.contains(".hidden.md") && out.contains("empty.md"), "{out}");
         assert!(!out.contains("crlf.md"), "{out}");
     }
 

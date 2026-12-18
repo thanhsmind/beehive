@@ -7479,8 +7479,26 @@ use std::process::ExitCode;
         dunce::canonicalize(&clone).unwrap()
     }
 
+    fn cp_outside_base() -> PathBuf {
+        let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        if cfg!(windows) {
+            let temp = dunce::canonicalize(std::env::temp_dir()).unwrap();
+            let drive = |p: &Path| p.components().next().map(|c| c.as_os_str().to_string_lossy().to_ascii_uppercase());
+            if drive(&manifest) != drive(&temp) {
+                if let Some(profile) = std::env::var_os("USERPROFILE") {
+                    return PathBuf::from(profile);
+                }
+            }
+        }
+        manifest
+    }
+
     fn cp_outside_repo() -> (tempfile::TempDir, PathBuf) {
-        let outside = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
+        cp_outside_repo_in(Path::new(env!("CARGO_MANIFEST_DIR")))
+    }
+
+    fn cp_outside_repo_in(base: &Path) -> (tempfile::TempDir, PathBuf) {
+        let outside = tempfile::tempdir_in(base).unwrap();
         let repo = dunce::canonicalize(outside.path()).unwrap();
         std::fs::create_dir_all(repo.join(".git")).unwrap();
         std::fs::write(repo.join("o.txt"), "o\n").unwrap();
@@ -7550,7 +7568,7 @@ use std::process::ExitCode;
     fn cross_project_a_parent_segment_escape_from_a_temp_clone_is_refused() {
         let fx = build_cross_project_fixture("swarming");
         let clone = cp_temp_clone(&fx, &["xia-e", "repo"]);
-        let (_outside, repo) = cp_outside_repo();
+        let (_outside, repo) = cp_outside_repo_in(&cp_outside_base());
         let ups = "../".repeat(clone.components().count() - 1);
         let rel = repo
             .join("o.txt")
@@ -7564,7 +7582,8 @@ use std::process::ExitCode;
         let raw = format!("{}/{ups}{rel}", clone.to_string_lossy());
         let e = expect_done(json!({ "tool_name": "Read", "tool_input": { "file_path": raw } }), &fx.root);
         cp_refused(&e, &repo);
-        let e = expect_done(bash(&format!("cat {raw}")), &fx.root);
+        let shell_raw = raw.replace('\\', "/");
+        let e = expect_done(bash(&format!("cat {shell_raw}")), &fx.root);
         cp_refused(&e, &repo);
     }
 
@@ -8815,7 +8834,7 @@ To research an external repo, clone it into a fresh dir from mktemp -d and read 
         let hx = build_harness_fixture();
         let note = memory_dir(&hx).join("memory_note_shell.md");
         let e = expect_done_with_roots(
-            json!({"tool_name":"Bash","tool_input":{"command": format!("echo x > {}", note.display())}}),
+            json!({"tool_name":"Bash","tool_input":{"command": format!("echo x > {}", note.to_string_lossy().replace('\\', "/"))}}),
             &hx.fx.root,
             &hx.roots,
         );

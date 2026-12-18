@@ -183,7 +183,7 @@ fn run_adversarial(name: &str) -> (tempfile::TempDir, Value) {
     let dir = project();
     let raw = std::fs::read_to_string(fixtures().join(format!("{name}.request.json"))).unwrap();
     let request = dir.path().join(format!("{name}.run.json"));
-    std::fs::write(&request, raw.replace("__MARKER_DIR__", dir.path().to_str().unwrap())).unwrap();
+    std::fs::write(&request, raw.replace("__MARKER_DIR__", &serde_json::to_string(dir.path().to_str().unwrap()).unwrap().trim_matches('"'))).unwrap();
     let arg = request.to_str().unwrap();
     let (lock_code, _) = bee(dir.path(), &["verdict", "criteria", "lock", "--request", arg, "--json"]);
     assert_eq!(lock_code, 0, "{name}: lock");
