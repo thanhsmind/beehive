@@ -134,6 +134,138 @@ pub(crate) fn cell_proof_floor(cell: &Value, class: Option<&str>) -> Option<&'st
     }
 }
 
+pub(crate) fn is_code_cell(cell: &Value) -> bool {
+    if cell.get("role").and_then(Value::as_str) == Some("code") {
+        return true;
+    }
+    let files: Vec<&str> = cell
+        .get("files")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    !files.is_empty() && !files.iter().all(|f| f.ends_with(".md") || f.starts_with("docs/"))
+}
+
+const PROSE_PROOF_WORDS: [&str; 22] = [
+    "n/a", "na", "none", "self", "manual", "manually", "checked", "looks", "lgtm", "ok", "okay",
+    "tested", "verified", "done", "trust", "skip", "skipped", "trivial", "obvious", "fine", "good", "yes",
+];
+
+pub(crate) fn proof_command_is_runnable(command: &str) -> bool {
+    let command = js_trim(command).to_lowercase();
+    let first = command.split_whitespace().next().unwrap_or("");
+    !first.is_empty() && !PROSE_PROOF_WORDS.contains(&first.trim_end_matches([',', '.', ':', ';']))
+}
+
+fn has_zero_count_phrase(text: &str, phrase: &str) -> bool {
+    let text = text.to_lowercase();
+    text.match_indices(phrase).any(|(i, _)| {
+        !text[..i].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '.')
+    })
+}
+
+pub(crate) fn proof_ran_zero_tests(verify: &str, proof: &str) -> bool {
+    if has_zero_count_phrase(proof, "0 passed") || has_zero_count_phrase(proof, "running 0 tests") {
+        return true;
+    }
+    let verify = verify.to_lowercase();
+    let names_tests = ["cargo test", "pytest", "npm test", "go test", "vitest", "jest", "node --test"]
+        .iter()
+        .any(|runner| verify.contains(runner));
+    names_tests
+        && ["0 tests", "ran 0", "no tests ran", "no tests run"].iter().any(|p| has_zero_count_phrase(proof, p))
+}
+
+fn finding_is_closed(finding: &Value) -> bool {
+    matches!(
+        finding.get("status").and_then(Value::as_str),
+        Some("resolved" | "closed" | "fixed" | "wontfix" | "dismissed")
+    )
+}
+
+fn resolution_names(session: &Value, index: usize, finding: &Value) -> bool {
+    let id = finding.get("id").and_then(Value::as_str);
+    session
+        .get("decision")
+        .and_then(|d| d.get("p1_resolutions"))
+        .and_then(Value::as_array)
+        .is_some_and(|rs| {
+            rs.iter().any(|r| {
+                let named_cell = r.get("cell").and_then(Value::as_str).is_some_and(|c| !c.trim().is_empty());
+                named_cell
+                    && match r.get("finding") {
+                        Some(Value::String(s)) => Some(s.as_str()) == id || *s == index.to_string(),
+                        Some(Value::Number(n)) => n.as_f64() == Some(index as f64),
+                        _ => false,
+                    }
+            })
+        })
+}
+
+pub(crate) fn open_p1_for_cell(sessions: &[Value], cell_id: &str) -> Vec<String> {
+    let mut open = Vec::new();
+    for session in sessions {
+        let Some(findings) = session.get("findings").and_then(Value::as_array) else { continue };
+        for (i, f) in findings.iter().enumerate() {
+            let is_p1 = f.get("severity").and_then(Value::as_str) == Some("P1");
+            let for_cell = f.get("cell").and_then(Value::as_str) == Some(cell_id);
+            if is_p1 && for_cell && !finding_is_closed(f) && !resolution_names(session, i, f) {
+                let sid = session.get("id").and_then(Value::as_str).unwrap_or("?");
+                let fid = f.get("id").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| format!("#{i}"));
+                open.push(format!("{sid}:{fid}"));
+            }
+        }
+    }
+    open
+}
+
+pub(crate) fn read_review_sessions(root: &Path) -> Vec<Value> {
+    let Ok(rd) = std::fs::read_dir(root.join(".bee").join("reviews")) else { return Vec::new() };
+    let mut paths: Vec<PathBuf> = rd
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
+    paths.sort();
+    paths
+        .iter()
+        .filter_map(|p| std::fs::read_to_string(p).ok())
+        .filter_map(|t| serde_json::from_str::<Value>(&t).ok())
+        .collect()
+}
+
+pub(crate) fn code_cap_refusal(
+    root: &Path,
+    id: &str,
+    cell: &Value,
+    proof_command: &str,
+    proof_text: &str,
+    verify: &str,
+) -> Option<String> {
+    if !is_code_cell(cell) {
+        return None;
+    }
+    if !proof_command_is_runnable(proof_command) {
+        return Some(format!(
+            "capCell: cell \"{id}\" refused — self-reported proof: the command segment \"{proof_command}\" is not a runnable command. FIX: run the cell's verify command and pass it verbatim as the proof command segment."
+        ));
+    }
+    if proof_ran_zero_tests(verify, proof_text) {
+        return Some(format!(
+            "capCell: cell \"{id}\" refused — the proof records 0 tests run (\"0 passed\" / \"running 0 tests\"), so nothing was proven. FIX: correct the test filter in the verify command so at least one test runs, run it, and cap with that output."
+        ));
+    }
+    let open = open_p1_for_cell(&read_review_sessions(root), id);
+    if open.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "capCell: cell \"{id}\" refused — {} open P1 review finding(s) ({}). P1 always blocks. FIX: land the fix, then record the review decision with p1_resolutions naming each P1 and the cell that fixed it, or mark the finding status resolved, then retry the cap.",
+        open.len(),
+        open.join(", ")
+    ))
+}
+
 pub(crate) fn proof_meets_floor(floor: &str, result: &str) -> bool {
     match floor {
         "green:static" => true,

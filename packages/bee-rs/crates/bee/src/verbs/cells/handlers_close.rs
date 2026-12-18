@@ -358,6 +358,16 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
             )));
         }
     };
+    if let Some(refusal) = code_cap_refusal(
+        root,
+        id,
+        &existing,
+        &proof_command,
+        report_value.get("tests").and_then(|v| v.as_str()).unwrap_or(""),
+        cell_verify,
+    ) {
+        return Err(Fail::Thrown(refusal));
+    }
     if js_trim(&proof_command) != cell_verify {
         return Err(Fail::Thrown(format!(
             "capCell: cell \"{id}\" refused — proof command \"{proof_command}\" does not match approved cell verify command \"{cell_verify}\". FIX: copy the cell's approved verify string verbatim as the proof command segment (before the first \" — \")."

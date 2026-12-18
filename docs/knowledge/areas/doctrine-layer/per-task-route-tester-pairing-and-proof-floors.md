@@ -54,6 +54,15 @@ Three failures shared one root: the code writer chose its own proof, and the ses
 - Gating Route on a lane source alone: hides the route for a session bound through `session_binding` and for every lane-less repo.
 <!-- /bee:not-a-deferral -->
 
+## Cap refuses a self-reported, zero-test or open-P1 proof (verify-results D7)
+
+Read when: a code cell's cap is refused with "self-reported proof", "0 tests run" or "open P1 review finding".
+
+- The cap door (`code_cap_refusal`, wired in `cap_cell_from_flags` before the verify-match check) applies to a code cell only: role code, or files that are not all docs. Docs-only cells keep the floor rules above.
+- "Runnable" is a guess-level heuristic: the first word of the command must not be a prose word (n/a, self, manual, looks, ok...). A real executable named like a prose word would be refused; the fix is a path or wrapper.
+- Zero tests is read from the proof text only, because the cap never runs the command. "0 passed" and "running 0 tests" need a non-digit before the 0, so "10 passed" is accepted.
+- An open P1 links to the cell only through a finding's own `cell` field; review sessions carry no cell link otherwise. A finding is closed by status resolved/closed/fixed or a `p1_resolutions` row naming it with a cell. Rejected: matching by session feature, which refused unrelated cells.
+
 ## Pointers
 
 - Principle homes and the duplication boundary: `areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md`.
