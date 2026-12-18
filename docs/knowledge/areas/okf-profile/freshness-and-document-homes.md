@@ -152,7 +152,7 @@ Once armed, any area concept whose `bee.decisions` field is absent or empty prod
 
 A `missing_decision_link` profile error makes `bee knowledge check` exit non-zero in every mode; `--strict` only adds warnings to what fails the command.
 
-## Expiry and confidence
+## Expiry and confidence (verify-results D10)
 
 Read when: a pattern vanished from the critical digest or from `knowledge search`, or you are choosing what to put in `expires_at`.
 

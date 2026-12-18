@@ -88,11 +88,13 @@ Phase P5 of the factory plan benchmarks bee on its own history: take a commit wh
 
 ## Suite version, categories and check-only (verify-results D13)
 
+<!-- bee:not-a-deferral: a design reason about a regression that breaks a fix, not a promise to act -->
 - A task may carry `suite_version` and `category` (one of the eight in `CATEGORIES`); a row copies both, and `bee bench report` groups by them. A row with neither reads as `unversioned` / `uncategorized`, so rows written before this change still report.
 - `bee bench run --check-only --tasks <ids>` runs no model. It scores each task's `check` at `base`, at `base` plus `.bee/bench/solutions/<id>.patch` and at `base` plus `.bee/bench/regressions/<id>.patch`, each in a temporary worktree. A task holds only when the first is red, the second green and the third red; a missing patch is reported, never counted as a pass. The verb exits non-zero when any task does not hold.
 - Why the regression patch applies to `base`, not to the reference: a regression that only breaks a fix already in place needs two patches in order, and a patch that does not apply cleanly would read as a red check. Rejected: applying it on top of the reference. Boundary: a regression that is red only because it is a wrong fix does not prove the check catches a later break of a correct fix; read it as "the check refuses a plausible wrong answer".
 - Where the shipped tasks live and how many there are: list `.bee/bench/tasks`; the unit test `bench_shipped_suite_has_one_task_per_category_with_both_patches` pins one per category. Their checks are cheap shell tests on small repo files, chosen so `--check-only` is fast; they do not measure model skill on the Rust code. That fit is a guess until a real batch runs.
 - `bee eval run` reports `suite_version` in its `bee-eval-report/1` JSON; it is a constant in `eval_group.rs`, bumped by hand when the eval scoring changes.
+<!-- /bee:not-a-deferral -->
 
 ## Variants: instruction ablation and complexity routing (verify-results D14)
 

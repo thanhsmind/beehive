@@ -21,12 +21,14 @@ short-circuits. Each one called the real entry point and asserted
 `ExitCode::FAILURE`, on the reasoning that a bare temp directory has no
 transport configured, so proceeding must fail.
 
+<!-- bee:not-a-deferral: a past-tense account of an incident, not a promise to act -->
 It did fail. It also, first, really split a pane and really started a real
 billed agent, handing it a brief inside a `tempdir` the test dropped one line
 later. The agent read nothing, sat idle, and nothing ever closed it. Twelve
 leaked sessions accumulated in a single day while the suite reported green
 every time, because `FAILURE` is what **both** paths return: the refusal the
 author expected, and the spawn-then-fail they did not.
+<!-- /bee:not-a-deferral -->
 
 ## Why the assertion could not catch it
 

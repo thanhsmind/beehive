@@ -37,11 +37,13 @@ who reads that stream **in bulk**. A stream read one row at a time can hold
 non-events safely. A stream that is aggregated, mined, ranked or summarised
 cannot — there, a non-event is not neutral, it is a vote.
 
+<!-- bee:not-a-deferral: a past-tense account of an incident, not a promise to act -->
 **Why this is easy to miss.** The requirement and the defect live two hops
 apart. The rule says "state that you followed the plan". The damage happens in
 a completely different subsystem, months later, in a proposal nobody traces
 back. Whoever implements the rule has no reason to think about the miner, and
 whoever runs the miner has no reason to suspect the rule.
+<!-- /bee:not-a-deferral -->
 
 **The tell:** a new record type whose defining property is that *nothing
 notable happened*, being appended to a store that something else reads

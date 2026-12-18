@@ -4,6 +4,7 @@ Sources: r2, WD reply run-69e07e06f7f9ab37 (C1 to C7), coordinator steer run-bf2
 
 ## Changes from r2
 
+<!-- bee:not-a-deferral: a protocol rule about a later request, not a promise to act -->
 1. C1. Bee computes `verification`. WD derives it again from the request WD stored and the evidence. A difference is WD-side `claim_mismatch`.
 2. C2. `bee-verify-request/1` gets a top-level block `"ci": {"required": true|false, "checks": ["CI","Windows"]}`. When `required` is true, every named check must have a success run on the expected sha. A later request whose `ci` block lowers or drops the requirement against the lock gives `unverified` with reason `ci_requirement_lowered`. A verdict field cannot lower it.
 3. C3. CI `failure` or `timed_out` on the expected sha gives `rejected`. CI `cancelled` or `missing` gives `unverified`. A release still refuses on both.
@@ -11,6 +12,7 @@ Sources: r2, WD reply run-69e07e06f7f9ab37 (C1 to C7), coordinator steer run-bf2
 5. C5. An `evidence_ref` that does not resolve to a real record gives `unverified` with reason `dangling_evidence`.
 6. C6. `acceptance` adds `scope: {goal_id, task_id, revision}` and `confirmation_ref` (the human gate record). `accepted` needs state accepted and a human confirmation for exactly that scope. Human plus declined is declined. A gate_bypass auto approval never counts.
 7. C7. A verdict older in generated_at or revision than the stored one is kept with `stale: true` and never overwrites the newer one.
+<!-- /bee:not-a-deferral -->
 
 ## Reason codes (one list for both sides)
 

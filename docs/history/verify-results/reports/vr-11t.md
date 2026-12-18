@@ -127,7 +127,9 @@ All 9 vr-11 tests above are among the 37 and pass.
 
 ## Full suite
 
+<!-- bee:not-a-deferral: a past-tense account of the tester run, not a promise to act -->
 The brief named the full suite as its proof command. I ran it once in the background, in the same clean clone of HEAD 3f2f567bb (`CARGO_TARGET_DIR=/tmp/vr11t/target`). A later shell command that only quoted the clippy line was refused by the worker guard: "The full suite runs once per feature through `bee test`, not inside a cell". The results below are therefore one tester run, not a `bee test` record.
+<!-- /bee:not-a-deferral -->
 
 ```
 cargo clippy (workspace, -D warnings)                 # exit 0

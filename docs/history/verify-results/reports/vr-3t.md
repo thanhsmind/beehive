@@ -109,10 +109,12 @@ No acceptance case lacks a unit test, so this cell adds none.
 
 ## Findings (none red; product code untouched)
 
+<!-- bee:not-a-deferral: a tester finding that describes current behavior, not a promise to act -->
 1. Observe mode refuses when the audit write fails. In `verbs/worktree/ci_door.rs` `check()`, `Decision::Record` maps an `audit::append` error to `Err`, and `run_merge_with_caller` turns that `Err` into a failed merge. "Merge observe mode never refuses" holds for the verdict, but not when the audit write fails. Severity: low.
 2. Enforce mode lets the merge through when the head cannot be read. `check()` returns `Ok(())` when the worktree path does not resolve or `git rev-parse HEAD` fails, even in `enforce`. The merge probably fails later for the same cause, but the CI door itself does not refuse. Severity: low.
 3. release.sh fails slowly on a missing workflow and on an old bee. A `missing` row is not in the fail-fast pattern `red|cancelled|wrong_sha`, so the release waits the full 45 minutes before it fails. The same happens when `.bee/bin/bee` predates the verb: the installed 2.134.0 exits 1 with `unknown_command`. Both still end with nothing tagged. Waiting on `missing` may be intended, since a workflow can start late.
 4. The brief's sha prefix `0af4ed9fe335f` is wrong. The release sha is `0af4ed9fe6af41b...` (see Release sha).
+<!-- /bee:not-a-deferral -->
 
 ## Skipped
 

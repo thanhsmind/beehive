@@ -344,7 +344,7 @@ Read when: a handoff label reads "context 0k tokens past 120k mark", or a contex
 
 The session record's `context.tokens` is written only after a Bash bee verb, so a session that never ran one has no reading. An absent reading turned into 0 (`unwrap_or(0)`) and the context-mark line and every `bee state handoff send` label read past the mark. Now a 0 reading is parsed as none in `session_context_tokens` and the write guard never records it. `handoff send` is gone as a dispatcher (`own-project-handoff` D4); the 0-reading rule stands. The mark stays advisory. Decisions: `docs/history/handoff-reading-and-followup/CONTEXT.md` D1, D2.
 
-## The preamble loads in layers, and `bee report context --preamble` prices them
+## The preamble loads in layers, and `bee report context --preamble` prices them (verify-results D12)
 
 Read when: the session preamble lists every command name again, a section needs a layer, or you want the first-turn token cost and rule-retrieval hits of a layer set.
 

@@ -9,7 +9,9 @@ vr-12 is green. The cell verify passes 49/49 on a clean copy of HEAD and 51/51 w
 
 ## Builds and runs
 
+<!-- bee:not-a-deferral: a past-tense account of the tester run, not a promise to act -->
 At the start, the shared worktree did not compile: another worker's uncommitted `report_errors::Row` change broke `eval_group.rs:532` and `eval_l0.rs:303` (E0063). So I measured vr-12 on a detached worktree of HEAD at `/tmp/vr12t-clean`, built into the shared `target/`. Later the shared worktree compiled again, and I ran the cell verify there too (row 8).
+<!-- /bee:not-a-deferral -->
 
 | # | Command | Where | Exit | Tests |
 |---|---|---|---|---|

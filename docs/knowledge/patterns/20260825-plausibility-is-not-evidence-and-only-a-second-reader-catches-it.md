@@ -65,9 +65,11 @@ was that `n=1` became a law: "the FIRST entry dies". It was then *refined*
 enters"), which made it more persuasive without making it better supported. The
 other session wrote it into a feature's locked context as an established fact.
 
+<!-- bee:not-a-deferral: a past-tense account of an incident, not a promise to act -->
 Instrumentation later caught a real failing run. **The lost racer was `w5`.**
 The victim is whoever won the takeover and was clobbered by the plain acquirer
 that walked into its rename vacancy; position was a coincidence of one sample.
+<!-- /bee:not-a-deferral -->
 
 The four earlier errors were each caught by the other party re-running the
 check. **This one could not be** — both parties had made the *same*
