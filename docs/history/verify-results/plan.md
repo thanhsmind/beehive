@@ -1928,6 +1928,49 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       "why": "PRD BEE-03 independent check."
     },
     "behavior_change": false
+  },
+  {
+    "id": "vr-19",
+    "feature": "verify-results",
+    "title": "Export the verdict fixture bundle for the WD reader",
+    "lane": "high-risk",
+    "role": "test",
+    "deps": [
+      "vr-15t"
+    ],
+    "decisions": [
+      "D5",
+      "D6",
+      "d5db3966"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-19.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/protocol-r3.md",
+      "docs/history/verify-results/reports/vr-15t.md"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "action": "WD asked (run-922190d8f5ceac9c) for a data-only bundle at /tmp/bee-wd-exchange/08075e20c/. Make a detached git worktree of commit 08075e20c in a fresh mktemp dir, build bee there with a private CARGO_TARGET_DIR, then write: (1) fixtures/ = a copy of packages/bee-rs/crates/bee/tests/fixtures/verdict/ at 08075e20c (F01-F15, X1, X2, store/); (2) bin/bee = that built binary, bin/bee.sha256, bin/version.txt = output of `bin/bee version`; (3) outputs/<ID>.json and outputs/<ID>.exit = real stdout and exit code of `bee verdict check --request <file> --json` for every fixture, run exactly the way docs/history/verify-results/reports/vr-15t.md describes (fresh project dir per fixture, store copy with dot-bee renamed to .bee, onboarding/state/config files, BEEHIVE_CONFIG_DIR, the pre and lock steps for F08, F09, F10, F12, marker replacement for X1 and X2), plus outputs/RUN.md listing each exact command and its working dir; (4) MANIFEST.sha256 over every file (sha256sum format, relative paths). No beehive source code in the bundle. Remove the temporary worktree. Record the bundle path, the MANIFEST.sha256 sha256, and a table of fixture -> exit -> verification -> reasons in docs/history/verify-results/reports/vr-19.md and commit it with trailer cell: vr-19. Compare each output with its .expected.json; a mismatch is a finding: record it and stop.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol",
+    "must_haves": {
+      "truths": [
+        "the bundle holds fixtures, bin, outputs and MANIFEST.sha256",
+        "every output matches its expected file"
+      ],
+      "prohibitions": [
+        "No beehive source code in the bundle",
+        "No code comments",
+        "No bee state edited by hand"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code"
+      ],
+      "why": "PRD protocol: WD must read the real Bee output; fixture ids, commands, results and SHAs on both sides."
+    },
+    "behavior_change": false
   }
 ]
 ```
