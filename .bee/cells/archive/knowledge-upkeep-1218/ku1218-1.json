@@ -1,0 +1,120 @@
+{
+  "id": "ku1218-1",
+  "feature": "knowledge-upkeep-1218",
+  "title": "Correct four knowledge concepts that drifted from their sources",
+  "lane": "tiny",
+  "role": "docs",
+  "files": [
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+    "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+    "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+    "docs/knowledge/areas/workflow-state/merge-readiness.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+    "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+    "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+    "docs/knowledge/areas/workflow-state/merge-readiness.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0'",
+  "action": "Docs only. Edit only docs/knowledge/. Revise each claim in place in ASD-STE100 English; never append a correction section; write no new claim beyond what is listed. Six fixes in four concepts, each checked by the leader against source at 2d1bfb38c. (1) token-economy-of-injected-context.md, the paragraph under 'Read when: a handoff label reads context 0k tokens' (near line 345): the symbol session_context_tokens does not exist. Replace 'a 0 reading is parsed as none in `session_context_tokens` and the write guard never records it' with a sentence that says the write guard returns before the record write when the reading is 0 (packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, the `if tokens == 0` return before the sessions dir write). (2) Same file, the 'Search rule (reread-thrift D4)' bullet (near line 212): packages/bee/prompts/worker-cell.md:41 now says 'locate with `rg -l`, or one `rg -n` on a named path', bound every search output, then read a range with offset and limit. Make the bullet say that. (3) host-project-artifacts.md near line 304: '(`_doc` block per top-level key)' is wrong; .bee/config-sample.json has one top-level `_doc` object and inline notes inside each section. Say that. (4) host-project-artifacts.md near lines 331-332: write the full path packages/bee-rs/crates/bee/src/generated/registry_payload.json, and drop the stale number 246: say the cell bumped the distinct-flag pin `PINNED_FLAG_COUNT` in catalog.rs (it is 300 now and moves with every new flag), so name the constant, not a number. (5) hook-runtime-the-worker-outward-guard.md near line 64: 'All other checks (Mode A, Mode B and the full-suite check) judge only shell requests' is wrong. packages/bee-rs/crates/bee/src/hooks/worker_guard.rs runs evaluate_mode_a_tool before the `tool_name != \"Bash\"` return, and it denies every `mcp__paseo__*` tool request when Mode A is on. Say: Mode A also denies every `mcp__paseo__*` tool request; Mode B and the full-suite check judge only shell requests. (6) merge-readiness.md near lines 105-107: 'The write sits on every exit of the close' overreaches. close_handler_core in packages/bee-rs/crates/bee/src/verbs/drivers/close.rs returns before the doors exist (the close_commit_bookkeeping config refusal, and the `?` on feature_proof_check) and writes nothing there. Narrow it to: every exit after the doors are known, refusal arms included. Keep the rest of that paragraph. After the edits run `.bee/bin/bee knowledge confirm --id <bee.id>` for each of the four concepts, then the verify. One commit, subject in imperative mood, trailer `cell: ku1218-1`.",
+  "status": "capped",
+  "tester_rule": true,
+  "deps": [],
+  "decisions": [],
+  "read_first": [],
+  "trace": {
+    "worker": "ku-docs-1",
+    "outcome": "Six knowledge claims corrected in four concepts and confirmed; commit 3310166bc",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+      "docs/knowledge/areas/workflow-state/merge-readiness.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T15:52:40.073Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "2e1899f5-c773-46ad-b154-59fcce835e00",
+    "verify_command": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0'",
+    "claimed_at": "2026-12-18T15:52:03.724Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+      "docs/knowledge/areas/workflow-state/merge-readiness.md"
+    ],
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "named the constant PINNED_FLAG_COUNT instead of a number"
+      }
+    ],
+    "changed_lines": 33,
+    "report": {
+      "outcome": "Six knowledge claims corrected in four concepts and confirmed; commit 3310166bc",
+      "commit": "3310166bc30fe6126618fc3d7f9cb7766374de62",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+        "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+        "docs/knowledge/areas/workflow-state/merge-readiness.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0' — green:static — docs-only change",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — named the constant PINNED_FLAG_COUNT instead of a number"
+      ],
+      "patch_id": "4efc1f381af1595c0213c9099da42bd577e4f3da"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+            "artifact": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+            "artifact": "docs/knowledge/areas/onboarding/host-project-artifacts.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+            "artifact": "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+          },
+          {
+            "requirement": "docs/knowledge/areas/workflow-state/merge-readiness.md",
+            "artifact": "docs/knowledge/areas/workflow-state/merge-readiness.md"
+          }
+        ],
+        "recorded_at": "2026-12-18T16:05:25.034Z",
+        "recorded_by": "2e1899f5-c773-46ad-b154-59fcce835e00",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 20979,
+    "cached": 119984,
+    "total": 140963,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 20979,
+        "cached": 119984,
+        "total": 140963
+      }
+    },
+    "jobs": [
+      "job-1797609137541-27858-1"
+    ]
+  }
+}

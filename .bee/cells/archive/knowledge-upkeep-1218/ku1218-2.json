@@ -1,0 +1,94 @@
+{
+  "id": "ku1218-2",
+  "feature": "knowledge-upkeep-1218",
+  "title": "Name the full write-guard source path in the token-economy concept",
+  "lane": "tiny",
+  "role": "docs",
+  "files": [
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0'",
+  "action": "Docs only. In docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md, the 0-reading paragraph (near line 345) names the short path `hooks/write_guard/main.rs`. bee knowledge check --strict flags it as dangling_code_path because the short path does not exist from the repo root. Replace that one path with `packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs`. Change nothing else. Proof: .bee/bin/bee knowledge check --strict 2>&1 | rg -c \"token-economy-of-injected-context.md: body names the repo path .hooks/write_guard/main.rs\" prints nothing, plus the verify. One commit, trailer `cell: ku1218-2`.",
+  "status": "capped",
+  "tester_rule": true,
+  "deps": [],
+  "decisions": [],
+  "read_first": [],
+  "trace": {
+    "worker": "ku-docs-2",
+    "outcome": "Replaced the short write-guard path at line 345 with the full packages/bee-rs path in the token-economy concept; commit 5b84369d1",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T15:58:03.837Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only change; strict dangling_code_path grep prints nothing",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "2e1899f5-c773-46ad-b154-59fcce835e00",
+    "verify_command": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0'",
+    "claimed_at": "2026-12-18T15:57:40.010Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 2,
+    "report": {
+      "outcome": "Replaced the short write-guard path at line 345 with the full packages/bee-rs path in the token-economy concept; commit 5b84369d1",
+      "commit": "5b84369d1ab2fdb9693bfd5a1c968e9c475f64ea",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0' — green:static — docs-only change; strict dangling_code_path grep prints nothing",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "skipped": [
+        "cargo clippy/test proof command — docs-only change, the cell's own verify was run instead"
+      ],
+      "patch_id": "16c0c04f139ea8dccb780d4960396da37db7030f"
+    },
+    "skipped": [
+      "cargo clippy/test proof command — docs-only change, the cell's own verify was run instead"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+            "artifact": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+          }
+        ],
+        "recorded_at": "2026-12-18T16:05:25.045Z",
+        "recorded_by": "2e1899f5-c773-46ad-b154-59fcce835e00",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 15998,
+    "cached": 89046,
+    "total": 105044,
+    "models": {
+      "claude-sonnet-5-5": {
+        "new": 15998,
+        "cached": 89046,
+        "total": 105044
+      }
+    },
+    "jobs": [
+      "job-1797609463336-96082-1"
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "id": "ku1218-3",
+  "feature": "knowledge-upkeep-1218",
+  "title": "Check the four corrected knowledge concepts against their sources",
+  "lane": "tiny",
+  "role": "test",
+  "files": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "deps": [
+    "ku1218-1",
+    "ku1218-2"
+  ],
+  "verify": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e \".counts.errors == 0\"",
+  "action": "Independent check, no edits. Commits 3310166bc and 5b84369d1 on wt/knowledge-upkeep-1218 revised six claims in four concepts: token-economy-of-injected-context.md (0-reading paragraph near line 345; search rule bullet near line 212), host-project-artifacts.md (config-sample _doc line near 304; registry_payload path and PINNED_FLAG_COUNT near 331), hook-runtime-the-worker-outward-guard.md (Mode A mcp__paseo__ line near 64), merge-readiness.md (every-exit sentence near 105). Read git show of both commits. For each changed sentence, check it against the named source: packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs (if tokens == 0 return), packages/bee/prompts/worker-cell.md:41, .bee/config-sample.json (_doc keys), packages/bee-rs/crates/bee/src/catalog.rs (PINNED_FLAG_COUNT), packages/bee-rs/crates/bee/src/hooks/worker_guard.rs (evaluate_mode_a_tool before the Bash return), packages/bee-rs/crates/bee/src/verbs/drivers/close.rs (close_handler_core early returns before the doors). Cap with held or drift per sentence and file:line citations. Run the verify.",
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "ef653ce1-f97a-45dd-bf66-5e26870bde46"
+  ],
+  "read_first": [],
+  "trace": {
+    "worker": "ku-check-3",
+    "outcome": "All six revised claims in four concepts held against their sources; knowledge verify green; no commit (check-only cell)",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/workflow-state/merge-readiness.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-18T16:05:08.834Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0' — green:static — check-only cell over docs/knowledge claims",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "2e1899f5-c773-46ad-b154-59fcce835e00",
+    "verify_command": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e \".counts.errors == 0\"",
+    "claimed_at": "2026-12-18T16:01:05.044Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/workflow-state/merge-readiness.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "traced each claim to file:line before marking it held"
+      }
+    ],
+    "commit_pending": "check-only cell: verifies commits 3310166bc and 5b84369d1, writes no file",
+    "changed_lines": 2,
+    "report": {
+      "outcome": "All six revised claims in four concepts held against their sources; knowledge verify green; no commit (check-only cell)",
+      "commit": "5b84369d1ab2fdb9693bfd5a1c968e9c475f64ea",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+        "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+        "docs/knowledge/areas/workflow-state/merge-readiness.md"
+      ],
+      "tests": ".bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e \".counts.errors == 0\" — green:static — .bee/bin/bee knowledge index --check && .bee/bin/bee knowledge check --json | jq -e '.counts.errors == 0' — green:static — check-only cell over docs/knowledge claims",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-verify-before-reporting — traced each claim to file:line before marking it held"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy/test proof command — the cell changes no code and makes no commit"
+      ],
+      "patch_id": "16c0c04f139ea8dccb780d4960396da37db7030f"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy/test proof command — the cell changes no code and makes no commit"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 23119,
+    "cached": 143797,
+    "total": 166916,
+    "models": {
+      "claude-opus-5-5": {
+        "new": 23119,
+        "cached": 143797,
+        "total": 166916
+      }
+    },
+    "jobs": [
+      "job-1797609668732-121866-1"
+    ]
+  }
+}
