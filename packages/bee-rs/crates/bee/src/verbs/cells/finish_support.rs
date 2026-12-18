@@ -173,8 +173,8 @@ fn libtest_tests_run(proof: &str) -> Option<u64> {
     let lower = proof.to_lowercase();
     let mut total = 0u64;
     let mut seen = false;
-    for line in lower.lines() {
-        let Some(rest) = line.trim().strip_prefix("test result:") else { continue };
+    for segment in lower.split("test result:").skip(1) {
+        let rest = segment.lines().next().unwrap_or("");
         for part in rest.split(';') {
             let part = part.rsplit('.').next().unwrap_or(part);
             for marker in [" passed", " failed"] {

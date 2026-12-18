@@ -15083,6 +15083,29 @@ use std::time::Instant;
         assert!(refusal.contains("0 tests run"), "{refusal}");
     }
 
+    #[test]
+    fn code_cap_sums_inline_test_results_anywhere_in_the_proof_text() {
+        let cases = [
+            ("cargo test -p bee — green:unit — test result: ok. 12 passed; 0 failed\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed", true),
+            ("cargo test -p bee — green:unit — lib test result: ok. 12 passed; 0 failed; doc-tests running 0 tests", true),
+            ("cargo test -p bee — green:unit — test result: ok. 0 passed; 0 failed", false),
+        ];
+        for (i, (proof, caps)) in cases.iter().enumerate() {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            write_bee_config(root, &json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}}));
+            let id = format!("vr5-inl{i}");
+            write_cell_fixture(root, &id, &code_cap_cell(&id, "cargo test -p bee"));
+            let report = code_cap_report(proof);
+            let result = cap_cell_from_flags(root, &cap_flags_report(&id, Some(&report)), false);
+            if *caps {
+                assert_eq!(result.unwrap()["status"], json!("capped"), "{proof}");
+            } else {
+                assert!(thrown(result).contains("0 tests run"), "{proof}");
+            }
+        }
+    }
+
     fn cap_proof_would_refuse_rows(root: &Path) -> Vec<Value> {
         crate::audit::rows(root, Some("cap-proof-would-refuse"), None)
     }
