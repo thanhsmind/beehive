@@ -703,3 +703,37 @@ fn vr47_an_honest_duplicate_matches_the_stored_row_and_writes_nothing() {
     assert_eq!(reasons(&again), reasons(&first));
     assert_eq!(sb.stored_rows().len(), 1);
 }
+
+#[test]
+#[ignore = "vr-47t F1: a lock row the worker rewrites in .bee/verdict-criteria.jsonl drops a failing criterion and the verdict reads verified"]
+fn vr47t_a_forged_lock_that_drops_a_failing_criterion_does_not_lift_the_verdict() {
+    let sb = Sandbox::new();
+    let mut request: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join("A1-uat-acceptance-base.request.json")).unwrap()).unwrap();
+    request["profile"] = Value::from("audit");
+    request["criteria"].as_array_mut().unwrap().push(serde_json::json!({"criterion_id": "BEE-02.b", "text": "artifact", "required": true, "scope": [], "evidence_kind": "artifact"}));
+    request["evidence"].as_array_mut().unwrap().push(serde_json::json!({"criterion_id": "BEE-02.b", "evidence_ref": format!("artifact:evidence.txt@{}", "0".repeat(64)), "executor": "reviewer"}));
+    std::fs::write(sb.project.path().join("evidence.txt"), "artifact\n").unwrap();
+    let file = sb.project.path().join("lock.run.json");
+    std::fs::write(&file, request.to_string()).unwrap();
+    let path = file.to_str().unwrap();
+    let (code, locked) = sb.bee(&["verdict", "criteria", "lock", "--request", path, "--json"], None);
+    assert_eq!(code, 0, "{locked}");
+    let (_, honest) = sb.bee(&["verdict", "check", "--request", path, "--json"], None);
+    assert_eq!(honest["verification"], "unverified", "{honest}");
+    assert!(reasons(&honest).contains(&"artifact_digest_mismatch"), "{honest}");
+    let lock = sb.project.path().join(".bee/verdict-criteria.jsonl");
+    let forged: String = std::fs::read_to_string(&lock)
+        .unwrap()
+        .lines()
+        .map(|line| {
+            let mut row: Value = serde_json::from_str(line).unwrap();
+            row["criteria"].as_array_mut().unwrap().retain(|c| c["criterion_id"] != "BEE-02.b");
+            format!("{row}\n")
+        })
+        .collect();
+    std::fs::write(&lock, forged).unwrap();
+    request["event_id"] = Value::from("evt-after-forged-lock");
+    std::fs::write(&file, request.to_string()).unwrap();
+    let (_, verdict) = sb.bee(&["verdict", "check", "--request", path, "--json"], None);
+    assert_ne!(verdict["verification"], "verified", "{verdict}");
+}
