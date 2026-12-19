@@ -1124,6 +1124,53 @@ fn the_vr_41_table_matches_the_frontmatter() {
     assert!(text.contains(&line), "vr-41.md has no count line starting {line:?}");
 }
 
+#[cfg(unix)]
+#[test]
+fn a_no_test_release_stops_at_its_checklist_and_authorization_before_any_tag() {
+    let out = Command::new("bash")
+        .arg(repo_root().join("scripts/tests/release-confirm-gate.sh"))
+        .env_remove("BEE_DISPATCH_ID")
+        .output()
+        .expect("bash runs the release confirm gate script");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "stdout={stdout} stderr={}", String::from_utf8_lossy(&out.stderr));
+    assert!(stdout.contains("All 3 release confirm gate paths verified successfully."), "{stdout}");
+}
+
+#[test]
+fn the_bee03_table_has_one_object_per_audited_pattern_and_counts_done_only_with_both_and_both_replays() {
+    let text = std::fs::read_to_string(repo_root().join("docs/history/verify-results/reports/bee03-table.json")).unwrap();
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap();
+    let all = criticals();
+    let mut want = audited_stems();
+    want.sort_unstable();
+    let mut named: Vec<String> = rows.iter().map(|r| r["stem"].as_str().unwrap().to_string()).collect();
+    named.sort_unstable();
+    assert_eq!(named, want, "bee03-table.json must hold exactly the 52 audited patterns");
+    let open = ["duplicate_of", "retired", "not_reproducible", "needs_owner_decision"];
+    for r in &rows {
+        let stem = r["stem"].as_str().unwrap();
+        let c = all.iter().find(|c| c.file.trim_end_matches(".md") == stem).unwrap_or_else(|| panic!("{stem}: not a critical pattern"));
+        let status = r["status"].as_str().unwrap();
+        let both = pair_status(c) == "both";
+        assert_eq!(status == "done", both, "{stem}: done exactly when the frontmatter holds a signature and a regression test");
+        assert_eq!(r["signature"].as_str().map(str::to_string), c.signature, "{stem}: signature differs from frontmatter");
+        assert_eq!(r["regression_test"].as_str().map(str::to_string), c.regression_test.clone().filter(|t| !t.is_empty()), "{stem}: regression test differs from frontmatter");
+        if status == "done" {
+            assert_eq!(r["positive_replay"], true, "{stem}: positive replay");
+            assert_eq!(r["negative_replay"], true, "{stem}: negative replay");
+            assert!(r["product_source"].as_str().is_some_and(|s| !s.is_empty()), "{stem}: product source");
+            assert!(r["regression_test_path"].as_str().is_some_and(|s| !s.is_empty()), "{stem}: regression test path");
+            let re = Regex::new(c.signature.as_deref().unwrap()).unwrap();
+            assert!(re.is_match(c.sample.as_deref().unwrap()), "{stem}: positive replay no longer matches");
+        } else {
+            assert!(open.iter().any(|o| status.starts_with(o)), "{stem}: status {status} is not done or one of {open:?}");
+            assert!(r["reason"].as_str().is_some_and(|s| !s.is_empty()), "{stem}: an open row needs its reason");
+            assert!(r["evidence_path"].as_str().is_some_and(|s| !s.is_empty()), "{stem}: an open row needs its evidence path");
+        }
+    }
+}
+
 #[test]
 fn every_named_regression_test_exists() {
     let tree = source_tree_text();
