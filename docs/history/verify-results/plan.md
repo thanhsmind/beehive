@@ -5475,6 +5475,49 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-03: keep the ratchet green after vr-57."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-58t",
+    "title": "Check vr-58 independently",
+    "deps": [
+      "vr-58"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-58t.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-58.md"
+    ],
+    "action": "Independent tester for cell vr-58. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-58$'). Confirm the diff only moves the regression_test line of the 20260721 pattern frontmatter and keeps its value; run bee knowledge check --json and confirm not_canonical 65 and dangling_code_path 349 with no finding for that file; confirm the table and the frontmatter still agree on the regression test name. Run the vr-58 cell verify. Do not fix: a red is a finding. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-58t.md and commit with trailer cell: vr-58t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No baseline raised",
+        "No code comments",
+        "No bee state edited by hand",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03 independent check of vr-58."
+    }
   }
 ]
 ```
