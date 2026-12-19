@@ -278,6 +278,14 @@ fn summary(v: &Value) -> String {
     format!("verdict {}: {}{tail}", v[f::REQUEST_ID].as_str().unwrap_or("?"), v[f::VERIFICATION].as_str().unwrap_or("?"))
 }
 
+fn mark_duplicate(fresh: &mut Value, stored: &Value) {
+    let differs = [f::VERIFICATION, f::ACCEPTANCE, f::REASONS].iter().any(|key| fresh[*key] != stored[*key]);
+    fresh[f::DUPLICATE] = Value::Bool(true);
+    if differs && let Some(reasons) = fresh[f::REASONS].as_array_mut() {
+        reasons.push(Value::String(f::R_STORED_VERDICT_MISMATCH.to_string()));
+    }
+}
+
 fn run_check(cwd: &Path, root: &Path, request: &str, json: bool, ci_fixture: bool) -> (ExitCode, bool) {
     let raw = match read_request(cwd, request) {
         Ok(r) => r,
@@ -292,12 +300,13 @@ fn run_check(cwd: &Path, root: &Path, request: &str, json: bool, ci_fixture: boo
         }
         Parsed::Invalid(why) => return (fail(&why, json), false),
     };
-    if let Some(mut stored) = store::find_duplicate(root, &req.request_id, &req.event_id) {
-        stored[f::DUPLICATE] = Value::Bool(true);
-        emit(&stored, json, || summary(&stored));
+    let stored = store::find_duplicate(root, &req.request_id, &req.event_id);
+    let mut verdict = decide_request(root, &req, ci_fixture);
+    if let Some(stored) = stored {
+        mark_duplicate(&mut verdict, &stored);
+        emit(&verdict, json, || summary(&verdict));
         return (ExitCode::SUCCESS, true);
     }
-    let verdict = decide_request(root, &req, ci_fixture);
     let late = verdict[f::STALE].as_bool() == Some(true);
     if let Err(why) = store::append_verdict(root, &req, late, &verdict) {
         return (fail(&why, json), false);
@@ -442,7 +451,7 @@ mod tests {
     }
 
     #[test]
-    fn verdict_check_duplicate_event_returns_the_stored_verdict_and_writes_nothing() {
+    fn verdict_check_duplicate_event_is_decided_again_flagged_duplicate_and_writes_nothing() {
         let dir = store();
         let file = dir.path().join("req.json");
         std::fs::write(&file, request_text("e1", "2026-12-18T10:00:00Z", "reviewer")).unwrap();

@@ -109,6 +109,7 @@ pub const R_NO_REQUIRED: &str = "no_required_criteria";
 pub const R_HUMAN_UNVERIFIED: &str = "human_decision_unverified";
 pub const R_HUMAN_AUTHORITY_UNCONFIGURED: &str = "human_authority_unconfigured";
 pub const R_FIXTURE_EVIDENCE: &str = "fixture_evidence";
+pub const R_STORED_VERDICT_MISMATCH: &str = "stored_verdict_mismatch";
 
 pub const EXIT_CODE: &str = "exit_code";
 pub const RAN: &str = "ran";

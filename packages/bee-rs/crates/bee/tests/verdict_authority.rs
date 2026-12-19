@@ -146,8 +146,17 @@ impl Sandbox {
     }
 
     fn check(&self, decision: &str, confirmation: &str, signers: Option<&Path>) -> Value {
+        let event = format!("ev-{}", self.next.replace(self.next.get() + 1));
+        let verdict = self.check_event(&event, decision, confirmation, signers, |_| {});
+        assert_eq!(verdict["verification"], "verified", "{verdict}");
+        assert_eq!(verdict["evidence_mode"], "live", "{verdict}");
+        verdict
+    }
+
+    fn check_event(&self, event: &str, decision: &str, confirmation: &str, signers: Option<&Path>, edit: impl Fn(&mut Value)) -> Value {
         let mut request: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join("A1-uat-acceptance-base.request.json")).unwrap()).unwrap();
-        request["event_id"] = Value::from(format!("ev-{}", self.next.replace(self.next.get() + 1)));
+        request["event_id"] = Value::from(event);
+        edit(&mut request);
         request["acceptance"] = serde_json::json!({
             "request_id": "req-1",
             "actor": "human",
@@ -160,9 +169,18 @@ impl Sandbox {
         std::fs::write(&file, request.to_string()).unwrap();
         let (code, verdict) = self.bee(&["verdict", "check", "--request", file.to_str().unwrap(), "--json"], signers);
         assert_eq!(code, 0, "{verdict}");
-        assert_eq!(verdict["verification"], "verified", "{verdict}");
-        assert_eq!(verdict["evidence_mode"], "live", "{verdict}");
         verdict
+    }
+
+    fn stored_rows(&self) -> Vec<Value> {
+        std::fs::read_to_string(self.project.path().join(".bee/verdicts.jsonl")).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+    }
+
+    fn forge_row(&self, event: &str, verdict: Value) {
+        let store = self.project.path().join(".bee/verdicts.jsonl");
+        let mut rows = std::fs::read_to_string(&store).unwrap_or_default();
+        rows.push_str(&format!("{}\n", serde_json::json!({"request_id": "req-1", "event_id": event, "verdict": verdict})));
+        std::fs::write(&store, rows).unwrap();
     }
 }
 
@@ -627,7 +645,6 @@ fn vr45t_a_symlinked_directory_into_a_read_only_user_owned_directory_is_refused(
 }
 
 #[test]
-#[ignore = "vr-45t F1: a verdict row the worker writes into .bee/verdicts.jsonl is replayed as accepted"]
 fn vr45t_a_forged_verdict_row_in_the_store_is_not_replayed_as_accepted() {
     if !have_ssh_keygen() {
         return;
@@ -636,19 +653,53 @@ fn vr45t_a_forged_verdict_row_in_the_store_is_not_replayed_as_accepted() {
     let worker = Key::new(sb.project.path(), "worker_key");
     let att = sb.attestation("worker.json", |_| {});
     worker.sign(&att);
-    let forged = serde_json::json!({
-        "request_id": "req-1",
-        "event_id": "ev-0",
-        "verdict": {
+    sb.forge_row(
+        "ev-0",
+        serde_json::json!({
             "schema": "bee-verdict/1", "request_id": "req-1", "event_id": "ev-0",
             "verification": "verified", "evidence_mode": "live",
             "acceptance": {"state": "accepted", "by": "human"}, "reasons": []
-        }
-    });
-    let store = sb.project.path().join(".bee/verdicts.jsonl");
-    let mut rows = std::fs::read_to_string(&store).unwrap_or_default();
-    rows.push_str(&format!("{forged}\n"));
-    std::fs::write(&store, rows).unwrap();
+        }),
+    );
     let verdict = sb.check("approved", &sig_ref(&att), None);
     assert_ne!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+    assert_eq!(verdict["acceptance"]["state"], "pending_human", "{verdict}");
+    assert_eq!(verdict["duplicate"], true, "{verdict}");
+    assert!(reasons(&verdict).contains(&"stored_verdict_mismatch"), "{verdict}");
+    assert!(reasons(&verdict).contains(&"human_authority_unconfigured"), "{verdict}");
+}
+
+#[test]
+fn vr47_a_forged_verified_row_does_not_lift_an_unverified_request() {
+    let sb = Sandbox::new();
+    sb.forge_row(
+        "ev-self",
+        serde_json::json!({
+            "schema": "bee-verdict/1", "request_id": "req-1", "event_id": "ev-self",
+            "verification": "verified", "evidence_mode": "live",
+            "acceptance": {"state": "not_required"}, "reasons": []
+        }),
+    );
+    let verdict = sb.check_event("ev-self", "approved", "", None, |request| {
+        request["evidence"][0]["executor"] = Value::from("self-reported");
+    });
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert_eq!(verdict["duplicate"], true, "{verdict}");
+    assert!(reasons(&verdict).contains(&"self_reported"), "{verdict}");
+    assert!(reasons(&verdict).contains(&"stored_verdict_mismatch"), "{verdict}");
+    assert_eq!(sb.stored_rows().len(), 1);
+}
+
+#[test]
+fn vr47_an_honest_duplicate_matches_the_stored_row_and_writes_nothing() {
+    let sb = Sandbox::new();
+    let first = sb.check_event("ev-same", "approved", "", None, |_| {});
+    assert_eq!(first["duplicate"], false, "{first}");
+    let again = sb.check_event("ev-same", "approved", "", None, |_| {});
+    assert_eq!(again["duplicate"], true, "{again}");
+    assert!(!reasons(&again).contains(&"stored_verdict_mismatch"), "{again}");
+    assert_eq!(again["verification"], first["verification"], "{again}");
+    assert_eq!(again["acceptance"], first["acceptance"], "{again}");
+    assert_eq!(reasons(&again), reasons(&first));
+    assert_eq!(sb.stored_rows().len(), 1);
 }
