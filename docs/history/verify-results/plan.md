@@ -4454,6 +4454,105 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-48",
+    "title": "Refuse to lift a verdict when the criteria lock drops a criterion the request requires",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "docs/history/verify-results/reports/vr-48.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-47t.md",
+      "docs/history/verify-results/reports/vr-47.md"
+    ],
+    "action": "PRD BEE-02 P1 from vr-47t F1. decide_request (verdict/mod.rs:191-196) lets the latest row in .bee/verdict-criteria.jsonl decide which criteria count, and gate_reasons (verdict/store.rs:129) accepts a lock that holds fewer criteria than the request. A worker that edits or appends a lock row can drop a failing required criterion and get verification verified (vr-47t cases Nb, Nc, Pb). Change the decision so a lock can never drop a criterion: every criterion the request marks required counts, and every criterion the lock marks required counts. When the request has a required criterion that the lock does not hold, or the lock sets it optional, the verification is at most unverified with a new reason criteria_lock_mismatch (add it to fields.rs and to the knowledge concept, in the bullet on locked criteria). A lock row never lifts a verdict; it can only add required criteria. Keep a request with no lock row deciding on its own criteria as now. Remove the #[ignore] on vr47t_a_forged_lock_that_drops_a_failing_criterion_does_not_lift_the_verdict so it passes. Add tests: an appended lock row with a higher revision that drops a criterion, a lock that sets a required criterion optional, and an honest lock that matches the request (stays verified). Keep every protocol fixture passing; if a fixture's expected file must change, name it in the report so WD can re-run it. Also fix clippy::type_complexity at tests/verdict_authority.rs:309 (a type alias) so `cargo clippy --release -p bee --tests -- -D warnings` on that target is clean. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota). Write docs/history/verify-results/reports/vr-48.md and commit with trailer cell: vr-48.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_authority && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "a criteria lock row never removes a criterion the request requires and never lifts a verdict"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 P1 from vr-47t F1: decision-layer trust."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-48t",
+    "title": "Check vr-48 independently",
+    "deps": [
+      "vr-48"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-48t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-48.md",
+      "docs/history/verify-results/reports/vr-47t.md"
+    ],
+    "action": "Independent tester for cell vr-48. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-48$') and report. In a throwaway sandbox under /var/tmp (tempdir project and HOME, never a real UAT, never this repo's store), as a worker forge .bee/verdict-criteria.jsonl: edit the lock row to drop a failing required criterion, append a higher-revision row that drops it, set a required criterion optional in the lock, delete the lock row, and combine a forged lock with a forged .bee/verdicts.jsonl row; also run an honest lock that matches the request. A forged lock must never give verified; an honest lock must stay verified. Run the cell verify of vr-48 and `cargo clippy --release -p bee --test verdict_authority -- -D warnings`. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp. Add tests for any case the implementer did not cover in tests/verdict_authority.rs. Do not fix product code: a red is a finding, recorded as an ignored regression with the finding id. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-48t.md and commit with trailer cell: vr-48t.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_authority && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
