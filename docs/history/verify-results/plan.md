@@ -4932,6 +4932,101 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-53",
+    "title": "Make the verdict authority tests compile on Windows",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "docs/history/verify-results/reports/vr-53.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-49.md",
+      "docs/history/verify-results/reports/vr-49t.md"
+    ],
+    "action": "PRD BEE-01 Windows. Windows run https://github.com/thanhsmind/beehive/actions/runs/50439967567 on 429f5775f fails to compile tests/verdict_authority.rs: E0433 std::os::unix at :883 and E0599 Permissions::from_mode at :893, in tests added by c61596181 (vr-49) and 1a320e18e (vr-49t). Read how the vr-49 verifier resolution and chain_protected behave on Windows in src/verbs/verdict/authority.rs. If that product path is unix-only (cfg(unix)) or fails closed on Windows by design, gate exactly the tests that drive it with the same cfg; otherwise make the tests portable. Never weaken or remove an assertion, and add a Windows-portable test that the verifier fails closed (no accepted) when no protected candidate exists, if the product fails closed there. Prove: PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml exit 0, and the cell verify green on Linux. Write docs/history/verify-results/reports/vr-53.md and commit with trailer cell: vr-53. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_authority && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the verdict authority tests compile on Windows and no assertion is weakened"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-01: Windows green three runs in a row on the final sha."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-53t",
+    "title": "Check vr-53 independently",
+    "deps": [
+      "vr-53"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-53t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-53.md"
+    ],
+    "action": "Independent tester for cell vr-53. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-53$'). Confirm by git diff that no test function or assertion was removed, that every new cfg gate matches a product path that is itself unix-only or fails closed on Windows, and that the Windows cross check of every test target is exit 0. Run the vr-53 cell verify. Add tests for any case not covered. Do not fix product code: a red is a finding with a stopped line. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-53t.md and commit with trailer cell: vr-53t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo check --release --tests --target x86_64-pc-windows-gnu --manifest-path packages/bee-rs/Cargo.toml && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_authority && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
