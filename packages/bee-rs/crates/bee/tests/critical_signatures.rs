@@ -142,19 +142,88 @@ fn cfg_requires_test(predicate: &str) -> bool {
     false
 }
 
+fn is_ident_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+fn raw_string_end(bytes: &[u8], at: usize) -> Option<usize> {
+    let starts_token = at == 0 || !is_ident_byte(bytes[at - 1]) || (bytes[at - 1] == b'b' && (at < 2 || !is_ident_byte(bytes[at - 2])));
+    if bytes[at] != b'r' || !starts_token {
+        return None;
+    }
+    let mut j = at + 1;
+    while j < bytes.len() && bytes[j] == b'#' {
+        j += 1;
+    }
+    if j >= bytes.len() || bytes[j] != b'"' {
+        return None;
+    }
+    let hashes = j - at - 1;
+    j += 1;
+    while j < bytes.len() {
+        if bytes[j] == b'"' && bytes[j + 1..].iter().take(hashes).filter(|b| **b == b'#').count() == hashes && j + hashes < bytes.len() {
+            return Some(j + hashes + 1);
+        }
+        j += 1;
+    }
+    Some(bytes.len())
+}
+
+fn char_literal_end(text: &str, at: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    if bytes.get(at + 1) == Some(&b'\\') {
+        let close = bytes[at + 2..].iter().position(|b| *b == b'\'')?;
+        return Some(at + 2 + close + 1);
+    }
+    let width = text[at + 1..].chars().next()?.len_utf8();
+    (bytes.get(at + 1 + width) == Some(&b'\'')).then_some(at + width + 2)
+}
+
 fn module_end(text: &str, open: usize) -> usize {
     let bytes = text.as_bytes();
     let mut depth = 0usize;
     let mut i = open;
     while i < bytes.len() {
+        if let Some(end) = raw_string_end(bytes, i) {
+            i = end;
+            continue;
+        }
         match bytes[i] {
+            b'/' if bytes.get(i + 1) == Some(&b'/') => {
+                while i < bytes.len() && bytes[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if bytes.get(i + 1) == Some(&b'*') => {
+                let mut nesting = 0usize;
+                while i < bytes.len() {
+                    if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'*') {
+                        nesting += 1;
+                        i += 2;
+                    } else if bytes[i] == b'*' && bytes.get(i + 1) == Some(&b'/') {
+                        nesting -= 1;
+                        i += 2;
+                        if nesting == 0 {
+                            break;
+                        }
+                    } else {
+                        i += 1;
+                    }
+                }
+                continue;
+            }
             b'"' => {
                 i += 1;
                 while i < bytes.len() && bytes[i] != b'"' {
                     i += if bytes[i] == b'\\' { 2 } else { 1 };
                 }
             }
-            b'\'' if i + 2 < bytes.len() && bytes[i + 2] == b'\'' && matches!(bytes[i + 1], b'{' | b'}') => i += 2,
+            b'\'' => {
+                if let Some(end) = char_literal_end(text, i) {
+                    i = end;
+                    continue;
+                }
+            }
             b'{' => depth += 1,
             b'}' => {
                 depth -= 1;
@@ -389,7 +458,6 @@ fn not_test_code_between_and_after_cut_test_modules_stays_in_the_product_text() 
 }
 
 #[test]
-#[ignore = "finding vr-51t-F1: module_end counts braces in comments and misreads raw strings and '\"', so a cut ends early (test code kept) or runs to EOF (product code dropped)"]
 fn a_test_module_cut_ends_at_its_own_closing_brace_past_comments_raw_strings_and_quote_chars() {
     let src = repo_root().join("packages/bee-rs/crates/bee/src");
     for rel in ["hooks/session_preamble/supervisor.rs", "devtools/prompts.rs", "onboard/hooks_wiring.rs", "hooks/session_role.rs"] {
@@ -401,6 +469,40 @@ fn a_test_module_cut_ends_at_its_own_closing_brace_past_comments_raw_strings_and
         let text = format!("#[cfg(test)]\nmod tests {{\n    {body}\n    fn b() {{}}\n}}\nfn after() {{}}");
         assert_eq!(without_test_module(&text), "\nfn after() {}", "{body}");
     }
+}
+
+#[test]
+fn the_module_brace_matcher_skips_each_token_kind_that_can_hold_a_brace() {
+    let cases = [
+        "// a } in a line comment",
+        "// a {{ in a line comment",
+        "/* a } in a block comment */",
+        "/* outer { /* nested } */ still } comment */",
+        "const S: &str = \"a } in a string\";",
+        "const S: &str = \"an escaped \\\" quote and a }\";",
+        "const C: char = '}';",
+        "const C: char = '{';",
+        "const Q: char = '\"';",
+        "const B: char = '\\'';",
+        "const U: char = '\\u{7d}';",
+        "const R: &str = r\"a } raw\";",
+        "const R: &str = r#\"a \" and } raw\"#;",
+        "const R: &str = r###\"a \"## and } raw\"###;",
+        "const R: &str = r#\"a\\\"#;",
+        "const R: &[u8] = br#\"a } bytes\"#;",
+        "fn lifetime<'a>(x: &'a str) -> &'a str { x }",
+        "const E: char = '\u{e9}'; const F: &str = \"}\";",
+    ];
+    for body in cases {
+        let text = format!("#[cfg(test)]\nmod tests {{\n    {body}\n    fn b() {{}}\n}}\nfn after() {{}}");
+        assert_eq!(without_test_module(&text), "\nfn after() {}", "{body}");
+    }
+    let text = "#[cfg(test)]\nmod tests {\n    fn b<'a>(x: &'a str) {}\n}\nfn after<'a>() {}";
+    assert_eq!(without_test_module(text), "\nfn after<'a>() {}");
+    let text = "#[cfg(test)]\nmod tests { const R: &str = r#\"} \"#; }\nfn after() {}";
+    assert_eq!(without_test_module(text), "\nfn after() {}");
+    let unterminated = "#[cfg(test)]\nmod tests { /* open";
+    assert_eq!(without_test_module(unterminated), "");
 }
 
 #[test]
