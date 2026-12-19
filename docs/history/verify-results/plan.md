@@ -5027,6 +5027,109 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-54",
+    "title": "Close the missing signature and regression test pairs of the 52 audited critical patterns",
+    "deps": [],
+    "files": [
+      "docs/knowledge/patterns",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "packages/bee-rs/crates/bee/tests/fixtures/critical_patterns",
+      "docs/history/verify-results/reports/vr-54.md",
+      "docs/history/verify-results/reports/bee03-table.json"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-41.md",
+      "docs/history/verify-results/reports/vr-43.md",
+      "docs/history/verify-results/reports/vr-43t.md",
+      "docs/history/verify-results/reports/vr-46.md",
+      "docs/history/verify-results/reports/vr-52.md",
+      "docs/history/verify-results/reports/vr-52t.md"
+    ],
+    "action": "PRD BEE-03 follow-up from the owner after vr-43t. Baseline (vr-41, vr-43): of the 52 audited critical pattern IDs, both a signature and a regression test 8, signature only 1, test only 22, neither 21 (16 unguarded exceptions from vr-30 and 5 doctrine patterns). This is different from the 42 of 60 that have a guard; never mix the two counts. Step 1, measure on this clean HEAD: reuse the vr-41..46 tables and recount every one of the 52 IDs with the current scan (vr-50..52 drop test-only text, so text inside tests is never product text). For each ID record: id, signature line (verbatim) or none, the product source file and line its text matches, the regression test path and function name, the positive replay result (the failure is detected) and negative replay result (a clean case is not flagged), commit, status. Step 2, close the gaps by group: (A) test only: add a real signature that matches printed product text; (B) signature only: add the regression test; (C) neither: add both where a product failure text and a replay exist. Step 3, an ID that cannot be closed keeps its place in the denominator: mark it duplicate_of:<id>, retired, not_reproducible or needs_owner_decision, with the reason and the evidence path; it is never counted as done. Never lower the denominator 52, never lower a guard, never write a signature that matches only test text. Keep the red release CI replay recording exactly one recurrence. Write the table as docs/history/verify-results/reports/bee03-table.json (one object per ID) and the counts before and after plus the per-ID exceptions in docs/history/verify-results/reports/vr-54.md. Commit once with trailer cell: vr-54. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "each of the 52 IDs is counted done only with a product-text signature, a regression test and a passing positive and negative replay"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "bench and CI reruns",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03: 52 critical patterns need signature and regression test."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-54t",
+    "title": "Check vr-54 independently",
+    "deps": [
+      "vr-54"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-54t.md",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-54.md",
+      "docs/history/verify-results/reports/bee03-table.json",
+      "docs/history/verify-results/reports/vr-43t.md"
+    ],
+    "action": "Independent tester for cell vr-54. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-54$'), vr-54.md and bee03-table.json. Recount the 52 IDs yourself from the knowledge patterns and the test sources on this HEAD; the denominator must stay 52. For a random sample of at least 12 IDs counted done, and for every newly added signature, confirm the signature text appears in product source outside any test module or test file, the named test exists and passes, and the positive replay is detected and the negative replay is not. For every ID marked duplicate, retired, not_reproducible or needs_owner_decision, check the evidence path supports the reason. Confirm the release CI red replay still records exactly one recurrence. Run the vr-54 cell verify. Do not fix: a red is a finding recorded with a stopped line. Write commands, exit codes and your own counts to docs/history/verify-results/reports/vr-54t.md and commit with trailer cell: vr-54t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
