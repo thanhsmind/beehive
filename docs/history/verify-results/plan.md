@@ -4553,6 +4553,195 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": true,
+    "id": "vr-49",
+    "title": "Run the UAT signature verifier from a protected absolute path, never a PATH search",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "docs/history/verify-results/reports/vr-49.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-39.md",
+      "docs/history/verify-results/reports/vr-45.md"
+    ],
+    "action": "PRD BEE-02, independent review finding F1 (major) on 6c077bbb5. verdict/authority.rs:71 spawns Command::new(\"ssh-keygen\") by bare name, so the binary comes from the inherited PATH, and authority.rs:85 trusts exit 0 alone. A same-user worker that puts a fake ssh-keygen (exit 0) in a user-writable directory early on PATH (for example ~/.cargo/bin) makes any attestation read accepted. Fix: resolve the verifier only from a fixed list of absolute candidates (for example /usr/bin/ssh-keygen, /bin/ssh-keygen, /usr/local/bin/ssh-keygen), never a PATH search, and accept a candidate only when the file and every directory above it pass the same chain_protected check the allowed_signers file uses (foreign-owned, not writable by the running user). When no candidate passes, the result is human_authority_unconfigured (fail closed). Name executable integrity in the boundary paragraph of verdict-protocol.md (the verifier binary and the bee binary itself are outside what BEE-02 can prove when a worker can replace them). Add tests: a fake ssh-keygen first on PATH that exits 0 does not give accepted; a user-owned candidate is refused; the real root-owned verifier still verifies a good signature (skip-with-message only where ssh-keygen is absent, as the existing tests do). Write docs/history/verify-results/reports/vr-49.md and commit with trailer cell: vr-49. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_authority && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the UAT verifier binary is never found by a PATH search"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02: review F1 on 6c077bbb5."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-49t",
+    "title": "Check vr-49 independently",
+    "deps": [
+      "vr-49"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-49t.md",
+      "packages/bee-rs/crates/bee/tests/verdict_authority.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-49.md"
+    ],
+    "action": "Independent tester for cell vr-49. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-49$') and report. In a throwaway sandbox under /var/tmp (tempdir project and HOME, never a real UAT, never this repo's store), as a same-user worker: put a fake ssh-keygen that exits 0 first on PATH, in ~/.cargo/bin of the sandbox HOME, and as a symlink; set BEE_UAT_ALLOWED_SIGNERS to a root-owned file; try a user-owned copy of ssh-keygen at each candidate-like path you can write. None may give accepted. A real signature by a listed key must still verify where /usr/bin/ssh-keygen exists. Run the vr-49 cell verify. Add tests for any case not covered. Do not fix product code: a red is a finding, recorded as an ignored regression with the finding id. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-49t.md and commit with trailer cell: vr-49t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_authority && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_trust && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-50",
+    "title": "Skip every cfg test module form when scanning product text for signatures",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "docs/history/verify-results/reports/vr-50.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-43.md"
+    ],
+    "action": "PRD BEE-03, independent review finding F2 (minor) on 6c077bbb5. tests/critical_signatures.rs:113-115 without_test_module cuts only at the literal \"#[cfg(test)]\\nmod \" forms, so inline modules under #[cfg(all(test, unix))] or other cfg forms that include test (src/verbs/report.rs:742, src/verbs/design_group.rs:342, src/verbs/verdict/authority.rs:152) count as product text, and a signature that matches only test text would pass every_signature_matches_text_in_non_test_product_source. Fix: detect any #[cfg(...)] attribute whose predicate contains the word test (all, any, not excluded: cfg(not(test)) is product code) followed by optional attributes and an inline mod block, and cut it. Add cases to the_product_text_scan_skips_test_modules_and_test_files for cfg(all(test, unix)), cfg(any(test, feature)) and a cfg(not(test)) block that must stay. Confirm every current signature still matches product text and report the count criticals() parses. Write docs/history/verify-results/reports/vr-50.md and commit with trailer cell: vr-50. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "a signature never passes on text that only a test module holds"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03: review F2 on 6c077bbb5."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-50t",
+    "title": "Check vr-50 independently",
+    "deps": [
+      "vr-50"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-50t.md",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-50.md"
+    ],
+    "action": "Independent tester for cell vr-50. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-50$') and report. Prove the scan now drops inline test modules in every cfg form the source tree uses (rg the tree for cfg attributes that contain test) and keeps cfg(not(test)) product code. In a scratch copy under /var/tmp, plant a signature-matching string only inside a cfg(all(test, unix)) module and confirm the signature test goes red; confirm it is green on the real tree. Run the vr-50 cell verify. Add tests for any case not covered. Do not fix the scan: a red is a finding, recorded as an ignored regression with the finding id. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-50t.md and commit with trailer cell: vr-50t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
