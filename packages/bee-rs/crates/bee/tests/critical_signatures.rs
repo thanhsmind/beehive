@@ -505,6 +505,114 @@ fn the_module_brace_matcher_skips_each_token_kind_that_can_hold_a_brace() {
     assert_eq!(without_test_module(unterminated), "");
 }
 
+fn assert_cut_ends_after_body(body: &str) {
+    let text = format!("#[cfg(test)]\nmod tests {{\n    {body}\n    fn b() {{}}\n}}\nfn after() {{}}");
+    assert_eq!(without_test_module(&text), "\nfn after() {}", "{body}");
+}
+
+#[test]
+fn the_module_brace_matcher_skips_braces_in_doc_comments_byte_and_c_literals_and_spaced_escaped_quote_chars() {
+    for body in [
+        "/// a } in a doc comment",
+        "/*! a } in an inner doc block */",
+        "const T: &str = \"a \\\\\"; const U: &str = \"}\";",
+        "const T: u8 = b'}';",
+        "const T: &[u8] = b\"a } bytes\";",
+        "const T: &str = r\"a \\\"; const U: char = '}';",
+        "const T: &core::ffi::CStr = c\"a } cstr\";",
+        "fn g() -> char { 'l: loop { break 'l '}'; } }",
+        "const T: [char; 2] = ['\\'', '}'];",
+        "const T: [u8; 2] = [b'\\'',b'}'];",
+        "/* a { in a block */",
+        "const T: &str = \"a { in a string\";",
+        "const T: &str = r#\"a \" and { raw\"#;",
+    ] {
+        assert_cut_ends_after_body(body);
+    }
+}
+
+#[test]
+#[ignore = "vr-52t-F1: char_literal_end ends '\\'' at its own closing quote, so a char literal right after it is read as code"]
+fn an_escaped_quote_char_followed_tightly_by_a_brace_char_does_not_move_the_cut() {
+    for body in ["const T: [char; 2] = ['\\'','}'];", "fn h(c: char) -> bool { matches!(c, '\\''|'}') }", "const T: [char; 2] = ['\\'','{'];"] {
+        assert_cut_ends_after_body(body);
+    }
+}
+
+#[test]
+#[ignore = "vr-52t-F2: raw_string_end does not start at cr, so a C raw string is read as a plain string and a quote inside it flips the parity"]
+fn a_brace_inside_a_c_raw_string_does_not_move_the_cut() {
+    for body in ["const T: &core::ffi::CStr = cr#\"a\"}\"#;", "const T: &core::ffi::CStr = cr#\"a\"{\"#;"] {
+        assert_cut_ends_after_body(body);
+    }
+}
+
+fn cut_at_rustfmt_closing_lines(text: &str) -> (String, usize) {
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let mut out = String::new();
+    let mut cuts = 0;
+    let mut k = 0;
+    while k < lines.len() {
+        let trimmed = lines[k].trim_start();
+        let indent = &lines[k][..lines[k].len() - trimmed.len()];
+        let predicate = trimmed.strip_prefix("#[cfg(").and_then(|r| r.trim_end().strip_suffix(")]"));
+        if predicate.is_some_and(cfg_requires_test) {
+            let mut m = k + 1;
+            while m < lines.len() && lines[m].trim_start().starts_with("#[") {
+                m += 1;
+            }
+            let header = lines.get(m).map(|l| l.trim_end()).unwrap_or("");
+            let item = header.trim_start().trim_start_matches("pub(crate) ").trim_start_matches("pub(super) ").trim_start_matches("pub ");
+            let close = format!("{indent}}}");
+            let starts_item = |e: usize| match lines[e + 1..].iter().find(|l| !l.trim().is_empty()) {
+                None => true,
+                Some(next) => {
+                    let rest = next.trim_start();
+                    next.len() - rest.len() <= indent.len()
+                        && ["}", "#", "//", "fn ", "pub", "mod ", "use ", "impl", "const ", "static ", "struct ", "enum ", "type ", "trait ", "macro_rules!", "async ", "unsafe "].iter().any(|p| rest.starts_with(p))
+                }
+            };
+            let end = (m + 1..lines.len()).find(|&e| lines[e].trim_end() == close && starts_item(e));
+            if let (true, Some(end)) = (item.starts_with("mod ") && header.ends_with('{'), end) {
+                cuts += 1;
+                out.push_str(indent);
+                out.push_str(&lines[end][close.len()..]);
+                k = end + 1;
+                continue;
+            }
+        }
+        out.push_str(lines[k]);
+        k += 1;
+    }
+    (out, cuts)
+}
+
+#[test]
+fn every_test_module_cut_in_the_tree_ends_at_the_closing_brace_at_its_own_indentation() {
+    let mut stack = vec![repo_root().join("packages/bee-rs/crates")];
+    let mut modules = 0;
+    let mut wrong = Vec::new();
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if path.file_name().is_some_and(|n| n != "target") {
+                    stack.push(path);
+                }
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                let (expected, cuts) = cut_at_rustfmt_closing_lines(&text);
+                modules += cuts;
+                if without_test_module(&text) != expected {
+                    wrong.push(path.display().to_string());
+                }
+            }
+        }
+    }
+    assert!(modules >= 200, "expected at least 200 inline test modules in the crates, found {modules}");
+    assert!(wrong.is_empty(), "the scan cut these files somewhere other than each test module's own closing brace: {wrong:?}");
+}
+
 #[test]
 fn every_sample_is_verbatim_at_its_signature_source() {
     for c in signature_patterns(&criticals()) {
