@@ -122,7 +122,7 @@ fn cfg_requires_test(predicate: &str) -> bool {
         if !word.is_empty() {
             if word == "not" && ch == '(' {
                 pending_not = true;
-            } else if word == "test" && !negated.iter().any(|n| *n) {
+            } else if word == "test" && !negated.last().copied().unwrap_or(false) {
                 return true;
             }
             word.clear();
@@ -142,9 +142,47 @@ fn cfg_requires_test(predicate: &str) -> bool {
     false
 }
 
-fn without_test_module(text: &str) -> &str {
+fn module_end(text: &str, open: usize) -> usize {
+    let bytes = text.as_bytes();
+    let mut depth = 0usize;
+    let mut i = open;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'"' => {
+                i += 1;
+                while i < bytes.len() && bytes[i] != b'"' {
+                    i += if bytes[i] == b'\\' { 2 } else { 1 };
+                }
+            }
+            b'\'' if i + 2 < bytes.len() && bytes[i + 2] == b'\'' && matches!(bytes[i + 1], b'{' | b'}') => i += 2,
+            b'{' => depth += 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return i + 1;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    text.len()
+}
+
+fn without_test_module(text: &str) -> String {
     let module = Regex::new(r"#\[cfg\(([^\]]*)\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+\w+\s*\{").unwrap();
-    module.captures_iter(text).filter(|c| cfg_requires_test(&c[1])).filter_map(|c| c.get(0)).map(|m| m.start()).min().map_or(text, |at| &text[..at])
+    let mut out = String::new();
+    let mut from = 0;
+    for cap in module.captures_iter(text) {
+        let whole = cap.get(0).unwrap();
+        if whole.start() < from || !cfg_requires_test(&cap[1]) {
+            continue;
+        }
+        out.push_str(&text[from..whole.start()]);
+        from = module_end(text, whole.end() - 1);
+    }
+    out.push_str(&text[from..]);
+    out
 }
 
 fn product_text() -> String {
@@ -169,12 +207,12 @@ fn product_text() -> String {
             }
         }
     }
-    let test_mod = Regex::new(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+(\w+)\s*;").unwrap();
+    let test_mod = Regex::new(r"#\[cfg\(([^\]]*)\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+(\w+)\s*;").unwrap();
     let mut test_files: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     test_files.insert("tests".to_string());
     for (_, text) in &files {
-        for cap in test_mod.captures_iter(text) {
-            test_files.insert(cap[1].to_string());
+        for cap in test_mod.captures_iter(text).filter(|c| cfg_requires_test(&c[1])) {
+            test_files.insert(cap[2].to_string());
         }
     }
     let mut out = String::new();
@@ -187,7 +225,7 @@ fn product_text() -> String {
             if test_files.contains(&owner) {
                 continue;
             }
-            out.push_str(without_test_module(text));
+            out.push_str(&without_test_module(text));
         }
         out.push('\n');
     }
@@ -324,14 +362,12 @@ fn every_inline_cfg_test_module_form_in_the_tree_is_cut_and_not_test_items_are_k
 }
 
 #[test]
-#[ignore = "finding vr-50t-F3: a doubly negated test predicate reads as negated, so cfg(not(not(test))) stays in the product text"]
 fn a_doubly_negated_test_predicate_is_cut_as_test_code() {
     assert_eq!(without_test_module("fn a() {}\n#[cfg(not(not(test)))]\nmod tests { fn b() {} }"), "fn a() {}\n");
     assert_eq!(without_test_module("fn a() {}\n#[cfg(not(any(unix, not(test))))]\nmod tests { fn b() {} }"), "fn a() {}\n");
 }
 
 #[test]
-#[ignore = "finding vr-50t-F1: a cfg(any(test, feature)) mod declaration is scanned as product text"]
 fn a_test_support_module_declared_under_cfg_any_test_is_not_product_text() {
     let decl = std::fs::read_to_string(repo_root().join("packages/bee-rs/crates/fleet/src/backend.rs")).unwrap();
     assert!(decl.contains("#[cfg(any(test, feature = \"test-support\"))]\npub mod fake;"));
@@ -339,7 +375,6 @@ fn a_test_support_module_declared_under_cfg_any_test_is_not_product_text() {
 }
 
 #[test]
-#[ignore = "finding vr-50t-F2: a nested cfg(test) module cuts every later product item in its file"]
 fn product_items_after_a_nested_test_module_stay_in_the_product_text() {
     let nested = "mod outer {\n    fn a() {}\n    #[cfg(test)]\n    mod tests { fn b() {} }\n}\nfn after() {}";
     assert!(product_text().contains("pub(crate) fn release_manifest_roots()"), "devtools/mod.rs items after its nested test module were cut");
