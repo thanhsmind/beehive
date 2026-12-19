@@ -5130,6 +5130,106 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-55",
+    "title": "Make the BEE-02 verifier test, the release checklist test and the knowledge ratchet pass on a clean CI checkout",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "docs/knowledge/patterns",
+      "docs/history/verify-results/reports/bee03-table.json",
+      "docs/history/verify-results/reports/vr-55.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-49.md",
+      "docs/history/verify-results/reports/vr-54.md",
+      "docs/history/verify-results/reports/vr-54t.md",
+      "docs/history/verify-results/reports/vr-46.md"
+    ],
+    "action": "CI run https://github.com/thanhsmind/beehive/actions/runs/50447302335 on 4b81069c3 (log: .bee/tmp/vr/ci-4b8-1.log in the main checkout) has three reds that local runs did not show. (1) verbs::verdict::authority::tests::a_verifier_the_user_owns_or_that_is_not_an_absolute_path_is_never_chosen panics at authority.rs:376, left Unconfigured right Verified, on the GitHub Ubuntu runner (it passed in CI attempt 3 on 36eaf8fec, so it depends on the runner). Find the environment fact the test assumes about /usr/bin/ssh-keygen or its directory chain on a runner and make the test hold on any host: skip with a printed message only when no protected verifier exists, never weaken the product rule or the assertion when one exists. (2) a_no_test_release_stops_at_its_checklist_and_authorization_before_any_tag (critical_signatures.rs:1136, added by vr-54) fails on CI with 'FAIL Path 2: did not reach authorization check' because scripts/tests/release-confirm-gate.sh needs a TTY; make the test not depend on a TTY (or drive the non-TTY path the script has), and also fix vr-54t finding 1: the test must reach the line that prints the 20260721 signature (scripts/release.sh near :297 or :351), and fix vr-54t finding 2: the product_source of 20260825 in bee03-table.json names a test file. If the 20260721 signature line cannot be reached without a real release, set that ID back to open with the reason; never count it done. (3) knowledge_check_findings_never_exceed_the_baseline: not_canonical 67 findings, baseline 65 in a clean checkout; run bee knowledge check in a clean detached worktree of HEAD under /var/tmp, find the 2 new not_canonical findings (likely the pattern files vr-54 edited) and fix them; never raise the baseline. Prove each in a clean detached git worktree of HEAD under /var/tmp with stdin not a TTY (</dev/null) and a private CARGO_TARGET_DIR. Remove that worktree at the end. Write docs/history/verify-results/reports/vr-55.md and commit with trailer cell: vr-55. Prefix every local cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict::authority",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the three tests pass on a clean checkout without a TTY and no assertion or baseline is weakened"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "bench and CI reruns",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-01 and BEE-03: CI green on the final sha."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-55t",
+    "title": "Check vr-55 independently",
+    "deps": [
+      "vr-55"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-55t.md",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-55.md",
+      "docs/history/verify-results/reports/vr-54t.md"
+    ],
+    "action": "Independent tester for cell vr-55. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-55$'). In a clean detached git worktree of HEAD under /var/tmp, with stdin from /dev/null and a private CARGO_TARGET_DIR, run the vr-55 cell verify and the full knowledge_ratchet target; confirm by git diff that no assertion was removed, no baseline raised and no product rule weakened; confirm the 20260721 test now reaches its signature line or that the ID is open, and the BEE-03 counts in bee03-table.json match your recount with denominator 52. Remove the temporary worktree. Do not fix: a red is a finding with a stopped line. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-55t.md and commit with trailer cell: vr-55t. Prefix every local cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict::authority",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
