@@ -545,6 +545,22 @@ fn a_brace_inside_a_c_raw_string_does_not_move_the_cut() {
     }
 }
 
+#[test]
+fn repeated_escaped_quotes_a_byte_escaped_quote_before_a_char_and_c_raw_strings_with_several_hashes_do_not_move_the_cut() {
+    for body in [
+        "const T: [char; 3] = ['\\'','\\'','}'];",
+        "const T: (u8, char) = (b'\\'','}');",
+        "const T: &core::ffi::CStr = cr##\"a\"#}\"##;",
+        "const T: &core::ffi::CStr = cr##\"a\"}\"##;",
+        "const T: [char; 3] = ['\\'','\\'','{'];",
+        "const T: (u8, char) = (b'\\'','{');",
+        "const T: &core::ffi::CStr = cr##\"a\"#{\"##;",
+        "const T: &core::ffi::CStr = cr###\"a\"##\"#{\"###;",
+    ] {
+        assert_cut_ends_after_body(body);
+    }
+}
+
 fn cut_at_rustfmt_closing_lines(text: &str) -> (String, usize) {
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let mut out = String::new();
