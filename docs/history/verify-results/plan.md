@@ -5429,6 +5429,52 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-03 independent check of vr-57."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "docs",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-58",
+    "title": "Put the 20260721 regression_test key in canonical order",
+    "deps": [
+      "vr-57t"
+    ],
+    "files": [
+      "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md",
+      "docs/history/verify-results/reports/vr-58.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-55.md",
+      "docs/knowledge/patterns/20260825-a-guard-that-cannot-pass-teaches-agents-to-ack-it.md"
+    ],
+    "action": "PRD BEE-03 follow-up to vr-57. vr-57 appended regression_test after signature_source in the frontmatter of docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md. bee knowledge check now reports that file as not_canonical (66 findings, baseline 65), so the knowledge_ratchet target is red. Unknown keys re-emit in byte order (vr-55.md item 3), so regression_test must sit before signature, as in docs/knowledge/patterns/20260825-a-guard-that-cannot-pass-teaches-agents-to-ack-it.md. Move the line, keeping its value; use the quoting the canonical re-emit gives. Change nothing else. Run bee knowledge check --json in this worktree and confirm the file has no not_canonical finding and the counts are not_canonical 65 and dangling_code_path 349. Run the cell verify. Write docs/history/verify-results/reports/vr-58.md with commands, exit codes and counts and commit with trailer cell: vr-58. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp.",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test critical_signatures",
+    "tester_rule": false,
+    "must_haves": {
+      "truths": [
+        "the knowledge ratchet counts equal the baseline"
+      ],
+      "prohibitions": [
+        "No baseline raised",
+        "No code comments",
+        "No bee state edited by hand",
+        "No other frontmatter key changed",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03: keep the ratchet green after vr-57."
+    }
   }
 ]
 ```
