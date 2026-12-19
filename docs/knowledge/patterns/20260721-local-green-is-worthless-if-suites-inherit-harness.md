@@ -15,6 +15,7 @@ bee:
   signature_kind: signature
   signature_sample: a published tag is the one thing a release can never take back
   signature_source: "scripts/release.sh:349"
+  regression_test: "the_release_ci_wait_refuses_a_red_verdict_with_the_published_tag_signature_and_never_on_green"
 ---
 
 # Local green is worthless if suites inherit harness env — hermeticity must be structural, and the release gate is the exact-tag CI

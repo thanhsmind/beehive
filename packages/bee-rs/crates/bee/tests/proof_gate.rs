@@ -445,3 +445,85 @@ fn every_site_teaching_the_proof_line_shows_a_qualified_result() {
         bare.join("\n"),
     );
 }
+
+#[cfg(unix)]
+fn release_ci_wait_harness(root: &Path) -> String {
+    let script = read(root, "scripts/release.sh");
+    let line_starting = |prefix: &str| {
+        script
+            .lines()
+            .find(|l| l.starts_with(prefix))
+            .unwrap_or_else(|| panic!("scripts/release.sh has no line starting {prefix:?}"))
+            .to_string()
+    };
+    let lines: Vec<&str> = script.lines().collect();
+    let start = lines
+        .iter()
+        .position(|l| l.starts_with("CI_WAIT_SECS="))
+        .expect("scripts/release.sh no longer starts the CI wait at CI_WAIT_SECS=");
+    let end = start
+        + lines[start..]
+            .iter()
+            .position(|l| *l == "done")
+            .expect("scripts/release.sh no longer closes the CI wait loop with a bare done");
+    let cut = lines[start..=end].join("\n");
+    format!(
+        "{}\n{}\nHEAD_SHA=0123456789abcdef0123456789abcdef01234567\nVERSION=9.9.9\nexport BEE_RELEASE_CI_POLL_SECS=1\nexport BEE_RELEASE_CI_WAIT_SECS=3\n{}\necho CI-WAIT-PASSED\n",
+        line_starting("log()"),
+        line_starting("fail()"),
+        cut
+    )
+}
+
+#[cfg(unix)]
+fn run_release_ci_wait(verdict: &str, exit_code: i32) -> (bool, String, String) {
+    use std::os::unix::fs::PermissionsExt;
+    let root = repo_root();
+    let dir = std::env::temp_dir().join(format!(
+        "proof-gate-ci-wait-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let stub = dir.join("bee-stub.sh");
+    std::fs::write(
+        &stub,
+        format!("#!/bin/sh\nprintf '%s\\n' '{{\"verdict\": \"{verdict}\"}}'\nexit {exit_code}\n"),
+    )
+    .unwrap();
+    std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let harness = dir.join("ci-wait.sh");
+    std::fs::write(&harness, release_ci_wait_harness(&root)).unwrap();
+    let out = std::process::Command::new("bash")
+        .arg(&harness)
+        .current_dir(&dir)
+        .env("BEE_BIN", &stub)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .expect("bash runs");
+    let _ = std::fs::remove_dir_all(&dir);
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+#[cfg(unix)]
+#[test]
+fn the_release_ci_wait_refuses_a_red_verdict_with_the_published_tag_signature_and_never_on_green() {
+    let signature = "a published tag is the one thing a release can never take back";
+    for verdict in ["red", "cancelled", "wrong_sha"] {
+        let (ok, stdout, stderr) = run_release_ci_wait(verdict, 1);
+        assert!(!ok, "verdict {verdict} must stop the wait: {stderr}");
+        assert!(stderr.contains(signature), "verdict {verdict} must print the signature: {stderr}");
+        assert!(!stdout.contains("CI-WAIT-PASSED"), "verdict {verdict} must not reach the code after the loop");
+    }
+    let (ok, stdout, stderr) = run_release_ci_wait("green", 0);
+    assert!(ok, "a green check must pass the wait: {stderr}");
+    assert!(stdout.contains("CI-WAIT-PASSED"), "a green check must reach the code after the loop: {stdout}");
+    assert!(!stderr.contains(signature), "green must never print the signature: {stderr}");
+}
