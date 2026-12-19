@@ -4837,6 +4837,101 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-52",
+    "title": "Skip comments and string literals when matching module braces in the product text scan",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "docs/history/verify-results/reports/vr-52.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-51t.md",
+      "docs/history/verify-results/reports/vr-51.md"
+    ],
+    "action": "PRD BEE-03, finding vr-51t-F1 in tests/critical_signatures.rs: module_end counts braces inside line comments, block comments, string literals, char literals and raw strings (r\"..\", r#\"..\"#), so it ends a test module early and 46 test functions in 4 files are read as product text. Make the brace matcher skip those five token kinds (nested block comments and any number of # in raw strings included; a lifetime like 'a is not a char literal). Stay with a small hand-written scanner: no new crate. Remove the #[ignore] on the vr-51t regression so it passes, add unit cases for each token kind, and report the count of test functions that the scan now drops and the count of signatures criticals() parses, all still matching product text. Write docs/history/verify-results/reports/vr-52.md and commit with trailer cell: vr-52. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "a signature never passes on text that only a test module holds"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03: review F2 on 6c077bbb5."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-52t",
+    "title": "Check vr-52 independently",
+    "deps": [
+      "vr-52"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-52t.md",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-52.md",
+      "docs/history/verify-results/reports/vr-51t.md"
+    ],
+    "action": "Independent tester for cell vr-52. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-52$') and report. Check the brace matcher against every source file under packages/bee-rs/crates that has an inline test module: compare where the scan ends each module with where rustc ends it (for example the line of the module's closing brace from a token-aware read), and list any mismatch. Plant braces in comments, strings, char literals and raw strings in a scratch copy under /var/tmp and confirm no false green. Run the vr-52 cell verify. Add tests for any case not covered. Do not fix the scan: a red is a finding, recorded as an ignored regression with the finding id and a stopped line in the result. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-52t.md and commit with trailer cell: vr-52t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
