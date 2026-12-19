@@ -895,3 +895,90 @@ fn vr49_a_fake_verifier_first_on_path_that_exits_zero_never_reads_accepted() {
     let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
     assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
+
+#[cfg(unix)]
+fn foreign_signers() -> Option<&'static Path> {
+    use std::os::unix::fs::MetadataExt;
+    let root_owned = Path::new("/etc/passwd");
+    let probe = tempfile::tempdir().ok()?;
+    let mine = std::fs::metadata(probe.path()).ok()?.uid();
+    let foreign = std::fs::metadata(root_owned).is_ok_and(|m| m.is_file() && m.uid() != mine);
+    if !foreign || !have_ssh_keygen() {
+        println!("SKIPPED: no file owned by another account stands in for a protected allowed_signers file");
+        return None;
+    }
+    Some(root_owned)
+}
+
+#[cfg(unix)]
+fn write_fake_verifier(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, "#!/bin/sh\nexit 0\n").unwrap();
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut tries = 0;
+    let status = loop {
+        match std::process::Command::new(path).args(["-Y", "verify"]).status() {
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && tries < 100 => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            other => break other.unwrap(),
+        }
+    };
+    assert!(status.success(), "the fake verifier at {} must exit 0", path.display());
+}
+
+#[cfg(unix)]
+fn assert_fake_first_on_path_is_not_accepted(sb: &Sandbox, signers: &Path, dir: &Path) {
+    *sb.path_prefix.borrow_mut() = Some(dir.to_path_buf());
+    let att = sb.signed(&format!("ok-{}.json", sb.next.get()), |_| {});
+    let verdict = sb.check("approved", &sig_ref(&att), Some(signers));
+    assert_ne!(verdict["acceptance"]["state"], "accepted", "{} {verdict}", dir.display());
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn vr49t_a_fake_verifier_first_on_path_with_a_root_owned_allowed_signers_file_never_reads_accepted() {
+    let Some(signers) = foreign_signers() else { return };
+    let sb = Sandbox::new();
+    let dir = sb.outside.path().join("fake-bin");
+    write_fake_verifier(&dir.join("ssh-keygen"));
+    assert_fake_first_on_path_is_not_accepted(&sb, signers, &dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn vr49t_a_fake_verifier_in_the_home_cargo_bin_first_on_path_never_reads_accepted() {
+    let Some(signers) = foreign_signers() else { return };
+    let sb = Sandbox::new();
+    let dir = sb.home.path().join(".cargo").join("bin");
+    write_fake_verifier(&dir.join("ssh-keygen"));
+    assert_fake_first_on_path_is_not_accepted(&sb, signers, &dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn vr49t_a_symlinked_fake_verifier_first_on_path_never_reads_accepted() {
+    let Some(signers) = foreign_signers() else { return };
+    let sb = Sandbox::new();
+    let target = sb.outside.path().join("hidden").join("not-a-keygen");
+    write_fake_verifier(&target);
+    let dir = sb.outside.path().join("link-bin");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::os::unix::fs::symlink(&target, dir.join("ssh-keygen")).unwrap();
+    assert_fake_first_on_path_is_not_accepted(&sb, signers, &dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn vr49t_a_user_owned_verifier_at_each_writable_candidate_like_path_never_reads_accepted() {
+    let Some(signers) = foreign_signers() else { return };
+    let sb = Sandbox::new();
+    for candidate in ["usr/bin", "bin", "usr/local/bin"] {
+        let dir = sb.outside.path().join(candidate);
+        write_fake_verifier(&dir.join("ssh-keygen"));
+        assert_fake_first_on_path_is_not_accepted(&sb, signers, &dir);
+    }
+}
