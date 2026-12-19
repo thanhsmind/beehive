@@ -64,6 +64,7 @@ struct Sandbox {
     outside: tempfile::TempDir,
     key: Key,
     next: std::cell::Cell<u32>,
+    path_prefix: std::cell::RefCell<Option<PathBuf>>,
 }
 
 fn set_mode(path: &Path, mode: u32) {
@@ -92,7 +93,7 @@ impl Sandbox {
         let home = tempfile::tempdir().unwrap();
         let outside = tempfile::tempdir().unwrap();
         let key = Key::new(outside.path(), "human_key");
-        Sandbox { project, home, outside, key, next: std::cell::Cell::new(0) }
+        Sandbox { project, home, outside, key, next: std::cell::Cell::new(0), path_prefix: std::cell::RefCell::new(None) }
     }
 
     fn signers(&self, key: &Key, mode: u32) -> PathBuf {
@@ -114,6 +115,12 @@ impl Sandbox {
             .env_remove("BEE_UAT_ALLOWED_SIGNERS");
         if let Some(path) = signers {
             cmd.env("BEE_UAT_ALLOWED_SIGNERS", path);
+        }
+        if let Some(prefix) = self.path_prefix.borrow().as_ref() {
+            let mut path = prefix.clone().into_os_string();
+            path.push(":");
+            path.push(std::env::var_os("PATH").unwrap_or_default());
+            cmd.env("PATH", path);
         }
         let out = cmd.output().unwrap();
         let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -866,4 +873,25 @@ fn vr48t_an_honest_two_criteria_lock_with_passing_evidence_reads_verified() {
     assert_eq!(verdict["verification"], "verified", "{verdict}");
     assert_eq!(verdict["lock_revision"], 1, "{verdict}");
     assert!(reasons(&verdict).is_empty(), "{verdict}");
+}
+
+#[test]
+fn vr49_a_fake_verifier_first_on_path_that_exits_zero_never_reads_accepted() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let sb = Sandbox::new();
+    let att = sb.signed("ok.json", |_| {});
+    let text = std::fs::read_to_string(&att).unwrap();
+    std::fs::write(&att, format!("{text} ")).unwrap();
+    let signers = sb.signers(&sb.key, 0o444);
+    let fake_dir = sb.outside.path().join("fake-bin");
+    std::fs::create_dir_all(&fake_dir).unwrap();
+    let fake = fake_dir.join("ssh-keygen");
+    std::fs::write(&fake, "#!/bin/sh\nexit 0\n").unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    *sb.path_prefix.borrow_mut() = Some(fake_dir);
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
 }

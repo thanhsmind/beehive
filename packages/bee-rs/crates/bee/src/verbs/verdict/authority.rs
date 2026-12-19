@@ -19,8 +19,11 @@ pub struct Places<'a> {
     pub store_root: &'a Path,
 }
 
+const VERIFIER_CANDIDATES: [&str; 3] = ["/usr/bin/ssh-keygen", "/bin/ssh-keygen", "/usr/local/bin/ssh-keygen"];
+
 pub struct Authority {
     allowed_signers: PathBuf,
+    verifier: PathBuf,
 }
 
 fn configured_path() -> Option<PathBuf> {
@@ -58,17 +61,22 @@ fn chain_protected(_file: &Path) -> bool {
     false
 }
 
+fn protected_verifier(candidates: &[&str], protected: fn(&Path) -> bool) -> Option<PathBuf> {
+    candidates.iter().map(Path::new).filter(|c| c.is_absolute()).find_map(|c| c.canonicalize().ok().filter(|resolved| protected(resolved)))
+}
+
 impl Authority {
-    fn resolve(places: &Places, protected: fn(&Path) -> bool) -> Option<Authority> {
+    fn resolve(places: &Places, protected: fn(&Path) -> bool, candidates: &[&str]) -> Option<Authority> {
         let allowed_signers = configured_path()?.canonicalize().ok()?;
         if !protected(&allowed_signers) || inside(&allowed_signers, places.project_root) || inside(&allowed_signers, places.store_root) {
             return None;
         }
-        Some(Authority { allowed_signers })
+        let verifier = protected_verifier(candidates, protected)?;
+        Some(Authority { allowed_signers, verifier })
     }
 
     fn signed_by(&self, identity: &str, signature: &Path, message: &[u8]) -> bool {
-        let Ok(mut child) = Command::new("ssh-keygen")
+        let Ok(mut child) = Command::new(&self.verifier)
             .args(["-Y", "verify", "-n", f::UAT_NAMESPACE, "-f"])
             .arg(&self.allowed_signers)
             .args(["-I", identity, "-s"])
@@ -113,14 +121,14 @@ fn binds(att: &Value, claim: &Claim) -> bool {
 }
 
 pub fn trust(places: &Places, claim: &Claim, reference: &str) -> Trust {
-    trust_with(places, claim, reference, chain_protected)
+    trust_with(places, claim, reference, chain_protected, &VERIFIER_CANDIDATES)
 }
 
-fn trust_with(places: &Places, claim: &Claim, reference: &str, protected: fn(&Path) -> bool) -> Trust {
+fn trust_with(places: &Places, claim: &Claim, reference: &str, protected: fn(&Path) -> bool, candidates: &[&str]) -> Trust {
     let Some(rel) = reference.strip_prefix(f::REF_UAT_SIG).filter(|p| !p.is_empty()) else {
         return Trust::Unverified;
     };
-    let Some(authority) = Authority::resolve(places, protected) else {
+    let Some(authority) = Authority::resolve(places, protected, candidates) else {
         return Trust::Unconfigured;
     };
     let file = if Path::new(rel).is_absolute() { PathBuf::from(rel) } else { places.store_root.join(rel) };
@@ -158,10 +166,12 @@ mod tests {
     static ENV: Mutex<()> = Mutex::new(());
     use std::process::Command as Proc;
 
+    const KEYGEN: &str = "/usr/bin/ssh-keygen";
+
     const REVISION: &str = "1111111111111111111111111111111111111111";
 
     fn have_ssh_keygen() -> bool {
-        let present = Proc::new("ssh-keygen").arg("-?").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok();
+        let present = Proc::new(KEYGEN).arg("-?").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok();
         if !present {
             println!("SKIPPED: ssh-keygen is not installed, so no test key can be made or verified");
         }
@@ -169,7 +179,7 @@ mod tests {
     }
 
     fn keygen(args: &[&str]) {
-        let status = Proc::new("ssh-keygen").args(args).stdout(Stdio::null()).stderr(Stdio::null()).status().unwrap();
+        let status = Proc::new(KEYGEN).args(args).stdout(Stdio::null()).stderr(Stdio::null()).status().unwrap();
         assert!(status.success(), "ssh-keygen {args:?}");
     }
 
@@ -212,13 +222,31 @@ mod tests {
         }
 
         fn trust(&self, decision: Decision, reference: &str, protected: fn(&Path) -> bool) -> Trust {
+            self.trust_via(decision, reference, protected, &VERIFIER_CANDIDATES)
+        }
+
+        fn trust_via(&self, decision: Decision, reference: &str, protected: fn(&Path) -> bool, candidates: &[&str]) -> Trust {
+            self.trust_with_path(decision, reference, protected, candidates, None)
+        }
+
+        fn trust_with_path(&self, decision: Decision, reference: &str, protected: fn(&Path) -> bool, candidates: &[&str], path: Option<&OsString>) -> Trust {
             let _guard = ENV.lock().unwrap_or_else(|e| e.into_inner());
+            let original = std::env::var_os("PATH");
+            if let Some(path) = path {
+                // SAFETY: every test that touches this variable holds the ENV lock.
+                unsafe { std::env::set_var("PATH", path) };
+            }
             // SAFETY: every test that touches this variable holds the ENV lock.
             unsafe { std::env::set_var(f::ENV_ALLOWED_SIGNERS, self.signers()) };
             let scope = Scope { goal_id: Some("g-1".into()), task_id: Some("t-1".into()), revision: Some(REVISION.into()) };
             let places = Places { project_root: self.project.path(), store_root: self.project.path() };
             let claim = Claim { project: "beehive", request_id: "req-1", scope: &scope, decision };
-            trust_with(&places, &claim, reference, protected)
+            let outcome = trust_with(&places, &claim, reference, protected, candidates);
+            if let Some(original) = original {
+                // SAFETY: every test that touches this variable holds the ENV lock.
+                unsafe { std::env::set_var("PATH", original) };
+            }
+            outcome
         }
     }
 
@@ -297,5 +325,73 @@ mod tests {
         let link = mine.path().join("link_to_root_owned");
         std::os::unix::fs::symlink(root_owned, &link).unwrap();
         assert!(chain_protected(&link.canonicalize().unwrap()));
+    }
+
+    fn fake_verifier_dir() -> tempfile::TempDir {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let fake = dir.path().join("ssh-keygen");
+        std::fs::write(&fake, "#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_fake_verifier_first_on_path_that_exits_zero_never_gives_a_verified_attestation() {
+        if !have_ssh_keygen() {
+            return;
+        }
+        let rig = Rig::new();
+        let tampered = rig.signed("tampered.json", |_| {});
+        let file = tampered.strip_prefix(f::REF_UAT_SIG).unwrap();
+        let mut bytes = std::fs::read(file).unwrap();
+        bytes.push(b' ');
+        std::fs::write(file, bytes).unwrap();
+        assert_eq!(rig.trust(Decision::Approved, &tampered, always), Trust::Unconfigured);
+        let fake = fake_verifier_dir();
+        let fake_exits_zero = Proc::new(fake.path().join("ssh-keygen")).status().unwrap().success();
+        assert!(fake_exits_zero);
+        let original = std::env::var_os("PATH").unwrap_or_default();
+        let mut shadowed = OsString::from(fake.path());
+        shadowed.push(":");
+        shadowed.push(&original);
+        let outcome = rig.trust_with_path(Decision::Approved, &tampered, always, &VERIFIER_CANDIDATES, Some(&shadowed));
+        assert_eq!(outcome, Trust::Unconfigured);
+    }
+
+    #[test]
+    fn a_verifier_the_user_owns_or_that_is_not_an_absolute_path_is_never_chosen() {
+        if !have_ssh_keygen() {
+            return;
+        }
+        let rig = Rig::new();
+        let ok = rig.signed("ok.json", |_| {});
+        let mine = fake_verifier_dir();
+        let owned = mine.path().join("ssh-keygen");
+        let owned_str = owned.to_str().unwrap();
+        assert_eq!(protected_verifier(&[owned_str], chain_protected), None);
+        assert_eq!(protected_verifier(&["ssh-keygen"], always), None);
+        assert_eq!(protected_verifier(&["./ssh-keygen", "/nonexistent/ssh-keygen"], always), None);
+        assert_eq!(rig.trust_via(Decision::Approved, &ok, always, &["ssh-keygen"]), Trust::Unconfigured);
+        assert_eq!(rig.trust_via(Decision::Approved, &ok, always, &[owned_str]), Trust::Verified);
+        assert_eq!(rig.trust_via(Decision::Approved, &ok, chain_protected, &[owned_str]), Trust::Unconfigured);
+    }
+
+    #[test]
+    fn the_root_owned_verifier_is_chosen_and_still_verifies_a_good_signature() {
+        if !have_ssh_keygen() {
+            return;
+        }
+        // SAFETY: geteuid takes no arguments, touches no memory and cannot fail.
+        let euid = unsafe { libc::geteuid() };
+        if euid == 0 {
+            println!("SKIPPED: the tests run as root, so no root-owned verifier is foreign");
+            return;
+        }
+        let chosen = protected_verifier(&VERIFIER_CANDIDATES, chain_protected).expect("a root-owned ssh-keygen under root-owned directories");
+        assert!(chosen.is_absolute() && chosen.is_file());
+        let rig = Rig::new();
+        let ok = rig.signed("ok.json", |_| {});
+        assert_eq!(rig.trust(Decision::Approved, &ok, always), Trust::Verified);
     }
 }
