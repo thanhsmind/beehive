@@ -110,8 +110,41 @@ fn unguarded_in_review() -> Vec<String> {
         .collect()
 }
 
+fn cfg_requires_test(predicate: &str) -> bool {
+    let mut negated: Vec<bool> = Vec::new();
+    let mut word = String::new();
+    let mut pending_not = false;
+    for ch in predicate.chars().chain(std::iter::once(' ')) {
+        if ch.is_alphanumeric() || ch == '_' {
+            word.push(ch);
+            continue;
+        }
+        if !word.is_empty() {
+            if word == "not" && ch == '(' {
+                pending_not = true;
+            } else if word == "test" && !negated.iter().any(|n| *n) {
+                return true;
+            }
+            word.clear();
+        }
+        match ch {
+            '(' => {
+                let outer = negated.last().copied().unwrap_or(false);
+                negated.push(outer ^ pending_not);
+                pending_not = false;
+            }
+            ')' => {
+                negated.pop();
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 fn without_test_module(text: &str) -> &str {
-    ["#[cfg(test)]\nmod ", "#[cfg(test)]\n#[allow(clippy::unwrap_used)]\nmod "].iter().filter_map(|m| text.find(m)).min().map_or(text, |at| &text[..at])
+    let module = Regex::new(r"#\[cfg\(([^\]]*)\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+\w+\s*\{").unwrap();
+    module.captures_iter(text).filter(|c| cfg_requires_test(&c[1])).filter_map(|c| c.get(0)).map(|m| m.start()).min().map_or(text, |at| &text[..at])
 }
 
 fn product_text() -> String {
@@ -247,6 +280,13 @@ fn the_product_text_scan_skips_test_modules_and_test_files() {
     assert_eq!(without_test_module("fn a() {}\n#[cfg(test)]\nmod tests { fn b() {} }"), "fn a() {}\n");
     assert_eq!(without_test_module("#[cfg(test)]\nfn helper() {}\nfn product() {}"), "#[cfg(test)]\nfn helper() {}\nfn product() {}");
     assert_eq!(without_test_module("fn a() {}"), "fn a() {}");
+    assert_eq!(without_test_module("fn a() {}\n#[cfg(all(test, unix))]\nmod tests { fn b() {} }"), "fn a() {}\n");
+    assert_eq!(without_test_module("fn a() {}\n#[cfg(any(test, feature = \"x\"))]\n#[allow(clippy::unwrap_used)]\nmod tests { fn b() {} }"), "fn a() {}\n");
+    assert_eq!(without_test_module("fn a() {}\n#[cfg(test)]\n#[allow(clippy::unwrap_used)]\nmod tests { fn b() {} }"), "fn a() {}\n");
+    let kept = "fn a() {}\n#[cfg(not(test))]\nmod real { fn b() {} }";
+    assert_eq!(without_test_module(kept), kept);
+    let kept_any = "fn a() {}\n#[cfg(any(not(test), unix))]\nmod real { fn b() {} }";
+    assert_eq!(without_test_module(kept_any), kept_any);
     let product = product_text();
     assert!(!product.contains("expected a native verdict, got Delegate"));
     assert!(product.contains("a published tag is the one thing a release can never take back"));
