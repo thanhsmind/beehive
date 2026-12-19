@@ -117,10 +117,9 @@ impl Sandbox {
             cmd.env("BEE_UAT_ALLOWED_SIGNERS", path);
         }
         if let Some(prefix) = self.path_prefix.borrow().as_ref() {
-            let mut path = prefix.clone().into_os_string();
-            path.push(":");
-            path.push(std::env::var_os("PATH").unwrap_or_default());
-            cmd.env("PATH", path);
+            let inherited = std::env::var_os("PATH").unwrap_or_default();
+            let dirs = std::iter::once(prefix.clone()).chain(std::env::split_paths(&inherited));
+            cmd.env("PATH", std::env::join_paths(dirs).unwrap());
         }
         let out = cmd.output().unwrap();
         let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -905,6 +904,28 @@ fn vr53_a_user_owned_allowed_signers_file_with_a_valid_signature_never_reads_acc
     let sb = Sandbox::new();
     let att = sb.signed("ok.json", |_| {});
     let signers = sb.signers(&sb.key, 0o444);
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
+    assert_ne!(verdict["acceptance"]["state"], "accepted", "{verdict}");
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+}
+
+#[test]
+fn vr53t_a_fake_verifier_first_on_path_with_a_tampered_attestation_never_reads_accepted_on_any_platform() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let att = sb.signed("ok.json", |_| {});
+    let text = std::fs::read_to_string(&att).unwrap();
+    std::fs::write(&att, format!("{text} ")).unwrap();
+    let signers = sb.signers(&sb.key, 0o444);
+    let fake_dir = sb.outside.path().join("fake-bin");
+    std::fs::create_dir_all(&fake_dir).unwrap();
+    let (name, body) = if cfg!(windows) { ("ssh-keygen.cmd", "@exit /b 0\r\n") } else { ("ssh-keygen", "#!/bin/sh\nexit 0\n") };
+    let fake = fake_dir.join(name);
+    std::fs::write(&fake, body).unwrap();
+    set_mode(&fake, 0o755);
+    *sb.path_prefix.borrow_mut() = Some(fake_dir);
     let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
     assert_ne!(verdict["acceptance"]["state"], "accepted", "{verdict}");
     assert_pending(&verdict, &["human_authority_unconfigured"]);
