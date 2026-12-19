@@ -5230,6 +5230,101 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-56",
+    "title": "Read escaped quote char literals and C raw strings correctly in the product text scan",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "docs/history/verify-results/reports/vr-56.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-52t.md",
+      "docs/history/verify-results/reports/vr-52.md"
+    ],
+    "action": "PRD BEE-03, the two ignored regressions in tests/critical_signatures.rs. vr-52t-F1: char_literal_end ends the escaped quote char literal '\\'' at its own closing quote, so a char literal right after it is read as code. vr-52t-F2: raw_string_end does not start at a cr prefix, so a C raw string (cr\"..\", cr#\"..\"#) is read as a plain string and a quote inside it flips the parity. Fix both in the hand-written scanner (no new crate), remove both #[ignore] attributes so the tests pass, and keep the result on the real tree unchanged: every one of the 219 inline test modules still ends where vr-52t found (proc-macro2 comparison), and every signature the BEE-03 table counts still matches product text. Report the module count and the signature count. Write docs/history/verify-results/reports/vr-56.md and commit with trailer cell: vr-56. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "a signature never passes on text that only a test module holds"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03: review F2 on 6c077bbb5."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-56t",
+    "title": "Check vr-56 independently",
+    "deps": [
+      "vr-56"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-56t.md",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-56.md",
+      "docs/history/verify-results/reports/vr-52t.md"
+    ],
+    "action": "Independent tester for cell vr-56. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-56$'). Confirm the two vr-52t regressions are no longer ignored and pass; re-run the vr-52t comparison of module ends against proc-macro2 for all inline test modules under packages/bee-rs/crates and report mismatches (expected 219 modules, 0 mismatches); plant escaped quote char literals, byte chars, C raw strings with several # and lifetimes in a scratch copy under /var/tmp and confirm no false green or false red. Run the vr-56 cell verify. Do not fix: a red is a finding with a stopped line. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-56t.md and commit with trailer cell: vr-56t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
