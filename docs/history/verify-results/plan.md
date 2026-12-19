@@ -5325,6 +5325,110 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-57",
+    "title": "Exercise the release CI wait refusal in a sandbox and pair the 20260721 signature with it",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/proof_gate.rs",
+      "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md",
+      "docs/history/verify-results/reports/bee03-table.json",
+      "docs/history/verify-results/reports/vr-57.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/bee03-table.json",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "docs/history/verify-results/reports/vr-55t.md"
+    ],
+    "action": "PRD BEE-03, pattern 20260721-local-green-is-worthless-if-suites-inherit-harness. bee03-table.json marks it not_reproducible because no test reaches the signature line scripts/release.sh:349 without a real release authorization and a push. That reason is wrong: tests/proof_gate.rs already cuts the test-gate loop out of scripts/release.sh (release_test_gate_harness) and runs it in a temp dir. Do the same for the CI wait loop: cut the text from the line that starts CI_WAIT_SECS= to the first line that is exactly done after it, prefix the log() and fail() lines of the script, set HEAD_SHA, VERSION, BEE_RELEASE_CI_POLL_SECS=1 and a small BEE_RELEASE_CI_WAIT_SECS, and point BEE_BIN at a stub script in the temp dir that prints a bee ci check JSON verdict and exits with a chosen code. Never stub git or gh, never reach authorize_release or git push. Add one unix-gated test in tests/proof_gate.rs that asserts: for verdict red, cancelled and wrong_sha with exit 1, the cut exits non-zero, stderr holds the exact text a published tag is the one thing a release can never take back, and a marker echoed after the loop is not printed; for exit 0 the loop passes, the marker prints and stderr does not hold that text. Show the new test red first by running it against a copy of the cut with the fail line removed (scratch only, never in the repo). Then add regression_test: <the new test name> to the pattern frontmatter, and set the table row to status done with regression_test, regression_test_path, positive_replay true, negative_replay true, commit vr-57 and reason and evidence_path null; keep product_source scripts/release.sh:349 and keep all 52 rows. Run the cell verify (both tests must pass, the table test included). Write docs/history/verify-results/reports/vr-57.md with commands, exit codes and counts (done 10, needs_owner_decision 16, not_reproducible 26, total 52) and commit with trailer cell: vr-57. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test proof_gate --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the signature line the table names is printed by the real release script text when CI is red, and never on green"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No change to scripts/release.sh",
+        "No real push, tag, release or network call from the test"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs",
+        "the 16 needs_owner_decision rows and the other 26 not_reproducible rows"
+      ],
+      "why": "PRD BEE-03: the run-ecd4e226e8de4cef ask, only feasible row left, 52 kept as the denominator."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-57t",
+    "title": "Check vr-57 independently",
+    "deps": [
+      "vr-57"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-57t.md",
+      "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-57.md",
+      "docs/history/verify-results/reports/bee03-table.json"
+    ],
+    "action": "Independent tester for cell vr-57. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-57$'). Confirm: the new test cuts the real CI wait text from scripts/release.sh (not a hand-typed copy); it never runs git push, gh or authorize_release; in a scratch copy under /var/tmp, delete the signature text from the CI wait fail line of scripts/release.sh and confirm the new test goes red, then restore and confirm green; change the stub to verdict green with exit 1 and confirm the loop does not take the red branch; confirm the table row and the pattern frontmatter agree and that the table still holds 52 rows with done 10, needs_owner_decision 16, not_reproducible 26. Run the vr-57 cell verify and clippy -D warnings on the bee crate tests. Do not fix: a red is a finding. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-57t.md and commit with trailer cell: vr-57t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test proof_gate --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No change to scripts/release.sh",
+        "No real push, tag, release or network call from the test",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs",
+        "the 16 needs_owner_decision rows and the other 26 not_reproducible rows"
+      ],
+      "why": "PRD BEE-03 independent check of vr-57."
+    }
   }
 ]
 ```
