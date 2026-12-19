@@ -382,6 +382,28 @@ fn product_items_after_a_nested_test_module_stay_in_the_product_text() {
 }
 
 #[test]
+fn not_test_code_between_and_after_cut_test_modules_stays_in_the_product_text() {
+    let text = "fn a() {}\n#[cfg(test)]\nmod t1 { fn b() {} }\n#[cfg(not(test))]\nmod real { fn c() {} }\n#[cfg(not(test))]\nfn d() {}\n#[cfg(all(test, unix))]\nmod t2 { mod inner { fn e() {} } }\nfn f() {}";
+    assert_eq!(without_test_module(text), "fn a() {}\n\n#[cfg(not(test))]\nmod real { fn c() {} }\n#[cfg(not(test))]\nfn d() {}\n\nfn f() {}");
+    assert_eq!(without_test_module("#[cfg(test)]\nmod t { const S: &str = \"}\"; const C: char = '{'; }\nfn g() {}"), "\nfn g() {}");
+}
+
+#[test]
+#[ignore = "finding vr-51t-F1: module_end counts braces in comments and misreads raw strings and '\"', so a cut ends early (test code kept) or runs to EOF (product code dropped)"]
+fn a_test_module_cut_ends_at_its_own_closing_brace_past_comments_raw_strings_and_quote_chars() {
+    let src = repo_root().join("packages/bee-rs/crates/bee/src");
+    for rel in ["hooks/session_preamble/supervisor.rs", "devtools/prompts.rs", "onboard/hooks_wiring.rs", "hooks/session_role.rs"] {
+        let text = std::fs::read_to_string(src.join(rel)).unwrap();
+        assert!(text.contains("#[test]"), "{rel} no longer has the test module this case pins");
+        assert_eq!(without_test_module(&text).matches("#[test]").count(), 0, "{rel}: part of its test module stayed in the product text");
+    }
+    for body in ["// a `}` in a comment", "const J: &str = r#\"a\\\"#;", "const Q: char = '\"';"] {
+        let text = format!("#[cfg(test)]\nmod tests {{\n    {body}\n    fn b() {{}}\n}}\nfn after() {{}}");
+        assert_eq!(without_test_module(&text), "\nfn after() {}", "{body}");
+    }
+}
+
+#[test]
 fn every_sample_is_verbatim_at_its_signature_source() {
     for c in signature_patterns(&criticals()) {
         let sample = c.sample.clone().unwrap_or_default();
