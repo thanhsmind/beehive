@@ -800,3 +800,70 @@ fn vr48_an_honest_lock_that_matches_the_request_adds_no_mismatch_and_stays_verif
     let (_, plain) = plain_sb.bee(&["verdict", "check", "--request", path, "--json"], None);
     assert_eq!(verdict["verification"], plain["verification"], "{verdict} vs {plain}");
 }
+
+const EVIDENCE_TXT_SHA256: &str = "5b3513f580c8397212ff2c8f459c199efc0c90e4354a5f3533adf0a3fff3a530";
+
+#[test]
+fn vr48t_a_deleted_lock_row_falls_back_to_the_request_criteria_and_stays_unverified() {
+    let sb = Sandbox::new();
+    let (mut request, file) = locked_two_criteria(&sb);
+    std::fs::write(sb.project.path().join(".bee/verdict-criteria.jsonl"), "").unwrap();
+    let verdict = recheck(&sb, &mut request, &file, "evt-lock-deleted");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert!(verdict["lock_revision"].is_null(), "{verdict}");
+    assert!(reasons(&verdict).contains(&"artifact_digest_mismatch"), "{verdict}");
+}
+
+#[test]
+fn vr48t_a_forged_lock_with_a_forged_verified_store_row_stays_unverified() {
+    let sb = Sandbox::new();
+    let (mut request, file) = locked_two_criteria(&sb);
+    let honest = recheck(&sb, &mut request, &file, "evt-forged-both");
+    assert_eq!(honest["verification"], "unverified", "{honest}");
+    rewrite_lock_rows(&sb, |row| row["criteria"].as_array_mut().unwrap().retain(|c| c["criterion_id"] != "BEE-02.b"));
+    let store = sb.project.path().join(".bee/verdicts.jsonl");
+    let forged: String = std::fs::read_to_string(&store)
+        .unwrap()
+        .lines()
+        .map(|line| {
+            let mut row: Value = serde_json::from_str(line).unwrap();
+            row["verdict"]["verification"] = Value::from("verified");
+            row["verdict"]["reasons"] = serde_json::json!([]);
+            format!("{row}\n")
+        })
+        .collect();
+    std::fs::write(&store, forged).unwrap();
+    let verdict = recheck(&sb, &mut request, &file, "evt-forged-both");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert_eq!(verdict["duplicate"], true, "{verdict}");
+    assert!(reasons(&verdict).contains(&"criteria_lock_mismatch"), "{verdict}");
+    assert!(reasons(&verdict).contains(&"stored_verdict_mismatch"), "{verdict}");
+    assert_eq!(sb.stored_rows().len(), 1);
+}
+
+#[test]
+fn vr48t_a_lock_that_renames_a_required_criterion_does_not_lift_the_verdict() {
+    let sb = Sandbox::new();
+    let (mut request, file) = locked_two_criteria(&sb);
+    rewrite_lock_rows(&sb, |row| {
+        for c in row["criteria"].as_array_mut().unwrap() {
+            if c["criterion_id"] == "BEE-02.b" {
+                c["criterion_id"] = Value::from("bee-02.b");
+            }
+        }
+    });
+    let verdict = recheck(&sb, &mut request, &file, "evt-renamed-lock");
+    assert_eq!(verdict["verification"], "unverified", "{verdict}");
+    assert!(reasons(&verdict).contains(&"criteria_lock_mismatch"), "{verdict}");
+}
+
+#[test]
+fn vr48t_an_honest_two_criteria_lock_with_passing_evidence_reads_verified() {
+    let sb = Sandbox::new();
+    let (mut request, file) = locked_two_criteria(&sb);
+    request["evidence"][1]["evidence_ref"] = Value::from(format!("artifact:evidence.txt@{EVIDENCE_TXT_SHA256}"));
+    let verdict = recheck(&sb, &mut request, &file, "evt-honest-two");
+    assert_eq!(verdict["verification"], "verified", "{verdict}");
+    assert_eq!(verdict["lock_revision"], 1, "{verdict}");
+    assert!(reasons(&verdict).is_empty(), "{verdict}");
+}
