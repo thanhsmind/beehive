@@ -147,7 +147,7 @@ fn is_ident_byte(b: u8) -> bool {
 }
 
 fn raw_string_end(bytes: &[u8], at: usize) -> Option<usize> {
-    let starts_token = at == 0 || !is_ident_byte(bytes[at - 1]) || (bytes[at - 1] == b'b' && (at < 2 || !is_ident_byte(bytes[at - 2])));
+    let starts_token = at == 0 || !is_ident_byte(bytes[at - 1]) || (matches!(bytes[at - 1], b'b' | b'c') && (at < 2 || !is_ident_byte(bytes[at - 2])));
     if bytes[at] != b'r' || !starts_token {
         return None;
     }
@@ -172,8 +172,8 @@ fn raw_string_end(bytes: &[u8], at: usize) -> Option<usize> {
 fn char_literal_end(text: &str, at: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     if bytes.get(at + 1) == Some(&b'\\') {
-        let close = bytes[at + 2..].iter().position(|b| *b == b'\'')?;
-        return Some(at + 2 + close + 1);
+        let close = bytes.get(at + 3..)?.iter().position(|b| *b == b'\'')?;
+        return Some(at + 3 + close + 1);
     }
     let width = text[at + 1..].chars().next()?.len_utf8();
     (bytes.get(at + 1 + width) == Some(&b'\'')).then_some(at + width + 2)
@@ -532,7 +532,6 @@ fn the_module_brace_matcher_skips_braces_in_doc_comments_byte_and_c_literals_and
 }
 
 #[test]
-#[ignore = "vr-52t-F1: char_literal_end ends '\\'' at its own closing quote, so a char literal right after it is read as code"]
 fn an_escaped_quote_char_followed_tightly_by_a_brace_char_does_not_move_the_cut() {
     for body in ["const T: [char; 2] = ['\\'','}'];", "fn h(c: char) -> bool { matches!(c, '\\''|'}') }", "const T: [char; 2] = ['\\'','{'];"] {
         assert_cut_ends_after_body(body);
@@ -540,7 +539,6 @@ fn an_escaped_quote_char_followed_tightly_by_a_brace_char_does_not_move_the_cut(
 }
 
 #[test]
-#[ignore = "vr-52t-F2: raw_string_end does not start at cr, so a C raw string is read as a plain string and a quote inside it flips the parity"]
 fn a_brace_inside_a_c_raw_string_does_not_move_the_cut() {
     for body in ["const T: &core::ffi::CStr = cr#\"a\"}\"#;", "const T: &core::ffi::CStr = cr#\"a\"{\"#;"] {
         assert_cut_ends_after_body(body);
