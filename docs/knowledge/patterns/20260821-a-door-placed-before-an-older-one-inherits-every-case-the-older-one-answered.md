@@ -14,8 +14,8 @@ bee:
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/tests/route_lane_targeting.rs — a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect asserts the ABSENCE of the shadowed door's false sentence, not merely the presence of the new one"
   regression_test: a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect
-  signature_kind: behavioral
   signature: "holds no active feature at all, so this route would have no feature to belong to"
+  signature_kind: behavioral
   signature_sample: "the default record (.bee/state.json) holds no active feature at all, so this route would have no feature to belong to."
   signature_source: "packages/bee-rs/crates/bee/src/verbs/state_group/workflows.rs:831"
 ---

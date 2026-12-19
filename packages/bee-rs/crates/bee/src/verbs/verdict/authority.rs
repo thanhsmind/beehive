@@ -333,6 +333,12 @@ mod tests {
         let fake = dir.path().join("ssh-keygen");
         std::fs::write(&fake, "#!/bin/sh\nexit 0\n").unwrap();
         std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut attempts = 0;
+        while let Err(e) = Proc::new(&fake).status() {
+            attempts += 1;
+            assert!(e.raw_os_error() == Some(libc::ETXTBSY) && attempts < 500, "the fake verifier never became executable: {e}");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
         dir
     }
 

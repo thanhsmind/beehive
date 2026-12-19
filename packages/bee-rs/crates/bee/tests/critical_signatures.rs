@@ -1130,6 +1130,7 @@ fn a_no_test_release_stops_at_its_checklist_and_authorization_before_any_tag() {
     let out = Command::new("bash")
         .arg(repo_root().join("scripts/tests/release-confirm-gate.sh"))
         .env_remove("BEE_DISPATCH_ID")
+        .env("BASH_FUNC_gh%%", "() {  return 0\n}")
         .output()
         .expect("bash runs the release confirm gate script");
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -1159,7 +1160,10 @@ fn the_bee03_table_has_one_object_per_audited_pattern_and_counts_done_only_with_
         if status == "done" {
             assert_eq!(r["positive_replay"], true, "{stem}: positive replay");
             assert_eq!(r["negative_replay"], true, "{stem}: negative replay");
-            assert!(r["product_source"].as_str().is_some_and(|s| !s.is_empty()), "{stem}: product source");
+            let source = r["product_source"].as_str().unwrap_or_default();
+            assert!(!source.is_empty(), "{stem}: product source");
+            let source_file = source.rsplit_once(':').map_or(source, |(file, _)| file);
+            assert!(!source_file.ends_with("tests.rs") && !source_file.contains("/tests/"), "{stem}: product source {source} names a test file");
             assert!(r["regression_test_path"].as_str().is_some_and(|s| !s.is_empty()), "{stem}: regression test path");
             let re = Regex::new(c.signature.as_deref().unwrap()).unwrap();
             assert!(re.is_match(c.sample.as_deref().unwrap()), "{stem}: positive replay no longer matches");

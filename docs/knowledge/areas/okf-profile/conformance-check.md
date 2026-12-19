@@ -159,3 +159,9 @@ runtime state, though reads from it are permitted.
   `packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs` (formerly packages/bee/lib/knowledge.mjs) — scripts/tests/test_lib_mirror.mjs (retired with the Node runtime, 2026-08-02) enforces the
   mirror). `checkBundle` is the two-level check; `emitFrontmatter`/`parseFrontmatter` are the D12
   codec; `CONCEPT_TYPES`/`LIFECYCLES`/`PROFILE_REQUIRED` are the D18/D19 tables.
+
+## Pitfalls found by CI
+
+- A hand-added frontmatter key outside the fixed key lists is emitted in byte order after the known keys, so `signature` must precede `signature_kind`; a pair written the other way round is `not_canonical` on every run. Find the drifted files by diffing the `not_canonical` list of two checkouts, never by eye.
+- Run `bee knowledge check` and the ratchet test from a standalone `git clone` when proving a CI red. A `git worktree` of this repository resolves the bundle through the main checkout's store, so its counts can differ from CI (observed: 65 against CI's 67 `not_canonical`, and 348 against 349 `dangling_code_path`).
+

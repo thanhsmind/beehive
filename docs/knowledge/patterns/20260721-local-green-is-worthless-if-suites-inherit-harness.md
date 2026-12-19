@@ -13,7 +13,6 @@ bee:
   critical: true
   signature: a published tag is the one thing a release can never take back
   signature_kind: signature
-  regression_test: a_no_test_release_stops_at_its_checklist_and_authorization_before_any_tag
   signature_sample: a published tag is the one thing a release can never take back
   signature_source: "scripts/release.sh:349"
 ---
