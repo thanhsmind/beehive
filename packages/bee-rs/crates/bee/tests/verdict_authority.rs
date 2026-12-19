@@ -875,6 +875,7 @@ fn vr48t_an_honest_two_criteria_lock_with_passing_evidence_reads_verified() {
     assert!(reasons(&verdict).is_empty(), "{verdict}");
 }
 
+#[cfg(unix)]
 #[test]
 fn vr49_a_fake_verifier_first_on_path_that_exits_zero_never_reads_accepted() {
     if !have_ssh_keygen() {
@@ -893,6 +894,19 @@ fn vr49_a_fake_verifier_first_on_path_that_exits_zero_never_reads_accepted() {
     std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
     *sb.path_prefix.borrow_mut() = Some(fake_dir);
     let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
+    assert_pending(&verdict, &["human_authority_unconfigured"]);
+}
+
+#[test]
+fn vr53_a_user_owned_allowed_signers_file_with_a_valid_signature_never_reads_accepted_on_any_platform() {
+    if !have_ssh_keygen() {
+        return;
+    }
+    let sb = Sandbox::new();
+    let att = sb.signed("ok.json", |_| {});
+    let signers = sb.signers(&sb.key, 0o444);
+    let verdict = sb.check("approved", &sig_ref(&att), Some(&signers));
+    assert_ne!(verdict["acceptance"]["state"], "accepted", "{verdict}");
     assert_pending(&verdict, &["human_authority_unconfigured"]);
 }
 
