@@ -293,6 +293,60 @@ fn the_product_text_scan_skips_test_modules_and_test_files() {
 }
 
 #[test]
+fn the_product_text_scan_reads_nested_cfg_predicates_by_their_negation() {
+    for cut in ["#[cfg(all(unix, any(windows, test)))]", "#[cfg( all( test , unix ) )]"] {
+        assert_eq!(without_test_module(&format!("fn a() {{}}\n{cut}\nmod tests {{ fn b() {{}} }}")), "fn a() {}\n", "{cut} must be cut");
+    }
+    for kept in ["#[cfg(not(any(test, unix)))]", "#[cfg(all(unix, not(test)))]", "#[cfg(not(all(test, unix)))]", "#[cfg(feature = \"testing\")]", "#[cfg(unix)]"] {
+        let text = format!("fn a() {{}}\n{kept}\nmod real {{ fn b() {{}} }}");
+        assert_eq!(without_test_module(&text), text, "{kept} must be kept");
+    }
+    let attr_only = "fn a() {}\n#[cfg_attr(test, allow(dead_code))]\nmod real { fn b() {} }";
+    assert_eq!(without_test_module(attr_only), attr_only);
+}
+
+#[test]
+fn every_inline_cfg_test_module_form_in_the_tree_is_cut_and_not_test_items_are_kept() {
+    let src = repo_root().join("packages/bee-rs/crates/bee/src");
+    for rel in ["verbs/report.rs", "verbs/design_group.rs", "verbs/verdict/authority.rs"] {
+        let text = std::fs::read_to_string(src.join(rel)).unwrap();
+        assert!(text.contains("#[cfg(all(test, unix))]\nmod tests {"), "{rel} no longer has the all(test, unix) form this case pins");
+        let kept = without_test_module(&text);
+        assert!(!kept.contains("#[cfg(all(test, unix))]"), "{rel}: the all(test, unix) module stayed in the product text");
+        assert!(kept.len() < text.len());
+    }
+    for rel in ["config_layers.rs", "herding/paseo.rs", "herding/paseo_state.rs", "onboard/util.rs", "verbs/skillstation_group.rs", "verbs/drivers/prepare.rs"] {
+        let text = std::fs::read_to_string(src.join(rel)).unwrap();
+        let in_file = text.matches("#[cfg(not(test))]").count();
+        assert!(in_file > 0, "{rel} no longer has the not(test) form this case pins");
+        assert_eq!(without_test_module(&text).matches("#[cfg(not(test))]").count(), in_file, "{rel}: a not(test) item was cut from the product text");
+    }
+}
+
+#[test]
+#[ignore = "finding vr-50t-F3: a doubly negated test predicate reads as negated, so cfg(not(not(test))) stays in the product text"]
+fn a_doubly_negated_test_predicate_is_cut_as_test_code() {
+    assert_eq!(without_test_module("fn a() {}\n#[cfg(not(not(test)))]\nmod tests { fn b() {} }"), "fn a() {}\n");
+    assert_eq!(without_test_module("fn a() {}\n#[cfg(not(any(unix, not(test))))]\nmod tests { fn b() {} }"), "fn a() {}\n");
+}
+
+#[test]
+#[ignore = "finding vr-50t-F1: a cfg(any(test, feature)) mod declaration is scanned as product text"]
+fn a_test_support_module_declared_under_cfg_any_test_is_not_product_text() {
+    let decl = std::fs::read_to_string(repo_root().join("packages/bee-rs/crates/fleet/src/backend.rs")).unwrap();
+    assert!(decl.contains("#[cfg(any(test, feature = \"test-support\"))]\npub mod fake;"));
+    assert!(!product_text().contains("pub fn schedule_status("), "fleet/src/backend/fake.rs is test-support code and must not satisfy a signature");
+}
+
+#[test]
+#[ignore = "finding vr-50t-F2: a nested cfg(test) module cuts every later product item in its file"]
+fn product_items_after_a_nested_test_module_stay_in_the_product_text() {
+    let nested = "mod outer {\n    fn a() {}\n    #[cfg(test)]\n    mod tests { fn b() {} }\n}\nfn after() {}";
+    assert!(product_text().contains("pub(crate) fn release_manifest_roots()"), "devtools/mod.rs items after its nested test module were cut");
+    assert!(without_test_module(nested).contains("fn after() {}"));
+}
+
+#[test]
 fn every_sample_is_verbatim_at_its_signature_source() {
     for c in signature_patterns(&criticals()) {
         let sample = c.sample.clone().unwrap_or_default();
