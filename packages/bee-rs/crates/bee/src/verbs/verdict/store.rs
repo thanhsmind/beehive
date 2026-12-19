@@ -126,6 +126,16 @@ pub fn ci_lowered(lock: &Lock, req: &Request) -> bool {
     }
 }
 
+pub fn effective_criteria(lock: &Lock, req: &Request) -> Vec<Criterion> {
+    let mut out: Vec<Criterion> = lock
+        .criteria
+        .iter()
+        .map(|locked| Criterion { required: locked.required || req.criteria.iter().any(|c| c.id == locked.id && c.required), ..locked.clone() })
+        .collect();
+    out.extend(req.criteria.iter().filter(|c| c.required && !lock.criteria.iter().any(|locked| locked.id == c.id)).cloned());
+    out
+}
+
 pub fn gate_reasons(lock: &Lock, req: &Request) -> Vec<&'static str> {
     let mut out = Vec::new();
     let same_revision = lock.expected_revision.as_deref().map(str::to_ascii_lowercase) == req.expected_revision.as_deref().map(str::to_ascii_lowercase);
@@ -138,6 +148,10 @@ pub fn gate_reasons(lock: &Lock, req: &Request) -> Vec<&'static str> {
     });
     if lowered {
         out.push(f::R_CRITERIA_CHANGED);
+    }
+    let dropped = req.criteria.iter().any(|c| c.required && !lock.criteria.iter().any(|locked| locked.id == c.id && locked.required));
+    if dropped {
+        out.push(f::R_CRITERIA_LOCK_MISMATCH);
     }
     if ci_lowered(lock, req) {
         out.push(f::R_CI_REQUIREMENT_LOWERED);
@@ -233,10 +247,23 @@ mod tests {
         moved.expected_revision = Some("def".into());
         assert_eq!(gate_reasons(&lock, &moved), vec![f::R_IDENTITY_MISMATCH]);
         assert_eq!(gate_reasons(&lock, &req("t", false, "")), vec![f::R_CRITERIA_CHANGED]);
-        assert!(gate_reasons(&lock, &req("t", true, r#",{"criterion_id":"extra"}"#)).is_empty());
+        assert!(gate_reasons(&lock, &req("t", true, r#",{"criterion_id":"extra","required":false}"#)).is_empty());
         let dropped = parse(r#"{"schema":"bee-verify-request/1","request_id":"r","event_id":"e","project":"p","goal_id":"g","task_id":"t","profile":"code","expected_revision":"abc","criteria":[],"issued_at":"2026-12-18T10:00:00Z"}"#);
         let Parsed::Request(dropped) = dropped else { panic!() };
         assert_eq!(gate_reasons(&lock, &dropped), vec![f::R_CRITERIA_CHANGED]);
+    }
+
+    #[test]
+    fn a_lock_row_never_drops_a_criterion_the_request_requires() {
+        let dir = store();
+        let (lock, _) = lock_criteria(dir.path(), &req("t", false, "")).unwrap();
+        let required = req("t", true, "");
+        assert_eq!(gate_reasons(&lock, &required), vec![f::R_CRITERIA_LOCK_MISMATCH]);
+        assert!(effective_criteria(&lock, &required).iter().all(|c| c.required));
+        let (lock, _) = lock_criteria(dir.path(), &req("t", true, "")).unwrap();
+        let with_extra = req("t", true, r#",{"criterion_id":"extra","required":true}"#);
+        assert_eq!(gate_reasons(&lock, &with_extra), vec![f::R_CRITERIA_LOCK_MISMATCH]);
+        assert_eq!(effective_criteria(&lock, &with_extra).len(), 2);
     }
 
     #[test]

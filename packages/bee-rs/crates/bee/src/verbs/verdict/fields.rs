@@ -89,6 +89,7 @@ pub const R_UNKNOWN_SCHEMA: &str = "unknown_schema_version";
 pub const R_DANGLING_EVIDENCE: &str = "dangling_evidence";
 pub const R_EVIDENCE_MISSING: &str = "evidence_missing";
 pub const R_CRITERIA_CHANGED: &str = "criteria_changed_since_lock";
+pub const R_CRITERIA_LOCK_MISMATCH: &str = "criteria_lock_mismatch";
 pub const R_IDENTITY_MISMATCH: &str = "identity_mismatch";
 pub const R_SELF_REPORTED: &str = "self_reported";
 pub const R_UNTRUSTED: &str = "untrusted_executor";

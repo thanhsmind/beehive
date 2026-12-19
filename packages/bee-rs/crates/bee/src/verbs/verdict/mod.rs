@@ -191,7 +191,7 @@ fn decide_request(root: &Path, req: &Request, ci_fixture: bool) -> Value {
     let lock = store::latest_lock(root, &req.request_id);
     let gate = lock.as_ref().map(|l| store::gate_reasons(l, req)).unwrap_or_default();
     let criteria = match &lock {
-        Some(l) => l.criteria.clone(),
+        Some(l) => store::effective_criteria(l, req),
         None => req.criteria.clone(),
     };
     let ctx = evidence::Ctx { root, expected: req.expected_revision.as_deref(), ci_fixture };
