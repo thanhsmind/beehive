@@ -4742,6 +4742,101 @@ Wave 1 runs vr-1, vr-2, vr-3, vr-5, vr-10 and vr-11 in parallel; their files do 
       ],
       "why": "PRD BEE-02 independent check of the decision-layer trust."
     }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "code",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-51",
+    "title": "Cut test-only module files and nested test modules correctly when scanning product text",
+    "deps": [],
+    "files": [
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+      "docs/history/verify-results/reports/vr-51.md"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-50t.md",
+      "docs/history/verify-results/reports/vr-50.md"
+    ],
+    "action": "PRD BEE-03, findings vr-50t-F1, F2, F3 in tests/critical_signatures.rs. F1: product_text skips out-of-line module files only under the literal #[cfg(test)]; a file declared under #[cfg(any(test, feature = \"test-support\"))] pub mod fake; (fleet/src/backend.rs:12) is scanned as product text. Use the same cfg-requires-test decision vr-50 added for inline modules. F2: the cut is not bounded to the module block, so the nested #[cfg(test)] mod tests { at devtools/mod.rs:231 drops every later product item in that file; cut only the module block itself (match braces) at any nesting level and keep the text after it. F3: cfg_requires_test decides negation by any enclosing not, not by the parity at the innermost level; cfg(not(not(test))) and cfg(not(any(unix, not(test)))) must count as test. Remove the #[ignore] on the three vr-50t regressions so they pass. Keep every current signature matching product text and report the count. Write docs/history/verify-results/reports/vr-51.md and commit with trailer cell: vr-51. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "a signature never passes on text that only a test module holds"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-03: review F2 on 6c077bbb5."
+    }
+  },
+  {
+    "feature": "verify-results",
+    "lane": "high-risk",
+    "role": "test",
+    "decisions": [
+      "D5",
+      "158b5464-14f5-46e7-b0bb-161e7542aa16"
+    ],
+    "affects_skills": [],
+    "affects_specs": [],
+    "verify_owner": "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge",
+    "behavior_change": false,
+    "id": "vr-51t",
+    "title": "Check vr-51 independently",
+    "deps": [
+      "vr-51"
+    ],
+    "files": [
+      "docs/history/verify-results/reports/vr-51t.md",
+      "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+    ],
+    "read_first": [
+      "docs/history/verify-results/reports/vr-51.md",
+      "docs/history/verify-results/reports/vr-50t.md"
+    ],
+    "action": "Independent tester for cell vr-51. You share no context with its implementer. Read its commit (git log --grep 'cell: vr-51$') and report. Confirm the three vr-50t regressions pass, that product items after a nested test module stay in the scan (plant a signature string after one in a scratch copy under /var/tmp), that a test-only module file under any cfg form that requires test is dropped, and that cfg(not(test)) code stays. Run the vr-51 cell verify. Add tests for any case not covered. Do not fix the scan: a red is a finding, recorded as an ignored regression with the finding id and a stopped line in the result. Write commands, exit codes and counts to docs/history/verify-results/reports/vr-51t.md and commit with trailer cell: vr-51t. Prefix every cargo command with TMPDIR=/var/tmp TMP=/var/tmp TEMP=/var/tmp (the /tmp tmpfs has a user quota).",
+    "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" TMPDIR=/var/tmp cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "tester_rule": true,
+    "must_haves": {
+      "truths": [
+        "the report gives each case with command, exit code and result"
+      ],
+      "prohibitions": [
+        "No guard lowered",
+        "No code comments",
+        "No bee state edited by hand",
+        "No write to this repo's real gates or audit store",
+        "No real UAT approval and no real human decision used",
+        "No assertion weakened or removed",
+        "No product code changed"
+      ],
+      "out_of_scope": [
+        "push, tag, release or deploy",
+        "changes to waggledance code",
+        "other PRD IDs"
+      ],
+      "why": "PRD BEE-02 independent check of the decision-layer trust."
+    }
   }
 ]
 ```
