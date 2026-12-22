@@ -501,7 +501,12 @@ pub(crate) fn record_for_dir(root: &Path, dir: &Path) -> Option<Map<String, Valu
         .into_iter()
         .filter_map(|record| {
             let record_root = canon(Path::new(record.get("root")?.as_str()?));
-            target.starts_with(&record_root).then_some((record_root.components().count(), record))
+            let same_checkout = target.starts_with(&record_root)
+                && target
+                    .ancestors()
+                    .take_while(|dir| *dir != record_root)
+                    .all(|dir| dir.join(".git").symlink_metadata().is_err());
+            same_checkout.then_some((record_root.components().count(), record))
         })
         .max_by_key(|(depth, _)| *depth)
         .map(|(_, record)| record)
