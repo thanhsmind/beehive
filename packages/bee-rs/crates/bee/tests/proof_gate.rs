@@ -181,104 +181,245 @@ fn a_string_valued_test_path_still_reads_as_one_entry() {
 }
 
 #[cfg(unix)]
-fn release_test_gate_harness(root: &Path) -> String {
-    let script = read(root, "scripts/release.sh");
-    let line_starting = |prefix: &str| {
-        script
-            .lines()
-            .find(|l| l.starts_with(prefix))
-            .unwrap_or_else(|| panic!("scripts/release.sh has no line starting {prefix:?}"))
-            .to_string()
-    };
+fn release_lines(script: &str, from: &str, to: &str) -> String {
     let start = script
-        .find("if command -v jq >/dev/null 2>&1; then")
-        .expect("scripts/release.sh no longer reads commands.test behind `command -v jq`");
-    let end_marker = "done <<< \"$TEST_CMDS\"";
+        .find(from)
+        .unwrap_or_else(|| panic!("scripts/release.sh no longer has {from:?}"));
     let end = start
         + script[start..]
-            .find(end_marker)
-            .expect("scripts/release.sh no longer loops over $TEST_CMDS")
-        + end_marker.len();
+            .find(to)
+            .unwrap_or_else(|| panic!("scripts/release.sh has no {to:?} after {from:?}"));
+    let end = end + script[end..].find('\n').expect("a line end");
+    script[start..end].to_string()
+}
+
+#[cfg(unix)]
+fn release_harness(body: &str) -> String {
+    let script = read(&repo_root(), "scripts/release.sh");
     format!(
-        "{}\n{}\n{}\necho GATE-PASSED\n",
-        line_starting("log()"),
-        line_starting("fail()"),
-        &script[start..end]
+        "set -euo pipefail\n{}\n{}\n{body}\n",
+        release_lines(&script, "\nlog()  {", "log()  {").trim(),
+        release_lines(&script, "\nfail() {", "fail() {").trim(),
     )
 }
 
 #[cfg(unix)]
-fn run_release_test_gate(test: serde_json::Value, without_jq: bool) -> (bool, String, String, String) {
-    let root = repo_root();
-    let dir = tempfile::tempdir().unwrap();
-    let config = dir.path().join("config.json");
-    std::fs::write(&config, serde_json::json!({ "commands": { "test": test } }).to_string())
-        .unwrap();
-    let shadow = if without_jq {
-        "command() { if [ \"$1\" = -v ] && [ \"$2\" = jq ]; then return 1; fi; builtin command \"$@\"; }\n"
-    } else {
-        ""
-    };
-    let harness = dir.path().join("gate.sh");
-    std::fs::write(&harness, format!("{shadow}{}", release_test_gate_harness(&root))).unwrap();
-    let out = std::process::Command::new("bash")
-        .arg(&harness)
-        .current_dir(&dir)
-        .env("BEE_CONFIG", &config)
-        .stdin(std::process::Stdio::null())
-        .output()
-        .expect("bash runs");
-    let trace = std::fs::read_to_string(dir.path().join("trace")).unwrap_or_default();
-    (
-        out.status.success(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        trace,
-    )
+struct ReleaseRepo {
+    dir: tempfile::TempDir,
 }
 
 #[cfg(unix)]
-#[test]
-fn the_release_gate_runs_each_listed_entry_in_order_and_stops_at_the_first_red() {
-    for without_jq in [false, true] {
-        let (ok, stdout, stderr, trace) = run_release_test_gate(
-            serde_json::json!([
-                "echo one >> trace",
-                "cat > /dev/null; echo two >> trace",
-                "false",
-                "echo four >> trace",
-            ]),
-            without_jq,
+impl ReleaseRepo {
+    fn new(config: serde_json::Value) -> ReleaseRepo {
+        let repo = ReleaseRepo { dir: tempfile::tempdir().unwrap() };
+        repo.git(&["init", "-q", "-b", "main"]);
+        repo.git(&["config", "user.email", "t@t"]);
+        repo.git(&["config", "user.name", "t"]);
+        repo.write(".gitignore", "trace\nharness.sh\n.bee/logs/\n.bee/cache/\n.bee/tmp/\n");
+        repo.write(".bee/onboarding.json", "{}\n");
+        repo.write(".bee/config.json", &config.to_string());
+        repo.write(
+            ".bee/verify/verify-app/control-bee",
+            "printf '%s %s\\n' \"$1\" \"$VERIFY_HOME\" >> trace\n",
         );
-        assert!(!ok, "a red entry must fail the gate (without_jq={without_jq}): {stderr}");
-        assert_eq!(trace, "one\ntwo\n", "without_jq={without_jq}: {stderr}");
-        assert!(!stdout.contains("GATE-PASSED"), "without_jq={without_jq}: {stdout}");
-        assert!(
-            stderr.contains("went RED at `false`"),
-            "the refusal must name the red entry (without_jq={without_jq}): {stderr}"
-        );
+        repo.write("plugin.json", "1.0.0\n");
+        repo.git(&["add", "-A"]);
+        repo.git(&["commit", "-q", "-m", "base"]);
+        repo.git(&["tag", "v1.0.0"]);
+        repo
+    }
 
-        let (ok, stdout, stderr, trace) =
-            run_release_test_gate(serde_json::json!(["echo one >> trace", "echo two >> trace"]), without_jq);
-        assert!(ok, "without_jq={without_jq}: {stderr}");
-        assert_eq!(trace, "one\ntwo\n", "without_jq={without_jq}: {stderr}");
-        assert!(stdout.contains("GATE-PASSED"), "without_jq={without_jq}: {stdout}");
+    fn write(&self, rel: &str, body: &str) {
+        let path = self.dir.path().join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    fn commit(&self, rel: &str) {
+        self.write(rel, "change\n");
+        self.git(&["add", "-A"]);
+        self.git(&["commit", "-q", "-m", rel]);
+    }
+
+    fn git(&self, args: &[&str]) -> String {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(self.dir.path())
+            .output()
+            .expect("git runs");
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    }
+
+    fn run(&self, harness: &str, verify_home: Option<&str>) -> (bool, String, String) {
+        self.write("harness.sh", harness);
+        let mut cmd = std::process::Command::new("bash");
+        cmd.arg("harness.sh")
+            .current_dir(self.dir.path())
+            .env("BEE", env!("CARGO_BIN_EXE_bee"))
+            .env_remove("VERIFY_HOME")
+            .stdin(std::process::Stdio::null());
+        if let Some(home) = verify_home {
+            cmd.env("VERIFY_HOME", home);
+        }
+        let out = cmd.output().expect("bash runs");
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+            String::from_utf8_lossy(&out.stderr).into_owned(),
+        )
+    }
+
+    fn trace(&self) -> Vec<String> {
+        let text = std::fs::read_to_string(self.dir.path().join("trace")).unwrap_or_default();
+        text.lines().map(str::to_string).collect()
+    }
+
+    fn last_subject(&self) -> String {
+        self.git(&["log", "-1", "--format=%s"]).trim().to_string()
     }
 }
 
 #[cfg(unix)]
-#[test]
-fn the_release_gate_still_runs_a_string_valued_test_path() {
-    for without_jq in [false, true] {
-        let (ok, stdout, stderr, trace) =
-            run_release_test_gate(serde_json::json!("echo solo >> trace"), without_jq);
-        assert!(ok, "without_jq={without_jq}: {stderr}");
-        assert_eq!(trace, "solo\n", "without_jq={without_jq}: {stderr}");
-        assert!(stdout.contains("GATE-PASSED"), "without_jq={without_jq}: {stdout}");
+fn gate_config(selected: &str) -> serde_json::Value {
+    serde_json::json!({
+        "commands": { "test": ["echo full >> trace"] },
+        "test_impact": { "rules": [
+            { "paths": ["a/**"], "commands": [selected] },
+            { "paths": ["b/**"], "commands": ["echo other >> trace"] },
+        ] },
+    })
+}
 
-        let (ok, stdout, stderr, _) = run_release_test_gate(serde_json::json!("false"), without_jq);
-        assert!(!ok, "without_jq={without_jq}: {stderr}");
-        assert!(!stdout.contains("GATE-PASSED"), "without_jq={without_jq}: {stdout}");
+#[cfg(unix)]
+fn run_gate_to_the_commit(repo: &ReleaseRepo, verify_home: Option<&str>) -> (bool, String, String) {
+    let script = read(&repo_root(), "scripts/release.sh");
+    let gate = release_lines(&script, "  # ----- the test gate", "  log \"commit   ");
+    repo.write("plugin.json", "1.0.1\n");
+    let body = format!(
+        "drop_temp() {{ :; }}\n\
+         ROOT=\"$(pwd)\"\nRELEASE_BEE=\"$BEE\"\nBEE_CONFIG=.bee/config.json\nBACKUP_DIR=unused\n\
+         LAST_TAG=v1.0.0\nRUN_TESTS=1\nARG_VERSION=1.0.1\nCOMMIT_SUBJECT=\"\"\nCHANGED=(plugin.json)\n\
+         {gate}\necho GATE-PASSED"
+    );
+    repo.run(&release_harness(&body), verify_home)
+}
+
+#[cfg(unix)]
+#[test]
+fn a_red_affected_run_stops_the_release_before_the_commit() {
+    let repo = ReleaseRepo::new(gate_config("false"));
+    repo.commit("a/code.rs");
+    let (ok, stdout, stderr) = run_gate_to_the_commit(&repo, None);
+    assert!(!ok, "{stderr}");
+    assert!(!stdout.contains("GATE-PASSED"), "{stdout}");
+    assert!(stderr.contains("the affected tests went RED"), "{stderr}");
+    assert_eq!(repo.last_subject(), "a/code.rs", "no release commit after a red run");
+    assert!(repo.trace().is_empty(), "no smoke after a red run: {:?}", repo.trace());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_green_affected_run_runs_only_the_selected_tests_then_the_smoke_then_commits() {
+    let repo = ReleaseRepo::new(gate_config("echo selected >> trace"));
+    repo.commit("a/code.rs");
+    let (ok, stdout, stderr) = run_gate_to_the_commit(&repo, None);
+    assert!(ok, "{stderr}");
+    assert!(stdout.contains("GATE-PASSED"), "{stdout}");
+    let trace = repo.trace();
+    assert_eq!(trace.len(), 2, "{trace:?}");
+    assert_eq!(trace[0], "selected", "{stderr}");
+    let smoke_home = trace[1].strip_prefix("smoke ").expect("the smoke ran");
+    let checkout = repo.dir.path().file_name().unwrap().to_string_lossy().into_owned();
+    assert!(
+        smoke_home.ends_with(&format!("{checkout}/.bee/tmp/verify-home")),
+        "the smoke folder is inside the checkout: {smoke_home}"
+    );
+    assert_eq!(repo.last_subject(), "Release 1.0.1");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_verify_home_from_the_caller_wins_over_the_folder_in_the_checkout() {
+    let repo = ReleaseRepo::new(gate_config("echo selected >> trace"));
+    repo.commit("a/code.rs");
+    let (ok, _, stderr) = run_gate_to_the_commit(&repo, Some("/caller/home"));
+    assert!(ok, "{stderr}");
+    assert_eq!(repo.trace().last().unwrap(), "smoke /caller/home");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_release_with_no_declared_test_command_stops_before_the_commit() {
+    let repo = ReleaseRepo::new(serde_json::json!({}));
+    repo.commit("a/code.rs");
+    let (ok, _, stderr) = run_gate_to_the_commit(&repo, None);
+    assert!(!ok, "{stderr}");
+    assert!(stderr.contains("no `commands.test`"), "{stderr}");
+    assert_eq!(repo.last_subject(), "a/code.rs");
+}
+
+#[cfg(unix)]
+fn run_release_deep_check(gate: &str, changed: &str) -> (bool, String, String) {
+    let repo = ReleaseRepo::new(serde_json::json!({
+        "deep_verify": { "release_gate": gate, "risk_paths": ["risk/**"] },
+    }));
+    repo.commit(changed);
+    let script = read(&repo_root(), "scripts/release.sh");
+    let check = release_lines(&script, "check_deep_debt() {", "\n}\n");
+    let body = format!(
+        "build_release_bee() {{ RELEASE_BEE=\"$BEE\"; }}\nDEEP_WARNING=\"\"\n{check}\n}}\n\
+         check_deep_debt\nprintf 'KEPT<%s>\\n' \"$DEEP_WARNING\""
+    );
+    repo.run(&release_harness(&body), None)
+}
+
+#[cfg(unix)]
+#[test]
+fn the_release_warns_about_risky_code_with_no_deep_run_and_goes_on() {
+    let (ok, stdout, stderr) = run_release_deep_check("after_release", "risk/code.rs");
+    assert!(ok, "{stderr}");
+    assert!(stderr.contains("risk/code.rs"), "{stderr}");
+    let kept = stdout.split_once("KEPT<").expect("the release went on").1;
+    assert!(kept.contains("risk/code.rs"), "the warning is kept for the end: {stdout}");
+
+    let (ok, stdout, stderr) = run_release_deep_check("after_release", "safe/code.rs");
+    assert!(ok, "{stderr}");
+    assert!(stdout.contains("KEPT<>"), "no warning to repeat: {stdout}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_refusing_deep_check_stops_the_release() {
+    let (ok, stdout, stderr) = run_release_deep_check("before_release", "risk/code.rs");
+    assert!(!ok, "{stderr}");
+    assert!(!stdout.contains("KEPT<"), "{stdout}");
+    assert!(stderr.contains("nothing was changed"), "{stderr}");
+}
+
+#[test]
+fn the_release_checks_the_deep_debt_before_it_writes_and_repeats_the_warning_at_the_end() {
+    let script = read(&repo_root(), "scripts/release.sh");
+    let at = |needle: &str| {
+        script.find(needle).unwrap_or_else(|| panic!("scripts/release.sh has no {needle:?}"))
+    };
+    assert!(at("\n  check_deep_debt\n") < at("bump_version_field \"$PLUGIN_JSON\""));
+    assert!(at("\n  check_deep_debt\nfi\n") < at("git push origin main"));
+    assert!(at("printf '%s\\n' \"$DEEP_WARNING\"") < at("log \"OK "));
+}
+
+#[test]
+fn each_cargo_call_of_the_release_goes_through_the_profile_of_the_checkout() {
+    let script = read(&repo_root(), "scripts/release.sh");
+    let calls: Vec<&str> = script
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with('#') && !l.starts_with("log "))
+        .filter(|l| ["cargo build", "cargo run", "cargo test"].iter().any(|c| l.contains(c)))
+        .collect();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    for call in calls {
+        assert!(call.starts_with("bash scripts/own-profile.sh cargo "), "{call}");
     }
 }
 

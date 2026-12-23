@@ -18,8 +18,8 @@
 #      onboarding reads them as ONE tuple, so both move or neither does
 #   3. `bee dev regen` — render-skill-trees, onboard --apply,
 #      release-manifest --write; called, never reimplemented here
-#   4. TEST GATE: the declared suite, read from .bee/config.json
-#      `commands.test`, then the live smoke, runs BEFORE anything is tagged.
+#   4. TEST GATE: `bee test --affected` since the last v* tag, then the live
+#      smoke, runs BEFORE anything is tagged.
 #      Tagging first is how a red build becomes a tag that never moves.
 #   5. the release commit, path-scoped to the files this script itself wrote
 #   6. push main, wait for `bee ci check --sha <release sha>` to pass (45 min)
@@ -80,9 +80,30 @@ put_back_bee() {
 regen_tree() {
   local status=0
   cp -p "$BEE_BIN" "$BACKUP_DIR/bee.part" && mv "$BACKUP_DIR/bee.part" "$BACKUP_DIR/bee" || return 1
-  cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen >&2 || status=$?
+  bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen >&2 || status=$?
   put_back_bee || return 1
   return "$status"
+}
+build_release_bee() {
+  local dir
+  bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml --bin bee >&2 \
+    || fail "cannot build bee from this tree — the release checks run with it; nothing was changed"
+  dir="$(bash scripts/own-profile.sh --dir)" \
+    || fail "cannot read the build folder of this checkout; nothing was changed"
+  RELEASE_BEE="$dir/bee"
+}
+check_deep_debt() {
+  DEEP_CHECKED=1
+  local out status=0
+  LAST_TAG="$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)"
+  build_release_bee
+  out="$("$RELEASE_BEE" deep-verify check --base "$LAST_TAG" 2>&1 </dev/null)" || status=$?
+  printf '%s\n' "$out" >&2
+  [ "$status" -eq 0 ] \
+    || fail "bee deep-verify check exited $status — the release stops here; nothing was changed"
+  if [[ "$out" == *"deep-verify check: warning:"* ]]; then
+    DEEP_WARNING="$out"
+  fi
 }
 
 PLUGIN_JSON=".claude-plugin/plugin.json"
@@ -98,6 +119,9 @@ ARG_VERSION=""
 RUN_TESTS=1
 CONFIRM=0
 COMMIT_SUBJECT=""
+LAST_TAG=""
+DEEP_WARNING=""
+DEEP_CHECKED=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-test)
@@ -212,11 +236,16 @@ elif [ -n "$ARG_VERSION" ]; then
   done < <("$ROOT/scripts/release-dirt.sh")
   if [ ${#DIRT[@]} -gt 0 ]; then
     printf '%s\n' "${DIRT[@]}" >&2
+    if [[ "${DIRT[*]}" == *".bee/deep-verify.jsonl"* ]]; then
+      log "hint: .bee/deep-verify.jsonl holds the deep run records — commit it, then re-run"
+    fi
     fail "working tree is not clean (paths above) — the release commit must carry only the bump and the regen output; commit or stash first. Nothing was changed"
   fi
 
   [ -f "$BEE_CONFIG" ] || fail "$BEE_CONFIG not found — cannot read the declared test command; nothing was changed"
   [ -x "$BEE_BIN" ] || fail "$BEE_BIN not found or not executable — cannot run the regen chain; nothing was changed"
+
+  check_deep_debt
 
   authorize_release
 
@@ -309,25 +338,16 @@ elif [ -n "$ARG_VERSION" ]; then
 
   # ----- the test gate: a red suite tags nothing -----
   if [ "$RUN_TESTS" -eq 1 ]; then
-    # Read from .bee/config.json, never hardcoded: CI reads the same field, so
-    # this gate can never drift from what the project declares.
-    if command -v jq >/dev/null 2>&1; then
-      TEST_CMDS="$(jq -r '.commands.test // empty | if type == "array" then .[] else . end' "$BEE_CONFIG")"
-    elif command -v python3 >/dev/null 2>&1; then
-      TEST_CMDS="$(python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get("commands",{}).get("test",""); print("\n".join(v) if isinstance(v,list) else v)' "$BEE_CONFIG")"
-    else
-      fail "need jq or python3 to read \`commands.test\` from $BEE_CONFIG — install one, or re-run with --no-test --confirm"
+    SELECTION="$("$RELEASE_BEE" test --affected --committed --base "$LAST_TAG" --dry-run --json </dev/null)" \
+      || fail "cannot select the affected tests — nothing tagged, nothing pushed"
+    if printf '%s' "$SELECTION" | grep -Eq '"undeclared": *true'; then
+      fail "no \`commands.test\` in $BEE_CONFIG — record it there, or re-run with --no-test --confirm"
     fi
-    [ -n "$TEST_CMDS" ] \
-      || fail "no \`commands.test\` in $BEE_CONFIG — record it there, or re-run with --no-test --confirm"
-    while IFS= read -r TEST_CMD; do
-      [ -n "$TEST_CMD" ] || continue
-      log "test     $TEST_CMD"
-      bash -c "$TEST_CMD" >&2 </dev/null \
-        || fail "the declared test suite went RED at \`$TEST_CMD\` — nothing tagged, nothing pushed; a published tag is the one thing a release can never take back"
-    done <<< "$TEST_CMDS"
+    log "test     bee test --affected --committed --base ${LAST_TAG:-<no v* tag>}"
+    "$RELEASE_BEE" test --affected --committed --base "$LAST_TAG" >&2 </dev/null \
+      || fail "the affected tests went RED — nothing tagged, nothing pushed; a published tag is the one thing a release can never take back"
     log "smoke    bash .bee/verify/verify-app/control-bee smoke"
-    bash .bee/verify/verify-app/control-bee smoke >&2 \
+    VERIFY_HOME="${VERIFY_HOME:-$ROOT/.bee/tmp/verify-home}" bash .bee/verify/verify-app/control-bee smoke >&2 \
       || fail "the live smoke went RED — nothing tagged, nothing pushed; the evidence folder is named above"
   else
     log "test     skipped per release checklist (--no-test)"
@@ -356,6 +376,10 @@ git show "HEAD:$PLUGIN_JSON" | grep -q "\"version\"[[:space:]]*:[[:space:]]*\"$V
 
 if [ -n "$(git status --porcelain)" ]; then
   log "warn: working tree has uncommitted changes — they are NOT part of $TAG (tag points at HEAD)"
+fi
+
+if [ "$DEEP_CHECKED" -eq 0 ] && ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+  check_deep_debt
 fi
 
 authorize_release
@@ -421,4 +445,7 @@ BIN_COUNT="$(printf '%s\n' "$ASSETS" | grep -c '^bee-' || true)"
 [ "$BIN_COUNT" -ge 5 ] || fail "$TAG release has $BIN_COUNT bee-* binaries (expected >= 5) — assets: $ASSETS"
 
 log "assets   $(printf '%s' "$ASSETS" | tr '\n' ' ')"
+if [ -n "$DEEP_WARNING" ]; then
+  printf '%s\n' "$DEEP_WARNING" >&2
+fi
 log "OK       bee $VERSION is live — installers now serve $TAG"

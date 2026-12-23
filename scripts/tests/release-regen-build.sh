@@ -79,6 +79,7 @@ make_case() {
   printf '%s\n' '#!/usr/bin/env bash' 'printf "%s\n" "$*" >>"$CASE/installed.log"' >"$CASE/published"
   chmod +x "$CASE/published"
   cp -p "$CASE/published" "$CASE/.bee/bin/bee"
+  printf '%s\n' '#!/usr/bin/env bash' 'printf "%s\n" "$1" >>"$CASE/profile.log"' 'exec "$@"' >"$CASE/scripts/own-profile.sh"
   printf '%s\n' '#!/usr/bin/env bash' >"$CASE/scripts/release-dirt.sh"
   chmod +x "$CASE/scripts/release-dirt.sh"
 }
@@ -117,6 +118,7 @@ WANT="run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev 
 GOT="$(cat "$CASE/cargo.log" 2>/dev/null || true)"
 [ "$GOT" = "$WANT" ] || miss "good run: expected cargo $WANT, got: ${GOT:-no cargo call}"
 [ ! -e "$CASE/installed.log" ] || miss "good run: the installed bee ran: $(cat "$CASE/installed.log")"
+[ "$(cat "$CASE/profile.log" 2>/dev/null || true)" = cargo ] || miss "good run: cargo did not go through scripts/own-profile.sh"
 
 make_case replaced
 run_step yes 0 no

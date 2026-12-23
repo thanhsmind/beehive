@@ -364,9 +364,7 @@ the cause was found.
   to the script only put the old bytes back while the build still ran, and its onboard replaced the file after the put-back.
   The trap makes bash wait for the child first. It is cleared with the EXIT trap after the release commit,
   so TERM stops each long wait after that commit at once.
-  The test gate reads
-  `commands.test` from `.bee/config.json`, the same field
-  `.github/workflows/ci.yml` runs. The version tuple it writes is
+  The test gate runs the affected tests only; CI runs the full `commands.test`. The version tuple it writes is
   `.claude-plugin/plugin.json` + `.codex-plugin/plugin.json`. Agent-facing
   instruction: `CLAUDE.md` ("Release").
 - Source-identity geometry and the falsifiable anchor (R17 post-move):
