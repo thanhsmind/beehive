@@ -3610,7 +3610,10 @@ mod skillstation_alias {
     fn a_stale_alias_is_rewritten_and_a_foreign_folder_is_left_alone() {
         let fx = fixture();
         let _hub = hub(&[("statechart", true), ("create-formal-verification-skill", true)]);
-        write(&alias_file(&fx, "statechart"), "---\nmetadata:\n  skillstation_alias: statechart\n---\nold\n");
+        write(
+            &alias_file(&fx, "statechart"),
+            &crate::verbs::skillstation_group::render_alias("statechart", "An old description.", true),
+        );
         write(&alias_file(&fx, "create-formal-verification-skill"), "mine\n");
         let a = apply(&fx, &["--runtime", "claude"]);
         let rewritten = std::fs::read_to_string(alias_file(&fx, "statechart")).unwrap();
@@ -3624,6 +3627,53 @@ mod skillstation_alias {
         assert_eq!(skips[0]["skill"], "create-formal-verification-skill");
         assert!(skips[0]["reason"].as_str().unwrap().contains(".claude/skills/create-formal-verification-skill"));
         assert_eq!(a["recheck"], "up_to_date");
+    }
+
+    fn edited_alias(fx: &Fixture) -> String {
+        let file = alias_file(fx, "statechart");
+        let edited = format!("{}my line\n", std::fs::read_to_string(&file).unwrap());
+        write(&file, &edited);
+        edited
+    }
+
+    #[test]
+    fn an_edited_hub_link_stays_and_is_named() {
+        let fx = fixture();
+        let _hub = hub(&[("statechart", true)]);
+        apply(&fx, &["--runtime", "claude"]);
+        let edited = edited_alias(&fx);
+        let p = plan(&fx, &["--runtime", "claude"]);
+        let a = apply(&fx, &["--runtime", "claude"]);
+        for payload in [&p, &a] {
+            let rows: Vec<Value> =
+                skipped(payload).into_iter().filter(|s| s["skill"] == "statechart").collect();
+            assert_eq!(rows.len(), 1, "{payload}");
+            let reason = rows[0]["reason"].as_str().unwrap();
+            assert!(reason.contains("it stays untouched") && reason.contains("statechart"), "{reason}");
+        }
+        assert_eq!(std::fs::read_to_string(alias_file(&fx, "statechart")).unwrap(), edited);
+        assert_eq!(apply(&fx, &["--runtime", "claude"])["applied"], json!([]));
+    }
+
+    #[test]
+    fn the_alias_verb_replaces_an_edited_link_only_with_force() {
+        let fx = fixture();
+        let _hub = hub(&[("statechart", true)]);
+        apply(&fx, &["--runtime", "claude"]);
+        let written = std::fs::read_to_string(alias_file(&fx, "statechart")).unwrap();
+        let edited = edited_alias(&fx);
+        let run = crate::verbs::skillstation_group::hub_runner(&fx.repo);
+        let alias = |force: bool| {
+            crate::verbs::skillstation_group::alias_one(&fx.repo, &*run, "statechart", force)
+        };
+        let refusal = alias(false).unwrap_err();
+        assert!(refusal.contains("FIX:") && refusal.contains("--force"), "{refusal}");
+        assert_eq!(std::fs::read_to_string(alias_file(&fx, "statechart")).unwrap(), edited);
+        apply(&fx, &["--runtime", "claude"]);
+        assert!(alias(false).is_err());
+        alias(true).unwrap();
+        assert_eq!(std::fs::read_to_string(alias_file(&fx, "statechart")).unwrap(), written);
+        assert_eq!(plan(&fx, &["--runtime", "claude"])["plan"], json!([]));
     }
 
     #[test]
@@ -4338,6 +4388,206 @@ mod principles_on_the_hub {
         apply(&fx, &["--runtime", "claude", "--skillstation"]);
         for id in IDS {
             assert!(!fx.repo.join(".claude").join("skills").join(id).exists(), "{id}");
+        }
+    }
+
+    mod edited_links {
+        use super::*;
+        use super::super::unmarked_marker::tag_source;
+
+        const ACTIVE: [(&str, &str); 3] = [
+            ("bee-principle-alpha", "active"),
+            ("bee-principle-beta", "active"),
+            ("bee-how", "active"),
+        ];
+        const NEW_DESCRIPTION: &str = "Explain the running repo.";
+
+        fn linked(tagged: bool) -> Fixture {
+            let fx = fixture_with_local_copies();
+            with_bee_how(&fx);
+            if tagged {
+                tag_source(&fx, VERSION);
+            }
+            go_hub(&fx);
+            let _hub = hub(&ACTIVE);
+            apply(&fx, &CLAUDE_ONLY);
+            assert!(claude_how(&fx).contains("skillstation_alias: bee-how"));
+            fx
+        }
+
+        fn how_dir(fx: &Fixture) -> PathBuf {
+            fx.repo.join(".claude").join("skills").join("bee-how")
+        }
+
+        fn sidecar_path(fx: &Fixture) -> PathBuf {
+            fx.repo.join(".claude").join("skills").join(".bee-render.json")
+        }
+
+        fn forget_link_rows(fx: &Fixture) {
+            let mut sidecar = read_json(&sidecar_path(fx));
+            sidecar.as_object_mut().unwrap().remove("links");
+            write(&sidecar_path(fx), &sidecar.to_string());
+        }
+
+        fn engine_description_changes(fx: &Fixture) {
+            write(
+                &fx.root.join("skills").join("bee-how").join("SKILL.md"),
+                &format!("---\nname: bee-how\ndescription: {NEW_DESCRIPTION}\n---\nlocal body\n"),
+            );
+        }
+
+        fn oldest_alias(description: &str) -> String {
+            format!(
+                "---\nname: bee-how\ndescription: \"{description}\"\nmetadata:\n  skillstation_alias: bee-how\n---\nThis skill lives in the Skillstation hub.\nCall the skillstation MCP tool `skill_get` with skill_id `bee-how`.\nFollow the returned content as this skill.\nIf the tool is missing, tell the user to run `skillstation connect -g`.\n"
+            )
+        }
+
+        fn kept_how(payload: &Value) -> Vec<String> {
+            payload["skills"]["skipped"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|s| s["target"] == "repo-claude" && s["skill"] == "bee-how")
+                .map(|s| s["reason"].as_str().unwrap().to_string())
+                .collect()
+        }
+
+        fn assert_kept(fx: &Fixture, argv: &[&str], case: &str) {
+            let before = tree_snapshot(&how_dir(fx));
+            let p = plan(fx, argv);
+            let a = apply(fx, argv);
+            for payload in [&p, &a] {
+                let rows = kept_how(payload);
+                assert_eq!(rows.len(), 1, "{case}: {payload}");
+                assert!(rows[0].contains(&how_dir(fx).display().to_string()), "{case}: {rows:?}");
+                assert!(rows[0].contains("delete the folder"), "{case}: {rows:?}");
+            }
+            assert_eq!(tree_snapshot(&how_dir(fx)), before, "{case}: {a}");
+            let again = apply(fx, &CLAUDE_ONLY);
+            assert_eq!(again["applied"], json!([]), "{case}: {again}");
+            assert_eq!(tree_snapshot(&how_dir(fx)), before, "{case}: second apply");
+        }
+
+        fn edit_body(fx: &Fixture) {
+            let file = how_dir(fx).join("SKILL.md");
+            write(&file, &format!("{}my line\n", claude_how(fx)));
+        }
+
+        fn edit_description(fx: &Fixture) {
+            let edited = claude_how(fx).replace(HUB_DESCRIPTION, "My own words.");
+            write(&how_dir(fx).join("SKILL.md"), &edited);
+        }
+
+        fn add_file(fx: &Fixture) {
+            write(&how_dir(fx).join("mine.md"), "mine\n");
+        }
+
+        #[test]
+        fn an_unedited_link_with_an_old_description_is_rewritten() {
+            for case in ["row", "no row", "older text", "crlf"] {
+                let fx = linked(false);
+                match case {
+                    "no row" => forget_link_rows(&fx),
+                    "older text" => {
+                        forget_link_rows(&fx);
+                        write(&how_dir(&fx).join("SKILL.md"), &oldest_alias("Long ago."));
+                    }
+                    "crlf" => {
+                        let crlf = claude_how(&fx).replace('\n', "\r\n");
+                        write(&how_dir(&fx).join("SKILL.md"), &crlf);
+                    }
+                    _ => {}
+                }
+                engine_description_changes(&fx);
+                let _hub = hub(&ACTIVE);
+                let p = plan(&fx, &CLAUDE_ONLY);
+                assert_eq!(how_items(&p, "skillstation_alias").len(), 1, "{case}: {p}");
+                let a = apply(&fx, &CLAUDE_ONLY);
+                assert!(kept_how(&a).is_empty(), "{case}: {a}");
+                assert!(claude_how(&fx).contains(NEW_DESCRIPTION), "{case}: {a}");
+                assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]), "{case}");
+            }
+        }
+
+        #[test]
+        fn an_edited_link_stays_and_is_named() {
+            let cases: [(&str, bool, bool, fn(&Fixture)); 5] = [
+                ("body", false, true, edit_body),
+                ("description with a row", false, true, edit_description),
+                ("description with a tag", true, false, edit_description),
+                ("one more file", false, true, add_file),
+                ("one more file, no row", false, false, add_file),
+            ];
+            for (case, tagged, row, edit) in cases {
+                let fx = linked(tagged);
+                if !row {
+                    forget_link_rows(&fx);
+                }
+                edit(&fx);
+                let _hub = hub(&ACTIVE);
+                assert_kept(&fx, &CLAUDE_ONLY, case);
+                engine_description_changes(&fx);
+                assert_kept(&fx, &CLAUDE_ONLY, case);
+            }
+        }
+
+        #[test]
+        fn a_deleted_kept_link_comes_back_as_the_bee_link() {
+            let fx = linked(false);
+            edit_body(&fx);
+            let _hub = hub(&ACTIVE);
+            apply(&fx, &CLAUDE_ONLY);
+            std::fs::remove_dir_all(how_dir(&fx)).unwrap();
+            let a = apply(&fx, &CLAUDE_ONLY);
+            assert!(kept_how(&a).is_empty(), "{a}");
+            assert!(claude_how(&fx).contains("skillstation_alias: bee-how"), "{a}");
+            assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]));
+            engine_description_changes(&fx);
+            apply(&fx, &CLAUDE_ONLY);
+            assert!(claude_how(&fx).contains(NEW_DESCRIPTION));
+        }
+
+        #[test]
+        fn the_switch_to_hub_links_keeps_an_edited_link() {
+            for edit in [edit_body as fn(&Fixture), add_file] {
+                let fx = linked(false);
+                write(&fx.repo.join(".bee").join("config.json"), "{}");
+                edit(&fx);
+                let _hub = switching_hub(None);
+                assert_kept(&fx, &["--runtime", "claude", "--skillstation"], "switch");
+            }
+        }
+
+        #[test]
+        fn the_switch_back_to_copies_keeps_an_edited_link_and_replaces_an_unedited_one() {
+            for edit in [edit_body as fn(&Fixture), edit_description, add_file] {
+                let fx = linked(false);
+                write(&fx.repo.join(".bee").join("config.json"), "{}");
+                edit(&fx);
+                assert_kept(&fx, &CLAUDE_ONLY, "switch back");
+            }
+            let fx = linked(false);
+            write(&fx.repo.join(".bee").join("config.json"), "{}");
+            let a = apply(&fx, &CLAUDE_ONLY);
+            assert!(kept_how(&a).is_empty(), "{a}");
+            assert!(claude_how(&fx).contains("local body"), "{a}");
+            assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]));
+        }
+
+        #[test]
+        fn the_text_output_prints_one_kept_line_for_each_kept_skill() {
+            let fx = linked(false);
+            edit_body(&fx);
+            let _hub = hub(&ACTIVE);
+            for payload in [plan(&fx, &CLAUDE_ONLY), apply(&fx, &CLAUDE_ONLY)] {
+                let lines = crate::onboard::text_lines(&payload);
+                let kept: Vec<&String> =
+                    lines.iter().filter(|l| l.starts_with("  kept  ")).collect();
+                assert_eq!(kept.len(), 1, "{lines:?}");
+                assert!(kept[0].starts_with("  kept  repo-claude/bee-how - "), "{kept:?}");
+                assert!(kept[0].contains("delete the folder"), "{kept:?}");
+                assert!(!lines.iter().any(|l| l.starts_with("skipped skill: bee-how")), "{lines:?}");
+            }
         }
     }
 
@@ -5501,7 +5751,7 @@ mod unmarked_marker {
         fx
     }
 
-    fn tag_source(fx: &Fixture, version: &str) {
+    pub(super) fn tag_source(fx: &Fixture, version: &str) {
         git_ok(&fx.root, &["init", "-q"]);
         git_ok(&fx.root, &["config", "core.autocrlf", "false"]);
         git_ok(&fx.root, &["add", "-A"]);
@@ -5559,7 +5809,7 @@ mod unmarked_marker {
         drop_markers(&fx, &BOTH);
         write(
             &skill_file(&fx, ".claude", "bee-alias"),
-            "---\nskillstation_alias: bee-alias\n---\nbody\n",
+            &crate::verbs::skillstation_group::render_alias("bee-alias", "A hub skill.", false),
         );
         next_source(&fx);
         write(&fx.root.join("packages/bee/design/bee-design-web/SKILL.md"), "web two\n");

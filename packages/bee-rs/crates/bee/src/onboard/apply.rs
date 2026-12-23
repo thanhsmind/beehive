@@ -35,7 +35,8 @@ use super::util::{
     exists, join_rel, lstat_if_exists, read_json_if_exists, read_text_if_exists, write_file_atomic,
 };
 use crate::jsjson;
-use crate::verbs::skillstation_group::{carries_alias_marker, hub_runner};
+use super::unmarked::{kept_link_row, record_link, set_links, Links};
+use crate::verbs::skillstation_group::{carries_alias_marker, hub_runner, RELATED_SKILLS};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -185,6 +186,7 @@ fn wanted_skill_stamps(
     skill_sync: &SkillSync,
     bee_version: &Option<String>,
     plan: &[Value],
+    links: &Links,
     design_only: bool,
 ) -> Vec<SkillStamp> {
     let version = json!({
@@ -198,13 +200,21 @@ fn wanted_skill_stamps(
         }
         let runtime = runtime_for_target_kind(&t.kind);
         let mut bodies = Vec::new();
+        let (owned_links, edited_links) = links.after(plan);
         if !design_only {
-            let body = build_render_sidecar(runtime, &owned_skill_entries(skill_sync, t, plan));
+            let mut body =
+                build_render_sidecar(runtime, &owned_skill_entries(skill_sync, t, plan));
+            if t.kind == "repo-claude" {
+                set_links(&mut body, &owned_links, &edited_links);
+            }
             bodies.push((T::RENDER_SIDECAR, body));
             bodies.push((T::SKILLS_VERSION_STAMP, version.clone()));
         } else if t.blocked.is_none()
-            && let Some(body) = refreshed_design_rows(skill_sync, t, plan, runtime)
+            && let Some(mut body) = refreshed_design_rows(skill_sync, t, plan, runtime)
         {
+            if t.kind == "repo-claude" {
+                set_links(&mut body, &owned_links, &edited_links);
+            }
             bodies.push((T::RENDER_SIDECAR, body));
         }
         for (name, body) in bodies {
@@ -296,6 +306,7 @@ pub(super) fn skill_stamp_items(
     skill_sync: &SkillSync,
     bee_version: &Option<String>,
     plan: &[Value],
+    links: &Links,
     design_only: bool,
 ) -> Vec<Value> {
     let hive_blocked = |kind: &str| {
@@ -307,7 +318,7 @@ pub(super) fn skill_stamp_items(
                 })
         })
     };
-    wanted_skill_stamps(skill_sync, bee_version, plan, design_only)
+    wanted_skill_stamps(skill_sync, bee_version, plan, links, design_only)
         .iter()
         .filter(|s| !hive_blocked(&s.kind) && !s.is_current())
         .map(|s| s.item(repo_root))
@@ -738,6 +749,7 @@ pub fn apply_computed_plan(
         desired_managed,
         skill_sync,
         alias_skips,
+        links,
         codex_hybrid,
         worktree_migration,
     } = computed;
@@ -1389,7 +1401,27 @@ pub fn apply_computed_plan(
                     continue;
                 }
                 let content = item["content"].as_str().unwrap_or("");
-                writes.write(&target, content.as_bytes());
+                if let Some(dir) = target.parent()
+                    && lstat_if_exists(&target).is_some()
+                    && !links.unchanged(dir, skill, Some(content))
+                {
+                    let kind = if RELATED_SKILLS.iter().any(|r| r.id == skill) {
+                        "skillstation-alias"
+                    } else {
+                        "repo-claude"
+                    };
+                    skipped_skills.push(kept_link_row(dir, skill, kind));
+                    continue;
+                }
+                if writes.write(&target, content.as_bytes())
+                    && skill_sync.targets.is_empty()
+                    && let Err(e) = record_link(repo_root, skill, content)
+                {
+                    skipped_skills.push(json!({
+                        "skill": skill, "target": "skillstation-alias",
+                        "reason": format!("{rel} was written but its sidecar row was not - {e}")
+                    }));
+                }
             }
             "skillstation_add" => {
                 let skill = item["skill"].as_str().unwrap_or("");
@@ -1426,7 +1458,9 @@ pub fn apply_computed_plan(
         .filter(|i| failed_principle.is_none() || i["after_publish"] != true)
         .cloned()
         .collect();
-    for stamp in wanted_skill_stamps(&skill_sync, &bee_version, &effective, !opts.sync_skills) {
+    for stamp in
+        wanted_skill_stamps(&skill_sync, &bee_version, &effective, &links, !opts.sync_skills)
+    {
         let hive_skipped = skipped_skills.iter().any(|s| {
             s["target"].as_str() == Some(stamp.kind.as_str()) && s["skill"].as_str() == Some("bee-hive")
         });

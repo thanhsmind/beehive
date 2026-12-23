@@ -1,24 +1,233 @@
 use super::render::{
     render_skill_bytes, runtime_for_target_kind, skill_digest, walk_skill_tree, Walk,
 };
-use super::skills::{SkillTarget, TargetBlocked};
+use super::skills::{
+    frontmatter_description, frontmatter_disables_model, SkillTarget, TargetBlocked,
+};
 use super::source::{read_host_version_strict, read_manifest_version_strict, Engine};
-use super::templates::{RENDER_SIDECAR, REPO_SKILL_TARGETS, SKILLS_VERSION_STAMP};
+use super::templates::{
+    RENDER_SCHEMA, RENDER_SIDECAR, REPO_SKILL_TARGETS, SKILLS_VERSION_STAMP,
+};
 use super::util::{lstat_if_exists, read_json_if_exists, read_text_if_exists, sha256_bytes};
-use crate::verbs::skillstation_group::carries_alias_marker;
+use crate::verbs::skillstation_group::{carries_alias_marker, known_aliases};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::cell::OnceCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{BufRead, BufReader, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const SKILL_TREES: [&str; 2] = ["skills", "packages/bee/design"];
+const LINK_FILE: &str = "SKILL.md";
+const LINK_KIND: &str = "repo-claude";
+const LINK_RUNTIME: &str = "claude";
 
 type TagSkills = HashMap<String, Vec<(String, Vec<u8>)>>;
+
+#[derive(Default)]
+pub(crate) struct Links {
+    engine: Option<Engine>,
+    version: Option<String>,
+    tag: OnceCell<Option<TagSkills>>,
+    rows: HashMap<String, String>,
+    recorded_edited: BTreeSet<String>,
+    owned: BTreeMap<String, String>,
+    edited: BTreeSet<String>,
+}
+
+fn link_root(repo_root: &Path) -> PathBuf {
+    repo_root.join(".claude").join("skills")
+}
+
+fn link_sidecar(root: &Path) -> Option<Value> {
+    read_json_if_exists(&root.join(RENDER_SIDECAR))
+        .filter(|s| s["schema"] == RENDER_SCHEMA && s["target_runtime"] == LINK_RUNTIME)
+}
+
+fn sidecar_links(sidecar: &Value) -> (BTreeMap<String, String>, BTreeSet<String>) {
+    let list = |key: &str| sidecar[key].as_array().cloned().unwrap_or_default();
+    let rows = list("links")
+        .iter()
+        .filter_map(|r| Some((r["name"].as_str()?.into(), r["sha256"].as_str()?.into())))
+        .collect();
+    let edited = list("edited_links").iter().filter_map(|n| n.as_str().map(Into::into)).collect();
+    (rows, edited)
+}
+
+pub(super) fn set_links(
+    sidecar: &mut Value,
+    owned: &BTreeMap<String, String>,
+    edited: &BTreeSet<String>,
+) {
+    let Some(map) = sidecar.as_object_mut() else { return };
+    map.remove("links");
+    map.remove("edited_links");
+    if !owned.is_empty() {
+        let rows: Vec<Value> =
+            owned.iter().map(|(name, sha)| json!({"name": name, "sha256": sha})).collect();
+        map.insert("links".into(), Value::Array(rows));
+    }
+    if !edited.is_empty() {
+        map.insert("edited_links".into(), json!(edited));
+    }
+}
+
+fn only_link_file(dir: &Path) -> bool {
+    if !lstat_if_exists(dir).is_some_and(|s| s.is_dir && !s.is_symlink) {
+        return false;
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else { return false };
+    let names: Vec<_> = entries.filter_map(|e| e.ok().map(|e| e.file_name())).collect();
+    names.len() == 1
+        && names[0] == LINK_FILE
+        && lstat_if_exists(&dir.join(LINK_FILE)).is_some_and(|s| !s.is_dir && !s.is_symlink)
+}
+
+impl Links {
+    pub(super) fn load(engine: Option<&Engine>, repo_root: &Path) -> Self {
+        let root = link_root(repo_root);
+        let (rows, recorded_edited) =
+            link_sidecar(&root).map(|s| sidecar_links(&s)).unwrap_or_default();
+        let version = read_manifest_version_strict(&root.join(SKILLS_VERSION_STAMP))
+            .value()
+            .map(str::to_string)
+            .or_else(|| read_host_version_strict(repo_root).value().map(str::to_string));
+        let mut links = Links {
+            engine: engine.cloned(),
+            version,
+            rows: rows.into_iter().collect(),
+            recorded_edited,
+            ..Links::default()
+        };
+        for entry in std::fs::read_dir(&root).into_iter().flatten().flatten() {
+            let Ok(name) = entry.file_name().into_string() else { continue };
+            let dir = entry.path();
+            if !entry.file_type().is_ok_and(|t| t.is_dir())
+                || !carries_alias_marker(&read_text_if_exists(&dir.join(LINK_FILE)), &name)
+            {
+                continue;
+            }
+            if links.unchanged(&dir, &name, None) {
+                links.adopt(&dir, &name);
+            } else {
+                links.edited.insert(name);
+            }
+        }
+        links
+    }
+
+    pub(crate) fn locate(repo_root: &Path) -> Self {
+        Self::load(Engine::locate(Some(repo_root)).ok().as_ref(), repo_root)
+    }
+
+    pub(crate) fn unchanged(&self, dir: &Path, id: &str, wanted: Option<&str>) -> bool {
+        if !only_link_file(dir) {
+            return false;
+        }
+        let Ok(bytes) = std::fs::read(dir.join(LINK_FILE)) else { return false };
+        let text = lf(&bytes);
+        if wanted.is_some_and(|w| w.as_bytes() == text) {
+            return true;
+        }
+        if self.recorded_edited.contains(id) {
+            return false;
+        }
+        match self.rows.get(id) {
+            Some(row) => sha256_bytes(&bytes) == *row || sha256_bytes(&text) == *row,
+            None => std::str::from_utf8(&text).is_ok_and(|text| self.is_known_alias(text, id)),
+        }
+    }
+
+    fn is_known_alias(&self, text: &str, id: &str) -> bool {
+        let (front, _) = crate::textutil::split_frontmatter(text);
+        let Some(description) = front
+            .lines()
+            .find_map(|line| line.strip_prefix("description: "))
+            .and_then(|quoted| serde_json::from_str::<String>(quoted).ok())
+        else {
+            return false;
+        };
+        known_aliases(id, &description, frontmatter_disables_model(text)).iter().any(|k| k == text)
+            && self
+                .released_descriptions(id)
+                .is_none_or(|allowed| allowed.contains(&description))
+    }
+
+    fn released_descriptions(&self, id: &str) -> Option<Vec<String>> {
+        let engine = self.engine.as_ref()?;
+        let tag = self
+            .tag
+            .get_or_init(|| read_tag_skills(&engine.plugin_root, self.version.as_deref()?))
+            .as_ref()?;
+        let (_, released) = tag.get(id)?.iter().find(|(rel, _)| rel == LINK_FILE)?;
+        let present = [&engine.skills_root, &engine.design_root]
+            .into_iter()
+            .filter_map(|root| std::fs::read(root.join(id).join(LINK_FILE)).ok());
+        Some(
+            std::iter::once(released.clone())
+                .chain(present)
+                .map(|raw| {
+                    let rendered = render_skill_bytes(&raw, LINK_RUNTIME);
+                    frontmatter_description(&String::from_utf8_lossy(&rendered)).unwrap_or_default()
+                })
+                .collect(),
+        )
+    }
+
+    pub(super) fn adopt(&mut self, dir: &Path, id: &str) {
+        let Ok(bytes) = std::fs::read(dir.join(LINK_FILE)) else { return };
+        self.edited.remove(id);
+        self.owned.insert(id.to_string(), sha256_bytes(&bytes));
+    }
+
+    pub(super) fn after(&self, plan: &[Value]) -> (BTreeMap<String, String>, BTreeSet<String>) {
+        let mut owned = self.owned.clone();
+        for item in plan {
+            if item["target"].as_str().unwrap_or(LINK_KIND) != LINK_KIND {
+                continue;
+            }
+            let name = skill_of(item);
+            match item["action"].as_str() {
+                Some("sync_skill" | "remove_skill") => {
+                    owned.remove(name);
+                }
+                Some("skillstation_alias") if !self.edited.contains(name) => {
+                    let content = item["content"].as_str().unwrap_or("");
+                    owned.insert(name.to_string(), sha256_bytes(content.as_bytes()));
+                }
+                _ => {}
+            }
+        }
+        (owned, self.edited.clone())
+    }
+}
+
+pub(crate) fn record_link(repo_root: &Path, id: &str, content: &str) -> std::io::Result<()> {
+    let root = link_root(repo_root);
+    let Some(mut sidecar) = link_sidecar(&root) else { return Ok(()) };
+    let (mut owned, mut edited) = sidecar_links(&sidecar);
+    owned.insert(id.to_string(), sha256_bytes(content.as_bytes()));
+    edited.remove(id);
+    set_links(&mut sidecar, &owned, &edited);
+    let body = format!("{}\n", crate::jsjson::stringify_pretty(&sidecar));
+    std::fs::write(root.join(RENDER_SIDECAR), body)
+}
+
+pub(super) fn kept_link_row(dir: &Path, id: &str, target: &str) -> Value {
+    json!({
+        "skill": id,
+        "target": target,
+        "reason": format!(
+            "{} differs from the bee hub link - it stays untouched; delete the folder and run the upgrade again to take the bee copy",
+            dir.display()
+        ),
+    })
+}
 
 pub(super) fn protect(engine: &Engine, repo_root: &Path, targets: &mut [SkillTarget]) {
     let host = read_host_version_strict(repo_root).value().map(str::to_string);
     let mut tags: HashMap<String, Option<TagSkills>> = HashMap::new();
+    let links = Links::load(Some(engine), repo_root);
     for target in targets.iter_mut() {
         let repo_root_target = REPO_SKILL_TARGETS.iter().any(|(kind, _)| *kind == target.kind);
         if !repo_root_target && target.unmarked.is_none() {
@@ -69,7 +278,11 @@ pub(super) fn protect(engine: &Engine, repo_root: &Path, targets: &mut [SkillTar
             let skill = skill_of(item);
             let dir = target.target_root.join(skill);
             let source = item["source"].as_str().map(|root| Path::new(root).join(skill));
-            if proven_without_tag(&dir, skill, sidecar.as_ref())
+            if carries_alias_marker(&read_text_if_exists(&dir.join(LINK_FILE)), skill) {
+                if links.unchanged(&dir, skill, None) {
+                    continue;
+                }
+            } else if proven_by_sidecar(&dir, skill, sidecar.as_ref())
                 || proven_by_tag(
                     &dir,
                     skill,
@@ -124,10 +337,7 @@ fn lf(bytes: &[u8]) -> Vec<u8> {
     out
 }
 
-fn proven_without_tag(dir: &Path, skill: &str, sidecar: Option<&HashMap<String, String>>) -> bool {
-    if carries_alias_marker(&read_text_if_exists(&dir.join("SKILL.md")), skill) {
-        return true;
-    }
+fn proven_by_sidecar(dir: &Path, skill: &str, sidecar: Option<&HashMap<String, String>>) -> bool {
     let Some(row) = sidecar.and_then(|s| s.get(skill)) else { return false };
     let as_lf = |raw: &[u8]| lf(raw);
     [walk_skill_tree(dir, None), walk_skill_tree(dir, Some(&as_lf))]

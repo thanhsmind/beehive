@@ -708,6 +708,7 @@ preview_plan() {
     up_to_date|changes_needed) log "plan     status: $PREVIEW_STATUS" ;;
     *) fail "Onboarding refused before any change [$PREVIEW_STATUS]: $(plan_field "$PREVIEW_JSON" reason)" ;;
   esac
+  ( cd "$BEE_SRC" && "$BEE_BIN" onboard --repo-root "$TARGET_DIR" ${ONBOARD_FLAGS[@]+"${ONBOARD_FLAGS[@]}"} 2>/dev/null ) | grep '^  kept  ' || true
 }
 preview_plan
 
@@ -867,4 +868,4 @@ if [ "$RUNTIME" = "pi" ]; then
   log "  - Pi: the bee extension and skills are in place; set a Pi default model first (bee runs plain \`pi\`)"
 fi
 log "  - scout any time: .bee/bin/bee status --json"
-printf '%s\n' "${APPLY_OUTPUT:-}" | grep '^notice: ' || true
+printf '%s\n' "${APPLY_OUTPUT:-}" | grep -E '^(  kept  |notice: )' || true

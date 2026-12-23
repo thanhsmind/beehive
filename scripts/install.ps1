@@ -715,7 +715,7 @@ try {
     Write-Host '  - Pi: the bee extension and skills are in place; set a Pi default model first (bee runs plain `pi`)'
   }
   Write-Host '  - scout any time: .bee/bin/bee status --json'
-  @($applyOutput) | Where-Object { $_ -like 'notice: *' } | ForEach-Object { Write-Host $_ }
+  @($applyOutput) | Where-Object { $_ -like 'notice: *' -or $_ -like '  kept  *' } | ForEach-Object { Write-Host $_ }
 } finally {
   if ($cleanupDir -and (Test-Path $cleanupDir)) {
     Remove-Item -Recurse -Force $cleanupDir -ErrorAction SilentlyContinue
