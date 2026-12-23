@@ -387,6 +387,7 @@ pub struct SkillTarget {
     pub items: Vec<Value>,
     pub unmarked: Option<String>,
     pub kept: Vec<Value>,
+    pub withheld: Vec<String>,
 }
 
 impl SkillTarget {
@@ -434,6 +435,7 @@ pub struct LegacyRefresh {
 #[derive(Debug, Clone)]
 pub struct SkillSync {
     pub source_root: PathBuf,
+    pub sources: SkillSources,
     pub targets: Vec<SkillTarget>,
     pub blocked: Option<AggBlocked>,
     pub legacy_refresh: Option<LegacyRefresh>,
@@ -461,6 +463,7 @@ fn compute_skill_sync_target(input: TargetInput<'_>) -> SkillTarget {
         items: Vec::new(),
         unmarked: None,
         kept: Vec::new(),
+        withheld: Vec::new(),
     };
     let refuse = |mut t: SkillTarget, reason: String| -> SkillTarget {
         t.versions = Some(unknown_versions_triple());
@@ -772,6 +775,7 @@ pub fn compute_skill_sync(
         };
         SkillSync {
             source_root: source_root.clone(),
+            sources: SkillSources::default(),
             targets: target_specs
                 .iter()
                 .map(|(kind, root)| SkillTarget {
@@ -783,6 +787,7 @@ pub fn compute_skill_sync(
                     items: Vec::new(),
                     unmarked: None,
                     kept: Vec::new(),
+                    withheld: Vec::new(),
                 })
                 .collect(),
             blocked: Some(AggBlocked {
@@ -853,7 +858,7 @@ pub fn compute_skill_sync(
             target_root,
         }));
     }
-    super::unmarked::protect(engine, &mut targets);
+    super::unmarked::protect(engine, repo_root, &mut targets);
     let mut blocked = aggregate_skill_blocked(&targets);
     if blocked.is_none() {
         blocked = host_lib_downgrade_block(&source_version, &host_version);
@@ -868,7 +873,7 @@ pub fn compute_skill_sync(
             &source_version,
         ))
     };
-    SkillSync { source_root, targets, blocked, legacy_refresh }
+    SkillSync { source_root, sources, targets, blocked, legacy_refresh }
 }
 
 pub fn compute_design_sync(
@@ -885,7 +890,7 @@ pub fn compute_design_sync(
     let claude_sources = SkillSources { without_principles: principles_on_hub, ..sources.clone() };
     let real_repo =
         realpath(repo_root).unwrap_or_else(|| path_resolve(&repo_root.to_string_lossy()));
-    let targets = skill_sync_targets(repo_root, false)
+    let mut targets: Vec<SkillTarget> = skill_sync_targets(repo_root, false)
         .into_iter()
         .map(|(kind, target_root)| {
             let target_exists = exists(&target_root);
@@ -896,6 +901,7 @@ pub fn compute_design_sync(
                 items: Vec::new(),
                 unmarked: None,
                 kept: Vec::new(),
+                withheld: Vec::new(),
                 kind,
                 target_root,
             };
@@ -926,7 +932,14 @@ pub fn compute_design_sync(
             target
         })
         .collect();
-    SkillSync { source_root: engine.design_root.clone(), targets, blocked: None, legacy_refresh: None }
+    super::unmarked::protect(engine, repo_root, &mut targets);
+    SkillSync {
+        source_root: engine.design_root.clone(),
+        sources,
+        targets,
+        blocked: None,
+        legacy_refresh: None,
+    }
 }
 
 /// blockedSourceIdentitySkillSync (l. 2980).
@@ -949,6 +962,7 @@ pub fn blocked_source_identity_skill_sync(
         TargetBlocked { status: b.status.into(), reason: b.reason.clone(), forceable: b.forceable };
     SkillSync {
         source_root: engine.skills_root.clone(),
+        sources: SkillSources::default(),
         targets: target_specs
             .into_iter()
             .map(|(kind, target_root)| SkillTarget {
@@ -960,6 +974,7 @@ pub fn blocked_source_identity_skill_sync(
                 items: Vec::new(),
                 unmarked: None,
                 kept: Vec::new(),
+                withheld: Vec::new(),
             })
             .collect(),
         blocked: Some(AggBlocked {
@@ -1509,6 +1524,7 @@ mod tests {
             items: vec![],
             unmarked: None,
             kept: Vec::new(),
+            withheld: Vec::new(),
         };
         let agg = aggregate_skill_blocked(&[mk("repo-claude", "r1", true), mk("repo-agents", "r2", false)])
             .unwrap();

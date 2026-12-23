@@ -1723,6 +1723,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     } else {
         SkillSync {
             source_root: engine.skills_root.join("bee-hive"),
+            sources: Default::default(),
             targets: Vec::new(),
             blocked: None,
             legacy_refresh: None,
@@ -1730,7 +1731,14 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     };
     if keep_hub_layout {
         for target in skill_sync.targets.iter_mut().filter(|t| t.kind == "repo-claude") {
-            target.items.retain(|i| !rewrites_hub_layout(i, &design_packs));
+            let (withheld, items) = std::mem::take(&mut target.items)
+                .into_iter()
+                .partition(|i| rewrites_hub_layout(i, &design_packs));
+            target.items = items;
+            target.withheld = withheld
+                .iter()
+                .filter_map(|i: &Value| i["skill"].as_str().map(str::to_string))
+                .collect();
         }
     }
     let kept: Vec<Value> = skill_sync.targets.iter().flat_map(|t| t.kept.clone()).collect();
@@ -1747,9 +1755,9 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         if let Some(lr) = &skill_sync.legacy_refresh {
             plan.extend(lr.items.iter().cloned());
         }
-        if opts.sync_skills {
-            plan.extend(skill_stamp_items(repo_root, &skill_sync, &bee_version));
-        }
+        let stamps =
+            skill_stamp_items(repo_root, &skill_sync, &bee_version, &plan, !opts.sync_skills);
+        plan.extend(stamps);
     }
 
     if opts.skillstation && opts.sync_skills && skill_sync.blocked.is_none() {
