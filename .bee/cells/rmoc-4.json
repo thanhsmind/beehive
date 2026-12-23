@@ -24,15 +24,16 @@
     "packages/bee-rs/crates/bee/src/verbs/status_full/tests.rs",
     "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
     "packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs",
-    "docs/history/remove-opencode/reports/live-upgrade.md"
+    "docs/history/remove-opencode/reports/live-upgrade.md",
+    "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md"
   ],
   "read_first": [
     "docs/history/remove-opencode/CONTEXT.md"
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "You did not write the code. Read CONTEXT.md, then the diff of rmoc-2, rmoc-3 and rmoc-6. First run a live upgrade with the built binary in throwaway git projects under .bee/tmp: install from tag v2.136.2 (and one from v2.120.0), commit, then upgrade with this branch. Cases: unchanged and committed; an edited skill, plugin and agent file; an uncommitted install; an ignored .opencode; no git; a project in a subfolder of a git repo; .opencode as a link; .opencode/skills linked to .agents/skills and the reverse; one skill in .agents/skills linked into .opencode/skills; a read-only folder that makes one delete fail, then a second run; a retry.fallbackChains key that only team.opencode uses; a user opencode.json, a user plugin and a user skill beside the bee files; a team.opencode key with models; a herding.agents entry and a cli slot that name the opencode program; a dirty file that is staged only; CRLF files. For each case compare a sha256 list of the whole project before and after: only the named units go, all else has the same bytes, exit 0, and a second apply changes nothing. Do the unchanged case and the edited case also through scripts/install.sh with --dry-run and with --yes, and check that both show the notice and the kept line. In the unchanged case stage and commit the removal in an idle session with the write guard on. After each case run bee status, bee doctor, bee team show and bee dispatch prepare --explain for claude. Check that Claude, Codex, Pi and agy files after the upgrade equal those of a new install by this branch. Write the table of cases to reports/live-upgrade.md in Simplified Technical English. Then add only the missing regression tests. Break each contract of D2, D3 and D4 one time in a copy and see a test go red. Run clippy with -D warnings. Compare the statements in delivery.md and in the onboarding concept with what you saw; name each false one. Fix nothing outside the listed files; report a contract gap as [BLOCKED] with the case. The writer of rmoc-6 named conditions with no test; cover each one you can on Linux, live or as a unit test, and name the rest: an unreadable file or folder in a unit; a git failure other than no repository or no commit, for example a missing blob; a FIFO in a unit; a folder where the plugin file should be; a live skill root or link that does not resolve; retired agent names (bee-build, bee-gather, bee-extract, bee-review); an uncommitted sidecar or stamp alone; a sidecar that names another runtime; --force-downgrade; CRLF with verify ledger hashes; each older plugin content, with the bytes of the tags v2.4.5, v2.41.0, v2.52.0 and v2.113.0. Write no code comments. Delete nothing at the end.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test belt_parity_contracts -- onboard status_full drivers parity",
+  "action": "STATE: the first pass is committed as c560f060a (13 tests, reports/live-upgrade.md); it found three gaps, and rmoc-6 was reopened and fixed them. LEFT TO DO: build again, run live the three gap cases and the two smaller points of the report, then the unchanged, edited, uncommitted, linked and read-only cases once more as a regression check from 2.136.2. Break each new fix one time and see its test go red. Update reports/live-upgrade.md: keep the first result, add the result after the fix. The new test in drivers/tests.rs moved a line that docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md cites as signature_source (5964); correct the number and make critical_signatures green. Run the verify and finish the cell. THE FULL CONTRACT OF THE CELL: You did not write the code. Read CONTEXT.md, then the diff of rmoc-2, rmoc-3 and rmoc-6. First run a live upgrade with the built binary in throwaway git projects under .bee/tmp: install from tag v2.136.2 (and one from v2.120.0), commit, then upgrade with this branch. Cases: unchanged and committed; an edited skill, plugin and agent file; an uncommitted install; an ignored .opencode; no git; a project in a subfolder of a git repo; .opencode as a link; .opencode/skills linked to .agents/skills and the reverse; one skill in .agents/skills linked into .opencode/skills; a read-only folder that makes one delete fail, then a second run; a retry.fallbackChains key that only team.opencode uses; a user opencode.json, a user plugin and a user skill beside the bee files; a team.opencode key with models; a herding.agents entry and a cli slot that name the opencode program; a dirty file that is staged only; CRLF files. For each case compare a sha256 list of the whole project before and after: only the named units go, all else has the same bytes, exit 0, and a second apply changes nothing. Do the unchanged case and the edited case also through scripts/install.sh with --dry-run and with --yes, and check that both show the notice and the kept line. In the unchanged case stage and commit the removal in an idle session with the write guard on. After each case run bee status, bee doctor, bee team show and bee dispatch prepare --explain for claude. Check that Claude, Codex, Pi and agy files after the upgrade equal those of a new install by this branch. Write the table of cases to reports/live-upgrade.md in Simplified Technical English. Then add only the missing regression tests. Break each contract of D2, D3 and D4 one time in a copy and see a test go red. Run clippy with -D warnings. Compare the statements in delivery.md and in the onboarding concept with what you saw; name each false one. Fix nothing outside the listed files; report a contract gap as [BLOCKED] with the case. The writer of rmoc-6 named conditions with no test; cover each one you can on Linux, live or as a unit test, and name the rest: an unreadable file or folder in a unit; a git failure other than no repository or no commit, for example a missing blob; a FIFO in a unit; a folder where the plugin file should be; a live skill root or link that does not resolve; retired agent names (bee-build, bee-gather, bee-extract, bee-review); an uncommitted sidecar or stamp alone; a sidecar that names another runtime; --force-downgrade; CRLF with verify ledger hashes; each older plugin content, with the bytes of the tags v2.4.5, v2.41.0, v2.52.0 and v2.113.0. Write no code comments. Delete nothing at the end. BINARY RULE: never write a built bee into the .bee/bin of a real checkout, and never run an installer or onboard --apply with a target whose .bee/bin/bee is a link. The folder $CARGO_TARGET_DIR is shared by all checkouts, so directly after your build copy release/bee to .bee/tmp in this worktree, record its sha256, and use only that copy.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test belt_parity_contracts -- onboard status_full drivers parity every_blocking no_parity_test",
   "must_haves": {
     "why": "A code cell never certifies itself.",
     "out_of_scope": [
@@ -49,20 +50,109 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "worker": "rmoc-t4b",
+    "outcome": "The live retest finds the three OpenCode cleanup gaps closed and no regression; each new fix has a test that goes red",
+    "files_changed": [
+      "docs/history/remove-opencode/reports/live-upgrade.md",
+      "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "Also set maintenance.auto to false in the repo_init helper of the cleanup tests, to stop a race with the background maintenance of git",
+      "The new link test and the new block test were not red before the product fix, because the fix was already committed; a mutation turned each one red",
+      "sync-ack: Only a test file changed under these five concepts and no product behavior changed. The concept files are not in the cell's file list, so this worker did not review or confirm them. One line of release-identity-and-version-parity.md is not exact; the report names it for the leader."
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-23T19:20:46.297Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
-  }
+    "verification_evidence": "1224 and 2 passed; also belt_parity_contracts 3, critical_signatures 15, knowledge_ratchet 2, pointer_integrity 10 passed, clippy -D warnings clean, and live upgrades from 2.136.2 and 2.120.0 with the built binary 33208094",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test belt_parity_contracts -- onboard status_full drivers parity every_blocking no_parity_test",
+    "claimed_at": "2026-12-23T18:20:24.717Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": [
+      "onboard::tests::design_offer_flag_is_listed_in_onboard_help is flaky under load (3 failures in 520 runs of the onboard tests): bee onboard --help ended with success and its help text was missing; this branch does not touch that test",
+      "release-identity-and-version-parity.md says the check right before a delete names the unreadable folder; the rows name the bee units under it",
+      "For a link to a readable folder the notice calls the link not from bee while the rows name the bee units behind it"
+    ],
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md"
+    ],
+    "sync_ack": "Only a test file changed under these five concepts and no product behavior changed. The concept files are not in the cell's file list, so this worker did not review or confirm them. One line of release-identity-and-version-parity.md is not exact; the report names it for the leader.",
+    "mistakes": [
+      {
+        "wrong": "The first version of the new block test was flaky under load: it compared .git while git commit ran detached maintenance",
+        "better": "run a new snapshot test many times under load before use",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "knowledge_wrong": [
+      {
+        "path": "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+        "wrong": "at the check right before a delete the rows name the units, not the folder"
+      }
+    ],
+    "changed_lines": 150,
+    "report": {
+      "outcome": "The live retest finds the three OpenCode cleanup gaps closed and no regression; each new fix has a test that goes red",
+      "commit": "c91c33fd058ef4dc64844ada94f84aab6231cad2",
+      "files": [
+        "docs/history/remove-opencode/reports/live-upgrade.md",
+        "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test belt_parity_contracts -- onboard status_full drivers parity every_blocking no_parity_test — green:unit — 1224 and 2 passed; also belt_parity_contracts 3, critical_signatures 15, knowledge_ratchet 2, pointer_integrity 10 passed, clippy -D warnings clean, and live upgrades from 2.136.2 and 2.120.0 with the built binary 33208094",
+      "deviations": [
+        "Also set maintenance.auto to false in the repo_init helper of the cleanup tests, to stop a race with the background maintenance of git",
+        "The new link test and the new block test were not red before the product fix, because the fix was already committed; a mutation turned each one red"
+      ],
+      "mistakes": [
+        "The first version of the new block test was flaky under load: it compared .git while git commit ran detached maintenance — run a new snapshot test many times under load before use — check"
+      ],
+      "found": [
+        "onboard::tests::design_offer_flag_is_listed_in_onboard_help is flaky under load (3 failures in 520 runs of the onboard tests): bee onboard --help ended with success and its help text was missing; this branch does not touch that test",
+        "release-identity-and-version-parity.md says the check right before a delete names the unreadable folder; the rows name the bee units under it",
+        "For a link to a readable folder the notice calls the link not from bee while the rows name the bee units behind it"
+      ],
+      "knowledge_used": [],
+      "knowledge_wrong": [
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md — at the check right before a delete the rows name the units, not the folder"
+      ],
+      "patch_id": "7d2eae1a91ec845b718b9644387a8d7440ec08bb"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each upgrade case has a before and after comparison with no lost file",
+            "artifact": "docs/history/remove-opencode/reports/live-upgrade.md"
+          },
+          {
+            "requirement": "D2, D3 and D4 each have at least one test that fails when the contract breaks",
+            "artifact": "docs/history/remove-opencode/reports/live-upgrade.md"
+          }
+        ],
+        "recorded_at": "2026-12-23T19:23:33.562Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

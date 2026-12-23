@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "remove-opencode",
   "mode": "high-risk",
-  "phase": "swarming",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"remove-opencode\" started at phase \"planning\" (lane).",
-  "next_action": "Continue bee-planning for \"remove-opencode\" (lane).",
+  "next_action": "Merge wt/remove-opencode into main, then the owner tests main (uat)",
   "created_at": "2026-12-23T15:42:48.677Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "[1] the worker's report, `.bee/tmp/handback/report-1.md` in the `remove-opencode` worktree; I read the report and the CI diff but did not ru",
-    "asked_at": "2026-12-23T16:07:31.987Z",
-    "session": "e517611e-0923-46c6-8b15-a7e7f8a30edb"
-  },
+  "waiting_on": null,
   "route": {
     "class": "refactor",
     "lane": "high-risk",
@@ -1011,5 +1006,28 @@
         }
       ]
     }
+  },
+  "merge_ready": {
+    "since": "2026-12-23T19:36:12.510Z",
+    "branch": "wt/remove-opencode",
+    "worktree_id": "remove-opencode",
+    "uat": "pending",
+    "blocked_by": [
+      "doc-deferral"
+    ]
+  },
+  "last_scribing_run": {
+    "feature": "remove-opencode",
+    "date": "2026-12-23",
+    "at": "2026-12-23T19:36:18.819Z",
+    "areas_synced": [
+      "onboarding",
+      "hook-runtime",
+      "verify-pipeline",
+      "bee-herding",
+      "doctrine-layer",
+      "worktree-parallelism"
+    ],
+    "next_action": "Merge wt/remove-opencode into main, then the owner tests main (uat)"
   }
 }

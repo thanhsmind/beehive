@@ -87,7 +87,29 @@
       "patch_id": "49a683441f7393ab1d663ea1a84b636d02a5be3f"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The parity test for the helper, Claude, Codex and Pi runs with no ignore mark",
+            "artifact": "packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs"
+          },
+          {
+            "requirement": "A Pi test names each advisory hook that the Pi belt does not wire",
+            "artifact": "packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs"
+          },
+          {
+            "requirement": "The Linux CI file has one verify job, with the issue filer and no OpenCode install",
+            "artifact": ".github/workflows/ci.yml"
+          }
+        ],
+        "recorded_at": "2026-12-23T19:23:33.537Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"

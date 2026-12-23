@@ -143,7 +143,89 @@
       "patch_id": "c78f94e1e36958348c0600319f5eaf445571e83f"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "truth-1-new-project-no-opencode",
+            "status": "PASS",
+            "evidence": "onboard/templates.rs:453-456 REPO_SKILL_TARGETS holds only .claude/skills and .agents/skills; the plugin copy and agent render are gone from plan.rs, apply.rs and agents.rs. Red without it: onboard/tests.rs:1049 a_new_project_gets_no_opencode_folder."
+          },
+          {
+            "id": "truth-2-team-key-kept",
+            "status": "PASS",
+            "evidence": "The seed is gone from templates.rs and status_full/store.rs; onboarding has no writer for the key. Red without it: onboard/tests.rs:1096 an_upgrade_keeps_an_opencode_roster_key_byte_for_byte and :1132 an_upgrade_leaves_a_config_with_opencode_keys_byte_for_byte."
+          },
+          {
+            "id": "truth-3-no-pin",
+            "status": "PASS",
+            "evidence": "741bbfcb4 deletes opencode_projection_matches_the_committed_tree, regen_opencode_skills_tree and opencode_render_matches_the_committed_projection_byte_for_byte. The remaining tests use fixtures or release-tag blobs, and git ls-files .opencode is empty."
+          },
+          {
+            "id": "decision-D1-d47382b2",
+            "status": "PASS",
+            "evidence": "Install, render, model seed, permission table, agents_sync record, models line and agent-file check are removed. Claude, Codex, Pi and agy stay in RENDER_RUNTIMES (templates.rs:448). Shared tests lose only their OpenCode rows; the forager null and cli cases moved to Claude."
+          },
+          {
+            "id": "decision-D3-491b9599",
+            "status": "PASS",
+            "evidence": "status_full/store.rs:514 validates only the known RUNTIMES, so a junk team.opencode value gives no problem. status_full/tests.rs:3482 a_retired_opencode_key_and_agent_file_give_no_drift_and_no_models_line."
+          },
+          {
+            "id": "action-linked-sidecar-proof",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:392-412 accepts target_runtime opencode only for a linked or shared root. onboard/tests.rs:6768 covers four link layouts."
+          },
+          {
+            "id": "prohibition-comments",
+            "status": "PASS",
+            "evidence": "The added // lines are existing comments with the OpenCode text cut; there is no new comment."
+          },
+          {
+            "id": "prohibition-files",
+            "status": "PASS",
+            "evidence": "All 16 files in 741bbfcb4 are in the cell list."
+          },
+          {
+            "id": "prohibition-main",
+            "status": "PASS",
+            "evidence": "741bbfcb4 is not an ancestor of main."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-23T19:25:18.040Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A new project gets no .opencode folder",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/plan.rs"
+          },
+          {
+            "requirement": "A project with a team.opencode key upgrades with no error and keeps the key byte for byte",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "No test pins a file under .opencode/",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/agents.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T19:25:39.390Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"

@@ -25,14 +25,18 @@
     "scripts/install.sh",
     "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
     "packages/bee-rs/crates/bee/src/onboard/render.rs",
-    "packages/bee-rs/crates/bee/src/doctor.rs"
+    "packages/bee-rs/crates/bee/src/doctor.rs",
+    "docs/history/remove-opencode/delivery.md",
+    "docs/config-reference.md",
+    "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+    ".github/workflows/windows.yml"
   ],
   "read_first": [
     "docs/history/remove-opencode/CONTEXT.md"
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "STATE: the cleanup itself is committed as dab71eb4c and the leader has read it. LEFT TO DO: in doctor.rs the test design_skill_tests::doctor_design_skill_is_ok_when_the_skill_is_installed loops over three skill homes; .opencode/skills is no live home since rmoc-2, so the test is red. See it red, remove only .opencode/skills from that loop, keep the other two homes and each assertion, commit, run the cell verify and finish the cell. Do not touch the other OpenCode parts of doctor.rs (rmoc-3). THE FULL CONTRACT OF THE CELL: Read CONTEXT.md first; D4 and its proof sources are the contract. Add onboard/retired_opencode.rs. It makes plan items with action remove_retired_opencode, and kept rows. UNITS: a folder in .opencode/skills with a bee name or a row in managed.verify_skills; the file plugins/bee-guard.ts; an agent file agent/bee-<name>.md with a present or retired bee name; and last the sidecar and the version stamp of the skill root. A unit goes only when ALL hold. (1) LINKS: no path part from .opencode to a file is a link; no live skill root (each root in REPO_SKILL_TARGETS) resolves into or above the real .opencode; and no first-level entry of a live root is a link whose target is in the unit. (2) HEAD: read the project content with git ls-tree of HEAD and the blob reader in unmarked.rs. Each file on disk in the unit has a HEAD blob with the same raw bytes, and disk holds no other file. No git, no commit, a failed call or a read error means keep. (3) NO EDIT: prove the HEAD content of the whole unit, not the disk content. For a skill: the sidecar row, or the tag of the recorded version, with the functions in unmarked.rs and the literal runtime opencode (never runtime_for_target_kind, which gives claude for an unknown kind); for a verify skill: the hashes in managed.verify_skills; for the plugin and an agent file: a const list of released sha256 values, for an agent file without its model line. This proof may compare with line ends as LF; check (2) may not. Because the proof reads HEAD, a unit that a failed run removed only in part is still proven, and the next run finishes it. Make the const lists from the release tags with a script in .bee/tmp and give its output in the report. The sidecar and the stamp go only when no bee skill stays in that root. APPLY: directly before the first delete of a unit run (1), (2) and (3) again; keep the unit when one fails. Delete file by file with Writes::remove_file. Add Writes::remove_empty_dir on std::fs::remove_dir; a folder that is not empty stays and is no error. Remove empty folders from the inside out, up to .opencode. Never call remove_tree, remove_dir_all or apply_remove_skill. Run the cleanup only when the skill sync is not blocked. A row of managed.verify_skills for .opencode goes when its folder is gone, also when .opencode was already gone before the run. OUTPUT: kept units go to skills.skipped as {skill, target: retired-opencode, reason}, ONE row for each reason, with all names in the text. Each text holds the words: it stays untouched (onboard/mod.rs prints only such a row as kept, and the installers show only that). One remedy for each reason: not in the last commit: commit it and upgrade again, or delete it; edited or no proof: keep it as your own file, or delete it; link: remove the link yourself; no git: delete it by hand. In a run that removes or keeps a unit, add ONE notice, in the plan and in the apply: bee no longer supports OpenCode; the number of files that go and their folder; OpenCode sessions in this project run without bee guards; a file that you restore from git goes again on the next upgrade; when the config has a team.opencode key, that bee does not read it; and the names of other entries in .opencode (first two levels) that stay because they are not from bee. The present tense differs: the plan says will remove, the apply says removed. No unit means no row, no notice and no plan item. scripts/install.sh: the filter in preview_plan must also show this notice, so that a person sees it before the question. scripts/install.ps1 has no preview; its last filter already shows notices. hooks/write_guard/guards.rs: change the prefix .opencode/skills/ of SKILL_PROJECTION_PREFIXES to .opencode/, so that a project with no open work can commit the cleanup. TESTS first, in tests.rs, and see them fail: unchanged and committed goes, with the fixture bytes from tag v2.136.2 and its sidecar, not from helpers of this branch; each keep reason; a link in the path; a live root linked to .opencode/skills; one live skill linked into .opencode; HEAD moves or a file changes between plan and apply; one delete fails and the next run finishes; an extra file that comes after the plan survives; a second apply is empty; .opencode already gone with ledger rows left; a user file beside bee files; the printed line starts with kept. RETIRED LABEL (onboard/render.rs): after rmoc-2 a project skill in .bee/verify with a <!-- bee:only opencode --> block is refused as malformed, and blocks (blocked_verify_skill). That breaks the rule that an upgrade gives no error (D3). Make the label of RETIRED_RUNTIME in unmarked.rs valid grammar in classify_marker_line, while its block is dropped for every runtime in RENDER_RUNTIMES. Do not add it to RENDER_RUNTIMES and do not name it in the expected list of the unknown-label error. Test it at the grammar level and with one full upgrade of a project whose verify skill has such a block: no blocked row, the block is in no live root. Write no code comments.",
+  "action": "STATE: the cleanup is committed, tested twice, and the full suite is green at 13116869a. A judge found two gaps. LEFT TO DO: (1) BEE-ELDER. Releases v2.75.0 to v2.136.2 render .opencode/agent/bee-elder.md when team.opencode.advisor names a model; AGENT_RELEASES in retired_opencode.rs has no such row, because the lists came from the committed trees of this repo, which never had that file. Failing test first: the committed file with a model line, rendered as v2.136.2 renders it, goes; alone in .opencode it goes too and gives the notice; an edited one stays as edited. Then add the row. The judge computed these sha256 values of the file without its model line: 998a3d7f88f3cf18c51d43ce7694e3a1ec465464274df20e941632f8f6e22887 (v2.75.0 to v2.109.0), 91f6885968bd8ff5e66e30ff80e6d8802d7372c1022e4144ea5224920d8eddd9 (v2.110.0 to v2.113.0), 52e5d788b9df3ef81af01aedb3d9c71d0e76688689a63b8a2d900bbce5008432 (v2.114.0 to v2.136.2). Do not trust them: compute them again from the templates AND the render code of each tag, because the deny list can differ between tags, and render the real file one time with the published 2.136.2 binary in a throwaway project to prove the last value. Ask the same question for every other template and permission row of those tags: name each agent file that a release could write and that the list does not have. (2) WINDOWS CI. The cleanup tests read v2.136.2 and other tags with git; .github/workflows/windows.yml checks out one commit with no tags, so the suite would be red there. Give its checkout the same fetch-depth: 0 as .github/workflows/ci.yml. Read each new cleanup test for other Windows faults: path separators in expected names, autocrlf of the runner, unix-only calls with no cfg. THE FULL CONTRACT OF THE CELL: Read CONTEXT.md first; D4 and its proof sources are the contract. Add onboard/retired_opencode.rs. It makes plan items with action remove_retired_opencode, and kept rows. UNITS: a folder in .opencode/skills with a bee name or a row in managed.verify_skills; the file plugins/bee-guard.ts; an agent file agent/bee-<name>.md with a present or retired bee name; and last the sidecar and the version stamp of the skill root. A unit goes only when ALL hold. (1) LINKS: no path part from .opencode to a file is a link; no live skill root (each root in REPO_SKILL_TARGETS) resolves into or above the real .opencode; and no first-level entry of a live root is a link whose target is in the unit. (2) HEAD: read the project content with git ls-tree of HEAD and the blob reader in unmarked.rs. Each file on disk in the unit has a HEAD blob with the same raw bytes, and disk holds no other file. No git, no commit, a failed call or a read error means keep. (3) NO EDIT: prove the HEAD content of the whole unit, not the disk content. For a skill: the sidecar row, or the tag of the recorded version, with the functions in unmarked.rs and the literal runtime opencode (never runtime_for_target_kind, which gives claude for an unknown kind); for a verify skill: the hashes in managed.verify_skills; for the plugin and an agent file: a const list of released sha256 values, for an agent file without its model line. This proof may compare with line ends as LF; check (2) may not. Because the proof reads HEAD, a unit that a failed run removed only in part is still proven, and the next run finishes it. Make the const lists from the release tags with a script in .bee/tmp and give its output in the report. The sidecar and the stamp go only when no bee skill stays in that root. APPLY: directly before the first delete of a unit run (1), (2) and (3) again; keep the unit when one fails. Delete file by file with Writes::remove_file. Add Writes::remove_empty_dir on std::fs::remove_dir; a folder that is not empty stays and is no error. Remove empty folders from the inside out, up to .opencode. Never call remove_tree, remove_dir_all or apply_remove_skill. Run the cleanup only when the skill sync is not blocked. A row of managed.verify_skills for .opencode goes when its folder is gone, also when .opencode was already gone before the run. OUTPUT: kept units go to skills.skipped as {skill, target: retired-opencode, reason}, ONE row for each reason, with all names in the text. Each text holds the words: it stays untouched (onboard/mod.rs prints only such a row as kept, and the installers show only that). One remedy for each reason: not in the last commit: commit it and upgrade again, or delete it; edited or no proof: keep it as your own file, or delete it; link: remove the link yourself; no git: delete it by hand. In a run that removes or keeps a unit, add ONE notice, in the plan and in the apply: bee no longer supports OpenCode; the number of files that go and their folder; OpenCode sessions in this project run without bee guards; a file that you restore from git goes again on the next upgrade; when the config has a team.opencode key, that bee does not read it; and the names of other entries in .opencode (first two levels) that stay because they are not from bee. The present tense differs: the plan says will remove, the apply says removed. No unit means no row, no notice and no plan item. scripts/install.sh: the filter in preview_plan must also show this notice, so that a person sees it before the question. scripts/install.ps1 has no preview; its last filter already shows notices. hooks/write_guard/guards.rs: change the prefix .opencode/skills/ of SKILL_PROJECTION_PREFIXES to .opencode/, so that a project with no open work can commit the cleanup. TESTS first, in tests.rs, and see them fail: unchanged and committed goes, with the fixture bytes from tag v2.136.2 and its sidecar, not from helpers of this branch; each keep reason; a link in the path; a live root linked to .opencode/skills; one live skill linked into .opencode; HEAD moves or a file changes between plan and apply; one delete fails and the next run finishes; an extra file that comes after the plan survives; a second apply is empty; .opencode already gone with ledger rows left; a user file beside bee files; the printed line starts with kept. RETIRED LABEL (onboard/render.rs): after rmoc-2 a project skill in .bee/verify with a <!-- bee:only opencode --> block is refused as malformed, and blocks (blocked_verify_skill). That breaks the rule that an upgrade gives no error (D3). Make the label of RETIRED_RUNTIME in unmarked.rs valid grammar in classify_marker_line, while its block is dropped for every runtime in RENDER_RUNTIMES. Do not add it to RENDER_RUNTIMES and do not name it in the expected list of the unknown-label error. Test it at the grammar level and with one full upgrade of a project whose verify skill has such a block: no blocked row, the block is in no live root. Write no code comments. BINARY RULE: never write a built bee into the .bee/bin of a real checkout, and never run an installer or onboard --apply with a target whose .bee/bin/bee is a link. The folder $CARGO_TARGET_DIR is shared, so directly after your build copy release/bee to .bee/tmp in this worktree and use only that copy.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts -- onboard install write_guard",
   "must_haves": {
     "why": "The owner chose the cleanup, and no content of a project can be lost.",
@@ -56,48 +60,40 @@
   "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": "rmoc-w6",
-    "outcome": "Upgrade cleans unchanged committed OpenCode files and keeps the rest with a reason",
+    "worker": "rmoc-w6c",
+    "outcome": "bee-elder agent file of each release goes on upgrade; the Windows test job fetches tags",
     "files_changed": [
-      "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
-      "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
-      "packages/bee-rs/crates/bee/src/onboard/apply.rs",
-      "packages/bee-rs/crates/bee/src/onboard/mod.rs",
-      "packages/bee-rs/crates/bee/src/onboard/plan.rs",
-      "packages/bee-rs/crates/bee/src/onboard/render.rs",
+      ".github/workflows/windows.yml",
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
       "packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs",
-      "packages/bee-rs/crates/bee/src/onboard/tests.rs",
-      "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
-      "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
-      "scripts/install.sh",
-      "packages/bee-rs/crates/bee/src/doctor.rs"
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
     ],
     "deviations": [
-      "Two commits for this cell (dab71eb4c, 809b84b1f): the red doctor test had to be fixed before the cell could be proven",
-      "The implementation was written before its tests, which were then seen to fail with the plan items switched off",
-      "The notice is in retired_opencode.rs, so notices.rs, skills.rs and templates.rs are unchanged",
-      "No knowledge concept edited: the cell forbids edits outside its files and rmoc-5 owns the docs",
-      "Release checksum script .bee/tmp/rmoc6-hashes.py, rerun read-only: tags=302, tags_with_plugin=179, other_paths=[], agent body differs from template in 0, 5 plugin and 28 agent sha256 values; retired_opencode.rs holds 33",
-      "sync-ack: The cell forbids edits outside its listed files and rmoc-5 owns the docs; the suspect concepts were not re-read, so none is confirmed here"
+      "Commit trailer names Claude Sonnet 5.6, the model that did the work, not Opus 5.6",
+      "sync-ack: The four concepts are suspect only because they anchor onboard/tests.rs and the onboarding folder; the edit adds one agent row and one test and changes no behavior that they state. The owning onboarding concept is updated in the commit."
     ],
     "friction": null,
-    "capped_at": "2026-12-23T16:45:36.506Z",
+    "capped_at": "2026-12-23T19:36:12.483Z",
     "behavior_change": true,
-    "verification_evidence": "cell verify: 954 and 30 passed, 0 failed; cargo clippy -D warnings exit 0; whole suite not run",
+    "verification_evidence": "cell verify 972 and 30 passed; critical_signatures 15, knowledge_ratchet 2, pointer_integrity 10 passed; clippy -D warnings clean; built binary upgraded a project written by the published 2.136.2 binary and .opencode was gone",
     "verify_output": "green:unit",
     "verify_passed": true,
     "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
     "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts -- onboard install write_guard",
-    "claimed_at": "2026-12-23T16:42:38.379Z",
+    "claimed_at": "2026-12-23T19:25:29.000Z",
     "verified_at": null,
     "baseline": null,
     "reaction": null,
     "skipped": null,
     "unknowns": null,
-    "found": null,
+    "found": [
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md is over 400 lines, past the 300-line split rule"
+    ],
     "stopped": null,
-    "knowledge_delta": [],
-    "sync_ack": "The cell forbids edits outside its listed files and rmoc-5 owns the docs; the suspect concepts were not re-read, so none is confirmed here",
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md"
+    ],
+    "sync_ack": "The four concepts are suspect only because they anchor onboard/tests.rs and the onboarding folder; the edit adds one agent row and one test and changes no behavior that they state. The owning onboarding concept is updated in the commit.",
     "mistakes": [
       {
         "wrong": "doctor.rs test still installed into .opencode/skills after rmoc-2 removed that home and stayed red",
@@ -106,39 +102,211 @@
       }
     ],
     "no_principles_used": true,
-    "changed_lines": 2,
+    "changed_lines": 80,
     "report": {
-      "outcome": "An upgrade removes the unchanged and committed bee files in .opencode/, keeps and names each other file with its reason, and tells the end of OpenCode support before the installer question",
-      "commit": "809b84b1f8e202aad816c869c9e168900fcb7cad",
+      "outcome": "bee-elder agent file of each release goes on upgrade; the Windows test job fetches tags",
+      "commit": "55f076011597e1e51041c17572425917dfa40a24",
       "files": [
-        "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
-        "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
-        "packages/bee-rs/crates/bee/src/onboard/apply.rs",
-        "packages/bee-rs/crates/bee/src/onboard/mod.rs",
-        "packages/bee-rs/crates/bee/src/onboard/plan.rs",
-        "packages/bee-rs/crates/bee/src/onboard/render.rs",
+        ".github/workflows/windows.yml",
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
         "packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs",
-        "packages/bee-rs/crates/bee/src/onboard/tests.rs",
-        "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
-        "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
-        "scripts/install.sh",
-        "packages/bee-rs/crates/bee/src/doctor.rs"
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
       ],
-      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts -- onboard install write_guard — green:unit — cell verify: 954 and 30 passed, 0 failed; cargo clippy -D warnings exit 0; whole suite not run",
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts -- onboard install write_guard — green:unit — cell verify 972 and 30 passed; critical_signatures 15, knowledge_ratchet 2, pointer_integrity 10 passed; clippy -D warnings clean; built binary upgraded a project written by the published 2.136.2 binary and .opencode was gone",
       "deviations": [
-        "Two commits for this cell (dab71eb4c, 809b84b1f): the red doctor test had to be fixed before the cell could be proven",
-        "The implementation was written before its tests, which were then seen to fail with the plan items switched off",
-        "The notice is in retired_opencode.rs, so notices.rs, skills.rs and templates.rs are unchanged",
-        "No knowledge concept edited: the cell forbids edits outside its files and rmoc-5 owns the docs",
-        "Release checksum script .bee/tmp/rmoc6-hashes.py, rerun read-only: tags=302, tags_with_plugin=179, other_paths=[], agent body differs from template in 0, 5 plugin and 28 agent sha256 values; retired_opencode.rs holds 33"
+        "Commit trailer names Claude Sonnet 5.6, the model that did the work, not Opus 5.6"
       ],
-      "mistakes": [
-        "doctor.rs test still installed into .opencode/skills after rmoc-2 removed that home and stayed red — rmoc-2 would have carried doctor.rs in its files — check"
+      "mistakes": [],
+      "found": [
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md is over 400 lines, past the 300-line split rule"
       ],
-      "patch_id": "5da4beb831f5c0f9ea63c9159cb92edfb8d51c16"
+      "knowledge_used": [],
+      "patch_id": "58f4b31654c36e8aa37694bb02ed5b7c3c8173e4"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-23T18:09:05.050Z",
+    "reopened_reason": "The independent test (c560f060a, reports/live-upgrade.md) found three gaps against D4: a forced downgrade skips the cleanup, an unreadable .opencode/skills is not named, a folder in place of a bee file is not named.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "NEEDS_REVISION",
+        "checks": [
+          {
+            "id": "truth-1-removes-each-and-nothing-else",
+            "status": "FAIL",
+            "evidence": "The 'nothing else' half holds: retired_opencode.rs:551-558 compares raw disk bytes with HEAD blobs, and :492 repeats the check before the deletes. The 'each' half fails for .opencode/agent/bee-elder.md. AGENT_RELEASES (retired_opencode.rs:28-107) has no bee-elder, so unit_of (:156-158) returns None. Releases v2.75.0 to v2.136.2 render that file when team.opencode.advisor names a model: at v2.136.2, agents.rs:263 compute_opencode_agent_file_plan walks each template, templates.rs:508 maps bee-elder to advisor, and the permission table has a bee-elder row. The cell asks for 'agent/bee-<name>.md with a present or retired bee name', and bee-elder is a present name (templates.rs:493).",
+            "failure_signature": "committed-unchanged-bee-elder-agent-file-not-removed"
+          },
+          {
+            "id": "truth-2-kept-named-second-run-empty",
+            "status": "FAIL",
+            "evidence": "The same file has no true reason. Beside other bee units, foreign() (retired_opencode.rs:319-328) lists agent/bee-elder.md under 'because they are not from bee', which is false. When it is the only bee file left, items and kept are empty, so :468 skips foreign() and :197 gives no notice. The other keep reasons and the empty second run are covered by assert_settled in onboard/tests.rs.",
+            "failure_signature": "bee-elder-agent-file-named-as-not-from-bee-or-silent"
+          },
+          {
+            "id": "truth-3-no-recursive-delete-and-resume",
+            "status": "PASS",
+            "evidence": "remove() (retired_opencode.rs:488-511) uses only remove_file and remove_empty_dir, which is std::fs::remove_dir in apply.rs. The proof reads HEAD (:559-579), so a half-removed unit is still proven. Red without it: onboard/tests.rs:7304 the_next_run_finishes_a_unit_after_a_failed_delete."
+          },
+          {
+            "id": "truth-4-person-sees-before-question",
+            "status": "PASS",
+            "evidence": "scripts/install.sh:717 passes the notice in preview_plan, called at :719 before confirm at :745. install.ps1:583 prints the unfiltered dry run. Test: installer_contracts.rs:689."
+          },
+          {
+            "id": "decision-D4-e97b5471",
+            "status": "FAIL",
+            "evidence": "The safety half holds: links (retired_opencode.rs:529, :540), HEAD bytes (:551-558), no git means keep (:548), whole-unit HEAD proof (:560-579). 'Each other file stays, and bee names it with the reason' fails for bee-elder.md, as above. For the other ten agent names and the plugin, I recomputed the checksums over 302 tags: none missing, none extra.",
+            "failure_signature": "committed-unchanged-bee-elder-agent-file-not-removed"
+          },
+          {
+            "id": "left-to-do-1-forced-downgrade",
+            "status": "PASS",
+            "evidence": "plan.rs:1762-1767 scans on a forceable block with the flag. onboard/tests.rs:7640, :7813 and :7828."
+          },
+          {
+            "id": "left-to-do-2-to-4-errors-and-types",
+            "status": "PASS",
+            "evidence": "blocked_folder and blocked_above (retired_opencode.rs:287-305), wrong type (:461-466, :537). Tests: a_folder_that_bee_cannot_read_is_named_once_and_nothing_under_it_goes, a_folder_in_place_of_a_bee_file_stays_and_is_named, a_file_in_place_of_a_folder_is_the_one_path_named."
+          },
+          {
+            "id": "left-to-do-5-notice-text",
+            "status": "PASS",
+            "evidence": "retired_opencode.rs:202 has the 'Commit the removal: until then' text; delivery.md:12 and config-reference.md:203 agree."
+          },
+          {
+            "id": "retired-label",
+            "status": "PASS",
+            "evidence": "render.rs classify_marker_line accepts RETIRED_RUNTIME, and RENDER_RUNTIMES does not hold it. Tests: the_retired_label_is_valid_and_its_block_is_in_no_render and an_upgrade_of_a_verify_skill_with_an_opencode_block_blocks_nothing."
+          },
+          {
+            "id": "prohibition-comments",
+            "status": "PASS",
+            "evidence": "No added comment line in dab71eb4c, 809b84b1f or 70a571696."
+          },
+          {
+            "id": "prohibition-files",
+            "status": "PASS",
+            "evidence": "Each changed file is in the cell list, doctor.rs and the three docs included."
+          },
+          {
+            "id": "prohibition-main",
+            "status": "PASS",
+            "evidence": "The branch commits are not on main."
+          }
+        ],
+        "failure_signature": "committed-unchanged-bee-elder-agent-file-not-removed",
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-23T19:25:18.050Z"
+      },
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "truth-1-removes-each-and-nothing-else",
+            "status": "PASS",
+            "evidence": "'Each': bee-elder is now in AGENT_RELEASES (retired_opencode.rs:53-60). I recomputed every agent file from template plus permission row over all 179 tags that render OpenCode (v2.4.5..v2.136.2, one unchanged render function body): 31 distinct agent hashes and 5 plugin hashes, none missing and none extra. 'Nothing else': raw disk bytes must equal the HEAD blob (:559-566), the no-edit proof reads HEAD (:567-588), and the check repeats before the deletes (:500). Red without it: onboard/tests.rs:7077, :7110, :7165, :7275, :7531, :7953."
+          },
+          {
+            "id": "truth-2-kept-named-second-run-empty",
+            "status": "PASS",
+            "evidence": "plan_unit records each keep (retired_opencode.rs:485-488), rows() gives one row per reason (:225-240), apply adds late keeps (apply.rs:1441-1444, :1564-1565). bee-elder no longer reaches foreign() as 'not from bee', because unit_of knows it (:164-167). Red without it: assert_settled (tests.rs:7047), used at :7077, :7110, :7165, :7742 and :7953; the last also asserts that the notice has no 'not from bee'."
+          },
+          {
+            "id": "truth-3-no-recursive-delete-and-resume",
+            "status": "PASS",
+            "evidence": "remove() (retired_opencode.rs:496-519) calls only remove_file and remove_empty_dir, which is std::fs::remove_dir (apply.rs:123-129). The proof uses the HEAD content of the whole unit, so a part-removed unit is still proven. The marks stay while a bee skill has files (:497, :521-527). Red without it: tests.rs:7304."
+          },
+          {
+            "id": "truth-4-person-sees-before-question",
+            "status": "PASS",
+            "evidence": "The scripts/install.sh preview_plan filter passes the notice and kept rows, and runs before 'confirm Apply this onboarding plan'. scripts/install.ps1:583 prints the unfiltered dry run before Confirm-Step at :618. Red without it for install.sh: tests/installer_contracts.rs:689, plus onboard/tests.rs:7887 for the printed lines."
+          },
+          {
+            "id": "decision-D3-config-key-and-label",
+            "status": "PASS",
+            "evidence": "The cleanup only reads the key (has_team_key, retired_opencode.rs:242-248). render.rs:193 accepts the retired label without adding it to RENDER_RUNTIMES. Tests: an_upgrade_leaves_a_config_with_opencode_keys_byte_for_byte, render.rs:499, onboard/tests.rs:7904."
+          },
+          {
+            "id": "decision-D4-e97b5471",
+            "status": "PASS",
+            "evidence": "Links: retired_opencode.rs:537, :345 and :548. HEAD bytes: :559-566. No git or a failed call keeps the unit: :556-558. Skill proof by sidecar row or stamp tag: unmarked.rs:487-528. Over 179 tags, all 6765 committed bee-* skill copies equal the skill source of their tag, so the tag proof covers bee-design* of v2.80.0..v2.136.1, whose sidecars have no design rows. Verify skills use the ledger row (:583). Tests: tests.rs:7211, :7239, :7258, :7363, :7409, :7475, :7589."
+          },
+          {
+            "id": "left-to-do-1-bee-elder",
+            "status": "PASS",
+            "evidence": "The three values are confirmed: 998a3d7f v2.75.0..v2.109.0, 91f68859 v2.110.0..v2.113.0, 52e5d788 v2.114.0..v2.136.2. No other template or permission row lacks an entry. The test covers all three eras, alone and beside other units, and edited (tests.rs:7953). I did not repeat the live render with the published binary."
+          },
+          {
+            "id": "left-to-do-2-windows-ci",
+            "status": "PASS",
+            "evidence": ".github/workflows/windows.yml:36-38 sets fetch-depth: 0 on verify-windows, the job that runs the suite; install-ps1-syntax needs no tags. By reading: Unix-only calls are behind cfg(unix), expected names use forward slashes, paths go through join_rel, fixture repos set core.autocrlf=false, and fixture bytes come from git show. There is no Windows run as evidence."
+          },
+          {
+            "id": "prohibition-comments",
+            "status": "PASS",
+            "evidence": "No added comment line in dab71eb4c, 809b84b1f, 70a571696 or 55f076011."
+          },
+          {
+            "id": "prohibition-files",
+            "status": "PASS",
+            "evidence": "Every file in the four commits is in the files list of the cell."
+          },
+          {
+            "id": "prohibition-main",
+            "status": "PASS",
+            "evidence": "55f076011 is not an ancestor of main; dab71eb4c is only on wt/remove-opencode."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-23T19:36:02.007Z"
+      }
+    ],
+    "reopened_for_rework": {
+      "at": "2026-12-23T19:25:18.050Z",
+      "reason": "NEEDS_REVISION semantic-judge verdict recorded after cap"
+    },
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "An upgrade removes each unchanged and committed bee file in .opencode/ and nothing else",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs"
+          },
+          {
+            "requirement": "Each kept file is named with its reason, and a second upgrade changes nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "retired_opencode.rs has no recursive delete, and an upgrade after a failed delete finishes the unit",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs"
+          },
+          {
+            "requirement": "The person sees the end of OpenCode support and the removal before the question of the installer",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T19:36:12.625Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "no herding job names this cell: no session is attributable to it"
