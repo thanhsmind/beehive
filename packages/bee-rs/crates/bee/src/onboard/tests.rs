@@ -4479,6 +4479,50 @@ mod principles_on_the_hub {
         }
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn the_switch_on_a_shared_skill_folder_keeps_the_copies_and_names_only_the_edited_one() {
+        let fx = fixture();
+        for id in IDS {
+            write(&fx.root.join("skills").join(id).join("SKILL.md"), "principle\n");
+        }
+        std::fs::create_dir_all(fx.repo.join(".agents/skills")).unwrap();
+        std::fs::create_dir_all(fx.repo.join(".claude")).unwrap();
+        std::os::unix::fs::symlink("../.agents/skills", fx.repo.join(".claude/skills")).unwrap();
+        apply(&fx, &[]);
+        let copy = |id: &str| fx.repo.join(".agents/skills").join(id).join("SKILL.md");
+        write(&copy(IDS[0]), "my alpha\n");
+        for id in IDS {
+            write(&fx.root.join("skills").join(id).join("SKILL.md"), "principle two\n");
+        }
+        let _hub = switching_hub(None);
+        let edited_rows = |payload: &Value| -> Vec<(String, String)> {
+            payload["skills"]["skipped"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|s| s["reason"].as_str().unwrap_or("").contains("it stays untouched"))
+                .map(|s| (s["target"].as_str().unwrap().into(), s["skill"].as_str().unwrap().into()))
+                .collect()
+        };
+        let want = vec![("repo-agents".to_string(), IDS[0].to_string())];
+
+        let first = plan(&fx, &["--skillstation"]);
+        assert!(principle_removals(&first).is_empty(), "{first}");
+        assert_eq!(edited_rows(&first), want, "{first}");
+        let a = apply(&fx, &["--skillstation"]);
+
+        assert_eq!(edited_rows(&a), want, "{a}");
+        assert!(config_text(&fx).contains("\"hub\""), "{a}");
+        for argv in [vec![], vec!["--skillstation"]] {
+            apply(&fx, &argv);
+            assert_eq!(std::fs::read_to_string(copy(IDS[0])).unwrap(), "my alpha\n", "{argv:?}");
+            assert_eq!(std::fs::read_to_string(copy(IDS[1])).unwrap(), "principle two\n", "{argv:?}");
+            assert_eq!(edited_rows(&plan(&fx, &argv)), want, "{argv:?}");
+        }
+        assert_eq!(plan(&fx, &[])["plan"], json!([]));
+    }
+
     mod edited_links {
         use super::*;
         use super::super::unmarked_marker::tag_source;
@@ -6675,6 +6719,92 @@ mod unmarked_marker {
         std::fs::create_dir_all(fx.repo.join(real).join("skills")).unwrap();
         std::fs::create_dir_all(fx.repo.join(link)).unwrap();
         std::os::unix::fs::symlink(format!("../{real}/skills"), fx.repo.join(link).join("skills")).unwrap();
+    }
+
+    fn planned_skill_targets(payload: &Value) -> Vec<String> {
+        let mut targets: Vec<String> = payload["plan"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| matches!(i["action"].as_str(), Some("sync_skill" | "remove_skill")))
+            .map(|i| i["target"].as_str().unwrap().to_string())
+            .collect();
+        targets.sort();
+        targets.dedup();
+        targets
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_shared_skill_folder_keeps_an_edit_over_two_releases_without_a_tag() {
+        let layouts: [(&[&str], &str, &str, &[&str]); 4] = [
+            (&[".claude", ".opencode"], ".agents", "repo-opencode", &["repo-opencode"]),
+            (&[".agents", ".opencode"], ".claude", "repo-opencode", &["repo-opencode"]),
+            (&[".opencode"], ".claude", "repo-opencode", &["repo-agents", "repo-opencode"]),
+            (&[".claude"], ".agents", "repo-agents", &["repo-agents", "repo-opencode"]),
+        ];
+        for (links, real, managed, targets) in layouts {
+            let fx = source_fixture();
+            for link in links {
+                link_skill_roots(&fx, link, real);
+            }
+            assert_eq!(planned_skill_targets(&plan(&fx, &[])), targets, "{links:?}: first install");
+            apply(&fx, &[]);
+            assert_second_apply_is_empty(&fx);
+            assert!(!read(&skill_file(&fx, real, "bee-notes")).contains("for claude"), "{links:?}");
+            write(&skill_file(&fx, real, "bee-notes"), "my notes\n");
+            let want = vec![row(managed, "bee-notes")];
+
+            for (round, version) in [NEXT_VERSION, "999.9.8"].iter().enumerate() {
+                set_version(&fx, version);
+                let body = format!("release {round}\n");
+                for skill in ["bee-hive", "bee-notes"] {
+                    write(&fx.root.join("skills").join(skill).join("SKILL.md"), &body);
+                }
+                if round == 1 {
+                    std::fs::remove_dir_all(fx.root.join("skills/bee-retired")).unwrap();
+                }
+                let case = format!("{links:?} on {real}, {version}");
+
+                let p = plan(&fx, &[]);
+                assert_eq!(planned_skill_targets(&p), targets, "{case}: {p}");
+                assert_eq!(all_kept(&p), want, "{case}: {p}");
+                let (_, a) = apply_coded(&fx);
+
+                assert_same_rows(&p, &a);
+                assert_eq!(a["recheck"], "up_to_date", "{case}: {a}");
+                assert_eq!(read(&skill_file(&fx, real, "bee-notes")), "my notes\n", "{case}");
+                assert_eq!(read(&skill_file(&fx, real, "bee-hive")), body, "{case}");
+                assert_eq!(skill_dir(&fx, real, "bee-retired").exists(), round == 0, "{case}");
+                assert_second_apply_is_empty(&fx);
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_design_only_sync_on_a_shared_skill_folder_keeps_an_edit_and_upgrades_the_rest() {
+        let fx = source_fixture();
+        link_skill_roots(&fx, ".claude", ".agents");
+        apply(&fx, &["--design-packs", "web"]);
+        write(&skill_file(&fx, ".agents", "bee-design"), "my core\n");
+        let want = vec![row("repo-agents", "bee-design")];
+        for (version, body) in [(NEXT_VERSION, "design two\n"), ("999.9.8", "design three\n")] {
+            set_version(&fx, version);
+            for skill in ["bee-design", "bee-design-web"] {
+                write(&fx.root.join("packages/bee/design").join(skill).join("SKILL.md"), body);
+            }
+
+            let p = plan(&fx, &["--plugin-source"]);
+            assert_eq!(planned_skill_targets(&p), ["repo-agents", "repo-opencode"], "{version}: {p}");
+            assert_eq!(all_kept(&p), want, "{version}: {p}");
+            let a = apply(&fx, &["--plugin-source"]);
+
+            assert_same_rows(&p, &a);
+            assert_eq!(read(&skill_file(&fx, ".agents", "bee-design")), "my core\n", "{version}");
+            assert_eq!(read(&skill_file(&fx, ".agents", "bee-design-web")), body, "{version}");
+            assert_eq!(plan(&fx, &["--plugin-source"])["plan"], json!([]), "{version}");
+        }
     }
 
     #[cfg(unix)]

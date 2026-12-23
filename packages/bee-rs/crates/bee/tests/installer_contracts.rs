@@ -860,6 +860,12 @@ fn install_ps1_design_offer_reads_the_field_and_gates_the_terminal_read_host() {
 
 #[cfg(unix)]
 fn clone_install_sh(sandbox: &std::path::Path, recorded: &str) -> (bool, String, String) {
+    let record = serde_json::json!({"schema_version": "1.0", "bee_version": recorded}).to_string();
+    clone_install_sh_over(sandbox, Some(&record))
+}
+
+#[cfg(unix)]
+fn clone_install_sh_over(sandbox: &std::path::Path, record: Option<&str>) -> (bool, String, String) {
     use std::os::unix::fs::PermissionsExt;
     let mut args = prepare_install_sh_sandbox(sandbox);
     let origin = sandbox.join("src");
@@ -905,11 +911,9 @@ fn clone_install_sh(sandbox: &std::path::Path, recorded: &str) -> (bool, String,
 
     let host = sandbox.join("host");
     std::fs::create_dir_all(host.join(".bee")).unwrap();
-    std::fs::write(
-        host.join(".bee/onboarding.json"),
-        serde_json::json!({"schema_version": "1.0", "bee_version": recorded}).to_string(),
-    )
-    .unwrap();
+    if let Some(record) = record {
+        std::fs::write(host.join(".bee/onboarding.json"), record).unwrap();
+    }
 
     let lone = sandbox.join("lone");
     std::fs::create_dir_all(&lone).unwrap();
@@ -940,6 +944,27 @@ fn install_sh_clone_goes_on_without_a_word_when_the_recorded_tag_cannot_be_fetch
     assert!(ok, "a missing tag stopped install.sh:\n{output}");
     assert!(log.contains("refs/tags/v1.0.9"), "the fetch was never tried: {log:?}");
     assert!(!output.contains("v1.0.9"), "a failed tag fetch is not silent:\n{output}");
+}
+
+#[cfg(unix)]
+#[test]
+fn install_sh_clone_reads_the_project_version_from_a_record_with_a_nested_one() {
+    let sandbox = tempfile::tempdir().unwrap();
+    let record = "{\n  \"schema_version\": \"1.0\",\n  \"bee_version\": \"1.2.3\",\n  \"managed\": {\n    \"bee_version\": \"1.0.9\"\n  }\n}\n";
+    let (ok, output, log) = clone_install_sh_over(sandbox.path(), Some(record));
+    assert!(ok, "install.sh failed from a clone:\n{output}");
+    assert!(log.lines().any(|l| l == "v1.2.3"), "the clone holds no v1.2.3 tag: {log:?}");
+    assert!(!log.contains("v1.0.9"), "the nested version was fetched: {log:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn install_sh_clone_installs_a_project_with_no_record_and_fetches_no_tag() {
+    let sandbox = tempfile::tempdir().unwrap();
+    let (ok, output, log) = clone_install_sh_over(sandbox.path(), None);
+    assert!(ok, "a first install from a clone failed:\n{output}");
+    assert!(log.is_empty(), "a project with no record fetched {log:?}");
+    assert!(sandbox.path().join("host/.bee/onboarding.json").is_file(), "{output}");
 }
 
 #[cfg(unix)]
