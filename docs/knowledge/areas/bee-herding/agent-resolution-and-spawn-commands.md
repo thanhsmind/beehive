@@ -90,8 +90,8 @@ Any other slot shape (`kind: "herding"` with no agent, a plain model name like
 `"sonnet"`, `{"kind":"cli",...}`, null, absent) is skipped and falls through.
 A slot naming an agent not declared in `herding.agents` fails closed with a typed
 `UnknownAgent` error listing every known key — never a silent fallback.
-`<runtime>` resolves to `BEE_RUNTIME` when it names `claude`, `codex`, or
-`opencode`, defaulting to `claude`.
+`<runtime>` resolves to `BEE_RUNTIME` when it names `claude` or `codex`,
+defaulting to `claude`.
 
 When the key is absent, invalid, or empty, the command built is byte-equivalent
 to the pre-existing hardcoded `claude -p ... --model sonnet --max-turns ...

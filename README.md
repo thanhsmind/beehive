@@ -4,7 +4,7 @@
 ![backlog declined](https://img.shields.io/badge/backlog%20declined-1-red) ![backlog done](https://img.shields.io/badge/backlog%20done-48-brightgreen) ![backlog parked](https://img.shields.io/badge/backlog%20parked-0-yellow) ![backlog in-flight](https://img.shields.io/badge/backlog%20in--flight-4-blue) ![backlog proposed](https://img.shields.io/badge/backlog%20proposed-29-lightgrey)
 <!-- BEE:BACKLOG-BADGES:END -->
 
-**bee** is a lightweight, *validate-first* agentic-development plugin suite for **Claude Code**, **Codex**, **OpenCode**, **Pi**, and **agy**. It turns "vibe-coding with an AI" into a staged, gated workflow where the agent proves each step before taking the next, records what it learns, and gets less wrong over time.
+**bee** is a lightweight, *validate-first* agentic-development plugin suite for **Claude Code**, **Codex**, **Pi**, and **agy**. It turns "vibe-coding with an AI" into a staged, gated workflow where the agent proves each step before taking the next, records what it learns, and gets less wrong over time.
 
 It is distilled from seven upstream systems (khuym, claudekit, gsd-core, gstack, repository-harness, superpowers, compound-engineering) — bee keeps only the pieces that hold up in daily practice for a solo developer and throws away the rest.
 
@@ -408,7 +408,7 @@ The example above is the minimal form. A fresh config seeds **`code` · `read` �
 | herding pane | `{ "kind": "herding", "agent": "agy-flash", "fallback": "default" }` | every purpose of this slot routes through `bee herding run` as a live pane agent (see [Herding](#herding--the-autonomous-cockpit-and-external-agents)); optional `fallback: "default"` re-dispatches a failed run through the runtime's own default path — absent, a failure stays loud and the pane is kept as forensics |
 | `null` | `null` | the runtime can't switch models — the role is enforced as a prompt budget instead |
 
-Ready-made pairs to copy — mixing a cheap implementer with an adversarial reviewer from a *different* vendor — live in **[docs/model-presets.md](docs/model-presets.md)**: `all-claude` (default), `all-claude-tuned`, `gpt-adversarial-review` (Codex reviews read-only), `codex-implements`, `antigravity-review` (Gemini/agy), `opencode-review`, `budget`. A runnable external-executor sample sits in `.bee/config-sample-cli-executors.json`. Two constraints never bend: the `review` slot must be read-only, and every `[DONE]` from an external executor is re-verified and judge-checked by the orchestrator — no spot-check exception.
+Ready-made pairs to copy — mixing a cheap implementer with an adversarial reviewer from a *different* vendor — live in **[docs/model-presets.md](docs/model-presets.md)**: `all-claude` (default), `all-claude-tuned`, `gpt-adversarial-review` (Codex reviews read-only), `codex-implements`, `antigravity-review` (Gemini/agy), `budget`. A runnable external-executor sample sits in `.bee/config-sample-cli-executors.json`. Two constraints never bend: the `review` slot must be read-only, and every `[DONE]` from an external executor is re-verified and judge-checked by the orchestrator — no spot-check exception.
 
 ---
 
@@ -424,7 +424,7 @@ Ready-made pairs to copy — mixing a cheap implementer with an adversarial revi
 | **dispatch** | a cold loop, on a fixed interval | Each iteration is fresh, no memory: picks the highest-impact safe backlog candidate, starts a working agent in a fresh worktree — never lands anything. Armed **only** by an owner-created enable-marker file (`touch` to arm, `rm` to disarm — a human gesture, never automated) |
 | **merge** | you, single-shot | Finds a bee-finished worktree, merges it behind the configured verify command, cleans up, stops. A red verify stops cold — no retry |
 | **wave** | the orchestrator | Briefs several *already-running* workers at once and waits on all of them together |
-| **run** | the orchestrator | Starts **one** bee-ignorant external agent (agy, codex, opencode, …) in a fresh pane and hands it a job through the file mailbox — see below |
+| **run** | the orchestrator | Starts **one** bee-ignorant external agent (agy, codex, pi, …) in a fresh pane and hands it a job through the file mailbox — see below |
 
 ### How `bee herding run` hands a job to an external agent
 
@@ -693,7 +693,7 @@ The six core hooks are tabled above; `bee hook model-guard`, `bee hook tools-log
 | Doc | Read when |
 |---|---|
 | [config-reference.md](docs/config-reference.md) | You want to configure `.bee/config.json` — team/ceiling, commands, bypass, uat/staging (with a sample to copy) |
-| [model-presets.md](docs/model-presets.md) | Copy-paste model pairs: all-Claude, Codex-reviews, Codex-implements, Gemini/agy, opencode, budget |
+| [model-presets.md](docs/model-presets.md) | Copy-paste model pairs: all-Claude, Codex-reviews, Codex-implements, Gemini/agy, budget |
 | [00-vision.md](docs/00-vision.md) | You want the principles and non-goals |
 | [01-distillation.md](docs/01-distillation.md) | What bee took from each upstream framework, and what it rejected |
 | [02-architecture.md](docs/02-architecture.md) | Plugin layout, dual-runtime support, runtime files, cell schema, state model |

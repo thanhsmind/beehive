@@ -196,8 +196,6 @@ first runtime, rendering a known agent file is unconditional and writes
 no `model:` line — the model reaches the worker only through the
 dispatch payload's model param. The drift check flips accordingly: a
 PRESENT model line in an agent file is the drift, not a missing one.
-Opencode is unchanged on purpose — there the rendered file IS the
-enforcement (see Open Gaps).
 
 **B15 — Blind-lane and hat-wave seats carry their own roles, and an empty
 seat yields to the advisor** (lane-model-diversity D1/D2/D3/D4/D5). The
@@ -456,8 +454,6 @@ The agent-shell-rename decision (recorded in `docs/history/agent-shell-rename/pl
   `escalated / the feature's cells`. The change is necessary — a tier-shaped
   denominator reads 0 once `role` is required — and is argued at all three code
   sites, but D5's wording still says the ration is "unchanged in force".
-- On opencode the rendered agent file is the enforcement rather than a dispatch
-  model param, so a configured `team.opencode.code` is currently ignored.
 - `role` previously lacked a revision door; this was settled by `bee cells reroute`
   under decision `68bc3484` (B20).
 - A herding dispatch carries no effort (B24): `bee herding run` has no per-run

@@ -29,8 +29,8 @@ a constant. The name is `verify-app` in every repo — never a per-project name,
 and never `bee-` prefixed, because bee prunes any `bee-*` skill it does not own
 itself. Content differs per project; the name never does, and the app's identity
 lives in the skill's `description`, which is what routing reads. bee renders the
-source into every runtime skill home — `.claude/skills/`, `.agents/skills/` and
-`.opencode/skills/` — the same way the `bee-*` skills are rendered. One
+source into every runtime skill home — `.claude/skills/` and `.agents/skills/` — the
+same way the `bee-*` skills are rendered. One
 generation serves every runtime.
 
 Two rules follow from that, and both hold for the rest of this skill's life:

@@ -1,0 +1,124 @@
+{
+  "feature": "release-regen-build",
+  "lane": "small",
+  "decisions": [
+    "4ac98be8-62f4-43a9-8cc0-321f6b46013e"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/tests/release-regen-build.sh && bash scripts/tests/release-temp-cleanup.sh",
+  "regen_obligation_ack": "wave-barrier",
+  "id": "rrb-1",
+  "title": "Run the release regen with a build of the release tree",
+  "role": "code",
+  "deps": [],
+  "files": [
+    "scripts/release.sh",
+    "scripts/tests/release-regen-build.sh",
+    "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+    "LEADER.md"
+  ],
+  "read_first": [
+    "docs/history/release-regen-build/CONTEXT.md",
+    "scripts/release.sh",
+    "scripts/tests/release-temp-cleanup.sh"
+  ],
+  "action": "STATE: the regen fix is committed in b8dcbead0 and the extra test cases in 9c7b570d9; both are green. LEFT TO DO, one new commit: D1 breaks when TERM or HUP reaches only the release.sh process while the regen runs. The script puts the old bytes back and exits, the cargo and bee child goes on, and its onboard step replaces .bee/bin/bee later. First add a case to scripts/tests/release-regen-build.sh: the stub cargo replaces .bee/bin/bee a moment after the signal, TERM goes only to the script process, and .bee/bin/bee must have its old bytes after the child ended; do the same for HUP. See it red. Then add the smallest trap to scripts/release.sh beside trap restore_tree EXIT, for example trap 'exit 143' TERM HUP, so that bash waits for the child before the EXIT trap runs. Check that the later line that clears or replaces the EXIT trap leaves a correct state for the rest of the script. Change nothing else. Write no code comments.",
+  "must_haves": {
+    "truths": [
+      "The regen step of release.sh runs a bee built from the release tree",
+      ".bee/bin/bee has the same bytes after the regen step, also when the step fails"
+    ],
+    "prohibitions": [
+      "No new code comment",
+      "No change to another step of release.sh or to a workflow file"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rrb-w1b",
+    "outcome": "release.sh runs the regen with a build of the release tree and .bee/bin/bee keeps its old bytes on success, failure, TERM and HUP",
+    "files_changed": [
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+      "scripts/release.sh",
+      "scripts/tests/release-regen-build.sh"
+    ],
+    "deviations": [
+      "sync-ack: The owning concept is updated in both commits; no other concept states what the regen step runs"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T20:05:47.859Z",
+    "behavior_change": true,
+    "verification_evidence": "stubbed cargo and bee drive the step and trap lines of release.sh; red on the earlier script with 4 failures; real cargo and regen also run for TERM and HUP in a throwaway copy",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+    "verify_command": "bash scripts/tests/release-regen-build.sh && bash scripts/tests/release-temp-cleanup.sh",
+    "claimed_at": "2026-12-23T19:59:01.463Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md"
+    ],
+    "sync_ack": "The owning concept is updated in both commits; no other concept states what the regen step runs",
+    "mistakes": [
+      {
+        "wrong": "The first fix put the binary back while its child could still run",
+        "better": "wait for the child before the put-back",
+        "fix_at": "check"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "the TERM and HUP cases ran red before the trap"
+      }
+    ],
+    "changed_lines": 40,
+    "report": {
+      "outcome": "release.sh runs the regen with a build of the release tree and .bee/bin/bee keeps its old bytes on success, failure, TERM and HUP",
+      "commit": "11038bc46c8d952aa812735b4ff9bdd32c22ae17",
+      "files": [
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+        "scripts/release.sh",
+        "scripts/tests/release-regen-build.sh"
+      ],
+      "tests": "bash scripts/tests/release-regen-build.sh && bash scripts/tests/release-temp-cleanup.sh — green:unit — stubbed cargo and bee drive the step and trap lines of release.sh; red on the earlier script with 4 failures; real cargo and regen also run for TERM and HUP in a throwaway copy",
+      "deviations": [],
+      "patch_id": "91a19c2fb00211a5b4a83eead7da98f8b17ed500"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-23T19:59:00.819Z",
+    "reopened_reason": "The independent check found that TERM to the script alone lets the running build replace .bee/bin/bee after the put-back",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The regen step of release.sh runs a bee built from the release tree",
+            "artifact": "scripts/release.sh"
+          },
+          {
+            "requirement": ".bee/bin/bee has the same bytes after the regen step, also when the step fails",
+            "artifact": "scripts/release.sh"
+          }
+        ],
+        "recorded_at": "2026-12-23T20:12:46.686Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

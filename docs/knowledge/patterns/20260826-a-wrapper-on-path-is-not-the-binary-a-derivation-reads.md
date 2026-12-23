@@ -8,16 +8,25 @@ bee:
   id: pattern-20260826-a-wrapper-on-path-is-not-the-binary-a-derivation-reads
   lifecycle: active
   areas: [verify-pipeline, rust-runtime]
-  sources: ["opencode-250-registry D1 (resolver walks PATH, follows the sh exec wrapper)", "release 2.22.2 run (capture stub 352153e0, 2026-08-26): opencode_plugin_contracts red locally, green in CI", packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs (resolve_opencode_binary)]
+  sources: ["opencode-250-registry D1 (resolver walks PATH, follows the sh exec wrapper)", "release 2.22.2 run (capture stub 352153e0, 2026-08-26): opencode_plugin_contracts red locally, green in CI", remove-opencode D1]
   polarity: pitfall
   critical: true
   evidence: wired
-  evidence_ref: "before trusting a red from a binary-deriving test, run `file $(command -v <tool>)` — a shell script or a shim means the test read wrapper bytes, not the tool; the opencode resolver now follows both, so a red there is a wrapper it cannot follow"
-  regression_test: a_wrapper_script_is_never_mistaken_for_the_bundled_payload
+  evidence_ref: "before trusting a red from a binary-deriving test, run `file $(command -v <tool>)` — a shell script or a shim means the test read wrapper bytes, not the tool"
+  regression_test: paseo_ready_contract_doctor_paseo_cli_a79e3edc_appimage_wrapper_script_fails
   signature_kind: behavioral
 ---
 
 # A wrapper on PATH is not the binary a derivation reads
+
+Read when: a test or a check that reads an installed tool is red or finds
+nothing, and the tool on PATH can be a wrapper script or a version-manager
+shim.
+
+The story below is history: bee no longer supports OpenCode, and its contract
+suite and resolver are removed. The lesson holds for any tool. The test that
+holds it now is in `doctor/tests.rs`: `bee doctor` reads a `paseo` wrapper
+script on PATH and fails the row with a named remedy.
 
 The release test gate went red on this machine while CI stayed green. Two
 causes, one shape: `command -v` answered with something that was not the
@@ -34,11 +43,9 @@ tool.
 
 The derivation was right to refuse rather than report zero tools. The
 fix is on the resolver's side: it must see through wrappers and shims, or
-fail with "this is a script, not the binary". It now does both for
-opencode (opencode-250-registry D1), so a reader no longer prepends the
-real install directory to PATH by hand. That workaround is the fallback
-only for a wrapper the resolver cannot follow, and for any other tool whose
-derivation has no such resolver.
+fail with "this is a script, not the binary". The OpenCode resolver did both
+(opencode-250-registry D1). A tool whose derivation has no such resolver needs
+the real install directory first on PATH.
 
 The same release surfaced a sibling one-line rule for docs: the shipped
 command-spelling guard reads fenced lines one at a time, so a
@@ -47,10 +54,7 @@ and reads as missing its required flags. Until the extractor joins
 continuations (filed in the backlog), a fenced bee invocation stays on
 one line.
 
-## Resolver walks PATH (opencode 2.5.0 fix)
-
-Read when: the derivation reads a version manager's ELF or a sh wrapper
-instead of the tool, on a PATH whose first `opencode` is a manager shim.
+## Resolver walks PATH (history, opencode 2.5.0 fix)
 
 Two shapes fail a resolver that reads the first PATH hit:
 
@@ -65,7 +69,7 @@ Two shapes fail a resolver that reads the first PATH hit:
   `exec /usr/lib/opencode/opencode "$@"`. Its own bytes hold no tool
   registry.
 
-The resolver mirrors the run-time order: it walks every executable
+The resolver mirrored the run-time order: it walked every executable
 `opencode` in PATH order, asks the manager only when the canonical file is a
 manager binary, and steps past a manager that cannot name the tool. It
 follows a `#!` script whose only command is `exec <absolute path> "$@"`

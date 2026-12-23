@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [verify-pipeline]
   required_context: [areas/verify-pipeline/overview.md]
-  decisions: [verify-results D3, verify-results D4, verify-results D9]
+  decisions: [verify-results D3, verify-results D4, verify-results D9, remove-opencode D5]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)"]
   authoritative_for: "verify-pipeline: CI verdict per commit, release tag gate, merge door ci.merge_mode"
   anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
@@ -30,6 +30,7 @@ Four releases were tagged while CI or Windows was red on the same commit. The ta
 - A workflow counts only on the exact sha. Several runs on the sha: the highest run id wins, so a green rerun repairs a red run and a late red run beats an older green. A green run on another sha never rescues the verdict (`wrong_sha`).
 - Missing, red, cancelled and wrong_sha all fail. Pending is not a pass. Exit codes: 0 pass, 1 fail, 3 pending, 2 usage or read error. An empty required list never passes.
 - Required workflows come from config `ci.required_workflows` (default CI and Windows); `--required` overrides.
+- `ci.yml` has one `verify` job with no OpenCode install, and the unattended red-chain issue filer stays in that job (remove-opencode D5).
 
 ## Release order
 

@@ -353,10 +353,10 @@ fn resolve_from_registry(
 /// Returns the configured agent name from the cell-execution tier slot
 /// (`team.<runtime>.generation`), but ONLY when it is an object with
 /// `kind == "herding"` and an `agent` field that is a non-empty string.
-/// `<runtime>` is mapped to one of `"claude"`, `"codex"`, `"opencode"`,
+/// `<runtime>` is mapped to one of `"claude"`, `"codex"`,
 /// defaulting to `"claude"`.
 fn generation_slot_herding_agent<'a>(cfg: &'a Value, runtime: &str) -> Option<&'a str> {
-    let rt = if matches!(runtime, "claude" | "codex" | "opencode") { runtime } else { "claude" };
+    let rt = if matches!(runtime, "claude" | "codex") { runtime } else { "claude" };
     let slot = cfg.get("team")?.get(rt)?.get("generation")?;
     let obj = slot.as_object()?;
     if obj.get("kind").and_then(Value::as_str) != Some("herding") {

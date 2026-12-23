@@ -3339,7 +3339,6 @@ use std::time::Instant;
             vec![
                 ".claude/skills/.bee-skills-version.json".to_string(),
                 ".agents/skills/.bee-skills-version.json".to_string(),
-                ".opencode/skills/.bee-skills-version.json".to_string(),
             ]
         );
     }
@@ -7753,20 +7752,6 @@ use std::time::Instant;
             "Ask the user to type /cd /target/path, then send any message to continue."
         );
 
-        // 4. opencode: Ask user to type /move <target>, then send any message to continue
-        assert_eq!(
-            build_instruction_for_runtime(Some("opencode"), "enter-worktree", target, Some(wt_id)),
-            "Ask the user to type /move /target/path, then send any message to continue."
-        );
-        assert_eq!(
-            build_instruction_for_runtime(Some("opencode"), "exit-worktree", target, Some(wt_id)),
-            "Ask the user to type /move /target/path, then send any message to continue."
-        );
-        assert_eq!(
-            build_instruction_for_runtime(Some("opencode"), "exit-worktree-before-merge", target, Some(wt_id)),
-            "Ask the user to type /move /target/path, then send any message to continue."
-        );
-
         // 5. none / other: Open a session at <target>.
         assert_eq!(
             build_instruction_for_runtime(None, "enter-worktree", target, Some(wt_id)),
@@ -7818,10 +7803,10 @@ use std::time::Instant;
         assert_eq!(merge_res["instruction"], json!(expected_merge_inst));
         assert!(merge_text.contains(&expected_merge_inst));
 
-        // 3. new_worktree_transition_result_and_text with OpenCode caller
-        let opencode_caller = crate::session_identity::CallerSession {
-            id: "opencode-sess-1".into(),
-            runtime: "opencode".into(),
+        // 3. new_worktree_transition_result_and_text with Codex caller
+        let new_caller = crate::session_identity::CallerSession {
+            id: "codex-thread-2".into(),
+            runtime: "codex".into(),
         };
         let next_step = "next step text";
         let (new_res, new_text) = new_worktree_transition_result_and_text(
@@ -7829,10 +7814,10 @@ use std::time::Instant;
             &created,
             next_step,
             &main,
-            Some(&opencode_caller),
+            Some(&new_caller),
         ).expect("new_worktree_transition_result_and_text succeeds");
-        assert_eq!(new_res["sessionRuntime"], json!("opencode"));
-        let expected_new_inst = format!("Ask the user to type /move {}, then send any message to continue.", p(&created.worktree_root));
+        assert_eq!(new_res["sessionRuntime"], json!("codex"));
+        let expected_new_inst = format!("Ask the user to type /cd {}, then send any message to continue.", p(&created.worktree_root));
         assert_eq!(new_res["instruction"], json!(expected_new_inst));
         assert!(new_text.contains(&expected_new_inst));
 
@@ -8150,7 +8135,7 @@ use std::time::Instant;
     }
 
     #[test]
-    fn codex_and_opencode_callers_get_waiting_on_mark() {
+    fn codex_callers_get_waiting_on_mark() {
         let tmp = tempfile::tempdir().unwrap();
         let main = main_repo(tmp.path());
         let feature = "hwr-waiting-feature";
@@ -8177,20 +8162,6 @@ use std::time::Instant;
         assert_eq!(wait["kind"], json!("question"));
         assert_eq!(wait["session"], json!("codex-caller-sess"));
         assert_eq!(wait["subject"], json!(p(&main)));
-
-        // 2. OpenCode caller also gets the waiting-on mark
-        let opencode_caller = crate::session_identity::CallerSession {
-            id: "opencode-caller-sess".into(),
-            runtime: "opencode".into(),
-        };
-        maybe_record_waiting_on(&main, Some(feature), &main, Some(&opencode_caller));
-
-        let rec = crate::verbs::workflow_store::read_workflow_record(&main, &wf_id)
-            .map_err(|e| e.0)
-            .expect("read_workflow_record succeeds");
-        let wait = &rec["waiting_on"];
-        assert_eq!(wait["kind"], json!("question"));
-        assert_eq!(wait["session"], json!("opencode-caller-sess"));
 
         // 3. Claude caller does NOT write a waiting-on mark
         // Clear first

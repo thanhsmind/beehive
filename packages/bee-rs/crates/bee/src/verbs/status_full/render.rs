@@ -19,35 +19,6 @@ use std::process::ExitCode;
 use std::time::Instant;
 use crate::version::BEE_VERSION;
 
-/// How many characters of `name=model` text the printed models line spends
-/// before it stops naming roles and starts counting them.
-///
-/// model-role-split D2 (store 06e49368). The role set is OPEN, so this line
-/// has no upper bound on entries and "print them all" is not automatically
-/// the right answer: `bee status` is read at a glance and this is one line
-/// of it. The number is MEASURED, not chosen — the longest role list bee
-/// itself ships today is opencode's own seeded default (oc-14), which
-/// renders 105 characters, so 120 keeps every default bee ships whole and
-/// still leaves room for a role or two the operator added before it
-/// truncates. Past it the line says `+N more` and points at
-/// `bee status --json`, which carries every role unabridged; the human line
-/// is a glance, the JSON is the record.
-///
-/// Bounding by WIDTH rather than by a count is what makes that promise hold,
-/// and the difference is MEASURED on a real 12-role host, not argued:
-///
-/// * 12 claude roles (`generation=sonnet`, short names) render 153 characters
-///   of role text — long, but no wall, and the budget trims it to 9 named
-///   roles plus a count.
-/// * the SAME 12 roles on opencode (`design=opencode/nemotron-3-ultra-free`)
-///   render about 380, five wrapped terminal lines for one status row. The
-///   budget renders 3 names plus `+9 more` at 143 characters total.
-///
-/// A count-based cap cannot tell those two apart, which is why this is not
-/// one. The `+N more` suffix is kept SHORT for the same measured reason: at
-/// its first spelling (`+N more (bee status --json for all)`) it cost 35
-/// characters to drop 3 short claude entries worth 35 — a bound that bounded
-/// nothing on exactly the host where names are cheap.
 const MODELS_ROLE_LIST_BUDGET: usize = 120;
 
 /// The roles one runtime configures, in the order the printed line names
@@ -466,24 +437,6 @@ pub(crate) fn render_status_text(status: &JMap) -> String {
             "Models (claude): {} · ceiling = the session model (keep it scarce; decisions 0012/0015/0021)",
             models_role_list(models.and_then(|m| vget(m, "claude")))
         ));
-        // opencode-support oc-13/oc-14: printed unconditionally, same as
-        // claude's line above — opencode now carries a built-in default too
-        // (the free `opencode/*` provider names baked into every rendered
-        // `.opencode/agent/bee-*.md`, oc-14), so an unconfigured repo has a
-        // real answer to print, not an all-null line nobody asked for.
-        lines.push(format!(
-            "Models (opencode): {}",
-            models_role_list(models.and_then(|m| vget(m, "opencode")))
-        ));
-        // model-role-split (mrs-27): codex had NO line at all. Two runtimes
-        // were printed by hand out of the three `RUNTIMES` names status
-        // itself carries, so an operator who configured `team.codex` read a
-        // status page that reported on everything except the runtime they
-        // configured — the same invisibility as the closed role list, one
-        // axis over. It is guarded rather than unconditional because codex,
-        // unlike claude and opencode, ships no built-in default: `bee status`
-        // gains a line only on a host that actually configured one, so no
-        // existing host reads a new all-null row it never asked for.
         let codex = models.and_then(|m| vget(m, "codex"));
         let codex_configured = matches!(codex, Some(Value::Object(t))
             if t.values().any(|v| !matches!(v, Value::Null)));

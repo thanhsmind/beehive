@@ -108,15 +108,14 @@ CLAUDE.md                     the @AGENTS.md import section
 .bee/expertise/**/*.md        the expertise guides, tree shape preserved
 .claude/skills/bee-*/         the skills, rendered for Claude
 .agents/skills/bee-*/         the same skills, rendered for Codex
-.opencode/skills/             the same skills, rendered for OpenCode
 .claude/agents/bee-*.md       the four worker agent files, model resolved from config
-.opencode/agent/bee-*.md      the same four, OpenCode frontmatter
-.opencode/plugins/bee-guard.ts
 .pi/extensions/bee-guard/      the Pi extension directory (entry index.ts; onboard removes legacy .pi/extensions/bee-guard.ts on upgrade)
 docs/history/learnings/critical-patterns.md
 docs/specs/reading-map.md     create-only skeleton
 docs/specs/system-overview.md create-only skeleton
 ```
+
+A host that still holds bee files in `.opencode/` from an earlier release gets those that bee can prove unchanged removed; see [OpenCode support ended](../../config-reference.md#opencode-support-ended).
 
 One thing is **not** installed: the binary. `.bee/bin/bee` is machine-local, ignored by the managed block, and put there by the install script or by hand. No plan action writes it, and the removal action that cleans retired helpers out of `.bee/bin/` is explicitly guarded to reject `bee` and `bee.exe`, so a routine onboard can never delete the binary it is running from.
 

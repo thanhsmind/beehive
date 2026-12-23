@@ -66,6 +66,24 @@ drop_temp() {
   log "warn: could not remove temporary path $1"
   return 0
 }
+put_back_bee() {
+  local old="$BACKUP_DIR/bee" new="$BEE_BIN.put-back.$$"
+  [ -f "$old" ] || return 0
+  if ! cmp -s "$old" "$BEE_BIN"; then
+    if ! { cp -p "$old" "$new" && mv -f "$new" "$BEE_BIN"; }; then
+      log "warn: could not put back $BEE_BIN, its old bytes are in $old"
+      return 1
+    fi
+  fi
+  drop_temp "$old"
+}
+regen_tree() {
+  local status=0
+  cp -p "$BEE_BIN" "$BACKUP_DIR/bee.part" && mv "$BACKUP_DIR/bee.part" "$BACKUP_DIR/bee" || return 1
+  cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen >&2 || status=$?
+  put_back_bee || return 1
+  return "$status"
+}
 
 PLUGIN_JSON=".claude-plugin/plugin.json"
 CODEX_JSON=".codex-plugin/plugin.json"
@@ -208,6 +226,7 @@ elif [ -n "$ARG_VERSION" ]; then
   cp "$CODEX_JSON" "$BACKUP_DIR/codex-plugin.json"
 
   restore_tree() {
+    put_back_bee || true
     cp "$BACKUP_DIR/claude-plugin.json" "$PLUGIN_JSON" 2>/dev/null || true
     cp "$BACKUP_DIR/codex-plugin.json" "$CODEX_JSON" 2>/dev/null || true
     # The tree was verified clean above, so every tracked change since then is
@@ -241,6 +260,7 @@ elif [ -n "$ARG_VERSION" ]; then
     log "restored the tree to its pre-release state"
   }
   trap restore_tree EXIT
+  trap 'exit 143' TERM HUP
 
   # Targeted edit of the version field only: everything else in the manifest —
   # description, keywords, the codex interface block — is copied byte for byte.
@@ -271,9 +291,9 @@ elif [ -n "$ARG_VERSION" ]; then
   # The regen chain is bee's own verb (render-skill-trees, then onboard
   # --repo-root . --apply, then release-manifest --write, stopping on the
   # first red). Call it — a reimplementation here would drift from it.
-  log "regen    $BEE_BIN dev regen"
-  "$BEE_BIN" dev regen >&2 \
-    || fail "\`bee dev regen\` went RED — the release stops here"
+  log "regen    cargo run --release --bin bee -- dev regen"
+  regen_tree \
+    || fail "\`bee dev regen\` of this tree went RED — the release stops here"
 
   # Snapshot what to commit NOW, before the long test run: everything dirty at
   # this moment is this script's own work, because the tree was clean above.
@@ -320,7 +340,7 @@ elif [ -n "$ARG_VERSION" ]; then
   SUBJECT="${COMMIT_SUBJECT:-Release $ARG_VERSION}"
   git add -- "${CHANGED[@]}"
   git commit -m "$SUBJECT" -- "${CHANGED[@]}" >&2
-  trap - EXIT
+  trap - EXIT TERM HUP
   drop_temp "$BACKUP_DIR"
   log "commit   $SUBJECT (${#CHANGED[@]} paths)"
 

@@ -49,7 +49,7 @@
 //     `.bee/verify/<name>` placeholder and quote the retired `verify-<app>`
 //     form when they document the onboarding contract, so walking them would
 //     red on correct text. The generated skill trees (`.claude/`, `.agents/`,
-//     `.opencode/`, `.claude-plugin/`, `.codex-plugin/`) are rendered copies of
+//     `.claude-plugin/`, `.codex-plugin/`) are rendered copies of
 //     `skills/`, and `docs/history/` is an immutable record that correctly
 //     preserves the old form; neither is a surface anyone would edit to fix a
 //     rename. None of the three sits under a walked root.

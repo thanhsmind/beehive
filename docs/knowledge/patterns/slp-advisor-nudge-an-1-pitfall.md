@@ -21,7 +21,7 @@ sync — `control_loop.rs`'s `the_shipped_prompt_pins_the_record_verbs_own_close
 guard exists exactly to refuse that gap, so the cell went red until the
 prompt learned the two new signal names in the same change. Editing the
 prompt then required `bee dev regen`, which re-renders every skill
-projection (.claude/.opencode/.agents/.claude-plugin/.codex-plugin) and the
+projection (.claude/.agents/.claude-plugin/.codex-plugin) and the
 release manifest — both parity tests went red until regen ran.
 
 ## The lesson

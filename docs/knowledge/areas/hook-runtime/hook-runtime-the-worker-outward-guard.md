@@ -8,7 +8,7 @@ bee:
   id: hook-runtime-hook-runtime-the-worker-outward-guard
   lifecycle: active
   areas: [hook-runtime]
-  decisions: [merge-guard-live-count D1-D5, leader-call-thrift D3, worker-outward-guard D1-D11, guard-config-and-class D3, paseo-pi-hardening D5 be1699f8, paseo-pi-hardening D9 e2af1dab, "contract:worker-guard 9659395e", wave-chain-thrift D3]
+  decisions: [merge-guard-live-count D1-D5, leader-call-thrift D3, worker-outward-guard D1-D11, guard-config-and-class D3, paseo-pi-hardening D5 be1699f8, paseo-pi-hardening D9 e2af1dab, "contract:worker-guard 9659395e", wave-chain-thrift D3, remove-opencode D6]
   sources: [docs/history/merge-guard-live-count/CONTEXT.md, docs/history/worker-outward-guard/CONTEXT.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/wave-chain-thrift/CONTEXT.md]
   anchors: [packages/bee-rs/crates/bee/src/herding/run.rs, .pi/extensions/bee-guard/events.ts, .pi/extensions/bee-guard/index.ts, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/tests/pi_worker_guard_contracts.rs]
   verified_at: 2026-12-18
@@ -25,7 +25,7 @@ Adapted from the Seatworks plugin, which denies `git push`, `gh` and agent launc
 
 ## Entry Points & Triggers
 
-- Every shell request the write guard judges — the Claude `Bash` tool, the codex `exec` tool, and the pi and opencode belts, which hand their shell tool to this one check as a Bash request (worker-outward-guard D9).
+- Every shell request the write guard judges — the Claude `Bash` tool, the codex `exec` tool, and the pi belt, which hands their shell tool to this one check as a Bash request (worker-outward-guard D9).
 - The location decides, not the caller: a cell worker, a herding pane and a human in their own worktree are all refused the same way (worker-outward-guard D1, D10).
 - Reading the opt-out: one config key in the MAIN checkout's configuration, default on; the worktree's own tracked copy of the file is never read (worker-outward-guard D6, D11).
 
@@ -127,6 +127,7 @@ Read when: a read-only advisor was refused `grep` or a `for k in ...; do rg ...;
 
 ## Edge Cases Settled
 
+- The word `opencode` stays in the agent heads of both guards although bee no longer supports OpenCode: it is a safety rule that stops a worker from the start of another agent CLI, not support (remove-opencode D6).
 - `git push --dry-run` is refused: the safe-form table has no push arm, and the idle gate refuses it too.
 - A `gh` alias is refused: the matcher sees the alias token, never what it expands to.
 - A worktree whose main is a submodule, or one set up with a separate git directory, resolves as ordinary and gets no refusal; the guard fails open to the old behavior there.

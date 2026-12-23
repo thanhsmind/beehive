@@ -11,7 +11,7 @@
 // (contract C2), so every item is built with an ordered map in the same
 // order the JS object literal declares.
 
-use super::agents::{compute_agent_file_plan, compute_opencode_agent_file_plan};
+use super::agents::compute_agent_file_plan;
 use super::hooks_wiring as hw;
 use super::merge::{
     agents_block_present, claude_md_has_dispatch_section, claude_md_imports_agents,
@@ -21,6 +21,7 @@ use super::merge::{
 };
 use super::migration::{detect_worktree_migration, WorktreeMigration};
 use super::notices::{self, has_prose_outside_block};
+use super::retired_opencode;
 use super::render::{
     render_skill_bytes, runtime_for_target_kind, validate_skill_markers, walk_skill_tree, Walk,
 };
@@ -77,6 +78,7 @@ pub struct ComputedPlan {
     pub links: Links,
     pub codex_hybrid: bool,
     pub worktree_migration: WorktreeMigration,
+    pub(crate) retired: retired_opencode::Scan,
 }
 
 pub const HUB_SKILLS: [&str; 1] = ["bee-deploying"];
@@ -394,28 +396,6 @@ pub fn list_template_statusline(engine: &Engine) -> Vec<String> {
         .collect()
 }
 
-/// opencode-support oc-13 (S5): the OpenCode guard plugin file(s) this
-/// checkout ships at `.opencode/plugins/` — every plain `.ts` file, sorted.
-/// Vendored into a host project the same "copy when missing or drifted" way
-/// helpers/lib/prompts are, never through the rendered skill-tree pipeline
-/// (that pipeline's `RENDER_RUNTIMES` deliberately excludes opencode — no
-/// marketplace tree exists for it).
-pub fn list_opencode_plugin_files(engine: &Engine) -> Vec<String> {
-    if !exists(&engine.opencode_plugin_dir) {
-        return Vec::new();
-    }
-    read_dir_sorted(&engine.opencode_plugin_dir)
-        .into_iter()
-        .filter(|e| e.is_file && e.name.ends_with(".ts"))
-        .map(|e| e.name)
-        .collect()
-}
-
-/// pi-support D1: the Pi guard extension file(s) this checkout ships at
-/// `.pi/extensions/` — every plain `.ts` file, sorted. The exact shape of
-/// `list_opencode_plugin_files` above, for the exact same reason: a
-/// hand-written TypeScript belt is vendored "copy when missing or drifted",
-/// never rendered by the skill-tree pipeline (which has no pi target).
 pub fn list_pi_extension_files(engine: &Engine) -> Vec<String> {
     let guard_dir = engine.pi_extension_dir.join("bee-guard");
     if !exists(&guard_dir) {
@@ -670,32 +650,6 @@ pub fn core_changes_needed(plan: &[Value]) -> bool {
     })
 }
 
-// ── .bee/verify/ → every runtime skill home (verification-ships-to-hosts D3) ──
-//
-// `.bee/verify/<name>/` is SOURCE, and it belongs to the HOST repo: it is a
-// `verify-<app>` skill an agent generated with `bee-verifying`, driving that
-// repo's real product. Every runtime skill home gets a rendered copy, so ONE
-// generation reaches Claude, Codex and OpenCode alike instead of the agent
-// hand-writing three duplicates that drift on a teammate's fresh clone.
-//
-// This path CREATES and it UPDATES. It never removes anything, ever — there is
-// no removal item, no removal verb and no removal code path anywhere in it,
-// and that is the whole design (plan.md, "Render, never prune"). The `bee-*`
-// sync may prune a target directory absent from source because bee MINTS those
-// names and nobody else does; `verify-` is a generic English word whose source
-// lives in the mutable host repo. Inheriting the mechanism without that
-// ownership axiom would inherit only the deletions: a host-authored
-// `verify-payments/` would vanish during a routine `bee onboard --apply`, with
-// no trash and no journal. Staleness is owned instead by `bee-verify-upkeep`
-// (D1), an agent pass running in a git working tree, where a removal is
-// visible, reviewable and committable.
-//
-// It is also strictly ADDITIVE to bee's own skill sync (section 7): a missing,
-// empty, unreadable or refused `.bee/verify/` yields zero items and blocks
-// nothing, and a malformed host-authored SKILL.md reports only its own item —
-// never the whole-tree `blocked_render` refusal `compute_skill_sync` raises
-// for the engine's own tree. Host bytes must not be able to stop bee
-// installing itself.
 
 /// The `(kind, target root, POSIX relative root)` triple for every runtime
 /// skill home, resolved from `REPO_SKILL_TARGETS` — never a hand-written list,
@@ -1126,6 +1080,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     let release_identity = read_source_release_identity(engine);
     if release_identity.blocked.is_some() {
         return ComputedPlan {
+            retired: retired_opencode::Scan::default(),
             plan,
             bee_version: None,
             rendered_block: String::new(),
@@ -1399,32 +1354,6 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         }
     }
 
-    // 3f. OpenCode guard plugin (opencode-support D2/D3, oc-13): copy when
-    // missing or drifted, same shape as 3e's prompt files — this checkout's
-    // OWN `.opencode/plugins/` tree is the source (see Engine::opencode_plugin_dir),
-    // never a `packages/bee/` template. A belt that ships only in the source
-    // checkout's working tree is inert everywhere else, so this is what makes
-    // `bee onboard --apply` install it into a host project at all.
-    let opencode_plugin_files = list_opencode_plugin_files(engine);
-    if !opencode_plugin_files.is_empty()
-        && !exists(&repo_root.join(".opencode").join("plugins"))
-    {
-        plan.push(plan_item("create_dir", ".opencode/plugins"));
-    }
-    for name in &opencode_plugin_files {
-        let source = read_text_if_exists(&engine.opencode_plugin_dir.join(name));
-        let target = repo_root.join(".opencode").join("plugins").join(name);
-        if read_text_if_exists(&target) != source {
-            plan.push(plan_item("copy_opencode_plugin", &format!(".opencode/plugins/{name}")));
-        }
-    }
-
-    // 3g. Pi guard extension (pi-support D1): the fourth belt, vendored the
-    // same "copy when missing or drifted" way 3f vendors the OpenCode plugin
-    // — this checkout's OWN `.pi/extensions/` tree is the source (see
-    // Engine::pi_extension_dir). Pi auto-discovers `<cwd>/.pi/extensions/`,
-    // so copying the file into the host project IS the whole install: no
-    // global directory, no user config, no hook JSON.
     let pi_extension_files = list_pi_extension_files(engine);
     if !pi_extension_files.is_empty() {
         let legacy_file = repo_root.join(".pi").join("extensions").join("bee-guard.ts");
@@ -1675,10 +1604,6 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         }
     }
 
-    // 5e. OpenCode worker agent files — same source of truth, own frontmatter
-    // shape (opencode-support oc-14, D4).
-    plan.extend(compute_opencode_agent_file_plan(engine, repo_root));
-
     // 6. onboarding.json drift (managed versions) — `statusline` is the single
     // post-plan value computed at the top of this function, never a fresh
     // `statusline_opt_in` read (see its comment: that is the one-pass
@@ -1834,6 +1759,15 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         plan.extend(compute_verify_skill_items(repo_root));
     }
 
+    let forced = opts.force_downgrade && skill_sync.blocked.as_ref().is_some_and(|b| b.forceable);
+    let retired = if skill_sync.blocked.is_none() || forced {
+        retired_opencode::Cleanup::new(engine, repo_root).scan()
+    } else {
+        retired_opencode::Scan::default()
+    };
+    plan.extend(retired.items.iter().cloned());
+    alias_skips.extend(retired_opencode::rows(&retired.kept));
+
     ComputedPlan {
         plan,
         bee_version,
@@ -1846,6 +1780,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         links,
         codex_hybrid,
         worktree_migration,
+        retired,
     }
 }
 

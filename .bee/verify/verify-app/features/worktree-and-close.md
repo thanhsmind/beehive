@@ -92,7 +92,7 @@ Preconditions:
   `control-bee cli -- worktree merge --id repo--wt--wt-demo --json` runs from main while
   the caller session's record cwd sits inside that worktree, bee emits `exit-worktree-before-merge`
   transition intent along with `sessionRuntime` and `instruction`, merging nothing so the session
-  moves first (D2). For Codex and OpenCode callers, bee marks a waiting-on question mark (D3).
+  moves first (D2). For Codex callers, bee marks a waiting-on question mark (D3).
 - **Direct merge from main with `--detached`.** Run
   `control-bee cli -- worktree merge --id repo--wt--wt-demo --detached --json`.
   `--detached` bypasses caller session cwd detection and executes the merge directly on main,

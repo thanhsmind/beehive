@@ -358,46 +358,6 @@ pub(crate) fn normalize_commands(raw: Option<&Value>) -> JMap {
     commands
 }
 
-/// The `team.<runtime>` shape, read through the ONE parser that owns it.
-///
-/// model-role-split D1 (store `cd72ec97`) / D2 (store `06e49368`): this file
-/// used to carry a THIRD copy of `normalize_tier_value` + `normalize_models`
-/// — after the first two had already been collapsed onto `verbs::drivers` —
-/// and its overlay walked a closed four-slot list. A host that configured
-/// `team.claude.test` had that key silently DROPPED here, so `bee status`
-/// said nothing about a role the operator had configured and dispatch was
-/// really resolving. Both copies are gone. `drivers::normalize_models`
-/// carries EVERY key the config names, and every value shape (cli, native,
-/// herding, the explicit-fallback composite) is decided in one place.
-///
-/// What stays is the same thing `onboard::agents` legitimately keeps, for the
-/// same reason: the opencode SEED, which is not a parser.
-/// `drivers::default_models` leaves every opencode slot null because nothing
-/// is resolved per dispatch there, while every rendered
-/// `.opencode/agent/bee-*.md` pins a real model from
-/// `AGENT_TIER_DEFAULTS_OPENCODE` (oc-14) — and the drift check below
-/// compares against exactly those files, so status has to stand on the same
-/// seed. The seed fills a slot ONLY where the config resolves nothing for it,
-/// so a configured value still wins and an explicit `null` still turns the
-/// slot off.
-pub(crate) fn normalize_models(raw: Option<&Value>) -> JMap {
-    let mut out = crate::verbs::drivers::normalize_models(raw);
-    let configured =
-        raw.and_then(Value::as_object).and_then(|m| m.get("opencode")).and_then(Value::as_object);
-    if let Some(Value::Object(slice)) = out.get_mut("opencode") {
-        for (slot, model) in crate::onboard::templates::AGENT_TIER_DEFAULTS_OPENCODE {
-            let from_config = configured
-                .and_then(|c| c.get(*slot))
-                .and_then(|v| crate::verbs::drivers::normalize_tier_value(Some(v)))
-                .is_some();
-            if !from_config {
-                slice.insert((*slot).into(), json!(model));
-            }
-        }
-    }
-    out
-}
-
 /// state.mjs normalizeDogfoodRepos — the WARNING side only (the normalized
 /// list itself is never read by status). Every readConfig call re-emits.
 pub(crate) fn dogfood_warnings(ctx: &mut Ctx, raw: &JMap) {
@@ -445,7 +405,7 @@ pub(crate) fn dogfood_warnings(ctx: &mut Ctx, raw: &JMap) {
 pub(crate) fn read_config(ctx: &mut Ctx) -> R<Config> {
     let raw = read_config_raw(&ctx.root);
     let commands = normalize_commands(raw.get("commands"));
-    let models = normalize_models(raw.get("team"));
+    let models = crate::verbs::drivers::normalize_models(raw.get("team"));
     dogfood_warnings(ctx, &raw);
     Ok(Config { raw, commands, models })
 }
@@ -829,122 +789,21 @@ pub(crate) fn read_agent_file_model(file: &Path) -> (bool, Option<String>) {
     (true, None)
 }
 
-/// state.mjs validateAgentFilesDrift. opencode-support oc-13/oc-14: a second
-/// runtime root joins `.claude/agents/` — `.opencode/agent/` (singular
-/// "agent", per discovery.md's verified on-disk layout), checked against
-/// `team.opencode` instead of `team.claude`. Same four rendered agents
-/// on both roots, `bee-worker` included (dod-4: it renders at the generation
-/// tier alongside `bee-forager` and drifts the same way). Before oc-14 the two
-/// roots needed different verdict wording — opencode's files were
-/// hand-authored, so "re-run onboarding" was a promise bee could not keep. oc-14 renders
-/// `.opencode/agent/` from the same template source `.claude/agents/` uses
-/// (`onboard::agents::compute_opencode_agent_file_plan`), so both roots now
-/// share one verdict shape below.
-pub(crate) fn validate_agent_files_drift(ctx: &Ctx, raw_config: Option<&Value>) -> Vec<Problem> {
-    // model-role-split D1/D2: the agent -> role mapping is NOT restated
-    // here. `AGENT_ROLES_BY_NAME` is the one table onboarding renders these
-    // files from, so status checks exactly the files onboarding writes and a
-    // new agent needs no second edit in this file.
+pub(crate) fn validate_agent_files_drift(ctx: &Ctx) -> Vec<Problem> {
     use crate::onboard::templates::AGENT_ROLES_BY_NAME;
-    use crate::verbs::drivers::{resolve_role, Resolved};
-    const AGENT_FILE_ROOTS: [(&str, &str, &str); 2] =
-        [("claude", ".claude", "agents"), ("opencode", ".opencode", "agent")];
     let mut problems = Vec::new();
-    let mut folded = raw_config.and_then(Value::as_object).cloned();
-    if let Some(ref mut m) = folded {
-        crate::verbs::drivers::fold_team_key(m);
-    }
-    let raw_models = folded.as_ref().and_then(|m| m.get("team"));
-    let models = normalize_models(raw_models);
-    for (runtime, dir, subdir) in AGENT_FILE_ROOTS {
-        let rel_prefix = format!("{dir}/{subdir}");
-        for (agent_name, roles) in AGENT_ROLES_BY_NAME {
-            let agent_name = *agent_name;
-            // The role the file is FILED under in a finding: the first name
-            // the agent declares, which is the one it is named for.
-            let slot = roles.first().copied().unwrap_or("generation");
-            let file = ctx.root.join(dir).join(subdir).join(format!("{agent_name}.md"));
-            let (found, file_model) = read_agent_file_model(&file);
-            if !found {
-                continue;
-            }
-            // agent-model-unpin D1: on the Claude root the file carries NO
-            // model pin — the dispatch payload's model param is the one
-            // authority — so the verdict flips: a present `model:` line IS
-            // the drift (a legacy pinned render), and a file without one is
-            // clean whatever shape the slot resolves to. The opencode root
-            // below keeps the expected-model comparison: there the rendered
-            // file is the enforcement (D3).
-            if runtime == "claude" {
-                if let Some(file_model) = file_model {
-                    problems.push(Problem {
-                        code: "agent-file-drift",
-                        runtime: None,
-                        slot: Some(slot.to_string()),
-                        message: format!("{rel_prefix}/{agent_name}.md still pins model: \"{file_model}\" — agent files no longer carry a model (the dispatch payload's model param is the authority); run `bee onboard --apply` from a bee checkout, or run `{}` in a host repo, to re-render it.", crate::onboard::HOST_REPO_INSTALL_ONE_LINER),
-                        agent: Some(agent_name),
-                    });
-                }
-                continue;
-            }
-            let Some(file_model) = file_model else {
-                problems.push(Problem {
-                    code: "agent-file-malformed",
-                    runtime: None,
-                    slot: Some(slot.to_string()),
-                    message: format!("{rel_prefix}/{agent_name}.md has no readable \"model:\" frontmatter line — cannot check drift; run `bee onboard --apply` from a bee checkout, or run `{}` in a host repo, to re-render it.", crate::onboard::HOST_REPO_INSTALL_ONE_LINER),
-                    agent: Some(agent_name),
-                });
-                continue;
-            };
-            // model-role-split D1/D2: the review-inherits-generation
-            // fall-through used to be restated here as `if nullish(value) &&
-            // slot == "review"` — a hand copy of a rule
-            // `AGENT_ROLES_BY_NAME` already states as `["review",
-            // "generation"]` and `resolve_role` already walks. status now
-            // asks the same question `onboard::agents` asks when it RENDERS
-            // these files, so the check and the renderer cannot disagree.
-            let resolved = resolve_role(&models, roles, runtime, "cell");
-            let expected: Option<String> = match &resolved {
-                Resolved::Model { model, .. } | Resolved::Native { model, .. } => {
-                    Some(model.clone())
-                }
-                _ => None,
-            };
-            // Both roots are onboarding-rendered now (oc-14), so both carry a
-            // non-null built-in default and share one verdict shape: no model
-            // name only happens when config explicitly opted the role OUT (a
-            // herding-shaped, cli-shaped, or literal-null-with-no-fallback
-            // override) — a real "this file should not exist" signal on
-            // either runtime. The wording reads the RESOLVED shape (dod-4), so
-            // it names what the role actually is instead of guessing
-            // "cli-shaped" for every non-model shape. A cli slot resolves to
-            // `Refused` under the "cell" purpose and to `Cli` under the read
-            // ones; both are the same fact to a reader of an agent file.
-            match expected {
-                None => {
-                    let slot_desc = match resolved {
-                        Resolved::Herding { .. } => "a herding executor",
-                        Resolved::Cli { .. } | Resolved::Refused { .. } => "a cli executor",
-                        _ => "unconfigured",
-                    };
-                    problems.push(Problem {
-                        code: "agent-file-drift",
-                        runtime: None,
-                        slot: Some(slot.to_string()),
-                        message: format!("{rel_prefix}/{agent_name}.md declares model: \"{file_model}\" but the {slot} slot is now {slot_desc} (no model name) — run `bee onboard --apply` from a bee checkout, or run `{}` in a host repo, to remove the stale file.", crate::onboard::HOST_REPO_INSTALL_ONE_LINER),
-                        agent: Some(agent_name),
-                    })
-                }
-                Some(expected) if expected != file_model => problems.push(Problem {
-                    code: "agent-file-drift",
-                    runtime: None,
-                    slot: Some(slot.to_string()),
-                    message: format!("{rel_prefix}/{agent_name}.md declares model: \"{file_model}\" but the configured {slot} model is \"{expected}\" — run `bee onboard --apply` from a bee checkout, or run `{}` in a host repo, to re-render it.", crate::onboard::HOST_REPO_INSTALL_ONE_LINER),
-                    agent: Some(agent_name),
-                }),
-                _ => {}
-            }
+    for (agent_name, roles) in AGENT_ROLES_BY_NAME {
+        let agent_name = *agent_name;
+        let slot = roles.first().copied().unwrap_or("generation");
+        let file = ctx.root.join(".claude").join("agents").join(format!("{agent_name}.md"));
+        if let (true, Some(file_model)) = read_agent_file_model(&file) {
+            problems.push(Problem {
+                code: "agent-file-drift",
+                runtime: None,
+                slot: Some(slot.to_string()),
+                message: format!(".claude/agents/{agent_name}.md still pins model: \"{file_model}\" — agent files no longer carry a model (the dispatch payload's model param is the authority); run `bee onboard --apply` from a bee checkout, or run `{}` in a host repo, to re-render it.", crate::onboard::HOST_REPO_INSTALL_ONE_LINER),
+                agent: Some(agent_name),
+            });
         }
     }
     problems

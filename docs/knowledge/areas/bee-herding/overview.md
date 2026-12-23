@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/herding/*, packages/bee-rs/crates/bee/src/herding/tmux.rs, packages/bee-rs/crates/fleet/src/backend/tmux.rs, packages/bee-rs/crates/fleet/src/screen.rs]
   owns.skills: [skills/bee-herding/*]
   owns.tests: [packages/bee-rs/crates/fleet/tests/choreography.rs, packages/bee-rs/crates/fleet/tests/herdr_backend.rs, packages/bee-rs/crates/fleet/tests/tmux_backend.rs, packages/bee-rs/crates/fleet/tests/manifest_boundary.rs]
-  anchors: [skills/bee-herding/references/route-prompt.md, skills/, .claude/skills, .agents/skills, .opencode/skills, skills/bee-herding/SKILL.md, packages/bee-rs/crates/bee/src/herding/control_loop.rs, skills/bee-herding/scripts/bootstrap-cockpit.sh, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/src/herding/pane_verbs.rs, packages/bee-rs/crates/fleet/src/backend/tmux.rs, packages/bee-rs/crates/fleet/src/screen.rs, skills/bee-herdr/SKILL.md]
+  anchors: [skills/bee-herding/references/route-prompt.md, skills/, .claude/skills, .agents/skills, skills/bee-herding/SKILL.md, packages/bee-rs/crates/bee/src/herding/control_loop.rs, skills/bee-herding/scripts/bootstrap-cockpit.sh, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/src/herding/pane_verbs.rs, packages/bee-rs/crates/fleet/src/backend/tmux.rs, packages/bee-rs/crates/fleet/src/screen.rs, skills/bee-herdr/SKILL.md]
   verified_at: 2026-11-10
   verified_commit: 471430df16c5b9bc6af2a3f891ee1180729d1916
 ---
@@ -179,7 +179,7 @@ merge and supervisor — gets its prompt from `bee-herding/references/<role>-pro
 root that file sits under depends on how bee arrived. The bee source repo carries the skill tree
 at `skills/`; every host project installs it under a runtime prefix instead. `read_prompt_file`
 therefore walks an ordered candidate list — `skills`, `.claude/skills`, `.agents/skills`,
-`.opencode/skills`, `.codex/skills` — and takes the first readable hit, with `skills` leading so
+`.codex/skills` — and takes the first readable hit, with `skills` leading so
 the source repo resolves exactly as it always did. When no candidate reads, the error names every
 path tried. The single hardcoded `skills/` join this replaced is why the whole cockpit ran only
 inside the bee repo and died with "prompt file not found" in every host project.

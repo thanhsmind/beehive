@@ -1168,6 +1168,13 @@
     "contract:keep-edited-skills-shared-root",
     "contract:keep-edited-skills-installer-tag",
     "contract:release-2-136-2-published",
-    "contract:opencode-sidecar-pin"
+    "contract:opencode-sidecar-pin",
+    "runtime-support",
+    "contract:belt-parity",
+    "contract:opencode-config-key",
+    "contract:opencode-upgrade-cleanup",
+    "history",
+    "contract:installer-binary-in-place",
+    "contract:release-regen-binary"
   ]
 }

@@ -8,10 +8,10 @@ bee:
   lifecycle: active
   areas: [onboarding]
   required_context: [areas/onboarding/overview.md]
-  decisions: [55ff17ef (release-version parity is fail-closed across every distributed projection), 09b776b5 (both installers prove complete greenfield/brownfield postconditions before success), "fe6593c0 (runtime-lib downgrade refusal targets the vendored copy path; zero-mutation, self-install included)", 485e949a (honest status drift reference = the onboarding managed-hash ledger), "579bbad7 (status drift is report-only, stays a boolean + optional detail; fail-open on absent/legacy ledger)", "ce4eee19 (SRC-01..06 shipped as a pure shared classifier, wrap-not-replace, consumed by status + onboarding)", 21be04f7 (status gains a report-only source field; unknown/legacy never implicit source), cba8b832 (release-version single-source), 9927fafb (a switch that narrows what an upgrade compares must equally narrow what it claims), "6eacf846 (auto-approved shape+execution for installer-verify-orphan-drift, bypass total)", "053a49fa (retired library modules are removed on apply via a ledger-diff derivation, not a hand-maintained list)", "e0f3e40e (packages-restructure D1-D5: vendor payload relocated to packages/bee/, skills instruction-only, PLUGIN_ROOT-relative resolution)", "a25ef382 (packages-restructure D6: release manifest package_payload role for packages/bee, plugin_hook role repointed to packages/bee/hooks)", "80b64c20 (packages-engine-move D1-D5: onboarding/distribution engine relocated to packages/bee/scripts, strict-flag validation universal, migration-tooling pattern)", "809215be (packages-engine-move Gate 3: classifySource contract unchanged, HIVE_DIR split into ENGINE_DIR/PLUGIN_ROOT/SKILLS_ROOT, identityOk re-anchored falsifiable)", keep-edited-skills D1-D3 and D5-D7 (an upgrade keeps and names each edited skill; CONTEXT.md), onboard-upgrade-safety D2-D4 (marker files are plan items; a failed write is reported; a missing skill version marker upgrades only proven-unchanged skills; CONTEXT.md)]
+  decisions: [55ff17ef (release-version parity is fail-closed across every distributed projection), 09b776b5 (both installers prove complete greenfield/brownfield postconditions before success), "fe6593c0 (runtime-lib downgrade refusal targets the vendored copy path; zero-mutation, self-install included)", 485e949a (honest status drift reference = the onboarding managed-hash ledger), "579bbad7 (status drift is report-only, stays a boolean + optional detail; fail-open on absent/legacy ledger)", "ce4eee19 (SRC-01..06 shipped as a pure shared classifier, wrap-not-replace, consumed by status + onboarding)", 21be04f7 (status gains a report-only source field; unknown/legacy never implicit source), cba8b832 (release-version single-source), 9927fafb (a switch that narrows what an upgrade compares must equally narrow what it claims), "6eacf846 (auto-approved shape+execution for installer-verify-orphan-drift, bypass total)", "053a49fa (retired library modules are removed on apply via a ledger-diff derivation, not a hand-maintained list)", "e0f3e40e (packages-restructure D1-D5: vendor payload relocated to packages/bee/, skills instruction-only, PLUGIN_ROOT-relative resolution)", "a25ef382 (packages-restructure D6: release manifest package_payload role for packages/bee, plugin_hook role repointed to packages/bee/hooks)", "80b64c20 (packages-engine-move D1-D5: onboarding/distribution engine relocated to packages/bee/scripts, strict-flag validation universal, migration-tooling pattern)", "809215be (packages-engine-move Gate 3: classifySource contract unchanged, HIVE_DIR split into ENGINE_DIR/PLUGIN_ROOT/SKILLS_ROOT, identityOk re-anchored falsifiable)", keep-edited-skills D1-D3 and D5-D7 (an upgrade keeps and names each edited skill; CONTEXT.md), onboard-upgrade-safety D2-D4 (marker files are plan items; a failed write is reported; a missing skill version marker upgrades only proven-unchanged skills; CONTEXT.md), remove-opencode D3, remove-opencode D4]
   sources: ["installer-version-parity-1-3-1 locked rules (fail-closed release tuple, full projection parity, greenfield/brownfield end-to-end success contract; cells -4/-2/-3, 2026-07-16; field fix cells -5/-6)", "codex-harness-hardening cell codex-harness-hardening-1b-1 (runtime-lib downgrade guard R15; split-brain regression 3->0, 2026-07-15)", "codex-harness-hardening-1c cell codex-harness-hardening-1c-1 (honest status drift R16 via the onboarding managed-hash ledger; 5 drift tests, 2026-07-15)", "codex-harness-hardening-1d cells 1d-1/1d-2 (SRC-01..06 source-identity classifier R17 + status source field; 8 classifier/status tests, 2026-07-15)", "sticky-repo-hooks (cell sticky-hooks-1, 2026-07-13; found auditing 8 host projects after the v0.1.30 rollout)", "cell p49-force-downgrade-blast-radius-1 (PBI P49, v1.1.0 review P2; advisor-consulted)", "cell installer-verify-orphan-drift-1 (R27: retired-library removal on apply; repro was install.sh reporting version-parity failure/drift=true post-apply on a host still carrying a retired templates/lib module, 2026-07-24)", "docs/specs/onboarding.md#R15", "docs/specs/onboarding.md#R16", "docs/specs/onboarding.md#R17", "docs/specs/onboarding.md#R21", "docs/specs/onboarding.md#R22", "docs/specs/onboarding.md#R26", "docs/specs/onboarding.md#E8", "docs/specs/onboarding.md#P5", "docs/history/installer-verify-extra-drift/ (cell installer-verify-extra-drift-1: install.sh verify step tolerates extra-file-only drift, 2026-07-24)", "docs/history/packages-restructure/ (cells packages-restructure-1..4, 2026-07-25/26: vendor payload relocation, hook catalog move, distribution-surface roles, prose sweep)", docs/history/packages-engine-move/, "docs/history/keep-edited-skills/ (cells kes-1, kes-2 and kes-5: kept copies, kept hub links, shared folders and the installer tag)"]
   authoritative_for: "onboarding: release identity, version parity, and honest reporting"
-  anchors: [scripts/release-dirt.sh, packages/bee, packages/, .claude/skills, .agents/skills, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/build.rs, scripts/release.sh, packages/bee-rs/crates/bee/src/devtools/mod.rs, .github/workflows/ci.yml, .codex-plugin/plugin.json, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/tests/, packages/bee-rs/crates/bee/src/devtools/release_manifest.rs, packages/bee/, packages/bee-rs/crates/bee/src/hooks/, skills/, packages/bee/hooks/, packages/bee/hooks/claude-hooks.json, packages/bee/hooks/hooks.json, .opencode/skills/, scripts/install.sh, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, packages/bee-rs/crates/bee/src/onboard/unmarked.rs, packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, scripts/install.ps1]
+  anchors: [scripts/release-dirt.sh, packages/bee, packages/, .claude/skills, .agents/skills, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/build.rs, scripts/release.sh, packages/bee-rs/crates/bee/src/devtools/mod.rs, .github/workflows/ci.yml, .codex-plugin/plugin.json, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/tests/, packages/bee-rs/crates/bee/src/devtools/release_manifest.rs, packages/bee/, packages/bee-rs/crates/bee/src/hooks/, skills/, packages/bee/hooks/, packages/bee/hooks/claude-hooks.json, packages/bee/hooks/hooks.json, scripts/install.sh, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, packages/bee-rs/crates/bee/src/onboard/unmarked.rs, packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs, packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, scripts/install.ps1, scripts/tests/release-regen-build.sh]
   verified_at: 2026-11-15
   verified_commit: a963c71a41249647b5aa15a64118f007f39c4c67
 ---
@@ -278,6 +278,40 @@ disagree.
 - Limit: these rules do not cover the legacy skill home of the user
   (`~/.claude/skills`).
 
+## OpenCode end of support
+
+- A `team.opencode` or `models.opencode` key stays in the project config: bee does not edit it, does not seed it and does not fail on it (remove-opencode D3).
+- An upgrade removes a bee file in `.opencode/` only when bee proves it unchanged and `HEAD` holds the same bytes; each other file stays and is named with its reason, and bee follows no link (remove-opencode D4).
+- A read error is not an empty folder. When the cleanup cannot list or search
+  `.opencode` or one of its three bee folders, it names that folder and takes
+  nothing under it. When the folder closes between the plan and a delete, the
+  rows name the bee units under it instead. Reading the error
+  as empty left the files in place with no name; asking for each known file
+  name under it named files that did not exist.
+- The cleanup takes the sidecar (`.bee-render.json`) and the version stamp of
+  `.opencode/skills` from `HEAD`, not from disk. `HEAD` is what the owner can
+  restore. A run that removed only part of a unit still has its proof there,
+  and a sidecar changed on disk cannot prove an edited skill. The verify skill
+  is the exception: its hashes come from `.bee/onboarding.json` on disk.
+- A sidecar that names `opencode` still proves a live skill root when that root
+  is behind a link or is the same folder as `.opencode/skills`
+  (`sidecar_describes` in `onboard/unmarked.rs`). Before the end of support,
+  both roots wrote one sidecar into that one folder, so the last writer could
+  name `opencode`. Without this rule the live root has no proof and names
+  unedited skills as kept.
+- A `<!-- bee:only opencode -->` block in a project skill is valid and is
+  dropped from every render, so an old project skill does not break the
+  upgrade. The skills that bee ships refuse the label: `bee dev` checks them
+  against `claude`, `codex`, `pi` and `agy` only.
+- The released hash lists of the agent files must come from the render code and
+  the templates of each release tag, not from the `.opencode/agent/` files that
+  the tags of this repository hold. A release renders a file only for a role
+  that the config of that project names. This repository never had
+  `bee-elder.md` (role `advisor`), so a list made from its trees missed it, and
+  the upgrade kept the file as "not from bee".
+- Limit: a checkout that git gives other line ends does not have the `HEAD`
+  bytes on disk, so it keeps its files.
+
 ## Edge Cases Settled
 
 - **A partial upgrade that reports success is worse than one that fails.** The
@@ -322,8 +356,15 @@ the cause was found.
   `WRITE_FAILED`, `skills.rs` for `unmarked`, and `unmarked.rs` for `protect`.
 - The release chain: `scripts/release.sh` — `scripts/release.sh <VERSION>` runs
   the whole thing, `--no-test --confirm` skips the gate behind a confirmed
-  release checklist, `-m <subject>` overrides the default commit subject. The regen step calls `bee dev regen`
-  (`packages/bee-rs/crates/bee/src/devtools/mod.rs`), and the test gate reads
+  release checklist, `-m <subject>` overrides the default commit subject. The regen step runs `dev regen`
+  (`packages/bee-rs/crates/bee/src/devtools/mod.rs`) of a bee built from the release tree, and keeps the old bytes of `.bee/bin/bee`.
+  The installed bee is the last release, so it writes the old layout back.
+  The new build replaces `.bee/bin/bee` when it onboards, and that file must hold only a published release. (release-regen-build D1)
+  While the abort restore is armed, TERM and HUP are trapped too. With the EXIT trap alone, a signal sent
+  to the script only put the old bytes back while the build still ran, and its onboard replaced the file after the put-back.
+  The trap makes bash wait for the child first. It is cleared with the EXIT trap after the release commit,
+  so TERM stops each long wait after that commit at once.
+  The test gate reads
   `commands.test` from `.bee/config.json`, the same field
   `.github/workflows/ci.yml` runs. The version tuple it writes is
   `.claude-plugin/plugin.json` + `.codex-plugin/plugin.json`. Agent-facing
@@ -363,13 +404,7 @@ the cause was found.
   `proveInstalledPackage` keeps proving the vendored payload ships.
   `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` each point their
   `hooks` config at `./packages/bee/hooks/claude-hooks.json` and
-  `./packages/bee/hooks/hooks.json` respectively. A third role,
-  `opencode_plugin`, was added for the third runtime's own guard file
-  (`release_manifest.rs:82`, `:399-406`; opencode-support D2/oc-14): a
-  hand-vendored file rather than a rendered projection, but inventoried and
-  role-checked exactly like the other two, so a release that loses it fails
-  the manifest's own check the same way losing either rendered skills root
-  already did, rather than installing with the guard file silently absent.
+  `./packages/bee/hooks/hooks.json` respectively.
 - Skill-sync version stamp (R29): `SKILLS_VERSION_STAMP` constant
   (`.bee-skills-version.json`) and the stamp-first/legacy-marker-fallback read
   in `computeSkillSyncTarget` (`packages/bee-rs/crates/bee/src/main.rs onboard:1271-1281` (formerly packages/bee/scripts/bee))

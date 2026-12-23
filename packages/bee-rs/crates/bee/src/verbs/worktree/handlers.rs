@@ -158,7 +158,6 @@ pub(crate) fn build_instruction_for_runtime(
             _ => format!("Open a session at {target}."),
         },
         Some("codex") => format!("Ask the user to type /cd {target}, then send any message to continue."),
-        Some("opencode") => format!("Ask the user to type /move {target}, then send any message to continue."),
         _ => format!("Open a session at {target}."),
     }
 }
@@ -293,7 +292,7 @@ pub(crate) fn maybe_record_waiting_on(
     caller: Option<&CallerSession>,
 ) {
     let Some(caller) = caller else { return };
-    if caller.runtime != "codex" && caller.runtime != "opencode" {
+    if caller.runtime != "codex" {
         return;
     }
     let subject = p(target_path);

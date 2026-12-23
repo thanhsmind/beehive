@@ -1,0 +1,232 @@
+{
+  "id": "rmoc-2",
+  "feature": "remove-opencode",
+  "title": "Stop the OpenCode install and its pin test",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rmoc-1"
+  ],
+  "decisions": [
+    "d47382b2-0810-417a-b5ed-8386dc1eac7a",
+    "491b9599-6684-41fa-8674-2f3fc8acc48d"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+    "packages/bee-rs/crates/bee/src/onboard/agents.rs",
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+    "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+    "packages/bee-rs/crates/bee/src/onboard/render.rs",
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/source.rs",
+    "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+    "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/store.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/render.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/remove-opencode/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Read CONTEXT.md first. Remove the OpenCode target from REPO_SKILL_TARGETS and RENDER_RUNTIMES, the plugin copy, the agent-file render, its model seed and permission table, the plugin folder of Engine, the OpenCode record of the agents sync, the projection pin test and the regen entry point in skills.rs, and in status_full the seed, the model line and the agent-file check of OpenCode. Keep each test that also covers another runtime and take the OpenCode rows out of it. In verbs/worktree/tests.rs change only the expected list of skills_version_stamp_paths. Keep each .opencode row of managed.verify_skills in .bee/onboarding.json, because rmoc-6 uses it as proof. A sidecar with target_runtime opencode in a folder that a live root (.claude/skills or .agents/skills) links to still counts as proof for that live root. In this cell an upgrade does not touch an existing .opencode folder. A team.opencode or models.opencode key stays byte-identical and gives no error, notice or drift. Write the tests for these rules first and see them fail. Write no code comments in new code, and remove the comments that name OpenCode in code you touch.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard status_full skills_version_stamp",
+  "must_haves": {
+    "why": "The OpenCode pin test stopped a release.",
+    "out_of_scope": [
+      "The .opencode tree of this repo",
+      "The cleanup of old files (rmoc-6)"
+    ],
+    "truths": [
+      "A new project gets no .opencode folder",
+      "A project with a team.opencode key upgrades with no error and keeps the key byte for byte",
+      "No test pins a file under .opencode/"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files",
+      "No commit on main"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rmoc-w2",
+    "outcome": "Onboarding and status no longer write, sync, seed or check OpenCode; existing .opencode folders and roster keys stay as they are",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+      "packages/bee-rs/crates/bee/src/onboard/agents.rs",
+      "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+      "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+      "packages/bee-rs/crates/bee/src/onboard/render.rs",
+      "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+      "packages/bee-rs/crates/bee/src/onboard/source.rs",
+      "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+      "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/render.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs"
+    ],
+    "deviations": [
+      "doctor::design_skill_tests::doctor_design_skill_is_ok_when_the_skill_is_installed is red: doctor.rs:1833 still installs into .opencode/skills; doctor.rs is in rmoc-3, not in this cell",
+      "validate_agent_files_drift keeps an unused _raw_config parameter because its caller verbs/status_full/build.rs is not a cell file",
+      "No knowledge concept edited: the cell forbids edits outside its files and rmoc-5 owns the docs",
+      "sync-ack: The cell forbids edits outside its listed files and rmoc-5 owns the docs; the 18 suspect concepts were not re-read, so none is confirmed here"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T16:23:26.301Z",
+    "behavior_change": true,
+    "verification_evidence": "the cell verify command, 579 passed; the whole bin suite has one red outside this cell in doctor.rs, see deviations",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard status_full skills_version_stamp",
+    "claimed_at": "2026-12-23T16:06:59.288Z",
+    "knowledge_delta": [],
+    "sync_ack": "The cell forbids edits outside its listed files and rmoc-5 owns the docs; the 18 suspect concepts were not re-read, so none is confirmed here",
+    "mistakes": [
+      {
+        "wrong": "a rewritten test made .agents a file, which also blocked .agents/hooks.json",
+        "better": "block only .agents/skills",
+        "fix_at": "none"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-migrate-callers-then-delete",
+        "changed": "deleted the status_full normalize_models wrapper and moved its callers instead of keeping a passthrough"
+      }
+    ],
+    "changed_lines": 1530,
+    "report": {
+      "outcome": "Onboarding and status no longer write, sync, seed or check OpenCode; existing .opencode folders and roster keys stay as they are",
+      "commit": "741bbfcb4b23d18927cd0ce842df826f38f249b8",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+        "packages/bee-rs/crates/bee/src/onboard/agents.rs",
+        "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+        "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+        "packages/bee-rs/crates/bee/src/onboard/render.rs",
+        "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+        "packages/bee-rs/crates/bee/src/onboard/source.rs",
+        "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+        "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/render.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard status_full skills_version_stamp — green:unit — the cell verify command, 579 passed; the whole bin suite has one red outside this cell in doctor.rs, see deviations",
+      "deviations": [
+        "doctor::design_skill_tests::doctor_design_skill_is_ok_when_the_skill_is_installed is red: doctor.rs:1833 still installs into .opencode/skills; doctor.rs is in rmoc-3, not in this cell",
+        "validate_agent_files_drift keeps an unused _raw_config parameter because its caller verbs/status_full/build.rs is not a cell file",
+        "No knowledge concept edited: the cell forbids edits outside its files and rmoc-5 owns the docs"
+      ],
+      "mistakes": [
+        "a rewritten test made .agents a file, which also blocked .agents/hooks.json — block only .agents/skills — none"
+      ],
+      "patch_id": "c78f94e1e36958348c0600319f5eaf445571e83f"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "truth-1-new-project-no-opencode",
+            "status": "PASS",
+            "evidence": "onboard/templates.rs:453-456 REPO_SKILL_TARGETS holds only .claude/skills and .agents/skills; the plugin copy and agent render are gone from plan.rs, apply.rs and agents.rs. Red without it: onboard/tests.rs:1049 a_new_project_gets_no_opencode_folder."
+          },
+          {
+            "id": "truth-2-team-key-kept",
+            "status": "PASS",
+            "evidence": "The seed is gone from templates.rs and status_full/store.rs; onboarding has no writer for the key. Red without it: onboard/tests.rs:1096 an_upgrade_keeps_an_opencode_roster_key_byte_for_byte and :1132 an_upgrade_leaves_a_config_with_opencode_keys_byte_for_byte."
+          },
+          {
+            "id": "truth-3-no-pin",
+            "status": "PASS",
+            "evidence": "741bbfcb4 deletes opencode_projection_matches_the_committed_tree, regen_opencode_skills_tree and opencode_render_matches_the_committed_projection_byte_for_byte. The remaining tests use fixtures or release-tag blobs, and git ls-files .opencode is empty."
+          },
+          {
+            "id": "decision-D1-d47382b2",
+            "status": "PASS",
+            "evidence": "Install, render, model seed, permission table, agents_sync record, models line and agent-file check are removed. Claude, Codex, Pi and agy stay in RENDER_RUNTIMES (templates.rs:448). Shared tests lose only their OpenCode rows; the forager null and cli cases moved to Claude."
+          },
+          {
+            "id": "decision-D3-491b9599",
+            "status": "PASS",
+            "evidence": "status_full/store.rs:514 validates only the known RUNTIMES, so a junk team.opencode value gives no problem. status_full/tests.rs:3482 a_retired_opencode_key_and_agent_file_give_no_drift_and_no_models_line."
+          },
+          {
+            "id": "action-linked-sidecar-proof",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:392-412 accepts target_runtime opencode only for a linked or shared root. onboard/tests.rs:6768 covers four link layouts."
+          },
+          {
+            "id": "prohibition-comments",
+            "status": "PASS",
+            "evidence": "The added // lines are existing comments with the OpenCode text cut; there is no new comment."
+          },
+          {
+            "id": "prohibition-files",
+            "status": "PASS",
+            "evidence": "All 16 files in 741bbfcb4 are in the cell list."
+          },
+          {
+            "id": "prohibition-main",
+            "status": "PASS",
+            "evidence": "741bbfcb4 is not an ancestor of main."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-23T19:25:18.040Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A new project gets no .opencode folder",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/plan.rs"
+          },
+          {
+            "requirement": "A project with a team.opencode key upgrades with no error and keeps the key byte for byte",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "No test pins a file under .opencode/",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/agents.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T19:25:39.390Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

@@ -1,0 +1,100 @@
+{
+  "feature": "install-link-safe",
+  "lane": "small",
+  "decisions": [
+    "ded175e8-25d5-4d80-b8a1-438ec15c4418",
+    "08858e90-7f75-46c7-939f-2d7939f396f7"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test installer_contracts",
+  "id": "ils-2",
+  "title": "Check the linked binary fix independently",
+  "role": "test",
+  "deps": [
+    "ils-1"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+  ],
+  "read_first": [
+    "docs/history/install-link-safe/CONTEXT.md",
+    "scripts/install.sh"
+  ],
+  "action": "You did not write the fix. Read CONTEXT.md, then the diff of ils-1. In throwaway folders, run scripts/install.sh from this branch on: a target with no .bee; a target with a regular .bee/bin/bee; a symlink to a file outside; a hard link to a file outside; a dangling symlink; a read-only .bee/bin folder. After each run compare the outside file, the exit code, the final file type and mode, and look for a left-over new file in .bee/bin. Then put the old cp line back in a scratch copy of the script and see the ils-1 test go red. Add only the missing tests: at least the hard link case. Report a contract gap as [BLOCKED] with the case; do not change product code. State that install.ps1 was not run. Write no code comments. Never run an installer with a real checkout as the target.",
+  "must_haves": {
+    "truths": [
+      "A hard link to an outside file keeps the bytes of that file",
+      "No new file stays in .bee/bin after a good install"
+    ],
+    "prohibitions": [
+      "No product code change",
+      "No code comment"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ils-t2",
+    "outcome": "Independent check passed for all six named cases; added a hard link and no-left-over test for install.sh",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+    ],
+    "deviations": [
+      "sync-ack: Test-only change; the installer concept was updated in ils-1"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T19:48:20.958Z",
+    "behavior_change": false,
+    "verification_evidence": "35 passed; both link tests were red with the old cp lines put back; install.sh also run by hand on 8 throwaway targets; install.ps1 not run",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test installer_contracts",
+    "claimed_at": "2026-12-23T19:42:30.138Z",
+    "knowledge_delta": [],
+    "sync_ack": "Test-only change; the installer concept was updated in ils-1",
+    "mistakes": [
+      {
+        "wrong": "The first mutant run used the real script because the scratch folder did not exist, so its green result was void",
+        "better": "stop the command when the mutant script fails to build",
+        "fix_at": "check"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 32,
+    "report": {
+      "outcome": "Independent check passed for all six named cases; added a hard link and no-left-over test for install.sh",
+      "commit": "ffe87cc8519f8e5fb09e23819052850e17fa9dd8",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test installer_contracts — green:red-first — 35 passed; both link tests were red with the old cp lines put back; install.sh also run by hand on 8 throwaway targets; install.ps1 not run",
+      "deviations": [],
+      "patch_id": "4bdefbe91c251e20ff26429897e1b069118ea613"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A hard link to an outside file keeps the bytes of that file",
+            "artifact": "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+          },
+          {
+            "requirement": "No new file stays in .bee/bin after a good install",
+            "artifact": "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T19:48:26.114Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

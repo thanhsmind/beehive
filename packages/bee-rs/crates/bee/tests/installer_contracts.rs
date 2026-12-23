@@ -639,6 +639,77 @@ fn run_install_sh(sandbox: &std::path::Path, extra: &[&str]) -> (bool, String) {
 
 #[cfg(unix)]
 #[test]
+fn install_sh_replaces_a_linked_binary_and_leaves_the_file_behind_the_link_alone() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let sandbox = tempfile::tempdir().unwrap();
+    let bin = sandbox.path().join("host/.bee/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let outside = sandbox.path().join("outside-bee");
+    std::fs::write(&outside, "bytes of another checkout\n").unwrap();
+    symlink(&outside, bin.join("bee")).unwrap();
+    let (ok, output) = run_install_sh(sandbox.path(), &[]);
+    assert!(ok, "install.sh failed over a linked binary:\n{output}");
+    assert!(
+        std::fs::read(&outside).unwrap() == b"bytes of another checkout\n",
+        "install.sh wrote through the link and changed the file outside the target"
+    );
+    let meta = std::fs::symlink_metadata(bin.join("bee")).unwrap();
+    assert!(meta.file_type().is_file(), ".bee/bin/bee is not a regular file");
+    assert!(meta.permissions().mode() & 0o111 != 0, ".bee/bin/bee is not executable");
+    assert!(
+        std::fs::read(bin.join("bee")).unwrap() == std::fs::read(env!("CARGO_BIN_EXE_bee")).unwrap(),
+        ".bee/bin/bee does not hold the bytes of the built bee"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn install_sh_breaks_a_hard_link_to_an_outside_file_and_leaves_no_new_file_behind() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let sandbox = tempfile::tempdir().unwrap();
+    let bin = sandbox.path().join("host/.bee/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let outside = sandbox.path().join("outside-bee");
+    std::fs::write(&outside, "bytes of another checkout\n").unwrap();
+    std::fs::hard_link(&outside, bin.join("bee")).unwrap();
+    let (ok, output) = run_install_sh(sandbox.path(), &[]);
+    assert!(ok, "install.sh failed over a hard-linked binary:\n{output}");
+    assert!(
+        std::fs::read(&outside).unwrap() == b"bytes of another checkout\n",
+        "install.sh wrote through the hard link and changed the file outside the target"
+    );
+    let meta = std::fs::symlink_metadata(bin.join("bee")).unwrap();
+    assert!(meta.file_type().is_file(), ".bee/bin/bee is not a regular file");
+    assert_eq!(meta.nlink(), 1, ".bee/bin/bee still shares its file with another path");
+    assert!(meta.permissions().mode() & 0o111 != 0, ".bee/bin/bee is not executable");
+    assert!(
+        std::fs::read(bin.join("bee")).unwrap() == std::fs::read(env!("CARGO_BIN_EXE_bee")).unwrap(),
+        ".bee/bin/bee does not hold the bytes of the built bee"
+    );
+    let binaries: Vec<_> = std::fs::read_dir(&bin)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name.starts_with("bee"))
+        .collect();
+    assert_eq!(binaries, ["bee"], "install.sh left its new file in .bee/bin");
+}
+
+#[test]
+fn install_ps1_renames_the_binary_into_place_instead_of_copying_onto_it() {
+    let ps1 = read("scripts/install.ps1");
+    let direct = ps1
+        .lines()
+        .any(|l| l.trim_start().starts_with("Copy-Item") && l.contains("$hostBeeName"));
+    assert!(!direct, "install.ps1 copies straight onto $hostBeeName, through a link if one is there");
+    let copy = ps1.find("Copy-Item $beeBin $newBee").expect("install.ps1 does not copy to a new name");
+    let rename = ps1
+        .find("Move-Item -Force $newBee $hostBee")
+        .expect("install.ps1 does not rename the new file into place");
+    assert!(copy < rename, "install.ps1 renames before it copies");
+}
+
+#[cfg(unix)]
+#[test]
 fn install_sh_forwards_the_design_pick_to_onboarding() {
     let sandbox = tempfile::tempdir().unwrap();
     let host = sandbox.path().join("host");
@@ -682,6 +753,22 @@ fn install_sh_shows_onboardings_design_offer_to_a_ui_project() {
         output.contains("notice: ") && output.contains("--design-packs none to stop this offer"),
         "install.sh hid onboarding's design offer from a project with UI files:\n{output}"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn install_sh_tells_the_end_of_opencode_support_before_it_applies() {
+    let sandbox = tempfile::tempdir().unwrap();
+    let plugins = sandbox.path().join("host/.opencode/plugins");
+    std::fs::create_dir_all(&plugins).unwrap();
+    std::fs::write(plugins.join("bee-guard.ts"), "guard\n").unwrap();
+    let (ok, output) = run_install_sh(sandbox.path(), &["--dry-run"]);
+    assert!(ok, "install.sh --dry-run failed:\n{output}");
+    assert!(
+        output.contains("notice: bee no longer supports OpenCode"),
+        "install.sh hid the removal of OpenCode support from its preview:\n{output}"
+    );
+    assert!(output.contains("kept  retired-opencode/no-git"), "{output}");
 }
 
 #[test]

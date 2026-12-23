@@ -232,7 +232,7 @@ const WORKFLOWS_SOURCE: &str = include_str!("../src/verbs/state_group/workflows.
 /// handler's own body (not a `*_body` helper, and not the unrelated
 /// `keys_known` calls in sibling handlers in the same file) — precedent for
 /// parsing a source string for its own ground truth:
-/// `opencode_plugin_contracts.rs`'s `include_str!` + scan pattern. Anchored
+/// `belt_parity_contracts.rs`'s `include_str!` + scan pattern. Anchored
 /// on the handler's exact signature so it can never pick up a sibling
 /// handler's flag list by accident. `what` names the file in every panic, so
 /// a drifted anchor says which source it lost.

@@ -634,8 +634,15 @@ try {
   $hostBinDir = Join-Path $Directory '.bee\bin'
   if (-not (Test-Path $hostBinDir)) { New-Item -ItemType Directory -Force $hostBinDir | Out-Null }
   $hostBeeName = if ($beeBin -like '*.exe') { 'bee.exe' } else { 'bee' }
-  Copy-Item $beeBin (Join-Path $hostBinDir $hostBeeName) -Force
   $hostBee = Join-Path $hostBinDir $hostBeeName
+  $newBee = "$hostBee.new.$PID"
+  try {
+    Copy-Item $beeBin $newBee -Force
+    Move-Item -Force $newBee $hostBee
+  } catch {
+    Remove-Item $newBee -Force -ErrorAction SilentlyContinue
+    Fail "Could not install the binary into ${hostBinDir}: $_"
+  }
 
   # 3. mutate the plugin ONLY now, after confirmation - the pre-run snapshot
   #    recorded above ($preStateFile) is what a later failure rolls back to.

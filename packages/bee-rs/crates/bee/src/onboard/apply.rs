@@ -13,11 +13,12 @@
 // Only then does the item loop run, and only after IT does onboarding.json
 // get its rewrite.
 
-use super::agents::{compute_agents_sync_record, resolve_opencode_agent_model};
+use super::agents::compute_agents_sync_record;
 use super::hooks_wiring as hw;
 use super::merge::{merge_agents_content, merge_gitignore_content};
 use super::migration::{apply_worktree_migration, build_migration_conflict_reason, stranded_json};
 use super::notices::compose_agents_header;
+use super::retired_opencode as retired;
 use super::plan::{
     compute_plan, verify_marker_errors, verify_root_refusal, verify_source_root, ComputedPlan,
     Options,
@@ -35,7 +36,7 @@ use super::util::{
     exists, join_rel, lstat_if_exists, read_json_if_exists, read_text_if_exists, write_file_atomic,
 };
 use crate::jsjson;
-use super::unmarked::{kept_link_row, record_link, set_links, Links};
+use super::unmarked::{kept_link_row, record_link, set_links, sidecar_describes, Links};
 use crate::verbs::skillstation_group::{carries_alias_marker, hub_runner, RELATED_SKILLS};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -119,6 +120,14 @@ impl Writes {
         self.check(path, gone_is_done(std::fs::remove_file(path)))
     }
 
+    pub(super) fn remove_empty_dir(&mut self, path: &Path) -> bool {
+        let result = match std::fs::remove_dir(path) {
+            Err(e) if e.kind() == std::io::ErrorKind::DirectoryNotEmpty => Ok(()),
+            other => gone_is_done(other),
+        };
+        self.check(path, result)
+    }
+
     pub(super) fn remove_tree(&mut self, path: &Path) -> bool {
         self.check(path, gone_is_done(std::fs::remove_dir_all(path)))
     }
@@ -183,6 +192,7 @@ impl SkillStamp {
 }
 
 fn wanted_skill_stamps(
+    repo_root: &Path,
     skill_sync: &SkillSync,
     bee_version: &Option<String>,
     plan: &[Value],
@@ -210,7 +220,7 @@ fn wanted_skill_stamps(
             bodies.push((T::RENDER_SIDECAR, body));
             bodies.push((T::SKILLS_VERSION_STAMP, version.clone()));
         } else if t.blocked.is_none()
-            && let Some(mut body) = refreshed_design_rows(skill_sync, t, plan, runtime)
+            && let Some(mut body) = refreshed_design_rows(repo_root, skill_sync, t, plan, runtime)
         {
             if links.recorded_in(&t.kind) {
                 set_links(&mut body, &owned_links, &edited_links);
@@ -280,15 +290,19 @@ fn owned_skill_entries(skill_sync: &SkillSync, t: &SkillTarget, plan: &[Value]) 
 }
 
 fn refreshed_design_rows(
+    repo_root: &Path,
     skill_sync: &SkillSync,
     t: &SkillTarget,
     plan: &[Value],
     runtime: &str,
 ) -> Option<Value> {
     let mut sidecar = read_json_if_exists(&t.target_root.join(T::RENDER_SIDECAR))?;
-    if sidecar["schema"] != T::RENDER_SCHEMA || sidecar["target_runtime"] != runtime {
+    if sidecar["schema"] != T::RENDER_SCHEMA
+        || !sidecar_describes(repo_root, &t.target_root, &sidecar, runtime)
+    {
         return None;
     }
+    sidecar["target_runtime"] = json!(runtime);
     let design = |row: &Value| {
         row["name"].as_str().is_some_and(|n| n == "bee-design" || n.starts_with("bee-design-"))
     };
@@ -318,7 +332,7 @@ pub(super) fn skill_stamp_items(
                 })
         })
     };
-    wanted_skill_stamps(skill_sync, bee_version, plan, links, design_only)
+    wanted_skill_stamps(repo_root, skill_sync, bee_version, plan, links, design_only)
         .iter()
         .filter(|s| !hive_blocked(&s.kind) && !s.is_current())
         .map(|s| s.item(repo_root))
@@ -333,6 +347,7 @@ pub struct ApplyOk {
     pub forced_downgrade: bool,
     pub forced_versions: Option<Value>,
     pub skills: Value,
+    pub retired_notice: Option<String>,
 }
 
 pub enum ApplyOutcome {
@@ -752,6 +767,7 @@ pub fn apply_computed_plan(
         links,
         codex_hybrid,
         worktree_migration,
+        retired: retired_scan,
     } = computed;
 
     // 1. worktree-migration preflight — ALL-OR-NOTHING.
@@ -879,6 +895,9 @@ pub fn apply_computed_plan(
     let mut failed_principle: Option<String> = None;
     let mut switch_skip_reported = false;
     let mut recorded_verify: Map<String, Value> = Map::new();
+    let mut cleanup = retired::Cleanup::new(engine, repo_root);
+    let mut retired_kept = retired_scan.kept.clone();
+    let mut retired_files = 0;
 
     // BACKUP ONCE PER FILE PER RUN (4cac0774).
     //
@@ -1123,16 +1142,6 @@ pub fn apply_computed_plan(
                     read_text_if_exists(&engine.plugin_hooks_dir.join(name)).as_bytes(),
                 );
             }
-            "copy_opencode_plugin" => {
-                // opencode-support D2/D3, oc-13: source is this checkout's
-                // OWN `.opencode/plugins/` tree, not a `packages/bee/`
-                // template (see Engine::opencode_plugin_dir).
-                let name = posix_basename(rel);
-                writes.write(
-                    &target,
-                    read_text_if_exists(&engine.opencode_plugin_dir.join(name)).as_bytes(),
-                );
-            }
             "copy_pi_extension" => {
                 let rel_path = rel.strip_prefix(".pi/extensions/").unwrap_or(rel);
                 writes.write(
@@ -1262,18 +1271,6 @@ pub fn apply_computed_plan(
                 }
             }
             "remove_agent_file" => {
-                writes.remove_file(&target);
-            }
-            "sync_opencode_agent_file" => {
-                let agent = item["agent"].as_str().unwrap_or("");
-                if let Some(model) = resolve_opencode_agent_model(repo_root, agent)
-                    && let Some(rendered) =
-                        super::agents::render_opencode_agent_template(engine, agent, &model)
-                    {
-                        writes.write(&target, rendered.as_bytes());
-                    }
-            }
-            "remove_opencode_agent_file" => {
                 writes.remove_file(&target);
             }
             "write_onboarding" => {
@@ -1439,6 +1436,14 @@ pub fn apply_computed_plan(
                     continue;
                 }
             }
+            retired::ACTION => match cleanup.remove(rel, &mut writes) {
+                retired::Removal::Done(files) => retired_files += files,
+                retired::Removal::Kept(keep) => {
+                    retired_kept.push((keep, rel.to_string()));
+                    continue;
+                }
+                retired::Removal::Nothing => continue,
+            },
             "blocked_symlink" | "blocked_alias" | "blocked_verify_skill" => {
                 skipped_skills.push(json!({
                     "skill": item["skill"], "target": item["target"], "reason": item["reason"]
@@ -1459,7 +1464,7 @@ pub fn apply_computed_plan(
         .cloned()
         .collect();
     for stamp in
-        wanted_skill_stamps(&skill_sync, &bee_version, &effective, &links, !opts.sync_skills)
+        wanted_skill_stamps(repo_root, &skill_sync, &bee_version, &effective, &links, !opts.sync_skills)
     {
         let hive_skipped = skipped_skills.iter().any(|s| {
             s["target"].as_str() == Some(stamp.kind.as_str()) && s["skill"].as_str() == Some("bee-hive")
@@ -1490,6 +1495,7 @@ pub fn apply_computed_plan(
     for (rel, hashes) in recorded_verify {
         verify_skills.insert(rel, hashes);
     }
+    retired::drop_gone_rows(repo_root, &mut verify_skills);
     if !verify_skills.is_empty() {
         managed.insert("verify_skills".into(), Value::Object(verify_skills));
     }
@@ -1555,6 +1561,9 @@ pub fn apply_computed_plan(
         applied.retain(|i| i["action"] != "write_onboarding");
     }
     skipped_skills.extend(writes.home_skips(repo_root));
+    skipped_skills.retain(|row| row["target"] != retired::TARGET);
+    skipped_skills.extend(retired::rows(&retired_kept));
+    let retired_notice = retired_scan.notice(repo_root, retired_files, true);
 
     ApplyOutcome::Ok(Box::new(ApplyOk {
         applied,
@@ -1568,6 +1577,7 @@ pub fn apply_computed_plan(
             "targets": skill_sync.targets.iter().map(|t| t.to_json()).collect::<Vec<_>>(),
             "skipped": skipped_skills,
         }),
+        retired_notice,
     }))
 }
 

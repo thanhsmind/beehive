@@ -8,10 +8,10 @@
       "Long-running CLIs need their own timeout flags; bee does not babysit them.",
       "Quote carefully: the command runs through a shell; bash -lc '...' keeps quoting sane for $(cat)."
     ],
-    "mixing": "You can mix shapes freely per slot: here claude.extraction stays a native model (cheap + fast), while generation/review fan out to external CLIs, and codex.review uses the codex CLI itself. null slots stay prompt-budget.",
+    "mixing": "You can mix shapes freely per slot: here claude.extraction stays a native model (cheap + fast), while generation fans out to an external CLI, review to a herd, and codex.review uses the codex CLI itself. null slots stay prompt-budget.",
     "examples_shown": {
       "claude.generation": "Gemini via the agy CLI, plan mode, sandboxed, 30m print timeout.",
-      "claude.review": "Claude Opus via the opencode CLI, plan agent.",
+      "claude.review": "Claude Sonnet through the claude-sonnet herd.",
       "codex.review": "codex exec read-only with high reasoning effort, prompt from stdin ('-')."
     },
     "herding_agents_shapes": "A herding.agents entry accepts a second shape alongside the plain argv array: {\"argv\": [...], \"env\": {\"KEY\": \"value\"}} (herd-registry D4) — shown live below as codex-envd. argv is validated exactly like the array shape (non-empty, newline-free strings); env is optional (absent means no env) and, when present, every key must match [A-Za-z_][A-Za-z0-9_]* and every value must be newline-free — ANY violation drops the WHOLE entry, fail-open-per-entry, the same rule a malformed argv array already gets. A non-empty env is exported into the freshly split pane as ONE `export K='v' K2='v2'` line, sent AFTER the pane split and BEFORE the agent starts, so the agent process itself inherits it; the plain array shape and the top-level agent_command path never carry env. Separately (herd-registry D3), claude-sonnet and agy-flash below are also the registry's two BUILT-IN defaults — they resolve even with no herding.agents block at all with these exact argv; declaring them here is redundant but harmless, and a same-name entry with different argv overrides the built-in.",
@@ -46,9 +46,8 @@
         "promptVia": "stdin"
       },
       "review": {
-        "kind": "cli",
-        "command": "bash -lc 'opencode run --agent plan -m anthropic/claude-opus-4-6 \"$(cat)\"'",
-        "promptVia": "stdin"
+        "kind": "herding",
+        "agent": "claude-sonnet"
       },
       "advisor": null
     },
