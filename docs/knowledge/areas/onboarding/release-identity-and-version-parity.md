@@ -229,7 +229,7 @@ disagree.
   apply (never forceable) and names the remedy. An engine installed without git
   tags therefore depends on the sidecar. A root with a kept skill gets no
   version marker. Its render sidecar lists only the skills that are not kept, so
-  each later upgrade can prove those skills again without a git tag. Without a recorded version the root stays unknown and R15 refuses it.
+  each new upgrade can prove those skills again without a git tag. Without a recorded version the root stays unknown and R15 refuses it.
   Rejected: refusing every unmarked tree as unknown, which left such a
   project with no way to upgrade (`version unresolvable for installed_skills`).
 - **R30** — The release inventory records each file's executable bit as

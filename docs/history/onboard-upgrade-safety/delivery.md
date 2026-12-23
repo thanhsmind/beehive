@@ -26,4 +26,4 @@ One sandbox script ran against the released 2.136.0 binary and against the fix.
 ## Limits
 
 - The patch release is not part of these cells. This record does not show that a release carries the fix.
-- A skill root with a kept skill gets the render sidecar but no version marker. Each later upgrade shows the skipped rows again.
+- A skill root with a kept skill gets the render sidecar but no version marker. Each new upgrade shows the skipped rows again.
