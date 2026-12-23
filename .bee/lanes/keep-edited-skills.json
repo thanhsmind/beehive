@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "keep-edited-skills",
   "mode": "standard",
-  "phase": "compounding",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"keep-edited-skills\" started at phase \"exploring\" (lane).",
-  "next_action": "close",
+  "next_action": "bee close finished \"keep-edited-skills\" — feature is closed.",
   "created_at": "2026-12-23T13:25:17.922Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "[3] Background task `bw1fe7ic8`: its output file was empty at the last read, and no completion notice has arrived",
-    "asked_at": "2026-12-23T14:51:34.210Z",
-    "session": "34e3e563-4ab7-4113-a066-4212b31f43aa"
-  },
+  "waiting_on": null,
   "gate_preview": {
     "feature": "keep-edited-skills",
     "plan_sha256": "648cee03a8161a4d89847b265eff253efd10f337a15720e079c8caf85f4ff1b0",
