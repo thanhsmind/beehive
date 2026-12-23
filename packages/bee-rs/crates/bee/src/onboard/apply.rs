@@ -11,7 +11,7 @@
 //   3. the D3 blocked-first skill refusal (--force-downgrade overrides only
 //      a fully-numeric version refusal).
 // Only then does the item loop run, and only after IT does onboarding.json
-// get its unconditional rewrite.
+// get its rewrite.
 
 use super::agents::{compute_agents_sync_record, resolve_opencode_agent_model};
 use super::hooks_wiring as hw;
@@ -1351,7 +1351,6 @@ pub fn apply_computed_plan(
         }
     }
 
-    // Always (re)write onboarding.json on apply.
     let onboarding_path = repo_root.join(".bee").join("onboarding.json");
     let previous = read_json_if_exists(&onboarding_path).unwrap_or(json!({}));
     let mut managed = desired_managed.as_object().cloned().unwrap_or_default();
@@ -1410,9 +1409,13 @@ pub fn apply_computed_plan(
         _ => json!(utc_now()),
     };
     payload.insert("created_at".into(), created_at);
-    payload.insert("updated_at".into(), json!(utc_now()));
-    let onboarding_payload = Value::Object(payload);
-    if writes.failed.is_empty() {
+    payload.insert("updated_at".into(), previous.get("updated_at").cloned().unwrap_or(Value::Null));
+    let mut onboarding_payload = Value::Object(payload);
+    let settled = onboarding_payload == previous;
+    if !settled {
+        onboarding_payload["updated_at"] = json!(utc_now());
+    }
+    if !settled && writes.failed.is_empty() {
         writes.begin("write_onboarding", &Value::Null, &Value::Null);
         writes.write(
             &onboarding_path,

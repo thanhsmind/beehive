@@ -1045,22 +1045,15 @@ fn apply_on_an_empty_repo_then_reapply_is_a_no_op() {
     let p2 = plan(&fx, &[]);
     assert_eq!(p2["status"], "up_to_date");
     assert_eq!(p2["plan"].as_array().unwrap().len(), 0);
+    let ledger_path = fx.repo.join(".bee").join("onboarding.json");
+    let mut aged = read_json(&ledger_path);
+    aged["updated_at"] = json!("2020-01-02T00:00:00.000Z");
+    write(&ledger_path, &format!("{}\n", serde_json::to_string_pretty(&aged).unwrap()));
     let before = tree_snapshot(&fx.repo);
     let a2 = apply(&fx, &[]);
-    assert!(
-        a2["applied"].as_array().unwrap().is_empty(),
-        "a settled repo applies nothing; only the unconditional ledger rewrite runs"
-    );
+    assert!(a2["applied"].as_array().unwrap().is_empty(), "a settled repo applies nothing");
     assert_eq!(a2["recheck"], "up_to_date");
-    let after = tree_snapshot(&fx.repo);
-    // Everything except the ledger's updated_at stamp is byte-stable.
-    for (path, body) in &before {
-        if path.ends_with("onboarding.json") {
-            continue;
-        }
-        assert_eq!(after.iter().find(|(p, _)| p == path).map(|(_, b)| b), Some(body), "{path}");
-    }
-    assert_eq!(before.len(), after.len());
+    assert_eq!(tree_snapshot(&fx.repo), before);
 }
 
 // ── OpenCode guard plugin vendoring (opencode-support oc-13) ──────────────
@@ -3375,6 +3368,18 @@ fn verify_only_apply_changes_only_the_verify_ledger_in_onboarding_json() {
     after["managed"].as_object_mut().unwrap().remove("verify_skills");
     let expected: Value = serde_json::from_str(HOST_ONBOARDING).unwrap();
     assert_eq!(after, expected, "every other key keeps its value");
+}
+
+#[test]
+fn a_verify_only_apply_that_changes_nothing_leaves_onboarding_json_untouched() {
+    let (_dir, repo) = engine_free_host(Some(HOST_ONBOARDING));
+    verify_only(&repo, &["--apply"]);
+    let ledger_path = repo.join(".bee").join("onboarding.json");
+    let settled = format!("{}\n\n", std::fs::read_to_string(&ledger_path).unwrap());
+    write(&ledger_path, &settled);
+    let (_, payload) = verify_only(&repo, &["--apply"]);
+    assert_eq!(payload["status"], "applied");
+    assert_eq!(std::fs::read_to_string(&ledger_path).unwrap(), settled);
 }
 
 #[test]
