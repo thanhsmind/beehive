@@ -7921,4 +7921,68 @@ mod retired_opencode_cleanup {
             assert_eq!(body, "drive\ntail\n", "{root}");
         }
     }
+
+    const ELDER: &str = ".opencode/agent/bee-elder.md";
+
+    fn elder_of(tag: &str) -> String {
+        let spec = format!("{tag}:packages/bee/agents/bee-elder.md.tmpl");
+        let template = String::from_utf8(real_repo(&["show", &spec])).unwrap();
+        let (front, body) =
+            template.strip_prefix("---\n").unwrap().split_once("\n---\n").unwrap();
+        let description =
+            front.lines().find_map(|l| l.strip_prefix("description:")).unwrap().trim();
+        let deny: String = ["edit", "bash", "task", "todowrite", "webfetch", "websearch", "lsp"]
+            .iter()
+            .map(|tool| format!("  {tool}: deny\n"))
+            .collect();
+        format!(
+            "---\ndescription: {description}\nmode: subagent\nmodel: opencode/big-pickle\npermission:\n{deny}---\n{body}"
+        )
+    }
+
+    fn committed_elder(bytes: &str) -> Fixture {
+        let fx = fixture();
+        apply(&fx, &[]);
+        put(&fx, ELDER, bytes.as_bytes());
+        repo_init(&fx);
+        commit(&fx);
+        fx
+    }
+
+    #[test]
+    fn the_elder_file_of_each_release_goes_and_an_edited_one_stays() {
+        for tag in ["v2.75.0", "v2.110.0", RELEASE] {
+            let fx = uncommitted_project();
+            put(&fx, ELDER, elder_of(tag).as_bytes());
+            repo_init(&fx);
+            commit(&fx);
+
+            let a = apply(&fx, &[]);
+
+            assert!(retired_items(&a, "applied").contains(&ELDER.to_string()), "{tag}: {a}");
+            assert!(!retired_notices(&a)[0].contains("not from bee"), "{tag}: {a}");
+            assert!(!fx.repo.join(".opencode").exists(), "{tag}: {a}");
+
+            let fx = committed_elder(&elder_of(tag));
+
+            let a = apply(&fx, &[]);
+
+            assert_eq!(retired_items(&a, "applied"), vec![ELDER], "{tag}: {a}");
+            let notice = retired_notices(&a);
+            assert_eq!(notice.len(), 1, "{tag}: {a}");
+            assert!(notice[0].contains("removed 1 file(s)"), "{tag}: {notice:?}");
+            assert!(!fx.repo.join(".opencode").exists(), "{tag}: {a}");
+            assert_settled(&fx);
+
+            let edited = format!("{}mine\n", elder_of(tag));
+            let fx = committed_elder(&edited);
+
+            let a = apply(&fx, &[]);
+
+            assert_kept(&a, "edited", ELDER);
+            assert!(!retired_notices(&a)[0].contains("not from bee"), "{tag}: {a}");
+            assert_eq!(std::fs::read_to_string(here(&fx, ELDER)).unwrap(), edited, "{tag}");
+            assert_settled(&fx);
+        }
+    }
 }

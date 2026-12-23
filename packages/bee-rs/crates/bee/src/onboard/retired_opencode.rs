@@ -51,6 +51,14 @@ const AGENT_RELEASES: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "bee-elder",
+        &[
+            "998a3d7f88f3cf18c51d43ce7694e3a1ec465464274df20e941632f8f6e22887",
+            "91f6885968bd8ff5e66e30ff80e6d8802d7372c1022e4144ea5224920d8eddd9",
+            "52e5d788b9df3ef81af01aedb3d9c71d0e76688689a63b8a2d900bbce5008432",
+        ],
+    ),
+    (
         "bee-extract",
         &[
             "3ce5333edc3e5ad8d265a397b8349a04424e3da49321ff27ccfaf1c4628ce1aa",

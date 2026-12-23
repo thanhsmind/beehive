@@ -303,6 +303,12 @@ disagree.
   dropped from every render, so an old project skill does not break the
   upgrade. The skills that bee ships refuse the label: `bee dev` checks them
   against `claude`, `codex`, `pi` and `agy` only.
+- The released hash lists of the agent files must come from the render code and
+  the templates of each release tag, not from the `.opencode/agent/` files that
+  the tags of this repository hold. A release renders a file only for a role
+  that the config of that project names. This repository never had
+  `bee-elder.md` (role `advisor`), so a list made from its trees missed it, and
+  the upgrade kept the file as "not from bee".
 - Limit: a checkout that git gives other line ends does not have the `HEAD`
   bytes on disk, so it keeps its files.
 
