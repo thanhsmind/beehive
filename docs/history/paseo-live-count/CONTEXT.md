@@ -10,7 +10,7 @@
 
 - `ls_label_argv("bee_job")` (`herding/paseo.rs`) builds `paseo ls --global --label bee_job --json`. Paseo 0.22.4 refuses a label with no value: `INVALID_LABEL`, exit 1.
 - `paseo_live_ids` (`herding/wave.rs`) changes that error into `None`. With no herdr or tmux list, the count uses the timer fallback, and `limits_refusal` refuses a fallback count when `herding.limits.concurrency` is set.
-- `mark_orphans_with_paseo` (`herding/mailbox.rs`) and the untracked-agent list of `bee herding status` (`herding.rs`) make the same call. `FailFastPaseoCli` then refuses each later call of the same command, so the error also stops `paseo inspect`.
+- `mark_orphans_with_paseo` (`herding/mailbox.rs`) and the untracked-agent list of `bee herding status` (`herding.rs`) make the same call. `FailFastPaseoCli` then refuses every subsequent call of the same command, so the error also stops `paseo inspect`.
 - A second fault: `bee herding occupancy` adds the Paseo ids only when a herdr or tmux list exists. On a host with Paseo only, it shows the fallback even when the Paseo list is readable.
 
 ## Decisions

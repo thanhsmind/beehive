@@ -484,7 +484,7 @@ A record matches the run cwd only inside its own checkout (paseo-nested-worktree
 - A checkout root is a directory that holds a `.git` entry (file or directory). The record root itself is not a boundary.
 - A nested worktree without its own record gets no recorded id. Inside Paseo, bee then finds or creates a workspace for that worktree directory.
 
-The rejected rule was the deepest path prefix alone. A worktree inside the main checkout (for example `.claude/worktrees/<name>`) then matched the main record. The first nested worktree wrote its id into that record, and each later nested worktree started its workers in the first one.
+The rejected rule was the deepest path prefix alone. A worktree inside the main checkout (for example `.claude/worktrees/<name>`) then matched the main record. The first nested worktree wrote its id into that record, and every other nested worktree started its workers in the first one.
 
 The fix does not change ids that are already recorded. A main record that holds a wrong id still applies to a run whose cwd is in the main checkout.
 

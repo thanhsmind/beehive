@@ -173,7 +173,7 @@ dispatched, with each worker's outcome left blank so that occupancy can see the
 wave while it is still running. The second is written when the run ends and
 carries each worker's outcome plus the evidence that backs it — the worker's own
 report when it produced one, otherwise its log. Both records are appended; no
-line is ever rewritten or removed, and the read side prefers the later record
+line is ever rewritten or removed, and the read side prefers the newest record
 for a given wave, so the closing append is what the reader sees.
 
 Before this, the single-worker dispatch path wrote only the opening record. It
