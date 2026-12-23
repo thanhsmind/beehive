@@ -48,7 +48,7 @@ tracked file with `merge=union`, written by `bee audit log --kind <k> --feature
 <f> --note "<text>"` and read by `bee audit list`. It is tracked on purpose:
 `.bee/logs/` is git-ignored, so rows there would never reach main through a
 worktree merge, and the close doors run on main. The kind set is closed
-at 27 kinds (`KINDS` in `audit.rs`): `gate`, `gate-bypass`, `close`, `merge`,
+(`KINDS` in `audit.rs`): `deep-verify` (written by `bee deep-verify`), `gate`, `gate-bypass`, `close`, `merge`,
 `release`, `scribing`, `promote`, `handoff`, `handoff-waived`,
 `handoff-dispatched`, `policy`, `cap-proof-would-refuse`, the four upkeep kinds (`knowledge-upkeep`,
 `verify-upkeep`, `fix-at-upkeep`, `curator-run`), `eval-upkeep`, `eval-l1` and nine `*-deferral` kinds
