@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "install-link-safe",
   "mode": "tiny",
-  "phase": "exploring",
+  "phase": "compounding",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"install-link-safe\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 7558a36; capture what settled, then bee close --feature install-link-safe, then write the handoff and continue in this session.",
+  "next_action": "close",
   "created_at": "2026-12-23T19:38:14.379Z",
-  "run_state": null,
+  "run_state": "awaiting-approval",
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -454,5 +454,14 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-23T19:40:07.241Z"
+  },
+  "last_scribing_run": {
+    "feature": "install-link-safe",
+    "date": "2026-12-23",
+    "at": "2026-12-23T19:48:34.403Z",
+    "areas_synced": [
+      "onboarding"
+    ],
+    "next_action": "close"
   }
 }

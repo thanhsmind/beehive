@@ -2948,5 +2948,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-23T16:54:15.806Z"
+  },
+  "install-link-safe": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-23T19:48:36.888Z"
   }
 }
