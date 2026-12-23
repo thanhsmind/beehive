@@ -1569,6 +1569,9 @@ use std::time::Instant;
         write_test_results_fixture(root, true, &[("cargo test", true)]);
         assert!(matches!(classify_red_base(root), RedBaseStatus::Green));
 
+        std::fs::write(test_results_path(root), r#"{"green":true,"scope":"affected","commands":[]}"#).unwrap();
+        assert!(matches!(classify_red_base(root), RedBaseStatus::Unknown));
+
         // Red: names the FIRST failing command, not the last.
         write_test_results_fixture(root, false, &[("cargo build", true), ("cargo test", false)]);
         match classify_red_base(root) {

@@ -405,6 +405,33 @@ Notes:
 - CI should run `commands.test` verbatim (bee's own `ci.yml` does exactly that with `cargo test --release`, and files a deduped `verify-red` issue on red).
 - Where the "which tests relate to this file" answer needs a lookup, use the language's native graph (Go: `go list -deps` reversed; Rust: the crate graph; Python: testmon's coverage map). bee's own repo used to ship a derived impact registry for this; it was retired at the R6 Node cutover, because its subject was the `.mjs` suite graph and the Rust suite that replaced it runs whole in ~20s.
 
+## `test_impact` — which tests a change needs
+
+`bee test --affected --base <ref>` reads this key to pick commands for the changed files. Without the key it runs the full `commands.test`.
+
+```json
+{
+  "test_impact": {
+    "always": ["cargo clippy"],
+    "shared": ["Cargo.toml", "Cargo.lock"],
+    "rules": [{ "paths": ["src/billing/**"], "commands": ["cargo test billing"] }]
+  }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `always` | commands that join each affected run |
+| `shared` | a changed path that matches runs the full suite. `.bee/config.json` is always shared, because it holds this map |
+| `rules` | each rule has `paths` (globs) and `commands`, both non-empty. The run is `always`, then the commands of each matching rule in config order, with no repeat |
+
+- The changed files are the diff from the merge base of `<ref>` and HEAD to HEAD, plus uncommitted and untracked files. `--committed` leaves those two out. A rename counts both paths.
+- A path under `.bee/` or `docs/`, or a `.md` path, that matches no rule and no shared glob selects nothing. Each other path is a code path. A code path that matches no rule runs the full suite.
+- The full suite also runs when the map is malformed (an unknown key counts; a key that starts with `_` is a note) or the base cannot be read. The record says why in `full_reason`.
+- A selected command that runs zero tests is red. Give each command one test target, because the count is the total of one command.
+- When no code path changed and no rule matches, nothing runs and no record is written.
+- `--dry-run` prints the files, the commands and the reason, and runs and writes nothing.
+
 ## Removed keys
 
 **`commands.verify`** was retired in **2.1.0**. `commands.test` is now the one declared test command and every door runs it. If your `.bee/config.json` still has a `verify`, onboarding warns and it is ignored — delete it. Two migrations matter:
