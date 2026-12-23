@@ -282,6 +282,11 @@ disagree.
 
 - A `team.opencode` or `models.opencode` key stays in the project config: bee does not edit it, does not seed it and does not fail on it (remove-opencode D3).
 - An upgrade removes a bee file in `.opencode/` only when bee proves it unchanged and `HEAD` holds the same bytes; each other file stays and is named with its reason, and bee follows no link (remove-opencode D4).
+- A read error is not an empty folder. When the cleanup cannot list or search
+  `.opencode` or one of its three bee folders, it names that folder and takes
+  nothing under it, also at the check right before a delete. Reading the error
+  as empty left the files in place with no name; asking for each known file
+  name under it named files that did not exist.
 - The cleanup takes the sidecar (`.bee-render.json`) and the version stamp of
   `.opencode/skills` from `HEAD`, not from disk. `HEAD` is what the owner can
   restore. A run that removed only part of a unit still has its proof there,

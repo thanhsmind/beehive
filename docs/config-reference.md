@@ -200,9 +200,9 @@ Two rules travel with every cli-shaped slot: it is **gather/review/advisor-only*
 bee does not support OpenCode. It is not a runtime key, has no belt and no rendered skills.
 
 - **The old key.** A `team.opencode` or `models.opencode` key can stay. bee does not edit it, does not seed it and does not fail on it. No dispatch resolves it. `bee team show` lists a configured table as an extra runtime with no built-in defaults.
-- **The cleanup.** An upgrade removes a bee file in `.opencode/` only when bee can prove that it is unchanged and the `HEAD` commit holds the same bytes. It follows no link. A skill is one unit: when one of its files fails a check, the whole skill folder stays. A second upgrade changes nothing. A file that you restore from git goes again on the next upgrade.
+- **The cleanup.** An upgrade removes a bee file in `.opencode/` only when bee can prove that it is unchanged and the `HEAD` commit holds the same bytes. It follows no link. A skill is one unit: when one of its files fails a check, the whole skill folder stays. After an upgrade that ends with no error, a second upgrade changes nothing. Commit the removal: until then, a file that you restore from git goes again on the next upgrade.
 - **The guards.** OpenCode sessions in the project run without bee guards after the upgrade.
-- **Kept files.** Each kept unit is named in `skills.skipped` with target `retired-opencode` and one of these reasons:
+- **Kept files.** Each kept unit is named in `skills.skipped` with target `retired-opencode` and one of the reasons below. When bee cannot read `.opencode`, `skills`, `agent` or `plugins`, or one of them is a file, that one path is named and nothing under it goes. A folder in the place of a bee file, and a file in the place of a bee skill folder, stay and are named. The sidecar and the version stamp that stay only because a bee skill stays have no row.
 
 | Slug | Reason as printed, after the file names | What to do |
 |---|---|---|

@@ -13,7 +13,9 @@ pub(super) const TARGET: &str = "retired-opencode";
 const ROOT: &str = ".opencode";
 const SKILLS: &str = ".opencode/skills";
 const AGENTS: &str = ".opencode/agent";
+const PLUGINS: &str = ".opencode/plugins";
 const PLUGIN: &str = ".opencode/plugins/bee-guard.ts";
+const FOLDERS: [&str; 4] = [ROOT, SKILLS, AGENTS, PLUGINS];
 
 const PLUGIN_RELEASES: &[&str] = &[
     "1a31f5e97618aa52c21b4773839d370172b17c08d41eb63d60740f4d636a9060",
@@ -197,7 +199,7 @@ impl Scan {
         }
         let removal = if done { "This upgrade removed" } else { "This upgrade will remove" };
         let mut text = format!(
-            "bee no longer supports OpenCode. {removal} {files} file(s) from {ROOT}/. OpenCode sessions in this project run without bee guards. A file that you restore from git goes again on the next upgrade."
+            "bee no longer supports OpenCode. {removal} {files} file(s) from {ROOT}/. OpenCode sessions in this project run without bee guards. Commit the removal: until then, a file that you restore from git goes again on the next upgrade."
         );
         if has_team_key(repo_root) {
             text.push_str(" bee does not read the team.opencode key in the config.");
@@ -277,28 +279,47 @@ fn is_bee_skill(repo_root: &Path, name: &str) -> bool {
 fn skill_units(repo_root: &Path) -> std::io::Result<Vec<String>> {
     Ok(entries(&at(repo_root, SKILLS))?
         .into_iter()
-        .filter(|(name, kind)| {
-            (kind.is_dir() || kind.is_symlink()) && is_bee_skill(repo_root, name)
-        })
+        .filter(|(name, _)| is_bee_skill(repo_root, name))
         .map(|(name, _)| format!("{SKILLS}/{name}"))
         .collect())
+}
+
+fn blocked_folder(repo_root: &Path, rel: &str) -> Option<Keep> {
+    let path = at(repo_root, rel);
+    if is_gone(&path) {
+        return None;
+    }
+    match std::fs::read_dir(&path).and_then(|_| std::fs::symlink_metadata(path.join("."))) {
+        Ok(_) => None,
+        Err(e) if e.kind() == ErrorKind::NotFound => None,
+        Err(_) if through_link(repo_root, rel) => Some(Keep::Linked),
+        Err(_) => Some(Keep::Edited),
+    }
+}
+
+fn blocked_above(repo_root: &Path, rel: &str) -> Option<(Keep, &'static str)> {
+    FOLDERS
+        .into_iter()
+        .filter(|folder| Path::new(rel).starts_with(folder))
+        .find_map(|folder| blocked_folder(repo_root, folder).map(|keep| (keep, folder)))
 }
 
 fn foreign(repo_root: &Path) -> Vec<String> {
     let mut out = Vec::new();
     for (name, kind) in entries(&at(repo_root, ROOT)).unwrap_or_default() {
-        if !["skills", "agent", "plugins"].contains(&name.as_str()) || !kind.is_dir() {
+        let dir = format!("{ROOT}/{name}");
+        let bee_folder = FOLDERS.contains(&dir.as_str());
+        if bee_folder && blocked_above(repo_root, &dir).is_some() {
+            continue;
+        }
+        if !bee_folder || !kind.is_dir() {
             out.push(name);
             continue;
         }
-        let dir = format!("{ROOT}/{name}");
-        for (child, child_kind) in entries(&at(repo_root, &dir)).unwrap_or_default() {
+        for (child, _) in entries(&at(repo_root, &dir)).unwrap_or_default() {
             let rel = format!("{dir}/{child}");
             let from_bee = match unit_of(&rel) {
-                Some(Unit::Skill(skill)) => {
-                    (child_kind.is_dir() || child_kind.is_symlink())
-                        && is_bee_skill(repo_root, skill)
-                }
+                Some(Unit::Skill(skill)) => is_bee_skill(repo_root, skill),
                 Some(_) => true,
                 None => false,
             };
@@ -414,20 +435,34 @@ impl<'a> Cleanup<'a> {
 
     pub(super) fn scan(mut self) -> Scan {
         let mut scan = Scan::default();
-        let (skills, mut skill_stays) = match skill_units(self.repo_root) {
-            Ok(units) => (units, false),
-            Err(_) => (Vec::new(), true),
+        let repo_root = self.repo_root;
+        for folder in FOLDERS {
+            if let Some((keep, above)) = blocked_above(repo_root, folder)
+                && above == folder
+            {
+                scan.kept.push((keep, folder.to_string()));
+            }
+        }
+        let open = |rel: &str| blocked_above(repo_root, rel).is_none();
+        let (skills, mut skill_stays) = match skill_units(repo_root) {
+            Ok(units) if open(SKILLS) => (units, false),
+            _ => (Vec::new(), true),
         };
         for rel in skills {
             skill_stays |= self.plan_unit(&mut scan, rel);
         }
         let agents = AGENT_RELEASES.iter().map(|(name, _)| format!("{AGENTS}/{name}.md"));
-        for rel in std::iter::once(PLUGIN.to_string()).chain(agents) {
+        for rel in std::iter::once(PLUGIN.to_string()).chain(agents).filter(|rel| open(rel)) {
             self.plan_unit(&mut scan, rel);
         }
-        if !skill_stays {
+        if open(SKILLS) {
             for name in [RENDER_SIDECAR, SKILLS_VERSION_STAMP] {
-                self.plan_unit(&mut scan, format!("{SKILLS}/{name}"));
+                let rel = format!("{SKILLS}/{name}");
+                let wrong_type = std::fs::symlink_metadata(at(repo_root, &rel))
+                    .is_ok_and(|m| !m.is_file());
+                if !skill_stays || wrong_type {
+                    self.plan_unit(&mut scan, rel);
+                }
             }
         }
         if !scan.items.is_empty() || !scan.kept.is_empty() {
@@ -485,8 +520,10 @@ impl<'a> Cleanup<'a> {
 
     fn check(&mut self, rel: &str) -> Check {
         let Some(unit) = unit_of(rel) else { return Check::Gone };
-        let path = at(self.repo_root, rel);
-        if is_gone(&path) {
+        if let Some((keep, _)) = blocked_above(self.repo_root, rel) {
+            return Check::Keep(keep);
+        }
+        if is_gone(&at(self.repo_root, rel)) {
             return Check::Gone;
         }
         if through_link(self.repo_root, rel) {
@@ -498,7 +535,7 @@ impl<'a> Cleanup<'a> {
         }
         let folder = matches!(unit, Unit::Skill(_));
         if folder == found.dirs.is_empty() {
-            return Check::Gone;
+            return Check::Keep(Keep::Edited);
         }
         match live_root_reaches(self.repo_root, rel) {
             Ok(false) => {}

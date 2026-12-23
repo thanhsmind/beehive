@@ -1759,7 +1759,8 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         plan.extend(compute_verify_skill_items(repo_root));
     }
 
-    let retired = if skill_sync.blocked.is_none() {
+    let forced = opts.force_downgrade && skill_sync.blocked.as_ref().is_some_and(|b| b.forceable);
+    let retired = if skill_sync.blocked.is_none() || forced {
         retired_opencode::Cleanup::new(engine, repo_root).scan()
     } else {
         retired_opencode::Scan::default()

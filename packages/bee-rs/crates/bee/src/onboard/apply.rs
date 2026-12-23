@@ -1495,9 +1495,7 @@ pub fn apply_computed_plan(
     for (rel, hashes) in recorded_verify {
         verify_skills.insert(rel, hashes);
     }
-    if skill_sync.blocked.is_none() {
-        retired::drop_gone_rows(repo_root, &mut verify_skills);
-    }
+    retired::drop_gone_rows(repo_root, &mut verify_skills);
     if !verify_skills.is_empty() {
         managed.insert("verify_skills".into(), Value::Object(verify_skills));
     }

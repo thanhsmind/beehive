@@ -7088,7 +7088,9 @@ mod retired_opencode_cleanup {
         assert_eq!(notice.len(), 1, "{p}");
         assert!(notice[0].contains(&format!("will remove {count} file(s) from .opencode/")));
         assert!(notice[0].contains("run without bee guards"));
-        assert!(notice[0].contains("restore from git goes again"));
+        assert!(notice[0].contains(
+            "Commit the removal: until then, a file that you restore from git goes again on the next upgrade."
+        ));
         assert!(!notice[0].contains("team.opencode"));
 
         let (code, a) = apply_coded(&fx);
@@ -7618,6 +7620,192 @@ mod retired_opencode_cleanup {
         assert_eq!(retired_items(&a, "applied"), vec![rel], "{a}");
         assert!(!fx.repo.join(".opencode").exists());
         assert!(read_json(&path)["managed"]["verify_skills"][rel].is_null());
+    }
+
+    fn downgrade(fx: &Fixture) {
+        for root in [".claude", ".agents"] {
+            put(fx, &format!("{root}/skills/.bee-skills-version.json"), b"{\"version\":\"999.0.0\"}\n");
+        }
+    }
+
+    fn unproven_row(name: &str) -> (String, String) {
+        (
+            "edited".into(),
+            format!("{name}: edited, or bee cannot prove that it is unchanged - it stays untouched; keep it as your own file, or delete it"),
+        )
+    }
+
+    #[test]
+    fn one_forced_downgrade_removes_the_files_and_gives_the_notice() {
+        let fx = old_project();
+        downgrade(&fx);
+        let path = fx.repo.join(".bee").join("onboarding.json");
+        let mut ledger = read_json(&path);
+        ledger["managed"]["verify_skills"] =
+            json!({".opencode/skills/verify-app": {"SKILL.md": "abc"}});
+        write(&path, &format!("{}\n", serde_json::to_string_pretty(&ledger).unwrap()));
+
+        let p = plan(&fx, &["--force-downgrade"]);
+        assert_eq!(retired_items(&p, "plan").len(), 6, "{p}");
+        assert_eq!(retired_notices(&p).len(), 1, "{p}");
+
+        let a = apply(&fx, &["--force-downgrade"]);
+
+        assert_eq!(retired_items(&a, "applied"), retired_items(&p, "plan"), "{a}");
+        assert!(retired_notices(&a)[0].contains(&format!("removed {} file(s)", old_files().len())));
+        assert_eq!(a["recheck"], "up_to_date", "{a}");
+        assert!(!fx.repo.join(".opencode").exists());
+        assert!(read_json(&path)["managed"]["verify_skills"].is_null());
+        assert_settled(&fx);
+    }
+
+    #[cfg(unix)]
+    struct Mode(PathBuf);
+
+    #[cfg(unix)]
+    impl Mode {
+        fn set(path: PathBuf, bits: u32) -> Self {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(bits)).unwrap();
+            Mode(path)
+        }
+
+        fn enforced(&self) -> bool {
+            std::fs::read_dir(&self.0).is_err()
+                || std::fs::symlink_metadata(self.0.join(".")).is_err()
+        }
+    }
+
+    #[cfg(unix)]
+    impl Drop for Mode {
+        fn drop(&mut self) {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o755));
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_bee_cannot_read_is_named_once_and_nothing_under_it_goes() {
+        for rel in [".opencode", ".opencode/skills", ".opencode/agent", ".opencode/plugins"] {
+            for bits in [0o000, 0o600, 0o300] {
+                let fx = old_project();
+                let before = tree_snapshot(&here(&fx, rel));
+                let mode = Mode::set(here(&fx, rel), bits);
+                if !mode.enforced() {
+                    return;
+                }
+                let case = format!("{rel} {bits:o}");
+
+                let p = plan(&fx, &[]);
+                let a = apply(&fx, &[]);
+                let again = apply(&fx, &[]);
+                drop(mode);
+
+                for payload in [&p, &a, &again] {
+                    assert_eq!(retired_rows(payload), vec![unproven_row(rel)], "{case}: {payload}");
+                    let notice = retired_notices(payload);
+                    assert_eq!(notice.len(), 1, "{case}: {payload}");
+                    assert!(!notice[0].contains("not from bee"), "{case}: {notice:?}");
+                }
+                assert_eq!(again["applied"], json!([]), "{case}: {again}");
+                assert_eq!(tree_snapshot(&here(&fx, rel)), before, "{case}");
+                assert_eq!(here(&fx, PLUGIN).exists(), matches!(rel, ".opencode" | ".opencode/plugins"), "{case}");
+                assert_eq!(here(&fx, SCOUT).exists(), matches!(rel, ".opencode" | ".opencode/agent"), "{case}");
+                assert_eq!(here(&fx, HIVE).exists(), matches!(rel, ".opencode" | ".opencode/skills"), "{case}");
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_loses_its_read_bit_after_the_plan_keeps_its_unit() {
+        let fx = old_project();
+        let mut mode = None;
+
+        let (applied, rows, notice) = apply_after_plan(&fx, || {
+            mode = Some(Mode::set(here(&fx, ".opencode/agent"), 0o300));
+        });
+        if !mode.as_ref().unwrap().enforced() {
+            return;
+        }
+        drop(mode);
+
+        assert!(!applied.contains(&SCOUT.to_string()), "{applied:?}");
+        assert!(here(&fx, SCOUT).is_file());
+        assert!(rows_text(&rows).contains(SCOUT), "{rows:?}");
+        assert!(notice.contains("removed"), "{notice}");
+    }
+
+    #[test]
+    fn a_folder_in_place_of_a_bee_file_stays_and_is_named() {
+        for skill_stays in [false, true] {
+            for rel in [PLUGIN, SCOUT, SIDECAR, STAMP] {
+                let fx = old_project();
+                std::fs::remove_file(here(&fx, rel)).unwrap();
+                put(&fx, &format!("{rel}/mine.txt"), b"mine\n");
+                if skill_stays {
+                    put(&fx, &format!("{HIVE}/mine.md"), b"mine\n");
+                }
+                let case = format!("{rel} {skill_stays}");
+
+                for payload in [plan(&fx, &[]), apply(&fx, &[])] {
+                    let rows = retired_rows(&payload);
+                    assert!(rows.iter().any(|(_, text)| text.contains(rel)), "{case}: {rows:?}");
+                    assert_eq!(retired_notices(&payload).len(), 1, "{case}");
+                }
+                assert_eq!(
+                    std::fs::read(here(&fx, &format!("{rel}/mine.txt"))).unwrap(),
+                    b"mine\n",
+                    "{case}"
+                );
+                assert_settled(&fx);
+            }
+        }
+    }
+
+    #[test]
+    fn a_file_in_place_of_a_skill_folder_stays_and_is_named() {
+        for alone in [true, false] {
+            let fx = if alone {
+                let fx = fixture();
+                apply(&fx, &[]);
+                fx
+            } else {
+                let fx = old_project();
+                std::fs::rename(here(&fx, HIVE), fx.root.parent().unwrap().join("aside")).unwrap();
+                fx
+            };
+            put(&fx, HIVE, b"mine\n");
+
+            for payload in [plan(&fx, &[]), apply(&fx, &[])] {
+                let rows = retired_rows(&payload);
+                assert!(rows.iter().any(|(_, text)| text.contains(HIVE)), "{alone}: {payload}");
+                let notice = retired_notices(&payload);
+                assert_eq!(notice.len(), 1, "{alone}: {payload}");
+                assert!(!notice[0].contains("skills/bee-hive"), "{alone}: {notice:?}");
+            }
+            assert_eq!(std::fs::read(here(&fx, HIVE)).unwrap(), b"mine\n", "{alone}");
+            assert_settled(&fx);
+        }
+    }
+
+    #[test]
+    fn a_file_in_place_of_a_folder_is_the_one_path_named() {
+        for rel in [".opencode", ".opencode/skills", ".opencode/agent", ".opencode/plugins"] {
+            let fx = old_project();
+            std::fs::rename(here(&fx, rel), fx.root.parent().unwrap().join("aside")).unwrap();
+            put(&fx, rel, b"mine\n");
+
+            for payload in [plan(&fx, &[]), apply(&fx, &[])] {
+                assert_eq!(retired_rows(&payload), vec![unproven_row(rel)], "{rel}: {payload}");
+                let notice = retired_notices(&payload);
+                assert_eq!(notice.len(), 1, "{rel}: {payload}");
+                assert!(!notice[0].contains("not from bee"), "{rel}: {notice:?}");
+            }
+            assert_eq!(std::fs::read(here(&fx, rel)).unwrap(), b"mine\n", "{rel}");
+            assert_settled(&fx);
+        }
     }
 
     #[test]

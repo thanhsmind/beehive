@@ -6,10 +6,10 @@
 
 ## What a project sees on upgrade
 
-The check run and the apply run print a notice when the project has bee files in `.opencode/`. The installers show it before they ask their question. The check run prints:
+The check run and the apply run print a notice when the cleanup removes or keeps something in `.opencode/`: a bee file, or a folder that bee cannot read or that is not a folder. A run that the downgrade check blocks removes nothing and prints no notice; with `--force-downgrade` one run removes and prints. The installers show the notice before they ask their question. The check run prints:
 
 ```text
-bee no longer supports OpenCode. This upgrade will remove <n> file(s) from .opencode/. OpenCode sessions in this project run without bee guards. A file that you restore from git goes again on the next upgrade.
+bee no longer supports OpenCode. This upgrade will remove <n> file(s) from .opencode/. OpenCode sessions in this project run without bee guards. Commit the removal: until then, a file that you restore from git goes again on the next upgrade.
 ```
 
 The apply run prints `This upgrade removed` in place of `This upgrade will remove`.
@@ -19,7 +19,7 @@ Two sentences are added when they apply:
 - `bee does not read the team.opencode key in the config.` when `.bee/config.json`, `.bee/team.json` or `.bee/config.local.json` has a `team.opencode` or `models.opencode` key.
 - `These stay in .opencode/ because they are not from bee: <names>.` when the folder holds entries that are not from bee.
 
-A second upgrade changes nothing.
+After an upgrade that ends with no error, a second upgrade changes nothing. After a failed delete, the next upgrade finishes the unit.
 
 ## What is removed
 
@@ -27,7 +27,7 @@ A file is removed only when both facts hold: bee proves it unchanged, and the `H
 
 ## The kept reasons, and what to do
 
-Each kept unit is named in `skills.skipped` with target `retired-opencode`. The reason starts with the names.
+Each kept unit is named in `skills.skipped` with target `retired-opencode`. The reason starts with the names. When bee cannot read `.opencode`, `skills`, `agent` or `plugins`, or one of them is a file, that one path is named and nothing under it goes. A folder in the place of a bee file, and a file in the place of a bee skill folder, stay and are named. The sidecar and the version stamp that stay only because a bee skill stays have no row.
 
 | Slug | Printed after the names | What to do |
 |---|---|---|
