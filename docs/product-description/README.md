@@ -78,7 +78,9 @@ Progress is tracked in the [coverage table](#coverage) below.
 
 ### Scope decisions
 
+<!-- bee:not-a-deferral: states where the set lives, no promise to act -->
 - **Where this repo lives.** The plan was a sibling repository. bee's own write guard refuses every write outside the worktree and refuses `git init` at idle, so the set lives at `docs/product-description/` inside beehive, committed through beehive's git. It can be moved out later; nothing in it links outside itself except source citations.
+<!-- /bee:not-a-deferral -->
 - **The surface is a fresh host repo, not beehive itself.** beehive runs with `gate_bypass` at normal and its own config; the documents describe the seeded defaults (`gate_bypass: false`, all six hooks on). Where beehive's own setup differs, that is a variant, noted in the document that owns the setting.
 - **Runtime is Claude Code.** Codex projections exist; a document notes a Codex difference only where the behavior differs (no SessionEnd event, `spawn_agent` matcher, advisory-only events).
 - **`bee dev *` and `bee rs-info` are out of scope.** They build and inspect bee itself; they are not part of the host-repo experience. `scripts/release.sh` likewise.
@@ -86,7 +88,9 @@ Progress is tracked in the [coverage table](#coverage) below.
 - **The fleet crate has no document.** It is a library inside the binary; its behavior surfaces only through the commands that use it.
 - **Interaction shape.** The unit of interaction is an invocation and its phases are *invoke*, *ends at once*, *first side effect*, *while running*, *finish*. The interrupt list and the order of cross-cutting concerns are fixed as written in the document template above.
 - **Numbered rules.** These are prose documents, not numbered specifications. Stable heading anchors are enough for cross-references.
+<!-- bee:not-a-deferral: states where the pinned commit stands, no promise to act -->
 - **The pinned commit.** Every footer cites beehive commit `6b0ae488`. This description set lives inside beehive, so its own `docs:` commits move HEAD — but they change no source, so the pin stays honest until a source-touching commit lands. A later revision re-verifies against the then-current commit and says so in its footer.
+<!-- /bee:not-a-deferral -->
 
 ## Structure
 

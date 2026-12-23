@@ -50,4 +50,4 @@ Only the Claude and Codex belts run it (D15, decision 32fbf9f8). The Pi extensio
 
 ## Not covered
 
-Version and package age, postinstall and typosquat scans, and a deny for a non-`MAL-` advisory are deferred. The triggers are in `docs/history/talos-guards/CONTEXT.md`.
+Version and package age, postinstall and typosquat scans, and a deny for a non-`MAL-` advisory are not built. The conditions to build them are in `docs/history/talos-guards/CONTEXT.md`.

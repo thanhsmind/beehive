@@ -18,7 +18,7 @@ hat-value read the first draft. The other four read the draft that had its fixes
 - The cleanup comes before the tree delete, because only the cleanup can drop the ledger rows: rmoc-6 before rmoc-3.
 - The CI change goes first: rmoc-1.
 - No recursive delete, and a new helper that removes only an empty folder: rmoc-6.
-- The proof reads `HEAD`, so a later run finishes a delete that failed in part: rmoc-6.
+- The proof reads `HEAD`, so the next run finishes a delete that failed in part: rmoc-6.
 - A unit that a live skill root links to stays: rmoc-6.
 - Raw bytes for the git check: rmoc-6 and CONTEXT.md.
 - All checks again directly before the first delete: rmoc-6.

@@ -71,7 +71,7 @@ worktree to emit exit-before-merge transition intent (c47fa930, 85d85ede, 0b4ff5
   feddf5c3).** A feature whose diff (`merge-base..worktree HEAD`) changes any path outside
   `.bee/`, `docs/` and `*.md` merges only on a fresh green `bee test` record from the
   worktree: `green`, commands equal to the declared `commands.test`, and a stamped `head`
-  that no later code commit has moved past. A missing, red or stale record refuses
+  that no newer code commit has moved past. A missing, red or stale record refuses
   `WORKTREE_MERGE_FULL_SUITE_MISSING` / `_RED` / `_STALE`, each ending `FIX: run bee test in
   <worktree path>, then merge again`. `--full-suite-waiver "<reason>"` passes and writes a
   `merge` audit row. A docs-only diff and a no-test repo pass with no record. The door reads

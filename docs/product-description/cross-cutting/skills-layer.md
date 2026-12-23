@@ -130,7 +130,7 @@ Columns: before and after the skill's first command (the first side effect that 
 
 ## Interactions with other systems
 
-**Gates and approval.** The skills own the *wording* of a gate — plain-language layer plus the fixed question, report linked, never pasted — and `bee state gate` owns the record. `bee-hive` names exactly three gates plus the later `uat` stop, and states that gates belong to the human in every mode, headless included.
+**Gates and approval.** The skills own the *wording* of a gate — plain-language layer plus the fixed question, report linked, never pasted — and `bee state gate` owns the record. `bee-hive` names exactly three gates plus the `uat` stop after them, and states that gates belong to the human in every mode, headless included.
 
 **The store and history.** The skills read the store through `orient`, `status`, and `--json` payloads, and write it only through verbs. `docs/knowledge/` is the state layer they read before code; `docs/history/<feature>/CONTEXT.md` holds the locked decisions they cite and never reinterpret.
 
