@@ -2954,17 +2954,17 @@ pub(crate) fn resolve_paseo_workspace(
     cwd: &Path,
 ) -> Result<Option<String>, String> {
     use crate::verbs::worktree::paseo_ws;
-    if let Some(id) = paseo_ws::recorded_for_dir(main_root, cwd) {
-        return Ok(Some(id));
-    }
     if !paseo::inside_paseo() {
-        return Ok(None);
+        return Ok(paseo_ws::active_recorded_for_dir(cli, main_root, cwd));
     }
     paseo_ws::ensure_and_record(cli, main_root, cwd).map(Some).map_err(|err| {
         let dir = cwd.display();
-        format!(
-            "paseo workspace for {dir} could not be found or created: {err} — FIX: paseo workspace create --path {dir} --isolation local, then re-run"
-        )
+        let fix = if paseo_ws::is_busy(&err) {
+            "run the command again".to_string()
+        } else {
+            format!("paseo workspace create --path {dir} --isolation local, then re-run")
+        };
+        format!("paseo workspace for {dir} could not be found or created: {err} — FIX: {fix}")
     })
 }
 
@@ -13437,6 +13437,7 @@ mod tests {
         on_send: Option<std::sync::Arc<dyn Fn() + Send + Sync>>,
         on_inspect: Option<std::sync::Arc<dyn Fn() + Send + Sync>>,
         workspace_create: Result<String, String>,
+        workspace_ls: String,
     }
 
     impl FakePaseoCli {
@@ -13460,6 +13461,7 @@ mod tests {
                 on_send: None,
                 on_inspect: None,
                 workspace_create: Ok("{\"workspaceId\":\"wks_fake\"}".to_string()),
+                workspace_ls: "[]".to_string(),
             }
         }
 
@@ -13532,10 +13534,10 @@ mod tests {
                 self.logs.clone()
             } else if args.first().map(|s| s.as_str()) == Some("ls") {
                 self.ls.clone()
-            } else if args.first().map(|s| s.as_str()) == Some("project")
-                || (args.first().map(|s| s.as_str()) == Some("workspace") && args.get(1).map(|s| s.as_str()) == Some("ls"))
-            {
+            } else if args.first().map(|s| s.as_str()) == Some("project") {
                 Ok("[]".to_string())
+            } else if args.first().map(|s| s.as_str()) == Some("workspace") && args.get(1).map(|s| s.as_str()) == Some("ls") {
+                Ok(self.workspace_ls.clone())
             } else if args.first().map(|s| s.as_str()) == Some("workspace") {
                 self.workspace_create.clone()
             } else {
@@ -14784,11 +14786,12 @@ mod tests {
         )
         .unwrap();
         crate::verbs::workspace_store::set_paseo_workspace_id(main_root, "wt-rec", "wks_rec").unwrap();
-        let fake = failing_run_cli();
+        let mut fake = failing_run_cli();
+        fake.workspace_ls = "[{\"workspaceId\":\"wks_rec\"}]".to_string();
         let _ = execute_paseo(&opts, &pi_spec(), &fake);
         let argv = run_call(&fake).expect("run called");
         assert_eq!(workspace_flag(&argv).as_deref(), Some("wks_rec"));
-        assert!(!fake.calls.lock().unwrap().iter().any(|c| c[0] == "workspace" || c[0] == "project"));
+        assert!(!fake.calls.lock().unwrap().iter().any(|c| c.get(1).map(String::as_str) == Some("create") || c[0] == "project"));
     }
 
     #[test]

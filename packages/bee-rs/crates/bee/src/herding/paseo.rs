@@ -548,6 +548,7 @@ pub fn ls_all_argv() -> Vec<String> {
 pub fn ls_label_argv(key: &str) -> Vec<String> {
     vec![
         "ls".to_string(),
+        "-a".to_string(),
         "--global".to_string(),
         "--label".to_string(),
         key.to_string(),
@@ -570,6 +571,10 @@ pub fn logs_tail_argv(id: &str, n: usize, filter: Option<&str>) -> Vec<String> {
 }
 
 pub fn workspace_ls_argv() -> Vec<String> {
+    vec!["workspace".to_string(), "ls".to_string(), "--background".to_string(), "--json".to_string()]
+}
+
+pub fn workspace_ls_plain_argv() -> Vec<String> {
     vec!["workspace".to_string(), "ls".to_string(), "--json".to_string()]
 }
 
@@ -622,15 +627,60 @@ fn rows_with_path<'a>(doc: &'a Option<Value>, path_key: &str, id_key: &str, targ
     })
 }
 
-pub fn ensure_workspace(cli: &dyn PaseoCli, main_root: &Path, dir: &Path) -> Result<String, String> {
-    let listed = cli.call(&workspace_ls_argv()).map_err(|e| paseo_error_text(&e))?;
-    let listed = first_json_document(&listed);
-    if let Some(id) = rows_with_path(&listed, "cwd", "workspaceId", dir) {
-        return Ok(id.to_string());
+pub fn list_workspaces(cli: &dyn PaseoCli) -> Result<Vec<Value>, String> {
+    let listed = cli
+        .call(&workspace_ls_argv())
+        .or_else(|err| {
+            if err.to_ascii_lowercase().contains("unknown option") {
+                cli.call(&workspace_ls_plain_argv())
+            } else {
+                Err(err)
+            }
+        })
+        .map_err(|e| paseo_error_text(&e))?;
+    match first_json_document(&listed) {
+        Some(Value::Array(rows)) => Ok(rows),
+        _ => Err(paseo_error_text(&listed)),
     }
+}
+
+fn row_workspace_id(row: &Value) -> Option<&str> {
+    row.get("workspaceId").and_then(Value::as_str).filter(|s| !s.trim().is_empty())
+}
+
+pub fn workspace_is_listed(rows: &[Value], id: &str) -> bool {
+    rows.iter().any(|row| row_workspace_id(row) == Some(id))
+}
+
+pub fn workspaces_at<'a>(rows: &'a [Value], dir: &Path) -> Vec<&'a str> {
+    let mut found: Vec<(bool, &str)> = rows
+        .iter()
+        .filter_map(|row| {
+            let path = row.get("cwd")?.as_str()?;
+            let id = row_workspace_id(row)?;
+            let background = row.get("background").and_then(Value::as_bool).unwrap_or(false);
+            crate::path_identity::canonical_paths_equal(Path::new(path), dir).then_some((background, id))
+        })
+        .collect();
+    found.sort_by_key(|(background, _)| *background);
+    found.into_iter().map(|(_, id)| id).collect()
+}
+
+pub fn find_project(cli: &dyn PaseoCli, main_root: &Path) -> Result<Option<String>, String> {
     let projects = cli.call(&project_ls_argv()).map_err(|e| paseo_error_text(&e))?;
     let projects = first_json_document(&projects);
-    let project = rows_with_path(&projects, "path", "projectId", main_root);
+    Ok(rows_with_path(&projects, "path", "projectId", main_root).map(str::to_string))
+}
+
+pub fn ensure_workspace(
+    cli: &dyn PaseoCli,
+    dir: &Path,
+    listed: &[Value],
+    project: Option<&str>,
+) -> Result<String, String> {
+    if let Some(id) = workspaces_at(listed, dir).first() {
+        return Ok((*id).to_string());
+    }
     let created = cli
         .call(&workspace_create_argv(&dir.to_string_lossy(), project))
         .map_err(|e| paseo_error_text(&e))?;
@@ -1573,7 +1623,7 @@ mod tests {
         assert_eq!(stop_argv("agent-1"), vec!["stop", "agent-1"]);
         assert_eq!(
             ls_label_argv("bee_job"),
-            vec!["ls", "--global", "--label", "bee_job", "--json"]
+            vec!["ls", "-a", "--global", "--label", "bee_job", "--json"]
         );
         assert_eq!(
             logs_tail_argv("agent-1", 40, None),
@@ -1795,7 +1845,8 @@ mod tests {
 
     #[test]
     fn workspace_argv_shapes() {
-        assert_eq!(workspace_ls_argv(), vec!["workspace", "ls", "--json"]);
+        assert_eq!(workspace_ls_argv(), vec!["workspace", "ls", "--background", "--json"]);
+        assert_eq!(workspace_ls_plain_argv(), vec!["workspace", "ls", "--json"]);
         assert_eq!(project_ls_argv(), vec!["project", "ls", "--json"]);
         assert_eq!(
             workspace_create_argv("/w", Some("prj_1")),
@@ -1824,7 +1875,8 @@ mod tests {
                 Err("unexpected".to_string())
             }
         });
-        assert_eq!(ensure_workspace(&cli, tmp.path(), &real).unwrap(), "wks_link");
+        let listed = list_workspaces(&cli).unwrap();
+        assert_eq!(ensure_workspace(&cli, &real, &listed, None).unwrap(), "wks_link");
         assert_eq!(cli.calls().len(), 1);
     }
 
@@ -1850,8 +1902,9 @@ mod tests {
                 Ok("noise line\n{\"workspaceId\":\"wks_new\"}".to_string())
             }
         });
-        assert_eq!(ensure_workspace(&cli, &main, &wt).unwrap(), "wks_new");
-        assert_eq!(cli.calls()[2], workspace_create_argv(&wt.to_string_lossy(), Some("prj_main")));
+        let project = find_project(&cli, &main).unwrap();
+        assert_eq!(ensure_workspace(&cli, &wt, &[], project.as_deref()).unwrap(), "wks_new");
+        assert_eq!(cli.calls()[1], workspace_create_argv(&wt.to_string_lossy(), Some("prj_main")));
     }
 
     #[test]
@@ -1868,8 +1921,9 @@ mod tests {
                 Ok("[{\"projectId\":\"prj_x\",\"path\":\"/nowhere/at/all\"}]".to_string())
             }
         });
-        assert_eq!(ensure_workspace(&cli, &main, &wt).unwrap(), "wks_plain");
-        assert_eq!(cli.calls()[2], workspace_create_argv(&wt.to_string_lossy(), None));
+        let project = find_project(&cli, &main).unwrap();
+        assert_eq!(ensure_workspace(&cli, &wt, &[], project.as_deref()).unwrap(), "wks_plain");
+        assert_eq!(cli.calls()[1], workspace_create_argv(&wt.to_string_lossy(), None));
     }
 
     #[test]
@@ -1882,7 +1936,7 @@ mod tests {
                 Ok("[]".to_string())
             }
         });
-        assert_eq!(ensure_workspace(&failing, tmp.path(), tmp.path()).unwrap_err(), "Unknown project: beehive");
+        assert_eq!(ensure_workspace(&failing, tmp.path(), &[], None).unwrap_err(), "Unknown project: beehive");
         let soft = ScriptedCli::new(|args: &[String]| {
             if args.get(1).map(String::as_str) == Some("create") {
                 Ok("{\"error\":{\"message\":\"boom\"}}".to_string())
@@ -1890,7 +1944,7 @@ mod tests {
                 Ok("[]".to_string())
             }
         });
-        assert_eq!(ensure_workspace(&soft, tmp.path(), tmp.path()).unwrap_err(), "boom");
+        assert_eq!(ensure_workspace(&soft, tmp.path(), &[], None).unwrap_err(), "boom");
     }
 
     #[test]

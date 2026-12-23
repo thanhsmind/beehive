@@ -2,7 +2,7 @@
 type: bee.area
 title: "Worktree Parallelism — entering: creating a feature worktree and registering it"
 description: "The paved road that creates and grants a feature worktree in one move, the adoption command that registers a hand-made one, the fresh lifecycle state a bootstrap writes, a concurrency-aware refusal when the source checkout holds a shared nested checkout without a declared companion mount, and the typed zero-mutation refusals and best-effort rollback that guard all of it."
-timestamp: 2026-08-05
+timestamp: 2026-12-23
 bee:
   id: worktree-parallelism-entering-creating-and-registering
   lifecycle: active
@@ -11,12 +11,14 @@ bee:
   decisions: ["worktree-session-routing D7 (worktree new is the paved road for STARTING a feature worktree, GH #21)", worktree-feature-parallelism (register/list/unregister and the bootstrap contract), I46 (issues-46-53 — immutable creation slug), worktree-concurrency-guard D1(a)/D3/D4/D6 (docs/history/worktree-concurrency-guard/CONTEXT.md; supersession 0ccc1cf3), worktree-reclaim D3 (a teardown either finishes or does not start — unregister drops the workspace record in the same call it drops the grant), worktree-reclaim D3a (the shared teardown helper takes directory removal as an explicit parameter; unregister never reaches it), "c47fa930 (pi-worktree-session-relocation D1 — active-session replacement, no cwd mutation)", 1f947417 (pi-worktree-session-relocation D2 — forkFrom and switchSession), 85d85ede (pi-worktree-session-relocation D3 — CLI transition intent and Pi harness action), "0b4ff55b (pi-worktree-session-relocation D4 — enter after creation, exit before merge, no exit deletion)", 538c723d (pi-worktree-session-relocation D5 — zero-mutation worktree enter command for existing grant), 113e9f2c (pi-worktree-session-relocation D6 — Pi queues relocation until agent_settled), bf919268 (semantic-role-routing D8 — verified Pi switching between linked worktrees), "016ae1ef (harness-worktree-relocation D1 — plain worktree exit verb, supersedes 0b4ff55b)", "86337de7 (harness-worktree-relocation D2 — merge-from-main detection, exit before merge, --detached)", 6c860e87 (harness-worktree-relocation D3 — Codex and OpenCode relocation instruction and waiting-on mark), c6023a6e (harness-worktree-relocation D4 — sibling worktree paths and Claude Code relocation)]
   sources: [docs/history/worktree-session-routing/, "docs/specs/worktree-parallelism.md#S-registering-a-worktree-the-cli", "docs/specs/worktree-parallelism.md#S-entering-worktree-new-feature-slug-d7-gh-21", "issues-46-53 cell i-2 (GH #46 — the creation slug is recorded immutably because the feature name is not; the refusal names the drifted field instead of the branch; trace in .bee/cells/, 2026-07-23)", "worktree-concurrency-guard cell wcg-3 (capped trace and report, 2026-07-24 — worktree-new concurrency-aware refusal)", "worktree-concurrency-guard cell wcg-fix-1 (capped trace and report, 2026-07-26 — acting-session self-exclusion fix, review finding #1)", "docs/history/worktree-reclaim/CONTEXT.md and plan.md (D3, D3a, wr-1); commit 430ec952 (lift teardown into one helper; unregister drops its workspace record); packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs (run_unregister), merge.rs (teardown_worktree)", docs/history/pi-worktree-session-relocation/CONTEXT.md and plan.md]
   authoritative_for: "worktree-parallelism: creating, granting, bootstrapping, and entering a feature worktree"
-  anchors: [.claude/settings.json]
+  anchors: [.claude/settings.json, packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs, packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs]
   verified_at: 2026-09-16
   verified_commit: 0b5942897c1b3e1ef787b3b105a5c7e9c67844da
 ---
 
 # Worktree Parallelism — Entering: Creating, Registering, and Relocating
+
+Read when: you create, register or enter a worktree, or a registered worktree has no workspace record.
 
 Three ways in: `register` adopts a worktree that already exists; `new` creates one, grants it,
 and bootstraps it in the same move; `enter` provides the zero-mutation entry and recovery path
@@ -30,6 +32,10 @@ intent to relocate the active session without mutating process cwd (c47fa930, 85
   worktree's own store: copies the main store's onboarding + config, writes a FRESH lifecycle
   state (the named feature, phase idle, all gates unapproved). An independent-feature worktree
   runs its OWN feature, so it inherits none of main's state/gates/log.
+- `register` also makes the bee workspace record and, inside Paseo, registers the Paseo
+  workspace, as `new` does (paseo-0224-support D3). Without the record there is no place for a
+  workspace id. A record error or a Paseo error does not fail the register; the output shows it.
+  The Paseo rules are in `docs/knowledge/areas/bee-herding/the-paseo-channel.md`.
 - `worktree list` also names which granted worktrees are already merged and only waiting for
   cleanup (worktree-keep-on-merge D1): an id whose root still has a pending `worktree-cleanup`
   entry in the queue ledger renders `(granted, merged — pending cleanup)` (JSON: a

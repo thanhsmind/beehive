@@ -2,7 +2,7 @@
 type: bee.area
 title: "Bee Herding — the Paseo channel, worker execution, and lifecycle"
 description: "The herding transport that executes bee workers as Paseo agents, polls the file mailbox, tracks daemon liveness states, and archives completed agents."
-timestamp: 2026-10-15
+timestamp: 2026-12-23
 bee:
   id: bee-herding-the-paseo-channel
   lifecycle: active
@@ -18,6 +18,8 @@ bee:
 ---
 
 # Bee Herding — the Paseo channel, worker execution, and lifecycle
+
+Read when: a Paseo worker does not start, a directory has more than one Paseo workspace, or `paseo run` answers `WORKSPACE_NOT_FOUND`.
 
 ## What the Paseo channel is
 
@@ -131,9 +133,9 @@ One `inspect` call after agent spawn records the model and thinking settings (pa
 Mailbox file checks continue every 200 ms.
 The silent-idle nudge (paseo-pi-hardening D2, store `a8d28361`), idle timeouts, and ceiling timeouts remain unchanged.
 
-If the spawn command fails or times out, the runner queries `paseo ls` with the job label `bee_job=<job_id>`.
-If an agent exists under that label, the runner names the agent ID in the `SpawnFailed` message.
-The runner does not adopt or archive the agent.
+If the spawn command fails or times out, the runner queries `paseo ls -a` with the job label `bee_job=<job_id>`. Without `-a`, Paseo leaves out a background agent.
+When the spawn timed out after Paseo made the agent, the runner supervises that agent.
+In other cases, the runner names a found agent ID in the `SpawnFailed` message and does not archive the agent.
 
 ### Silent-idle nudge and second-idle termination
 
@@ -452,10 +454,16 @@ A human `bee worktree new` in a Paseo terminal also counts as inside Paseo, beca
 
 ### Create: `bee worktree new`
 
-Inside Paseo, `bee worktree new` makes sure that a workspace exists for the new worktree (D2):
-1. bee reads `paseo workspace ls --json`. It reuses a workspace whose `cwd` is the worktree directory. bee compares the paths after canonicalize.
-2. Else bee reads `paseo project ls --json`. It takes the `projectId` whose `path` is the main checkout.
-3. bee runs `paseo workspace create --path <worktree> --isolation local --project <projectId> --json`. When no project matches, bee omits `--project`.
+Inside Paseo, `bee worktree new` and `bee worktree register` make sure that a workspace exists for the worktree (D2, paseo-0224-support D1-D7, contract `d4fa93de`). The target directory is the checkout root: the root of the bee record, or else the nearest directory with a `.git` entry. A run in a subdirectory thus uses the workspace of its checkout.
+
+One rule applies: one checkout gets one workspace.
+- Paseo does not join two workspaces of one directory. Without a lock, five runs that started together made five workspaces. bee holds a store lock while it lists, creates and records. The lock name comes from the checkout root, because a record can be missing. A lock name from the record id was rejected for that reason.
+- Inside the lock, bee reads the record and the list again. A second list after the create, without a lock, was rejected: two processes can still both create.
+- When the lock stays busy, bee stops and tells the reader to run the command again. bee never creates a workspace without the lock. For this error, do not create a workspace by hand.
+- The list includes background workspaces (`--background`). A visible workspace has priority over a background one. A Paseo that answers `unknown option` gets the call without the flag.
+- When the directory has more than one workspace, bee prints one stderr line with the extra ids and the `paseo workspace archive <id>` command. bee does not archive them: it cannot know who made them, and an archive also archives their agents.
+
+On a create, bee takes the `projectId` from `paseo project ls --json` whose `path` is the main checkout, and omits `--project` when no project matches.
 
 Do not use the `project` field of `workspace ls` as the id. It is a name, and `--project <name>` fails.
 
@@ -479,6 +487,8 @@ A failed archive never blocks the teardown.
 
 `bee herding run` on a Paseo agent passes `--workspace <id>` to `paseo run` (D4). The id is the `paseo_workspace_id` of the bee workspace record that matches the run cwd.
 
+A recorded id can point to an archived workspace, and `paseo run` then fails with `WORKSPACE_NOT_FOUND`. bee thus checks a recorded id against the workspace list. When the list is readable and does not hold the id, bee does not use it. When the list is not readable, bee keeps the id. Inside Paseo, bee gets a new workspace and replaces the recorded id. Outside Paseo, the run has no `--workspace`; the list is the only workspace call there, and it runs only when a record holds an id.
+
 A record matches the run cwd only inside its own checkout (paseo-nested-worktree-cwd D1-D3, contract store `f8ae134b`):
 - The record is the deepest record whose root contains the cwd, with no other checkout root between them.
 - A checkout root is a directory that holds a `.git` entry (file or directory). The record root itself is not a boundary.
@@ -494,7 +504,7 @@ When no record carries an id and bee is inside Paseo, the run makes sure of a wo
 paseo workspace for <dir> could not be found or created: <error> — FIX: paseo workspace create --path <dir> --isolation local, then re-run
 ```
 
-The run never falls back to the caller's workspace. Without `--workspace`, `paseo run` from inside an agent ignores `--cwd` and joins the caller's workspace. Outside Paseo with no recorded id, the argv does not change.
+The run never falls back to the caller's workspace. Without `--workspace`, `paseo run` from inside an agent ignores `--cwd` and joins the caller's workspace. Outside Paseo with no active recorded id, the argv does not change.
 
 ### Paseo children and JSON output
 
