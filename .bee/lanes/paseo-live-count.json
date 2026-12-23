@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"paseo-live-count\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"paseo-live-count\" (lane).",
+  "next_action": "Merged into main at 0ff6569; capture what settled, then bee close --feature paseo-live-count, then write the handoff and continue in this session.",
   "created_at": "2026-12-23T09:00:06.304Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -25,14 +25,5 @@
     "rationale": null,
     "updated_at": "2026-12-23T09:00:06.358Z",
     "feature": "paseo-live-count"
-  },
-  "merge_ready": {
-    "since": "2026-12-23T10:13:46.449Z",
-    "branch": "wt/paseo-live-count",
-    "worktree_id": "paseo-live-count",
-    "uat": "pending",
-    "blocked_by": [
-      "scribing-debt"
-    ]
   }
 }
