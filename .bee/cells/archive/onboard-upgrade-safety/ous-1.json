@@ -1,0 +1,216 @@
+{
+  "id": "ous-1",
+  "feature": "onboard-upgrade-safety",
+  "title": "Report each failed onboard write instead of a false success",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "00cb9fd8-90d7-4b40-b868-eb1f74980991",
+    "4c0dc859-a305-4011-9a81-c4d636fa810e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+    "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/migration.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/onboard-upgrade-safety/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Implement contract D3 (store id 00cb9fd8). Today packages/bee-rs/crates/bee/src/onboard/apply.rs fn apply_plan drops the result of every write with `let _ = write_file_atomic(...)`. The same fault is in apply_copy_verify_skill, apply_verify_only, edit_config, the copy_binary_atomic call, the .bak copies, packages/bee-rs/crates/bee/src/onboard/skills.rs fn apply_sync_skill and fn apply_remove_skill, and packages/bee-rs/crates/bee/src/onboard/migration.rs fn apply_worktree_migration. Collect every failed create, write, copy and remove with its real io error. A remove of a file that is already gone is a success. An item with a failure is not in `applied`. A failed skill write is a `failed` row, not only a `skipped` row; a policy refusal (symlink, alias collision, foreign folder) stays a `skipped` row. A skill root with a failure gets no .bee-skills-version.json and no .bee-render.json. When any row failed, do not write .bee/onboarding.json with the new version. Targets in the user home (action refresh_legacy_global_skill, action ensure_codex_statusline) give a skipped row and never a failure. In packages/bee-rs/crates/bee/src/onboard/mod.rs fn run_inner a run with failures prints status `write_failed`, `reason` (count, first path and error, and the fix: make the project writable and run the same command again), `failed` rows with action, path and error, keeps `applied`, `recheck`, `recheck_plan`, `skills` and `notices`, and exits 1. A clean run keeps today's payload with no `failed` key. fn run_verify_only follows the same rule. Test with real filesystem obstacles that also stop root (a directory where a file must go, or a file where a directory must go), not only chmod: a project file that cannot be written; a skill file that cannot be written; an unwritable onboarding.json; a clean run. Write the regression tests first and run them to see them fail for the reported reason; keep that red output for the cap report (proof result green:red-first). Then fix. Follow the test style of onboard/tests.rs (Fixture, run_with_root, set_test_hub). Write no code comments. Do not edit docs. An existing test that asserts the old behavior changes only where the contract requires it; name each one in the report.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+  "must_haves": {
+    "why": "An upgrade said applied while the project stayed on the old version.",
+    "out_of_scope": [
+      "The hub layout",
+      "The missing version marker"
+    ],
+    "truths": [
+      "An apply that cannot write a project file exits 1 with status write_failed and names the path",
+      "The recorded bee_version does not move when a write failed",
+      "A failed item is not in applied",
+      "A failure in the user home does not fail the run",
+      "A clean apply keeps its payload and exit 0"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ous-w1",
+    "outcome": "A failed onboard write now gives exit 1, status write_failed and failed rows; the recorded version does not move",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+      "packages/bee-rs/crates/bee/src/onboard/migration.rs",
+      "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+      "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "Writes under the --global-skills target (kind global) also give skipped rows, because it is in the user home",
+      "A failed .bak backup stops the write of its file, so the original is never overwritten without a backup",
+      "A failed migration write now keeps the local record instead of removing it",
+      "The render sidecar is written before the version stamp, so a sidecar failure withholds the version",
+      "Failed write rows for the two skill marker files use action write_skill_stamp",
+      "Existing tests: only the unit tests in skills.rs changed, for the new writes parameter; no assertion changed",
+      "Knowledge concepts not edited: the cell forbids doc edits and ous-5 owns them",
+      "sync-ack: The cell forbids doc edits and lists only onboard source files; ous-5 consolidates the onboarding concepts. The anchored concepts were not re-verified, so none was confirmed."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T09:11:21.190Z",
+    "behavior_change": true,
+    "verification_evidence": "onboard filter, 385 passed 1 ignored; before the fix 6 new tests failed (applied/exit 0 on an unwritable target); clippy -D warnings on --bin bee is clean",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+    "claimed_at": "2026-12-23T08:54:22.572Z",
+    "knowledge_delta": [],
+    "sync_ack": "The cell forbids doc edits and lists only onboard source files; ous-5 consolidates the onboarding concepts. The anchored concepts were not re-verified, so none was confirmed.",
+    "mistakes": [
+      {
+        "wrong": "First green run used a stale test binary from the shared CARGO_TARGET_DIR (379 tests, none of the new ones)",
+        "better": "check that the new test names are in the run, or touch the sources first",
+        "fix_at": "doctrine"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-crash-site-versus-fault-site",
+        "changed": "collected errors at each write call, not by a check of the result afterwards"
+      }
+    ],
+    "changed_lines": 688,
+    "report": {
+      "outcome": "A failed onboard write now gives exit 1, status write_failed and failed rows; the recorded version does not move",
+      "commit": "3a89dbd98dcfd32c2f322f512da6ecdc4d7cf7ce",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+        "packages/bee-rs/crates/bee/src/onboard/migration.rs",
+        "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+        "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:red-first — onboard filter, 385 passed 1 ignored; before the fix 6 new tests failed (applied/exit 0 on an unwritable target); clippy -D warnings on --bin bee is clean",
+      "deviations": [
+        "Writes under the --global-skills target (kind global) also give skipped rows, because it is in the user home",
+        "A failed .bak backup stops the write of its file, so the original is never overwritten without a backup",
+        "A failed migration write now keeps the local record instead of removing it",
+        "The render sidecar is written before the version stamp, so a sidecar failure withholds the version",
+        "Failed write rows for the two skill marker files use action write_skill_stamp",
+        "Existing tests: only the unit tests in skills.rs changed, for the new writes parameter; no assertion changed",
+        "Knowledge concepts not edited: the cell forbids doc edits and ous-5 owns them"
+      ],
+      "mistakes": [
+        "First green run used a stale test binary from the shared CARGO_TARGET_DIR (379 tests, none of the new ones) — check that the new test names are in the run, or touch the sources first — doctrine"
+      ],
+      "found": [
+        "CARGO_TARGET_DIR is shared by the worktrees of this repo, so cargo test can run a binary built from another checkout",
+        "copy_binary_atomic still ignores a failed set_permissions",
+        "ous-5 lists only two of the nine suspect concepts anchored to the onboard files"
+      ],
+      "knowledge_used": [],
+      "baseline": "on base, an unwritable .bee/LEADER.md gave exit 0 and status applied and moved bee_version",
+      "patch_id": "aecc65c6f7a77a497abc16f82675a82a04a9cca1"
+    },
+    "baseline": "on base, an unwritable .bee/LEADER.md gave exit 0 and status applied and moved bee_version",
+    "found": [
+      "CARGO_TARGET_DIR is shared by the worktrees of this repo, so cargo test can run a binary built from another checkout",
+      "copy_binary_atomic still ignores a failed set_permissions",
+      "ous-5 lists only two of the nine suspect concepts anchored to the onboard files"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "An apply that cannot write a project file exits 1 with status write_failed and names the path",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "The recorded bee_version does not move when a write failed",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "A failed item is not in applied",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "A failure in the user home does not fail the run",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "A clean apply keeps its payload and exit 0",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T09:11:46.417Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "apply.rs:88-121 collects the io error of each write, copy, mkdir and remove; mod.rs:694-700 returns exit 1 with status write_failed, reason and failed rows; mod.rs:716-723 names the first path and error. run_verify_only follows the same rule at mod.rs:761-774. Tests: tests.rs:5053, 5070, 5107, 5266, 5335."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "apply.rs:1427 writes onboarding.json only when writes.failed is empty. tests.rs:5053, 5070, 5107 and 5282 assert that the recorded version stays at the old value."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "apply.rs:1338-1340 pushes an item only when the failure count did not change; 1357-1359 does the same for stamps; 1437-1439 drops write_onboarding after any failure. Publish and verify items have their own guards at 1253 and 409. tests.rs:5053 and 5070 assert that the failed item is absent from applied."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "apply.rs:72-78 marks refresh_legacy_global_skill, ensure_codex_statusline and the global targets as user home; 99 stores their errors apart from failed; 1440 reports them as skipped rows. tests.rs:5232 forces a legacy-global write failure and asserts a skipped row and a recorded current version. The test calls apply_computed_plan directly, so exit 0 follows from mod.rs:694, not from a test assertion."
+          },
+          {
+            "id": "t5",
+            "status": "PASS",
+            "evidence": "mod.rs:683-696 keeps the onboarding key, adds no failed or reason key and returns SUCCESS when nothing failed. tests.rs:5121 asserts exit 0, status applied, recheck up_to_date and no failed or reason key."
+          },
+          {
+            "id": "p1",
+            "status": "PASS",
+            "evidence": "The added lines of the diff contain no new comment. The only added comment text is '// get its rewrite.' at apply.rs:14, a one-word correction of an existing header comment that had become false."
+          },
+          {
+            "id": "p2",
+            "status": "PASS",
+            "evidence": "Commit 3a89dbd98 touches only apply.rs, migration.rs, mod.rs, skills.rs and tests.rs, all listed in the cell."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-23T10:23:44.949Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

@@ -1,0 +1,124 @@
+{
+  "id": "plc-2",
+  "feature": "paseo-live-count",
+  "lane": "small",
+  "role": "test",
+  "title": "Take the shared env lock in the two tests that set the Paseo agent id",
+  "behavior_change": false,
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/src/herding/job_verbs.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-live-count/CONTEXT.md"
+  ],
+  "action": "Two tests set and remove the process-wide variable PASEO_AGENT_ID with no lock, so they break each other in a parallel run: execute_paseo_own_paseo_agent_id_is_never_archived in packages/bee-rs/crates/bee/src/herding/run.rs, and cancel_paseo_never_archives_callers_own_agent in packages/bee-rs/crates/bee/src/herding/job_verbs.rs. In each one hold crate::hooks::herding_env_lock() from before the set_var until after the remove_var, as the tests in hooks/worker_guard.rs do. Change test code only and keep each assertion. Another test in the same filter failed in some runs (execute_paseo_read_only_claude_*): if it still fails in the repeated runs, find its cause and fix the test isolation in these two files only. Run the verify command 5 times and report each result line. Record the red output from before the edit. Write no code comments.",
+  "must_haves": {
+    "why": "The proof command of plc-1 and the full suite are red on the unchanged base because of this race.",
+    "out_of_scope": [
+      "Product code"
+    ],
+    "truths": [
+      "the verify command is green in 5 of 5 parallel runs"
+    ],
+    "prohibitions": [
+      "No change to product code",
+      "No assertion removed or weakened",
+      "No single-thread run in place of the parallel run"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+  "decisions": [
+    "93dd33eb-96d1-49d8-a960-9b6c11576d5f"
+  ],
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "plc-lock",
+    "outcome": "Both PASEO_AGENT_ID tests hold the shared env lock and the read-only claude tests no longer hit ETXTBSY; verify green in 40 of 40 parallel runs",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "packages/bee-rs/crates/bee/src/herding/job_verbs.rs",
+      "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md"
+    ],
+    "deviations": [
+      "Edited one file outside the cell files: the knowledge pattern that owns ETXTBSY, reserved first, because its rename remedy was wrong",
+      "The env lock alone was not enough: 4 of 25 runs still failed in execute_paseo_read_only_claude_* until the fake guard script was created by a child process",
+      "Used --sync-ack: test isolation only, no skill text affected; already-suspect concepts were not confirmed",
+      "sync-ack: Test isolation only, no product code or herding behaviour changed, so no bee-herding skill text is affected. Concepts anchored on run.rs or job_verbs.rs that were already suspect before this cell were not re-verified and not confirmed."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T09:58:11.870Z",
+    "behavior_change": false,
+    "verification_evidence": "the cell verify command: red on the unedited source of this worktree (263 passed, 1 failed, run.rs:14628), then 40 of 40 parallel runs green, 264 passed each, binary source checked per run; full suite not run",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+    "claimed_at": "2026-12-23T09:20:22.080Z",
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md"
+    ],
+    "sync_ack": "Test isolation only, no product code or herding behaviour changed, so no bee-herding skill text is affected. Concepts anchored on run.rs or job_verbs.rs that were already suspect before this cell were not re-verified and not confirmed.",
+    "mistakes": [
+      {
+        "wrong": "The first 5 baseline runs and 4 of 5 repeat baseline runs used a bee test binary built from another worktree in the shared CARGO_TARGET_DIR",
+        "better": "check the source path inside the binary on each run",
+        "fix_at": "check"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20261114-a-fake-cli-test-that-resolves-anything-through-path-races-the-test-that-empties-path.md",
+        "changed": "call /bin/cp by absolute path, not cp through PATH"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-reproduce-first",
+        "changed": "probed the real errno (26) before changing the fake guard helper"
+      }
+    ],
+    "changed_lines": 36,
+    "report": {
+      "outcome": "Both PASEO_AGENT_ID tests hold the shared env lock and the read-only claude tests no longer hit ETXTBSY; verify green in 40 of 40 parallel runs",
+      "commit": "1594332c2ff63b42c602b967fd87e446d561461e",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "packages/bee-rs/crates/bee/src/herding/job_verbs.rs",
+        "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests — green:red-first — the cell verify command: red on the unedited source of this worktree (263 passed, 1 failed, run.rs:14628), then 40 of 40 parallel runs green, 264 passed each, binary source checked per run; full suite not run",
+      "deviations": [
+        "Edited one file outside the cell files: the knowledge pattern that owns ETXTBSY, reserved first, because its rename remedy was wrong",
+        "The env lock alone was not enough: 4 of 25 runs still failed in execute_paseo_read_only_claude_* until the fake guard script was created by a child process",
+        "Used --sync-ack: test isolation only, no skill text affected; already-suspect concepts were not confirmed"
+      ],
+      "mistakes": [
+        "The first 5 baseline runs and 4 of 5 repeat baseline runs used a bee test binary built from another worktree in the shared CARGO_TARGET_DIR — check the source path inside the binary on each run — check"
+      ],
+      "patch_id": "fff5d58e10229aa161ee169c9b7b0a238d5afd49"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the verify command is green in 5 of 5 parallel runs",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/run.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:41:52.013Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

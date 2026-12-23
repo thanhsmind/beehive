@@ -1,0 +1,146 @@
+{
+  "id": "ous-4",
+  "feature": "onboard-upgrade-safety",
+  "title": "Verify the three upgrade contracts independently",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "ous-1",
+    "ous-2",
+    "ous-3",
+    "ous-5"
+  ],
+  "decisions": [
+    "a4aca40f-c649-4c58-8a1b-ac5f71bf2a4b",
+    "124c7b36-8b5f-4d7f-bc66-8d0795412dc2",
+    "00cb9fd8-90d7-4b40-b868-eb1f74980991",
+    "3a6a894a-c680-4aa5-8fa1-ae613c186e9d",
+    "4c0dc859-a305-4011-9a81-c4d636fa810e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/onboard-upgrade-safety/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Read the contracts in CONTEXT.md and the diffs of ous-1, ous-2 and ous-3. Judge the coverage of the tests they added in packages/bee-rs/crates/bee/src/onboard/tests.rs and in the onboard modules, then add only the missing cases in packages/bee-rs/crates/bee/src/onboard/tests.rs. Look at least for: a remaining dropped write result on a project path in the onboard modules (rg `let _ =`); an unreadable hub with a picked design pack; one kept skill in one root while the other roots get their markers; a write failure in one skill root while the other roots finish; a hub-mode project with a missing marker and alias folders; the verify-only apply. Run the declared verify, and cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings. Check that the two onboarding concepts changed by ous-5 match the code. Fix nothing outside the test file. Report a contract gap as [BLOCKED] with the failing test. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "Changing product code"
+    ],
+    "truths": [
+      "Each of D1 to D4 has at least one test that fails when the contract breaks",
+      "The onboard tests and clippy are green"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ous-t7",
+    "outcome": "The failed-backup test now proves both the posix and the powershell plan, so it no longer depends on the CI host",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: the five suspect concepts anchored to tests.rs were not re-verified",
+      "sync-ack: Test-only change to one existing test; no product behavior changed. The five suspect concepts were not re-verified in this rework"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T11:12:11.826Z",
+    "behavior_change": false,
+    "verification_evidence": "red with the Windows action name first (409 passed, 1 failed), then 410 passed, 0 failed, 1 ignored; clippy with -D warnings clean; run on Linux with host_shell set to powershell, not on a Windows host",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+    "claimed_at": "2026-12-23T11:06:01.743Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": [],
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "Test-only change to one existing test; no product behavior changed. The five suspect concepts were not re-verified in this rework",
+    "mistakes": [
+      {
+        "wrong": "The scratch copy built to the same test binary path in the shared CARGO_TARGET_DIR as the worktree",
+        "better": "touch and rebuild the real sources before the final run, as was done here",
+        "fix_at": "none"
+      }
+    ],
+    "no_principles_used": true,
+    "commit_pending": "The first ous-4 tester's tests landed in a6d172032 with the ous-3 fix they prove",
+    "changed_lines": 27,
+    "report": {
+      "outcome": "The failed-backup test now proves both the posix and the powershell plan, so it no longer depends on the CI host",
+      "commit": "93b463ba64fdb7c6f07e0ac57402ff35432da6bb",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:red-first — red with the Windows action name first (409 passed, 1 failed), then 410 passed, 0 failed, 1 ignored; clippy with -D warnings clean; run on Linux with host_shell set to powershell, not on a Windows host",
+      "deviations": [
+        "sync-ack: the five suspect concepts anchored to tests.rs were not re-verified"
+      ],
+      "mistakes": [],
+      "found": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "patch_id": "45260bc8be2af0aa3389e9cc89e896231a997268"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each of D1 to D4 has at least one test that fails when the contract breaks",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "The onboard tests and clippy are green",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:21:42.218Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "skipped: commit_pending"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each of D1 to D4 has at least one test that fails when the contract breaks",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "The onboard tests and clippy are green",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T11:12:22.630Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "checked"
+      }
+    ],
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-23T11:05:58.330Z",
+    "reopened_reason": "Windows CI run 51313374119: a_backup_that_cannot_be_written_leaves_the_original_settings_file expects the Linux action name",
+    "no_mistakes": true,
+    "no_knowledge_used": true
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

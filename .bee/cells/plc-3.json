@@ -1,0 +1,132 @@
+{
+  "id": "plc-3",
+  "feature": "paseo-live-count",
+  "lane": "small",
+  "role": "code",
+  "title": "Leave closed and failed Paseo agents out of the live worker count",
+  "behavior_change": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+  ],
+  "read_first": [
+    "docs/history/paseo-live-count/CONTEXT.md"
+  ],
+  "action": "Implement CONTEXT D6. In packages/bee-rs/crates/bee/src/herding/wave.rs fn paseo_live_ids leave out each agent whose list row has status closed or error, beside the archived ones. fn parse_inspect_full in herding/paseo.rs already maps those two words to PaseoState::Dead: use one shared mapping of the status word, not a second copy. Idle and running agents still count. A row with no status or an unknown status still counts, so the limit errs to fewer workers. Do not change the orphan sweep in mailbox.rs or the untracked list in herding.rs. Add one line to the occupancy text of docs/knowledge/areas/bee-herding/the-paseo-channel.md. Check the result on the real host: build, then run the built binary with herding occupancy --main-root /srv/ai-workspaces/goglbe/beehive --json and compare it with .bee/tmp/live_check.py, which prints each unresolved ledger worker with its agent status. Write no code comments.",
+  "must_haves": {
+    "why": "On this host 3 dead workers count as live; each one holds a slot until the limit refuses every start again.",
+    "out_of_scope": [
+      "The orphan sweep",
+      "Changes to old ledger rows",
+      "New tests: a separate tester adds them"
+    ],
+    "truths": [
+      "a closed or failed Paseo agent is not in the live count",
+      "an idle or running Paseo agent is in the live count",
+      "an agent with no known status is in the live count"
+    ],
+    "prohibitions": [
+      "No change to the orphan sweep or the untracked list"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+  "decisions": [
+    "93dd33eb-96d1-49d8-a960-9b6c11576d5f"
+  ],
+  "deps": [
+    "plc-1t"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "plc-impl3",
+    "outcome": "Closed and failed Paseo agents no longer count as live; occupancy on this host went from 3 to 0",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+      "packages/bee-rs/crates/bee/src/herding/wave.rs",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "deviations": [
+      "sync-ack: no bee-herding skill text describes how Paseo agents enter the live count, so there is nothing to update; the area concept is updated"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T10:29:38.196Z",
+    "behavior_change": true,
+    "verification_evidence": "268 passed, and the built binary counted 0 on the real host against 3 before, see /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/paseo-live-count/.bee/tmp/evidence/plc-3-live.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+    "claimed_at": "2026-12-23T10:14:32.771Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "sync_ack": "no bee-herding skill text describes how Paseo agents enter the live count, so there is nothing to update; the area concept is updated",
+    "mistakes": [
+      {
+        "wrong": "wrote a one-off edit script to /tmp and the write guard refused the whole command",
+        "better": "put scratch files in the worktree .bee/tmp",
+        "fix_at": "none"
+      },
+      {
+        "wrong": "took live evidence from the shared cargo target binary after another build had replaced it and got a fallback count",
+        "better": "copy the built binary to a private path before the live check",
+        "fix_at": "doctrine"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-reproduce-first",
+        "changed": "built the unchanged code first, got count 3 with all 3 ledger agents closed, and used that as the finish line"
+      }
+    ],
+    "changed_lines": 29,
+    "report": {
+      "outcome": "Closed and failed Paseo agents no longer count as live; occupancy on this host went from 3 to 0",
+      "commit": "ce16d225180201a8c599110d08d271f3ead76298",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+        "packages/bee-rs/crates/bee/src/herding/wave.rs",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests — green:live — 268 passed, and the built binary counted 0 on the real host against 3 before, see /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/paseo-live-count/.bee/tmp/evidence/plc-3-live.txt",
+      "deviations": [],
+      "mistakes": [
+        "wrote a one-off edit script to /tmp and the write guard refused the whole command — put scratch files in the worktree .bee/tmp — none",
+        "took live evidence from the shared cargo target binary after another build had replaced it and got a fallback count — copy the built binary to a private path before the live check — doctrine"
+      ],
+      "patch_id": "7c46f184e38825e6d640230f9e695d335a83e670"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a closed or failed Paseo agent is not in the live count",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/wave.rs"
+          },
+          {
+            "requirement": "an idle or running Paseo agent is in the live count",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/wave.rs"
+          },
+          {
+            "requirement": "an agent with no known status is in the live count",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/paseo.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:41:52.035Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

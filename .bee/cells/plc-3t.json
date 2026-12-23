@@ -1,0 +1,140 @@
+{
+  "id": "plc-3t",
+  "feature": "paseo-live-count",
+  "lane": "small",
+  "role": "test",
+  "title": "Test which Paseo agent states count as live workers",
+  "behavior_change": false,
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-live-count/CONTEXT.md"
+  ],
+  "action": "Test CONTEXT D6, not the implementation. Edit only test modules and the live contract test. With the existing Paseo0224Cli fake in the test module of herding.rs, and one unresolved ledger worker for each state, prove that occupancy counts running, idle, and a row with no status, and does not count closed and error. Prove that limits_refusal lets a run start when dead agents alone would fill the limit. Add the key status to the row keys that the live test paseo_live_global_ls_rows_carry_the_keys_bee_reads requires, and run that test with -- --ignored on the installed Paseo. Show the first test red with the status filter switched off in your working copy, then restore it. Write no code comments.",
+  "must_haves": {
+    "why": "A dead worker that holds a slot brings the refusal back after some days.",
+    "out_of_scope": [
+      "Product code changes"
+    ],
+    "truths": [
+      "the state test is red without the status filter and green with it"
+    ],
+    "prohibitions": [
+      "No edit to product code outside test modules"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+  "decisions": [
+    "93dd33eb-96d1-49d8-a960-9b6c11576d5f"
+  ],
+  "deps": [
+    "plc-3"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "plc-test3",
+    "outcome": "Tests prove which Paseo agent states count as live workers",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/wave.rs",
+      "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/knowledge/areas/bee-herding/waves-and-occupancy.md"
+    ],
+    "deviations": [
+      "Two bee-herding knowledge concepts edited beyond the cell files, as the knowledge delta rule asks",
+      "Reserved herding/paseo.rs for the red proof but did not edit it; the filter was switched off for a moment at its one call in wave.rs and restored before the commit",
+      "Sync door acknowledged: test-only cell, no skill text changes",
+      "sync-ack: Test-only cell with empty affects_skills: no product behavior changed, so no bee-herding skill text changes"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T10:41:09.381Z",
+    "behavior_change": false,
+    "verification_evidence": "270 passed, 0 failed; both new tests were red with the status filter switched off; the ignored live test paseo_live_global_ls_rows_carry_the_keys_bee_reads also passed on Paseo 0.22.4 over 122 rows",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+    "claimed_at": "2026-12-23T10:29:46.886Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/knowledge/areas/bee-herding/waves-and-occupancy.md"
+    ],
+    "sync_ack": "Test-only cell with empty affects_skills: no product behavior changed, so no bee-herding skill text changes",
+    "mistakes": [
+      {
+        "wrong": "The first two live contract runs exited 0 with running 0 tests, because the shared cargo target held the binary of the main checkout",
+        "better": "read the count of tests that ran, and touch the test file to force a rebuild",
+        "fix_at": "doctrine"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "changed": "a row with no status counts as live, so the live contract must require the status key"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "switched the status filter off and watched both tests fail before accepting green"
+      }
+    ],
+    "changed_lines": 47,
+    "report": {
+      "outcome": "Tests prove that running, idle and status-less Paseo workers count as live, closed and error ones do not, and dead agents alone do not refuse a run",
+      "commit": "8919ff4eedfe1579ca0c3b2ca71c86e43f561a68",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/wave.rs",
+        "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "docs/knowledge/areas/bee-herding/waves-and-occupancy.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests — green:red-first — 270 passed, 0 failed; both new tests were red with the status filter switched off; the ignored live test paseo_live_global_ls_rows_carry_the_keys_bee_reads also passed on Paseo 0.22.4 over 122 rows",
+      "deviations": [
+        "Two bee-herding knowledge concepts edited beyond the cell files, as the knowledge delta rule asks",
+        "Reserved herding/paseo.rs for the red proof but did not edit it; the filter was switched off for a moment at its one call in wave.rs and restored before the commit",
+        "Sync door acknowledged: test-only cell, no skill text changes"
+      ],
+      "mistakes": [
+        "The first two live contract runs exited 0 with running 0 tests, because the shared cargo target held the binary of the main checkout — read the count of tests that ran, and touch the test file to force a rebuild — doctrine"
+      ],
+      "found": [
+        "The shared cargo target can serve a test binary from another checkout as fresh, so a green exit from a worktree can be false",
+        "Both concepts stay graded suspect in the freshness check: their other changed anchors were not reviewed here, so they were not confirmed"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md — a row with no status counts as live, so the live contract must require the status key"
+      ],
+      "baseline": "with parse_ls_agents in place of parse_ls_agents_not_dead, closed and error each gave Live(1) and the run was refused with limits.concurrency live 2 limit 2",
+      "patch_id": "f02a44533e72ae9db4853dd6fa2bcdec6dd5ca67"
+    },
+    "baseline": "with parse_ls_agents in place of parse_ls_agents_not_dead, closed and error each gave Live(1) and the run was refused with limits.concurrency live 2 limit 2",
+    "found": [
+      "The shared cargo target can serve a test binary from another checkout as fresh, so a green exit from a worktree can be false",
+      "Both concepts stay graded suspect in the freshness check: their other changed anchors were not reviewed here, so they were not confirmed"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the state test is red without the status filter and green with it",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/wave.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:41:52.058Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

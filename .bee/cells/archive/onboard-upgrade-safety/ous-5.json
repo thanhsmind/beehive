@@ -1,0 +1,145 @@
+{
+  "id": "ous-5",
+  "feature": "onboard-upgrade-safety",
+  "title": "Consolidate the upgrade safety knowledge and write the delivery",
+  "lane": "standard",
+  "role": "writer",
+  "deps": [
+    "ous-1",
+    "ous-2",
+    "ous-3"
+  ],
+  "decisions": [
+    "a4aca40f-c649-4c58-8a1b-ac5f71bf2a4b",
+    "124c7b36-8b5f-4d7f-bc66-8d0795412dc2",
+    "00cb9fd8-90d7-4b40-b868-eb1f74980991",
+    "3a6a894a-c680-4aa5-8fa1-ae613c186e9d",
+    "4c0dc859-a305-4011-9a81-c4d636fa810e"
+  ],
+  "files": [
+    "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+    "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+    "docs/knowledge/index.md",
+    "docs/history/onboard-upgrade-safety/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/onboard-upgrade-safety/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+    "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md"
+  ],
+  "action": "Run .bee/bin/bee knowledge consolidate --feature onboard-upgrade-safety. In skillstation-hub-skills-and-aliases.md state D1. In release-identity-and-version-parity.md state D2, D3 and D4, and correct each older sentence they change. Cite each one as `onboard-upgrade-safety D<n>` on one line. Anchor to the code, do not restate it. Write docs/history/onboard-upgrade-safety/delivery.md: one line for each changed concept and why. Write in Simplified Technical English. Run .bee/bin/bee knowledge check green.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "The knowledge layer must match the new behavior.",
+    "out_of_scope": [
+      "Code"
+    ],
+    "truths": [
+      "The onboarding concepts state D1 to D4 and cite them",
+      "delivery.md lists each changed concept"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ous-w5",
+    "outcome": "Onboarding concepts state D1 to D4 and delivery.md is written; knowledge check OK",
+    "files_changed": [
+      "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+      "docs/history/onboard-upgrade-safety/delivery.md"
+    ],
+    "deviations": [
+      "Frontmatter descriptions left unchanged: a new description makes areas/onboarding/index.md stale, and that file is not in the cell",
+      "docs/knowledge/index.md not changed: it needed no change",
+      "release-identity concept stays past 300 lines: a split needs a new file that is not in the cell",
+      "bee knowledge confirm not run: the brief does not name it and the whole concepts were not re-verified"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T09:42:38.928Z",
+    "behavior_change": false,
+    "verification_evidence": "docs only; 0 errors, profile warnings remain; bee knowledge index --check also OK",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-23T09:39:43.863Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+        "changed": "R29 described the older refusal, so it was rewritten and R33 added"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 123,
+    "report": {
+      "outcome": "Onboarding concepts state D1 to D4 and delivery.md is written",
+      "commit": "f13e721f83e3b9cd6b1e082261df10fd8e9bb112",
+      "files": [
+        "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+        "docs/history/onboard-upgrade-safety/delivery.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs only; 0 errors, profile warnings remain; bee knowledge index --check also OK",
+      "deviations": [
+        "Frontmatter descriptions left unchanged: a new description makes areas/onboarding/index.md stale, and that file is not in the cell",
+        "docs/knowledge/index.md not changed: it needed no change",
+        "release-identity concept stays past 300 lines: a split needs a new file that is not in the cell",
+        "bee knowledge confirm not run: the brief does not name it and the whole concepts were not re-verified"
+      ],
+      "mistakes": [],
+      "found": [
+        "Both edited concepts grade stale_anchor until someone runs bee knowledge confirm or re-verifies them",
+        "release-identity-and-version-parity.md has directory anchors and needs a split",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs has an uncommitted change from another worker; not committed by ous-5",
+        "The patch release that carries the fix is not done by cells ous-1 to ous-5"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md — R29 described the older refusal, so it was rewritten and R33 added"
+      ],
+      "principles_used": [],
+      "patch_id": "e3c57d620e4ab8a349bc0336d32481231b89c237"
+    },
+    "found": [
+      "Both edited concepts grade stale_anchor until someone runs bee knowledge confirm or re-verifies them",
+      "release-identity-and-version-parity.md has directory anchors and needs a split",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs has an uncommitted change from another worker; not committed by ous-5",
+      "The patch release that carries the fix is not done by cells ous-1 to ous-5"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The onboarding concepts state D1 to D4 and cite them",
+            "artifact": "docs/history/onboard-upgrade-safety/delivery.md"
+          },
+          {
+            "requirement": "delivery.md lists each changed concept",
+            "artifact": "docs/history/onboard-upgrade-safety/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-23T09:42:49.202Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

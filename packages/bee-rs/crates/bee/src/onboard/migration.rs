@@ -10,7 +10,8 @@
 // ALL-OR-NOTHING across the whole migration set: one conflicting record
 // anywhere refuses the ENTIRE onboarding run before a byte moves.
 
-use super::util::{exists, join_rel, read_text_if_exists, write_file_atomic};
+use super::apply::Writes;
+use super::util::{exists, join_rel, read_text_if_exists};
 use crate::jsjson;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -387,20 +388,20 @@ pub fn stranded_json(conflicts: &[MigrationRecord]) -> Value {
 
 /// applyWorktreeMigration (l. 2967): the only writer here. Called ONLY after
 /// detectWorktreeMigration reported zero conflicts.
-pub fn apply_worktree_migration(migration: &WorktreeMigration) {
+pub fn apply_worktree_migration(migration: &WorktreeMigration, writes: &mut Writes) {
     for record in &migration.records {
         match record.status {
             RecordStatus::Migrate => {
                 if let (Some(main_abs), Some(content), Some(local_abs)) =
                     (&record.main_abs, &record.content, &record.local_abs)
+                    && writes.write(main_abs, content.as_bytes())
                 {
-                    let _ = write_file_atomic(main_abs, content.as_bytes());
-                    let _ = std::fs::remove_file(local_abs);
+                    writes.remove_file(local_abs);
                 }
             }
             RecordStatus::Duplicate => {
                 if let Some(local_abs) = &record.local_abs {
-                    let _ = std::fs::remove_file(local_abs);
+                    writes.remove_file(local_abs);
                 }
             }
             RecordStatus::Conflict => {}

@@ -2,13 +2,13 @@
 type: bee.area
 title: Onboarding — Skillstation hub skills and the /<id> alias
 description: "Why a hub skill served over MCP cannot be started with /<id>, what bee skillstation install and bee skillstation alias write to make it startable, the ownership rule that protects a project's own skill folders, and why content approval stays with the hub owner."
-timestamp: 2026-11-14
+timestamp: 2026-12-23
 bee:
   id: onboarding-skillstation-hub-skills-and-aliases
   lifecycle: active
   areas: [onboarding]
   required_context: [areas/onboarding/overview.md]
-  decisions: [skillstation-aliases D1-D9 (a bee skillstation verb group checks the hub skills bee relies on and writes a small alias skill so /<id> works; CONTEXT.md), skillstation-onboard-aliases D1-D7 (install and onboard write the aliases by default; the hub changes only behind --skillstation; CONTEXT.md), "skillstation-principles D1-D5, D8-D10, D12-D14 (skillstation.principles hub serves the bee-principle skills to Claude Code; CONTEXT.md)", skillstation-human-skills D1-D5 (five human-started bee skills join the hub-served set and get /<id> aliases; CONTEXT.md), skillstation-more-skills D1-D3 (nine more engine skills join the set; an alias keeps disable-model-invocation; bee-deploying publishes once; CONTEXT.md)]
+  decisions: [skillstation-aliases D1-D9 (a bee skillstation verb group checks the hub skills bee relies on and writes a small alias skill so /<id> works; CONTEXT.md), skillstation-onboard-aliases D1-D7 (install and onboard write the aliases by default; the hub changes only behind --skillstation; CONTEXT.md), "skillstation-principles D1-D5, D8-D10, D12-D14 (skillstation.principles hub serves the bee-principle skills to Claude Code; CONTEXT.md)", skillstation-human-skills D1-D5 (five human-started bee skills join the hub-served set and get /<id> aliases; CONTEXT.md), skillstation-more-skills D1-D3 (nine more engine skills join the set; an alias keeps disable-model-invocation; bee-deploying publishes once; CONTEXT.md), onboard-upgrade-safety D1 (a failed hub read keeps the installed hub layout; CONTEXT.md)]
   sources: [skillstation-aliases cell ssa-1 (2026-11-14; the verb group), skillstation-aliases cell ssa-2 (2026-11-14; this concept and the README section), skillstation-onboard-aliases cells sooa-1 and sooa-2 (2026-11-14; onboard and install write the aliases), "skillstation-principles cells ssp-1 to ssp-3, ssp-6, ssp-7, ssp-9 (2026-11-14; hub-served principles)"]
   authoritative_for: "onboarding: the bee skillstation verb group"
   anchors: [packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/onboard/agents.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, scripts/install.sh]
@@ -114,8 +114,10 @@ cannot change their result (skillstation-onboard-aliases D6).
   all are active does the repo-claude target (`.claude/skills`) drop them from
   its source list, so the ordinary deletion domain removes the local copies;
   the codex, opencode, plugin and legacy global targets keep theirs. A principle
-  that is missing or not active, or a hub read that skips, keeps every local
-  copy and adds one `skipped_skills` row with target `skillstation-principles`.
+  that is missing or not active keeps every local copy and adds one
+  `skipped_skills` row with target `skillstation-principles`. A hub that
+  answers and a hub that cannot be read are different cases; the next rule
+  states the second.
   Every repo has an index: `principles::principle_lines` reads the repo's own
   `principles::PRINCIPLE_INDEX` file when it exists and otherwise the copy
   compiled into bee from that same file at build time, so dropping the local
@@ -134,6 +136,16 @@ cannot change their result (skillstation-onboard-aliases D6).
   principles would point every session at a hub that cannot serve them.
   `scripts/install.sh` rechecks without `--skillstation`, so the recheck reads
   local state and plans no publish (skillstation-principles D9, D10).
+
+- A failed hub read is not an answer. When `.claude/skills` already holds at
+  least one hub-served alias with the bee marker, onboard keeps that layout: no
+  sync, removal or alias for a hub-served skill there. With no bee alias on
+  disk, local copies install as before (onboard-upgrade-safety D1).
+  `skillstation` reads the hub only from a connected folder or with
+  `SKILLSTATION_WORKSPACE` set, so the same repo can read it in one shell and
+  not in the next. Rejected: treating the failed read as "not served", which
+  copied every hub-served skill back and removed the copies on the next
+  readable run.
 
 - The hub-served set is the `bee-principle-*` skills plus five human-started
   skills, `bee-how`, `bee-teach`, `bee-technical-writing`, `bee-why` and
@@ -208,6 +220,8 @@ cannot change their result (skillstation-onboard-aliases D6).
 - `packages/bee-rs/crates/bee/src/onboard/skills.rs` — `without_principles` on
   `SkillSources` is the one filter; find where the repo-claude target picks it by
   searching for `claude_sources` in `compute_skill_sync`.
+- The failed-read rule: search `plan.rs` for `hub_layout_installed` and
+  `Unserved`.
 - `scripts/install.sh` — the `--skillstation` flag is forwarded to onboard
   through `ONBOARD_FLAGS`.
 - The hub CLI shape is not frozen by bee; list the current flags with
