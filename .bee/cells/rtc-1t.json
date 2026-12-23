@@ -1,0 +1,92 @@
+{
+  "id": "rtc-1t",
+  "feature": "release-temp-cleanup",
+  "lane": "tiny",
+  "role": "test",
+  "title": "Test the refused temporary file removal in the release script",
+  "behavior_change": false,
+  "files": [
+    "scripts/tests/release-temp-cleanup.sh"
+  ],
+  "read_first": [
+    "docs/history/release-temp-cleanup/CONTEXT.md",
+    "scripts/tests/release-confirm-gate.sh"
+  ],
+  "action": "Add scripts/tests/release-temp-cleanup.sh. It extracts the real function text from scripts/release.sh (log, fail, drop_temp and bump_version_field, with sed or awk ranges), sources it in a bash with set -euo pipefail, and puts a stub rm that always exits 1 first on PATH. It asserts: bump_version_field on a copy of .claude-plugin/plugin.json writes the new version and returns 0; stderr has one warning that names the temporary path; with the real rm there is no warning and the temporary file is gone. It also asserts that scripts/release.sh has no rm call outside drop_temp. It never starts the release script, a tag or a push. Show that it is red against the parent version (git show <rtc-1 commit>~1:scripts/release.sh). Write no code comments; the first line is the only # line.",
+  "must_haves": {
+    "truths": [
+      "the test is red on the script before rtc-1 and green after it"
+    ],
+    "prohibitions": [
+      "No edit outside the test file",
+      "No tag, push or release run"
+    ]
+  },
+  "verify": "bash scripts/tests/release-temp-cleanup.sh",
+  "decisions": [
+    "bad895fe-7a39-40ff-9a6d-ba201dd0a80c"
+  ],
+  "deps": [
+    "rtc-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rtc-1-test",
+    "outcome": null,
+    "files_changed": [
+      "scripts/tests/release-temp-cleanup.sh"
+    ],
+    "deviations": [
+      "release-confirm-gate.sh stops at its own rm of a /tmp file in this sandbox, so its path 3 is not verified here",
+      "sync-ack: Test only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T04:33:26.816Z",
+    "behavior_change": false,
+    "verification_evidence": "red on 3e095d03f~1, green on 3e095d03f",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "3c8aee47-0603-477b-88b5-2d397d97a595",
+    "verify_command": "bash scripts/tests/release-temp-cleanup.sh",
+    "claimed_at": "2026-12-23T04:32:20.634Z",
+    "knowledge_delta": [],
+    "sync_ack": "Test only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 126,
+    "report": {
+      "outcome": "A test drives the real script functions with a refused and a working removal; red on the parent script, green on the fix",
+      "commit": "2daa1d65a987a6ee289317c8bf3c4c0d9a695ede",
+      "files": [
+        "scripts/tests/release-temp-cleanup.sh"
+      ],
+      "tests": "bash scripts/tests/release-temp-cleanup.sh — green:red-first — red on 3e095d03f~1, green on 3e095d03f",
+      "deviations": [
+        "release-confirm-gate.sh stops at its own rm of a /tmp file in this sandbox, so its path 3 is not verified here"
+      ],
+      "patch_id": "7715f3e4f197183b42de855f7ef04a13cc90d809"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the test is red on the script before rtc-1 and green after it",
+            "artifact": "scripts/tests/release-temp-cleanup.sh"
+          }
+        ],
+        "recorded_at": "2026-12-23T04:33:26.942Z",
+        "recorded_by": "3c8aee47-0603-477b-88b5-2d397d97a595",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}
