@@ -8,7 +8,9 @@ use super::source::{read_host_version_strict, read_manifest_version_strict, Engi
 use super::templates::{
     RENDER_SCHEMA, RENDER_SIDECAR, REPO_SKILL_TARGETS, SKILLS_VERSION_STAMP,
 };
-use super::util::{lstat_if_exists, read_json_if_exists, read_text_if_exists, sha256_bytes};
+use super::util::{
+    lstat_if_exists, read_json_if_exists, read_text_if_exists, realpath, sha256_bytes,
+};
 use crate::verbs::skillstation_group::{carries_alias_marker, known_aliases};
 use serde_json::{json, Value};
 use std::cell::OnceCell;
@@ -21,6 +23,8 @@ const SKILL_TREES: [&str; 2] = ["skills", "packages/bee/design"];
 const LINK_FILE: &str = "SKILL.md";
 const LINK_KIND: &str = "repo-claude";
 const LINK_RUNTIME: &str = "claude";
+const RETIRED_RUNTIME: &str = "opencode";
+const RETIRED_SKILLS_ROOT: [&str; 2] = [".opencode", "skills"];
 
 type TagSkills = HashMap<String, Vec<(String, Vec<u8>)>>;
 
@@ -251,7 +255,7 @@ pub(super) fn protect(engine: &Engine, repo_root: &Path, targets: &mut [SkillTar
             continue;
         }
         let runtime = runtime_for_target_kind(&target.kind);
-        let sidecar = sidecar_digests(&target.target_root, runtime);
+        let sidecar = sidecar_digests(repo_root, &target.target_root, runtime);
         let stamp = target.target_root.join(SKILLS_VERSION_STAMP);
         let marked = lstat_if_exists(&stamp).is_some();
         let version = if marked {
@@ -385,9 +389,35 @@ fn proven_by_tag(
         && released.files.iter().all(|(rel, _)| !incoming.has_file(rel) || installed.has_file(rel))
 }
 
-fn sidecar_digests(target_root: &Path, runtime: &str) -> Option<HashMap<String, String>> {
+fn shares_retired_root(repo_root: &Path, target_root: &Path) -> bool {
+    let (Ok(rel), Some(real)) = (target_root.strip_prefix(repo_root), realpath(target_root)) else {
+        return false;
+    };
+    let retired = RETIRED_SKILLS_ROOT.iter().fold(repo_root.to_path_buf(), |dir, part| dir.join(part));
+    realpath(repo_root).is_some_and(|repo| repo.join(rel) != real)
+        || realpath(&retired).is_some_and(|folder| folder == real)
+}
+
+pub(super) fn sidecar_describes(
+    repo_root: &Path,
+    target_root: &Path,
+    sidecar: &Value,
+    runtime: &str,
+) -> bool {
+    sidecar["target_runtime"] == runtime
+        || sidecar["target_runtime"] == RETIRED_RUNTIME
+            && shares_retired_root(repo_root, target_root)
+}
+
+fn sidecar_digests(
+    repo_root: &Path,
+    target_root: &Path,
+    runtime: &str,
+) -> Option<HashMap<String, String>> {
     let sidecar = read_json_if_exists(&target_root.join(RENDER_SIDECAR))?;
-    if sidecar["schema"] != "bee-render/2" || sidecar["target_runtime"] != runtime {
+    if sidecar["schema"] != "bee-render/2"
+        || !sidecar_describes(repo_root, target_root, &sidecar, runtime)
+    {
         return None;
     }
     let rows = sidecar.get("skills").and_then(Value::as_array)?;

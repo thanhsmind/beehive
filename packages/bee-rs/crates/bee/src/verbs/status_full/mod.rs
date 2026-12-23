@@ -67,11 +67,7 @@ const WORKTREE_COMPANION_COMMAND_KEYS: [&str; 3] = [
 // shapes and the set of keys carried are `verbs::drivers`' answer now, so
 // there is nothing left here to keep in step with it.
 
-// opencode-support D1/oc-13: team.opencode is a real config key (oc-11
-// made the reader widen to it); this status/doctor copy of the runtime list
-// follows so bee status's model line and the .claude(/opencode)/agent(s)
-// drift check both see it too — R1 named export, not a hand-kept mirror.
-const RUNTIMES: [&str; 5] = ["claude", "codex", "opencode", "pi", "agy"];
+const RUNTIMES: [&str; 4] = ["claude", "codex", "pi", "agy"];
 
 // model-role-split D2 (store 06e49368): this module's private
 // `MODEL_VALIDATE_SLOTS` is gone. It was the LAST closed list of role names

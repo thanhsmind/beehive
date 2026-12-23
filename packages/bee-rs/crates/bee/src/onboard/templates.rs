@@ -445,26 +445,14 @@ pub const VERIFICATION_UPKEEP_POINTER: &str = "This project already carries its 
 pub const HEADER_POINTER_CANDIDATES: &[&str] =
     &["README.md", "docs/specs/system-overview.md", "docs/specs/reading-map.md"];
 
-/// onboard_bee.mjs RENDER_RUNTIMES / RENDER_SCHEMA / RENDER_SIDECAR /
-/// SKILLS_VERSION_STAMP (l. 685–719). `opencode` joined this list under D1
-/// (opencode-support oc-4) and `pi` joined under D1 (pi-stage-dispatch psd-4):
-/// the marker grammar (`render.rs::classify_marker_line`) accepts both as valid
-/// marker labels (`<!-- bee:only opencode -->` and `<!-- bee:only pi -->`).
-pub const RENDER_RUNTIMES: &[&str] = &["claude", "codex", "opencode", "pi", "agy"];
+pub const RENDER_RUNTIMES: &[&str] = &["claude", "codex", "pi", "agy"];
 pub const RENDER_SCHEMA: &str = "bee-render/2";
 pub const RENDER_SIDECAR: &str = ".bee-render.json";
 pub const SKILLS_VERSION_STAMP: &str = ".bee-skills-version.json";
 
-/// onboard_bee.mjs REPO_SKILL_TARGETS (l. 393–396): (kind, path segments).
-/// `repo-opencode` joined this list in opencode-support oc-13 (S5): `bee
-/// onboard --apply` now drives the same runtime-agnostic sync writer
-/// against `.opencode/skills/` that the claude/agents targets already use —
-/// the same idempotent "copy when missing or drifted" behavior, no separate
-/// code path.
 pub const REPO_SKILL_TARGETS: &[(&str, &[&str])] = &[
     ("repo-claude", &[".claude", "skills"]),
     ("repo-agents", &[".agents", "skills"]),
-    ("repo-opencode", &[".opencode", "skills"]),
 ];
 
 /// onboard_bee.mjs AGENT_TIER_BY_NAME (l. 1933–1937), rebased onto ROLE by
@@ -496,10 +484,7 @@ pub const AGENT_ROLES_BY_NAME: &[(&str, &[&str])] = &[
     // generation, which bee-worker owns outright: forager reads, worker writes.
     // The list is the same one `drivers::tier_role_list("read")` walks
     // (gather-reads-the-read-slot D1/D4) — read, then generation, never
-    // extraction — so the opencode render pin, the sync record and the
-    // status drift check all reach it through the one shared resolver. The
-    // role decides the model; what the agent may DO is the agent file's own
-    // contract.
+    // extraction.
     ("bee-worker", &["generation"]),
     ("bee-comb", &["design", "generation"]),
     ("bee-forager", &["read", "generation"]),
@@ -516,53 +501,10 @@ pub const RETIRED_AGENT_NAMES: &[(&str, &str)] = &[
     ("bee-review", "bee-guard"),
 ];
 
-/// onboard_bee.mjs AGENT_TIER_DEFAULTS_CLAUDE (l. 1946) — bee's own baked-in
-/// model per role for the claude agent files. It is the SEED the host's
-/// `team.claude` overlays, never a resolver: `onboard::agents` hands the
-/// seeded map to `verbs::drivers::resolve_role` and reads the answer.
-///
-/// The `TIER` in the name is the retiring cost word and outlives this cell on
-/// purpose — the identifier sweep is the `tier`-retirement slice's, and
-/// `verbs::status_full::store` reads the opencode twin below by this name.
 pub const AGENT_TIER_DEFAULTS_CLAUDE: &[(&str, &str)] =
     &[("extraction", "haiku"), ("generation", "sonnet"), ("review", "opus")];
 
 pub const CODEX_AGENTS_NOTE: &str = "Codex defaults unconfigured roles to null (enforced as prompt read-and-output budget), but supports configurable roles and transports (team.codex / models.codex), read-only CLI fallback for non-cell execution, and capability-dependent native dispatch without effective-model proof. No agent files are rendered under .agents/ (AO11).";
-
-/// opencode-support oc-14: OpenCode's own per-tier model defaults, mirroring
-/// AGENT_TIER_DEFAULTS_CLAUDE's role but for the free, zero-config
-/// `opencode/*` provider (the only live provider verified on this machine —
-/// opencode-support oc-11/discovery.md). `team.opencode.<slot>` in
-/// `.bee/config.json` overrides a slot exactly like `team.claude.<slot>`
-/// does; unconfigured stands on these baked-in names rather than the
-/// model-guard dispatch default of Null, because these agent files pin a
-/// real model regardless (structural enforcement, plan.md's model-guard
-/// fallback row).
-///
-/// model-role-split D2: this stays a SEED, not a second resolver. It is why
-/// `onboard::agents` seeds the map it hands `resolve_role` instead of letting
-/// the resolver fall to `drivers::default_models`, whose opencode entries are
-/// all null — an opencode agent file with no `model:` line is not a file.
-pub const AGENT_TIER_DEFAULTS_OPENCODE: &[(&str, &str)] = &[
-    ("extraction", "opencode/ling-3.0-tiny-free"),
-    ("generation", "opencode/big-pickle"),
-    ("review", "opencode/nemotron-3-ultra-free"),
-];
-
-/// opencode-support oc-14: the per-agent OpenCode `permission:` deny list —
-/// a capability profile keyed by AGENT NAME, not by tier (unlike the model).
-/// Only `bee-worker` and `bee-comb` may edit; only `bee-worker` and `bee-guard` may run
-/// `bash`. Every agent denies `task`/`todowrite`/`webfetch`/`websearch`/`lsp`
-/// (mirrors oc-11's hand-authored `.opencode/agent/bee-*.md` baseline,
-/// verified live against opencode 1.18.16's `opencode agent list`).
-pub const AGENT_OPENCODE_PERMISSION_DENY: &[(&str, &[&str])] = &[
-    ("bee-worker", &["task", "todowrite", "webfetch", "websearch", "lsp"]),
-    ("bee-comb", &["task", "todowrite", "webfetch", "websearch", "lsp"]),
-    ("bee-forager", &["edit", "bash", "task", "todowrite", "webfetch", "websearch", "lsp"]),
-    ("bee-scout", &["edit", "bash", "task", "todowrite", "webfetch", "websearch", "lsp"]),
-    ("bee-guard", &["edit", "task", "todowrite", "webfetch", "websearch", "lsp"]),
-    ("bee-elder", &["edit", "bash", "task", "todowrite", "webfetch", "websearch", "lsp"]),
-];
 
 #[cfg(test)]
 mod tests {

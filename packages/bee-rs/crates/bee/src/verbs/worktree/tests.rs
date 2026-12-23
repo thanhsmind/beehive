@@ -3339,7 +3339,6 @@ use std::time::Instant;
             vec![
                 ".claude/skills/.bee-skills-version.json".to_string(),
                 ".agents/skills/.bee-skills-version.json".to_string(),
-                ".opencode/skills/.bee-skills-version.json".to_string(),
             ]
         );
     }

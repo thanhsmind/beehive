@@ -1488,31 +1488,6 @@ mod tests {
         assert_eq!(compute_skill_items(&only(&src), &target, "claude").len(), 1);
     }
 
-    /// D1 (opencode-support oc-4): the ONBOARDING SYNC PATH's per-target
-    /// writer was already generic on `runtime` (proven above for "codex");
-    /// this pins that "opencode" is a real third arm, not just an
-    /// unvalidated string that happened to fall through.
-    #[test]
-    fn opencode_target_renders_the_opencode_arm() {
-        let dir = tempfile::tempdir().unwrap();
-        let src = dir.path().join("skills");
-        write(
-            &src.join("bee-hive").join("SKILL.md"),
-            "x\n<!-- bee:only claude -->\nC\n<!-- bee:end -->\n<!-- bee:only opencode -->\nO\n<!-- bee:end -->\n",
-        );
-        let target = dir.path().join("opencode-skills");
-        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "opencode", &mut Writes::default()), None);
-        assert_eq!(
-            std::fs::read_to_string(target.join("bee-hive").join("SKILL.md")).unwrap(),
-            "x\nO\n"
-        );
-        assert!(compute_skill_items(&only(&src), &target, "opencode").is_empty());
-        // Neither claude nor codex would have rendered the opencode-only
-        // block, so a runtime-mismatched compare still shows drift.
-        assert_eq!(compute_skill_items(&only(&src), &target, "claude").len(), 1);
-        assert_eq!(compute_skill_items(&only(&src), &target, "codex").len(), 1);
-    }
-
     #[test]
     fn host_lib_downgrade_guard_states() {
         let older = VersionState::Resolved("1.0.0".into());
@@ -1550,141 +1525,10 @@ mod tests {
         assert!(!agg.forceable, "one non-forceable target makes the aggregate non-forceable");
     }
 
-    // ── the real .opencode/skills/ projection (oc-4) ────────────────────────
-    //
-    // Mirrors devtools::skill_trees's committed-tree pin: re-render the
-    // canonical skills/ source for "opencode" and byte-compare against the
-    // tree this cell committed, catching future drift the same way that
-    // pipeline's own pin catches drift in `.claude-plugin/`/`.codex-plugin/`.
-
     fn repo_root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..").join("..")
     }
 
-    fn opencode_sources(root: &Path) -> SkillSources {
-        let packs: Vec<String> = std::fs::read_to_string(root.join(".bee").join("config.json"))
-            .ok()
-            .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
-            .and_then(|cfg| cfg.pointer("/design/packs").and_then(|v| v.as_array()).cloned())
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|v| v.as_str().map(str::to_string))
-            .collect();
-        SkillSources {
-            skills_root: root.join("skills"),
-            design_root: root.join("packages").join("bee").join("design"),
-            design_packs: packs,
-            without_principles: false,
-        }
-    }
-
-    fn opencode_sidecar_bytes(sources: &SkillSources) -> Vec<u8> {
-        let digests = |root: &Path| super::super::render::source_skill_digest_entries(root, "opencode");
-        let mut entries = digests(&sources.skills_root);
-        entries.extend(digests(&sources.design_root).into_iter().filter(|(name, _)| sources.picks(name)));
-        let sidecar = super::super::render::build_render_sidecar("opencode", &entries);
-        format!("{}\n", crate::jsjson::stringify_pretty(&sidecar)).into_bytes()
-    }
-
-    /// Regen entry point for `.opencode/skills/` (oc-4, S2). `bee onboard
-    /// --apply` (oc-13, S5: `REPO_SKILL_TARGETS`'s `repo-opencode` entry) now
-    /// drives this same runtime-agnostic writer for real host repos,
-    /// including this checkout itself — running it from inside a bee source
-    /// checkout is the ordinary regen path. This test remains as the
-    /// lower-ceremony one-liner for regenerating the COMMITTED tree below
-    /// without going through the full CLI plan/apply cycle. `#[ignore]`d
-    /// because it writes the REAL checkout: run explicitly with `cargo test
-    /// --manifest-path packages/bee-rs/Cargo.toml
-    /// onboard::skills::tests::regen_opencode_skills_tree -- --ignored`
-    /// whenever the canonical `skills/` source changes.
-    #[test]
-    #[ignore]
-    fn regen_opencode_skills_tree() {
-        let root = repo_root();
-        let source_root = root.join("skills");
-        assert!(source_root.is_dir(), "not a bee source checkout");
-        let target_root = root.join(".opencode").join("skills");
-        std::fs::create_dir_all(&target_root).unwrap();
-        for entry in list_bee_skill_entries(&source_root) {
-            if entry.is_symlink || !entry.is_dir {
-                continue;
-            }
-            let skipped = apply_sync_skill(&source_root, &target_root, &entry.name, "opencode", &mut Writes::default());
-            assert_eq!(skipped, None, "opencode sync skipped {}: {skipped:?}", entry.name);
-        }
-        super::super::util::write_file_atomic(
-            &target_root.join(super::super::templates::RENDER_SIDECAR),
-            &opencode_sidecar_bytes(&opencode_sources(&root)),
-        )
-        .unwrap();
-        // oc-13: real `bee onboard --apply` also stamps SKILLS_VERSION_STAMP
-        // (apply.rs's "D9/D7 provenance stamps" section) — without it, the
-        // three-version preflight cannot resolve `installed_skills` for this
-        // target and blocks EVERY future `--apply` against this checkout
-        // with "version unresolvable ... refusing (never forceable)". The
-        // interim regen path skipped it; a real onboard apply never would.
-        let engine = super::super::source::Engine::from_plugin_root(root.clone());
-        let version = super::super::source::read_source_release_identity(&engine).version;
-        let payload = serde_json::json!({
-            "version": version.as_ref().map(|v| serde_json::json!(v)).unwrap_or(serde_json::Value::Null)
-        });
-        super::super::util::write_file_atomic(
-            &target_root.join(super::super::templates::SKILLS_VERSION_STAMP),
-            format!("{}\n", crate::jsjson::stringify_pretty(&payload)).as_bytes(),
-        )
-        .unwrap();
-    }
-
-    /// THE PIN: re-renders skills/ for "opencode" and byte-compares against
-    /// the committed `.opencode/skills/` tree.
-    #[test]
-    fn opencode_projection_matches_the_committed_tree() {
-        let root = repo_root();
-        let source_root = root.join("skills");
-        if !source_root.is_dir() {
-            return; // not a source checkout
-        }
-        let target_root = root.join(".opencode").join("skills");
-        assert!(
-            target_root.is_dir(),
-            ".opencode/skills/ must exist — run `regen_opencode_skills_tree` (see its doc comment)"
-        );
-        let sources = opencode_sources(&root);
-        let drift = compute_skill_items(&sources, &target_root, "opencode");
-        assert!(
-            drift.is_empty(),
-            ".opencode/skills/ has drifted from skills/ and the configured design packs — re-run the opencode regen: {drift:?}"
-        );
-        let committed_sidecar =
-            std::fs::read(target_root.join(super::super::templates::RENDER_SIDECAR)).expect("sidecar");
-        assert_eq!(
-            committed_sidecar,
-            opencode_sidecar_bytes(&sources),
-            "opencode sidecar drifted"
-        );
-    }
-
-    // ── the skills-version stamp trap (compounding-batch cmp-2) ─────────────
-    //
-    // A rendered skills root that EXISTS without `SKILLS_VERSION_STAMP` puts
-    // every future `bee onboard --apply` against it into `blocked_downgrade`
-    // (the three-version preflight above, ~l. 420-458: `installed_skills`
-    // cannot resolve without either the stamp or a readable `bee-hive/
-    // templates/lib/state.mjs`, and an unresolvable version blocks with
-    // "refusing (never forceable)"). Before this test, the only place that
-    // even NAMED the trap was a comment inside `regen_opencode_skills_tree`
-    // above's `#[ignore]`d body (oc-13) — nothing asserted it, for that
-    // target or the other two. This test is NOT `#[ignore]`d: it checks
-    // every `REPO_SKILL_TARGETS` root present in THIS checkout at once,
-    // never a hand-picked one.
-
-    /// For every `REPO_SKILL_TARGETS` root present in this checkout (all
-    /// three are git-tracked here, so a normal clone carries all three), its
-    /// rendered tree must carry `SKILLS_VERSION_STAMP`. A root that has
-    /// never been rendered anywhere (a fresh, pre-onboard host repo) is
-    /// skipped — there is no tree to trap yet — but this checkout's own
-    /// three roots are exactly the case the trap bites, so `present == 0`
-    /// here means the derivation itself broke, not a legitimately empty run.
     #[test]
     fn every_present_repo_skill_target_carries_its_version_stamp() {
         let root = repo_root();

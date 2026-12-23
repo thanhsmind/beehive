@@ -358,13 +358,9 @@ pub fn render_skill_bytes(buf: &[u8], runtime: &str) -> Vec<u8> {
     out.into_bytes()
 }
 
-/// runtimeForTargetKind (l. 926): repo-agents renders Codex, repo-opencode
-/// renders OpenCode (opencode-support oc-13/S5 — REPO_SKILL_TARGETS' third
-/// entry), every other managed root renders Claude.
 pub fn runtime_for_target_kind(kind: &str) -> &'static str {
     match kind {
         "repo-agents" => "codex",
-        "repo-opencode" => "opencode",
         _ => "claude",
     }
 }
@@ -466,27 +462,10 @@ mod tests {
         );
     }
 
-    /// D1 (opencode-support oc-4): the marker value round-trips through both
-    /// `classify_marker_line` (via `RENDER_RUNTIMES`) and `render_skill_bytes`
-    /// exactly like the two pre-existing runtimes.
-    #[test]
-    fn opencode_marker_label_is_accepted_and_filters_like_the_others() {
-        let src = "head\n<!-- bee:only opencode -->\nOPENCODE\n<!-- bee:end -->\n<!-- bee:only claude -->\nCLAUDE\n<!-- bee:end -->\ntail\n";
-        assert!(validate_skill_markers(src).is_empty());
-        assert_eq!(
-            String::from_utf8(render_skill_bytes(src.as_bytes(), "opencode")).unwrap(),
-            "head\nOPENCODE\ntail\n"
-        );
-        assert_eq!(
-            String::from_utf8(render_skill_bytes(src.as_bytes(), "claude")).unwrap(),
-            "head\nCLAUDE\ntail\n"
-        );
-    }
-
     /// D1 (pi-stage-dispatch psd-4): the pi marker value round-trips through
     /// `classify_marker_line` (via `RENDER_RUNTIMES`) and `render_skill_bytes`.
     /// The "codex" runtime (used for repo-agents) keeps both codex and pi blocks,
-    /// while "claude" and "opencode" strip pi blocks.
+    /// while "claude" strips pi blocks.
     #[test]
     fn pi_marker_label_is_accepted_and_filters_like_the_others() {
         let src = "head\n<!-- bee:only pi -->\nPI\n<!-- bee:end -->\n<!-- bee:only codex -->\nCODEX\n<!-- bee:end -->\n<!-- bee:only claude -->\nCLAUDE\n<!-- bee:end -->\ntail\n";
@@ -498,10 +477,6 @@ mod tests {
         assert_eq!(
             String::from_utf8(render_skill_bytes(src.as_bytes(), "claude")).unwrap(),
             "head\nCLAUDE\ntail\n"
-        );
-        assert_eq!(
-            String::from_utf8(render_skill_bytes(src.as_bytes(), "opencode")).unwrap(),
-            "head\ntail\n"
         );
     }
 
@@ -517,10 +492,6 @@ mod tests {
             String::from_utf8(render_skill_bytes(src.as_bytes(), "claude")).unwrap(),
             "head\nCLAUDE\ntail\n"
         );
-        assert_eq!(
-            String::from_utf8(render_skill_bytes(src.as_bytes(), "opencode")).unwrap(),
-            "head\ntail\n"
-        );
     }
 
     #[test]
@@ -532,7 +503,7 @@ mod tests {
         assert_eq!(
             e,
             vec![
-                "unknown runtime label \"rust\" (expected claude or codex or opencode or pi or agy) at line 1",
+                "unknown runtime label \"rust\" (expected claude or codex or pi or agy) at line 1",
                 "stray bee:end with no open block at line 3"
             ]
         );
@@ -592,7 +563,6 @@ mod tests {
     fn runtime_for_target_kind_maps_agents_to_codex() {
         assert_eq!(runtime_for_target_kind("repo-agents"), "codex");
         assert_eq!(runtime_for_target_kind("repo-claude"), "claude");
-        assert_eq!(runtime_for_target_kind("repo-opencode"), "opencode");
         assert_eq!(runtime_for_target_kind("global"), "claude");
         assert_eq!(runtime_for_target_kind("legacy-global"), "claude");
     }

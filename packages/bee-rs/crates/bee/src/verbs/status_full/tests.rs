@@ -14,6 +14,7 @@ use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_store_root_worktree, LinkedRoots, RootsWt};
 use crate::state::{bypass_level, read_config_raw};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
+use crate::verbs::drivers::normalize_models;
 use serde_json::{json, Map, Value};
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -646,8 +647,7 @@ use crate::version::BEE_VERSION;
     fn orient_class_resolves_every_path_under_the_first_existing_bee_planning_dir() {
         for (dir, others) in [
             (".claude/skills/bee-planning", vec![".agents/skills/bee-planning"]),
-            (".agents/skills/bee-planning", vec![".opencode/skills/bee-planning"]),
-            (".opencode/skills/bee-planning", vec![]),
+            (".agents/skills/bee-planning", vec![]),
         ] {
             let tmp = tempfile::tempdir().unwrap();
             let root = tmp.path();
@@ -809,14 +809,6 @@ use crate::version::BEE_VERSION;
         // `generation`), not because a list was re-typed.
         assert!(lines[11]
             .starts_with("Models (claude): generation=sonnet review=opus extraction=haiku"));
-        // opencode-support oc-14: opencode now carries a built-in default
-        // too (the free `opencode/*` provider names oc-14 bakes into every
-        // rendered `.opencode/agent/bee-*.md`), so its line prints even
-        // unconfigured — same as claude's line above.
-        assert_eq!(
-            lines[12],
-            "Models (opencode): generation=opencode/big-pickle review=opencode/nemotron-3-ultra-free extraction=opencode/ling-3.0-tiny-free"
-        );
         // Idle repo with no next_action override -> defaultState's line.
         assert_eq!(
             *lines.last().unwrap(),
@@ -827,32 +819,6 @@ use crate::version::BEE_VERSION;
         assert_eq!(status.get("gate_bypass_level"), Some(&json!("normal")));
         assert_eq!(status.get("ship_visibility"), Some(&json!("off")));
         assert_eq!(status.get("pbi"), Some(&Value::Null));
-    }
-
-    /// opencode-support oc-13: a configured `models.opencode` prints its own
-    /// line right after claude's, same slot order, no ceiling note (ceiling
-    /// is a claude-specific concept — decisions 0012/0015/0021).
-    #[test]
-    fn status_text_renderer_prints_a_configured_opencode_models_line() {
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        write(root, ".bee/onboarding.json", &format!(r#"{{"bee_version":"{BEE_VERSION}"}}"#));
-        write(
-            root,
-            ".bee/config.json",
-            r#"{"commands":{"test":"npm t"},"models":{"opencode":{"generation":"opencode/big-pickle"}}}"#,
-        );
-        write(root, ".bee/state.json", r#"{"phase":"idle"}"#);
-        let mut ctx = ctx_for(root);
-        let status = build_status(&mut ctx, false).unwrap();
-        let text = render_status_text(&status);
-        let lines: Vec<&str> = text.split('\n').collect();
-        assert!(lines[10]
-            .starts_with("Models (claude): generation=sonnet review=opus extraction=haiku"));
-        assert_eq!(
-            lines[11],
-            "Models (opencode): generation=opencode/big-pickle review=opencode/nemotron-3-ultra-free extraction=opencode/ling-3.0-tiny-free"
-        );
     }
 
     #[test]
@@ -3172,12 +3138,6 @@ use crate::version::BEE_VERSION;
         assert_eq!(claude.get("extraction"), Some(&json!("haiku")));
         assert_eq!(claude.get("review"), Some(&json!("opus")));
 
-        // One parser, one answer: for every runtime status does not seed,
-        // what status reports IS what dispatch resolves — not a copy of it.
-        let shared = crate::verbs::drivers::normalize_models(Some(&raw));
-        assert_eq!(models.get("claude"), shared.get("claude"));
-        assert_eq!(models.get("codex"), shared.get("codex"));
-
         // A junk value under an invented name is still junk: dropped, exactly
         // as a junk `generation` is.
         let junk = json!({"claude": {"test": {"neither": "cli nor model"}}});
@@ -3187,45 +3147,6 @@ use crate::version::BEE_VERSION;
             .and_then(|v| v.as_object())
             .and_then(|c| c.get("test"))
             .is_none());
-    }
-
-    /// The one thing status legitimately keeps of its own is the opencode
-    /// SEED (oc-14), which is a default and not a parser: the rendered
-    /// `.opencode/agent/bee-*.md` files pin real models, so status must
-    /// report the same names the drift check compares against.
-    #[test]
-    fn the_opencode_seed_survives_the_collapse() {
-        // (a) unconfigured -> the baked-in names, not drivers' all-null
-        // dispatch default.
-        let unconfigured = normalize_models(None);
-        let oc = unconfigured.get("opencode").and_then(|v| v.as_object()).expect("opencode");
-        for (slot, model) in crate::onboard::templates::AGENT_TIER_DEFAULTS_OPENCODE {
-            assert_eq!(oc.get(*slot), Some(&json!(model)));
-        }
-
-        // (b) a configured value wins over the seed; untouched slots keep it.
-        let configured =
-            normalize_models(Some(&json!({"opencode": {"generation": "opencode/other-free"}})));
-        let oc = configured.get("opencode").and_then(|v| v.as_object()).unwrap();
-        assert_eq!(oc.get("generation"), Some(&json!("opencode/other-free")));
-        assert_eq!(oc.get("extraction"), Some(&json!("opencode/ling-3.0-tiny-free")));
-
-        // (c) an explicit null turns the slot OFF — the seed never
-        // resurrects a model the operator just cleared.
-        let cleared = normalize_models(Some(&json!({"opencode": {"review": null}})));
-        let oc = cleared.get("opencode").and_then(|v| v.as_object()).unwrap();
-        assert_eq!(oc.get("review"), Some(&json!(null)));
-
-        // (d) a junk value is not a value: the seed stands, same as before.
-        let junk = normalize_models(Some(&json!({"opencode": {"review": 7}})));
-        let oc = junk.get("opencode").and_then(|v| v.as_object()).unwrap();
-        assert_eq!(oc.get("review"), Some(&json!("opencode/nemotron-3-ultra-free")));
-
-        // (e) an operator-invented opencode role reaches status too.
-        let invented =
-            normalize_models(Some(&json!({"opencode": {"test": "opencode/big-pickle"}})));
-        let oc = invented.get("opencode").and_then(|v| v.as_object()).unwrap();
-        assert_eq!(oc.get("test"), Some(&json!("opencode/big-pickle")));
     }
 
     /// The drift check asks the same question `onboard::agents` asks when it
@@ -3486,9 +3407,7 @@ use crate::version::BEE_VERSION;
 
     /// agent-model-unpin D1: on the Claude root the verdict is flipped — a
     /// present `model:` line IS the drift (legacy pinned render), and a file
-    /// without one is clean whatever shape the slot resolves to. The opencode
-    /// root keeps the expected-model comparison (D3) — see
-    /// `opencode_agent_file_drift_findings`.
+    /// without one is clean whatever shape the slot resolves to.
     #[test]
     fn agent_file_drift_findings() {
         // (a) a legacy pinned file is the drift, whatever the config says.
@@ -3559,109 +3478,23 @@ use crate::version::BEE_VERSION;
         assert!(validate_agent_files_drift(&ctx_for(root), None).is_empty());
     }
 
-    fn write_opencode_agent_file(root: &Path, agent: &str, frontmatter: &str) {
+    #[test]
+    fn a_retired_opencode_key_and_agent_file_give_no_drift_and_no_models_line() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write(root, ".bee/onboarding.json", &format!(r#"{{"bee_version":"{BEE_VERSION}"}}"#));
         write(
             root,
-            &format!(".opencode/agent/{agent}.md"),
-            &format!("---\n{frontmatter}\n---\n\nBody text, not parsed by the drift check.\n"),
+            ".bee/config.json",
+            r#"{"models":{"opencode":{"generation":"opencode/other","review":7}}}"#,
         );
-    }
-
-    /// opencode-support oc-13/oc-14: `.opencode/agent/` joins `.claude/agents/`
-    /// in the same drift check, checked against `models.opencode` instead of
-    /// `models.claude`. Before oc-14 the two roots needed different
-    /// unconfigured-slot wording — opencode's files were hand-authored (oc-11),
-    /// so "re-run onboarding" would have been a promise bee could not keep.
-    /// oc-14 renders `.opencode/agent/` the same way `.claude/agents/` is
-    /// rendered, so both roots now share one verdict shape (see the drift
-    /// check's own doc comment).
-    #[test]
-    fn opencode_agent_file_drift_findings() {
-        // (a) no models.opencode config at all -> clean: the file's declared
-        // model matches the built-in default (AGENT_TIER_DEFAULTS_OPENCODE),
-        // same reasoning that already applied to claude's haiku/sonnet/opus.
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        write_opencode_agent_file(root, "bee-forager", "model: opencode/big-pickle");
-        assert!(validate_agent_files_drift(&ctx_for(root), None).is_empty());
-        assert!(
-            validate_agent_files_drift(&ctx_for(root), Some(&json!({"models": {}}))).is_empty()
-        );
-
-        // (b) a REAL configured mismatch is still caught, worded the same as
-        // the claude side now — the file IS onboarding-rendered (oc-14).
-        let cfg = json!({"models": {"opencode": {"generation": "opencode/deepseek-v4-flash-free"}}});
-        let problems = validate_agent_files_drift(&ctx_for(root), Some(&cfg));
-        assert_eq!(codes(&problems), vec!["agent-file-drift"]);
-        assert_eq!(problems[0].agent, Some("bee-forager"));
-        assert!(problems[0].message.contains("model: \"opencode/big-pickle\""));
-        assert!(problems[0].message.contains("is \"opencode/deepseek-v4-flash-free\""));
-        assert!(problems[0].message.contains("bee onboard --apply"));
-        assert!(problems[0].message.contains("to re-render it"));
-        assert!(!problems[0].message.contains("hand-authored"));
-
-        // (c) matching config across all three opencode agents -> clean.
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        write_opencode_agent_file(root, "bee-forager", "model: opencode/big-pickle");
-        write_opencode_agent_file(root, "bee-scout", "model: opencode/ling-3.0-tiny-free");
-        write_opencode_agent_file(root, "bee-guard", "model: opencode/nemotron-3-ultra-free");
-        let cfg = json!({"models": {"opencode": {
-            "generation": "opencode/big-pickle",
-            "extraction": "opencode/ling-3.0-tiny-free",
-            "review": "opencode/nemotron-3-ultra-free"
-        }}});
-        assert!(validate_agent_files_drift(&ctx_for(root), Some(&cfg)).is_empty());
-
-        // (d) claude and opencode roots are checked independently — a claude
-        // drift never contaminates a clean opencode root and vice versa.
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        write_agent_file(root, "bee-forager", "name: bee-forager\nmodel: opus");
-        write_opencode_agent_file(root, "bee-forager", "model: opencode/big-pickle");
-        let cfg = json!({"models": {
-            "claude": {"generation": "sonnet"},
-            "opencode": {"generation": "opencode/big-pickle"}
-        }});
-        let problems = validate_agent_files_drift(&ctx_for(root), Some(&cfg));
-        assert_eq!(codes(&problems), vec!["agent-file-drift"]);
-        assert!(problems[0].message.starts_with(".claude/agents/bee-forager.md"));
-
-        // (e) a stale opencode file under a now cli-shaped slot is flagged
-        // too — the same "this file should not exist" verdict claude's (d)
-        // case proves, now symmetric across both rendered roots.
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        write_opencode_agent_file(root, "bee-forager", "model: opencode/big-pickle");
-        let cfg = json!({"models": {"opencode": {"generation": {"kind": "cli", "command": "opencode run -"}}}});
-        let problems = validate_agent_files_drift(&ctx_for(root), Some(&cfg));
-        assert_eq!(codes(&problems), vec!["agent-file-drift"]);
-        assert!(problems[0].message.contains("is now a cli executor"));
-
-        // (f) gather-reads-the-read-slot D4: bee-forager declares
-        // `["read", "generation"]`, so a configured `read` slot is what the
-        // check expects of its file, and the finding is filed under `read`.
-        // The check reads that list from AGENT_ROLES_BY_NAME — it does not
-        // restate it — so this is the same walk onboarding renders from.
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        write_opencode_agent_file(root, "bee-forager", "model: opencode/big-pickle");
-        let cfg = json!({"models": {"opencode": {
-            "read": "opencode/reader",
-            "generation": "opencode/big-pickle"
-        }}});
-        let problems = validate_agent_files_drift(&ctx_for(root), Some(&cfg));
-        assert_eq!(codes(&problems), vec!["agent-file-drift"]);
-        assert_eq!(problems[0].slot.as_deref(), Some("read"));
-        assert!(problems[0].message.contains("is \"opencode/reader\""));
-        // The file rendered from the read slot is clean.
-        write_opencode_agent_file(root, "bee-forager", "model: opencode/reader");
-        assert!(validate_agent_files_drift(&ctx_for(root), Some(&cfg)).is_empty());
-        // A legacy host with no `read` key keeps expecting generation's
-        // model — byte for byte the pre-D4 verdict.
-        write_opencode_agent_file(root, "bee-forager", "model: opencode/big-pickle");
-        let legacy = json!({"models": {"opencode": {"generation": "opencode/big-pickle"}}});
-        assert!(validate_agent_files_drift(&ctx_for(root), Some(&legacy)).is_empty());
+        write(root, ".bee/state.json", r#"{"phase":"idle"}"#);
+        write(root, ".opencode/agent/bee-worker.md", "---\nmodel: opencode/stale\n---\n");
+        let status = build_status(&mut ctx_for(root), false).unwrap();
+        let text = render_status_text(&status);
+        assert!(!text.contains("opencode"), "{text}");
+        let raw = json!({"models": {"opencode": {"generation": "opencode/other"}}});
+        assert!(validate_agent_files_drift(&ctx_for(root), Some(&raw)).is_empty());
     }
 
     /// The point of the cell (scripts/tests/test_config_validate.mjs header):
@@ -4990,19 +4823,19 @@ use crate::version::BEE_VERSION;
         write(
             root,
             ".bee/config.json",
-            r#"{"models":{"opencode":{
-                "generation":"opencode/big-pickle",
-                "extraction":"opencode/ling-3.0-tiny-free",
-                "review":"opencode/nemotron-3-ultra-free",
-                "code":"opencode/qwen-3-coder-free",
-                "read":"opencode/ling-3.0-tiny-free",
-                "test":"opencode/deepseek-v3-free",
-                "design":"opencode/nemotron-3-ultra-free",
-                "docs":"opencode/ling-3.0-tiny-free",
-                "migrate":"opencode/qwen-3-coder-free",
-                "triage":"opencode/deepseek-v3-free",
-                "perf":"opencode/nemotron-3-ultra-free",
-                "audit":"opencode/big-pickle"}}}"#,
+            r#"{"models":{"codex":{
+                "generation":"vendor/big-model-name-long",
+                "extraction":"vendor/tiny-model-name-long",
+                "review":"vendor/ultra-model-name-long",
+                "code":"vendor/coder-model-name-long",
+                "read":"vendor/tiny-model-name-long",
+                "test":"vendor/seek-model-name-long",
+                "design":"vendor/ultra-model-name-long",
+                "docs":"vendor/tiny-model-name-long",
+                "migrate":"vendor/coder-model-name-long",
+                "triage":"vendor/seek-model-name-long",
+                "perf":"vendor/ultra-model-name-long",
+                "audit":"vendor/big-model-name-long"}}}"#,
         );
         write(root, ".bee/state.json", r#"{"phase":"idle"}"#);
         let mut ctx = ctx_for(root);
@@ -5010,8 +4843,8 @@ use crate::version::BEE_VERSION;
         let text = render_status_text(&status);
         let line = text
             .split('\n')
-            .find(|l| l.starts_with("Models (opencode): "))
-            .expect("opencode models line");
+            .find(|l| l.starts_with("Models (codex): "))
+            .expect("codex models line");
 
         // ONE line, and a bounded one.
         assert!(line.chars().count() < 200, "{} chars: {line}", line.chars().count());
@@ -5020,8 +4853,8 @@ use crate::version::BEE_VERSION;
         assert!(line.contains(" +9 more (--json)"), "{line}");
         // Truncation can never eat the slots bee's own dispatch kinds
         // resolve: those are ordered first for exactly this reason.
-        assert!(line.contains("generation=opencode/big-pickle"), "{line}");
-        assert!(line.contains("review=opencode/nemotron-3-ultra-free"), "{line}");
+        assert!(line.contains("generation=vendor/big-model-name-long"), "{line}");
+        assert!(line.contains("review=vendor/ultra-model-name-long"), "{line}");
     }
 
     /// A short-named host of the same size loses nothing it did not have to:
@@ -5046,7 +4879,7 @@ use crate::version::BEE_VERSION;
             .split('\n')
             .find(|l| l.starts_with("Models (claude): "))
             .expect("claude models line");
-        // Same twelve roles as the opencode case above; short names, so NINE
+        // Same twelve roles as the codex case above; short names, so NINE
         // are named instead of three. A count-based cap would have shown the
         // same number on both.
         let named = line.matches('=').count();
@@ -5279,8 +5112,7 @@ use crate::version::BEE_VERSION;
                     "review":"opus",
                     "design":{"kind":"herding","agent":"agy-flash"}
                 },
-                "codex":{"generation":{"kind":"native","model":"gpt-5.5"}},
-                "opencode":{"generation":"opencode/big-pickle"}
+                "codex":{"generation":{"kind":"native","model":"gpt-5.5"}}
             }}"#,
         );
         let mut ctx = ctx_for(root);

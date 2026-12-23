@@ -845,14 +845,11 @@ fn plan_on_an_empty_repo_lists_the_whole_install() {
         ]
     );
 
-    // All three in-repo skill roots are resolved, in stable order, fresh.
     let targets = p["skills"]["targets"].as_array().unwrap();
-    assert_eq!(targets.len(), 3);
+    assert_eq!(targets.len(), 2);
     assert_eq!(targets[0]["kind"], "repo-claude");
     assert_eq!(targets[0]["mode"], "fresh");
     assert_eq!(targets[1]["kind"], "repo-agents");
-    assert_eq!(targets[2]["kind"], "repo-opencode");
-    assert_eq!(targets[2]["mode"], "fresh");
     assert_eq!(targets[0]["versions"]["source"], VERSION);
     assert_eq!(targets[0]["versions"]["host_helpers"], "absent");
     assert_eq!(targets[0]["versions"]["installed_skills"], "absent");
@@ -957,8 +954,7 @@ fn apply_on_an_empty_repo_then_reapply_is_a_no_op() {
         "tests guide\n"
     );
 
-    // Skills mirrored into all three roots, each with its stamp + sidecar.
-    for rel in [".claude/skills", ".agents/skills", ".opencode/skills"] {
+    for rel in [".claude/skills", ".agents/skills"] {
         let root = super::util::join_rel(&fx.repo, rel);
         assert!(root.join("bee-hive").join("SKILL.md").exists(), "{rel}");
         assert!(root.join("bee-hive").join("references").join("r.md").exists(), "{rel}");
@@ -978,13 +974,6 @@ fn apply_on_an_empty_repo_then_reapply_is_a_no_op() {
         )
         .unwrap()["target_runtime"],
         "codex"
-    );
-    assert_eq!(
-        serde_json::from_str::<Value>(
-            &std::fs::read_to_string(fx.repo.join(".opencode").join("skills").join(".bee-render.json")).unwrap()
-        )
-        .unwrap()["target_runtime"],
-        "opencode"
     );
 
     // The ledger.
@@ -1056,50 +1045,93 @@ fn apply_on_an_empty_repo_then_reapply_is_a_no_op() {
     assert_eq!(tree_snapshot(&fx.repo), before);
 }
 
-// ── OpenCode guard plugin vendoring (opencode-support oc-13) ──────────────
-
 #[test]
-fn opencode_guard_plugin_installs_idempotently_and_repairs_drift() {
+fn a_new_project_gets_no_opencode_folder() {
     let fx = fixture();
-    write(&fx.root.join(".opencode").join("plugins").join("bee-guard.ts"), "// guard v1\n");
+    write(&fx.root.join(".opencode").join("plugins").join("bee-guard.ts"), "guard\n");
+    write(
+        &fx.root.join("packages").join("bee").join("agents").join("bee-worker.md.tmpl"),
+        "---\nname: bee-worker\ndescription: build worker\nmodel: {{TIER_MODEL}}\n---\nbody\n",
+    );
 
     let p = plan(&fx, &[]);
-    assert_eq!(paths_for(&p, "plan", "copy_opencode_plugin"), vec![".opencode/plugins/bee-guard.ts"]);
-
     let a = apply(&fx, &[]);
-    assert_eq!(a["status"], "applied");
-    assert_eq!(
-        std::fs::read_to_string(fx.repo.join(".opencode").join("plugins").join("bee-guard.ts")).unwrap(),
-        "// guard v1\n"
-    );
 
-    // IDEMPOTENT: a settled repo plans and applies nothing further.
-    let p2 = plan(&fx, &[]);
-    assert!(!actions(&p2, "plan").contains(&"copy_opencode_plugin".to_string()));
-    let a2 = apply(&fx, &[]);
-    assert!(!actions(&a2, "applied").contains(&"copy_opencode_plugin".to_string()));
-
-    // DRIFT: a hand-edited plugin file is repaired on the next apply, same as
-    // any other vendored helper.
-    write(&fx.repo.join(".opencode").join("plugins").join("bee-guard.ts"), "tampered\n");
-    let p3 = plan(&fx, &[]);
-    assert_eq!(paths_for(&p3, "plan", "copy_opencode_plugin"), vec![".opencode/plugins/bee-guard.ts"]);
-    apply(&fx, &[]);
-    assert_eq!(
-        std::fs::read_to_string(fx.repo.join(".opencode").join("plugins").join("bee-guard.ts")).unwrap(),
-        "// guard v1\n"
-    );
+    assert_eq!(a["status"], "applied", "{a}");
+    assert!(!p["plan"].to_string().contains(".opencode"), "{p}");
+    assert!(!fx.repo.join(".opencode").exists());
+    let ledger = read_json(&fx.repo.join(".bee").join("onboarding.json"));
+    assert!(ledger["agents_sync"].get("opencode").is_none(), "{ledger}");
 }
 
 #[test]
-fn a_source_checkout_with_no_opencode_plugin_plans_nothing_for_it() {
-    // The ordinary fixture() never writes .opencode/plugins/ under fx.root —
-    // this is the "not every source checkout carries it yet" case, and it
-    // must stay silent rather than erroring or fabricating a directory.
+fn an_upgrade_leaves_an_existing_opencode_folder_as_it_is() {
     let fx = fixture();
-    let p = plan(&fx, &[]);
-    assert!(!actions(&p, "plan").contains(&"copy_opencode_plugin".to_string()));
-    assert!(!fx.repo.join(".opencode").join("plugins").exists());
+    apply(&fx, &[]);
+    let old = fx.repo.join(".opencode");
+    for rel in [
+        "skills/bee-hive/SKILL.md",
+        "skills/.bee-render.json",
+        "skills/.bee-skills-version.json",
+        "agent/bee-worker.md",
+        "agent/bee-build.md",
+        "plugins/bee-guard.ts",
+    ] {
+        write(&super::util::join_rel(&old, rel), "from an old install\n");
+    }
+    let before = tree_snapshot(&old);
+    bump_source(&fx);
+    write(&fx.root.join("skills").join("bee-hive").join("SKILL.md"), "hive two\n");
+    write(&fx.root.join(".opencode").join("plugins").join("bee-guard.ts"), "guard\n");
+
+    let (code, a) = apply_coded(&fx);
+
+    assert_eq!(code, format!("{:?}", ExitCode::SUCCESS), "{a}");
+    assert_eq!(a["recheck"], "up_to_date", "{a}");
+    assert!(!a["applied"].to_string().contains(".opencode"), "{a}");
+    assert_eq!(tree_snapshot(&old), before);
+}
+
+#[test]
+fn an_upgrade_keeps_an_opencode_roster_key_byte_for_byte() {
+    for table in ["team", "models"] {
+        let fx = fixture();
+        let key = "    \"opencode\": {\n      \"generation\": \"opencode/big-pickle\",\n      \"review\": null,\n      \"test\": 7\n    }";
+        let config = fx.repo.join(".bee").join("config.json");
+        write(
+            &config,
+            &format!("{{\n  \"{table}\": {{\n    \"claude\": {{\n      \"generation\": \"sonnet\"\n    }},\n{key}\n  }}\n}}\n"),
+        );
+
+        let (code, a) = apply_coded(&fx);
+
+        assert_eq!(code, format!("{:?}", ExitCode::SUCCESS), "{table}: {a}");
+        assert_eq!(a["recheck"], "up_to_date", "{table}: {a}");
+        assert!(!a["notices"].to_string().contains("opencode"), "{table}: {a}");
+        let after = std::fs::read_to_string(&config).unwrap();
+        assert!(after.contains(key), "{table}: {after}");
+        assert_eq!(plan(&fx, &[])["plan"], json!([]), "{table}");
+        assert!(!fx.repo.join(".opencode").exists(), "{table}");
+    }
+}
+
+#[test]
+fn an_upgrade_keeps_the_opencode_rows_of_the_verify_skill_ledger() {
+    let fx = fixture();
+    apply(&fx, &[]);
+    let path = fx.repo.join(".bee").join("onboarding.json");
+    let mut ledger = read_json(&path);
+    let rows = json!({"SKILL.md": "abc"});
+    ledger["managed"]["verify_skills"] = json!({".opencode/skills/verify-app": rows});
+    write(&path, &format!("{}\n", serde_json::to_string_pretty(&ledger).unwrap()));
+    write(&fx.repo.join(".bee/verify/verify-app/SKILL.md"), "drive app\n");
+    bump_source(&fx);
+
+    apply(&fx, &[]);
+
+    let after = read_json(&path);
+    assert_eq!(after["managed"]["verify_skills"][".opencode/skills/verify-app"], rows, "{after}");
+    assert!(!fx.repo.join(".opencode").exists());
 }
 
 // ── Pi guard extension vendoring (pi-support D1) ──────────────────────────
@@ -2766,10 +2798,6 @@ fn a_malformed_settings_file_blocks_the_hooks_merge_without_vendoring_anything()
     assert!(!vendored(&fx).exists());
 }
 
-/// D1 (pi-stage-dispatch psd-4):
-/// A source with claude, codex, and pi blocks renders codex and pi text into the
-/// agents root, only claude text into the claude root, and no pi text into the
-/// opencode root. Marker-free files stay byte-identical everywhere.
 #[test]
 fn skills_with_claude_codex_and_pi_blocks_render_per_d1_into_managed_roots() {
     let fx = fixture();
@@ -2806,17 +2834,7 @@ fn skills_with_claude_codex_and_pi_blocks_render_per_d1_into_managed_roots() {
     assert!(!claude_body.contains("pi block text"), "claude root must strip pi block");
     assert!(!claude_body.contains("bee:only"), "markers must be stripped");
 
-    // 3. .opencode/skills (repo-opencode): strips claude, codex, and pi
-    let opencode_body = std::fs::read_to_string(
-        fx.repo.join(".opencode").join("skills").join("bee-test").join("SKILL.md"),
-    )
-    .unwrap();
-    assert!(!opencode_body.contains("claude block text"), "opencode root must strip claude block");
-    assert!(!opencode_body.contains("codex block text"), "opencode root must strip codex block");
-    assert!(!opencode_body.contains("pi block text"), "opencode root must strip pi block");
-    assert!(!opencode_body.contains("bee:only"), "markers must be stripped");
-
-    // 4. Marker-free file is byte-identical in all three managed roots
+    // 4. Marker-free file is byte-identical in both managed roots
     let src_plain = std::fs::read(src.join("references").join("plain.md")).unwrap();
     let agents_plain = std::fs::read(
         fx.repo.join(".agents").join("skills").join("bee-test").join("references").join("plain.md"),
@@ -2826,13 +2844,8 @@ fn skills_with_claude_codex_and_pi_blocks_render_per_d1_into_managed_roots() {
         fx.repo.join(".claude").join("skills").join("bee-test").join("references").join("plain.md"),
     )
     .unwrap();
-    let opencode_plain = std::fs::read(
-        fx.repo.join(".opencode").join("skills").join("bee-test").join("references").join("plain.md"),
-    )
-    .unwrap();
     assert_eq!(agents_plain, src_plain, "marker-free file must be byte-identical in agents root");
     assert_eq!(claude_plain, src_plain, "marker-free file must be byte-identical in claude root");
-    assert_eq!(opencode_plain, src_plain, "marker-free file must be byte-identical in opencode root");
 
     // 5. Sidecar schema and target_runtime
     let agents_sidecar: Value = serde_json::from_str(
@@ -3335,7 +3348,7 @@ fn verify_only_apply_renders_every_runtime_home_with_no_engine_visible() {
     let (code, payload) = verify_only(&repo, &["--apply"]);
     assert_eq!(format!("{code:?}"), format!("{:?}", ExitCode::SUCCESS), "{payload}");
     assert_eq!(payload["status"], "applied");
-    for home in [".claude/skills", ".agents/skills", ".opencode/skills"] {
+    for home in [".claude/skills", ".agents/skills"] {
         let skill = repo.join(home).join("verify-app").join("SKILL.md");
         assert_eq!(std::fs::read_to_string(&skill).unwrap(), "drive app\n", "{home}");
     }
@@ -3351,8 +3364,8 @@ fn verify_only_without_apply_plans_the_verify_items_and_writes_nothing() {
     let (code, payload) = verify_only(&repo, &[]);
     assert_eq!(format!("{code:?}"), format!("{:?}", ExitCode::SUCCESS));
     assert_eq!(payload["status"], "changes_needed");
-    assert_eq!(verify_actions(&payload, "plan", "copy_verify_skill").len(), 3);
-    assert_eq!(payload["plan"].as_array().unwrap().len(), 3);
+    assert_eq!(verify_actions(&payload, "plan", "copy_verify_skill").len(), 2);
+    assert_eq!(payload["plan"].as_array().unwrap().len(), 2);
     assert_eq!(snapshot(&repo), before, "plan mode writes nothing");
 }
 
@@ -3364,7 +3377,6 @@ fn verify_only_apply_changes_only_the_verify_ledger_in_onboarding_json() {
     let ledger = after["managed"]["verify_skills"].take();
     assert!(ledger[".claude/skills/verify-app"]["SKILL.md"].is_string(), "{ledger}");
     assert!(ledger[".agents/skills/verify-app"]["SKILL.md"].is_string(), "{ledger}");
-    assert!(ledger[".opencode/skills/verify-app"]["SKILL.md"].is_string(), "{ledger}");
     after["managed"].as_object_mut().unwrap().remove("verify_skills");
     let expected: Value = serde_json::from_str(HOST_ONBOARDING).unwrap();
     assert_eq!(after, expected, "every other key keeps its value");
@@ -5701,13 +5713,11 @@ fn a_clean_upgrade_exits_zero_with_no_failed_key() {
     assert_eq!(recorded_version(&fx), NEXT_VERSION);
 }
 
-const MARKERS: [&str; 6] = [
+const MARKERS: [&str; 4] = [
     ".agents/skills/.bee-render.json",
     ".agents/skills/.bee-skills-version.json",
     ".claude/skills/.bee-render.json",
     ".claude/skills/.bee-skills-version.json",
-    ".opencode/skills/.bee-render.json",
-    ".opencode/skills/.bee-skills-version.json",
 ];
 
 fn marker_paths(payload: &Value, key: &str) -> Vec<String> {
@@ -5852,27 +5862,25 @@ fn a_skill_root_that_cannot_be_written_fails_alone_and_the_next_run_completes_it
     apply(&fx, &[]);
     bump_source(&fx);
     write(&fx.root.join("skills").join("bee-hive").join("SKILL.md"), "hive two\n");
-    let opencode = fx.repo.join(".opencode");
-    std::fs::rename(&opencode, fx.repo.join("moved-opencode")).unwrap();
-    write(&opencode, "in the way\n");
+    let agents = fx.repo.join(".agents").join("skills");
+    std::fs::rename(&agents, fx.repo.join("moved-agents")).unwrap();
+    write(&agents, "in the way\n");
 
     let (code, a) = apply_coded(&fx);
 
-    assert_write_failed(&code, &a, "sync_skill", ".opencode/skills/bee-hive");
-    assert!(failed_rows(&a).iter().all(|r| r["path"].as_str().unwrap().starts_with(".opencode")), "{a}");
-    assert_eq!(marker_paths(&a, "applied"), MARKERS[..4].to_vec());
-    for root in [".claude", ".agents"] {
-        let skills = fx.repo.join(root).join("skills");
-        assert_eq!(std::fs::read_to_string(skills.join("bee-hive/SKILL.md")).unwrap(), "hive two\n");
-        assert_eq!(read_json(&skills.join(".bee-skills-version.json"))["version"], NEXT_VERSION);
-    }
+    assert_write_failed(&code, &a, "sync_skill", ".agents/skills/bee-hive");
+    assert!(failed_rows(&a).iter().all(|r| r["path"].as_str().unwrap().starts_with(".agents")), "{a}");
+    assert_eq!(marker_paths(&a, "applied"), MARKERS[2..].to_vec());
+    let skills = fx.repo.join(".claude").join("skills");
+    assert_eq!(std::fs::read_to_string(skills.join("bee-hive/SKILL.md")).unwrap(), "hive two\n");
+    assert_eq!(read_json(&skills.join(".bee-skills-version.json"))["version"], NEXT_VERSION);
     assert_eq!(recorded_version(&fx), VERSION);
 
-    std::fs::remove_file(&opencode).unwrap();
-    std::fs::rename(fx.repo.join("moved-opencode"), &opencode).unwrap();
+    std::fs::remove_file(&agents).unwrap();
+    std::fs::rename(fx.repo.join("moved-agents"), &agents).unwrap();
     let (code, a) = apply_coded(&fx);
     assert_eq!(code, format!("{:?}", ExitCode::SUCCESS), "{a}");
-    assert_eq!(marker_paths(&a, "applied"), MARKERS[4..].to_vec());
+    assert_eq!(marker_paths(&a, "applied"), MARKERS[..2].to_vec());
     assert_eq!(a["recheck"], "up_to_date", "{a}");
     assert_eq!(recorded_version(&fx), NEXT_VERSION);
 }
@@ -5952,7 +5960,7 @@ fn verify_only_apply_finishes_the_other_homes_and_records_only_what_it_wrote() {
     assert_eq!(ledger["bee_version"], "1.2.3");
     let recorded: Vec<&String> =
         ledger["managed"]["verify_skills"].as_object().unwrap().keys().collect();
-    assert_eq!(recorded, [".claude/skills/verify-app", ".opencode/skills/verify-app"]);
+    assert_eq!(recorded, [".claude/skills/verify-app"]);
 
     std::fs::remove_file(repo.join(".agents")).unwrap();
     let (code, payload) = verify_only(&repo, &["--apply"]);
@@ -6082,7 +6090,7 @@ mod unmarked_marker {
         assert_eq!(a["recheck"], "up_to_date", "{a}");
         assert!(kept_rows(&a).is_empty(), "{a}");
         assert_eq!(read(&skill_file(&fx, ".claude", "bee-hive")), "hive two\n");
-        assert!(!skill_file(&fx, ".opencode", "bee-retired").exists());
+        assert!(!skill_file(&fx, ".agents", "bee-retired").exists());
         for rel in MARKERS {
             assert!(super::super::util::join_rel(&fx.repo, rel).is_file(), "{rel}");
         }
@@ -6343,7 +6351,7 @@ mod unmarked_marker {
         assert_eq!(code, format!("{:?}", ExitCode::SUCCESS), "{a}");
         assert_eq!(a["status"], "applied", "{a}");
         let mut want = Vec::new();
-        for target in ["repo-agents", "repo-claude", "repo-opencode"] {
+        for target in ["repo-agents", "repo-claude"] {
             for skill in ["bee-hive", "bee-notes", "bee-retired"] {
                 want.push(row(target, skill));
             }
@@ -6566,7 +6574,7 @@ mod unmarked_marker {
 
             assert_eq!(all_kept(&p), kept, "{version}: {p}");
             assert_same_rows(&p, &a);
-            for root in [".claude", ".agents", ".opencode"] {
+            for root in [".claude", ".agents"] {
                 for skill in ["bee-hive", "bee-notes", "bee-design", "bee-design-web"] {
                     let want = if root == ".agents" && skill == "bee-notes" { "my notes\n" } else { &body };
                     assert_eq!(read(&skill_file(&fx, root, skill)), want, "{version}: {root}/{skill}");
@@ -6721,6 +6729,49 @@ mod unmarked_marker {
         std::os::unix::fs::symlink(format!("../{real}/skills"), fx.repo.join(link).join("skills")).unwrap();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn an_old_opencode_sidecar_in_a_linked_skill_folder_still_proves_the_live_root() {
+        for (link, real, live) in [
+            (".claude", ".opencode", ".claude"),
+            (".agents", ".opencode", ".agents"),
+            (".opencode", ".claude", ".claude"),
+            (".opencode", ".agents", ".agents"),
+        ] {
+            for extra in [&[][..], &["--plugin-source"][..]] {
+                let case = format!("{link} on {real} {extra:?}");
+                let fx = source_fixture();
+                apply(&fx, &["--design-packs", "web"]);
+                let shared = fx.repo.join(real).join("skills");
+                if real == ".opencode" {
+                    std::fs::create_dir_all(fx.repo.join(real)).unwrap();
+                    std::fs::rename(fx.repo.join(live).join("skills"), &shared).unwrap();
+                }
+                link_skill_roots(&fx, link, real);
+                let sidecar_path = shared.join(".bee-render.json");
+                let mut sidecar = read_json(&sidecar_path);
+                sidecar["target_runtime"] = json!("opencode");
+                write(&sidecar_path, &format!("{}\n", crate::jsjson::stringify_pretty(&sidecar)));
+                write(&skill_file(&fx, live, "bee-notes"), "my notes\n");
+                next_source(&fx);
+                write(&fx.root.join("packages/bee/design/bee-design-web/SKILL.md"), "web two\n");
+
+                let a = apply(&fx, extra);
+
+                assert_eq!(a["recheck"], "up_to_date", "{case}: {a}");
+                assert_eq!(read(&skill_file(&fx, live, "bee-design-web")), "web two\n", "{case}: {a}");
+                assert_ne!(read_json(&sidecar_path)["target_runtime"], "opencode", "{case}");
+                if extra.is_empty() {
+                    assert_eq!(kept_rows(&a).len(), 1, "{case}: {a}");
+                    assert_eq!(kept_rows(&a)[0].1, "bee-notes", "{case}: {a}");
+                    assert_eq!(read(&skill_file(&fx, live, "bee-hive")), "hive two\n", "{case}: {a}");
+                }
+                assert_eq!(read(&skill_file(&fx, live, "bee-notes")), "my notes\n", "{case}");
+                assert_eq!(plan(&fx, extra)["plan"], json!([]), "{case}");
+            }
+        }
+    }
+
     fn planned_skill_targets(payload: &Value) -> Vec<String> {
         let mut targets: Vec<String> = payload["plan"]
             .as_array()
@@ -6737,11 +6788,9 @@ mod unmarked_marker {
     #[cfg(unix)]
     #[test]
     fn a_shared_skill_folder_keeps_an_edit_over_two_releases_without_a_tag() {
-        let layouts: [(&[&str], &str, &str, &[&str]); 4] = [
-            (&[".claude", ".opencode"], ".agents", "repo-opencode", &["repo-opencode"]),
-            (&[".agents", ".opencode"], ".claude", "repo-opencode", &["repo-opencode"]),
-            (&[".opencode"], ".claude", "repo-opencode", &["repo-agents", "repo-opencode"]),
-            (&[".claude"], ".agents", "repo-agents", &["repo-agents", "repo-opencode"]),
+        let layouts: [(&[&str], &str, &str, &[&str]); 2] = [
+            (&[".claude"], ".agents", "repo-agents", &["repo-agents"]),
+            (&[".agents"], ".claude", "repo-agents", &["repo-agents"]),
         ];
         for (links, real, managed, targets) in layouts {
             let fx = source_fixture();
@@ -6796,7 +6845,7 @@ mod unmarked_marker {
             }
 
             let p = plan(&fx, &["--plugin-source"]);
-            assert_eq!(planned_skill_targets(&p), ["repo-agents", "repo-opencode"], "{version}: {p}");
+            assert_eq!(planned_skill_targets(&p), ["repo-agents"], "{version}: {p}");
             assert_eq!(all_kept(&p), want, "{version}: {p}");
             let a = apply(&fx, &["--plugin-source"]);
 
