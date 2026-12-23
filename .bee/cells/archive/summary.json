@@ -2953,5 +2953,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-23T19:48:36.888Z"
+  },
+  "release-regen-build": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-23T20:13:19.593Z"
   }
 }
