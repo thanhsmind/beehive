@@ -1,0 +1,66 @@
+{
+  "id": "p24-1",
+  "feature": "paseo-0224-support",
+  "lane": "standard",
+  "role": "code",
+  "title": "Give each worktree one Paseo workspace",
+  "status": "claimed",
+  "behavior_change": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs",
+    "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md"
+  ],
+  "read_first": [
+    "docs/history/paseo-0224-support/CONTEXT.md",
+    "docs/history/paseo-0224-support/plan.md"
+  ],
+  "action": "Implement CONTEXT D1 to D7. The helper names are your choice; the contract is this. (1) herding/paseo.rs: workspace_ls_argv adds --background. A single list helper calls it and, when the error text says the option is unknown, calls the form without the flag. ensure_workspace finds the row by canonical directory and uses a visible row before a background row. ls_label_argv adds -a (D7). (2) verbs/worktree/paseo_ws.rs ensure_and_record: target = the root of the checkout that holds dir (the root of its record, or else the nearest ancestor with a .git entry, or else dir). First, without a lock: a recorded id that is in the readable list is returned; a recorded id with an unreadable list is also returned. In all other cases take lock::acquire_store_lock on main_root with a name made from the canonical target path, and a wait budget of about 45 seconds (one holder makes at most two calls of 15 seconds). Do the project list before the lock. Inside the lock read the record and the list again, return an active recorded id, or use a row for the target, or create; then write the id to the record when a record exists, and release. A busy lock returns an error that tells the reader to run the command again; never create without the lock. When the list shows more than one row for the target, print one stderr line that names each extra id, says that an archive also archives the agents in it, and gives the command paseo workspace archive <id>. (3) herding/run.rs resolve_paseo_workspace: inside Paseo it always goes through ensure_and_record. Outside Paseo it returns the recorded id only when the list holds it or is not readable, and otherwise None. Keep the FIX text of a failure correct for a busy lock. (4) verbs/worktree/registry.rs run_register: after the bootstrap, call ws::register_workspace with the same id, kind worktree, the worktree root, the current branch when git gives it, and then paseo_ws::register. Put the result in the JSON answer under the same key that worktree new uses (paseoWorkspace) and print one text line. A Paseo error or a record error does not fail the register: it is shown. (5) Correct the existing tests that pin the old argv or the no-call fast path. (6) Update the two knowledge concepts with the behavior, in ASD-STE100 English. Prove the race with the real binary: build, copy the built binary to .bee/tmp/, check a new string in the copy, then run python3 .bee/tmp/race_run.py <copy> <new-name> none and the same with record; both must show 1 create, 1 workspace and 5 finished runs. Write no code comments.",
+  "must_haves": {
+    "why": "Five workers that start together in one worktree make five Paseo workspaces, and an archived workspace stops every worker.",
+    "out_of_scope": [
+      "An archive of an extra workspace",
+      "The minimum Paseo version",
+      "The new contract tests: a separate tester adds them"
+    ],
+    "truths": [
+      "five concurrent runs in one worktree share one Paseo workspace, with a record and without one",
+      "bee worktree register makes the workspace record and shows the Paseo result",
+      "a recorded id that is not active is replaced; a background id and an unreadable list keep the id",
+      "an extra workspace is named and not archived"
+    ],
+    "prohibitions": [
+      "No create without the lock",
+      "No archive of a workspace outside the teardown"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store",
+  "decisions": [
+    "d4fa93de-29d5-4310-a939-0f6be803dd4c"
+  ],
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md"
+  ],
+  "tester_rule": true,
+  "trace": {
+    "worker": "p24-impl",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": null,
+    "claimed_at": "2026-12-23T11:54:32.180Z"
+  }
+}

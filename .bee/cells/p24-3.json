@@ -1,0 +1,60 @@
+{
+  "id": "p24-3",
+  "feature": "paseo-0224-support",
+  "lane": "standard",
+  "role": "test",
+  "title": "Test the workspace contract with races and a live worker",
+  "status": "open",
+  "behavior_change": false,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+    "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-0224-support/CONTEXT.md",
+    "docs/history/paseo-0224-support/plan.md"
+  ],
+  "action": "Read the code of p24-1 as an independent tester. Check first which rows of the plan's Test matrix the present tests already pin, and add only the missing ones. Use a stateful fake Paseo client for the concurrent rows: threads that call ensure_and_record at the same time, with a short sleep between the list and the create, and assert on the stored workspaces, not on a call list only. The live contract file gets one read-only test that workspace ls --background --json rows carry workspaceId, cwd and background. Show that each new behavior test is red on the old code: put the old body back in your own working copy for the run, record the red output, and restore it. Then run the real process race: build, copy the binary to .bee/tmp/, and run python3 .bee/tmp/race_run.py <copy> <new-name> none and record. Change product code only for a defect that a test shows, and report it. Write no code comments. Keep each test free of a dependence on environment variables of the process.",
+  "must_haves": {
+    "why": "The author of the fix cannot certify it.",
+    "out_of_scope": [
+      "New product behavior"
+    ],
+    "truths": [
+      "each row of the Test matrix has a test or a recorded run",
+      "the concurrent tests are red on the old code and green on the new code"
+    ],
+    "prohibitions": [
+      "No test that only repeats the implementation's call list"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store",
+  "decisions": [
+    "d4fa93de-29d5-4310-a939-0f6be803dd4c"
+  ],
+  "deps": [
+    "p24-1",
+    "p24-2"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

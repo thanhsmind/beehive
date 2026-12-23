@@ -1,0 +1,86 @@
+{
+  "id": "rel21361-1c",
+  "feature": "release-2-136-1",
+  "title": "Check the published 2.136.1 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21361-1"
+  ],
+  "decisions": [
+    "cc4328ed-db76-48a6-9523-6a791e252abf",
+    "60638881-3ba9-4f99-9563-d03117441f66"
+  ],
+  "files": [
+    "docs/history/release-2-136-1/reports/rel21361-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-136-1/CONTEXT.md",
+    "docs/history/release-2-136-1/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.136.1; tag v2.136.1 exists locally and on origin (git ls-remote --tags origin v2.136.1); the GitHub release v2.136.1 lists the five binaries and SHA256SUMS (gh release view v2.136.1 --json assets); the release-binaries run for v2.136.1 concluded success. Write each check with its command and output to docs/history/release-2-136-1/reports/rel21361-1c.md and commit it with the trailer cell: rel21361-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.136.1 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel-c1",
+    "outcome": "Published 2.136.1 checked: manifests, tag, six assets and release-binaries all pass; CI on the tag passed on attempt 2",
+    "files_changed": [
+      "docs/history/release-2-136-1/reports/rel21361-1c.md"
+    ],
+    "deviations": [
+      "Two commits, not one (9ab50c285, then 400d514c3): CI attempt 2 on the tag finished after the first commit, and an amend is unsafe in a shared checkout",
+      "Added a check outside the cell: the published Linux x86_64 binary matches SHA256SUMS and reports 2.136.1; the other four hashes were not checked"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T11:54:36.532Z",
+    "behavior_change": false,
+    "verification_evidence": "returned 6, the five binaries and SHA256SUMS; read-only release check, no code touched; https://github.com/thanhsmind/beehive/actions/runs/51321147867",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+    "verify_command": "gh release view v2.136.1 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-23T11:52:39.603Z",
+    "knowledge_delta": [],
+    "mistakes": [
+      {
+        "wrong": "Committed the report while CI attempt 2 on the tag was still running, and it finished seconds later",
+        "better": "read the run state again immediately before the commit",
+        "fix_at": "none"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 15,
+    "report": {
+      "outcome": "Published 2.136.1 checked: manifests, tag, six assets and release-binaries all pass; CI on the tag passed on attempt 2",
+      "commit": "400d514c3e3f9da88aad94a4be193655ee8e757c",
+      "files": [
+        "docs/history/release-2-136-1/reports/rel21361-1c.md"
+      ],
+      "tests": "gh release view v2.136.1 --json assets --jq '.assets | length' — green:live — returned 6, the five binaries and SHA256SUMS; read-only release check, no code touched; https://github.com/thanhsmind/beehive/actions/runs/51321147867",
+      "deviations": [
+        "Two commits, not one (9ab50c285, then 400d514c3): CI attempt 2 on the tag finished after the first commit, and an amend is unsafe in a shared checkout",
+        "Added a check outside the cell: the published Linux x86_64 binary matches SHA256SUMS and reports 2.136.1; the other four hashes were not checked"
+      ],
+      "mistakes": [
+        "Committed the report while CI attempt 2 on the tag was still running, and it finished seconds later — read the run state again immediately before the commit — none"
+      ],
+      "patch_id": "2acfc7f2f161fbc32cc4bcded0ab8a7cb3effe77"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}
