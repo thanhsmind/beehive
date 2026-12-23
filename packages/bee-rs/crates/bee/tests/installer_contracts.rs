@@ -1079,3 +1079,285 @@ fn install_ps1_fetches_the_recorded_release_tag_after_the_clone_only_for_a_relea
         .expect("install.ps1 never fetches the recorded tag");
     assert!(checkout < record && record < guard && guard < fetch, "install.ps1 has the steps out of order");
 }
+
+#[cfg(unix)]
+const MAC_ASSET: &str = "bee-aarch64-apple-darwin";
+
+#[cfg(unix)]
+const WRONG_DOWNLOAD: &str = "#!/bin/sh\nexit 0\n";
+
+#[cfg(unix)]
+const FAKE_UNAME: &str = r#"#!/bin/sh
+case "$1" in
+  -m) echo arm64 ;;
+  *) echo Darwin ;;
+esac
+"#;
+
+#[cfg(unix)]
+const FAKE_CURL: &str = r#"#!/bin/sh
+url=""
+dest=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) dest="$2"; shift ;;
+    http*) url="$1" ;;
+  esac
+  shift
+done
+echo "$url" >> "$MAC_ROOT/curl.log"
+name="${url##*/}"
+if [ "$name" = latest ]; then
+  echo '<a href="https://github.com/thanhsmind/beehive/releases/tag/v9.9.9">v9.9.9</a>' > "$dest"
+elif [ -f "$MAC_ROOT/release/$name.503" ]; then
+  echo "curl: (22) The requested URL returned error: 503" >&2
+  exit 22
+elif [ -f "$MAC_ROOT/release/$name" ]; then
+  cp "$MAC_ROOT/release/$name" "$dest"
+else
+  echo "curl: (22) The requested URL returned error: 404" >&2
+  exit 22
+fi
+"#;
+
+#[cfg(unix)]
+const FAKE_GIT: &str = r#"#!/bin/sh
+case " $* " in
+  *" clone "*)
+    echo "$*" >> "$MAC_ROOT/git.log"
+    for dest; do :; done
+    exec cp -R "$MAC_ROOT/src" "$dest" ;;
+esac
+PATH="$REAL_PATH" exec git "$@"
+"#;
+
+#[cfg(unix)]
+const FAKE_CARGO: &str = "#!/bin/sh\necho \"$*\" >> \"$MAC_ROOT/cargo.log\"\n";
+
+#[cfg(unix)]
+struct MacHost {
+    root: tempfile::TempDir,
+    args: Vec<String>,
+}
+
+#[cfg(unix)]
+fn write_tool(path: &std::path::Path, body: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::write(path, body).unwrap();
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(unix)]
+fn on_real_path(tool: &str) -> PathBuf {
+    let real = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&real).map(|d| d.join(tool)).find(|p| p.is_file()).unwrap()
+}
+
+#[cfg(unix)]
+fn downloadable_bee() -> Vec<u8> {
+    let mut bytes = std::fs::read(env!("CARGO_BIN_EXE_bee")).unwrap();
+    bytes.extend_from_slice(b"downloaded");
+    bytes
+}
+
+#[cfg(unix)]
+impl MacHost {
+    fn new() -> Self {
+        let root = tempfile::tempdir().unwrap();
+        let args = prepare_install_sh_sandbox(root.path())[3..].to_vec();
+        let bin = root.path().join("bin");
+        write_tool(&bin.join("uname"), FAKE_UNAME);
+        write_tool(&bin.join("curl"), FAKE_CURL);
+        write_tool(&bin.join("git"), FAKE_GIT);
+        write_tool(&bin.join("cargo"), FAKE_CARGO);
+        for dir in ["release", "host", "tmp", "cwd"] {
+            std::fs::create_dir_all(root.path().join(dir)).unwrap();
+        }
+        std::fs::write(root.path().join("host/keep.txt"), "mine\n").unwrap();
+        MacHost { root, args }
+    }
+
+    fn publish(&self, name: &str, bytes: &[u8]) {
+        std::fs::write(self.root.path().join("release").join(name), bytes).unwrap();
+    }
+
+    fn publish_checksum(&self, name: &str, of: &[u8]) {
+        let copy = self.root.path().join("hashed");
+        std::fs::write(&copy, of).unwrap();
+        let out = std::process::Command::new("sha256sum")
+            .arg(&copy)
+            .output()
+            .or_else(|_| std::process::Command::new("shasum").args(["-a", "256"]).arg(&copy).output())
+            .unwrap();
+        let hash = String::from_utf8(out.stdout).unwrap();
+        let hash = hash.split_whitespace().next().unwrap();
+        self.publish(name, format!("{hash}  {MAC_ASSET}\n").as_bytes());
+    }
+
+    fn install(&self, path: String) -> (bool, String) {
+        let script = std::fs::File::open(repo_root().join("scripts/install.sh")).unwrap();
+        let out = std::process::Command::new(on_real_path("bash"))
+            .args(["-s", "--", "--yes"])
+            .args(&self.args)
+            .current_dir(self.root.path().join("cwd"))
+            .stdin(script)
+            .env_clear()
+            .env("HOME", self.root.path().join("home"))
+            .env("TMPDIR", self.root.path().join("tmp"))
+            .env("MAC_ROOT", self.root.path())
+            .env("REAL_PATH", std::env::var("PATH").unwrap_or_default())
+            .env("PATH", path)
+            .output()
+            .unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        (out.status.success(), text)
+    }
+
+    fn install_with_cargo(&self) -> (bool, String) {
+        let bin = self.root.path().join("bin");
+        self.install(format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default()))
+    }
+
+    fn install_without_cargo(&self) -> (bool, String) {
+        let bin = self.root.path().join("bin");
+        std::fs::remove_file(bin.join("cargo")).unwrap();
+        for tool in ["bash", "cat", "dirname", "grep", "head", "mkdir", "mktemp", "rm", "sed", "tr"] {
+            std::os::unix::fs::symlink(on_real_path(tool), bin.join(tool)).unwrap();
+        }
+        self.install(bin.display().to_string())
+    }
+
+    fn log(&self, name: &str) -> String {
+        std::fs::read_to_string(self.root.path().join(name)).unwrap_or_default()
+    }
+
+    fn installed(&self) -> Vec<u8> {
+        std::fs::read(self.root.path().join("host/.bee/bin/bee")).unwrap()
+    }
+
+    fn target_entries(&self) -> Vec<String> {
+        std::fs::read_dir(self.root.path().join("host"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect()
+    }
+
+    fn assert_built_from_the_release_tag(&self, ok: bool, output: &str) {
+        assert!(ok, "the source build did not finish the install:\n{output}");
+        assert!(self.log("git.log").contains("--branch v9.9.9"), "the source is not the release tag:\n{output}");
+        assert!(self.log("cargo.log").starts_with("build --release"), "no source build ran:\n{output}");
+        assert!(
+            self.installed() == std::fs::read(env!("CARGO_BIN_EXE_bee")).unwrap(),
+            "the target does not hold the built program:\n{output}"
+        );
+    }
+
+    fn assert_installed_the_published_file(&self, ok: bool, output: &str, asset: &[u8]) {
+        assert!(ok, "install.sh failed with the file there:\n{output}");
+        assert!(output.contains("(checksum verified)"), "no verified message:\n{output}");
+        assert!(self.installed() == asset, "the target does not hold the published file:\n{output}");
+        assert_eq!(self.log("cargo.log"), "", "a source build ran although the file is there");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mac_installs_the_published_file_that_matches_its_own_checksum() {
+    let mac = MacHost::new();
+    let asset = downloadable_bee();
+    mac.publish(MAC_ASSET, &asset);
+    mac.publish_checksum(&format!("{MAC_ASSET}.sha256"), &asset);
+    let (ok, output) = mac.install_with_cargo();
+    mac.assert_installed_the_published_file(ok, &output, &asset);
+    assert!(!mac.log("curl.log").contains("SHA256SUMS"), "the per-file checksum was not enough:\n{output}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mac_reads_sha256sums_for_an_older_release() {
+    let mac = MacHost::new();
+    let asset = downloadable_bee();
+    mac.publish(MAC_ASSET, &asset);
+    mac.publish_checksum("SHA256SUMS", &asset);
+    let (ok, output) = mac.install_with_cargo();
+    mac.assert_installed_the_published_file(ok, &output, &asset);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mac_with_cargo_builds_the_same_version_while_the_file_is_not_published() {
+    let mac = MacHost::new();
+    let (ok, output) = mac.install_with_cargo();
+    assert!(
+        output.contains(&format!(
+            "the macOS file {MAC_ASSET} of v9.9.9 is not published yet — it comes by itself; \
+             building the same version v9.9.9 from source now"
+        )),
+        "no clear message for the missing file:\n{output}"
+    );
+    mac.assert_built_from_the_release_tag(ok, &output);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mac_with_no_cargo_stops_with_three_choices_before_any_write() {
+    let mac = MacHost::new();
+    let (ok, output) = mac.install_without_cargo();
+    assert!(!ok, "install.sh went on with no file and no cargo:\n{output}");
+    for part in [
+        "v9.9.9 is not published yet",
+        "cargo is not on PATH",
+        "1) run this installer again when the file is there",
+        "2) install rustup",
+        "3) install an older version with --ref <tag>",
+    ] {
+        assert!(output.contains(part), "the stop does not say {part:?}:\n{output}");
+    }
+    assert_eq!(mac.target_entries(), ["keep.txt"], "the target changed:\n{output}");
+    assert_eq!(mac.log("git.log"), "", "install.sh cloned before it stopped:\n{output}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mac_keeps_the_reason_of_a_download_error_that_is_not_a_404() {
+    let mac = MacHost::new();
+    mac.publish(&format!("{MAC_ASSET}.503"), b"");
+    let (ok, output) = mac.install_with_cargo();
+    assert!(
+        output.contains("no downloadable asset at v9.9.9 (curl: (22) The requested URL returned error: 503)"),
+        "the reason was lost:\n{output}"
+    );
+    assert!(!output.contains("not published yet"), "a server error read as a missing file:\n{output}");
+    mac.assert_built_from_the_release_tag(ok, &output);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mac_never_installs_a_file_whose_checksum_differs() {
+    let mac = MacHost::new();
+    mac.publish(MAC_ASSET, WRONG_DOWNLOAD.as_bytes());
+    mac.publish_checksum(&format!("{MAC_ASSET}.sha256"), b"other bytes");
+    mac.publish_checksum("SHA256SUMS", WRONG_DOWNLOAD.as_bytes());
+    let (ok, output) = mac.install_with_cargo();
+    assert!(output.contains("CHECKSUM MISMATCH"), "no mismatch message:\n{output}");
+    mac.assert_built_from_the_release_tag(ok, &output);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_mac_never_installs_a_file_that_has_no_checksum() {
+    let linux_line = "0000  bee-x86_64-unknown-linux-gnu\n";
+    for sums in [None, Some(linux_line)] {
+        let mac = MacHost::new();
+        mac.publish(MAC_ASSET, WRONG_DOWNLOAD.as_bytes());
+        if let Some(text) = sums {
+            mac.publish("SHA256SUMS", text.as_bytes());
+        }
+        let (ok, output) = mac.install_with_cargo();
+        assert!(
+            output.contains(&format!("no checksum for {MAC_ASSET} at v9.9.9 — refusing it")),
+            "no message for the missing checksum ({sums:?}):\n{output}"
+        );
+        mac.assert_built_from_the_release_tag(ok, &output);
+    }
+}
