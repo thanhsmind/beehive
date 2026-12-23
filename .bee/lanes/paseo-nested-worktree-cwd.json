@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Leader dặn đừng chạy nâng cấp, nhưng đợt nâng 24 project đã làm trước đó, dùng file 2.136.2 build từ đúng commit phát hành. **Các project kh",
-    "asked_at": "2026-12-23T15:58:03.486Z",
+    "subject": "Nếu đồng ý hết, bạn trả lời **\"có cả 4\"**. Muốn loại việc nào thì ghi số, ví dụ \"có, trừ 3\".",
+    "asked_at": "2026-12-23T17:21:15.711Z",
     "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
   },
   "route": {
