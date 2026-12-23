@@ -1,0 +1,76 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "paseo-live-count",
+  "closed_at": "2026-12-23T11:49:08.381Z",
+  "sessions": [
+    {
+      "session_id": "9b420bf8-691c-4140-bd92-95404affbd41",
+      "models": {
+        "claude-opus-5-6": {
+          "input": 178,
+          "output": 84488,
+          "cache_write": 342202,
+          "cache_read": 19001207,
+          "new": 426868,
+          "cached": 19001207,
+          "total": 19428075
+        }
+      },
+      "subagent_models": {
+        "claude-sonnet-5-6": {
+          "input": 86,
+          "output": 35179,
+          "cache_write": 129380,
+          "cache_read": 2040352,
+          "new": 164645,
+          "cached": 2040352,
+          "total": 2204997
+        },
+        "claude-opus-5-6": {
+          "input": 132,
+          "output": 57289,
+          "cache_write": 429223,
+          "cache_read": 3637090,
+          "new": 486644,
+          "cached": 3637090,
+          "total": 4123734
+        },
+        "claude-fable-5-2": {
+          "input": 14,
+          "output": 12666,
+          "cache_write": 68896,
+          "cache_read": 220441,
+          "new": 81576,
+          "cached": 220441,
+          "total": 302017
+        }
+      },
+      "subagent_count": 6,
+      "started_ms": 1798016352418,
+      "ended_ms": 1798026545256,
+      "totals": {
+        "new": 1159733,
+        "cached": 24899090,
+        "total": 26058823
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 426868,
+      "cached": 19001207,
+      "total": 19428075
+    },
+    "subagents": {
+      "new": 732865,
+      "cached": 5897883,
+      "total": 6630748
+    },
+    "total": {
+      "new": 1159733,
+      "cached": 24899090,
+      "total": 26058823
+    }
+  }
+}

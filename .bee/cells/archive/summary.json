@@ -2918,5 +2918,10 @@
     "capped": 5,
     "dropped": 0,
     "archived_at": "2026-12-23T11:14:26.507Z"
+  },
+  "paseo-live-count": {
+    "capped": 5,
+    "dropped": 0,
+    "archived_at": "2026-12-23T11:49:08.348Z"
   }
 }
