@@ -19,10 +19,9 @@ if [[ -n "${BEE_BIN:-}" ]]; then
     exit 1
   }
 else
-  BEE_BIN="${CARGO_TARGET_DIR:-$REPO_ROOT/packages/bee-rs/target}/release/bee"
-  if [[ ! -x "$BEE_BIN" && -x "$REPO_ROOT/.bee/bin/bee" ]]; then
-    BEE_BIN="$REPO_ROOT/.bee/bin/bee"
-  fi
+  PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash "$REPO_ROOT/scripts/own-profile.sh" \
+    cargo build --release --manifest-path "$REPO_ROOT/packages/bee-rs/Cargo.toml" >&2
+  BEE_BIN="$(PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash "$REPO_ROOT/scripts/own-profile.sh" --dir)/bee"
   test -x "$BEE_BIN" || { echo 'Build the release bee binary first.' >&2; exit 1; }
 fi
 

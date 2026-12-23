@@ -1,0 +1,43 @@
+---
+type: bee.pattern
+title: A shared CARGO_TARGET_DIR runs the test program of another checkout and passes
+description: "Two checkouts of one Rust workspace with one target folder reuse each other's build: cargo test is green on stale code and cargo build leaves the other program in place"
+tags: [failure, tests, cargo, worktree, false-green]
+timestamp: 2026-12-24
+bee:
+  id: pattern-20261224-a-shared-cargo-target-dir-runs-another-checkouts-program
+  lifecycle: active
+  areas: [verify-pipeline, worktree-parallelism]
+  anchors: [scripts/own-profile.sh, packages/bee-rs/crates/bee/tests/own_profile.rs, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
+  decisions: [3e91b1dd-608d-4136-937a-b2b4bf9c8eb2]
+  sources: ["deep-verify-stage cell dvs-10: probe with two small crates, 2026-12-24"]
+  polarity: pitfall
+  critical: true
+  evidence: wired
+  evidence_ref: "packages/bee-rs/crates/bee/tests/own_profile.rs: with one profile name for both checkouts, the run in checkout b prints the test of checkout a"
+  regression_test: two_checkouts_with_one_target_folder_each_run_their_own_program_and_test
+  signature_kind: behavioral
+---
+
+# A shared CARGO_TARGET_DIR runs the test program of another checkout and passes
+
+Read when: a test is green although the change should break it, a built
+program behaves like another branch, or you are about to run cargo in a
+worktree on a machine that sets `CARGO_TARGET_DIR`.
+
+A workspace member has the same build hash in every checkout, and cargo
+judges freshness by file time. So when the sources of checkout B are older
+than the build of checkout A, cargo reuses the build of A. Nothing warns.
+
+Run each local cargo call through `scripts/own-profile.sh`, which gives the
+checkout its own build profile.
+
+Rejected:
+
+- A private `CARGO_TARGET_DIR` for each checkout: the machine policy forbids
+  changing that variable.
+- A clean before each run: the folder is shared, so it removes the build of a
+  checkout that is running.
+
+The cost: each checkout keeps its own build folder, and nothing deletes it.
+The file `checkout-path` in the folder names its owner.

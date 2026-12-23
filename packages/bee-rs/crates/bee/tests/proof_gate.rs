@@ -89,7 +89,9 @@ fn strip_env_prefix(command: &str) -> String {
         };
         rest = rest[end..].trim_start();
     }
-    rest.to_string()
+    rest.strip_prefix("bash scripts/own-profile.sh ")
+        .unwrap_or(rest)
+        .to_string()
 }
 
 fn cargo_test_lines(workflow: &str) -> Vec<String> {

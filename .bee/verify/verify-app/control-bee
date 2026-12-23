@@ -89,9 +89,14 @@ isolate_global_config() {
 
 # ------------------------------------------------------------------- the binary
 
+own_profile() {
+  PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash "$REPO/scripts/own-profile.sh" "$@"
+}
+
 bee_bin() {
-  local target="${CARGO_TARGET_DIR:-$REPO/packages/bee-rs/target}"
-  printf '%s/release/bee' "$target"
+  local dir
+  dir="$(own_profile --dir --manifest-path "$MANIFEST")" || die "cannot read the build folder of this checkout"
+  printf '%s/bee' "$dir"
 }
 
 release_version() {
@@ -116,8 +121,7 @@ PY
 
 cmd_build() {
   [ -f "$MANIFEST" ] || die "no manifest at $MANIFEST"
-  PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" \
-    cargo build --release --manifest-path "$MANIFEST" >&2
+  own_profile cargo build --release --manifest-path "$MANIFEST" >&2
   printf '%s\n' "$(bee_bin)"
 }
 
