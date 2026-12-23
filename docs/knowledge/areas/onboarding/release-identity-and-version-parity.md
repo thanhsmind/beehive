@@ -211,8 +211,9 @@ disagree.
   decision e0f3e40e; cell packages-restructure-1).
 - **R31** — The two marker files of each repo skill root are plan items
   (`write_skill_stamp`), so the applied list names every file that apply writes (onboard-upgrade-safety D2).
-  A root that keeps a skill (R33), has its `bee-hive` skipped, or has a failed
-  write gets neither file, so it does not claim a version it does not hold.
+  A root that has its `bee-hive` skipped, or has a failed read or write, gets
+  neither file, so it does not claim a version it does not hold. A root that
+  keeps a skill gets only the render sidecar (R33).
   An apply that changes nothing also leaves `.bee/onboarding.json` as it is; only
   a real change moves its `updated_at`.
 - **R32** — A write that fails in the project gives exit 1, status `write_failed`, a reason and `failed` rows, and the recorded version does not move (onboard-upgrade-safety D3).
@@ -226,9 +227,9 @@ disagree.
   the render sidecar beside the root, or a match with the engine's git tag for
   the recorded version. With no sidecar and no readable tag, onboard refuses the
   apply (never forceable) and names the remedy. An engine installed without git
-  tags therefore depends on the sidecar. A root with a kept skill stays
-  unmarked, so each later upgrade proves it again against the newly recorded
-  version. Without a recorded version the root stays unknown and R15 refuses it.
+  tags therefore depends on the sidecar. A root with a kept skill gets no
+  version marker. Its render sidecar lists only the skills that are not kept, so
+  each later upgrade can prove those skills again without a git tag. Without a recorded version the root stays unknown and R15 refuses it.
   Rejected: refusing every unmarked tree as unknown, which left such a
   project with no way to upgrade (`version unresolvable for installed_skills`).
 - **R30** — The release inventory records each file's executable bit as
