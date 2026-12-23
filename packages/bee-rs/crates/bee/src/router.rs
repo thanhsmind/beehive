@@ -95,7 +95,7 @@ pub const PORTED: &[&str] = &[
     "intent set|show|advance|clear",
     "work show|set",
     // models-show-verb D1 — the raw team role table, descriptions intact
-    "team show [--runtime claude|codex|opencode]",
+    "team show [--runtime claude|codex]",
     "reviews create|list|show|record|candidate add|candidates|status (--file shapes)",
     "knowledge check|index|list|context",
     "tmp sweep",

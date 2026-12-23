@@ -752,11 +752,10 @@ pub(crate) fn class_packet(root: &Path, class: &str) -> JMap {
     packet
 }
 
-const PLANNING_SKILL_DIRS: [&str; 4] = [
+const PLANNING_SKILL_DIRS: [&str; 3] = [
     "skills/bee-planning",
     ".claude/skills/bee-planning",
     ".agents/skills/bee-planning",
-    ".opencode/skills/bee-planning",
 ];
 
 fn playbook_ref(root: &Path, rel: &str) -> String {

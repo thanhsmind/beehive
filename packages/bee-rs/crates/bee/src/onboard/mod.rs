@@ -18,17 +18,6 @@
 // which walkSkillTree uses instead). Plan mode emits the same action list and
 // the same JSON payload, key order included.
 //
-// opencode-support D1/D3 (oc-13, S5): OpenCode is bee's third first-class
-// runtime, at parity with claude/codex for onboarding specifically —
-// `--apply` installs `.opencode/skills/` (a third `REPO_SKILL_TARGETS`
-// entry, synced by the same runtime-agnostic writer as the other two roots)
-// AND the guard plugin at `.opencode/plugins/bee-guard.ts` (vendored from
-// this checkout's own installed copy — D3: the beehive repo is the first
-// consumer). Both are copy-when-missing-or-drifted, unconditional on
-// `--runtime` (that flag governs the claude/codex HOOK belt only; OpenCode's
-// belt is a separate, third mechanism — see hook_manifests.rs's NAMED
-// EXCLUSION comment).
-//
 // ── routing ────────────────────────────────────────────────────────────────
 // `try_native` serves `onboard` only when it can locate the bee source
 // checkout (see source::Engine::locate). Without one there is nothing
@@ -87,12 +76,10 @@ mod migration;
 mod notices;
 mod plan;
 mod render;
+mod retired_opencode;
 mod skills;
 mod source;
 pub(crate) mod unmarked;
-// opencode-support oc-14: pub(crate) so status_full::store's drift check can
-// read AGENT_TIER_DEFAULTS_OPENCODE directly — the same ground truth
-// agents.rs renders from, never a second hand-kept copy of the defaults.
 pub(crate) mod templates;
 mod util;
 
@@ -524,7 +511,7 @@ does run a POSIX shell."
         .collect();
     let (workspace_protocol, protocol_notice) = notices::workspace_protocol_notice(&repo_root);
     // `items` is the plan (plan mode) or the applied list (apply mode).
-    let build_notices = |items: &[Value]| -> Value {
+    let build_notices = |items: &[Value], retired: Option<String>| -> Value {
         let mut out: Vec<Value> = Vec::new();
         for n in notices::commands_notices(&repo_root, first_onboard) {
             out.push(json!(n));
@@ -553,6 +540,9 @@ does run a POSIX shell."
             out.push(json!(n));
         }
         if let Some(n) = protocol_notice {
+            out.push(json!(n));
+        }
+        if let Some(n) = retired {
             out.push(json!(n));
         }
         Value::Array(out)
@@ -584,7 +574,9 @@ does run a POSIX shell."
                 "skipped": computed.alias_skips,
             }),
         );
-        payload.insert("notices".into(), build_notices(&computed.plan));
+        let retired =
+            computed.retired.notice(&repo_root, computed.retired.files(), false);
+        payload.insert("notices".into(), build_notices(&computed.plan, retired));
         payload.insert("design_offer".into(), json!(notices::design_offer_due(&repo_root)));
         payload.insert("workspace_protocol".into(), workspace_protocol.clone());
         if computed.worktree_migration.applicable {
@@ -649,8 +641,9 @@ does run a POSIX shell."
                 forced_downgrade,
                 forced_versions,
                 skills,
+                retired_notice,
             } = *result;
-            let notices = build_notices(&applied);
+            let notices = build_notices(&applied, retired_notice);
             let recheck = compute_plan(engine, &repo_root, &opts);
             // Review P1-7: blocked-first precedence — a recheck can NEVER
             // read "up_to_date" while ANY target is still blocked.

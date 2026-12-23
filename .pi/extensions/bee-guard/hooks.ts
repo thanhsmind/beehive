@@ -112,7 +112,7 @@ export function runBlockingHook(
   // additionalContext (a repair note, or a bare reservation warning with
   // neither a repair nor an ask) must reach a human, not be dropped. Pi's
   // tool_call return carries no text-injection surface, so stderr is the
-  // surface — same choice the OpenCode belt makes.
+  // surface.
   if (typeof hso.additionalContext === "string" && hso.additionalContext.length > 0) {
     console.error(`bee ${hookName}: ${hso.additionalContext}`)
   }

@@ -63,7 +63,7 @@ Create `.bee/verify/<name>/` (never `bee-` prefixed, because bee prunes unowned 
 
 See the `formal-cell-lifecycle` verify skill in this repo (`SKILL.md`, `check`, `CellLifecycle.tla`, `OwnerBlindClear.cfg`, and `NoOwnershipCheck.cfg`) as the worked example.
 
-Re-render the generated source into every runtime skill home (`.claude/skills/`, `.agents/skills/`, `.opencode/skills/`) using `bee onboard --verify-only --apply` (no bee checkout needed). Never hand-edit the rendered copies; they are overwritten on the next apply.
+Re-render the generated source into every runtime skill home (`.claude/skills/`, `.agents/skills/`) using `bee onboard --verify-only --apply` (no bee checkout needed). Never hand-edit the rendered copies; they are overwritten on the next apply.
 
 ## 5. Prove it on a broken variant before handoff
 

@@ -11,11 +11,10 @@ pub(crate) const PROTOCOL_FILE: &str = "WORKSPACE_PROTOCOL.md";
 
 const BOUNDARIES_KEY: &str = "HUMAN_DECISION_BOUNDARIES";
 
-const VENDORED_TREES: [&str; 6] = [
+const VENDORED_TREES: [&str; 5] = [
     ".claude/skills",
     ".agents/skills",
     ".codex/skills",
-    ".opencode/skills",
     ".claude-plugin/skills",
     ".codex-plugin/skills",
 ];

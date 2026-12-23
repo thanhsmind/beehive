@@ -60,19 +60,7 @@ pub(crate) fn effort_for_dispatch(base: Option<&str>, kind: &str, lane: Option<&
     EffortChoice { effort: Some(EFFORT_LEVELS[moved].to_string()), base: base_owned, step, reason }
 }
 
-// opencode-support E4/S4: opencode joins claude/codex as a real `team.<rt>`
-// key (docs/config-reference.md) rather than the silently-ignored third key
-// it used to be — every function below is already keyed generically off this
-// list (`models.get(rt)`, no struct field per runtime), so widening it is the
-// whole fix for this reader.
-// pi-support D5/D6: `pi` joins them for the same reason and with the same one
-// line of change — `team.pi` is a real role table in the ONE config home,
-// read generically like every other key. What is pi-specific lives at the
-// dispatch door (`prepare::pi_requires_herding_refusal`), never here: this
-// reader's job is "does the operator's config name this runtime", and a
-// runtime absent from this list would silently resolve the CLAUDE table
-// instead (see the `RUNTIMES.contains` fallbacks below).
-pub(crate) const RUNTIMES: [&str; 5] = ["claude", "codex", "opencode", "pi", "agy"];
+pub(crate) const RUNTIMES: [&str; 4] = ["claude", "codex", "pi", "agy"];
 
 /// The names bee itself ships a built-in default for.
 ///
@@ -1057,8 +1045,7 @@ pub(crate) fn read_fallback_chains(root: &Path) -> Map<String, Value> {
     // The chain still publishes (junk-drop stays for structural junk only);
     // the operator just hears about it instead of nothing.
     if !chains.is_empty() {
-        let models = normalize_models(config.get("team"));
-        for key in dead_chain_keys(&chains, &models) {
+        for key in dead_chain_keys(&chains, config.get("team")) {
             warn_fallback_chain(
                 &key,
                 "no runtime configures a role or model by this name, so no dispatch ever travels under it and the chain can never fire — key it by a configured role, the concrete model that would fail, or a \"provider/*\" wildcard",
@@ -1076,21 +1063,24 @@ pub(crate) fn read_fallback_chains(root: &Path) -> Map<String, Value> {
 /// one word the operator gets about it.
 pub(crate) fn dead_chain_keys(
     chains: &Map<String, Value>,
-    models: &Map<String, Value>,
+    team: Option<&Value>,
 ) -> Vec<String> {
+    let defaults = RUNTIMES.iter().flat_map(|rt| default_models(rt));
+    let configured = team
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(Map::values)
+        .filter_map(Value::as_object)
+        .flatten()
+        .filter_map(|(name, raw)| Some((name.clone(), normalize_tier_value(Some(raw))?)));
     let mut live: std::collections::HashSet<String> = std::collections::HashSet::new();
-    for rt in RUNTIMES {
-        for (name, value) in default_models(rt)
-            .iter()
-            .chain(models.get(rt).and_then(Value::as_object).into_iter().flatten())
-        {
-            live.insert(name.to_string());
-            if let Value::String(m) = value {
-                live.insert(js_trim(m).to_string());
-            }
-            if let Some(m) = value.get("model").and_then(Value::as_str) {
-                live.insert(js_trim(m).to_string());
-            }
+    for (name, value) in defaults.chain(configured) {
+        live.insert(name);
+        if let Value::String(m) = &value {
+            live.insert(js_trim(m).to_string());
+        }
+        if let Some(m) = value.get("model").and_then(Value::as_str) {
+            live.insert(js_trim(m).to_string());
         }
     }
     chains

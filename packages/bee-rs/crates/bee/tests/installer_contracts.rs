@@ -684,6 +684,22 @@ fn install_sh_shows_onboardings_design_offer_to_a_ui_project() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn install_sh_tells_the_end_of_opencode_support_before_it_applies() {
+    let sandbox = tempfile::tempdir().unwrap();
+    let plugins = sandbox.path().join("host/.opencode/plugins");
+    std::fs::create_dir_all(&plugins).unwrap();
+    std::fs::write(plugins.join("bee-guard.ts"), "guard\n").unwrap();
+    let (ok, output) = run_install_sh(sandbox.path(), &["--dry-run"]);
+    assert!(ok, "install.sh --dry-run failed:\n{output}");
+    assert!(
+        output.contains("notice: bee no longer supports OpenCode"),
+        "install.sh hid the removal of OpenCode support from its preview:\n{output}"
+    );
+    assert!(output.contains("kept  retired-opencode/no-git"), "{output}");
+}
+
 #[test]
 fn install_ps1_forwards_the_design_pick_and_prints_onboardings_notices() {
     let ps1 = read("scripts/install.ps1");

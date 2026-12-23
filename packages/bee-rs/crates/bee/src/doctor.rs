@@ -1034,10 +1034,9 @@ pub(crate) fn belt_contract_check(root: &Path, version: Option<u32>) -> (String,
 fn runtime_checks_with_env(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Vec<RuntimeCheck> {
     let cfg = read_folded_config(root);
     let paseo_cmd = crate::herding::paseo::paseo_command(&cfg);
-    let specs: [(&'static str, &str, &str); 6] = [
+    let specs: [(&'static str, &str, &str); 5] = [
         ("claude", "claude", "npm install -g @anthropic-ai/claude-code"),
         ("codex", "codex", "npm install -g @openai/codex"),
-        ("opencode", "opencode", "npm install -g opencode-ai"),
         ("pi", "pi", "npm install -g @earendil-works/pi-coding-agent"),
         ("agy", "agy", "install Antigravity CLI"),
         ("paseo", paseo_cmd.as_str(), "npm install -g @getpaseo/cli"),
@@ -1056,15 +1055,6 @@ fn runtime_checks_with_env(root: &Path, env: &dyn Fn(&str) -> Option<String>) ->
             }
             let onboard = || Some(ONBOARD_FIX.to_string());
             let (wiring_detail, wiring_fix, belt) = match name {
-                "opencode" => {
-                    let plugin = root.join(".opencode/plugins/bee-guard.ts");
-                    if plugin.is_file() {
-                        let belt = belt_contract_check(root, belt_contract_version(std::slice::from_ref(&plugin)));
-                        (".opencode/plugins/bee-guard.ts present".to_string(), None, Some(belt))
-                    } else {
-                        (".opencode/plugins/bee-guard.ts is missing".to_string(), onboard(), None)
-                    }
-                }
                 "paseo" => {
                     let paseo_agents = ["/agents", "/herding/agents"]
                         .iter()
@@ -1830,7 +1820,7 @@ mod design_skill_tests {
 
     #[test]
     fn doctor_design_skill_is_ok_when_the_skill_is_installed() {
-        for home in [".claude/skills", ".agents/skills", ".opencode/skills"] {
+        for home in [".claude/skills", ".agents/skills"] {
             let tmp = tempfile::tempdir().unwrap();
             let root = repo(tmp.path(), ROLE_CONFIG, true);
             install_skill(&root, home);

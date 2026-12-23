@@ -2000,44 +2000,37 @@ mod tests {
         root.join(".bee").join("logs").join("dispatch.jsonl")
     }
 
-    // opencode-support E4/S4: team.opencode used to be silently dropped by
-    // this hook's own second normalize_models (only ["claude", "codex"] were
-    // parsed) — docs/config-reference.md called that "dead config that never
-    // resolves". model-role-split D1 deleted that copy, so these rows now
-    // read the ONE parser through the exact call this hook makes
-    // (GUARD_PURPOSE); every assertion is the one the private-resolver test
-    // made.
     fn model(name: &str) -> Resolved {
         Resolved::Model { model: name.to_string(), effort: None }
     }
 
     #[test]
-    fn opencode_models_block_is_parsed_and_resolved() {
+    fn pi_models_block_is_parsed_and_resolved() {
         let raw = json!({
-            "opencode": {
-                "extraction": "opencode/ling-3.0-tiny-free",
-                "generation": "opencode/big-pickle",
-                "review": "opencode/nemotron-3-ultra-free"
+            "pi": {
+                "extraction": "vendor/ling-3.0-tiny-free",
+                "generation": "vendor/big-pickle",
+                "review": "vendor/nemotron-3-ultra-free"
             }
         });
         let models = normalize_models(Some(&raw));
         assert_eq!(
-            resolve_tier(&models, "generation", "opencode", GUARD_PURPOSE),
-            model("opencode/big-pickle")
+            resolve_tier(&models, "generation", "pi", GUARD_PURPOSE),
+            model("vendor/big-pickle")
         );
         assert_eq!(
-            resolve_tier(&models, "extraction", "opencode", GUARD_PURPOSE),
-            model("opencode/ling-3.0-tiny-free")
+            resolve_tier(&models, "extraction", "pi", GUARD_PURPOSE),
+            model("vendor/ling-3.0-tiny-free")
         );
         assert_eq!(
-            resolve_tier(&models, "review", "opencode", GUARD_PURPOSE),
-            model("opencode/nemotron-3-ultra-free")
+            resolve_tier(&models, "review", "pi", GUARD_PURPOSE),
+            model("vendor/nemotron-3-ultra-free")
         );
-        // Unconfigured (no team.opencode key at all) resolves to Budget on
+        // Unconfigured (no team.pi key at all) resolves to Budget on
         // every slot — same no-baked-in-default treatment codex gets.
         let models = normalize_models(None);
         assert_eq!(
-            resolve_tier(&models, "generation", "opencode", GUARD_PURPOSE),
+            resolve_tier(&models, "generation", "pi", GUARD_PURPOSE),
             Resolved::Budget
         );
     }
@@ -3871,7 +3864,7 @@ mod tests {
 
         // A runtime or role the config never names has no description, and
         // asking for one is a plain None rather than a panic.
-        assert_eq!(role_slot_description(Some(&models), "opencode", "generation"), None);
+        assert_eq!(role_slot_description(Some(&models), "codex", "generation"), None);
         assert_eq!(role_slot_description(Some(&models), "claude", "review"), None);
         assert_eq!(role_slot_description(None, "claude", "generation"), None);
     }

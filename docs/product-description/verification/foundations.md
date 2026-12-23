@@ -238,7 +238,6 @@ Not checkable by hand:
 - The full secret-pattern and injection-pattern lists were read as families, not enumerated ([Open questions](../foundations/guards.md#open-questions-and-verification)); GUAR-25 probes named boundary cases only.
 - The read-size guard's interaction with the harness's own Read limits needs harness internals, not a checklist step ([Open questions](../foundations/guards.md#open-questions-and-verification)).
 - Whether the concurrent-worker guard's recipe text *should* name the composed case is a product call; GUAR-38 records only what happens ([Edge cases](../foundations/guards.md#edge-cases)).
-- The OpenCode plugin is declared out of scope ([Cancel and interrupt](../foundations/guards.md#cancel-and-interrupt)).
 - "A guard deny inside a herded, unattended run escalates through the letter to the human" ([Edge cases](../foundations/guards.md#edge-cases)) belongs to the mailbox and herding documents, not to this pass.
 
 ## foundations/worktrees.md

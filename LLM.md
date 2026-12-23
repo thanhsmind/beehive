@@ -111,7 +111,7 @@ cp packages/bee-rs/target/release/bee <your-repo>/.bee/bin/bee   # bee.exe on Wi
 
 Onboarding installs: the `AGENTS.md` BEE block (content outside the markers untouched), a
 `CLAUDE.md` `@AGENTS.md` import, `.bee/` (runtime + the vendored `bee` binary), and the `bee-*` skills
-into `<repo>/.claude/skills` (Claude Code), `<repo>/.agents/skills` (Codex) and `<repo>/.opencode/skills` (OpenCode). It is
+into `<repo>/.claude/skills` (Claude Code) and `<repo>/.agents/skills` (Codex). It is
 idempotent — re-running reports `up_to_date`. Existing state, decisions, and cells are never
 overwritten.
 

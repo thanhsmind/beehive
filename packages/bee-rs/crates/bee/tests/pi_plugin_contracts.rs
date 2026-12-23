@@ -1,16 +1,12 @@
 // Pi guard-belt fixtures (plan.md cell pis-3).
 //
-// PROVENANCE. The Pi belt is `.pi/extensions/bee-guard.ts` — the FOURTH
-// harness belt, authored by pis-1 as the OpenCode belt re-targeted at Pi's
-// event names (pi-support D1/D2/D3/D8). This file is its fixture suite, and
-// it is deliberately the sibling of
-// `packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs`: same node
-// subprocess, same stub-`.bee/bin/bee` technique, same named-skip posture.
-// The BELT PARITY test itself is NOT duplicated here — it stays in
-// `opencode_plugin_contracts.rs`
-// (`three_belt_parity_every_blocking_rule_hits_helper_claude_codex_and_opencode`,
-// name kept because two docs cite it), where pis-3 widened its derived row
-// set to include this belt.
+// PROVENANCE. The Pi belt is `.pi/extensions/bee-guard.ts`, authored by
+// pis-1 (pi-support D1/D2/D3/D8). This file is its fixture suite: a
+// node subprocess, a stub `.bee/bin/bee`, and a named-skip posture.
+// The BELT PARITY test itself is NOT duplicated here — it lives in
+// `belt_parity_contracts.rs`
+// (`every_blocking_rule_and_verdict_shape_reaches_the_helper_claude_codex_and_pi`),
+// whose derived row set includes this belt.
 //
 // WHAT THIS FILE PROVES. Everything here runs the REAL
 // `.pi/extensions/bee-guard.ts` under a real `node` subprocess against a STUB
@@ -28,9 +24,9 @@
 //      the plain allow may pass — and on that one the payload the stub bee
 //      actually received on stdin is compared against an INDEPENDENT,
 //      hand-authored field-shape table, so a field-name mistranslation in
-//      `mapToolCall` cannot fail open and stay green (the OpenCode suite's
-//      own F3 lesson, docs/knowledge/patterns/20260710-a-boundary-that-lists-
-//      field-names-will-leak.md).
+//      `mapToolCall` cannot fail open and stay green
+//      (docs/knowledge/patterns/20260710-a-boundary-that-lists-field-names-
+//      will-leak.md).
 //   2. FAIL-SAFE unknown-tool routing. Tool names OUTSIDE the derived
 //      `PI_BUILTIN_TOOLS` export — a sibling extension's `pi.registerTool`
 //      tool, a future Pi built-in, a shapeless call with no `input` at all —
@@ -87,7 +83,7 @@ use std::time::{Duration, Instant};
 /// `CARGO_MANIFEST_DIR` is `packages/bee-rs/crates/bee`; four `parent()`s
 /// (crates, bee-rs, packages, repo root) reach the checkout root, where
 /// `.pi/extensions/bee-guard.ts` lives. Same walk as
-/// `opencode_plugin_contracts.rs::repo_root`.
+/// `belt_parity_contracts.rs::repo_root`.
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -178,8 +174,8 @@ fn pi_builtin_tools() -> Vec<String> {
 }
 
 /// Every `(Pi tool, bee hook)` pair `mapToolCall`'s switch actually routes,
-/// parsed from the belt's own source. Unlike the OpenCode sibling's parser
-/// this one is FALL-THROUGH aware: `case "bash": case "powershell":` share
+/// parsed from the belt's own source. This parser is
+/// FALL-THROUGH aware: `case "bash": case "powershell":` share
 /// one body, and dropping the label without a body of its own would silently
 /// under-report the routed set.
 /// `mapToolCall`'s own source, sliced at the function's closing brace. The
@@ -240,7 +236,7 @@ fn pi_tool_hook_pairs() -> Vec<(String, String)> {
 /// name outside `PI_BUILTIN_TOOLS`. Sliced out separately because the
 /// switch-case parser above stops at the last `case`, and this arm is the one
 /// place a "return null" regression would reopen the TypeScript-side allow
-/// that `apply_patch` once slipped through on the OpenCode belt (oc-3).
+/// that `apply_patch` once slipped through (oc-3).
 fn pi_default_arm_source() -> &'static str {
     let body = map_tool_call_body();
     let arm_start = body
@@ -294,8 +290,7 @@ fn strip_js_comments(source: &str) -> String {
 }
 
 /// Every ADVISORY hook name the belt wires, parsed from its own
-/// `runAdvisoryHook(directory, "<name>", ...)` call sites — same derivation
-/// the OpenCode suite uses for its belt.
+/// `runAdvisoryHook(directory, "<name>", ...)` call sites.
 fn pi_advisory_hooks() -> BTreeSet<String> {
     let stripped = strip_js_comments(pi_plugin_source());
     const MARKER: &str = "runAdvisoryHook(directory, \"";
@@ -513,8 +508,7 @@ fn quiet_wait_ms() -> u64 {
 
 // ─── node availability (named, non-fatal skip) ─────────────────────────────
 //
-// Identical in intent to `opencode_plugin_contracts.rs`'s probe: what matters
-// is not a version number but the REAL capability the harness needs — running
+// What matters is not a version number but the REAL capability the harness needs — running
 // a `.ts` file directly, exactly the way Pi itself loads an extension.
 
 fn node_typescript_probe() -> Result<(), String> {
@@ -545,7 +539,7 @@ fn node_typescript_probe() -> Result<(), String> {
 /// prove REAL Pi-belt coverage. Unset — the default — an absent or
 /// TS-incapable `node` is a FAIL, never a silent skip: a green suite that
 /// exercised zero enforcement is strictly worse than a red one, because a
-/// green suite stops getting looked at (the OpenCode suite's own F1 finding).
+/// green suite stops getting looked at.
 const ALLOW_SKIP_ENV: &str = "BEE_PI_SUITE_ALLOW_SKIP";
 
 fn env_allows_skip() -> bool {
@@ -575,7 +569,7 @@ macro_rules! node_or_skip {
 //
 // Pi hands an extension's default export an `ExtensionAPI` object and the
 // extension registers handlers with `pi.on(<event>, handler)` — there is no
-// returned hooks object (and, unlike OpenCode, no `directory` argument: the
+// returned hooks object (and no `directory` argument: the
 // working directory arrives via `ctx.cwd`, which is why every call below
 // carries one explicitly). The harness therefore builds a stub `pi`, collects
 // the registrations, and then invokes named events IN ORDER inside ONE node

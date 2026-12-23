@@ -74,7 +74,7 @@ Preconditions:
 - **Confirm what landed.** Run `VERIFY_CWD=target control-bee sh -- ls -a .` and
   `VERIFY_CWD=target control-bee sh -- ls .bee`. The tree gains `AGENTS.md`,
   `CLAUDE.md`, `.gitignore`, `.gitattributes`, `.bee/`, `.claude/`, `.agents/`,
-  `.opencode/`, `.pi/` and `docs/`. `.bee/` holds `onboarding.json`, `config.json`,
+  `.pi/` and `docs/`. `.bee/` holds `onboarding.json`, `config.json`,
   `state.json`, `reservations.json`, `decisions.jsonl`, `backlog.jsonl`,
   `config-sample.json`, `LEADER.md`, `playbooks/`, `cells/`, `logs/`,
   `expertise/` and `bin/`.

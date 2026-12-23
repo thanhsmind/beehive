@@ -1,7 +1,7 @@
 // bee's Pi enforcement belt. This file holds ZERO guard rules of its own —
 // every allow/deny/advisory verdict comes from `.bee/bin/bee hook <name>`, the
-// exact same brain the Claude, Codex and OpenCode belts call
-// (packages/bee/hooks/claude-hooks.json, .opencode/plugins/bee-guard.ts).
+// exact same brain the Claude and Codex belts call
+// (packages/bee/hooks/claude-hooks.json).
 // This file only:
 //
 //   1. locates the bee STORE and the bee BINARY (mirrors claude-hooks.json's
@@ -58,8 +58,8 @@
 // `bash` tool. A model-guard row wired here would be a vacuous name-match that
 // can never fire — the exclusion is asserted BY NAME in the belt parity test.
 //
-// codex-subagent-audit is a NAMED EXCLUSION on this belt — Codex-specific (same reason it is not wired on the OpenCode belt).
-// chain-nudge is a NAMED EXCLUSION on this belt — needs subagent-dispatch identity that no Pi event carries (same reason it is not wired on the OpenCode belt).
+// codex-subagent-audit is a NAMED EXCLUSION on this belt — Codex-specific.
+// chain-nudge is a NAMED EXCLUSION on this belt — needs subagent-dispatch identity that no Pi event carries.
 //
 // ── activity hook mapping across Claude lifecycle rows ─────────────────────
 // The Claude manifest (packages/bee/hooks/claude-hooks.json) fires activity

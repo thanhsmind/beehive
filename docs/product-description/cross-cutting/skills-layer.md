@@ -126,11 +126,11 @@ Columns: before and after the skill's first command (the first side effect that 
 | The store unavailable (lock contention, corrupt JSON, the hook binary missing) | `orient` still answers — reads are total and fall back to defaults — so routing survives a damaged store. Each skill declares a `bee-cli` dependency with a `missing_effect` of `unavailable`, `degraded`, or `blocked`, which is its own statement of what to do when the binary is not there. | Same. |
 | The session going away (heartbeat expiry, lease expiry, `session release`) | No effect — skills hold no lease. | A `planned-next` handoff carries the claim; the adopting session re-routes from scratch and loads the skill again. |
 | A sibling changing the target | Not visible at this layer; the command the skill runs is what meets the conflict, and the answer is the deny or refusal that names the sibling. | Same — triage data, then keep working. |
-| The channel changing (piped, `--json`, Codex, run from a hook) | Skills are installed per runtime by onboarding, so the same twelve exist on Claude and Codex with different projections; `bee-herding` additionally branches on its transport (`herdr` or tmux). The OpenCode plugin is out of scope. | Same. |
+| The channel changing (piped, `--json`, Codex, run from a hook) | Skills are installed per runtime by onboarding, so the same twelve exist on Claude and Codex with different projections; `bee-herding` additionally branches on its transport (`herdr` or tmux). | Same. |
 
 ## Interactions with other systems
 
-**Gates and approval.** The skills own the *wording* of a gate — plain-language layer plus the fixed question, report linked, never pasted — and `bee state gate` owns the record. `bee-hive` names exactly three gates plus the later `uat` stop, and states that gates belong to the human in every mode, headless included.
+**Gates and approval.** The skills own the *wording* of a gate — plain-language layer plus the fixed question, report linked, never pasted — and `bee state gate` owns the record. `bee-hive` names exactly three gates plus the `uat` stop after them, and states that gates belong to the human in every mode, headless included.
 
 **The store and history.** The skills read the store through `orient`, `status`, and `--json` payloads, and write it only through verbs. `docs/knowledge/` is the state layer they read before code; `docs/history/<feature>/CONTEXT.md` holds the locked decisions they cite and never reinterpret.
 

@@ -18,7 +18,6 @@
 
     "agents": {
       "claude-sonnet": ["claude", "--model", "sonnet", "--permission-mode", "bypassPermissions"],
-      "opencode-auto": ["opencode", "--auto"],
       "pi-auto": ["pi", "-a"]
     },
 

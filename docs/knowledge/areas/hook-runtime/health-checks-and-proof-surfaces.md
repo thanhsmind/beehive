@@ -11,7 +11,7 @@ bee:
   decisions: [a83a3613 (shared isolated runner for nested Node entrypoints; real Git/Bash/Codex integration remains external), "codex-runtime-parity D1, D2", "pi-parity-review-fixes D5, D6"]
   sources: ["codex-sandbox-baseline cells codex-sandbox-baseline-2/codex-sandbox-baseline-4 (nested test entrypoints use the shared isolated runner; external integration keeps real status/output grading, 2026-07-16)", "codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", codex-native-runtime-v2 cnr2-13/cnr2-14 (read-only doctor rows; conformance suite over real binaries with negative-state assertions), gh22-completion g22-3/g22-4/g22-6 (three-state doctor verdict and static attestation; deep skill-inventory audit; scripted real-CLI canary), pre-162-fixes p162-1 (doctor resolves hook handlers at host topology), "docs/specs/hook-runtime.md#E2", "docs/specs/hook-runtime.md#E3", "docs/specs/hook-runtime.md#E9", "docs/specs/hook-runtime.md#E10", "docs/specs/hook-runtime.md#E11", "docs/specs/hook-runtime.md#E12", "docs/specs/hook-runtime.md#E13", "docs/specs/hook-runtime.md#E14", "docs/specs/hook-runtime.md#P1", "docs/specs/hook-runtime.md#P2", "docs/specs/hook-runtime.md#P9"]
   authoritative_for: "hook-runtime: health reporting and the proof surfaces behind the guardrails"
-  anchors: [packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/doctor.rs, .pi/extensions/bee-guard/, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/src/hooks/, packages/bee-rs/crates/bee/src/hooks/session_init.rs, .pi/extensions/bee-guard/events.ts, .opencode/plugins/bee-guard.ts, packages/bee-rs/crates/bee/tests/instruction_laws.rs, packages/bee-rs/crates/bee/tests/hook_contracts.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/tests/]
+  anchors: [packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/doctor.rs, .pi/extensions/bee-guard/, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/src/hooks/, packages/bee-rs/crates/bee/src/hooks/session_init.rs, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/tests/instruction_laws.rs, packages/bee-rs/crates/bee/tests/hook_contracts.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/tests/]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -140,11 +140,10 @@ against isolated fixtures, asserting that a denied action changed nothing.
   and names missing/stray/drifted skills (blocking); a legacy `bee-render/1`
   sidecar degrades to a non-blocking "inventory unavailable" warn. The marker
   labels a skill source may declare are a strict superset of the runtimes
-  this render pipeline actually writes a tree for: the third runtime's
-  marker label is grammar-valid — content scoped to it is stripped from the
-  rendered trees like any other off-runtime block — even though the
-  pipeline never emits a plugin tree of its own for it (no marketplace
-  equivalent exists there); any label outside that known set is refused
+  this render pipeline actually writes a tree for: the `pi` and `agy` labels
+  are grammar-valid — content scoped to them is stripped from the rendered
+  plugin trees like any other off-runtime block — even though the pipeline
+  emits no plugin tree for them; any label outside that known set is refused
   outright rather than silently defaulted into another runtime's tree
   (opencode-support D1, oc-4).
 
@@ -164,20 +163,19 @@ against isolated fixtures, asserting that a denied action changed nothing.
 
 ### Runtime rows and the belt contract (piggery-borrow D4 and D7, 2026-10-07)
 
-`bee doctor` prints one advisory row per runtime: claude, codex, opencode, pi and paseo (decision `da84d0f0`).
+`bee doctor` prints one advisory row per runtime: claude, codex, pi, agy and paseo (decision `da84d0f0`).
 The rows sit in the advisory channel, so they never change the verdict.
 Each row says whether the tool is on PATH (located, never run, so a wrapper script never runs) and whether the repo's bee wiring for that runtime is present and current.
 Every not-ok row carries a `fix:` line: `bee onboard --apply` for stale or missing wiring, or an install line for a missing tool.
 Paseo counts as wired when a `herding.agents` entry has a `paseo` block or `herding.paseo` is set; its fix tells the user to add such an agent, because `bee onboard --apply` never writes paseo config.
-The opencode plugin counts as current when the file exists.
 
-The pi and opencode belts send `belt_contract: {belt, version}` in the session-init payload (decision `d79958fd`).
-session-init compares it with `doctor::BELT_CONTRACT`; on a mismatch it puts one line at the top of its output naming the side to update, and the belt shows that line to the human (`ctx.ui.notify` on pi, a toast on opencode).
+The pi belt sends `belt_contract: {belt, version}` in the session-init payload (decision `d79958fd`).
+session-init compares it with `doctor::BELT_CONTRACT`; on a mismatch it puts one line at the top of its output naming the side to update, and the belt shows that line to the human (`ctx.ui.notify`).
 A payload with no contract is accepted silently.
-The pi and opencode runtime rows carry the same check.
-Bump rule: any change to a `bee hook` stdin shape or a belt-visible verdict shape bumps `BELT_CONTRACT_VERSION` in both belts and `BELT_CONTRACT` in the binary.
+The pi runtime row carries the same check.
+Bump rule: any change to a `bee hook` stdin shape or a belt-visible verdict shape bumps `BELT_CONTRACT_VERSION` in the belt and `BELT_CONTRACT` in the binary.
 
-Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`, `locate_on_path`, `BELT_CONTRACT`, `belt_contract_check`), `packages/bee-rs/crates/bee/src/hooks/session_init.rs` (`belt_contract_line`), `.pi/extensions/bee-guard/events.ts`, `.opencode/plugins/bee-guard.ts`.
+Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`, `locate_on_path`, `BELT_CONTRACT`, `belt_contract_check`), `packages/bee-rs/crates/bee/src/hooks/session_init.rs` (`belt_contract_line`), `.pi/extensions/bee-guard/events.ts`.
 
 ## Pointers (implementation)
 

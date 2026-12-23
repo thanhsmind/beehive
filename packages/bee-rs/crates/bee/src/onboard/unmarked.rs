@@ -8,7 +8,9 @@ use super::source::{read_host_version_strict, read_manifest_version_strict, Engi
 use super::templates::{
     RENDER_SCHEMA, RENDER_SIDECAR, REPO_SKILL_TARGETS, SKILLS_VERSION_STAMP,
 };
-use super::util::{lstat_if_exists, read_json_if_exists, read_text_if_exists, sha256_bytes};
+use super::util::{
+    lstat_if_exists, read_json_if_exists, read_text_if_exists, realpath, sha256_bytes,
+};
 use crate::verbs::skillstation_group::{carries_alias_marker, known_aliases};
 use serde_json::{json, Value};
 use std::cell::OnceCell;
@@ -21,6 +23,8 @@ const SKILL_TREES: [&str; 2] = ["skills", "packages/bee/design"];
 const LINK_FILE: &str = "SKILL.md";
 const LINK_KIND: &str = "repo-claude";
 const LINK_RUNTIME: &str = "claude";
+pub(super) const RETIRED_RUNTIME: &str = "opencode";
+const RETIRED_SKILLS_ROOT: [&str; 2] = [".opencode", "skills"];
 
 type TagSkills = HashMap<String, Vec<(String, Vec<u8>)>>;
 
@@ -251,7 +255,7 @@ pub(super) fn protect(engine: &Engine, repo_root: &Path, targets: &mut [SkillTar
             continue;
         }
         let runtime = runtime_for_target_kind(&target.kind);
-        let sidecar = sidecar_digests(&target.target_root, runtime);
+        let sidecar = sidecar_digests(repo_root, &target.target_root, runtime);
         let stamp = target.target_root.join(SKILLS_VERSION_STAMP);
         let marked = lstat_if_exists(&stamp).is_some();
         let version = if marked {
@@ -333,7 +337,7 @@ fn skill_of(item: &Value) -> &str {
     item["skill"].as_str().unwrap_or("")
 }
 
-fn lf(bytes: &[u8]) -> Vec<u8> {
+pub(super) fn lf(bytes: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(bytes.len());
     for (i, byte) in bytes.iter().enumerate() {
         if *byte != b'\r' || bytes.get(i + 1) != Some(&b'\n') {
@@ -385,9 +389,37 @@ fn proven_by_tag(
         && released.files.iter().all(|(rel, _)| !incoming.has_file(rel) || installed.has_file(rel))
 }
 
-fn sidecar_digests(target_root: &Path, runtime: &str) -> Option<HashMap<String, String>> {
+fn shares_retired_root(repo_root: &Path, target_root: &Path) -> bool {
+    let (Some(rel), Some(real)) =
+        (crate::path_identity::strip_root_lexical(target_root, repo_root), realpath(target_root))
+    else {
+        return false;
+    };
+    let retired = RETIRED_SKILLS_ROOT.iter().fold(repo_root.to_path_buf(), |dir, part| dir.join(part));
+    realpath(repo_root).is_some_and(|repo| repo.join(rel) != real)
+        || realpath(&retired).is_some_and(|folder| folder == real)
+}
+
+pub(super) fn sidecar_describes(
+    repo_root: &Path,
+    target_root: &Path,
+    sidecar: &Value,
+    runtime: &str,
+) -> bool {
+    sidecar["target_runtime"] == runtime
+        || sidecar["target_runtime"] == RETIRED_RUNTIME
+            && shares_retired_root(repo_root, target_root)
+}
+
+fn sidecar_digests(
+    repo_root: &Path,
+    target_root: &Path,
+    runtime: &str,
+) -> Option<HashMap<String, String>> {
     let sidecar = read_json_if_exists(&target_root.join(RENDER_SIDECAR))?;
-    if sidecar["schema"] != "bee-render/2" || sidecar["target_runtime"] != runtime {
+    if sidecar["schema"] != "bee-render/2"
+        || !sidecar_describes(repo_root, target_root, &sidecar, runtime)
+    {
         return None;
     }
     let rows = sidecar.get("skills").and_then(Value::as_array)?;
@@ -405,8 +437,95 @@ fn git(root: &Path) -> Command {
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
         .env("GIT_NO_LAZY_FETCH", "1")
+        .env("GIT_NO_REPLACE_OBJECTS", "1")
         .stderr(Stdio::null());
     command
+}
+
+pub(super) type HeadFiles = BTreeMap<String, Option<Vec<u8>>>;
+
+pub(super) fn read_head(repo_root: &Path, paths: &[&str]) -> Option<HeadFiles> {
+    let listing = git(repo_root)
+        .args(["ls-tree", "-r", "-z", "HEAD", "--"])
+        .args(paths)
+        .stdin(Stdio::null())
+        .output()
+        .ok()
+        .filter(|out| out.status.success())?;
+    let mut files = HeadFiles::new();
+    let mut wanted: Vec<(String, String)> = Vec::new();
+    for row in String::from_utf8_lossy(&listing.stdout).split('\0') {
+        let Some((meta, path)) = row.split_once('\t') else { continue };
+        let mut fields = meta.split_whitespace();
+        let (Some(mode), Some(_), Some(oid)) = (fields.next(), fields.next(), fields.next()) else {
+            continue;
+        };
+        if mode.starts_with("100") {
+            wanted.push((path.to_string(), oid.to_string()));
+        } else {
+            files.insert(path.to_string(), None);
+        }
+    }
+    if !wanted.is_empty() {
+        let oids: String = wanted.iter().map(|(_, oid)| format!("{oid}\n")).collect();
+        let blobs = read_blobs(repo_root, oids, wanted.len())?;
+        files.extend(wanted.into_iter().zip(blobs).map(|((path, _), blob)| (path, Some(blob))));
+    }
+    Some(files)
+}
+
+pub(super) struct RetiredSkills<'a> {
+    engine: &'a Engine,
+    tags: HashMap<String, Option<TagSkills>>,
+}
+
+impl<'a> RetiredSkills<'a> {
+    pub(super) fn new(engine: &'a Engine) -> Self {
+        RetiredSkills { engine, tags: HashMap::new() }
+    }
+
+    pub(super) fn proven(
+        &mut self,
+        skill: &str,
+        files: &[(String, Vec<u8>)],
+        sidecar: Option<&[u8]>,
+        stamp: Option<&[u8]>,
+    ) -> bool {
+        let digest = |transform: &dyn Fn(&[u8]) -> Vec<u8>| {
+            let hashed: Vec<(String, String)> = files
+                .iter()
+                .map(|(rel, raw)| (rel.clone(), sha256_bytes(&transform(raw))))
+                .collect();
+            skill_digest(&hashed)
+        };
+        let as_lf = digest(&lf);
+        let parse = |bytes: Option<&[u8]>| serde_json::from_slice::<Value>(bytes?).ok();
+        let row = parse(sidecar)
+            .filter(|s| s["schema"] == RENDER_SCHEMA && s["target_runtime"] == RETIRED_RUNTIME)
+            .and_then(|s| {
+                let rows = s["skills"].as_array()?;
+                rows.iter().find(|r| r["name"] == skill)?["sha256"].as_str().map(str::to_string)
+            });
+        if row.is_some_and(|row| row == digest(&|raw| raw.to_vec()) || row == as_lf) {
+            return true;
+        }
+        let Some(version) = parse(stamp).and_then(|s| s["version"].as_str().map(str::to_string))
+        else {
+            return false;
+        };
+        let Some(released) =
+            cached_tag(&mut self.tags, self.engine, Some(&version)).and_then(|t| t.get(skill))
+        else {
+            return false;
+        };
+        let rendered: Vec<(String, String)> = released
+            .iter()
+            .map(|(rel, raw)| {
+                (rel.clone(), sha256_bytes(&lf(&render_skill_bytes(raw, RETIRED_RUNTIME))))
+            })
+            .collect();
+        skill_digest(&rendered) == as_lf
+    }
 }
 
 fn read_tag_skills(plugin_root: &Path, version: &str) -> Option<TagSkills> {

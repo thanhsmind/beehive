@@ -1,7 +1,7 @@
 // bee team — the role table read out loud (team-config-rename D1).
 //
 // Verbs served natively (exact argv shapes only — see the probe):
-//   team show [--runtime claude|codex|opencode] [--json]
+//   team show [--runtime claude|codex] [--json]
 //
 // WHY IT EXISTS. An agent that has to pick a role for a dispatch had exactly
 // one way to learn what the roles MEAN: open `.bee/config.json` and parse
@@ -513,10 +513,18 @@ mod tests {
             .collect();
         // The four names bee itself knows (drivers::RUNTIMES — `pi` joined
         // them with pi-support D5), in that order, then the operator's own.
-        assert_eq!(names, vec!["claude", "codex", "opencode", "pi", "agy", "acme"]);
+        assert_eq!(names, vec!["claude", "codex", "pi", "agy", "acme"]);
         // An operator's own runtime key gets its table and no invented rows.
         assert_eq!(roles_of(&result, "acme").len(), 1);
         assert_eq!(role(&result, "acme", "code")["source"], json!(SOURCE_CONFIGURED));
+    }
+
+    #[test]
+    fn a_retired_opencode_table_is_shown_as_an_extra_runtime_with_no_built_ins() {
+        let raw = json!({"opencode": {"code": "opencode/big"}});
+        let result = table(&raw, Some("opencode"));
+        assert_eq!(result["counts"]["roles"], json!(1));
+        assert_eq!(role(&result, "opencode", "code")["source"], json!(SOURCE_CONFIGURED));
     }
 
     #[test]
@@ -533,7 +541,7 @@ mod tests {
         let raw = json!({"claude": {}});
         let err = build_table(Some(&raw), Some("gemini")).unwrap_err();
         assert!(err.contains("gemini"), "{err}");
-        assert!(err.contains("claude, codex, opencode"), "{err}");
+        assert!(err.contains("claude, codex, pi"), "{err}");
     }
 
     /// No config at all is still an answer: the built-ins are the table.
@@ -543,7 +551,7 @@ mod tests {
         assert_eq!(result["counts"][SOURCE_CONFIGURED], json!(0));
         assert_eq!(role(&result, "claude", "generation")["slot"], json!("sonnet"));
         assert_eq!(role(&result, "codex", "generation")["slot"], json!(null));
-        assert_eq!(role(&result, "opencode", "review")["source"], json!(SOURCE_DEFAULT));
+        assert_eq!(role(&result, "pi", "review")["source"], json!(SOURCE_DEFAULT));
     }
 
     #[test]

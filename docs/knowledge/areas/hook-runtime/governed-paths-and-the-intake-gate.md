@@ -624,7 +624,8 @@ permitted write is the commoner one.
 ## Skill projection staging and shell write heads
 
 - `git add`, `git commit -- <paths>` and `git rm --cached` whose every path is
-  under `.claude/skills/`, `.agents/skills/` or `.opencode/skills/` pass the
+  under `.claude/skills/`, `.agents/skills/` or `.opencode/` (kept so the
+  upgrade that removes the retired OpenCode files can be committed) pass the
   idle intake gate and the worktree-first guard (decisions 719d1a38, issues
   163 and 168). Mixed with any other path they are refused as before, and a
   Write or Edit into those trees stays gated.

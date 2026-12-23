@@ -4,7 +4,7 @@ You are working in `docs/product-description/` inside the beehive repo. Read `RE
 
 ## Source of truth
 
-The beehive repo is checked out at `/home/thanhsmind/Projects/goglbe/beehive` (this repo — the description set lives inside it, but treat everything outside `docs/product-description/` as read-only reference). Describe the experience in a freshly onboarded host repo with the seeded default configuration (`gate_bypass: false`, all hooks on), under Claude Code. `bee dev *`, `bee rs-info`, the fleet crate's internals, and the OpenCode plugin are out of scope.
+The beehive repo is checked out at `/home/thanhsmind/Projects/goglbe/beehive` (this repo — the description set lives inside it, but treat everything outside `docs/product-description/` as read-only reference). Describe the experience in a freshly onboarded host repo with the seeded default configuration (`gate_bypass: false`, all hooks on), under Claude Code. `bee dev *`, `bee rs-info`, and the fleet crate's internals are out of scope.
 
 For each document, read in this order before writing:
 

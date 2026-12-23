@@ -111,29 +111,6 @@
         "fixtures/demo-note-plan.md": "35cdea38b76fc2363ea53bb40c0bd11f65becb3abd2498e5392bfb476256132a",
         "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
       },
-      ".opencode/skills/verify-app": {
-        "SKILL.md": "6fd6309f03efc58b70cfc87ba0b1d4fcd959a65a97687f1d513fd14a26292a82",
-        "control-bee": "6d6966733b083dfa0c9ffb1402bd076c9a3169f0d146b6f16260380997d584fc",
-        "features/README.md": "4b155ef64bdb3fd3cfe5fc621ab1de3d17041da96be2ab0d856c62dd6c6031c9",
-        "features/cells-and-proof.md": "d4c2daa2f7fd483d0dc5b1d0a228ab22c5d346d47057cb81c92a00e8a3cd6ff8",
-        "features/codex-runtime.md": "8179d0be60bcb2d5c86c6778d7105db4487b6ddd730a144a1617b11967f25eb2",
-        "features/comment-guard.md": "094ade9d518c1011b445d705e08642e16cac6d36bb9442c7af387078489da268",
-        "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "182eaf829987e5bf5e898ea11f0cd9488579405233a7c6dfcaf229e0409369cf",
-        "features/onboard.md": "ed84fea790356c6ddd1b2676ff4545e85196859889d9bad075883ef1d6841502",
-        "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
-        "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
-        "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
-        "features/pi-runtime.md": "e1996360951af97cb864452cb409eb736996db05f015551df379df093e2426cc",
-        "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
-        "features/worker-outward-guard.md": "759d6490742863994dbe5ebc51ab2b93e6876d5b458eba5314fde7ef42357f0f",
-        "features/worktree-and-close.md": "4ca5190e84c83cead34b15014e09e92af58beec40c0c789a9a528b6310508f35",
-        "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
-        "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
-        "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
-        "fixtures/demo-note-plan.md": "35cdea38b76fc2363ea53bb40c0bd11f65becb3abd2498e5392bfb476256132a",
-        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
-      },
       ".claude/skills/formal-cell-lifecycle": {
         "CellLifecycle.cfg": "3209f713e8aa4863b20ed49df13cfd2deabbce0ce16b0ba682c99c4db14f299b",
         "CellLifecycle.tla": "d0b5e972a331dcbcda4293343c4e6f780d6ef675cde203422c9f74108b0cc7ea",
@@ -150,14 +127,6 @@
         "SKILL.md": "c6e98327f1a3c9eadd41a13ede9239c7bfed09d79ffb88c1a3d9f68fcfc474a1",
         "check": "9fb6281e2c0eba9229bee451152af425b5d012c30a488ab970dcb7a711dfad36"
       },
-      ".opencode/skills/formal-cell-lifecycle": {
-        "CellLifecycle.cfg": "3209f713e8aa4863b20ed49df13cfd2deabbce0ce16b0ba682c99c4db14f299b",
-        "CellLifecycle.tla": "d0b5e972a331dcbcda4293343c4e6f780d6ef675cde203422c9f74108b0cc7ea",
-        "NoOwnershipCheck.cfg": "ab8640bc04a6bad0ca81cc50b8f309273306437681f52602ab1885e7dabef42d",
-        "OwnerBlindClear.cfg": "577e7aa10cc0ad23d5a09c44da10353335a25af6668c0e415354ea8dd193cf34",
-        "SKILL.md": "c6e98327f1a3c9eadd41a13ede9239c7bfed09d79ffb88c1a3d9f68fcfc474a1",
-        "check": "9fb6281e2c0eba9229bee451152af425b5d012c30a488ab970dcb7a711dfad36"
-      },
       ".claude/skills/supervisor-haiku": {
         "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
         "RESULTS.md": "0d8fdcba8c67060577432269edb2143645ba239d392d6c4738ce7ea480c798f9",
@@ -166,13 +135,6 @@
         "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
       },
       ".agents/skills/supervisor-haiku": {
-        "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
-        "RESULTS.md": "0d8fdcba8c67060577432269edb2143645ba239d392d6c4738ce7ea480c798f9",
-        "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
-        "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
-        "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
-      },
-      ".opencode/skills/supervisor-haiku": {
         "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
         "RESULTS.md": "0d8fdcba8c67060577432269edb2143645ba239d392d6c4738ce7ea480c798f9",
         "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
@@ -200,25 +162,9 @@
     "codex": {
       "agents": [],
       "note": "Codex defaults unconfigured roles to null (enforced as prompt read-and-output budget), but supports configurable roles and transports (team.codex / models.codex), read-only CLI fallback for non-cell execution, and capability-dependent native dispatch without effective-model proof. No agent files are rendered under .agents/ (AO11)."
-    },
-    "opencode": {
-      "files": [
-        ".opencode/agent/bee-comb.md",
-        ".opencode/agent/bee-forager.md",
-        ".opencode/agent/bee-guard.md",
-        ".opencode/agent/bee-scout.md",
-        ".opencode/agent/bee-worker.md"
-      ],
-      "rendered_from": {
-        "design": "opencode/big-pickle",
-        "read": "opencode/big-pickle",
-        "review": "opencode/nemotron-3-ultra-free",
-        "extraction": "opencode/ling-3.0-tiny-free",
-        "generation": "opencode/big-pickle"
-      }
     }
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-23T15:05:09.970Z"
+  "updated_at": "2026-12-23T17:14:20.178Z"
 }

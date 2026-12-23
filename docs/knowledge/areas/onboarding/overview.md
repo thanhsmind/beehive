@@ -12,7 +12,7 @@ bee:
   authoritative_for: "onboarding: purpose, run modes, and actors"
   owns.code: ["packages/bee-rs/crates/bee/src/onboard/*"]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/src/onboard/tests.rs, packages/bee-rs/crates/bee/tests/installer_contracts.rs, packages/bee-rs/crates/bee/tests/installer_invocations.rs, packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs]
+  owns.tests: [packages/bee-rs/crates/bee/src/onboard/tests.rs, packages/bee-rs/crates/bee/tests/installer_contracts.rs, packages/bee-rs/crates/bee/tests/installer_invocations.rs, packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs]
 ---
 
 # Onboarding (purpose, run modes, and actors)
