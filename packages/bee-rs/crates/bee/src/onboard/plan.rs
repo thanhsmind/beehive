@@ -37,6 +37,7 @@ use super::util::{
     read_dir_sorted_checked, read_json_if_exists, read_text_if_exists, realpath, sha256_str,
 };
 use crate::jsjson;
+use super::unmarked::{kept_link_row, Links};
 use crate::verbs::skillstation_group::{
     carries_alias_marker, hub_runner, hub_show, principles_on_hub, render_alias, HubErr, Run,
     RELATED_SKILLS,
@@ -73,6 +74,7 @@ pub struct ComputedPlan {
     pub desired_managed: Value,
     pub skill_sync: SkillSync,
     pub alias_skips: Vec<Value>,
+    pub links: Links,
     pub codex_hybrid: bool,
     pub worktree_migration: WorktreeMigration,
 }
@@ -143,6 +145,8 @@ fn hub_alias_items(
     repo_root: &Path,
     design_packs: &[String],
     after_publish: bool,
+    links: &mut Links,
+    kept: &mut Vec<Value>,
 ) -> Vec<Value> {
     principle_ids(engine, design_packs)
         .into_iter()
@@ -154,7 +158,19 @@ fn hub_alias_items(
             let content =
                 render_alias(&id, &frontmatter_description(&rendered).unwrap_or_default(), disable_model);
             let rel = format!(".claude/skills/{id}/SKILL.md");
-            if !after_publish && read_text_if_exists(&join_rel(repo_root, &rel)) == content {
+            let current = read_text_if_exists(&join_rel(repo_root, &rel));
+            if carries_alias_marker(&current, &id) {
+                let dir = repo_root.join(".claude").join("skills").join(&id);
+                if links.unchanged(&dir, &id, Some(&content)) {
+                    links.adopt(&dir, &id);
+                } else {
+                    if !kept.iter().any(|k| k["target"] == "repo-claude" && k["skill"] == id) {
+                        kept.push(kept_link_row(&dir, &id, "repo-claude"));
+                    }
+                    return None;
+                }
+            }
+            if !after_publish && current == content {
                 return None;
             }
             let mut item = json!({
@@ -274,7 +290,12 @@ fn alias_skip(skill: &str, reason: &str) -> Value {
     json!({"skill": skill, "target": "skillstation-alias", "reason": reason})
 }
 
-fn skillstation_items(repo_root: &Path, run: Run, add_missing: bool) -> (Vec<Value>, Vec<Value>) {
+fn skillstation_items(
+    repo_root: &Path,
+    run: Run,
+    add_missing: bool,
+    links: &mut Links,
+) -> (Vec<Value>, Vec<Value>) {
     let mut items = Vec::new();
     let mut skips = Vec::new();
     for rel in RELATED_SKILLS.iter() {
@@ -314,6 +335,11 @@ fn skillstation_items(repo_root: &Path, run: Run, add_missing: bool) -> (Vec<Val
                 ));
                 continue;
             }
+            if !links.unchanged(&dir, id, Some(&content)) {
+                skips.push(kept_link_row(&dir, id, "skillstation-alias"));
+                continue;
+            }
+            links.adopt(&dir, id);
             if current == content {
                 continue;
             }
@@ -1114,6 +1140,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
                 &release_identity,
             ),
             alias_skips: Vec::new(),
+            links: Links::default(),
             codex_hybrid,
             worktree_migration,
         };
@@ -1723,6 +1750,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     } else {
         SkillSync {
             source_root: engine.skills_root.join("bee-hive"),
+            sources: Default::default(),
             targets: Vec::new(),
             blocked: None,
             legacy_refresh: None,
@@ -1730,26 +1758,48 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     };
     if keep_hub_layout {
         for target in skill_sync.targets.iter_mut().filter(|t| t.kind == "repo-claude") {
-            target.items.retain(|i| !rewrites_hub_layout(i, &design_packs));
+            let (withheld, items) = std::mem::take(&mut target.items)
+                .into_iter()
+                .partition(|i| rewrites_hub_layout(i, &design_packs));
+            target.items = items;
+            target.withheld = withheld
+                .iter()
+                .filter_map(|i: &Value| i["skill"].as_str().map(str::to_string))
+                .collect();
         }
     }
-    let kept: Vec<Value> = skill_sync.targets.iter().flat_map(|t| t.kept.clone()).collect();
+    let mut kept: Vec<Value> = skill_sync.targets.iter().flat_map(|t| t.kept.clone()).collect();
+    let mut links = Links::load(Some(engine), repo_root);
+    let (related_items, related_skips) = if claude_in_scope {
+        let run = hub_runner(repo_root);
+        skillstation_items(repo_root, &*run, opts.skillstation, &mut links)
+    } else {
+        (Vec::new(), Vec::new())
+    };
     if skill_sync.blocked.is_none() {
         for target in &skill_sync.targets {
             plan.extend(target.items.iter().cloned());
             if switching && target.kind == "repo-claude" {
                 plan.extend(principle_removal_items(engine, &design_packs));
-                plan.extend(hub_alias_items(engine, repo_root, &design_packs, true));
+                plan.extend(hub_alias_items(
+                    engine, repo_root, &design_packs, true, &mut links, &mut kept,
+                ));
             } else if principles_from_hub && target.kind == "repo-claude" {
-                plan.extend(hub_alias_items(engine, repo_root, &design_packs, false));
+                plan.extend(hub_alias_items(
+                    engine, repo_root, &design_packs, false, &mut links, &mut kept,
+                ));
             }
         }
         if let Some(lr) = &skill_sync.legacy_refresh {
             plan.extend(lr.items.iter().cloned());
         }
-        if opts.sync_skills {
-            plan.extend(skill_stamp_items(repo_root, &skill_sync, &bee_version));
-        }
+        let mut recorded = plan.clone();
+        recorded.retain(|i| !rewrites_kept_skill(i, &kept));
+        recorded.extend(related_items.iter().cloned());
+        let stamps = skill_stamp_items(
+            repo_root, &skill_sync, &bee_version, &recorded, &links, !opts.sync_skills,
+        );
+        plan.extend(stamps);
     }
 
     if opts.skillstation && opts.sync_skills && skill_sync.blocked.is_none() {
@@ -1771,12 +1821,8 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     plan.retain(|i| !rewrites_kept_skill(i, &kept));
     alias_skips.extend(kept);
 
-    if claude_in_scope {
-        let run = hub_runner(repo_root);
-        let (items, skips) = skillstation_items(repo_root, &*run, opts.skillstation);
-        plan.extend(items);
-        alias_skips.extend(skips);
-    }
+    plan.extend(related_items);
+    alias_skips.extend(related_skips);
 
     // 8. host-generated verification skills (verification-ships-to-hosts D3).
     //
@@ -1797,6 +1843,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         desired_managed,
         skill_sync,
         alias_skips,
+        links,
         codex_hybrid,
         worktree_migration,
     }

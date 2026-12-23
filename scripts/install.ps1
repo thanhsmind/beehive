@@ -438,6 +438,15 @@ try {
     git -C $clonePath sparse-checkout set skills packages .claude-plugin .codex-plugin docs/history/codex-harness-hardening
     git -C $clonePath -c advice.detachedHead=false checkout --quiet HEAD
 
+    $hostVersion = ''
+    try { $hostVersion = [string](Get-Content -Raw -LiteralPath (Join-Path $Directory '.bee\onboarding.json') | ConvertFrom-Json).bee_version } catch {}
+    if ($hostVersion -match '^[0-9]+\.[0-9]+\.[0-9]+\z') {
+      & {
+        $ErrorActionPreference = 'Continue'
+        git -C $clonePath fetch --quiet --depth 1 --no-tags origin "refs/tags/v${hostVersion}:refs/tags/v${hostVersion}" 2>&1 | Out-Null
+      }
+    }
+
     $beeSrc = $clonePath
     # R6 CUTOVER: same marker move as the probe above. Keyed on the deleted
     # onboard_bee.mjs this became a HARD Fail on every clone-path install, with
@@ -715,7 +724,7 @@ try {
     Write-Host '  - Pi: the bee extension and skills are in place; set a Pi default model first (bee runs plain `pi`)'
   }
   Write-Host '  - scout any time: .bee/bin/bee status --json'
-  @($applyOutput) | Where-Object { $_ -like 'notice: *' } | ForEach-Object { Write-Host $_ }
+  @($applyOutput) | Where-Object { $_ -like 'notice: *' -or $_ -like '  kept  *' } | ForEach-Object { Write-Host $_ }
 } finally {
   if ($cleanupDir -and (Test-Path $cleanupDir)) {
     Remove-Item -Recurse -Force $cleanupDir -ErrorAction SilentlyContinue

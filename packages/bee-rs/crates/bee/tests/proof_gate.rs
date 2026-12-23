@@ -208,16 +208,8 @@ fn release_test_gate_harness(root: &Path) -> String {
 #[cfg(unix)]
 fn run_release_test_gate(test: serde_json::Value, without_jq: bool) -> (bool, String, String, String) {
     let root = repo_root();
-    let dir = std::env::temp_dir().join(format!(
-        "proof-gate-release-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    let config = dir.join("config.json");
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join("config.json");
     std::fs::write(&config, serde_json::json!({ "commands": { "test": test } }).to_string())
         .unwrap();
     let shadow = if without_jq {
@@ -225,7 +217,7 @@ fn run_release_test_gate(test: serde_json::Value, without_jq: bool) -> (bool, St
     } else {
         ""
     };
-    let harness = dir.join("gate.sh");
+    let harness = dir.path().join("gate.sh");
     std::fs::write(&harness, format!("{shadow}{}", release_test_gate_harness(&root))).unwrap();
     let out = std::process::Command::new("bash")
         .arg(&harness)
@@ -234,8 +226,7 @@ fn run_release_test_gate(test: serde_json::Value, without_jq: bool) -> (bool, St
         .stdin(std::process::Stdio::null())
         .output()
         .expect("bash runs");
-    let trace = std::fs::read_to_string(dir.join("trace")).unwrap_or_default();
-    let _ = std::fs::remove_dir_all(&dir);
+    let trace = std::fs::read_to_string(dir.path().join("trace")).unwrap_or_default();
     (
         out.status.success(),
         String::from_utf8_lossy(&out.stdout).into_owned(),

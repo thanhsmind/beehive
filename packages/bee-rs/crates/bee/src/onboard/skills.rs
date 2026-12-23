@@ -19,7 +19,7 @@ use super::source::{
     skill_sync_targets, skills_target_root, unknown_versions_triple, compare_versions, Engine,
     ReleaseIdentity, VersionState,
 };
-use super::templates::SKILLS_VERSION_STAMP;
+use super::templates::{REPO_SKILL_TARGETS, SKILLS_VERSION_STAMP};
 use super::util::{
     entry_identity, exists, is_under, join_rel, lstat_if_exists, path_resolve, read_text_if_exists,
     realpath,
@@ -387,6 +387,7 @@ pub struct SkillTarget {
     pub items: Vec<Value>,
     pub unmarked: Option<String>,
     pub kept: Vec<Value>,
+    pub withheld: Vec<String>,
 }
 
 impl SkillTarget {
@@ -434,6 +435,7 @@ pub struct LegacyRefresh {
 #[derive(Debug, Clone)]
 pub struct SkillSync {
     pub source_root: PathBuf,
+    pub sources: SkillSources,
     pub targets: Vec<SkillTarget>,
     pub blocked: Option<AggBlocked>,
     pub legacy_refresh: Option<LegacyRefresh>,
@@ -461,6 +463,7 @@ fn compute_skill_sync_target(input: TargetInput<'_>) -> SkillTarget {
         items: Vec::new(),
         unmarked: None,
         kept: Vec::new(),
+        withheld: Vec::new(),
     };
     let refuse = |mut t: SkillTarget, reason: String| -> SkillTarget {
         t.versions = Some(unknown_versions_triple());
@@ -746,6 +749,22 @@ fn compute_legacy_global_refresh(
     out
 }
 
+pub(super) fn managed_kind<'a>(repo_root: &Path, kind: &'a str) -> &'a str {
+    let real = |wanted: &str| {
+        let (_, segments) = REPO_SKILL_TARGETS.iter().find(|(k, _)| *k == wanted)?;
+        realpath(&segments.iter().fold(repo_root.to_path_buf(), |dir, part| dir.join(part)))
+    };
+    let Some(folder) = real(kind) else { return kind };
+    if !realpath(repo_root).is_some_and(|repo| is_under(&folder, &repo)) {
+        return kind;
+    }
+    REPO_SKILL_TARGETS
+        .iter()
+        .rev()
+        .find(|(k, _)| real(k).as_ref() == Some(&folder))
+        .map_or(kind, |(k, _)| *k)
+}
+
 /// computeSkillSync (l. 1547): D2 resolution over ALL sync targets.
 pub fn compute_skill_sync(
     engine: &Engine,
@@ -772,6 +791,7 @@ pub fn compute_skill_sync(
         };
         SkillSync {
             source_root: source_root.clone(),
+            sources: SkillSources::default(),
             targets: target_specs
                 .iter()
                 .map(|(kind, root)| SkillTarget {
@@ -783,6 +803,7 @@ pub fn compute_skill_sync(
                     items: Vec::new(),
                     unmarked: None,
                     kept: Vec::new(),
+                    withheld: Vec::new(),
                 })
                 .collect(),
             blocked: Some(AggBlocked {
@@ -853,7 +874,8 @@ pub fn compute_skill_sync(
             target_root,
         }));
     }
-    super::unmarked::protect(engine, &mut targets);
+    targets.retain(|t| managed_kind(repo_root, &t.kind) == t.kind);
+    super::unmarked::protect(engine, repo_root, &mut targets);
     let mut blocked = aggregate_skill_blocked(&targets);
     if blocked.is_none() {
         blocked = host_lib_downgrade_block(&source_version, &host_version);
@@ -868,7 +890,7 @@ pub fn compute_skill_sync(
             &source_version,
         ))
     };
-    SkillSync { source_root, targets, blocked, legacy_refresh }
+    SkillSync { source_root, sources, targets, blocked, legacy_refresh }
 }
 
 pub fn compute_design_sync(
@@ -885,8 +907,9 @@ pub fn compute_design_sync(
     let claude_sources = SkillSources { without_principles: principles_on_hub, ..sources.clone() };
     let real_repo =
         realpath(repo_root).unwrap_or_else(|| path_resolve(&repo_root.to_string_lossy()));
-    let targets = skill_sync_targets(repo_root, false)
+    let mut targets: Vec<SkillTarget> = skill_sync_targets(repo_root, false)
         .into_iter()
+        .filter(|(kind, _)| managed_kind(repo_root, kind) == kind)
         .map(|(kind, target_root)| {
             let target_exists = exists(&target_root);
             let mut target = SkillTarget {
@@ -896,6 +919,7 @@ pub fn compute_design_sync(
                 items: Vec::new(),
                 unmarked: None,
                 kept: Vec::new(),
+                withheld: Vec::new(),
                 kind,
                 target_root,
             };
@@ -926,7 +950,14 @@ pub fn compute_design_sync(
             target
         })
         .collect();
-    SkillSync { source_root: engine.design_root.clone(), targets, blocked: None, legacy_refresh: None }
+    super::unmarked::protect(engine, repo_root, &mut targets);
+    SkillSync {
+        source_root: engine.design_root.clone(),
+        sources,
+        targets,
+        blocked: None,
+        legacy_refresh: None,
+    }
 }
 
 /// blockedSourceIdentitySkillSync (l. 2980).
@@ -949,6 +980,7 @@ pub fn blocked_source_identity_skill_sync(
         TargetBlocked { status: b.status.into(), reason: b.reason.clone(), forceable: b.forceable };
     SkillSync {
         source_root: engine.skills_root.clone(),
+        sources: SkillSources::default(),
         targets: target_specs
             .into_iter()
             .map(|(kind, target_root)| SkillTarget {
@@ -960,6 +992,7 @@ pub fn blocked_source_identity_skill_sync(
                 items: Vec::new(),
                 unmarked: None,
                 kept: Vec::new(),
+                withheld: Vec::new(),
             })
             .collect(),
         blocked: Some(AggBlocked {
@@ -1509,6 +1542,7 @@ mod tests {
             items: vec![],
             unmarked: None,
             kept: Vec::new(),
+            withheld: Vec::new(),
         };
         let agg = aggregate_skill_blocked(&[mk("repo-claude", "r1", true), mk("repo-agents", "r2", false)])
             .unwrap();

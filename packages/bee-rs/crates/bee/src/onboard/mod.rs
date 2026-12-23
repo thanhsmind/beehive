@@ -89,7 +89,7 @@ mod plan;
 mod render;
 mod skills;
 mod source;
-mod unmarked;
+pub(crate) mod unmarked;
 // opencode-support oc-14: pub(crate) so status_full::store's drift check can
 // read AGENT_TIER_DEFAULTS_OPENCODE directly — the same ground truth
 // agents.rs renders from, never a second hand-kept copy of the defaults.
@@ -297,14 +297,12 @@ which belong to the full onboard. FIX: drop {} or drop --verify-only.",
 // ── output ─────────────────────────────────────────────────────────────────
 
 /// emit (l. 4086).
-fn emit(payload: &Value, as_json: bool) {
-    if as_json {
-        println!("{}", jsjson::stringify_pretty(payload));
-        return;
-    }
+pub(crate) fn text_lines(payload: &Value) -> Vec<String> {
+    let mut lines = Vec::new();
     let s = |k: &str| payload.get(k).and_then(Value::as_str).unwrap_or("");
-    println!("bee onboarding - repo: {}", s("repo_root"));
-    println!("status: {}", s("status"));
+    let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+    lines.push(format!("bee onboarding - repo: {}", s("repo_root")));
+    lines.push(format!("status: {}", s("status")));
     let empty: Vec<Value> = Vec::new();
     let items = payload
         .get("plan")
@@ -312,54 +310,59 @@ fn emit(payload: &Value, as_json: bool) {
         .or_else(|| payload.get("applied").and_then(Value::as_array))
         .unwrap_or(&empty);
     for item in items {
-        println!(
-            "  {}  {}",
-            item.get("action").and_then(Value::as_str).unwrap_or(""),
-            item.get("path").and_then(Value::as_str).unwrap_or("")
-        );
+        lines.push(format!("  {}  {}", text(item, "action"), text(item, "path")));
     }
     if items.is_empty() {
-        println!("  (nothing to do)");
+        lines.push("  (nothing to do)".to_string());
     }
     if let Some(reason) = payload.get("reason").and_then(Value::as_str) {
-        println!("reason: {reason}");
+        lines.push(format!("reason: {reason}"));
     }
     for row in payload.get("failed").and_then(Value::as_array).unwrap_or(&empty) {
-        println!(
+        lines.push(format!(
             "failed: {}  {} - {}",
-            row.get("action").and_then(Value::as_str).unwrap_or(""),
-            row.get("path").and_then(Value::as_str).unwrap_or(""),
-            row.get("error").and_then(Value::as_str).unwrap_or("")
-        );
+            text(row, "action"),
+            text(row, "path"),
+            text(row, "error")
+        ));
     }
     if let Some(v) = payload.get("versions").filter(|v| !v.is_null()) {
-        println!(
+        lines.push(format!(
             "versions: source={} host_helpers={} installed_skills={}",
-            v.get("source").and_then(Value::as_str).unwrap_or(""),
-            v.get("host_helpers").and_then(Value::as_str).unwrap_or(""),
-            v.get("installed_skills").and_then(Value::as_str).unwrap_or("")
-        );
+            text(v, "source"),
+            text(v, "host_helpers"),
+            text(v, "installed_skills")
+        ));
     }
     if let Some(skipped) =
         payload.get("skills").and_then(|s| s.get("skipped")).and_then(Value::as_array)
     {
-        for sk in skipped {
-            let target = sk.get("target").and_then(Value::as_str);
-            let suffix = match target {
-                Some(t) if !t.is_empty() => format!(" [{t}]"),
-                _ => String::new(),
-            };
-            println!(
-                "skipped skill: {}{suffix} - {}",
-                sk.get("skill").and_then(Value::as_str).unwrap_or(""),
-                sk.get("reason").and_then(Value::as_str).unwrap_or("")
-            );
+        for row in skipped {
+            let (target, skill, reason) =
+                (text(row, "target"), text(row, "skill"), text(row, "reason"));
+            if reason.contains("it stays untouched") {
+                lines.push(format!("  kept  {target}/{skill} - {reason}"));
+                continue;
+            }
+            let suffix = if target.is_empty() { String::new() } else { format!(" [{target}]") };
+            lines.push(format!("skipped skill: {skill}{suffix} - {reason}"));
         }
     }
     if let Some(notices) = payload.get("notices").and_then(Value::as_array) {
         for n in notices {
-            println!("notice: {}", n.as_str().unwrap_or(""));
+            lines.push(format!("notice: {}", n.as_str().unwrap_or("")));
         }
+    }
+    lines
+}
+
+fn emit(payload: &Value, as_json: bool) {
+    if as_json {
+        println!("{}", jsjson::stringify_pretty(payload));
+        return;
+    }
+    for line in text_lines(payload) {
+        println!("{line}");
     }
 }
 
