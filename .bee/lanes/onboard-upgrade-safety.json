@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "onboard-upgrade-safety",
   "mode": "standard",
-  "phase": "idle",
+  "phase": "swarming",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -773,5 +773,12 @@
       "onboarding"
     ],
     "next_action": "close"
+  },
+  "merge_ready": {
+    "since": "2026-12-23T11:12:11.850Z",
+    "branch": "wt/onboard-upgrade-safety",
+    "worktree_id": "onboard-upgrade-safety",
+    "uat": "pending",
+    "blocked_by": []
   }
 }

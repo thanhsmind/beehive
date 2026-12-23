@@ -31,6 +31,8 @@
     "branch": "wt/paseo-live-count",
     "worktree_id": "paseo-live-count",
     "uat": "pending",
-    "blocked_by": []
+    "blocked_by": [
+      "scribing-debt"
+    ]
   }
 }

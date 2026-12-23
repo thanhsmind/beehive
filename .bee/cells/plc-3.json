@@ -103,7 +103,29 @@
       "patch_id": "7c46f184e38825e6d640230f9e695d335a83e670"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "a closed or failed Paseo agent is not in the live count",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/wave.rs"
+          },
+          {
+            "requirement": "an idle or running Paseo agent is in the live count",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/wave.rs"
+          },
+          {
+            "requirement": "an agent with no known status is in the live count",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/paseo.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:41:52.035Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "no herding job names this cell: no session is attributable to it"

@@ -119,7 +119,21 @@
       "Both concepts stay graded suspect in the freshness check: their other changed anchors were not reviewed here, so they were not confirmed"
     ],
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the state test is red without the status filter and green with it",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/wave.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:41:52.058Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "no herding job names this cell: no session is attributable to it"

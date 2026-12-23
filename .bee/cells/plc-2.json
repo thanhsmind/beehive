@@ -103,7 +103,21 @@
       "patch_id": "fff5d58e10229aa161ee169c9b7b0a238d5afd49"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the verify command is green in 5 of 5 parallel runs",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/run.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:41:52.013Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "no herding job names this cell: no session is attributable to it"

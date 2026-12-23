@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `.bee/bin/bee lead mail --kind question`",
-    "asked_at": "2026-12-23T10:33:53.386Z",
+    "subject": "[2] `gh run view 51313374119 --log-failed`",
+    "asked_at": "2026-12-23T11:06:15.164Z",
     "session": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7"
   },
   "gate_preview": {
