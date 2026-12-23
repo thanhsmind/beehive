@@ -9,6 +9,7 @@
 
 1. "tôi muốn tách việc này ra stage khác, để tăng việc release sản phẩm vì bản chất việc này sẽ nặng và nhiều góc nhìn, nên có thể tách riêng không nên luôn luôn chạy rất nặng"
 2. "tôi muốn chỉ test dựa trên những gì lượng code bị ảnh hưởng thôi. tách ra để tôi có thể setup schedule co bot khác chạy eval review sau"
+3. "khi cần vá gapá bỏ qua kiểm tra sâu. kiểm tra sâu nên tách hẳn ra ngoài để tôi có thể chạy sau"
 
 ## Feature boundary
 
@@ -22,12 +23,12 @@ Before a release, bee tests only the code that a change affects. Deep verificati
 | D2 | `bee test --affected` runs the full `commands.test`, and records the reason, when: the project has no map, a changed code file matches no rule, a shared path changed, or the base cannot be read. | ba9ce6b8 |
 | D3 | A selected test command that runs zero tests is red. An empty selection for a code change is never green. | eae6feb4 |
 | D4 | One independent tester checks each feature, on the affected code only, and adds the missing tests. It does not break the code on purpose. One capped test cell that depends on every code cell satisfies the pairing. | 09488a83 |
-| D5 | Deep verification is the skill `bee-deep-verify`. Any bot can run it on a schedule of the owner. It never starts by itself after a release. `bee deep-verify` keeps the range: from the last commit that a finished run covered to HEAD of main. `bee upkeep due` reports kind `deep`. | c34b9bb9 |
-| D6 | Data loss, security, migration, writes into other projects, and install, upgrade and release code need a clean deep run before the release. Config `deep_verify.before_release` holds the path globs. `scripts/release.sh` refuses when such a path has no clean deep run. | 28aea44c |
+| D5 | Deep verification is the skill `bee-deep-verify`. Any bot can run it on a schedule of the owner. Any person or bot can start it at any time, with no session of the feature leader. It never starts by itself after a release. `bee deep-verify` keeps the range: from the last commit that a finished run covered to HEAD of main. `bee upkeep due` reports kind `deep`. | c34b9bb9 |
+| D6 | Deep verification blocks no release by default, also for risky code: data loss, security, migration, writes into other projects, and install, upgrade and release code. Config `deep_verify.risk_paths` holds the globs of the risky code. The release prints a warning for risky code with no deep run, and the next deep run takes that code first. A project that wants the block sets `deep_verify.release_gate` to `before_release`. The default is `after_release`. | supersedes 28aea44c; id after the pause on main |
 | D7 | The project leader fixes a fault from a deep run before new work. A serious fault (data loss, security, broken install) goes to the owner at once. The owner decides on a patch release. Other faults go into the next release. | d45be5cc |
 | D8 | GitHub CI keeps the full `commands.test` and still blocks the release. | 8c79ff3c |
 
-The owner approved the final design and D6, D7 and D8 on 2026-12-23: "cả ba có".
+The owner approved the final design, D7 and D8 on 2026-12-23: "cả ba có". Owner words 3 are newer and change D6. The supervisor read them as "no block by default" and reported that reading to the owner.
 
 ## Contracts
 
@@ -53,20 +54,20 @@ Two marks come from one fold over the rows, in order:
 | Mark | Starts at | Moves to `to` when | Moves back when |
 |---|---|---|---|
 | schedule | the `start` commit | a finished `all` run has `from` at or before the mark | never |
-| release | the newest `v*` tag at `start`, or the `start` commit when there is no tag | a finished run of any scope has `serious` 0 and `from` at or before the mark; or a waiver covers the range | a finished run with `serious` above 0 has `from` before the mark: the mark goes back to that `from` |
+| risk | the newest `v*` tag at `start`, or the `start` commit when there is no tag | a finished run of any scope has `serious` 0 and `from` at or before the mark | a finished run with `serious` above 0 has `from` before the mark: the mark goes back to that `from` |
 
 - Finished means outcome `clean` or `filed`. A `blocked` run moves no mark. A run whose `from` is after a mark leaves a hole, so it does not move that mark.
-- `start`: writes the baseline one time. A second call changes nothing. `start --again --reason <text>` writes a new baseline after a rewritten history, with an audit row. It never moves the release mark past the newest `v*` tag.
-- `range`: from the schedule mark to HEAD of main. `range --risk`: from the release mark to HEAD, only the paths that match `before_release`. Both print `from`, `to`, the commits and the code files.
+- `start`: writes the baseline one time. A second call changes nothing. `start --again --reason <text>` writes a new baseline after a rewritten history, with an audit row. It never moves the risk mark past the newest `v*` tag.
+- `range`: from the schedule mark to HEAD of main. `range --risk`: from the risk mark to HEAD, only the paths that match `risk_paths`. Both print `from`, `to`, the commits and the code files. `range` also prints `risk_first`: the risky paths with no covering run. The list comes from the rows, so nobody must write it and a release cannot lose it.
 - `record --from <sha> --to <sha> --scope all|risk --outcome clean|filed|blocked --faults <n> --serious <n> --actor <name> --report <path>`: appends one row with an id. `clean` and `filed` need a report file that exists. `clean` needs 0 faults.
 - `void --id <row> --reason <text>`: the fold ignores that row. It writes an audit row.
-- `waive --to <sha> --reason <text>`: moves the release mark only. It writes an audit row. An agent runs it only on the owner's word.
-- `check [--base <ref>]`: the release door. Exit 0 when no path that matches `before_release` changed after the release mark. Exit 1 when one did: it names the paths, the exact range, the reason and the next step. Exit 2 when the range cannot be read. With no baseline the mark is `--base`. It prints the row that covers the range. The globs are the union of the config at the mark and the config at HEAD. With no globs it exits 0.
-- A run with ordinary faults only does not hold a release (D7). A serious fault does.
+- There is no waive verb. With the default gate nothing blocks. A project with the block changes `release_gate` for an urgent patch.
+- `check [--base <ref>]`: the release check. It finds the paths that match `risk_paths` and changed after the risk mark. With none it exits 0. With `after_release` it prints a warning with the count, the names, the range and the text that a later deep run takes them first, and exits 0. With `before_release` it prints the same list as a refusal with the next command, and exits 1. An unreadable range is a warning with `after_release` and exit 2 with `before_release`. With no baseline the mark is `--base`. The globs are the union of the config at the mark and the config at HEAD. It writes nothing.
+- With `before_release`, a run with ordinary faults only does not hold a release (D7). A serious fault does.
 
-**Config `deep_verify`**: `{"enabled": false, "cadence_hours": 24, "before_release": ["<glob>"]}`
+**Config `deep_verify`**: `{"enabled": false, "cadence_hours": 24, "release_gate": "after_release", "risk_paths": ["<glob>"]}`
 
-**`bee upkeep due --kind deep`**: present when `enabled` is true. Due reasons: `never_started` (no baseline) and `unverified_commits` (code commits after the schedule mark). The cadence counts only from the newest finished `all` run in the store, so a risk run or a blocked run delays nothing. The kind shows only with `--kind deep`: the general upkeep loop of waggledance hands each due item to a leader, and the owner wants a schedule of their own.
+**`bee upkeep due --kind deep`**: present when `enabled` is true. Due reasons: `never_started` (no baseline) `unverified_commits` (code commits after the schedule mark) and `unverified_risk` (the count of risky paths after the risk mark). The cadence counts only from the newest finished `all` run in the store, so a risk run or a blocked run delays nothing. The kind shows only with `--kind deep`: the general upkeep loop of waggledance hands each due item to a leader, and the owner wants a schedule of their own.
 
 ## Measured on 2026-12-23
 
