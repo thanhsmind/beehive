@@ -8,10 +8,10 @@ bee:
   lifecycle: active
   areas: [onboarding]
   required_context: [areas/onboarding/overview.md]
-  decisions: [skillstation-aliases D1-D9 (a bee skillstation verb group checks the hub skills bee relies on and writes a small alias skill so /<id> works; CONTEXT.md), skillstation-onboard-aliases D1-D7 (install and onboard write the aliases by default; the hub changes only behind --skillstation; CONTEXT.md), "skillstation-principles D1-D5, D8-D10, D12-D14 (skillstation.principles hub serves the bee-principle skills to Claude Code; CONTEXT.md)", skillstation-human-skills D1-D5 (five human-started bee skills join the hub-served set and get /<id> aliases; CONTEXT.md), skillstation-more-skills D1-D3 (nine more engine skills join the set; an alias keeps disable-model-invocation; bee-deploying publishes once; CONTEXT.md), onboard-upgrade-safety D1 (a failed hub read keeps the installed hub layout; CONTEXT.md)]
-  sources: [skillstation-aliases cell ssa-1 (2026-11-14; the verb group), skillstation-aliases cell ssa-2 (2026-11-14; this concept and the README section), skillstation-onboard-aliases cells sooa-1 and sooa-2 (2026-11-14; onboard and install write the aliases), "skillstation-principles cells ssp-1 to ssp-3, ssp-6, ssp-7, ssp-9 (2026-11-14; hub-served principles)"]
+  decisions: [skillstation-aliases D1-D9 (a bee skillstation verb group checks the hub skills bee relies on and writes a small alias skill so /<id> works; CONTEXT.md), skillstation-onboard-aliases D1-D7 (install and onboard write the aliases by default; the hub changes only behind --skillstation; CONTEXT.md), "skillstation-principles D1-D5, D8-D10, D12-D14 (skillstation.principles hub serves the bee-principle skills to Claude Code; CONTEXT.md)", skillstation-human-skills D1-D5 (five human-started bee skills join the hub-served set and get /<id> aliases; CONTEXT.md), skillstation-more-skills D1-D3 (nine more engine skills join the set; an alias keeps disable-model-invocation; bee-deploying publishes once; CONTEXT.md), onboard-upgrade-safety D1 (a failed hub read keeps the installed hub layout; CONTEXT.md), keep-edited-skills D4 (an edited hub link stays; CONTEXT.md)]
+  sources: [skillstation-aliases cell ssa-1 (2026-11-14; the verb group), skillstation-aliases cell ssa-2 (2026-11-14; this concept and the README section), skillstation-onboard-aliases cells sooa-1 and sooa-2 (2026-11-14; onboard and install write the aliases), "skillstation-principles cells ssp-1 to ssp-3, ssp-6, ssp-7, ssp-9 (2026-11-14; hub-served principles)", keep-edited-skills cell kes-2 (2026-12-23; kept hub links)]
   authoritative_for: "onboarding: the bee skillstation verb group"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/onboard/agents.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, scripts/install.sh]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/onboard/agents.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, packages/bee-rs/crates/bee/src/onboard/unmarked.rs, scripts/install.sh]
   verified_at: 2026-12-13
   verified_commit: da5b78d6c80702038b71b4cd9144255ed56a417c
 ---
@@ -19,7 +19,8 @@ bee:
 # Onboarding — Skillstation Hub Skills and the /<id> Alias
 
 Read when: a hub skill cannot be started with `/<id>`, a skill marked
-`disable-model-invocation` is unreachable, or you are changing what
+`disable-model-invocation` is unreachable, an edited hub link is kept (`it stays
+untouched`) or refused (`is an edited skillstation alias`), you are changing what
 `bee skillstation install` or `bee skillstation alias` writes or refuses, or
 the `skillstation.principles` key (hub-served principles) behaves unexpectedly.
 
@@ -70,10 +71,23 @@ cannot change their result (skillstation-onboard-aliases D6).
   third-party content, so an added skill arrives as a draft and the report names
   `skillstation skill review <id>` as the owner's next step. bee never approves,
   activates or writes a hub file itself (skillstation-aliases D3).
-- bee overwrites a `.claude/skills/<id>/` folder only when its SKILL.md carries
-  the alias marker for that id. Any other folder is a refusal naming it; `--force`
-  overrides. This protects a user's own skill and a bee-rendered skill
-  (skillstation-aliases D6).
+- bee overwrites a `.claude/skills/<id>/` folder as an alias only when its
+  SKILL.md carries the alias marker for that id and the link is unchanged. Any
+  other folder is a refusal naming it; `--force` overrides. This protects a
+  user's own skill and a bee-rendered skill (skillstation-aliases D6).
+- The marker line alone does not prove that bee owns the text, because a project can edit a link and keep that line (keep-edited-skills D4).
+  An unchanged link folder holds only SKILL.md, and that file matches its
+  `links` row in the sidecar or, with no row, equals a known bee alias text.
+  An edited link stays and is named, for a hub text change and for the switch in
+  each direction. An older bee text stays in the known list, so that an unedited
+  old link still upgrades; add the old text there when the alias render changes.
+- The sidecar of `.claude/skills` has two optional keys, `links` and `edited_links`.
+  `links` records the links that bee owns. `edited_links` remembers a link seen
+  as edited, because with no engine tag an edit of the description alone looks
+  like a known alias text. Limit: a link with no row, in an engine with no tag,
+  cannot show such an edit the first time.
+- To take the bee version of a kept link, the owner deletes the folder and runs
+  the upgrade again, or runs `bee skillstation alias <id> --force`.
 - An alias is written only for a skill that is active on the hub. A draft is not
   aliased, because the hub would refuse to serve it (skillstation-aliases D4,
   D7).
@@ -211,7 +225,10 @@ cannot change their result (skillstation-onboard-aliases D6).
 
 - `packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs` — the verb group;
   find the related-skill constant, the alias render and the ownership check by
-  searching for `RELATED_SKILLS`, `render_alias` and `carries_alias_marker`.
+  searching for `RELATED_SKILLS`, `render_alias`, `known_aliases` and
+  `carries_alias_marker`.
+- `packages/bee-rs/crates/bee/src/onboard/unmarked.rs` — `Links` is the one
+  unchanged-link check and owns the two sidecar keys.
 - `packages/bee-rs/crates/bee/src/onboard/apply.rs` — `run_skillstation`, the
   CLI runner shared with the onboard `--skillstation` publish, and the
   `skillstation_alias` arm.

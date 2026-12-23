@@ -8,10 +8,10 @@ bee:
   lifecycle: active
   areas: [onboarding]
   required_context: [areas/onboarding/overview.md]
-  decisions: [55ff17ef (release-version parity is fail-closed across every distributed projection), 09b776b5 (both installers prove complete greenfield/brownfield postconditions before success), "fe6593c0 (runtime-lib downgrade refusal targets the vendored copy path; zero-mutation, self-install included)", 485e949a (honest status drift reference = the onboarding managed-hash ledger), "579bbad7 (status drift is report-only, stays a boolean + optional detail; fail-open on absent/legacy ledger)", "ce4eee19 (SRC-01..06 shipped as a pure shared classifier, wrap-not-replace, consumed by status + onboarding)", 21be04f7 (status gains a report-only source field; unknown/legacy never implicit source), cba8b832 (release-version single-source), 9927fafb (a switch that narrows what an upgrade compares must equally narrow what it claims), "6eacf846 (auto-approved shape+execution for installer-verify-orphan-drift, bypass total)", "053a49fa (retired library modules are removed on apply via a ledger-diff derivation, not a hand-maintained list)", "e0f3e40e (packages-restructure D1-D5: vendor payload relocated to packages/bee/, skills instruction-only, PLUGIN_ROOT-relative resolution)", "a25ef382 (packages-restructure D6: release manifest package_payload role for packages/bee, plugin_hook role repointed to packages/bee/hooks)", "80b64c20 (packages-engine-move D1-D5: onboarding/distribution engine relocated to packages/bee/scripts, strict-flag validation universal, migration-tooling pattern)", "809215be (packages-engine-move Gate 3: classifySource contract unchanged, HIVE_DIR split into ENGINE_DIR/PLUGIN_ROOT/SKILLS_ROOT, identityOk re-anchored falsifiable)", onboard-upgrade-safety D2-D4 (marker files are plan items; a failed write is reported; a missing skill version marker upgrades only proven-unchanged skills; CONTEXT.md)]
-  sources: ["installer-version-parity-1-3-1 locked rules (fail-closed release tuple, full projection parity, greenfield/brownfield end-to-end success contract; cells -4/-2/-3, 2026-07-16; field fix cells -5/-6)", "codex-harness-hardening cell codex-harness-hardening-1b-1 (runtime-lib downgrade guard R15; split-brain regression 3->0, 2026-07-15)", "codex-harness-hardening-1c cell codex-harness-hardening-1c-1 (honest status drift R16 via the onboarding managed-hash ledger; 5 drift tests, 2026-07-15)", "codex-harness-hardening-1d cells 1d-1/1d-2 (SRC-01..06 source-identity classifier R17 + status source field; 8 classifier/status tests, 2026-07-15)", "sticky-repo-hooks (cell sticky-hooks-1, 2026-07-13; found auditing 8 host projects after the v0.1.30 rollout)", "cell p49-force-downgrade-blast-radius-1 (PBI P49, v1.1.0 review P2; advisor-consulted)", "cell installer-verify-orphan-drift-1 (R27: retired-library removal on apply; repro was install.sh reporting version-parity failure/drift=true post-apply on a host still carrying a retired templates/lib module, 2026-07-24)", "docs/specs/onboarding.md#R15", "docs/specs/onboarding.md#R16", "docs/specs/onboarding.md#R17", "docs/specs/onboarding.md#R21", "docs/specs/onboarding.md#R22", "docs/specs/onboarding.md#R26", "docs/specs/onboarding.md#E8", "docs/specs/onboarding.md#P5", "docs/history/installer-verify-extra-drift/ (cell installer-verify-extra-drift-1: install.sh verify step tolerates extra-file-only drift, 2026-07-24)", "docs/history/packages-restructure/ (cells packages-restructure-1..4, 2026-07-25/26: vendor payload relocation, hook catalog move, distribution-surface roles, prose sweep)", docs/history/packages-engine-move/]
+  decisions: [55ff17ef (release-version parity is fail-closed across every distributed projection), 09b776b5 (both installers prove complete greenfield/brownfield postconditions before success), "fe6593c0 (runtime-lib downgrade refusal targets the vendored copy path; zero-mutation, self-install included)", 485e949a (honest status drift reference = the onboarding managed-hash ledger), "579bbad7 (status drift is report-only, stays a boolean + optional detail; fail-open on absent/legacy ledger)", "ce4eee19 (SRC-01..06 shipped as a pure shared classifier, wrap-not-replace, consumed by status + onboarding)", 21be04f7 (status gains a report-only source field; unknown/legacy never implicit source), cba8b832 (release-version single-source), 9927fafb (a switch that narrows what an upgrade compares must equally narrow what it claims), "6eacf846 (auto-approved shape+execution for installer-verify-orphan-drift, bypass total)", "053a49fa (retired library modules are removed on apply via a ledger-diff derivation, not a hand-maintained list)", "e0f3e40e (packages-restructure D1-D5: vendor payload relocated to packages/bee/, skills instruction-only, PLUGIN_ROOT-relative resolution)", "a25ef382 (packages-restructure D6: release manifest package_payload role for packages/bee, plugin_hook role repointed to packages/bee/hooks)", "80b64c20 (packages-engine-move D1-D5: onboarding/distribution engine relocated to packages/bee/scripts, strict-flag validation universal, migration-tooling pattern)", "809215be (packages-engine-move Gate 3: classifySource contract unchanged, HIVE_DIR split into ENGINE_DIR/PLUGIN_ROOT/SKILLS_ROOT, identityOk re-anchored falsifiable)", keep-edited-skills D1-D3 and D5 (an upgrade keeps and names each edited skill; CONTEXT.md), onboard-upgrade-safety D2-D4 (marker files are plan items; a failed write is reported; a missing skill version marker upgrades only proven-unchanged skills; CONTEXT.md)]
+  sources: ["installer-version-parity-1-3-1 locked rules (fail-closed release tuple, full projection parity, greenfield/brownfield end-to-end success contract; cells -4/-2/-3, 2026-07-16; field fix cells -5/-6)", "codex-harness-hardening cell codex-harness-hardening-1b-1 (runtime-lib downgrade guard R15; split-brain regression 3->0, 2026-07-15)", "codex-harness-hardening-1c cell codex-harness-hardening-1c-1 (honest status drift R16 via the onboarding managed-hash ledger; 5 drift tests, 2026-07-15)", "codex-harness-hardening-1d cells 1d-1/1d-2 (SRC-01..06 source-identity classifier R17 + status source field; 8 classifier/status tests, 2026-07-15)", "sticky-repo-hooks (cell sticky-hooks-1, 2026-07-13; found auditing 8 host projects after the v0.1.30 rollout)", "cell p49-force-downgrade-blast-radius-1 (PBI P49, v1.1.0 review P2; advisor-consulted)", "cell installer-verify-orphan-drift-1 (R27: retired-library removal on apply; repro was install.sh reporting version-parity failure/drift=true post-apply on a host still carrying a retired templates/lib module, 2026-07-24)", "docs/specs/onboarding.md#R15", "docs/specs/onboarding.md#R16", "docs/specs/onboarding.md#R17", "docs/specs/onboarding.md#R21", "docs/specs/onboarding.md#R22", "docs/specs/onboarding.md#R26", "docs/specs/onboarding.md#E8", "docs/specs/onboarding.md#P5", "docs/history/installer-verify-extra-drift/ (cell installer-verify-extra-drift-1: install.sh verify step tolerates extra-file-only drift, 2026-07-24)", "docs/history/packages-restructure/ (cells packages-restructure-1..4, 2026-07-25/26: vendor payload relocation, hook catalog move, distribution-surface roles, prose sweep)", docs/history/packages-engine-move/, "docs/history/keep-edited-skills/ (cells kes-1 and kes-2: kept copies and kept hub links)"]
   authoritative_for: "onboarding: release identity, version parity, and honest reporting"
-  anchors: [scripts/release-dirt.sh, packages/bee, packages/, .claude/skills, .agents/skills, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/build.rs, scripts/release.sh, packages/bee-rs/crates/bee/src/devtools/mod.rs, .github/workflows/ci.yml, .codex-plugin/plugin.json, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/tests/, packages/bee-rs/crates/bee/src/devtools/release_manifest.rs, packages/bee/, packages/bee-rs/crates/bee/src/hooks/, skills/, packages/bee/hooks/, packages/bee/hooks/claude-hooks.json, packages/bee/hooks/hooks.json, .opencode/skills/, scripts/install.sh, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, packages/bee-rs/crates/bee/src/onboard/unmarked.rs]
+  anchors: [scripts/release-dirt.sh, packages/bee, packages/, .claude/skills, .agents/skills, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/build.rs, scripts/release.sh, packages/bee-rs/crates/bee/src/devtools/mod.rs, .github/workflows/ci.yml, .codex-plugin/plugin.json, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/tests/, packages/bee-rs/crates/bee/src/devtools/release_manifest.rs, packages/bee/, packages/bee-rs/crates/bee/src/hooks/, skills/, packages/bee/hooks/, packages/bee/hooks/claude-hooks.json, packages/bee/hooks/hooks.json, .opencode/skills/, scripts/install.sh, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, packages/bee-rs/crates/bee/src/onboard/unmarked.rs, packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, scripts/install.ps1]
   verified_at: 2026-11-15
   verified_commit: a963c71a41249647b5aa15a64118f007f39c4c67
 ---
@@ -19,8 +19,9 @@ bee:
 # Onboarding — Release Identity, Version Parity, and Honest Reporting
 
 Read when: an upgrade is refused (`blocked_downgrade`, `version unresolvable
-for installed_skills`), ends with `write_failed`, keeps a skill, or you are
-changing a release or a version marker.
+for installed_skills`), ends with `write_failed`, keeps a skill (`it stays
+untouched`), lost a local skill edit, or you are changing a release or a version
+marker.
 
 Every rule in this concept protects the same property: **what a run reports must be
 what a project actually has.** A version claimed in one place and discovered in
@@ -211,9 +212,10 @@ disagree.
   decision e0f3e40e; cell packages-restructure-1).
 - **R31** — The two marker files of each repo skill root are plan items
   (`write_skill_stamp`), so the applied list names every file that apply writes (onboard-upgrade-safety D2).
-  A root that has its `bee-hive` skipped, or has a failed read or write, gets
-  neither file, so it does not claim a version it does not hold. A root that
-  keeps a skill gets only the render sidecar (R33).
+  A root that has a failed read or write, or has its `bee-hive` skipped for a
+  cause other than a kept skill, gets neither file, so it does not claim a
+  version it does not hold. A root that keeps a skill gets both files
+  (keep-edited-skills D3).
   An apply that changes nothing also leaves `.bee/onboarding.json` as it is; only
   a real change moves its `updated_at`.
 - **R32** — A write that fails in the project gives exit 1, status `write_failed`, a reason and `failed` rows, and the recorded version does not move (onboard-upgrade-safety D3).
@@ -222,16 +224,11 @@ disagree.
   Rejected: ignoring the write result, which reported `applied` with exit 0 on a
   read-only project.
 - **R33** — A skill root with neither a stamp nor a legacy marker, in a project that records a version in `.bee/onboarding.json`, uses that version and syncs or removes only skills proven unchanged (onboard-upgrade-safety D4).
-  Every other skill stays, each with a skipped row whose remedy is to delete the
-  folder and run the upgrade again. Proof is a bee alias marker, a match with
-  the render sidecar beside the root, or a match with the engine's git tag for
-  the recorded version. With no sidecar and no readable tag, onboard refuses the
-  apply (never forceable) and names the remedy. An engine installed without git
-  tags therefore depends on the sidecar. A root with a kept skill gets no
-  version marker. Its render sidecar lists only the skills that are not kept, so
-  each new upgrade can prove those skills again without a git tag. Without a recorded version the root stays unknown and R15 refuses it.
+  With no proof source at all, onboard refuses the apply (never forceable) and
+  names the remedy. The rules under "Kept skills in an upgrade" state the proof.
   Rejected: refusing every unmarked tree as unknown, which left such a
   project with no way to upgrade (`version unresolvable for installed_skills`).
+  Without a recorded version the root stays unknown and R15 refuses it.
 - **R30** — The release inventory records each file's executable bit as
   version control carries it, never the raw permission bits the filesystem
   reports. Raw filesystem bits are not comparable across machines: one
@@ -240,6 +237,34 @@ disagree.
   every one of its records as drifted when checked on another — on both the
   inventory surface and the installed-package proof. A checker running where
   the executable bit cannot be observed does not get to call it changed.
+
+## Kept skills in an upgrade
+
+- Each repo skill root, with or without a version marker, syncs or removes only skills proven unchanged (keep-edited-skills D1).
+  Each other differing skill stays and has one `{skill, target, reason}` row in
+  `skills.skipped` of the plan and of the apply. This includes a `bee-*` folder
+  that the project made itself, a design skill, and a design-only sync. Before,
+  the proof ran only for a root with no marker, so a normal upgrade removed the
+  edits of a project and reported success. Rejected: a force flag for all skills
+  (one word loses every edit), and a new key for kept rows (waggledance reads
+  `skills.skipped`).
+- Proof is the sidecar row, the engine tag of the version that the root records, or a mix of tag files and new source files (keep-edited-skills D2).
+  A CRLF copy of a proven file is equal. The mix finishes a half-finished sync,
+  but only when the engine has that release tag. An installer clone often has no
+  tag, and then the sidecar is the only proof. With a marker and no proof
+  source, each differing skill stays and is named, and the run continues. With
+  no marker and no proof source, onboard refuses (R33).
+- A root with a kept skill also gets its version marker, and its sidecar lists only the content that bee owns on disk (keep-edited-skills D3).
+  Picked design skills have rows. A kept or blocked skill has none. A
+  design-only sync changes only the design rows and does not write the marker.
+  The hub link keys of the sidecar are in
+  [the alias concept](skillstation-hub-skills-and-aliases.md).
+- To take the bee version of a kept skill, the owner deletes that skill folder and runs the upgrade again (keep-edited-skills D5).
+  The text output and both installers show one `kept` line for each such row.
+  The text output selects these rows by the words `it stays untouched` in the
+  reason, so a change of those words removes the line.
+- Limit: these rules do not cover the legacy skill home of the user
+  (`~/.claude/skills`).
 
 ## Edge Cases Settled
 
@@ -276,6 +301,10 @@ the cause was found.
 
 ## Pointers (implementation)
 
+- Kept skills: `unmarked.rs` has `protect` (the proof), `apply.rs` has
+  `wanted_skill_stamps` and `owned_skill_entries` (marker and sidecar rows), and
+  `mod.rs` has `text_lines` (the `kept` line). `scripts/install.sh` and
+  `scripts/install.ps1` filter that line.
 - Upgrade safety (R31-R33), all under `packages/bee-rs/crates/bee/src/onboard/`:
   search `apply.rs` for `Writes` and `skill_stamp_items`, `mod.rs` for
   `WRITE_FAILED`, `skills.rs` for `unmarked`, and `unmarked.rs` for `protect`.
