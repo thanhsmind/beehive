@@ -183,25 +183,30 @@ fn wanted_skill_stamps(skill_sync: &SkillSync, bee_version: &Option<String>) -> 
     let version = json!({
         "version": bee_version.as_ref().map(|v| json!(v)).unwrap_or(Value::Null)
     });
-    let mut sidecar_by_runtime: Vec<(&'static str, Value)> = Vec::new();
+    let mut entries_by_runtime: Vec<(&'static str, Vec<_>)> = Vec::new();
     let mut stamps = Vec::new();
     for t in &skill_sync.targets {
         let is_repo_root = T::REPO_SKILL_TARGETS.iter().any(|(kind, _)| *kind == t.kind);
-        if !is_repo_root || !t.kept.is_empty() || !matches!(t.mode, Some("sync") | Some("fresh")) {
+        if !is_repo_root || !matches!(t.mode, Some("sync") | Some("fresh")) {
             continue;
         }
         let runtime = runtime_for_target_kind(&t.kind);
-        if !sidecar_by_runtime.iter().any(|(r, _)| *r == runtime) {
+        if !entries_by_runtime.iter().any(|(r, _)| *r == runtime) {
             let entries = source_skill_digest_entries(&skill_sync.source_root, runtime);
-            sidecar_by_runtime.push((runtime, build_render_sidecar(runtime, &entries)));
+            entries_by_runtime.push((runtime, entries));
         }
-        let sidecar = &sidecar_by_runtime.iter().find(|(r, _)| *r == runtime).unwrap().1;
-        for (name, body) in [(T::RENDER_SIDECAR, sidecar), (T::SKILLS_VERSION_STAMP, &version)] {
+        let mut entries = entries_by_runtime.iter().find(|(r, _)| *r == runtime).unwrap().1.clone();
+        entries.retain(|(name, _)| !t.kept.iter().any(|k| k["skill"] == name.as_str()));
+        let mut bodies = vec![(T::RENDER_SIDECAR, build_render_sidecar(runtime, &entries))];
+        if t.kept.is_empty() {
+            bodies.push((T::SKILLS_VERSION_STAMP, version.clone()));
+        }
+        for (name, body) in bodies {
             stamps.push(SkillStamp {
                 kind: t.kind.clone(),
                 root: t.target_root.clone(),
                 path: t.target_root.join(name),
-                content: format!("{}\n", jsjson::stringify_pretty(body)),
+                content: format!("{}\n", jsjson::stringify_pretty(&body)),
             });
         }
     }
@@ -1341,7 +1346,11 @@ pub fn apply_computed_plan(
             let hive_skipped = skipped_skills.iter().any(|s| {
                 s["target"].as_str() == Some(stamp.kind.as_str()) && s["skill"].as_str() == Some("bee-hive")
             });
-            if hive_skipped || writes.failed_under(&stamp.root) || stamp.is_current() {
+            let hive_kept = skill_sync
+                .targets
+                .iter()
+                .any(|t| t.kind == stamp.kind && t.kept.iter().any(|k| k["skill"] == "bee-hive"));
+            if (hive_skipped && !hive_kept) || writes.failed_under(&stamp.root) || stamp.is_current() {
                 continue;
             }
             writes.begin("write_skill_stamp", &Value::Null, &json!(stamp.kind));
@@ -1417,10 +1426,13 @@ pub fn apply_computed_plan(
     }
     if !settled && writes.failed.is_empty() {
         writes.begin("write_onboarding", &Value::Null, &Value::Null);
-        writes.write(
+        let written = writes.write(
             &onboarding_path,
             format!("{}\n", jsjson::stringify_pretty(&onboarding_payload)).as_bytes(),
         );
+        if written && !applied.iter().any(|i| i["action"] == "write_onboarding") {
+            applied.push(json!({"action": "write_onboarding", "path": ".bee/onboarding.json"}));
+        }
     }
     if !writes.failed.is_empty() {
         applied.retain(|i| i["action"] != "write_onboarding");
@@ -1539,13 +1551,10 @@ fn copy_binary_atomic(src: &Path, target: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        if let Ok(meta) = std::fs::metadata(src) {
-            let mut perms = meta.permissions();
-            let mode = perms.mode() | 0o111;
-            perms.set_mode(mode);
-            let _ = std::fs::set_permissions(&tmp, perms);
-        } else {
-            let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755));
+        let mode = std::fs::metadata(src).map_or(0o755, |meta| meta.permissions().mode() | 0o111);
+        if let Err(error) = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(mode)) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(error);
         }
     }
     let res = std::fs::rename(&tmp, target);

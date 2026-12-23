@@ -1060,7 +1060,13 @@ pub fn apply_sync_skill(
                 let dest = join_rel(&target_dir, rel);
                 writes.check(&dest, write_file_atomic_random(&dest, &render(&raw)))
             }
-            Err(e) => writes.check::<()>(&source, Err(e)),
+            Err(e) => {
+                let named = format!("cannot read {}: {e}", source.display());
+                writes.check::<()>(
+                    &join_rel(&target_dir, rel),
+                    Err(std::io::Error::new(e.kind(), named)),
+                )
+            }
         };
     }
     None
