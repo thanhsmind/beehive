@@ -1,0 +1,116 @@
+{
+  "feature": "install-link-safe",
+  "lane": "small",
+  "decisions": [
+    "ded175e8-25d5-4d80-b8a1-438ec15c4418",
+    "08858e90-7f75-46c7-939f-2d7939f396f7"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test installer_contracts",
+  "id": "ils-1",
+  "title": "Replace a linked bee binary instead of writing through it",
+  "role": "code",
+  "deps": [],
+  "files": [
+    "scripts/install.sh",
+    "scripts/install.ps1",
+    "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+  ],
+  "read_first": [
+    "docs/history/install-link-safe/CONTEXT.md",
+    "scripts/install.sh",
+    "scripts/install.ps1",
+    "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+  ],
+  "action": "First add a unix test to installer_contracts.rs with the existing sandbox helpers (prepare_install_sh_sandbox, run_install_sh_args). The target host has .bee/bin/bee as a symlink to a file with known bytes outside the target. Run install.sh with --yes. Expect exit 0, the outside file with the same bytes, and .bee/bin/bee as a regular executable file with the bytes of the built bee. Run it and record that it is red because the outside file changed. Then fix scripts/install.sh at the line cp \"$BEE_BIN\" \"$TARGET_DIR/.bee/bin/$HOST_BEE_NAME\": copy to a new name in the same folder that has the process id in it, make it executable, then mv -f onto the final name. When a step fails, remove only that one new file by its explicit path and call fail with the same message as now. Do the same in scripts/install.ps1 at Copy-Item $beeBin with Copy-Item to a new name and Move-Item -Force. Keep install.ps1 pure ASCII. Add one contract test that reads install.ps1 and fails when Copy-Item writes direct to $hostBeeName. Keep all present tests green. Write no code comments. Never run an installer with a real checkout as the target; use only test sandboxes in a temp folder.",
+  "must_haves": {
+    "truths": [
+      "install.sh leaves the file behind a linked .bee/bin/bee with the same bytes",
+      "After the install the target has its own regular executable .bee/bin/bee",
+      "install.ps1 copies to a new name and renames it into place"
+    ],
+    "prohibitions": [
+      "No code comment",
+      "No change to release.sh or a workflow file"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ils-w1",
+    "outcome": "Both installers copy the binary to a new name and rename it onto .bee/bin/bee, so a linked binary is replaced and never written through",
+    "files_changed": [
+      "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md",
+      "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
+      "scripts/install.ps1",
+      "scripts/install.sh"
+    ],
+    "deviations": [
+      "sync-ack: Searched docs/knowledge for text on how the installers place the binary: only the installer concept covers it and this commit updates it; the other concepts anchor the same files for other subjects"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T19:42:29.498Z",
+    "behavior_change": true,
+    "verification_evidence": "34 passed; the 2 new tests were red on the old lines; the suite covers both scripts; install.ps1 has a text test only",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test installer_contracts",
+    "claimed_at": "2026-12-23T19:40:16.763Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md"
+    ],
+    "sync_ack": "Searched docs/knowledge for text on how the installers place the binary: only the installer concept covers it and this commit updates it; the other concepts anchor the same files for other subjects",
+    "mistakes": [
+      {
+        "wrong": "Redirected output to a TMPDIR variable path and the write guard refused it",
+        "better": "pipe straight into the parser",
+        "fix_at": "none"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 56,
+    "report": {
+      "outcome": "Both installers copy the binary to a new name and rename it onto .bee/bin/bee, so a linked binary is replaced and never written through",
+      "commit": "88f753d77b5eb8ba4ae05aec044c3fc6be6a35bf",
+      "files": [
+        "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md",
+        "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
+        "scripts/install.ps1",
+        "scripts/install.sh"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test installer_contracts — green:unit — 34 passed; the 2 new tests were red on the old lines; the suite covers both scripts; install.ps1 has a text test only",
+      "deviations": [],
+      "patch_id": "25e4c4104d1a0d58b5f065883643193b06d6709b"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "install.sh leaves the file behind a linked .bee/bin/bee with the same bytes",
+            "artifact": "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+          },
+          {
+            "requirement": "After the install the target has its own regular executable .bee/bin/bee",
+            "artifact": "scripts/install.sh"
+          },
+          {
+            "requirement": "install.ps1 copies to a new name and renames it into place",
+            "artifact": "scripts/install.ps1"
+          }
+        ],
+        "recorded_at": "2026-12-23T19:48:26.092Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}
