@@ -4813,3 +4813,186 @@ fn a_second_onboard_after_the_dispatch_append_is_a_no_op() {
     apply(&fx, &[]);
     assert_eq!(read_claude_md(&fx), after_first);
 }
+
+const NEXT_VERSION: &str = "10.0.0";
+
+fn bump_source(fx: &Fixture) {
+    for manifest in [".claude-plugin", ".codex-plugin"] {
+        write(
+            &fx.root.join(manifest).join("plugin.json"),
+            &format!("{{\"version\":\"{NEXT_VERSION}\"}}"),
+        );
+    }
+}
+
+fn long_name() -> String {
+    format!("{}.md", "n".repeat(245))
+}
+
+fn apply_coded(fx: &Fixture) -> (String, Value) {
+    let (code, payload) = run_with_root(
+        &fx.root,
+        &["--repo-root", fx.repo.to_str().unwrap(), "--json", "--apply"],
+    );
+    (format!("{code:?}"), payload)
+}
+
+fn recorded_version(fx: &Fixture) -> Value {
+    read_json(&fx.repo.join(".bee").join("onboarding.json"))["bee_version"].clone()
+}
+
+fn failed_rows(payload: &Value) -> Vec<Value> {
+    payload["failed"].as_array().cloned().unwrap_or_default()
+}
+
+fn assert_write_failed(code: &str, payload: &Value, action: &str, path: &str) {
+    assert_eq!(code, format!("{:?}", ExitCode::from(1)), "{payload}");
+    assert_eq!(payload["status"], "write_failed", "{payload}");
+    let rows = failed_rows(payload);
+    let row = rows
+        .iter()
+        .find(|r| r["action"] == action && r["path"].as_str().unwrap_or("").starts_with(path))
+        .unwrap_or_else(|| panic!("no {action} row for {path}: {rows:?}"));
+    assert!(!row["error"].as_str().unwrap().is_empty());
+    let reason = payload["reason"].as_str().unwrap();
+    assert!(reason.contains(rows[0]["path"].as_str().unwrap()), "{reason}");
+    assert!(reason.contains(rows[0]["error"].as_str().unwrap()), "{reason}");
+    assert!(reason.contains("run the same command again"), "{reason}");
+    for key in ["applied", "recheck", "recheck_plan", "skills", "notices"] {
+        assert!(payload.get(key).is_some(), "{key} is kept: {payload}");
+    }
+}
+
+#[test]
+fn a_project_file_that_cannot_be_written_fails_the_apply_and_keeps_the_version() {
+    let fx = fixture();
+    apply(&fx, &[]);
+    bump_source(&fx);
+    let leader = fx.repo.join(".bee").join("LEADER.md");
+    std::fs::remove_file(&leader).unwrap();
+    std::fs::create_dir_all(leader.join("in-the-way")).unwrap();
+
+    let (code, a) = apply_coded(&fx);
+
+    assert_write_failed(&code, &a, "copy_leader", ".bee/LEADER.md");
+    assert!(!actions(&a, "applied").contains(&"copy_leader".to_string()), "{a}");
+    assert!(!actions(&a, "applied").contains(&"write_onboarding".to_string()), "{a}");
+    assert_eq!(recorded_version(&fx), VERSION);
+}
+
+#[test]
+fn a_skill_file_that_cannot_be_written_fails_the_apply_and_withholds_that_root_stamps() {
+    let fx = fixture();
+    apply(&fx, &["--runtime", "claude"]);
+    bump_source(&fx);
+    write(&fx.root.join("skills").join("bee-hive").join(long_name()), "new\n");
+    let stamp = fx.repo.join(".claude").join("skills").join(".bee-skills-version.json");
+    let sidecar = fx.repo.join(".claude").join("skills").join(".bee-render.json");
+    let before = (std::fs::read(&stamp).unwrap(), std::fs::read(&sidecar).unwrap());
+
+    let (code, a) = apply_coded(&fx);
+
+    assert_write_failed(&code, &a, "sync_skill", ".claude/skills/bee-hive/");
+    assert!(
+        !a["applied"].as_array().unwrap().iter().any(|i| i["action"] == "sync_skill"
+            && i["target"] == "repo-claude"
+            && i["skill"] == "bee-hive"),
+        "{a}"
+    );
+    assert_eq!((std::fs::read(&stamp).unwrap(), std::fs::read(&sidecar).unwrap()), before);
+    assert_eq!(recorded_version(&fx), VERSION);
+}
+
+#[test]
+fn a_skill_marker_that_cannot_be_written_fails_that_root_and_the_others_finish() {
+    let fx = fixture();
+    let agents = fx.repo.join(".agents").join("skills");
+    std::fs::create_dir_all(agents.join(".bee-render.json").join("in-the-way")).unwrap();
+
+    let (code, a) = apply_coded(&fx);
+
+    assert_write_failed(&code, &a, "write_skill_stamp", ".agents/skills/.bee-render.json");
+    assert!(!agents.join(".bee-skills-version.json").exists());
+    assert!(!fx.repo.join(".bee").join("onboarding.json").exists());
+    assert!(fx.repo.join(".claude").join("skills").join(".bee-skills-version.json").is_file());
+}
+
+#[test]
+fn an_unwritable_onboarding_json_fails_the_apply() {
+    let fx = fixture();
+    apply(&fx, &[]);
+    bump_source(&fx);
+    std::fs::create_dir_all(fx.repo.join(".bee").join("onboarding.json.tmp")).unwrap();
+
+    let (code, a) = apply_coded(&fx);
+
+    assert_write_failed(&code, &a, "write_onboarding", ".bee/onboarding.json");
+    assert!(!actions(&a, "applied").contains(&"write_onboarding".to_string()), "{a}");
+    assert_eq!(recorded_version(&fx), VERSION);
+}
+
+#[test]
+fn a_clean_upgrade_exits_zero_with_no_failed_key() {
+    let fx = fixture();
+    apply(&fx, &[]);
+    bump_source(&fx);
+
+    let (code, a) = apply_coded(&fx);
+
+    assert_eq!(code, format!("{:?}", ExitCode::SUCCESS), "{a}");
+    assert_eq!(a["status"], "applied");
+    assert_eq!(a["recheck"], "up_to_date", "{a}");
+    assert!(a.get("failed").is_none());
+    assert!(a.get("reason").is_none());
+    assert_eq!(recorded_version(&fx), NEXT_VERSION);
+}
+
+#[test]
+fn a_write_that_fails_in_the_user_home_is_a_skipped_row_and_not_a_failure() {
+    let fx = fixture();
+    let home = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(home.path().join("bee-hive")).unwrap();
+    write(&fx.root.join("skills").join("bee-hive").join(long_name()), "new\n");
+    let engine = Engine::from_plugin_root(fx.root.clone());
+    let options = test_options(None, false);
+    let mut computed = super::plan::compute_plan(&engine, &fx.repo, &options);
+    computed.plan.push(json!({
+        "action": "refresh_legacy_global_skill", "skill": "bee-hive", "target": "legacy-global",
+        "path": "bee-hive", "source": fx.root.join("skills").to_string_lossy(),
+    }));
+    computed.skill_sync.legacy_refresh = Some(super::skills::LegacyRefresh {
+        target_root: home.path().to_path_buf(),
+        items: Vec::new(),
+    });
+
+    let super::apply::ApplyOutcome::Ok(result) =
+        super::apply::apply_computed_plan(&engine, &fx.repo, &options, computed)
+    else {
+        panic!("the apply must not be refused");
+    };
+
+    assert!(!result.applied.iter().any(|i| i["action"] == "refresh_legacy_global_skill"));
+    let skipped = result.skills["skipped"].as_array().unwrap();
+    assert!(
+        skipped.iter().any(|s| s["target"] == "legacy-global"
+            && s["reason"].as_str().unwrap().contains(&long_name())),
+        "{skipped:?}"
+    );
+    assert_eq!(recorded_version(&fx), VERSION);
+}
+
+#[test]
+fn verify_only_apply_reports_a_failed_write() {
+    let (_dir, repo) = engine_free_host(Some(HOST_ONBOARDING));
+    write(&repo.join(".agents").join("skills"), "in the way\n");
+
+    let (code, payload) = verify_only(&repo, &["--apply"]);
+
+    assert_eq!(format!("{code:?}"), format!("{:?}", ExitCode::from(1)), "{payload}");
+    assert_eq!(payload["status"], "write_failed", "{payload}");
+    assert!(!failed_rows(&payload).is_empty(), "{payload}");
+    assert!(
+        !payload["applied"].as_array().unwrap().iter().any(|i| i["target"] == "repo-agents"),
+        "{payload}"
+    );
+}
