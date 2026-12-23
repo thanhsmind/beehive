@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "onboard-upgrade-safety",
   "mode": "standard",
-  "phase": "compounding",
+  "phase": "idle",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,7 +11,7 @@
     "uat": false
   },
   "summary": "Feature \"onboard-upgrade-safety\" started at phase \"exploring\" (lane).",
-  "next_action": "close",
+  "next_action": "bee close finished \"onboard-upgrade-safety\" — feature is closed.",
   "created_at": "2026-12-23T08:51:36.306Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
