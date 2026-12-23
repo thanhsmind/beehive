@@ -1061,7 +1061,8 @@ fn paseo_cli_for(main_root: &Path) -> Option<Box<dyn crate::herding::paseo::Pase
 
 fn paseo_live_ids(cli: &dyn crate::herding::paseo::PaseoCli) -> Option<Vec<String>> {
     let stdout = cli.call(&crate::herding::paseo::ls_all_argv()).ok()?;
-    let agents = crate::herding::paseo::parse_ls_agents_checked(&stdout)?;
+    crate::herding::paseo::parse_ls_agents_checked(&stdout)?;
+    let agents = crate::herding::paseo::parse_ls_agents_not_dead(&stdout);
     Some(agents.into_iter().filter(|(_, _, archived)| !archived).map(|(id, _, _)| id).collect())
 }
 

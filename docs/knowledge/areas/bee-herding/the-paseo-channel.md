@@ -403,6 +403,8 @@ The command `bee herding permit` resolves a pending tool permission. When a Pase
 
 Occupancy counting adds every unarchived Paseo agent id to the live pane ids, and the wave ledger selects the workers among them. A readable Paseo list alone gives a live count, so a host with no herdr or tmux server can pass the concurrency limit.
 
+The live count also leaves out an agent whose list status is `closed` or `error`, because dead workers held slots until the limit refused every start; a row with no status or an unknown one still counts, so the limit errs to fewer workers.
+
 The agent list is asked for with no label filter. A key-only filter was rejected: Paseo 0.22.4 answers `INVALID_LABEL: Invalid label format`, the count dropped to the timer fallback, and every run was refused with `limits.unverifiable`. The `key=value` form still works and stays for the search of one job. The list includes archived agents, which each caller must drop, so the orphan sweep still sees an archived agent as missing. The orphan sweep runs only when a pane list is readable; a Paseo list alone does not start it.
 
 The command `bee herding pane read` shows the recent log tail of a Paseo worker with `paseo logs`.
