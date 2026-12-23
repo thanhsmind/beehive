@@ -2,7 +2,7 @@ use super::render::{
     render_skill_bytes, runtime_for_target_kind, skill_digest, walk_skill_tree, Walk,
 };
 use super::skills::{
-    frontmatter_description, frontmatter_disables_model, SkillTarget, TargetBlocked,
+    frontmatter_description, frontmatter_disables_model, managed_kind, SkillTarget, TargetBlocked,
 };
 use super::source::{read_host_version_strict, read_manifest_version_strict, Engine};
 use super::templates::{
@@ -33,6 +33,7 @@ pub(crate) struct Links {
     recorded_edited: BTreeSet<String>,
     owned: BTreeMap<String, String>,
     edited: BTreeSet<String>,
+    kind: String,
 }
 
 fn link_root(repo_root: &Path) -> PathBuf {
@@ -40,8 +41,7 @@ fn link_root(repo_root: &Path) -> PathBuf {
 }
 
 fn link_sidecar(root: &Path) -> Option<Value> {
-    read_json_if_exists(&root.join(RENDER_SIDECAR))
-        .filter(|s| s["schema"] == RENDER_SCHEMA && s["target_runtime"] == LINK_RUNTIME)
+    read_json_if_exists(&root.join(RENDER_SIDECAR)).filter(|s| s["schema"] == RENDER_SCHEMA)
 }
 
 fn sidecar_links(sidecar: &Value) -> (BTreeMap<String, String>, BTreeSet<String>) {
@@ -97,6 +97,7 @@ impl Links {
             version,
             rows: rows.into_iter().collect(),
             recorded_edited,
+            kind: managed_kind(repo_root, LINK_KIND).to_string(),
             ..Links::default()
         };
         for entry in std::fs::read_dir(&root).into_iter().flatten().flatten() {
@@ -174,6 +175,10 @@ impl Links {
         )
     }
 
+    pub(super) fn recorded_in(&self, kind: &str) -> bool {
+        self.kind == kind
+    }
+
     pub(super) fn adopt(&mut self, dir: &Path, id: &str) {
         let Ok(bytes) = std::fs::read(dir.join(LINK_FILE)) else { return };
         self.edited.remove(id);
@@ -183,7 +188,8 @@ impl Links {
     pub(super) fn after(&self, plan: &[Value]) -> (BTreeMap<String, String>, BTreeSet<String>) {
         let mut owned = self.owned.clone();
         for item in plan {
-            if item["target"].as_str().unwrap_or(LINK_KIND) != LINK_KIND {
+            let target = item["target"].as_str().unwrap_or(LINK_KIND);
+            if target != LINK_KIND && target != self.kind {
                 continue;
             }
             let name = skill_of(item);

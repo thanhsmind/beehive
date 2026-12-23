@@ -3629,6 +3629,34 @@ mod skillstation_alias {
         assert_eq!(a["recheck"], "up_to_date");
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_hub_link_in_a_shared_skill_folder_keeps_its_row_and_its_edit() {
+        let fx = fixture();
+        let _hub = hub(&[("statechart", true)]);
+        std::fs::create_dir_all(fx.repo.join(".agents/skills")).unwrap();
+        std::fs::create_dir_all(fx.repo.join(".claude")).unwrap();
+        std::os::unix::fs::symlink("../.agents/skills", fx.repo.join(".claude/skills")).unwrap();
+        apply(&fx, &[]);
+        let sidecar = read_json(&fx.repo.join(".agents/skills/.bee-render.json"));
+        assert_eq!(sidecar["links"][0]["name"], "statechart", "{sidecar}");
+        let again = apply(&fx, &[]);
+        assert_eq!(again["applied"], json!([]), "{again}");
+        assert!(skipped(&again).is_empty(), "{again}");
+
+        let file = alias_file(&fx, "statechart");
+        let edited =
+            std::fs::read_to_string(&file).unwrap().replace("A hub skill.", "My own words.");
+        write(&file, &edited);
+        for round in 0..2 {
+            let a = apply(&fx, &[]);
+            let skips = skipped(&a);
+            assert_eq!(skips.len(), 1, "{round}: {a}");
+            assert_eq!(skips[0]["skill"], "statechart", "{round}: {a}");
+            assert_eq!(std::fs::read_to_string(&file).unwrap(), edited, "{round}");
+        }
+    }
+
     fn edited_alias(fx: &Fixture) -> String {
         let file = alias_file(fx, "statechart");
         let edited = format!("{}my line\n", std::fs::read_to_string(&file).unwrap());
@@ -4412,6 +4440,42 @@ mod principles_on_the_hub {
         apply(&fx, &["--runtime", "claude", "--skillstation"]);
         for id in IDS {
             assert!(!fx.repo.join(".claude").join("skills").join(id).exists(), "{id}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_shared_skill_folder_in_hub_mode_settles_after_one_apply() {
+        for argv in [vec![], vec!["--skillstation"]] {
+            let fx = fixture();
+            for id in IDS {
+                write(&fx.root.join("skills").join(id).join("SKILL.md"), "principle\n");
+            }
+            std::fs::create_dir_all(fx.repo.join(".agents/skills")).unwrap();
+            std::fs::create_dir_all(fx.repo.join(".claude")).unwrap();
+            std::os::unix::fs::symlink("../.agents/skills", fx.repo.join(".claude/skills")).unwrap();
+            go_hub(&fx);
+            let _hub = hub(&all_active());
+
+            let first = plan(&fx, &argv);
+            assert!(principle_removals(&first).is_empty(), "{argv:?}: {first}");
+            apply(&fx, &argv);
+
+            for id in IDS {
+                let file = fx.repo.join(".agents/skills").join(id).join("SKILL.md");
+                let text = std::fs::read_to_string(&file).unwrap();
+                assert!(!text.contains("skillstation_alias"), "{argv:?} {id}: {text}");
+            }
+            let planned = plan(&fx, &argv);
+            assert!(
+                planned["plan"].as_array().unwrap().iter().all(|i| {
+                    !matches!(
+                        i["action"].as_str(),
+                        Some("sync_skill" | "remove_skill" | "skillstation_alias" | "write_skill_stamp")
+                    )
+                }),
+                "{argv:?}: {planned}"
+            );
         }
     }
 
@@ -6607,23 +6671,40 @@ mod unmarked_marker {
     }
 
     #[cfg(unix)]
+    fn link_skill_roots(fx: &Fixture, link: &str, real: &str) {
+        std::fs::create_dir_all(fx.repo.join(real).join("skills")).unwrap();
+        std::fs::create_dir_all(fx.repo.join(link)).unwrap();
+        std::os::unix::fs::symlink(format!("../{real}/skills"), fx.repo.join(link).join("skills")).unwrap();
+    }
+
+    #[cfg(unix)]
     #[test]
     fn a_skill_root_linked_to_another_root_keeps_an_edit_and_upgrades_the_rest() {
-        let fx = source_fixture();
-        write(&fx.root.join("skills/bee-notes/SKILL.md"), "notes\n");
-        std::fs::create_dir_all(fx.repo.join(".agents/skills")).unwrap();
-        std::fs::create_dir_all(fx.repo.join(".claude")).unwrap();
-        std::os::unix::fs::symlink("../.agents/skills", fx.repo.join(".claude/skills")).unwrap();
-        apply(&fx, &[]);
-        write(&skill_file(&fx, ".agents", "bee-notes"), "my notes\n");
-        next_source(&fx);
+        for (link, real) in [(".claude", ".agents"), (".agents", ".claude")] {
+            let fx = source_fixture();
+            write(&fx.root.join("skills/bee-notes/SKILL.md"), "notes\n");
+            link_skill_roots(&fx, link, real);
+            apply(&fx, &[]);
+            assert_second_apply_is_empty(&fx);
+            write(&skill_file(&fx, real, "bee-notes"), "my notes\n");
+            next_source(&fx);
+            let want = vec![row("repo-agents", "bee-notes")];
 
-        let (_, a) = apply_coded(&fx);
+            let p = plan(&fx, &[]);
+            assert_eq!(all_kept(&p), want, "{link}: {p}");
+            let (_, a) = apply_coded(&fx);
 
-        assert_eq!(read(&skill_file(&fx, ".agents", "bee-notes")), "my notes\n", "{a}");
-        assert_eq!(read(&skill_file(&fx, ".agents", "bee-hive")), "hive two\n", "{a}");
-        for target in ["repo-agents", "repo-claude"] {
-            assert!(all_kept(&a).contains(&row(target, "bee-notes")), "{target}: {a}");
+            assert_eq!(all_kept(&a), want, "{link}: {a}");
+            assert_eq!(a["recheck"], "up_to_date", "{link}: {a}");
+            assert_eq!(read(&skill_file(&fx, real, "bee-notes")), "my notes\n", "{a}");
+            assert_eq!(read(&skill_file(&fx, real, "bee-hive")), "hive two\n", "{a}");
+            assert_second_apply_is_empty(&fx);
+
+            std::fs::remove_dir_all(skill_dir(&fx, real, "bee-notes")).unwrap();
+            let (_, back) = apply_coded(&fx);
+            assert!(all_kept(&back).is_empty(), "{link}: {back}");
+            assert_eq!(read(&skill_file(&fx, real, "bee-notes")), "notes\nnew\n");
+            assert_second_apply_is_empty(&fx);
         }
     }
 }

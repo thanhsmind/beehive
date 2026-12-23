@@ -19,7 +19,7 @@ use super::source::{
     skill_sync_targets, skills_target_root, unknown_versions_triple, compare_versions, Engine,
     ReleaseIdentity, VersionState,
 };
-use super::templates::SKILLS_VERSION_STAMP;
+use super::templates::{REPO_SKILL_TARGETS, SKILLS_VERSION_STAMP};
 use super::util::{
     entry_identity, exists, is_under, join_rel, lstat_if_exists, path_resolve, read_text_if_exists,
     realpath,
@@ -749,6 +749,22 @@ fn compute_legacy_global_refresh(
     out
 }
 
+pub(super) fn managed_kind<'a>(repo_root: &Path, kind: &'a str) -> &'a str {
+    let real = |wanted: &str| {
+        let (_, segments) = REPO_SKILL_TARGETS.iter().find(|(k, _)| *k == wanted)?;
+        realpath(&segments.iter().fold(repo_root.to_path_buf(), |dir, part| dir.join(part)))
+    };
+    let Some(folder) = real(kind) else { return kind };
+    if !realpath(repo_root).is_some_and(|repo| is_under(&folder, &repo)) {
+        return kind;
+    }
+    REPO_SKILL_TARGETS
+        .iter()
+        .rev()
+        .find(|(k, _)| real(k).as_ref() == Some(&folder))
+        .map_or(kind, |(k, _)| *k)
+}
+
 /// computeSkillSync (l. 1547): D2 resolution over ALL sync targets.
 pub fn compute_skill_sync(
     engine: &Engine,
@@ -858,6 +874,7 @@ pub fn compute_skill_sync(
             target_root,
         }));
     }
+    targets.retain(|t| managed_kind(repo_root, &t.kind) == t.kind);
     super::unmarked::protect(engine, repo_root, &mut targets);
     let mut blocked = aggregate_skill_blocked(&targets);
     if blocked.is_none() {
@@ -892,6 +909,7 @@ pub fn compute_design_sync(
         realpath(repo_root).unwrap_or_else(|| path_resolve(&repo_root.to_string_lossy()));
     let mut targets: Vec<SkillTarget> = skill_sync_targets(repo_root, false)
         .into_iter()
+        .filter(|(kind, _)| managed_kind(repo_root, kind) == kind)
         .map(|(kind, target_root)| {
             let target_exists = exists(&target_root);
             let mut target = SkillTarget {

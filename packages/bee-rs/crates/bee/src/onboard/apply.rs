@@ -204,7 +204,7 @@ fn wanted_skill_stamps(
         if !design_only {
             let mut body =
                 build_render_sidecar(runtime, &owned_skill_entries(skill_sync, t, plan));
-            if t.kind == "repo-claude" {
+            if links.recorded_in(&t.kind) {
                 set_links(&mut body, &owned_links, &edited_links);
             }
             bodies.push((T::RENDER_SIDECAR, body));
@@ -212,7 +212,7 @@ fn wanted_skill_stamps(
         } else if t.blocked.is_none()
             && let Some(mut body) = refreshed_design_rows(skill_sync, t, plan, runtime)
         {
-            if t.kind == "repo-claude" {
+            if links.recorded_in(&t.kind) {
                 set_links(&mut body, &owned_links, &edited_links);
             }
             bodies.push((T::RENDER_SIDECAR, body));

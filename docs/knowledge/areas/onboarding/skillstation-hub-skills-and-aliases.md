@@ -8,8 +8,8 @@ bee:
   lifecycle: active
   areas: [onboarding]
   required_context: [areas/onboarding/overview.md]
-  decisions: [skillstation-aliases D1-D9 (a bee skillstation verb group checks the hub skills bee relies on and writes a small alias skill so /<id> works; CONTEXT.md), skillstation-onboard-aliases D1-D7 (install and onboard write the aliases by default; the hub changes only behind --skillstation; CONTEXT.md), "skillstation-principles D1-D5, D8-D10, D12-D14 (skillstation.principles hub serves the bee-principle skills to Claude Code; CONTEXT.md)", skillstation-human-skills D1-D5 (five human-started bee skills join the hub-served set and get /<id> aliases; CONTEXT.md), skillstation-more-skills D1-D3 (nine more engine skills join the set; an alias keeps disable-model-invocation; bee-deploying publishes once; CONTEXT.md), onboard-upgrade-safety D1 (a failed hub read keeps the installed hub layout; CONTEXT.md), keep-edited-skills D4 (an edited hub link stays; CONTEXT.md)]
-  sources: [skillstation-aliases cell ssa-1 (2026-11-14; the verb group), skillstation-aliases cell ssa-2 (2026-11-14; this concept and the README section), skillstation-onboard-aliases cells sooa-1 and sooa-2 (2026-11-14; onboard and install write the aliases), "skillstation-principles cells ssp-1 to ssp-3, ssp-6, ssp-7, ssp-9 (2026-11-14; hub-served principles)", keep-edited-skills cell kes-2 (2026-12-23; kept hub links)]
+  decisions: [skillstation-aliases D1-D9 (a bee skillstation verb group checks the hub skills bee relies on and writes a small alias skill so /<id> works; CONTEXT.md), skillstation-onboard-aliases D1-D7 (install and onboard write the aliases by default; the hub changes only behind --skillstation; CONTEXT.md), "skillstation-principles D1-D5, D8-D10, D12-D14 (skillstation.principles hub serves the bee-principle skills to Claude Code; CONTEXT.md)", skillstation-human-skills D1-D5 (five human-started bee skills join the hub-served set and get /<id> aliases; CONTEXT.md), skillstation-more-skills D1-D3 (nine more engine skills join the set; an alias keeps disable-model-invocation; bee-deploying publishes once; CONTEXT.md), onboard-upgrade-safety D1 (a failed hub read keeps the installed hub layout; CONTEXT.md), keep-edited-skills D4 and D6 (an edited hub link stays, also in a shared skill folder; CONTEXT.md)]
+  sources: [skillstation-aliases cell ssa-1 (2026-11-14; the verb group), skillstation-aliases cell ssa-2 (2026-11-14; this concept and the README section), skillstation-onboard-aliases cells sooa-1 and sooa-2 (2026-11-14; onboard and install write the aliases), "skillstation-principles cells ssp-1 to ssp-3, ssp-6, ssp-7, ssp-9 (2026-11-14; hub-served principles)", keep-edited-skills cells kes-2 and kes-5 (2026-12-23; kept hub links)]
   authoritative_for: "onboarding: the bee skillstation verb group"
   anchors: [packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/onboard/agents.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, packages/bee-rs/crates/bee/src/onboard/unmarked.rs, scripts/install.sh]
   verified_at: 2026-12-13
@@ -78,14 +78,22 @@ cannot change their result (skillstation-onboard-aliases D6).
 - The marker line alone does not prove that bee owns the text, because a project can edit a link and keep that line (keep-edited-skills D4).
   An unchanged link folder holds only SKILL.md, and that file matches its
   `links` row in the sidecar or, with no row, equals a known bee alias text.
+  With no row, when the engine tag has the skill, the description must also
+  equal the tag text or the present engine text.
   An edited link stays and is named, for a hub text change and for the switch in
   each direction. An older bee text stays in the known list, so that an unedited
   old link still upgrades; add the old text there when the alias render changes.
 - The sidecar of `.claude/skills` has two optional keys, `links` and `edited_links`.
   `links` records the links that bee owns. `edited_links` remembers a link seen
   as edited, because with no engine tag an edit of the description alone looks
-  like a known alias text. Limit: a link with no row, in an engine with no tag,
-  cannot show such an edit the first time.
+  like a known alias text. Limit: a link with no row cannot show such an edit
+  the first time in an engine with no tag. For a related hub skill this limit
+  applies also when the engine has a tag, because the tag does not have the skill.
+- When skill roots are one real folder, the `links` and `edited_links` rows go in the sidecar of that folder (keep-edited-skills D6).
+  That sidecar can name a runtime other than `claude`. A reader that accepts
+  only `claude` loses the rows, and then an edit of a related hub link is not
+  seen. The other shared-folder rules are in
+  [the release concept](release-identity-and-version-parity.md).
 - To take the bee version of a kept link, the owner deletes the folder and runs
   the upgrade again, or runs `bee skillstation alias <id> --force`.
 - An alias is written only for a skill that is active on the hub. A draft is not

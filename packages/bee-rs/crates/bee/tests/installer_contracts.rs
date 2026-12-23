@@ -857,3 +857,113 @@ fn install_ps1_design_offer_reads_the_field_and_gates_the_terminal_read_host() {
     }
     assert!(field < ask, "install.ps1 asks for design packs before it reads the offer");
 }
+
+#[cfg(unix)]
+fn clone_install_sh(sandbox: &std::path::Path, recorded: &str) -> (bool, String, String) {
+    use std::os::unix::fs::PermissionsExt;
+    let mut args = prepare_install_sh_sandbox(sandbox);
+    let origin = sandbox.join("src");
+    let git = |argv: &[&str]| {
+        let done = std::process::Command::new("git")
+            .current_dir(&origin)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"])
+            .args(argv)
+            .status()
+            .unwrap();
+        assert!(done.success(), "git {argv:?} failed in the origin");
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["add", "-A", "-f"]);
+    git(&["commit", "-q", "-m", "old"]);
+    git(&["tag", "v1.2.3"]);
+    git(&["commit", "-q", "--allow-empty", "-m", "new"]);
+
+    std::fs::write(
+        sandbox.join("home/.gitconfig"),
+        format!(
+            "[url \"file://{}\"]\n\tinsteadOf = https://github.com/thanhsmind/beehive.git\n",
+            origin.display()
+        ),
+    )
+    .unwrap();
+    let found = std::process::Command::new("sh").args(["-c", "command -v git"]).output().unwrap();
+    let real = String::from_utf8(found.stdout).unwrap().trim().to_string();
+    let log = sandbox.join("git.log");
+    let wrapper = sandbox.join("bin/git");
+    std::fs::write(
+        &wrapper,
+        format!(
+            "#!/bin/sh\n'{real}' \"$@\"\ncode=$?\ncase \" $* \" in\n*' fetch '*) echo \"call $*\" >> '{log}'; '{real}' -C \"$2\" tag -l >> '{log}' ;;\nesac\nexit $code\n",
+            log = log.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let host = sandbox.join("host");
+    std::fs::create_dir_all(host.join(".bee")).unwrap();
+    std::fs::write(
+        host.join(".bee/onboarding.json"),
+        serde_json::json!({"schema_version": "1.0", "bee_version": recorded}).to_string(),
+    )
+    .unwrap();
+
+    let lone = sandbox.join("lone");
+    std::fs::create_dir_all(&lone).unwrap();
+    std::fs::copy(&args[0], lone.join("install.sh")).unwrap();
+    args[0] = lone.join("install.sh").display().to_string();
+    let source = args.iter().position(|a| a == "--source").unwrap();
+    args.drain(source..source + 2);
+    args.extend(["--yes".into(), "--build-from-source".into()]);
+    let (ok, output) = run_install_sh_args(sandbox, &args);
+    (ok, output, std::fs::read_to_string(&log).unwrap_or_default())
+}
+
+#[cfg(unix)]
+#[test]
+fn install_sh_clone_fetches_the_release_tag_that_the_target_records() {
+    let sandbox = tempfile::tempdir().unwrap();
+    let (ok, output, log) = clone_install_sh(sandbox.path(), "1.2.3");
+    assert!(ok, "install.sh failed from a clone:\n{output}");
+    assert!(log.contains("refs/tags/v1.2.3"), "the recorded tag was not fetched: {log:?}\n{output}");
+    assert!(log.lines().any(|l| l == "v1.2.3"), "the clone holds no v1.2.3 tag: {log:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn install_sh_clone_goes_on_without_a_word_when_the_recorded_tag_cannot_be_fetched() {
+    let sandbox = tempfile::tempdir().unwrap();
+    let (ok, output, log) = clone_install_sh(sandbox.path(), "1.0.9");
+    assert!(ok, "a missing tag stopped install.sh:\n{output}");
+    assert!(log.contains("refs/tags/v1.0.9"), "the fetch was never tried: {log:?}");
+    assert!(!output.contains("v1.0.9"), "a failed tag fetch is not silent:\n{output}");
+}
+
+#[cfg(unix)]
+#[test]
+fn install_sh_clone_never_fetches_a_recorded_value_that_is_not_a_release_number() {
+    for value in ["1.2.3-rc1", "1.2.3; touch pwned", "$(touch pwned)", "v1.2.3", "1.2"] {
+        let sandbox = tempfile::tempdir().unwrap();
+        let (_, output, log) = clone_install_sh(sandbox.path(), value);
+        assert!(log.is_empty(), "{value}: fetched {log:?}\n{output}");
+        for dir in ["host", "lone", "src"] {
+            assert!(!sandbox.path().join(dir).join("pwned").exists(), "{value}: ran in {dir}");
+        }
+    }
+}
+
+#[test]
+fn install_ps1_fetches_the_recorded_release_tag_after_the_clone_only_for_a_release_number() {
+    let ps1 = read("scripts/install.ps1");
+    let checkout = ps1.find("checkout --quiet HEAD").expect("install.ps1 no longer checks out");
+    let record = ps1.find(".bee\\onboarding.json").expect("install.ps1 never reads the record");
+    let guard = ps1
+        .find("-match '^[0-9]+\\.[0-9]+\\.[0-9]+\\z'")
+        .expect("install.ps1 does not limit the recorded value to x.y.z");
+    let fetch = ps1.find("\"refs/tags/v${hostVersion}:refs/tags/v${hostVersion}\"")
+        .expect("install.ps1 never fetches the recorded tag");
+    assert!(checkout < record && record < guard && guard < fetch, "install.ps1 has the steps out of order");
+}
