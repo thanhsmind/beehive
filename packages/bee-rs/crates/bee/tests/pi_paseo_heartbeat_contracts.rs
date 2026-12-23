@@ -538,6 +538,9 @@ if [ "$1" = "herding" ] && [ "$2" = "broker" ] && [ "$3" = "tick" ]; then
   printf '{"claimed":0,"notices_sent":0}'
   exit 0
 fi
+if [ "$1" = "hook" ]; then
+  cat >/dev/null
+fi
 if [ "$1" = "hook" ] && [ "$2" = "session-close" ]; then
   printf '{"decision":"block","reason":"continuation nudge reason"}'
   exit 0
