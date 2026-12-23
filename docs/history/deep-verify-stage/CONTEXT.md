@@ -36,23 +36,37 @@ The owner approved the final design and D6, D7 and D8 on 2026-12-23: "c·∫£ ba c√
 
 **`bee test --affected --base <ref> [--committed] [--dry-run] [--json]`**
 - Files: the diff from the merge base of `<ref>` and HEAD to HEAD. Without `--committed`, uncommitted and untracked files too. A rename counts both paths.
+- `.bee/config.json` is always a shared path, in code, because it holds the map itself.
 - A path under `.bee/` or `docs/`, or a `.md` path, that matches no rule and no shared glob selects nothing. Each other path is a code path.
-- Selection: `always`, then the commands of each matching rule in config order, with no repeat. With no code path and no matching rule, nothing runs and the result says so.
+- Selection: `always`, then the commands of each matching rule in config order, with no repeat. With no code path and no matching rule, nothing runs, no record is written, and the result says so.
+- A rule or a map that is malformed, or a rule with no commands, gives the full suite and names the cause.
+- Zero tests is judged on the total of one command, for the runners that `proof_ran_zero_tests` knows. One command names one test target.
+- The text result names the scope: the count of commands and files, and the base.
 - `--dry-run` prints the files, the commands and the reason. It runs nothing and writes nothing.
-- The record `.bee/logs/test-results.json` gains `scope` (`full` or `affected`), `base` (a full sha), `files` and `full_reason`. A plain `bee test` writes `scope: "full"`. A record with no `scope` counts as full.
+- The record `.bee/logs/test-results.json` gains `scope` (`full` or `affected`), `base` (a full sha), `files` and `full_reason`. A plain `bee test` writes `scope: "full"`. A record with no `scope` counts as full. The claim door does not read a green affected record as proof of a green base; it warns as for an unknown base.
+- The merge door reads the config of the main checkout. With a map, an unreadable merge base or diff means the full suite.
 
-**`bee deep-verify`** (store: `.bee/deep-verify.jsonl`, append only)
-- `start`: writes the baseline row at HEAD of main one time. A second call changes nothing.
-- `range [--risk]`: prints `from`, `to`, the commits and the changed code files. `--risk` keeps only paths that match `before_release`.
-- `record --from <sha> --to <sha> --scope all|risk --outcome clean|filed|blocked --faults <n> --serious <n> [--report <path>]`: appends one row and one audit row of kind `deep-verify`. A `blocked` row moves no mark.
-- `check [--base <ref>]`: the release door. Exit 0 when no path that matches `before_release` is uncovered, 1 with the list when one is, 2 when the range cannot be read. With no `before_release` globs it exits 0.
-- Schedule mark: the `to` of the newest finished row with scope `all` whose `from` is at or before the mark.
-- Release mark: the same rule, for both scopes, and only rows with `serious` 0. With no baseline, the mark is the `--base` ref.
-- A row whose `from` is after the mark leaves a hole, so it does not move the mark.
+**`bee deep-verify`** (store: `.bee/deep-verify.jsonl`, append only, `merge=union`)
+
+Two marks come from one fold over the rows, in order:
+
+| Mark | Starts at | Moves to `to` when | Moves back when |
+|---|---|---|---|
+| schedule | the `start` commit | a finished `all` run has `from` at or before the mark | never |
+| release | the newest `v*` tag at `start`, or the `start` commit when there is no tag | a finished run of any scope has `serious` 0 and `from` at or before the mark; or a waiver covers the range | a finished run with `serious` above 0 has `from` before the mark: the mark goes back to that `from` |
+
+- Finished means outcome `clean` or `filed`. A `blocked` run moves no mark. A run whose `from` is after a mark leaves a hole, so it does not move that mark.
+- `start`: writes the baseline one time. A second call changes nothing. `start --again --reason <text>` writes a new baseline after a rewritten history, with an audit row. It never moves the release mark past the newest `v*` tag.
+- `range`: from the schedule mark to HEAD of main. `range --risk`: from the release mark to HEAD, only the paths that match `before_release`. Both print `from`, `to`, the commits and the code files.
+- `record --from <sha> --to <sha> --scope all|risk --outcome clean|filed|blocked --faults <n> --serious <n> --actor <name> --report <path>`: appends one row with an id. `clean` and `filed` need a report file that exists. `clean` needs 0 faults.
+- `void --id <row> --reason <text>`: the fold ignores that row. It writes an audit row.
+- `waive --to <sha> --reason <text>`: moves the release mark only. It writes an audit row. An agent runs it only on the owner's word.
+- `check [--base <ref>]`: the release door. Exit 0 when no path that matches `before_release` changed after the release mark. Exit 1 when one did: it names the paths, the exact range, the reason and the next step. Exit 2 when the range cannot be read. With no baseline the mark is `--base`. It prints the row that covers the range. The globs are the union of the config at the mark and the config at HEAD. With no globs it exits 0.
+- A run with ordinary faults only does not hold a release (D7). A serious fault does.
 
 **Config `deep_verify`**: `{"enabled": false, "cadence_hours": 24, "before_release": ["<glob>"]}`
 
-**`bee upkeep due --kind deep`**: present when `enabled` is true. Due reasons: `never_started` (no baseline) and `unverified_commits` (code commits after the schedule mark), inside the cadence rule of `curator`.
+**`bee upkeep due --kind deep`**: present when `enabled` is true. Due reasons: `never_started` (no baseline) and `unverified_commits` (code commits after the schedule mark). The cadence counts only from the newest finished `all` run in the store, so a risk run or a blocked run delays nothing. The kind shows only with `--kind deep`: the general upkeep loop of waggledance hands each due item to a leader, and the owner wants a schedule of their own.
 
 ## Measured on 2026-12-23
 

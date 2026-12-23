@@ -34,6 +34,8 @@ architect skipped: the data shapes copy two patterns of this repo, the `ci_group
 | 2 | One capped test cell can pair with many code cells: the check asks only that a test cell depends on the id. | read | packages/bee-rs/crates/bee/src/verbs/cells/proof.rs:96 | && c.get("deps").and_then(Value::as_array).is_some_and( |
 | 3 | The upkeep signal has one fixed list of kinds. | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:36 | const ALL_KINDS: [Kind; 6] = |
 | 4 | The release runs the declared suite itself and does not read a record. | read | scripts/release.sh:306 | bash -c "$TEST_CMD" >&2 </dev/null |
+| 6 | CI runs the full suite, and the release waits for CI before the tag. | read | .github/workflows/ci.yml:113 | cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml |
+| 7 | The upkeep loop reads its last run from the audit rows, so the deep kind needs its own reader. | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:99 | let row = audit::rows(root, Some(kind.audit_kind()), None).pop()?; |
 | 5 | A zero-test detector exists. | read | packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs:204 | pub(crate) fn proof_ran_zero_tests(verify: &str, proof: &str) -> bool { |
 
 ## Discovery
@@ -43,9 +45,13 @@ architect skipped: the data shapes copy two patterns of this repo, the `ci_group
 - The pairing check needs no code change for D4. The change is in the rule text.
 - The version bump of a release touches manifests. `--committed` keeps that dirt out of the selection.
 
+- The waggledance leader answered (run-44bc424a98625ce1): each leader dispatch starts a fresh agent, there is no built-in schedule for one kind, and an outside timer with a small script works today. Its general loop hands over each due kind, also an unknown one.
+- Four of five plan reviewers reported. `hat-alternatives` did not start, because the installed binary was replaced at that moment. Their findings are in the contracts and cells.
+- Main has no map yet, so the merge of this feature needs one full `bee test`. The leader runs it after dvs-6.
+
 ## Approach
 
-The selection is one pure function that three callers share: `bee test`, the merge door and the release script. The deep range is one append-only file and one pure fold with two marks. The schedule mark follows each finished run. The release mark follows only runs with no serious fault, so a known serious fault keeps its release closed until a clean run covers the fix.
+The selection is one pure function that three callers share: `bee test`, the merge door and the release script. The deep range is one append-only file and one pure fold with two marks. CONTEXT.md has the table of the marks. `range` starts at the schedule mark and `range --risk` starts at the release mark, so each form can always move its own mark.
 
 Waves: dvs-1 alone, because two cells read its selection function. Then dvs-2 and dvs-3 together. Then dvs-4 and dvs-5 together. Then dvs-7, then dvs-6, because the one tester reads the final documents too. No cargo work starts while the 2.136.2 release runs its suite.
 
@@ -196,7 +202,10 @@ Rejected: a stage that runs at once after each release, because the owner wants 
 | Selection misses a test | MEDIUM | the one fact: an unmapped code file gives the full suite, and CI runs the full suite before a tag | dvs-1, dvs-4 | unit tests for each arm and the map test |
 | Merge door gets weaker for a project with no map | MEDIUM | the one fact: with no map the selection is Full and today's rule holds | dvs-2 | the existing worktree tests stay green |
 | Release door blocks a correct release | MEDIUM | the one fact: a clean risk run on the range opens it, and the check runs before any write | dvs-3, dvs-4 | live run in a throwaway repo |
-| No bot is set up, so deep debt grows | LOW | upkeep due shows it when enabled | dvs-3 | upkeep test |
+| The heavy check runs before most releases | MEDIUM | the one fact: 5 of the 6 releases from 2.132.1 to 2.136.1 touch the risky paths, so a nightly run must cover them first; the globs are config and the owner can narrow them | dvs-4, dvs-5 | the schedule script and a report to the owner |
+| A wrong row or a rewritten history locks the release | MEDIUM | the one fact: void and start --again are audited ways out | dvs-3 | unit tests |
+| The first release needs a binary with the new verbs | LOW | the leader installs the new binary after the merge | — | bee deep-verify range in main |
+| No bot is set up, so deep debt grows | LOW | upkeep due --kind deep shows it when enabled | dvs-3 | upkeep test |
 
 ## Shape
 
@@ -223,7 +232,8 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
-   "docs/config-reference.md"
+   "docs/config-reference.md",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs"
   ],
   "read_first": [
    "docs/history/deep-verify-stage/CONTEXT.md",
@@ -233,8 +243,8 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Build the test_impact config and the bee test --affected contract of CONTEXT.md. Put parsing, file listing and selection in the new test_impact.rs as a pure select(config, declared, files) function that returns an enum: Nothing, Affected{commands}, Full{reason}. A thin git layer feeds it. Use glob_match and glob_tokens from hooks/write_guard. A malformed test_impact is Full with a reason, never a silent skip. test_runner.rs parses the new flags, runs the selection and writes scope, base, files and full_reason in the record. For an affected command that names a test runner, reuse proof_ran_zero_tests from cells/finish_support.rs on the output; zero tests is red with a clear excerpt. A plain bee test keeps its behavior. Update the registry payload and docs/config-reference.md. Update only the existing tests that the change forces, plus one smoke test for each enum arm.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_impact test_runner",
+  "action": "Build the test_impact config and the bee test --affected contract of CONTEXT.md. Put parsing, file listing and selection in the new test_impact.rs as a pure select(config, declared, files) function that returns an enum: Nothing, Affected{commands}, Full{reason}. A thin git layer feeds it. Use glob_match and glob_tokens from hooks/write_guard. A malformed test_impact is Full with a reason, never a silent skip. test_runner.rs parses the new flags, runs the selection and writes scope, base, files and full_reason in the record. For an affected command that names a test runner, reuse proof_ran_zero_tests from cells/finish_support.rs on the output; zero tests is red with a clear excerpt. A plain bee test keeps its behavior. Update the registry payload and docs/config-reference.md. Update only the existing tests that the change forces, plus one smoke test for each enum arm. In cells/handlers_write.rs classify_red_base, a green record with scope affected is Unknown, not Green.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_impact test_runner red_base",
   "must_haves": {
    "why": "The owner wants tests only for affected code before a release.",
    "truths": [
@@ -269,7 +279,12 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
-   "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs"
+   "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+   "packages/bee-rs/crates/bee/tests/merge_full_suite.rs",
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+   "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs"
   ],
   "read_first": [
    "docs/history/deep-verify-stage/CONTEXT.md",
@@ -278,8 +293,8 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Change full_suite::check so it computes the selection for the diff from the merge base to the worktree HEAD, with the config of the main checkout and select() of test_impact.rs. Full: today's rule holds, and only a scope full record passes. Affected: accept a green record when its commands contain each selected command, or when it is a green full record. Keep the head and later-code-change checks as they are. Nothing: no record is needed. A record with no scope field counts as full. Each refusal keeps its code and its FIX line; the FIX names bee test --affected --base with the merge base when that is enough, and bee test when the full suite is needed.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- worktree",
+  "action": "Change full_suite::check so it computes the selection for the diff from the merge base to the worktree HEAD, with the config of the main checkout and select() of test_impact.rs. Full: today's rule holds, and only a scope full record passes. Affected: accept a green record when its commands contain each selected command, or when it is a green full record. Keep the head and later-code-change checks as they are. Nothing: no record is needed. A record with no scope field counts as full. Each refusal keeps its code and its FIX line; the FIX names bee test --affected --base with the merge base when that is enough, and bee test when the full suite is needed. With a map, the two early returns for an unreadable merge base or diff become Full instead of a pass; with no map they stay. Extend tests/merge_full_suite.rs. Then change the four strings that tell agents that the full suite runs once per feature (budget.rs TEST_COMMAND_NOTE, the worker_guard.rs denial, cells/mod.rs VERIFY_OWNER_ANNOTATION, the cells/validate.rs refusal) to say: the affected tests run once per feature, or the full suite when the project has no test_impact map. The worker guard still refuses both inside a cell. Update the tests that pin those strings.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- worktree worker_guard budget validate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite",
   "must_haves": {
    "why": "A merge that still demands the full suite would undo D1.",
    "truths": [
@@ -318,7 +333,9 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "packages/bee-rs/crates/bee/src/audit.rs",
    "packages/bee-rs/crates/bee/src/router.rs",
    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
-   "docs/config-reference.md"
+   "docs/config-reference.md",
+   ".gitattributes",
+   "packages/bee-rs/crates/bee/src/onboard/templates.rs"
   ],
   "read_first": [
    "docs/history/deep-verify-stage/CONTEXT.md",
@@ -328,15 +345,16 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Build bee deep-verify start, range, record and check, the deep_verify config and the upkeep kind deep, all as CONTEXT.md states. deep_verify.rs holds one pure function that folds the rows into the schedule mark and the release mark; an ancestor test is passed in, so the fold needs no git. record refuses: a from or to that is not a full reachable sha, a to that is not on main, serious above faults, and outcome clean with faults above 0. check reads the committed range from the release mark to HEAD, and a missing sha is exit 2, never a pass. Add audit kind deep-verify. Add Kind::Deep to upkeep_group.rs with skill bee-deep-verify and the shared apply_cadence. upkeep due stays read-only. Update the registry payload and docs/config-reference.md.",
+  "action": "Build bee deep-verify start, range, record, void, waive and check, the deep_verify config and the upkeep kind deep, all as CONTEXT.md states. deep_verify.rs holds one pure function that folds the rows into the two marks of the CONTEXT.md table; an ancestor test is passed in, so the fold needs no git. record refuses: a from or to that is not a full reachable sha, a to that is not on main, serious above faults, clean with faults above 0, and clean or filed with no report file. All verbs write to the store of the main checkout, also when they run in a worktree. check reads the committed range, and a missing sha is exit 2, never a pass. Its refusal text says: nothing was changed, the count and names of the paths, the from and to, and the next command. Add audit kind deep-verify, used by void, waive, start --again and record. Add Kind::Deep to upkeep_group.rs with skill bee-deep-verify; it reads its last run from the store, uses the shared apply_cadence, and shows only with --kind deep. upkeep due stays read-only. Add .bee/deep-verify.jsonl merge=union to .gitattributes and to its onboarding template. Update the registry payload and docs/config-reference.md.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- deep_verify upkeep_group audit",
   "must_haves": {
    "why": "A bot that runs on a schedule must not skip or repeat commits.",
    "truths": [
-    "A finished run moves the mark and the next range starts there",
-    "A blocked run or a hole leaves the mark",
-    "check refuses an uncovered risky path and names it",
-    "upkeep due shows deep only when enabled"
+    "A finished all run moves the schedule mark, and the next range starts there",
+    "A serious fault takes the release mark back, and a clean risk run from range --risk opens it again",
+    "start never clears a risky commit after the newest tag",
+    "A blocked run or a hole leaves the marks",
+    "upkeep due with no --kind does not list deep"
    ],
    "out_of_scope": [
     "The skill text",
@@ -369,7 +387,9 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "scripts/release.sh",
    ".bee/config.json",
    "packages/bee-rs/crates/bee/tests/test_impact_map.rs",
-   "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+   "packages/bee-rs/crates/bee/tests/proof_gate.rs",
+   "scripts/release-dirt.sh",
+   "docs/history/deep-verify-stage/reports/timing.md"
   ],
   "read_first": [
    "docs/history/deep-verify-stage/CONTEXT.md",
@@ -378,14 +398,14 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "In scripts/release.sh, before any file is written, run bee deep-verify check --base <last v* tag reachable from HEAD> and stop on a non-zero exit with the list. In the test gate, replace the loop over commands.test with bee test --affected --committed --base <the same tag>. --committed is needed because the bump and the regen output are the script's own dirt. Keep --no-test, the live smoke, the CI wait and the resume path as they are; the resume path also runs the deep check when the tag does not exist yet. Extend tests/proof_gate.rs, which tests release.sh. Add test_impact to .bee/config.json through bee config set: always holds clippy; shared holds packages/bee-rs/Cargo.toml, Cargo.lock, crates/*/Cargo.toml, build.rs, main.rs, router.rs, registry.rs, roots.rs, state.rs, fsutil.rs and test_support.rs; one rule for each top module and verb group of crates/bee/src, for crates/fleet, for each tests/*.rs file, for skills/** and packages/bee/** with the tests that read them, for scripts/** and .github/**. Find the readers with rg, never by guess. Add deep_verify with enabled true, cadence_hours 24 and before_release globs for onboard, installers, release scripts, write guard, hooks that guard writes, worktree merge, cross-project writers and store migrations. test_impact_map.rs asserts that each tracked non-docs file under packages/bee-rs/crates/*/src and tests matches a rule or a shared glob, and that each filter names at least one existing test module.",
+  "action": "In scripts/release.sh, before any file is written, run bee deep-verify check --base <last v* tag reachable from HEAD> and stop on a non-zero exit with its text. In the test gate, replace the loop over commands.test with bee test --affected --committed --base <the same tag>; --committed is needed because the bump and the regen output are the script's own dirt. Keep --no-test, the live smoke, the CI wait and the resume path. The resume path also runs the deep check when the tag does not exist yet. --no-test does not skip the deep check. The two tests in tests/proof_gate.rs that pin the old jq block and the TEST_CMDS loop change with D1: they must now prove that a red affected run stops the release before the commit. Do not add the deep store to release-dirt.sh; the dirt refusal names .bee/deep-verify.jsonl with the hint to commit it. Add test_impact to .bee/config.json through bee config set. Keep it coarse: about one rule for each large area (onboard and installers, hooks, cells, worktree, herding, knowledge, decisions, state, drivers, other verbs, fleet, skills and packages/bee text, scripts and workflows, docs that tests read), always holds clippy, shared holds the Cargo files, build.rs, main.rs, router.rs, registry.rs, roots.rs, state.rs, fsutil.rs and test_support.rs. Find the tests that read each area with rg, never by guess. One command names one test target. An unmapped file is legal: it gives the full suite. test_impact_map.rs asserts that the map parses, that each glob matches a tracked file and that each filter names an existing test module. Add deep_verify with enabled true, cadence_hours 24 and before_release globs for: onboard and the installers, the release scripts and workflows, the write guard and the worker guard, worktree merge and prune, cross-project writers and store migrations. Time one affected run against one full run and write both numbers to docs/history/deep-verify-stage/reports/timing.md.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test test_impact_map --test proof_gate",
   "must_haves": {
    "why": "The bee release itself must use the new rule, and a map with a hole must show at once.",
    "truths": [
-    "The release stops before it writes when a risky path has no clean deep run",
+    "The release stops before it writes when a risky path has no covering deep run",
     "The release runs the selected tests only",
-    "Each source file of the crate is mapped or shared"
+    "The map parses and has no dead glob or filter"
    ],
    "out_of_scope": [
     "CI workflows",
@@ -433,7 +453,9 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "skills/bee-herding/references/role-merge.md",
    "skills/bee-deploying/SKILL.md",
    "packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json",
-   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+   "expertise/tests/patterns/proving-the-code-under-test-ran.md",
+   "skills/bee-deep-verify/scripts/schedule.sh"
   ],
   "read_first": [
    "docs/history/deep-verify-stage/CONTEXT.md",
@@ -443,7 +465,7 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Write the skill bee-deep-verify on the model of bee-eval-upkeep: disable-model-invocation, outcomes clean, filed and blocked, and one bounded pass. The pass: read bee deep-verify range --json (add --risk for a run before a release); work in a fresh clone or worktree at the to commit and never in main; take the angles contracts, data loss and rollback, security, upgrade and migration, writes into other projects, races, and wrong or missing input; break each contract one time in the copy and see a test go red; reproduce each suspect fault with a real command; write one report under docs/history/deep-verify/<to-sha>.md in the main checkout store of the project; file one PBI for each fault with bee backlog pbi add, with the title prefix deep-verify, the severity and the commit, after a search for an item that already names it; send a serious fault to the project leader at once with waggledance mail; close with bee deep-verify record. The bot fixes nothing and approves no gate. Name both ways to start it: a scheduler that reads bee upkeep due --kind deep --json, and the slash command. Then change the rules: affected tests before a merge and a release (D1, D2), one light tester for each feature with no breaking on purpose (D4), a tester never runs the full suite, the groups of D6 before a release, deep faults before new work (D7), CI keeps the full suite (D8). Change each place that states the old rule; find them with rg for full suite, tester cell and certifies. Keep every rule id. Follow bee-writing-skills for the new skill. Then run bee dev regen and keep only the tracked output that this change needs.",
+  "action": "Write the skill bee-deep-verify on the model of bee-eval-upkeep: disable-model-invocation, outcomes clean, filed and blocked, and one bounded pass. The pass: read bee deep-verify range --json (add --risk for a run before a release); work in a fresh clone or worktree at the to commit and never in main; take the angles contracts, data loss and rollback, security, upgrade and migration, writes into other projects, races, and wrong or missing input; break each contract one time in the copy and see a test go red; reproduce each suspect fault with a real command; write one report under docs/history/deep-verify/<to-sha>.md in the main checkout; file one PBI for each fault with bee backlog pbi add, with the title prefix deep-verify, the severity and the commit, after a search for an item that already names it; send a serious fault to the project leader at once with waggledance mail; close with bee deep-verify record, then commit only the report, .bee/deep-verify.jsonl, .bee/audit.jsonl and .bee/backlog.jsonl on main, because an uncommitted row stops a release. The bot fixes nothing and approves no gate. The mail of a serious fault asks the leader to tell the owner at once; with no waggledance, the skill names the fault in its final reply and in the item. Add scripts/schedule.sh: arguments project id, project root and extra dispatch flags; it runs bee upkeep due --kind deep --json, stops on exit 0, and on exit 10 runs exec waggledance dispatch --project <id> --leader <flags> --request-id deep-verify-<id>-<UTC date> --task \"/bee-deep-verify\". Show one cron line for it with --provider and --thinking. Say that each such run is a fresh agent, that the default turn limit is one hour, and that the slash command starts a run by hand. Say that waive is for the owner's word only. Then change the rules: affected tests before a merge and a release (D1, D2), one light tester for each feature with no breaking on purpose (D4), a tester never runs the full suite, the groups of D6 before a release, deep faults before new work (D7), CI keeps the full suite (D8), and a project sets test_impact only when its CI runs the full suite. In expertise/tests/patterns/proving-the-code-under-test-ran.md, the advice to break the code on purpose now belongs to the deep stage and to the red-first proof of a bug fix. Change each place that states the old rule; find them with rg for full suite, tester cell and certifies. Keep every rule id. Follow bee-writing-skills for the new skill. Then run bee dev regen and keep only the tracked output that this change needs.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test verb_doctrine_home && .bee/bin/bee knowledge check",
   "must_haves": {
    "why": "Agents follow the rule text, not the plan.",
@@ -550,7 +572,8 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
    "packages/bee-rs/crates/bee/tests/deep_verify_stage.rs",
-   "docs/history/deep-verify-stage/reports/dvs-6.md"
+   "docs/history/deep-verify-stage/reports/dvs-6.md",
+   "packages/bee-rs/crates/bee/tests/merge_full_suite.rs"
   ],
   "read_first": [
    "docs/history/deep-verify-stage/CONTEXT.md",
@@ -559,8 +582,8 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "You did not write the code. Read CONTEXT.md and the commits of dvs-1 to dvs-5. Judge the tests that exist, then add only the missing cases, as unit tests in the listed test modules or in tests/deep_verify_stage.rs with the built binary. Cover: rename, delete and untracked files; a shared path with a mapped path; a malformed map; an unreadable base; a commit made before the run; a record for a smaller selection at the merge; a blocked run, a hole, a serious fault, and a mark after two runs; a risky path at the release check with and without a baseline; a rewritten history; upkeep due with enabled false. Drive the built binary in one throwaway repo through: start, a change, upkeep due, range, record, upkeep due again, check. Do not break product code on purpose. Do not run the full suite. Read the rule text against the binary: each command and flag that it names must exist. Write the commands and results to the report. Return [BLOCKED] with the red output for a fault; fix no product code.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee --test deep_verify_stage --test test_impact_map -- test_impact deep_verify upkeep_group worktree",
+  "action": "You did not write the code. Read CONTEXT.md and the commits of dvs-1 to dvs-5. Judge the tests that exist, then add only the missing cases, as unit tests in the listed test modules or in tests/deep_verify_stage.rs with the built binary. Cover: rename, delete and untracked files; a shared path with a mapped path; a malformed map; an unreadable base; a commit made before the run; a record for a smaller selection at the merge; each row of the marks table, with these orders: serious then clean all, clean risk then serious all, blocked, a hole, void, waive, start with a risky commit after the tag, start --again after a rewritten history; a risky path at the release check with and without a baseline; a rewritten history; upkeep due with enabled false. Drive the built binary in one throwaway repo through: start, a change, upkeep due, range, record, upkeep due again, check. Do not break product code on purpose. Do not run the full suite. Read the rule text against the binary: each command and flag that it names must exist. Write the commands and results to the report. Return [BLOCKED] with the red output for a fault; fix no product code.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_impact deep_verify upkeep_group worktree && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test deep_verify_stage && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite",
   "must_haves": {
    "why": "The writer of the code does not certify it.",
    "truths": [
@@ -596,8 +619,7 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
 
 ## Open Questions
 
-- Does `waggledance upkeep run` hand over a kind that it does not know, and can it start a separate bot? The waggledance leader has the question (run-44bc424a98625ce1). It changes the schedule steps only.
-- How much time does the affected run save here? Measure it at the end of the feature.
+- Does the owner want narrower risky groups, or an urgent path with `waive`? The mail of 2026-12-23 asks. Both are config or a verb, so the answer does not change the cells.
 
 ## Out of scope
 
