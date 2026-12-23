@@ -1,0 +1,71 @@
+{
+  "id": "dvs-3",
+  "feature": "deep-verify-stage",
+  "title": "Record which commits had a deep run",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "dvs-1"
+  ],
+  "decisions": [
+    "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
+    "28aea44c-721d-4939-8cb8-39c8d3408c5e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/audit.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "docs/config-reference.md",
+    ".gitattributes",
+    "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+  ],
+  "read_first": [
+    "docs/history/deep-verify-stage/CONTEXT.md",
+    "docs/history/deep-verify-stage/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/ci_group.rs",
+    "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build bee deep-verify start, range, record, void, waive and check, the deep_verify config and the upkeep kind deep, all as CONTEXT.md states. deep_verify.rs holds one pure function that folds the rows into the two marks of the CONTEXT.md table; an ancestor test is passed in, so the fold needs no git. record refuses: a from or to that is not a full reachable sha, a to that is not on main, serious above faults, clean with faults above 0, and clean or filed with no report file. All verbs write to the store of the main checkout, also when they run in a worktree. check reads the committed range, and a missing sha is exit 2, never a pass. Its refusal text says: nothing was changed, the count and names of the paths, the from and to, and the next command. Add audit kind deep-verify, used by void, waive, start --again and record. Add Kind::Deep to upkeep_group.rs with skill bee-deep-verify; it reads its last run from the store, uses the shared apply_cadence, and shows only with --kind deep. upkeep due stays read-only. Add .bee/deep-verify.jsonl merge=union to .gitattributes and to its onboarding template. Update the registry payload and docs/config-reference.md.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- deep_verify upkeep_group audit",
+  "must_haves": {
+    "why": "A bot that runs on a schedule must not skip or repeat commits.",
+    "truths": [
+      "A finished all run moves the schedule mark, and the next range starts there",
+      "A serious fault takes the release mark back, and a clean risk run from range --risk opens it again",
+      "start never clears a risky commit after the newest tag",
+      "A blocked run or a hole leaves the marks",
+      "upkeep due with no --kind does not list deep"
+    ],
+    "out_of_scope": [
+      "The skill text",
+      "Any waggledance code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand"
+    ]
+  },
+  "behavior_change": true,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

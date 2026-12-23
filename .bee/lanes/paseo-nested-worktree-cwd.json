@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Khi 2.136.2 ra, tôi kiểm tra rồi báo waggledance nâng `cafe-videos` trước, sau đó tới các project còn lại.",
-    "asked_at": "2026-12-23T14:51:49.237Z",
+    "subject": "**2.136.2:** leader đang sửa test và chạy lại, chưa push.",
+    "asked_at": "2026-12-23T15:04:08.786Z",
     "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
   },
   "route": {

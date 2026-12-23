@@ -1,0 +1,65 @@
+{
+  "id": "dvs-1",
+  "feature": "deep-verify-stage",
+  "title": "Run only the tests of the changed code",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+    "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce",
+    "eae6feb4-9085-43e2-a196-5ea35d267fdc"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "docs/config-reference.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs"
+  ],
+  "read_first": [
+    "docs/history/deep-verify-stage/CONTEXT.md",
+    "docs/history/deep-verify-stage/plan.md",
+    "docs/knowledge/patterns/20260727-an-impacted-run-computed-after-the-commit-selects-nothing.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the test_impact config and the bee test --affected contract of CONTEXT.md. Put parsing, file listing and selection in the new test_impact.rs as a pure select(config, declared, files) function that returns an enum: Nothing, Affected{commands}, Full{reason}. A thin git layer feeds it. Use glob_match and glob_tokens from hooks/write_guard. A malformed test_impact is Full with a reason, never a silent skip. test_runner.rs parses the new flags, runs the selection and writes scope, base, files and full_reason in the record. For an affected command that names a test runner, reuse proof_ran_zero_tests from cells/finish_support.rs on the output; zero tests is red with a clear excerpt. A plain bee test keeps its behavior. Update the registry payload and docs/config-reference.md. Update only the existing tests that the change forces, plus one smoke test for each enum arm. In cells/handlers_write.rs classify_red_base, a green record with scope affected is Unknown, not Green.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_impact test_runner red_base",
+  "must_haves": {
+    "why": "The owner wants tests only for affected code before a release.",
+    "truths": [
+      "A change in one mapped area runs only its commands and always",
+      "An unmapped code file runs the full suite and the record names the file",
+      "A command that runs zero tests is red"
+    ],
+    "out_of_scope": [
+      "The merge door",
+      "The release script"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand"
+    ]
+  },
+  "behavior_change": true,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

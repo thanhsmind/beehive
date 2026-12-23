@@ -1,0 +1,65 @@
+{
+  "id": "dvs-2",
+  "feature": "deep-verify-stage",
+  "title": "Let the merge accept an affected test record",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "dvs-1"
+  ],
+  "decisions": [
+    "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+    "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+    "packages/bee-rs/crates/bee/tests/merge_full_suite.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs"
+  ],
+  "read_first": [
+    "docs/history/deep-verify-stage/CONTEXT.md",
+    "docs/history/deep-verify-stage/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Change full_suite::check so it computes the selection for the diff from the merge base to the worktree HEAD, with the config of the main checkout and select() of test_impact.rs. Full: today's rule holds, and only a scope full record passes. Affected: accept a green record when its commands contain each selected command, or when it is a green full record. Keep the head and later-code-change checks as they are. Nothing: no record is needed. A record with no scope field counts as full. Each refusal keeps its code and its FIX line; the FIX names bee test --affected --base with the merge base when that is enough, and bee test when the full suite is needed. With a map, the two early returns for an unreadable merge base or diff become Full instead of a pass; with no map they stay. Extend tests/merge_full_suite.rs. Then change the four strings that tell agents that the full suite runs once per feature (budget.rs TEST_COMMAND_NOTE, the worker_guard.rs denial, cells/mod.rs VERIFY_OWNER_ANNOTATION, the cells/validate.rs refusal) to say: the affected tests run once per feature, or the full suite when the project has no test_impact map. The worker guard still refuses both inside a cell. Update the tests that pin those strings.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- worktree worker_guard budget validate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite",
+  "must_haves": {
+    "why": "A merge that still demands the full suite would undo D1.",
+    "truths": [
+      "A feature with a covering affected record merges",
+      "A record for a smaller selection is refused with the exact command to run",
+      "A project with no test_impact map sees no change"
+    ],
+    "out_of_scope": [
+      "The CI door"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand"
+    ]
+  },
+  "behavior_change": true,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

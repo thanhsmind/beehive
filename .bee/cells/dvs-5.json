@@ -1,0 +1,84 @@
+{
+  "id": "dvs-5",
+  "feature": "deep-verify-stage",
+  "title": "Write the deep verify skill and change the rules",
+  "lane": "high-risk",
+  "role": "docs",
+  "deps": [
+    "dvs-3"
+  ],
+  "decisions": [
+    "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+    "09488a83-da3a-4edc-9607-1ac26cc09b8f",
+    "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
+    "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+    "d45be5cc-9418-47cd-bfe0-395a65095fef",
+    "8c79ff3c-de49-41d4-aed5-075114083b27"
+  ],
+  "files": [
+    "skills/bee-deep-verify/SKILL.md",
+    "skills/bee-deep-verify/CREATION-LOG.md",
+    "packages/bee/LEADER.md",
+    "packages/bee/playbooks/leader-detail.md",
+    "skills/bee-planning/SKILL.md",
+    "skills/bee-planning/references/cells.md",
+    "skills/bee-swarming/SKILL.md",
+    "skills/bee-swarming/references/execute.md",
+    "skills/bee-swarming/references/swarming-reference.md",
+    "skills/bee-hive/references/routing-and-contracts.md",
+    "skills/bee-hive/references/gates-and-delegation.md",
+    "skills/bee-tdd/SKILL.md",
+    "skills/bee-herding/references/role-merge.md",
+    "skills/bee-deploying/SKILL.md",
+    "packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+    "expertise/tests/patterns/proving-the-code-under-test-ran.md",
+    "skills/bee-deep-verify/scripts/schedule.sh",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/deep-verify-stage/CONTEXT.md",
+    "docs/history/deep-verify-stage/plan.md",
+    "skills/bee-eval-upkeep/SKILL.md",
+    "skills/bee-writing-skills/SKILL.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Write the skill bee-deep-verify on the model of bee-eval-upkeep: disable-model-invocation, outcomes clean, filed and blocked, and one bounded pass. The pass: read bee deep-verify range --json (add --risk for a run before a release); work in a fresh clone or worktree at the to commit and never in main; take the angles contracts, data loss and rollback, security, upgrade and migration, writes into other projects, races, and wrong or missing input; break each contract one time in the copy and see a test go red; reproduce each suspect fault with a real command; write one report under docs/history/deep-verify/<to-sha>.md in the main checkout; file one PBI for each fault with bee backlog pbi add, with the title prefix deep-verify, the severity and the commit, after a search for an item that already names it; send a serious fault to the project leader at once with waggledance mail; close with bee deep-verify record, then commit only the report, .bee/deep-verify.jsonl, .bee/audit.jsonl and .bee/backlog.jsonl on main, because an uncommitted row stops a release. The bot fixes nothing and approves no gate. The mail of a serious fault asks the leader to tell the owner at once; with no waggledance, the skill names the fault in its final reply and in the item. Add scripts/schedule.sh: arguments project id, project root and extra dispatch flags; it runs bee upkeep due --kind deep --json, stops on exit 0, and on exit 10 runs exec waggledance dispatch --project <id> --leader <flags> --request-id deep-verify-<id>-<UTC date> --task \"/bee-deep-verify\". Show one cron line for it with --provider and --thinking. Say that each such run is a fresh agent, that the default turn limit is one hour, and that the slash command starts a run by hand. Say that waive is for the owner's word only. Then change the rules: affected tests before a merge and a release (D1, D2), one light tester for each feature with no breaking on purpose (D4), a tester never runs the full suite, the groups of D6 before a release, deep faults before new work (D7), CI keeps the full suite (D8), and a project sets test_impact only when its CI runs the full suite. In expertise/tests/patterns/proving-the-code-under-test-ran.md, the advice to break the code on purpose now belongs to the deep stage and to the red-first proof of a bug fix. Change each place that states the old rule; find them with rg for full suite, tester cell and certifies. Keep every rule id. Follow bee-writing-skills for the new skill. Then run bee dev regen and keep only the tracked output that this change needs. Run bee dev release-manifest --write inside this cell and commit the manifest with it.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test verb_doctrine_home && .bee/bin/bee knowledge check && .bee/bin/bee dev release-manifest --check",
+  "must_haves": {
+    "why": "Agents follow the rule text, not the plan.",
+    "truths": [
+      "No rule text still demands a full local suite for each feature when a map exists",
+      "The skill can run from a cold start by any bot",
+      "Each rule id still exists"
+    ],
+    "out_of_scope": [
+      "Rust source",
+      "Knowledge concepts"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never activate a hub skill"
+    ]
+  },
+  "behavior_change": true,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

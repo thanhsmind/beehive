@@ -1,0 +1,71 @@
+{
+  "id": "dvs-7",
+  "feature": "deep-verify-stage",
+  "title": "Consolidate the knowledge and write the delivery",
+  "lane": "high-risk",
+  "role": "writer",
+  "deps": [
+    "dvs-1",
+    "dvs-2",
+    "dvs-3",
+    "dvs-4",
+    "dvs-5"
+  ],
+  "decisions": [
+    "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+    "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce",
+    "eae6feb4-9085-43e2-a196-5ea35d267fdc",
+    "09488a83-da3a-4edc-9607-1ac26cc09b8f",
+    "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
+    "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+    "d45be5cc-9418-47cd-bfe0-395a65095fef",
+    "8c79ff3c-de49-41d4-aed5-075114083b27"
+  ],
+  "files": [
+    "docs/knowledge/**",
+    "docs/history/deep-verify-stage/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/deep-verify-stage/CONTEXT.md",
+    "docs/history/deep-verify-stage/plan.md",
+    "docs/knowledge/areas/verify-pipeline/overview.md",
+    "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run bee knowledge consolidate --feature deep-verify-stage. Update the verify-pipeline, doctrine-layer, worktree-parallelism and workflow-state concepts that state the old rule, and add one concept for the deep stage: the two marks, why a hole does not move a mark, and why the map lives in the config. Never restate code. Write docs/history/deep-verify-stage/delivery.md with each changed concept, one line each, and the exact steps to set the schedule.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "A concept that lags the code misleads the next reader.",
+    "truths": [
+      "The concepts match the shipped behavior",
+      "delivery.md names the schedule steps"
+    ],
+    "out_of_scope": [
+      "Code",
+      "Skills"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand"
+    ]
+  },
+  "behavior_change": false,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}
