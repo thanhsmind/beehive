@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "release-regen-build",
   "mode": "small",
-  "phase": "exploring",
+  "phase": "compounding",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"release-regen-build\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at bb2e361; capture what settled, then bee close --feature release-regen-build, then write the handoff and continue in this session.",
+  "next_action": "close",
   "created_at": "2026-12-23T19:49:38.583Z",
-  "run_state": null,
+  "run_state": "awaiting-approval",
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -453,5 +453,14 @@
         }
       ]
     }
+  },
+  "last_scribing_run": {
+    "feature": "release-regen-build",
+    "date": "2026-12-23",
+    "at": "2026-12-23T20:12:55.248Z",
+    "areas_synced": [
+      "onboarding"
+    ],
+    "next_action": "close"
   }
 }
