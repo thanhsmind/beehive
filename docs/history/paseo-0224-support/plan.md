@@ -45,7 +45,7 @@ Fix the mechanism in `ensure_and_record`, because each caller goes through it.
 
 Rejected: a lock with the record id as its key (a registered worktree has no record); an archive of the extra workspaces by directory (it can archive the owner's own workspace and its agents); only a second list after the create (two processes can still both create).
 
-Waves: serial. The tester needs the code, and the writer needs both.
+Waves: serial. The writer needs the code, and the tester reads the final state of both.
 
 ## Role assignments
 
@@ -65,13 +65,13 @@ Waves: serial. The tester needs the code, and the writer needs both.
    "stage": "test-and-live-proof",
    "classification": "required",
    "role": "test",
-   "reason": "p24-2 verifies the contracts independently."
+   "reason": "p24-3 verifies the contracts independently."
   },
   {
    "stage": "writing",
    "classification": "required",
    "role": "writer",
-   "reason": "p24-3 consolidates the knowledge."
+   "reason": "p24-2 consolidates the knowledge."
   },
   {
    "stage": "stage-read",
@@ -199,16 +199,19 @@ Epic map: one epic, the Paseo workspace of a worktree. One slice: p24-1, p24-2, 
 | id | title | files | deps | you see | proof |
 |---|---|---|---|---|---|
 | p24-1 | Give each worktree one Paseo workspace | paseo_ws.rs, registry.rs, herding/paseo.rs, herding/run.rs, two knowledge concepts | — | five workers started together share one workspace; `bee worktree register` names the workspace | the scoped tests and the real process race |
-| p24-2 | Test the workspace contract with races and a live worker | tests in paseo_ws.rs, registry.rs, paseo.rs, run.rs, tests/paseo_live_contract.rs | p24-1 | each contract has a test that is red on the old code | the scoped tests, red on main and green on head, and the live contract test |
-| p24-3 | Consolidate the knowledge and write the delivery | docs/knowledge/**, docs/history/paseo-0224-support/delivery.md (new) | p24-1, p24-2 | the knowledge store describes the new behavior | `.bee/bin/bee knowledge check` |
+| p24-2 | Consolidate the knowledge and write the delivery | docs/knowledge/**, docs/history/paseo-0224-support/delivery.md (new) | p24-1 | the knowledge store describes the new behavior | `.bee/bin/bee knowledge check` |
+| p24-3 | Test the workspace contract with races and a live worker | tests in paseo_ws.rs, registry.rs, paseo.rs, run.rs, tests/paseo_live_contract.rs | p24-1, p24-2 | each contract has a test that is red on the old code | the scoped tests, red on main and green on head, and the live contract test |
 
 ```json
 [
  {
   "id": "p24-1",
-  "title": "Give each worktree one Paseo workspace",
+  "feature": "paseo-0224-support",
+  "lane": "standard",
   "role": "code",
-  "deps": [],
+  "title": "Give each worktree one Paseo workspace",
+  "status": "open",
+  "behavior_change": true,
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
    "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs",
@@ -217,15 +220,100 @@ Epic map: one epic, the Paseo workspace of a worktree. One slice: p24-1, p24-2, 
    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md"
   ],
-  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store"
+  "read_first": [
+   "docs/history/paseo-0224-support/CONTEXT.md",
+   "docs/history/paseo-0224-support/plan.md"
+  ],
+  "action": "Implement CONTEXT D1 to D7. The helper names are your choice; the contract is this. (1) herding/paseo.rs: workspace_ls_argv adds --background. A single list helper calls it and, when the error text says the option is unknown, calls the form without the flag. ensure_workspace finds the row by canonical directory and uses a visible row before a background row. ls_label_argv adds -a (D7). (2) verbs/worktree/paseo_ws.rs ensure_and_record: target = the root of the checkout that holds dir (the root of its record, or else the nearest ancestor with a .git entry, or else dir). First, without a lock: a recorded id that is in the readable list is returned; a recorded id with an unreadable list is also returned. In all other cases take lock::acquire_store_lock on main_root with a name made from the canonical target path, and a wait budget of about 45 seconds (one holder makes at most two calls of 15 seconds). Do the project list before the lock. Inside the lock read the record and the list again, return an active recorded id, or use a row for the target, or create; then write the id to the record when a record exists, and release. A busy lock returns an error that tells the reader to run the command again; never create without the lock. When the list shows more than one row for the target, print one stderr line that names each extra id, says that an archive also archives the agents in it, and gives the command paseo workspace archive <id>. (3) herding/run.rs resolve_paseo_workspace: inside Paseo it always goes through ensure_and_record. Outside Paseo it returns the recorded id only when the list holds it or is not readable, and otherwise None. Keep the FIX text of a failure correct for a busy lock. (4) verbs/worktree/registry.rs run_register: after the bootstrap, call ws::register_workspace with the same id, kind worktree, the worktree root, the current branch when git gives it, and then paseo_ws::register. Put the result in the JSON answer under the same key that worktree new uses (paseoWorkspace) and print one text line. A Paseo error or a record error does not fail the register: it is shown. (5) Correct the existing tests that pin the old argv or the no-call fast path. (6) Update the two knowledge concepts with the behavior, in ASD-STE100 English. Prove the race with the real binary: build, copy the built binary to .bee/tmp/, check a new string in the copy, then run python3 .bee/tmp/race_run.py <copy> <new-name> none and the same with record; both must show 1 create, 1 workspace and 5 finished runs. Write no code comments.",
+  "must_haves": {
+   "why": "Five workers that start together in one worktree make five Paseo workspaces, and an archived workspace stops every worker.",
+   "out_of_scope": [
+    "An archive of an extra workspace",
+    "The minimum Paseo version",
+    "The new contract tests: a separate tester adds them"
+   ],
+   "truths": [
+    "five concurrent runs in one worktree share one Paseo workspace, with a record and without one",
+    "bee worktree register makes the workspace record and shows the Paseo result",
+    "a recorded id that is not active is replaced; a background id and an unreadable list keep the id",
+    "an extra workspace is named and not archived"
+   ],
+   "prohibitions": [
+    "No create without the lock",
+    "No archive of a workspace outside the teardown"
+   ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store",
+  "decisions": [
+   "d4fa93de-29d5-4310-a939-0f6be803dd4c"
+  ],
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [
+   "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+   "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md"
+  ]
  },
  {
   "id": "p24-2",
-  "title": "Test the workspace contract with races and a live worker",
-  "role": "test",
+  "feature": "paseo-0224-support",
+  "lane": "standard",
+  "role": "writer",
+  "title": "Consolidate this feature's knowledge and write its delivery",
+  "status": "open",
+  "files": [
+   "docs/knowledge/**",
+   "docs/history/paseo-0224-support/delivery.md"
+  ],
+  "read_first": [
+   "docs/history/paseo-0224-support/CONTEXT.md",
+   "docs/history/paseo-0224-support/plan.md"
+  ],
+  "action": "Run the writer consolidation step on this feature: run `bee knowledge consolidate --feature paseo-0224-support`. Dedupe and trim the deltas the cells wrote, anchor each concept to the code it describes, never restate code, and write docs/history/paseo-0224-support/delivery.md listing the concepts changed and why, one line each. Run `bee knowledge index` so that the index is current, then `.bee/bin/bee knowledge check` green. One commit. A tester cell follows; it adds tests only.",
+  "must_haves": {
+   "why": "docs/knowledge is the state layer; a concept that lags the code misleads the next reader.",
+   "out_of_scope": [
+    "code",
+    "skills/"
+   ],
+   "truths": [
+    "area and pattern concepts describe the feature's changes, anchored to code",
+    "docs/history/paseo-0224-support/delivery.md lists every concept the feature changed"
+   ],
+   "artifacts": [
+    {
+     "path": "docs/history/paseo-0224-support/delivery.md",
+     "substantive": "the feature's delivery record"
+    }
+   ],
+   "key_links": [
+    "the delivery lands in the same merge as the code"
+   ],
+   "prohibitions": [
+    "No restating of code in area concepts"
+   ]
+  },
+  "verify": ".bee/bin/bee knowledge check",
+  "decisions": [
+   "d4fa93de-29d5-4310-a939-0f6be803dd4c"
+  ],
   "deps": [
    "p24-1"
   ],
+  "affects_skills": [],
+  "affects_specs": [
+   "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+   "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md"
+  ]
+ },
+ {
+  "id": "p24-3",
+  "feature": "paseo-0224-support",
+  "lane": "standard",
+  "role": "test",
+  "title": "Test the workspace contract with races and a live worker",
+  "status": "open",
+  "behavior_change": false,
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
    "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs",
@@ -234,21 +322,34 @@ Epic map: one epic, the Paseo workspace of a worktree. One slice: p24-1, p24-2, 
    "packages/bee-rs/crates/bee/src/herding/run.rs",
    "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs"
   ],
-  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store"
- },
- {
-  "id": "p24-3",
-  "title": "Consolidate this feature's knowledge and write its delivery",
-  "role": "writer",
+  "read_first": [
+   "docs/history/paseo-0224-support/CONTEXT.md",
+   "docs/history/paseo-0224-support/plan.md"
+  ],
+  "action": "Read the code of p24-1 as an independent tester. Check first which rows of the plan's Test matrix the present tests already pin, and add only the missing ones. Use a stateful fake Paseo client for the concurrent rows: threads that call ensure_and_record at the same time, with a short sleep between the list and the create, and assert on the stored workspaces, not on a call list only. The live contract file gets one read-only test that workspace ls --background --json rows carry workspaceId, cwd and background. Show that each new behavior test is red on the old code: put the old body back in your own working copy for the run, record the red output, and restore it. Then run the real process race: build, copy the binary to .bee/tmp/, and run python3 .bee/tmp/race_run.py <copy> <new-name> none and record. Change product code only for a defect that a test shows, and report it. Write no code comments. Keep each test free of a dependence on environment variables of the process.",
+  "must_haves": {
+   "why": "The author of the fix cannot certify it.",
+   "out_of_scope": [
+    "New product behavior"
+   ],
+   "truths": [
+    "each row of the Test matrix has a test or a recorded run",
+    "the concurrent tests are red on the old code and green on the new code"
+   ],
+   "prohibitions": [
+    "No test that only repeats the implementation's call list"
+   ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store",
+  "decisions": [
+   "d4fa93de-29d5-4310-a939-0f6be803dd4c"
+  ],
   "deps": [
    "p24-1",
    "p24-2"
   ],
-  "files": [
-   "docs/knowledge/**",
-   "docs/history/paseo-0224-support/delivery.md"
-  ],
-  "verify": ".bee/bin/bee knowledge check"
+  "affects_skills": [],
+  "affects_specs": []
  }
 ]
 ```
