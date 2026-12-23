@@ -292,7 +292,9 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
    "docs/config-reference.md",
-   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs"
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+   "packages/bee-rs/crates/bee/src/catalog.rs",
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
   ],
   "read_first": [
    "docs/history/deep-verify-stage/CONTEXT.md",
@@ -302,7 +304,7 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Build the test_impact config and the bee test --affected contract of CONTEXT.md. Put parsing, file listing and selection in the new test_impact.rs as a pure select(config, declared, files) function that returns an enum: Nothing, Affected{commands}, Full{reason}. A thin git layer feeds it. Use glob_match and glob_tokens from hooks/write_guard. A malformed test_impact is Full with a reason, never a silent skip. test_runner.rs parses the new flags, runs the selection and writes scope, base, files and full_reason in the record. For an affected command that names a test runner, reuse proof_ran_zero_tests from cells/finish_support.rs on the output; zero tests is red with a clear excerpt. A plain bee test keeps its behavior. Update the registry payload and docs/config-reference.md. Update only the existing tests that the change forces, plus one smoke test for each enum arm. In cells/handlers_write.rs classify_red_base, a green record with scope affected is Unknown, not Green.",
+  "action": "Build the test_impact config and the bee test --affected contract of CONTEXT.md. Put parsing, file listing and selection in the new test_impact.rs as a pure select(config, declared, files) function that returns an enum: Nothing, Affected{commands}, Full{reason}. A thin git layer feeds it. Use glob_match and glob_tokens from hooks/write_guard. A malformed test_impact is Full with a reason, never a silent skip. test_runner.rs parses the new flags, runs the selection and writes scope, base, files and full_reason in the record. For an affected command that names a test runner, reuse proof_ran_zero_tests from cells/finish_support.rs on the output; zero tests is red with a clear excerpt. A plain bee test keeps its behavior. Update the registry payload and docs/config-reference.md. Update only the existing tests that the change forces, plus one smoke test for each enum arm. In cells/handlers_write.rs classify_red_base, a green record with scope affected is Unknown, not Green. A new flag name raises PINNED_FLAG_COUNT in catalog.rs with its reason in the commit message.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_impact test_runner red_base",
   "must_haves": {
    "why": "The owner wants tests only for affected code before a release.",
@@ -440,7 +442,9 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
    "docs/config-reference.md",
    ".gitattributes",
-   "packages/bee-rs/crates/bee/src/onboard/templates.rs"
+   "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+   "packages/bee-rs/crates/bee/src/catalog.rs",
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
   ],
   "read_first": [
    "docs/history/deep-verify-stage/CONTEXT.md",
@@ -450,7 +454,7 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Build bee deep-verify start, range, record, void and check, the deep_verify config and the upkeep kind deep, all as CONTEXT.md states. deep_verify.rs holds one pure function that folds the rows into the two marks of the CONTEXT.md table; an ancestor test is passed in, so the fold needs no git. record refuses: a from or to that is not a full reachable sha, a to that is not on main, serious above faults, clean with faults above 0, and clean or filed with no report file. All verbs write to the store of the main checkout, also when they run in a worktree. check follows release_gate as CONTEXT.md states: after_release is the default, warns and exits 0; before_release refuses. An unknown release_gate value reads as after_release with a warning. The text names the count and names of the paths, the from and to, and the next command. Add audit kind deep-verify, used by void, start --again and record. Add Kind::Deep to upkeep_group.rs with skill bee-deep-verify; it reads its last run from the store, uses the shared apply_cadence, and shows only with --kind deep. upkeep due stays read-only. Add .bee/deep-verify.jsonl merge=union to .gitattributes and to its onboarding template. Update the registry payload and docs/config-reference.md.",
+  "action": "Build bee deep-verify start, range, record, void and check, the deep_verify config and the upkeep kind deep, all as CONTEXT.md states. deep_verify.rs holds one pure function that folds the rows into the two marks of the CONTEXT.md table; an ancestor test is passed in, so the fold needs no git. record refuses: a from or to that is not a full reachable sha, a to that is not on main, serious above faults, clean with faults above 0, and clean or filed with no report file. All verbs write to the store of the main checkout, also when they run in a worktree. check follows release_gate as CONTEXT.md states: after_release is the default, warns and exits 0; before_release refuses. An unknown release_gate value reads as after_release with a warning. The text names the count and names of the paths, the from and to, and the next command. Add audit kind deep-verify, used by void, start --again and record. Add Kind::Deep to upkeep_group.rs with skill bee-deep-verify; it reads its last run from the store, uses the shared apply_cadence, and shows only with --kind deep. upkeep due stays read-only. Add .bee/deep-verify.jsonl merge=union to .gitattributes and to its onboarding template. Update the registry payload and docs/config-reference.md. A new flag name raises PINNED_FLAG_COUNT in catalog.rs with its reason in the commit message.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- deep_verify upkeep_group audit",
   "must_haves": {
    "why": "A bot that runs on a schedule must not skip or repeat commits.",
