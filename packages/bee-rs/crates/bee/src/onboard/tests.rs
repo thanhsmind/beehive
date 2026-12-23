@@ -3656,6 +3656,30 @@ mod skillstation_alias {
     }
 
     #[test]
+    fn an_edited_description_of_a_related_link_stays_and_a_delete_brings_the_link_back() {
+        for extra in [&["--runtime", "claude"] as &[&str], &["--runtime", "claude", "--plugin-source"]] {
+            let fx = fixture();
+            let _hub = hub(&[("statechart", true)]);
+            apply(&fx, &["--runtime", "claude"]);
+            let file = alias_file(&fx, "statechart");
+            let written = std::fs::read_to_string(&file).unwrap();
+            let edited = written.replace("A hub skill.", "My own words.");
+            write(&file, &edited);
+            for _ in 0..2 {
+                let (p, a) = (plan(&fx, extra), apply(&fx, extra));
+                assert_eq!(skipped(&p), skipped(&a));
+                assert!(skipped(&a)[0]["reason"].as_str().unwrap().contains("delete the folder"), "{a}");
+                assert_eq!(std::fs::read_to_string(&file).unwrap(), edited, "{extra:?}");
+            }
+            std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+            let a = apply(&fx, extra);
+            assert!(!skipped(&a).iter().any(|s| s["skill"] == "statechart"), "{a}");
+            assert_eq!(std::fs::read_to_string(&file).unwrap(), written, "{extra:?}");
+            assert!(alias_items(&plan(&fx, extra), "plan").is_empty());
+        }
+    }
+
+    #[test]
     fn the_alias_verb_replaces_an_edited_link_only_with_force() {
         let fx = fixture();
         let _hub = hub(&[("statechart", true)]);
@@ -4575,6 +4599,46 @@ mod principles_on_the_hub {
         }
 
         #[test]
+        fn a_link_that_the_alias_verb_wrote_with_a_hub_description_still_upgrades() {
+            for tagged in [false, true] {
+                let fx = linked(tagged);
+                let _hub = hub(&ACTIVE);
+                let run = crate::verbs::skillstation_group::hub_runner(&fx.repo);
+                crate::verbs::skillstation_group::alias_one(&fx.repo, &*run, "bee-how", false).unwrap();
+                assert!(claude_how(&fx).contains("A principle."), "tagged {tagged}");
+                let p = plan(&fx, &CLAUDE_ONLY);
+                let a = apply(&fx, &CLAUDE_ONLY);
+                assert!(kept_how(&p).is_empty() && kept_how(&a).is_empty(), "tagged {tagged}: {a}");
+                assert!(claude_how(&fx).contains(HUB_DESCRIPTION), "tagged {tagged}: {a}");
+                assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]), "tagged {tagged}");
+            }
+        }
+
+        #[test]
+        fn the_sidecar_lists_an_owned_link_and_only_remembers_an_edited_one() {
+            let fx = linked(false);
+            let _hub = hub(&ACTIVE);
+            let keys = || {
+                let sidecar = read_json(&sidecar_path(&fx));
+                let owned = sidecar["links"].as_array().map_or(0, Vec::len);
+                (owned, sidecar["edited_links"].clone())
+            };
+            assert_eq!(keys(), (1, Value::Null));
+            edit_description(&fx);
+            assert_kept(&fx, &CLAUDE_ONLY, "row dropped");
+            assert_eq!(keys(), (0, json!(["bee-how"])));
+            engine_description_changes(&fx);
+            assert_kept(&fx, &CLAUDE_ONLY, "next release");
+            std::fs::remove_dir_all(how_dir(&fx)).unwrap();
+            apply(&fx, &CLAUDE_ONLY);
+            assert_eq!(keys(), (1, Value::Null));
+            write(&fx.repo.join(".bee").join("config.json"), "{}");
+            apply(&fx, &CLAUDE_ONLY);
+            assert!(claude_how(&fx).contains("local body"));
+            assert_eq!(keys(), (0, Value::Null));
+        }
+
+        #[test]
         fn the_text_output_prints_one_kept_line_for_each_kept_skill() {
             let fx = linked(false);
             edit_body(&fx);
@@ -4639,6 +4703,74 @@ mod principles_on_the_hub {
         let a = apply(&fx, &CLAUDE_ONLY);
 
         assert!(!local.exists(), "{a}");
+    }
+
+    #[test]
+    fn an_edited_copy_stays_when_the_hub_is_unreadable_and_then_readable() {
+        let fx = fixture_with_local_copies();
+        with_bee_how(&fx);
+        write(&fx.root.join("skills").join("bee-why").join("SKILL.md"), "why\n");
+        apply(&fx, &CLAUDE_ONLY);
+        write(
+            &fx.repo.join(".claude/skills/bee-why/SKILL.md"),
+            &crate::verbs::skillstation_group::render_alias("bee-why", "", false),
+        );
+        go_hub(&fx);
+        let alpha = fx.repo.join(".claude/skills").join(IDS[0]).join("SKILL.md");
+        let beta = fx.repo.join(".claude/skills").join(IDS[1]).join("SKILL.md");
+        write(&alpha, "my alpha\n");
+        write(&fx.repo.join(".claude/skills/bee-how/SKILL.md"), "my how\n");
+        stale_principles(&fx);
+
+        apply(&fx, &CLAUDE_ONLY);
+        assert_eq!(std::fs::read_to_string(&beta).unwrap(), "principle\n");
+        let _hub = hub(&[
+            ("bee-principle-alpha", "active"),
+            ("bee-principle-beta", "active"),
+            ("bee-how", "active"),
+            ("bee-why", "active"),
+        ]);
+        for round in 0..2 {
+            let p = plan(&fx, &CLAUDE_ONLY);
+            let a = apply(&fx, &CLAUDE_ONLY);
+            for payload in [&p, &a] {
+                for skill in [IDS[0], "bee-how"] {
+                    let rows = payload["skills"]["skipped"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .filter(|s| s["target"] == "repo-claude" && s["skill"] == skill)
+                        .count();
+                    assert_eq!(rows, 1, "round {round}, {skill}: {payload}");
+                }
+            }
+            assert_eq!(std::fs::read_to_string(&alpha).unwrap(), "my alpha\n");
+            assert_eq!(claude_how(&fx), "my how\n");
+            assert!(!beta.exists(), "{a}");
+        }
+        assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]));
+    }
+
+    #[test]
+    fn a_failed_switch_leaves_copies_that_the_next_release_can_still_prove() {
+        let fx = fixture_with_local_copies();
+        with_bee_how(&fx);
+        {
+            let _hub = switching_hub(Some(IDS[0]));
+            apply(&fx, &["--runtime", "claude", "--skillstation"]);
+        }
+        assert!(claude_how(&fx).contains("local body"));
+        stale_principles(&fx);
+        write(&fx.root.join("skills/bee-how/SKILL.md"), "how two\n");
+
+        let a = apply(&fx, &CLAUDE_ONLY);
+
+        assert_eq!(claude_how(&fx), "how two\n", "{a}");
+        for id in IDS {
+            let local = fx.repo.join(".claude/skills").join(id).join("SKILL.md");
+            assert_eq!(std::fs::read_to_string(local).unwrap(), "principle two\n", "{a}");
+        }
+        assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]));
     }
 
     #[test]
@@ -6283,5 +6415,215 @@ mod unmarked_marker {
         assert_eq!(digest(&new_sidecar, "bee-design"), None);
         assert_eq!(plan(&fx, &["--plugin-source"])["plan"], json!([]));
     }
-}
 
+    fn assert_same_rows(p: &Value, a: &Value) {
+        let rows = |v: &Value| -> Vec<String> {
+            let mut rows: Vec<String> = v["skills"]["skipped"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|s| s["reason"].as_str().unwrap_or("").contains("it stays untouched"))
+                .map(Value::to_string)
+                .collect();
+            rows.sort();
+            rows
+        };
+        assert_eq!(rows(p), rows(a));
+    }
+
+    #[test]
+    fn unedited_skills_upgrade_over_three_releases_without_a_tag() {
+        let fx = source_fixture();
+        apply(&fx, &["--design-packs", "web"]);
+        write(&skill_file(&fx, ".agents", "bee-notes"), "my notes\n");
+        let kept = vec![row("repo-agents", "bee-notes")];
+        for (round, version) in [NEXT_VERSION, "999.9.8", "999.9.9"].iter().enumerate() {
+            set_version(&fx, version);
+            let body = format!("release {round}\n");
+            for rel in ["skills/bee-hive", "skills/bee-notes", "packages/bee/design/bee-design", "packages/bee/design/bee-design-web"] {
+                write(&fx.root.join(rel).join("SKILL.md"), &body);
+            }
+            write(&fx.root.join("skills/bee-hive/references").join(format!("n{round}.md")), &body);
+            if round == 1 {
+                write(&fx.root.join("skills/bee-late/SKILL.md"), "late\n");
+                std::fs::remove_dir_all(fx.root.join("skills/bee-retired")).unwrap();
+            }
+            if round == 2 {
+                write(&fx.root.join("skills/bee-late/SKILL.md"), "late two\n");
+                std::fs::remove_file(fx.root.join("skills/bee-hive/references/n0.md")).unwrap();
+            }
+
+            let p = plan(&fx, &[]);
+            let (_, a) = apply_coded(&fx);
+
+            assert_eq!(all_kept(&p), kept, "{version}: {p}");
+            assert_same_rows(&p, &a);
+            for root in [".claude", ".agents", ".opencode"] {
+                for skill in ["bee-hive", "bee-notes", "bee-design", "bee-design-web"] {
+                    let want = if root == ".agents" && skill == "bee-notes" { "my notes\n" } else { &body };
+                    assert_eq!(read(&skill_file(&fx, root, skill)), want, "{version}: {root}/{skill}");
+                }
+                assert_eq!(skill_dir(&fx, root, "bee-retired").exists(), round == 0, "{version}: {root}");
+            }
+            assert_second_apply_is_empty(&fx);
+        }
+        assert_eq!(read(&skill_file(&fx, ".claude", "bee-late")), "late two\n");
+        assert!(!skill_dir(&fx, ".claude", "bee-hive").join("references/n0.md").exists());
+    }
+
+    #[test]
+    fn a_kept_bee_hive_does_not_stop_the_other_skills_or_the_marker() {
+        for tagged in [true, false] {
+            let fx = source_fixture();
+            if tagged {
+                tag_source(&fx, VERSION);
+            }
+            apply(&fx, &[]);
+            write(&skill_file(&fx, ".claude", "bee-hive"), "my hive\n");
+            next_source(&fx);
+            for (version, body) in [(NEXT_VERSION, "notes b\n"), ("999.9.9", "notes c\n")] {
+                set_version(&fx, version);
+                write(&fx.root.join("skills/bee-notes/SKILL.md"), body);
+
+                let p = plan(&fx, &[]);
+                let (_, a) = apply_coded(&fx);
+
+                assert_eq!(all_kept(&a), vec![row("repo-claude", "bee-hive")], "tagged {tagged}: {a}");
+                assert_same_rows(&p, &a);
+                assert_eq!(read(&skill_file(&fx, ".claude", "bee-hive")), "my hive\n");
+                assert_eq!(read(&skill_file(&fx, ".claude", "bee-notes")), body);
+                assert_eq!(sidecar_names(&fx, ".claude"), vec!["bee-notes".to_string()]);
+                assert_eq!(
+                    read_json(&fx.repo.join(".claude/skills/.bee-skills-version.json"))["version"],
+                    version
+                );
+                assert_second_apply_is_empty(&fx);
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_edit_in_a_root_whose_write_failed_stays_in_the_next_run() {
+        use std::os::unix::fs::PermissionsExt;
+        let fx = source_fixture();
+        tag_source(&fx, VERSION);
+        apply(&fx, &[]);
+        next_source(&fx);
+        write(&skill_file(&fx, ".claude", "bee-notes"), "my notes\n");
+        let source = fx.root.join("skills/bee-late/SKILL.md");
+        write(&source, "late\n");
+        std::fs::set_permissions(&source, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::read(&source).is_ok() {
+            return;
+        }
+        let stamps = || BOTH.map(|name| read(&fx.repo.join(".claude/skills").join(name)));
+        let before = stamps();
+        let kept = vec![row("repo-claude", "bee-notes")];
+
+        let (code, a) = apply_coded(&fx);
+
+        assert_eq!(code, format!("{:?}", ExitCode::from(1)), "{a}");
+        assert_eq!(all_kept(&a), kept, "{a}");
+        assert_eq!(stamps(), before);
+        std::fs::set_permissions(&source, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        let (_, a) = apply_coded(&fx);
+
+        assert_eq!(all_kept(&a), kept, "{a}");
+        assert_eq!(read(&skill_file(&fx, ".claude", "bee-notes")), "my notes\n");
+        assert_eq!(read(&skill_file(&fx, ".claude", "bee-hive")), "hive two\n");
+        assert_eq!(read(&skill_file(&fx, ".claude", "bee-late")), "late\n");
+        assert_eq!(sidecar_names(&fx, ".claude"), vec!["bee-hive".to_string(), "bee-late".to_string()]);
+        assert_second_apply_is_empty(&fx);
+    }
+
+    #[test]
+    fn a_design_only_sync_and_then_a_full_upgrade_keep_edits_and_upgrade_the_rest() {
+        let fx = source_fixture();
+        apply(&fx, &["--design-packs", "web"]);
+        write(&skill_file(&fx, ".claude", "bee-design"), "my core\n");
+        let design = |name: &str, body: &str| {
+            write(&fx.root.join("packages/bee/design").join(name).join("SKILL.md"), body);
+        };
+        design("bee-design", "core two\n");
+        design("bee-design-web", "web two\n");
+        next_source(&fx);
+        let kept = vec![row("repo-claude", "bee-design")];
+
+        let p = plan(&fx, &["--plugin-source"]);
+        let a = apply(&fx, &["--plugin-source"]);
+        assert_eq!(all_kept(&a), kept, "{a}");
+        assert_same_rows(&p, &a);
+        assert_eq!(read(&skill_file(&fx, ".claude", "bee-hive")), "hive\n");
+
+        design("bee-design", "core three\n");
+        design("bee-design-web", "web three\n");
+        let (_, a) = apply_coded(&fx);
+
+        assert_eq!(all_kept(&a), kept, "{a}");
+        assert_eq!(read(&skill_file(&fx, ".claude", "bee-design")), "my core\n");
+        assert_eq!(read(&skill_file(&fx, ".agents", "bee-design")), "core three\n");
+        assert_eq!(read(&skill_file(&fx, ".claude", "bee-design-web")), "web three\n");
+        assert_eq!(read(&skill_file(&fx, ".claude", "bee-hive")), "hive two\n");
+        assert!(!skill_dir(&fx, ".claude", "bee-retired").exists());
+        assert_second_apply_is_empty(&fx);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_skill_folder_or_file_is_never_written_through_and_gets_no_sidecar_row() {
+        let fx = source_fixture();
+        apply(&fx, &[]);
+        next_source(&fx);
+        let outside = fx.root.parent().unwrap().join("outside");
+        write(&outside.join("SKILL.md"), "my checkout\n");
+        std::fs::remove_dir_all(skill_dir(&fx, ".claude", "bee-notes")).unwrap();
+        std::os::unix::fs::symlink(&outside, skill_dir(&fx, ".claude", "bee-notes")).unwrap();
+        std::fs::remove_file(skill_file(&fx, ".agents", "bee-notes")).unwrap();
+        std::os::unix::fs::symlink(outside.join("SKILL.md"), skill_file(&fx, ".agents", "bee-notes"))
+            .unwrap();
+
+        for _ in 0..2 {
+            let (_, a) = apply_coded(&fx);
+            for target in ["repo-claude", "repo-agents"] {
+                assert!(
+                    a["skills"]["skipped"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|s| s["target"] == target && s["skill"] == "bee-notes"),
+                    "{target}: {a}"
+                );
+            }
+            assert_eq!(read(&outside.join("SKILL.md")), "my checkout\n");
+            assert!(skill_dir(&fx, ".claude", "bee-notes").is_symlink());
+            assert!(skill_file(&fx, ".agents", "bee-notes").is_symlink());
+            for root in [".claude", ".agents"] {
+                assert_eq!(read(&skill_file(&fx, root, "bee-hive")), "hive two\n", "{root}");
+                assert_eq!(sidecar_names(&fx, root), vec!["bee-hive".to_string()], "{root}");
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_skill_root_linked_to_another_root_keeps_an_edit_and_upgrades_the_rest() {
+        let fx = source_fixture();
+        write(&fx.root.join("skills/bee-notes/SKILL.md"), "notes\n");
+        std::fs::create_dir_all(fx.repo.join(".agents/skills")).unwrap();
+        std::fs::create_dir_all(fx.repo.join(".claude")).unwrap();
+        std::os::unix::fs::symlink("../.agents/skills", fx.repo.join(".claude/skills")).unwrap();
+        apply(&fx, &[]);
+        write(&skill_file(&fx, ".agents", "bee-notes"), "my notes\n");
+        next_source(&fx);
+
+        let (_, a) = apply_coded(&fx);
+
+        assert_eq!(read(&skill_file(&fx, ".agents", "bee-notes")), "my notes\n", "{a}");
+        assert_eq!(read(&skill_file(&fx, ".agents", "bee-hive")), "hive two\n", "{a}");
+        for target in ["repo-agents", "repo-claude"] {
+            assert!(all_kept(&a).contains(&row(target, "bee-notes")), "{target}: {a}");
+        }
+    }
+}
