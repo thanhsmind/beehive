@@ -28,6 +28,8 @@ Cause: `unmarked::protect` filters its targets with `t.unmarked.is_some()`. The 
 | D3 | A root with a kept skill also gets its version marker. The sidecar lists only content that bee owns on disk, picked design skills included. | e5b58b05 |
 | D4 | A hub link is unchanged when it matches its `links` row in the sidecar, or, with no row, when it equals a known bee alias text. An edited link stays and is named. | 8d5da2fa |
 | D5 | An owner takes the bee version by deleting that skill folder and running the upgrade again. The text output and the installer show one kept line for each row. | ec436070 |
+| D6 | When two repo skill roots are one real folder, onboard manages it one time, for the last root in target order. The other roots plan nothing. | 54a92784 |
+| D7 | An installer clone also fetches the release tag of the bee version that the target project records. A failed fetch changes nothing. | 398567e4 |
 
 ## Limits
 

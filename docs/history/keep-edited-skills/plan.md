@@ -21,6 +21,8 @@ Playbook: `skills/bee-planning/playbooks/bugfix/bug-fix.md` (class index `skills
 - D3: the marker files match what bee owns on disk.
 - D4: an edited hub link stays and is named.
 - D5: the owner takes the bee version with a delete and a new run; text output names kept skills.
+- D6: a shared skill folder is managed one time.
+- D7: an installer clone fetches the installed release tag.
 
 ## Load-bearing claims
 
@@ -36,6 +38,8 @@ Playbook: `skills/bee-planning/playbooks/bugfix/bug-fix.md` (class index `skills
 ## Discovery
 
 The leader reproduced the defect on the released binary; CONTEXT.md holds the numbers. The installer clones with `--depth 1`, so an engine often has no tag; the sidecar is then the only proof.
+
+Slice 1 (kes-1 to kes-4, and the tests of kes-3) is done. Its tester found two false keeps: a shared skill folder, and design skills with a tagless engine. Slice 2 fixes both, and a release-gate test that fails by chance.
 
 ## Approach
 
@@ -57,13 +61,13 @@ Waves: serial, because the two code cells write the same files. The writer and t
    "stage": "implementation",
    "classification": "required",
    "role": "code",
-   "reason": "kes-1 and kes-2 fix the defect."
+   "reason": "kes-1, kes-2 and kes-5 fix the defect."
   },
   {
    "stage": "test-and-live-proof",
    "classification": "required",
    "role": "test",
-   "reason": "kes-3 verifies the contracts independently."
+   "reason": "kes-3 and kes-7 verify the contracts independently; kes-6 repairs a test."
   },
   {
    "stage": "writing",
@@ -198,179 +202,39 @@ Plan check (inline; no hat wave, decision ec18b666): each decision lands in a ce
 
 | id | title | files | deps | you see | proof |
 |---|---|---|---|---|---|
-| kes-1 | Keep an edited skill copy in every upgrade and name it | unmarked.rs, skills.rs, plan.rs, apply.rs, render.rs, mod.rs, tests.rs | — | With the marker present, an edited skill is byte-identical after an apply and is named in skills.skipped of the plan and of the apply | `cargo test … onboard` |
-| kes-2 | Keep an edited hub link and print each kept skill | unmarked.rs, skills.rs, plan.rs, apply.rs, render.rs, mod.rs, tests.rs, skillstation_group.rs, install.sh, install.ps1 | kes-1 | An edited hub link is byte-identical after an apply and is named in the plan and in the apply | `cargo test … onboard` |
-| kes-3 | Verify the kept-skill contracts independently | tests.rs | kes-1, kes-2, kes-4 | Each of D1 to D5 has at least one test that fails when the contract breaks | `cargo test … onboard` |
-| kes-4 | Consolidate the kept-skill knowledge and write the delivery | skillstation-hub-skills-and-aliases.md, release-identity-and-version-parity.md, index.md, delivery.md | kes-1, kes-2 | The onboarding concepts state D1 to D5 and cite them | `bee knowledge check` |
+| kes-5 | Manage a shared skill folder one time and fetch the installed release tag | unmarked.rs, skills.rs, plan.rs, apply.rs, mod.rs, tests.rs, install.sh, install.ps1, installer_contracts.rs, installer_invocations.rs, skillstation-hub-skills-and-aliases.md, release-identity-and-version-parity.md, delivery.md | kes-3 | With two skill roots on one real folder, only an edited skill is named and a second apply is empty | `cargo test` |
+| kes-6 | Give each release-gate test its own folder | proof_gate.rs | kes-3 | Two parallel release-gate tests never share a folder | `cargo test` |
+| kes-7 | Verify the shared folder and the installer tag independently | tests.rs, installer_contracts.rs | kes-5, kes-6 | D6 and D7 each have at least one test that fails when the contract breaks | `cargo test` |
 
 ```json
 [
  {
-  "id": "kes-1",
+  "id": "kes-5",
   "feature": "keep-edited-skills",
-  "title": "Keep an edited skill copy in every upgrade and name it",
-  "lane": "standard",
-  "role": "code",
-  "deps": [],
-  "decisions": [
-   "65cb694b-c385-4ccc-8d08-2c6ee357332a",
-   "c39d1647-95e6-4384-b509-d04092805567",
-   "e5b58b05-a823-4702-b904-dd78bf430fe1"
-  ],
-  "files": [
-   "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
-   "packages/bee-rs/crates/bee/src/onboard/skills.rs",
-   "packages/bee-rs/crates/bee/src/onboard/plan.rs",
-   "packages/bee-rs/crates/bee/src/onboard/apply.rs",
-   "packages/bee-rs/crates/bee/src/onboard/render.rs",
-   "packages/bee-rs/crates/bee/src/onboard/mod.rs",
-   "packages/bee-rs/crates/bee/src/onboard/tests.rs"
-  ],
-  "read_first": [
-   "docs/history/keep-edited-skills/CONTEXT.md"
-  ],
-  "affects_skills": [],
-  "affects_specs": [],
-  "action": "Implement contracts D1, D2 and D3 of CONTEXT.md for skill copies. Cause: packages/bee-rs/crates/bee/src/onboard/unmarked.rs fn protect filters targets with t.unmarked.is_some(), so a root with a version marker has no proof step. D1: run the proof for each target that has sync_skill or remove_skill items on an existing folder, marker or not, also for the targets of fn compute_design_sync in skills.rs. Keep the kept row keys skill, target, reason and their place in skills.skipped of plan and apply. Keep the words `differs from bee <version>`, `it stays untouched` and `delete the folder and run the upgrade again to take the bee copy` in the reason; keep `while the version marker is missing` only for a root with no marker. A bee-* folder that the project made itself is kept too. D2: the version for the tag proof is the version that the root marker records; for a root with no marker it is the recorded host version as today. Read each tag at most one time in a run, and only when a differing skill has no sidecar match. Add the mixed proof for a half-finished sync: each installed file equals the tag file or the new source file (both rendered for the runtime), and each path that both have is present. Treat a CRLF copy of a proven file as equal. With a marker and no proof source, keep and name each differing skill and do not block; with no marker and no proof source, keep the present blocked_downgrade refusal. D3: apply.rs fn wanted_skill_stamps writes .bee-skills-version.json also for a root with a kept skill. The sidecar has rows for the source skills and for the picked design skills (rendered for the runtime), no row for a kept skill or a skill with a blocked_* item, and the proven installed digest for a skill whose sync item plan.rs withholds (keep_hub_layout and fn rewrites_hub_layout). A design-only sync updates only the design rows of an existing sidecar and does not touch the version marker. A plan after an apply is empty, and a failed root still gets no stamp. Tests with the marker present: an edited skill in one root is byte-identical after the apply and is named in the plan and in the apply, while the same skill in the other roots and the other skills upgrade; over two releases in a row; with only the sidecar, with only the tag, with neither; an added file and a deleted file count as an edit; an edited skill that the new release removed stays; a project-made bee-* folder stays; an unedited design skill upgrades with no tag after one apply of the new code; the second apply has an empty applied list; deleting the folder and a new apply gives the bee version and no kept row; a half-finished sync finishes; the switch from copy to link (--skillstation, and a project already in hub mode) keeps and names an edited copy, writes no link over it, and turns an unedited copy into a link. Write the regression tests first and run them to see them fail for the reported reason; keep that red output for the cap report (proof result green:red-first). Then fix. Follow the test style of onboard/tests.rs (Fixture, run_with_root, set_test_hub, mod unmarked_marker). Write no code comments. Do not edit docs. An existing test that asserts the old behavior changes only where the contract requires it; name each one in the report.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
-  "must_haves": {
-   "why": "A normal upgrade destroyed the edits of a project and did not say so.",
-   "out_of_scope": [
-    "Hub link text proof (kes-2)",
-    "The legacy global skill home"
-   ],
-   "truths": [
-    "With the marker present, an edited skill is byte-identical after an apply and is named in skills.skipped of the plan and of the apply",
-    "An unedited skill upgrades in the same run",
-    "A second apply changes nothing",
-    "A deleted kept folder comes back as the bee version on the next apply",
-    "The switch to hub links keeps an edited copy and names it"
-   ],
-   "prohibitions": [
-    "No code comments",
-    "No edit outside the listed files"
-   ]
-  },
-  "behavior_change": true
- },
- {
-  "id": "kes-2",
-  "feature": "keep-edited-skills",
-  "title": "Keep an edited hub link and print each kept skill",
+  "title": "Manage a shared skill folder one time and fetch the installed release tag",
   "lane": "standard",
   "role": "code",
   "deps": [
-   "kes-1"
+   "kes-3"
   ],
   "decisions": [
-   "8d5da2fa-bc39-4522-a6f4-560c12f3be43",
-   "ec436070-5eab-4923-b4e7-26ec18fdb489"
+   "54a92784-1d44-46a5-ad7a-46a7f9d5e3d3",
+   "398567e4-abb2-4e1b-b9c7-973c97bc64a0",
+   "2502913d-b01f-4e12-950b-bd122f61f8b4"
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
    "packages/bee-rs/crates/bee/src/onboard/plan.rs",
    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
-   "packages/bee-rs/crates/bee/src/onboard/render.rs",
    "packages/bee-rs/crates/bee/src/onboard/mod.rs",
    "packages/bee-rs/crates/bee/src/onboard/tests.rs",
-   "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
    "scripts/install.sh",
-   "scripts/install.ps1"
-  ],
-  "read_first": [
-   "docs/history/keep-edited-skills/CONTEXT.md"
-  ],
-  "affects_skills": [],
-  "affects_specs": [],
-  "action": "Implement contracts D4 and D5 of CONTEXT.md. Today carries_alias_marker alone counts as proof in packages/bee-rs/crates/bee/src/onboard/unmarked.rs fn proven, in plan.rs fn hub_alias_items and fn skillstation_items, in the skillstation_alias arm of apply.rs fn apply_plan, and in packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs fn write_alias, so an edited link is overwritten. D4: add one function that answers whether a link folder is unchanged and use it at each of those places. The folder holds only SKILL.md. When the repo-claude sidecar has a row {name, sha256} for it in a new optional `links` array, the SKILL.md bytes must match that row. With no row, the text must equal a known bee alias text rendered from its own frontmatter description and disable flag; the known texts are the present one of render_alias and the older ones that git history shows (git log -p -G\"skill_get\" on packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, commits efc1408fe, 1e1f47cc6, 8073461ca), and when the tag of the installed version has the skill, the description must equal the tag description or the present engine description. The CRLF rule of D2 holds here too. An edited link that differs from the wanted text stays, with one {skill, target, reason} row that names the folder and the delete step; use target repo-claude for a skill of the bee engine and keep skillstation-alias for the related hub skills. This holds for a hub text change, for the switch (--skillstation) and for the switch back from link to copy. A folder with no alias marker keeps its present row. The sidecar of repo-claude records the links that bee owns on disk after the apply; a proven link that is not rewritten keeps a row; an edited link has none. write_alias without --force refuses an edited link with a FIX line that names --force, and a written link refreshes its links row when a sidecar exists. D5: fn emit in mod.rs prints, in plan and apply text output, one line `  kept  <target>/<skill> - <reason>` for each kept row (rows for a skill that differs, not other skipped rows). scripts/install.sh prints those lines after a successful apply and in its preview; scripts/install.ps1 already prints the text dry run, and prints the kept lines after its apply. Tests: an unedited link with an old description is rewritten, with a row, without a row, and with an older known text; an edited link body, an edited description with a row or a tag, and a link folder with one more file each stay byte-identical and are named, in plan and apply; the same for the switch and for the switch back; the second apply is empty; the text output has the kept line; bee skillstation alias refuses an edited link, and --force replaces it and the next onboard plan is empty. Write the regression tests first and run them to see them fail for the reported reason; keep that red output for the cap report (proof result green:red-first). Then fix. Follow the test style of onboard/tests.rs (Fixture, run_with_root, set_test_hub, mod unmarked_marker). Write no code comments. Do not edit docs. An existing test that asserts the old behavior changes only where the contract requires it; name each one in the report.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard skillstation",
-  "must_haves": {
-   "why": "A link to the hub is also a file that a project can edit.",
-   "out_of_scope": [
-    "The hub content itself",
-    "The legacy global skill home"
-   ],
-   "truths": [
-    "An edited hub link is byte-identical after an apply and is named in the plan and in the apply",
-    "An unedited hub link still gets the new text",
-    "The switch in each direction keeps an edited link and names it",
-    "The text output prints one kept line for each kept skill",
-    "bee skillstation alias replaces an edited link only with --force"
-   ],
-   "prohibitions": [
-    "No code comments",
-    "No edit outside the listed files"
-   ]
-  },
-  "behavior_change": true,
-  "regen_obligation_ack": "wave-barrier"
- },
- {
-  "id": "kes-3",
-  "feature": "keep-edited-skills",
-  "title": "Verify the kept-skill contracts independently",
-  "lane": "standard",
-  "role": "test",
-  "deps": [
-   "kes-1",
-   "kes-2",
-   "kes-4"
-  ],
-  "decisions": [
-   "65cb694b-c385-4ccc-8d08-2c6ee357332a",
-   "c39d1647-95e6-4384-b509-d04092805567",
-   "e5b58b05-a823-4702-b904-dd78bf430fe1",
-   "8d5da2fa-bc39-4522-a6f4-560c12f3be43",
-   "ec436070-5eab-4923-b4e7-26ec18fdb489"
-  ],
-  "files": [
-   "packages/bee-rs/crates/bee/src/onboard/tests.rs"
-  ],
-  "read_first": [
-   "docs/history/keep-edited-skills/CONTEXT.md"
-  ],
-  "affects_skills": [],
-  "affects_specs": [],
-  "action": "You did not write the code. Read the contracts in CONTEXT.md and the diffs of kes-1 and kes-2. Judge the coverage of their tests, then add only the missing cases in packages/bee-rs/crates/bee/src/onboard/tests.rs. Look at least for: a way to still lose an edit (each caller that writes or removes under a skill root); a false keep of an unedited skill, over three releases in a row with a tagless engine; a failed write and then a new run; an unreadable hub at one upgrade and a readable hub at the next; a design-only sync and then a full upgrade; a kept bee-hive; a target with symlinks; the sidecar after a kept skill. Break each contract in the code one time, see a test go red, and restore the code. Run the declared verify, and cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings. Check that the concepts changed by kes-4 match the code. Fix nothing outside the test file. Report a contract gap as [BLOCKED] with the failing test. Write no code comments.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
-  "must_haves": {
-   "why": "A code cell never certifies itself.",
-   "out_of_scope": [
-    "Changing product code"
-   ],
-   "truths": [
-    "Each of D1 to D5 has at least one test that fails when the contract breaks",
-    "The onboard tests and clippy are green"
-   ],
-   "prohibitions": [
-    "No code comments",
-    "No edit outside the listed files"
-   ]
-  },
-  "behavior_change": false
- },
- {
-  "id": "kes-4",
-  "feature": "keep-edited-skills",
-  "title": "Consolidate the kept-skill knowledge and write the delivery",
-  "lane": "standard",
-  "role": "writer",
-  "deps": [
-   "kes-1",
-   "kes-2"
-  ],
-  "decisions": [
-   "65cb694b-c385-4ccc-8d08-2c6ee357332a",
-   "c39d1647-95e6-4384-b509-d04092805567",
-   "e5b58b05-a823-4702-b904-dd78bf430fe1",
-   "8d5da2fa-bc39-4522-a6f4-560c12f3be43",
-   "ec436070-5eab-4923-b4e7-26ec18fdb489"
-  ],
-  "files": [
+   "scripts/install.ps1",
+   "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
+   "packages/bee-rs/crates/bee/tests/installer_invocations.rs",
    "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
    "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
-   "docs/knowledge/index.md",
    "docs/history/keep-edited-skills/delivery.md"
   ],
   "read_first": [
@@ -381,16 +245,96 @@ Plan check (inline; no hat wave, decision ec18b666): each decision lands in a ce
    "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
    "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md"
   ],
-  "action": "Run .bee/bin/bee knowledge consolidate --feature keep-edited-skills. In release-identity-and-version-parity.md state D1, D2, D3 and D5, and correct R31, R33 and each older sentence that they change. In skillstation-hub-skills-and-aliases.md state D4 and correct the sentence that lets the alias marker line alone prove ownership. State how an owner takes the bee version of a kept skill. Cite each one as `keep-edited-skills D<n>` on one line. Anchor to the code, do not restate it. Write docs/history/keep-edited-skills/delivery.md: one line for each changed concept and why. Write in Simplified Technical English. Run .bee/bin/bee knowledge check green.",
-  "verify": ".bee/bin/bee knowledge check",
+  "action": "Implement contracts D6 and D7 of CONTEXT.md. D6: today .claude/skills linked to .agents/skills (or the other way, or .opencode/skills) gives two targets on one real folder in packages/bee-rs/crates/bee/src/onboard/skills.rs fn compute_skill_sync and fn compute_design_sync; each writes its own runtime to the shared .bee-render.json, so the other one finds no proof. Resolve each repo root with realpath and keep only the last target of one real folder; the earlier ones plan nothing: no items, stamps, kept rows, hub aliases, principle removals or withheld names (plan.rs fn compute_plan, hub mode and --skillstation included). The links and edited_links rows go in the sidecar of that folder, also when its runtime is not claude, so an edited related hub link there stays kept and named, and a written one stays unedited. First put the exact kept rows in the test a_skill_root_linked_to_another_root_keeps_an_edit_and_upgrades_the_rest in tests.rs and see it fail: only the edited skill, one time, for the surviving target. Add: a second apply is empty; a deleted kept folder comes back with no row; the reverse link; a shared root in hub mode. A root that links outside the project keeps its present refusal. D7: in the clone branch of scripts/install.sh, and the same place in scripts/install.ps1, after the clone read bee_version from .bee/onboarding.json of the target project; when it is x.y.z in digits, fetch only refs/tags/v<version> with depth 1 into the clone; a failure is silent and does not stop the install. Do not use a value that is not x.y.z in a command. Test it in the installer tests with the pattern they already use. Docs, in the same commit: state D6 and D7 in docs/knowledge/areas/onboarding/release-identity-and-version-parity.md and D6 for the links rows in docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md, each cited as `keep-edited-skills D<n>` on one line. In docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md correct the rule for a link with no row: when the engine tag has the skill, the description must equal the tag text or the present engine text; and the limit covers the related hub skills also when the engine has a tag. In delivery.md add both changes, and these limits: an unedited design skill stays kept when the tag fetch fails; an unedited alias with a hub description and no row is kept. Write docs in Simplified Technical English. Write the regression tests first, see them fail for the reported reason, and report the red output (green:red-first). Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts --test installer_invocations -- onboard skillstation install",
   "must_haves": {
-   "why": "The knowledge layer must match the new behavior.",
+   "why": "An unedited skill must upgrade and must not be named as kept.",
    "out_of_scope": [
-    "Code"
+    "The legacy global skill home"
    ],
    "truths": [
-    "The onboarding concepts state D1 to D5 and cite them",
-    "delivery.md lists each changed concept"
+    "With two skill roots on one real folder, only an edited skill is named and a second apply is empty",
+    "An installer clone fetches the release tag that the target project records, and a failed fetch does not stop the install",
+    "The onboarding concepts state D6 and D7"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No edit outside the listed files"
+   ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "kes-6",
+  "feature": "keep-edited-skills",
+  "title": "Give each release-gate test its own folder",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "kes-3"
+  ],
+  "decisions": [
+   "2502913d-b01f-4e12-950b-bd122f61f8b4"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+  ],
+  "read_first": [
+   "docs/history/keep-edited-skills/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In packages/bee-rs/crates/bee/tests/proof_gate.rs fn run_release_test_gate names its folder from the process id and the clock, so two parallel tests can share one folder (seen: doubled trace lines and a getcwd error). Use a unique folder: tempfile::tempdir when the crate tests already use tempfile, else a static atomic counter in the name. Change nothing else. Run the target 20 times in a loop and report the count.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test proof_gate",
+  "must_haves": {
+   "why": "The release runs this suite and must not fail by chance.",
+   "out_of_scope": [
+    "scripts/release.sh"
+   ],
+   "truths": [
+    "Two parallel release-gate tests never share a folder"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No edit outside the listed files"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "kes-7",
+  "feature": "keep-edited-skills",
+  "title": "Verify the shared folder and the installer tag independently",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "kes-5",
+   "kes-6"
+  ],
+  "decisions": [
+   "54a92784-1d44-46a5-ad7a-46a7f9d5e3d3",
+   "398567e4-abb2-4e1b-b9c7-973c97bc64a0",
+   "2502913d-b01f-4e12-950b-bd122f61f8b4"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+   "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+  ],
+  "read_first": [
+   "docs/history/keep-edited-skills/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Read D6 and D7 in CONTEXT.md and the diff of kes-5. Add only the missing cases. Look at least for: three roots on one folder; a shared root with an edit, over two releases with a tagless engine; hub mode and --skillstation on a shared root; a design-only sync on a shared root; a normal project with three separate roots that did not change; a bee_version value with shell characters or a pre-release suffix in the installer. Break each contract one time in a copy under /tmp and see a test go red. Run the declared verify and clippy with -D warnings. Fix nothing outside the test files. Report a contract gap as [BLOCKED] with the failing test. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts --test installer_invocations -- onboard skillstation install",
+  "must_haves": {
+   "why": "A code cell never certifies itself.",
+   "out_of_scope": [
+    "Changing product code"
+   ],
+   "truths": [
+    "D6 and D7 each have at least one test that fails when the contract breaks"
    ],
    "prohibitions": [
     "No code comments",
