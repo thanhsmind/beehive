@@ -1,30 +1,30 @@
 {
   "schema": "bee-usage/v1",
   "feature": "onboard-upgrade-safety",
-  "closed_at": "2026-12-23T10:30:14.282Z",
+  "closed_at": "2026-12-23T11:14:26.564Z",
   "sessions": [
     {
       "session_id": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
       "models": {
         "claude-opus-5-6": {
-          "input": 232,
-          "output": 91687,
-          "cache_write": 506456,
-          "cache_read": 20878062,
-          "new": 598375,
-          "cached": 20878062,
-          "total": 21476437
+          "input": 330,
+          "output": 119416,
+          "cache_write": 596496,
+          "cache_read": 30835904,
+          "new": 716242,
+          "cached": 30835904,
+          "total": 31552146
         }
       },
       "subagent_models": {
         "claude-opus-5-6": {
-          "input": 66,
-          "output": 47196,
-          "cache_write": 339450,
-          "cache_read": 2213677,
-          "new": 386712,
-          "cached": 2213677,
-          "total": 2600389
+          "input": 122,
+          "output": 63686,
+          "cache_write": 470302,
+          "cache_read": 2967573,
+          "new": 534110,
+          "cached": 2967573,
+          "total": 3501683
         },
         "claude-sonnet-5-6": {
           "input": 246,
@@ -36,32 +36,32 @@
           "total": 10841506
         }
       },
-      "subagent_count": 9,
+      "subagent_count": 13,
       "started_ms": 1798015672844,
-      "ended_ms": 1798021809258,
+      "ended_ms": 1798024462085,
       "totals": {
-        "new": 1792726,
-        "cached": 33125606,
-        "total": 34918332
+        "new": 2057991,
+        "cached": 43837344,
+        "total": 45895335
       }
     }
   ],
   "skipped": 0,
   "totals": {
     "main": {
-      "new": 598375,
-      "cached": 20878062,
-      "total": 21476437
+      "new": 716242,
+      "cached": 30835904,
+      "total": 31552146
     },
     "subagents": {
-      "new": 1194351,
-      "cached": 12247544,
-      "total": 13441895
+      "new": 1341749,
+      "cached": 13001440,
+      "total": 14343189
     },
     "total": {
-      "new": 1792726,
-      "cached": 33125606,
-      "total": 34918332
+      "new": 2057991,
+      "cached": 43837344,
+      "total": 45895335
     }
   }
 }
