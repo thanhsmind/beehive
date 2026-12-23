@@ -11,14 +11,14 @@
     "uat": false
   },
   "summary": "Feature \"remove-opencode\" started at phase \"planning\" (lane).",
-  "next_action": "Merged into main at 782cf39; reload the product and test \"remove-opencode\", then either approve uat (\"bee gate --name uat --approved true --lane remove-opencode\") or fix it in the worktree and merge again.",
+  "next_action": "Merge wt/remove-opencode into main, then the owner tests main (uat)",
   "created_at": "2026-12-23T15:42:48.677Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "gate",
-    "subject": "uat: remove-opencode",
-    "asked_at": "2026-12-23T19:36:33.406Z",
-    "session": "bee-worktree-merge-sessionless"
+    "subject": "push main, then uat of remove-opencode and release approval",
+    "asked_at": "2026-12-23T20:14:00.132Z",
+    "session": "e517611e-0923-46c6-8b15-a7e7f8a30edb"
   },
   "route": {
     "class": "refactor",

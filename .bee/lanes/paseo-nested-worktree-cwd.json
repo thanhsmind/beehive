@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Hai phiên leader `71c4` và `2b1e` đã đóng. `71c4` đã xong việc nên không sao. Với `2b1e`, kế hoạch đã lưu trên nhánh. Khi bạn duyệt, tôi sẽ",
-    "asked_at": "2026-12-23T19:38:21.486Z",
+    "subject": "Bạn chưa cần làm gì, chỉ cần **đừng nâng cấp project nào** cho đến khi tôi báo bản mới đã ra.",
+    "asked_at": "2026-12-23T22:02:06.916Z",
     "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
   },
   "route": {
