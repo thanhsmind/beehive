@@ -76,7 +76,7 @@ fn full(reason: String) -> Selection {
     Selection::Full { reason }
 }
 
-fn is_code_path(path: &str) -> bool {
+pub(crate) fn is_code_path(path: &str) -> bool {
     !(path.starts_with(".bee/") || path.starts_with("docs/") || path.ends_with(".md"))
 }
 
