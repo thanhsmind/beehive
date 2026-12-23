@@ -183,4 +183,73 @@ mod tests {
         archive_with_cli(&cli, &main, "main--wt--demo");
         assert_eq!(cli.calls(), vec![paseo::workspace_archive_argv("wks_9")]);
     }
+
+    fn nested_fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let main = tmp.path().join("main");
+        std::fs::create_dir_all(main.join(".bee")).unwrap();
+        std::fs::create_dir_all(main.join(".git")).unwrap();
+        let nested = main.join(".claude").join("worktrees").join("ceo-review-ux");
+        std::fs::create_dir_all(nested.join("sub")).unwrap();
+        std::fs::write(nested.join(".git"), "gitdir: ../../../.git/worktrees/ceo-review-ux\n").unwrap();
+        ws::register_workspace(
+            &main,
+            ws::RegisterSpec {
+                id: "main",
+                kind: "main",
+                root: &main.to_string_lossy(),
+                branch: Some("main"),
+                base_sha: None,
+            },
+            "2026-12-22T00:00:00.000Z",
+        )
+        .unwrap();
+        ws::set_paseo_workspace_id(&main, "main", "wks_social").unwrap();
+        (tmp, main, nested)
+    }
+
+    #[test]
+    fn nested_worktree_without_a_record_has_no_recorded_id() {
+        let (_tmp, main, nested) = nested_fixture();
+        assert_eq!(recorded_for_dir(&main, &nested), None);
+        assert_eq!(recorded_for_dir(&main, &nested.join("sub")), None);
+    }
+
+    #[test]
+    fn nested_worktree_creates_its_own_workspace_and_leaves_the_main_record() {
+        let (_tmp, main, nested) = nested_fixture();
+        let cli = creating_cli(Ok("{\"workspaceId\":\"wks_ceo\"}".to_string()));
+        assert_eq!(ensure_and_record(&cli, &main, &nested).unwrap(), "wks_ceo");
+        let record = ws::read_workspace(&main, "main").unwrap();
+        assert_eq!(record["paseo_workspace_id"], "wks_social");
+    }
+
+    #[test]
+    fn nested_worktree_with_its_own_record_resolves_to_its_own_id() {
+        let (_tmp, main, nested) = nested_fixture();
+        ws::register_workspace(
+            &main,
+            ws::RegisterSpec {
+                id: "main--wt--ceo-review-ux",
+                kind: "worktree",
+                root: &nested.to_string_lossy(),
+                branch: Some("wt/ceo-review-ux"),
+                base_sha: None,
+            },
+            "2026-12-22T00:00:00.000Z",
+        )
+        .unwrap();
+        ws::set_paseo_workspace_id(&main, "main--wt--ceo-review-ux", "wks_own").unwrap();
+        assert_eq!(recorded_for_dir(&main, &nested).as_deref(), Some("wks_own"));
+        assert_eq!(recorded_for_dir(&main, &nested.join("sub")).as_deref(), Some("wks_own"));
+    }
+
+    #[test]
+    fn plain_subdirectory_of_main_resolves_to_the_main_record() {
+        let (_tmp, main, _nested) = nested_fixture();
+        let plain = main.join("docs").join("notes");
+        std::fs::create_dir_all(&plain).unwrap();
+        assert_eq!(recorded_for_dir(&main, &plain).as_deref(), Some("wks_social"));
+        assert_eq!(recorded_for_dir(&main, &main).as_deref(), Some("wks_social"));
+    }
 }
