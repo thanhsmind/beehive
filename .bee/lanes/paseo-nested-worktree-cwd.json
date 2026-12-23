@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Trong lúc chờ, bạn tránh giao việc mới trong beehive và đừng nâng cấp project nào.",
-    "asked_at": "2026-12-23T22:22:13.345Z",
+    "subject": "Bạn chưa cần làm gì. Đừng tự chạy lệnh nâng cấp trong lúc này.",
+    "asked_at": "2026-12-23T23:12:06.147Z",
     "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
   },
   "route": {

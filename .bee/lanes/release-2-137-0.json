@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[2] `scripts/release.sh`: `ci check --sha \"$HEAD_SHA\" --json`",
-    "asked_at": "2026-12-23T22:06:37.739Z",
+    "subject": "[1] `bee lead mail` output: `\"notified\": true`; release: https://github.com/thanhsmind/beehive/releases/tag/v2.137.0",
+    "asked_at": "2026-12-23T23:11:49.862Z",
     "session": "cfa65efd-c747-47d8-b1ae-5a7c9d15461d"
   },
   "gate_preview": {
@@ -467,5 +467,14 @@
         }
       ]
     }
+  },
+  "route": {
+    "class": "release",
+    "lane": "small",
+    "flags": [],
+    "product_files": 2,
+    "rationale": "Two plugin manifests move; one sanctioned script",
+    "updated_at": "2026-12-23T23:11:28.617Z",
+    "feature": "release-2-137-0"
   }
 }

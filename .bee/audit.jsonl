@@ -1740,3 +1740,5 @@
 {"id":"28ad6ca7-e384-4d12-b70a-b8590622f232","ts":"2026-12-23T22:09:37.805Z","kind":"gate","feature":"deep-verify-stage","note":"gate shape set to true by user","source":"bee gate"}
 {"id":"11e6ad88-a634-4684-9a10-9cf6459b7dd3","ts":"2026-12-23T22:09:37.808Z","kind":"gate","feature":"deep-verify-stage","note":"gate execution set to true by user","source":"bee gate"}
 {"id":"c7bc207a-a4dc-407e-b643-4b5426a23b6c","ts":"2026-12-23T22:22:01.095Z","kind":"gate","feature":"remove-opencode","note":"gate uat set to true by user","source":"bee gate"}
+{"id":"91762c23-788e-420e-846d-59c90fcedbcc","ts":"2026-12-23T23:11:20.854Z","kind":"leader-check-deferral","feature":"release-2-137-0","note":"The release commit carries no cell trailer; rel21370-1c checks the published release","source":"bee audit log"}
+{"id":"ffc3803e-0afc-46a1-8552-643e9ff0603f","ts":"2026-12-23T23:12:45.666Z","kind":"uat-deferral","feature":"release-2-137-0","note":"A release has no screen to test; rel21370-1c checked the published files","source":"bee audit log"}
