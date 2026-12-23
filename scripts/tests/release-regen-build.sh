@@ -31,6 +31,21 @@ fi
 exit "$CARGO_EXIT"
 STUB_CARGO
 chmod +x "$STUB/cargo"
+REAL_CP="$(command -v cp)"
+cat >"$STUB/cp" <<'STUB_CP'
+#!/usr/bin/env bash
+case "$CP_BREAKS:${!#}" in
+  backup-fails:*/backup/*) exit 1 ;;
+  backup-aborts:*/backup/*)
+    printf 'half' >"${!#}"
+    kill -TERM "$PPID"
+    exit 1
+    ;;
+  put-back-fails:.bee/bin/*) exit 1 ;;
+esac
+exec "$REAL_CP" "$@"
+STUB_CP
+chmod +x "$STUB/cp"
 
 {
   sed -n '/^log() /p' "$SCRIPT"
@@ -59,9 +74,10 @@ make_case() {
 }
 
 run_step() {
-  local replaces="$1" code="$2" aborts="$3"
+  local replaces="$1" code="$2" aborts="$3" cp_breaks="${4:-no}"
   STATUS=0
   CASE="$CASE" CARGO_REPLACES="$replaces" CARGO_EXIT="$code" CARGO_ABORTS="$aborts" \
+    CP_BREAKS="$cp_breaks" REAL_CP="$REAL_CP" \
     GIT_CEILING_DIRECTORIES="$WORK" PATH="$STUB:$PATH" \
     bash -c '
       set -euo pipefail
@@ -111,6 +127,24 @@ make_case abort
 [ -s "$CASE/cargo.log" ] || miss "abort: cargo did not run"
 grep -Fq "restored the tree" "$ERR" || miss "abort: restore_tree did not run"
 expect_old_bee abort
+
+make_case backup-fails
+run_step yes 0 no backup-fails
+[ "$STATUS" -ne 0 ] || miss "backup fails: expected a non-zero exit"
+[ ! -e "$CASE/cargo.log" ] || miss "backup fails: cargo ran without a backup"
+expect_old_bee "backup fails"
+
+make_case backup-aborts
+{ run_step yes 0 yes backup-aborts; } 2>/dev/null
+[ "$STATUS" -ne 0 ] || miss "abort in the backup: expected a non-zero exit"
+grep -Fq "restored the tree" "$ERR" || miss "abort in the backup: restore_tree did not run"
+expect_old_bee "abort in the backup"
+
+make_case put-back-fails
+run_step yes 0 no put-back-fails
+[ "$STATUS" -ne 0 ] || miss "put-back fails: expected a non-zero exit"
+grep -Fq "could not put back" "$ERR" || miss "put-back fails: the warning is missing"
+cmp -s "$CASE/published" "$CASE/backup/bee" || miss "put-back fails: the old bytes are not in the backup"
 
 make_case link
 mv "$CASE/.bee/bin/bee" "$CASE/live-bee"
