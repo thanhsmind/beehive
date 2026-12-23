@@ -470,6 +470,29 @@ pub(crate) fn run_register(flags: Flags, use_json: bool, t0: Instant) -> Option<
     result.insert("worktree_root".into(), json!(p(&worktree_root)));
     result.insert("bootstrap".into(), Value::Object(bootstrap.clone()));
 
+    let worktree_root_str = p(&worktree_root);
+    let branch = super::merge::current_branch(&worktree_root);
+    let record_error = ws::register_workspace(
+        &main_root,
+        ws::RegisterSpec {
+            id: &id,
+            kind: "worktree",
+            root: &worktree_root_str,
+            branch: branch.as_deref(),
+            base_sha: None,
+        },
+        &now_iso(),
+    )
+    .err()
+    .map(|e| e.message().to_string());
+    let paseo_workspace = super::paseo_ws::register(&main_root, &worktree_root);
+    if let Some(error) = &record_error {
+        result.insert("workspaceRecordError".into(), json!(error));
+    }
+    if let Some(paseo) = &paseo_workspace {
+        result.insert("paseoWorkspace".into(), paseo.clone());
+    }
+
     let last = if created {
         format!("  bootstrapped {store_root_str} (phase idle, gates unapproved).")
     } else {
@@ -500,6 +523,18 @@ pub(crate) fn run_register(flags: Flags, use_json: bool, t0: Instant) -> Option<
             pruned.len(),
             if pruned.len() == 1 { "" } else { "s" }
         ));
+    }
+    if let Some(error) = &record_error {
+        lines.push(format!("  workspace record not made — {error}"));
+    }
+    if let Some(paseo) = &paseo_workspace {
+        lines.push(match paseo.get("id").and_then(Value::as_str) {
+            Some(id) => format!("  paseo:       workspace {id}"),
+            None => format!(
+                "  paseo:       workspace not registered — {}",
+                paseo.get("error").map(jsjson::js_to_string).unwrap_or_default()
+            ),
+        });
     }
     let text = lines.join("\n");
     Some(ctx.emit(&Value::Object(result), &text))

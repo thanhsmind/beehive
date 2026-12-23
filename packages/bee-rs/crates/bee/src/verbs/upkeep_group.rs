@@ -1634,10 +1634,19 @@ mod tests {
         std::fs::write(root.join(".claude-plugin/plugin.json"), r#"{"version":"2.135.0"}"#).unwrap();
         std::fs::create_dir_all(root.join(".bee/bin")).unwrap();
         let bin = root.join(".bee/bin/bee");
-        std::fs::write(&bin, "#!/bin/sh\necho '{\"bee_version\":\"2.134.0\"}'\n").unwrap();
-        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let staged = root.join("bee.staged");
+        let install = |version: &str| {
+            let script = format!("#!/bin/sh\necho \"{version} $1\" >> \"$0.calls\"\necho '{{\"bee_version\":\"{version}\"}}'\n");
+            std::fs::write(&staged, script).unwrap();
+            std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(std::process::Command::new("/bin/cp").arg(&staged).arg(&bin).status().unwrap().success());
+        };
+        let calls = || std::fs::read_to_string(root.join(".bee/bin/bee.calls")).unwrap_or_default();
+        install("2.134.0");
         assert_eq!(binary_older_than_source(root), Some(("2.134.0".to_string(), "2.135.0".to_string())));
-        std::fs::write(&bin, "#!/bin/sh\necho '{\"bee_version\":\"2.135.0\"}'\n").unwrap();
+        assert_eq!(calls(), "2.134.0 rs-info\n");
+        install("2.135.0");
         assert_eq!(binary_older_than_source(root), None);
+        assert_eq!(calls(), "2.134.0 rs-info\n2.135.0 rs-info\n");
     }
 }

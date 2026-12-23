@@ -14,8 +14,8 @@ bee:
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs, packages/bee-rs/crates/bee/tests/specs_fence.rs, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
   anchors: [scripts/, skills/bee-knowledge-setup/SKILL.md, skills/bee-knowledge-upkeep/SKILL.md, skills/bee-verify-upkeep/SKILL.md, skills/bee-curating/SKILL.md, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
-  verified_at: 2026-11-22
-  verified_commit: bc80d5476a801bd5d568cfc45c44f40dea8015c9
+  verified_at: 2026-12-23
+  verified_commit: f9511e5d90bc7259ee76db8e5b649414db90502f
 ---
 
 # Bee OKF Profile (purpose, entry points, and actors)
@@ -68,14 +68,14 @@ under:
 - `bee knowledge context --work <id> --budget <tokens> [--json]` — the budget-aware consumer (D27):
   the curated context for a work item, as an ordered **manifest**, never content (B6, in
   `context-and-promote.md`).
-- **The session preamble** (`inject.mjs`) — when the active feature has a matching `bee.work-item`
+- **The session preamble** — when the active feature has a matching `bee.work-item`
   concept, the preamble names the `context` command and instructs the session to load its manifest
   before touching code (B7, in `context-and-promote.md`). This is the trigger that makes the bundle
   load-bearing rather than optional.
 - `.bee/bin/bee test` (the declared `commands.test`) — the test chain `knowledge check` and `knowledge index --check`
   both join (D34); a profile violation fails the chain the same way any other suite does. The
-  per-migration coverage gates (`scripts/okf_migrate.mjs --check <area>` and `--check-patterns`,
-  D35) join the same chain, one entry per migrated source.
+  per-migration coverage gates (D35) left the chain when commit 5c62cad02 removed the migrator with
+  the Node runtime.
 - `bee knowledge search --text "<symptom>" [--limit N] [--json]` — the mid-flow symptom pull
   (knowledge-search D1-D7): ranked term-hit search over the bundle's patterns and area concepts,
   read-only at any phase from any checkout (B10, in `context-and-promote.md`).
@@ -148,9 +148,9 @@ item's invoke to that project's leader, one dispatch per project, kind and windo
 
 ## Actors & Access
 
-- **The migrator** (a scripted, non-shipped tool in `scripts/`, D24) — authors new concepts under
-  `areas/<area>/`, carries frontmatter values across per D33, writes the coverage report (D35),
-  and replaces the legacy source with a pointer stub carrying the anchor map (D37, D20).
+- **The migrator** (a scripted, non-shipped tool, D24; removed with the Node runtime in commit
+  5c62cad02) — authored new concepts under `areas/<area>/`, carried frontmatter values across per
+  D33, wrote the coverage report (D35), and replaced the legacy source with a pointer stub carrying the anchor map (D37, D20).
 - **`bee knowledge check`** — grades the bundle; never writes; the sole enforcement surface for
   this profile today.
 - **`bee knowledge promote`** — reads the bundle and the capped cell traces; proposes the delivery
@@ -164,8 +164,6 @@ item's invoke to that project's leader, one dispatch per project, kind and windo
 
 ## Open Gaps
 
-- `bee knowledge index` (the generator that replaces this hand-seeded `index.md`, D21) and
-  `index --check`'s freshness guard are not built — targeted at **S3**.
 - Only one legacy area (`advisor-protocol.md`, F1's proof, D29) is migrated end-to-end; the
   remaining ten `docs/specs/*.md` areas, and `workflow-state.md`'s locked nine-concept
   decomposition (D30), are deferred to **F2**.

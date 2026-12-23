@@ -8,10 +8,10 @@ bee:
   id: pattern-20260825-a-flake-is-a-defect-in-the-tests-mechanism
   lifecycle: active
   areas: [rust-runtime, hook-runtime]
-  sources: ["doctor-probe-honesty cell dph-1 (the product bug the flake was truthfully reporting, 2026-08-25)", "test-exec-race cell ter-1 (the mechanism fix, commit acc479c9, merged 88c0b7f)", docs/history/doctor-probe-honesty/CONTEXT.md (the reproduction and the five-row matrix), "paseo-live-count cell plc-2 (the inode correction, 2026-12-23)"]
+  sources: ["doctor-probe-honesty cell dph-1 (the product bug the flake was truthfully reporting, 2026-08-25)", "test-exec-race cell ter-1 (the mechanism fix, commit acc479c9, merged 88c0b7f)", docs/history/doctor-probe-honesty/CONTEXT.md (the reproduction and the five-row matrix), "paseo-live-count cell plc-2 (the inode correction, 2026-12-23)", "paseo-0224-support cell p24-4 (the start failure that passed as None, 2026-12-23)"]
   polarity: pitfall
   critical: true
-  anchors: [packages/bee-rs/crates/bee/src/doctor/tests.rs, packages/bee-rs/crates/bee/src/herding/run.rs]
+  anchors: [packages/bee-rs/crates/bee/src/doctor/tests.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
   evidence: wired
   evidence_ref: "before deciding a red test is noise, ask what it asserted and whether the product could actually produce that value — a hermetic test that fails is reporting something real until proven otherwise"
   regression_test: binary_freshness_reports_not_ok_on_a_version_mismatch
@@ -63,6 +63,11 @@ tests still uses `rename`, so it narrows the window and does not close it.
 
 The symptom can hide: `claude_worker_guard_missing` turns a failed spawn into empty help text, so
 the busy file showed up as "does not carry the worker-guard hook".
+
+It can also hide as a pass. `binary_older_than_source` gives `None` for a failed start and for a
+version that is not older, so a test that expects `None` stays green when its script never ran.
+When the expected value is also the value of a failed start, make the script leave a record of its
+call and assert that record too.
 
 **The cost of getting this wrong is asymmetric.** A retry would have cost one line and looked
 responsible. It would also have deleted the only thing in the system that had noticed a real

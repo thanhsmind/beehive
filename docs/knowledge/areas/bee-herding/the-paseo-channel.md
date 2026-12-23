@@ -1,15 +1,15 @@
 ---
 type: bee.area
 title: "Bee Herding — the Paseo channel, worker execution, and lifecycle"
-description: "The herding transport that executes bee workers as Paseo agents, polls the file mailbox, tracks daemon liveness states, and archives completed agents."
-timestamp: 2026-10-15
+description: "The herding transport that executes bee workers as Paseo agents, polls the file mailbox, tracks daemon liveness states, and archives completed agents; one Paseo workspace per checkout (duplicate workspaces, WORKSPACE_NOT_FOUND)."
+timestamp: 2026-12-23
 bee:
   id: bee-herding-the-paseo-channel
   lifecycle: active
   areas: [bee-herding]
   required_context: [areas/bee-herding/overview.md]
-  decisions: ["claude-read-only D1-D5 (read-only Paseo claude workers: env marker, Claude PreToolUse worker-guard group, mode A/B, fail-closed pre-spawn check, extended matcher)", "paseo-pi D1 03c795c7 (Paseo is a new herding channel beside herdr, chosen per team config; herdr panes keep working unchanged)", paseo-pi D4 9d884211 (each worker on the Paseo channel runs the provider and model that bee team config binds to its role; Paseo only carries the worker), "paseo-pi D5 b6dd8b33 (on the Paseo channel, an answer goes into the running worker by steering only when the worker's provider can steer; otherwise stop and next round; never interrupt-and-replace)", paseo-pi D6 83f5caad (the Pi leader on Paseo wakes from a Paseo heartbeat; extension runs the code tick and turns heartbeat into news prompt or short turn; never swallows it), paseo-pi D8 2aa8417a (the leader turns its heartbeat on by itself at session start inside Paseo; never a second heartbeat for the same agent), "paseo-answers D1, D2", "paseo-observe D1, D2", paseo-pi-hardening D1 9a502af1, paseo-pi-hardening D2 a8d28361, paseo-pi-hardening D3 c2a5af66, paseo-pi-hardening D4 4cb9c644, paseo-pi-hardening D6 976ef5a5, paseo-pi-hardening D7 fb38df99, paseo-pi-hardening D8 f26723a1, paseo-pi-hardening D10 0a0ef8e7, herding-leader-toil D1 cb3dc85d, herding-leader-toil D4 2e46ebbe, herding-leader-toil D5 8fa9692a, herding-leader-toil D6 9e018527, herding-leader-toil D7 e1dcf730, paseo-leverage D1 a7071d2b, paseo-leverage D2 906e0b1f (revised by claude-read-only D1; supersedes 168b8037), paseo-leverage D3 a7067517, paseo-leverage D4 33df9d0d, paseo-leverage D5 89d24cf0, paseo-leverage D6 1742a721, paseo-leverage D7 12211a7d, paseo-leverage D8 28b0b5c2, "paseo-cli-autodetect 03ff4564 (bee resolves the paseo CLI without config: herding.paseo.command, else PASEO_CLI when it names an existing file, else the running daemon's CLI from paseo.pid and that pid's environ or exe directory, else plain paseo)", paseo-leverage hat-wave refinements 6fc537f6, paseo-worktree-workspace D1-D6 57793b86 (worktree new registers a Paseo workspace inside Paseo; teardown archives it; herding runs pass --workspace; paseo children drop PASEO_AGENT_ID and PASEO_AGENT_CWD; JSON read past log lines), "paseo-worker-subagent c09228a8 (the paseo run that starts a worker keeps PASEO_AGENT_ID and PASEO_AGENT_CWD so the worker is the lead's subagent; every other paseo process runs without them; --workspace still rides the run; narrows paseo-worktree-workspace D5)", paseo-013-compat D1-D7 5477c172 4236f83d ad803822 dc38fecc 5ccde9fb 11719b08 87defaa3 (paseo run --no-wait replaces -d; Paseo CLI 0.12.0 floor at doctor and pre-spawn; bee herding steer sends paseo send --behavior steer --no-wait -- <text> for every provider; paseo_steer_failed on a CLI error; Paseo owns the steer capability check), paseo-017-compat D1 (plain paseo send pins --behavior interrupt --no-wait -- <text>), paseo-017-compat D2 (bee does not parse queued-send receipt guidance or workspaceId/labels on paseo ls --json), "paseo-019-leverage D1-D4 (mode A denies every mcp__paseo__ tool; bee does not use paseo run --output-schema; Pi, codex and other providers stay outside the denial; this concept records the 0.19 facts)", paseo-nested-worktree-cwd D1-D3 f8ae134b (a workspace record matches a run cwd only inside its own checkout; a nested worktree without its own record gets no recorded id; stale recorded ids are not changed)]
-  sources: [docs/history/claude-read-only/CONTEXT.md, docs/history/paseo-pi/CONTEXT.md, docs/history/paseo-pi/plan.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/herding-leader-toil/CONTEXT.md, docs/history/herding-leader-toil/plan.md, docs/history/paseo-leverage/CONTEXT.md, docs/history/paseo-leverage/plan.md, docs/history/paseo-worktree-workspace/CONTEXT.md, docs/history/paseo-013-compat/CONTEXT.md, docs/history/paseo-019-leverage/CONTEXT.md, docs/history/paseo-nested-worktree-cwd/CONTEXT.md]
+  decisions: ["claude-read-only D1-D5 (read-only Paseo claude workers: env marker, Claude PreToolUse worker-guard group, mode A/B, fail-closed pre-spawn check, extended matcher)", "paseo-pi D1 03c795c7 (Paseo is a new herding channel beside herdr, chosen per team config; herdr panes keep working unchanged)", paseo-pi D4 9d884211 (each worker on the Paseo channel runs the provider and model that bee team config binds to its role; Paseo only carries the worker), "paseo-pi D5 b6dd8b33 (on the Paseo channel, an answer goes into the running worker by steering only when the worker's provider can steer; otherwise stop and next round; never interrupt-and-replace)", paseo-pi D6 83f5caad (the Pi leader on Paseo wakes from a Paseo heartbeat; extension runs the code tick and turns heartbeat into news prompt or short turn; never swallows it), paseo-pi D8 2aa8417a (the leader turns its heartbeat on by itself at session start inside Paseo; never a second heartbeat for the same agent), "paseo-answers D1, D2", "paseo-observe D1, D2", paseo-pi-hardening D1 9a502af1, paseo-pi-hardening D2 a8d28361, paseo-pi-hardening D3 c2a5af66, paseo-pi-hardening D4 4cb9c644, paseo-pi-hardening D6 976ef5a5, paseo-pi-hardening D7 fb38df99, paseo-pi-hardening D8 f26723a1, paseo-pi-hardening D10 0a0ef8e7, herding-leader-toil D1 cb3dc85d, herding-leader-toil D4 2e46ebbe, herding-leader-toil D5 8fa9692a, herding-leader-toil D6 9e018527, herding-leader-toil D7 e1dcf730, paseo-leverage D1 a7071d2b, paseo-leverage D2 906e0b1f (revised by claude-read-only D1; supersedes 168b8037), paseo-leverage D3 a7067517, paseo-leverage D4 33df9d0d, paseo-leverage D5 89d24cf0, paseo-leverage D6 1742a721, paseo-leverage D7 12211a7d, paseo-leverage D8 28b0b5c2, "paseo-cli-autodetect 03ff4564 (bee resolves the paseo CLI without config: herding.paseo.command, else PASEO_CLI when it names an existing file, else the running daemon's CLI from paseo.pid and that pid's environ or exe directory, else plain paseo)", paseo-leverage hat-wave refinements 6fc537f6, paseo-worktree-workspace D1-D6 57793b86 (worktree new registers a Paseo workspace inside Paseo; teardown archives it; herding runs pass --workspace; paseo children drop PASEO_AGENT_ID and PASEO_AGENT_CWD; JSON read past log lines), "paseo-worker-subagent c09228a8 (the paseo run that starts a worker keeps PASEO_AGENT_ID and PASEO_AGENT_CWD so the worker is the lead's subagent; every other paseo process runs without them; --workspace still rides the run; narrows paseo-worktree-workspace D5)", paseo-013-compat D1-D7 5477c172 4236f83d ad803822 dc38fecc 5ccde9fb 11719b08 87defaa3 (paseo run --no-wait replaces -d; Paseo CLI 0.12.0 floor at doctor and pre-spawn; bee herding steer sends paseo send --behavior steer --no-wait -- <text> for every provider; paseo_steer_failed on a CLI error; Paseo owns the steer capability check), paseo-017-compat D1 (plain paseo send pins --behavior interrupt --no-wait -- <text>), paseo-017-compat D2 (bee does not parse queued-send receipt guidance or workspaceId/labels on paseo ls --json), "paseo-019-leverage D1-D4 (mode A denies every mcp__paseo__ tool; bee does not use paseo run --output-schema; Pi, codex and other providers stay outside the denial; this concept records the 0.19 facts)", paseo-nested-worktree-cwd D1-D3 f8ae134b (a workspace record matches a run cwd only inside its own checkout; a nested worktree without its own record gets no recorded id; stale recorded ids are not changed), "paseo-0224-support D1-D7 d4fa93de (one checkout gets one workspace under a store lock; register makes the record; a recorded id that is not active is replaced, which narrows paseo-nested-worktree-cwd on stale ids; background workspaces are listed; extras are named, never archived; the failed-spawn search uses ls -a)"]
+  sources: [docs/history/claude-read-only/CONTEXT.md, docs/history/paseo-pi/CONTEXT.md, docs/history/paseo-pi/plan.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/herding-leader-toil/CONTEXT.md, docs/history/herding-leader-toil/plan.md, docs/history/paseo-leverage/CONTEXT.md, docs/history/paseo-leverage/plan.md, docs/history/paseo-worktree-workspace/CONTEXT.md, docs/history/paseo-013-compat/CONTEXT.md, docs/history/paseo-019-leverage/CONTEXT.md, docs/history/paseo-nested-worktree-cwd/CONTEXT.md, docs/history/paseo-0224-support/CONTEXT.md]
   authoritative_for: "bee-herding: the Paseo channel, paseo agent block configuration, worker execution, and lifecycle management"
   owns.code: [packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs]
   anchors: [skills/, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, .pi/extensions/, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, .pi/extensions/bee-guard/paseo-heartbeat.ts, .pi/extensions/bee-guard/result-inbox.ts, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/src/verbs/lead_group.rs, packages/bee-rs/crates/bee/tests/paseo_live_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/workspace_store.rs, packages/bee-rs/crates/bee/src/herding/wave.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs]
@@ -18,6 +18,8 @@ bee:
 ---
 
 # Bee Herding — the Paseo channel, worker execution, and lifecycle
+
+Read when: a Paseo worker does not start, a directory has more than one Paseo workspace, or `paseo run` answers `WORKSPACE_NOT_FOUND`.
 
 ## What the Paseo channel is
 
@@ -131,9 +133,9 @@ One `inspect` call after agent spawn records the model and thinking settings (pa
 Mailbox file checks continue every 200 ms.
 The silent-idle nudge (paseo-pi-hardening D2, store `a8d28361`), idle timeouts, and ceiling timeouts remain unchanged.
 
-If the spawn command fails or times out, the runner queries `paseo ls` with the job label `bee_job=<job_id>`.
-If an agent exists under that label, the runner names the agent ID in the `SpawnFailed` message.
-The runner does not adopt or archive the agent.
+If the spawn command fails or times out, the runner queries `paseo ls -a` with the job label `bee_job=<job_id>`. Without `-a`, Paseo leaves out a background agent.
+When the spawn timed out after Paseo made the agent, the runner supervises that agent.
+In other cases, the runner names a found agent ID in the `SpawnFailed` message and does not archive the agent.
 
 ### Silent-idle nudge and second-idle termination
 
@@ -446,16 +448,22 @@ A Paseo workspace is a Paseo `wks_…` record that groups agents under one direc
 
 ### When bee is inside Paseo
 
-bee is inside Paseo when `PASEO_AGENT_ID` or `PASEO_CLI` is set and not empty (D1). Outside Paseo, `bee worktree new` and `bee herding run` make no new Paseo call. Unit tests see "outside Paseo" unless a test sets a seam.
+bee is inside Paseo when `PASEO_AGENT_ID` or `PASEO_CLI` is set and not empty (D1). Outside Paseo, `bee worktree new`, `bee worktree register` and `bee herding run` create no workspace; a run makes one list call only to check a recorded id (see the run workspace rule). Unit tests see "outside Paseo" unless a test sets a seam.
 
 A human `bee worktree new` in a Paseo terminal also counts as inside Paseo, because the terminal sets `PASEO_CLI`. That command also registers a workspace.
 
-### Create: `bee worktree new`
+### Create: `bee worktree new` and `bee worktree register`
 
-Inside Paseo, `bee worktree new` makes sure that a workspace exists for the new worktree (D2):
-1. bee reads `paseo workspace ls --json`. It reuses a workspace whose `cwd` is the worktree directory. bee compares the paths after canonicalize.
-2. Else bee reads `paseo project ls --json`. It takes the `projectId` whose `path` is the main checkout.
-3. bee runs `paseo workspace create --path <worktree> --isolation local --project <projectId> --json`. When no project matches, bee omits `--project`.
+Inside Paseo, `bee worktree new` and `bee worktree register` make sure that a workspace exists for the worktree (D2, paseo-0224-support D1-D7, contract `d4fa93de`). The target directory is the checkout root: the root of the bee record, or else the nearest directory with a `.git` entry. A run in a subdirectory thus uses the workspace of its checkout.
+
+One rule applies: one checkout gets one workspace.
+- Paseo does not join two workspaces of one directory. Without a lock, five runs that started together made five workspaces. bee holds a store lock while it lists, creates and records. The lock name comes from the checkout root, because a record can be missing. A lock name from the record id was rejected for that reason.
+- Inside the lock, bee reads the record and the list again. A second list after the create, without a lock, was rejected: two processes can still both create.
+- When the lock stays busy, bee stops and tells the reader to run the command again. bee never creates a workspace without the lock. For this error, do not create a workspace by hand.
+- The list includes background workspaces (`--background`). A visible workspace has priority over a background one. A Paseo that answers `unknown option` gets the call without the flag.
+- When the directory has more than one workspace, bee prints one stderr line with the extra ids and the `paseo workspace archive <id>` command. bee does not archive them: it cannot know who made them, and an archive also archives their agents.
+
+On a create, bee takes the `projectId` from `paseo project ls --json` whose `path` is the main checkout, and omits `--project` when no project matches.
 
 Do not use the `project` field of `workspace ls` as the id. It is a name, and `--project <name>` fails.
 
@@ -479,6 +487,8 @@ A failed archive never blocks the teardown.
 
 `bee herding run` on a Paseo agent passes `--workspace <id>` to `paseo run` (D4). The id is the `paseo_workspace_id` of the bee workspace record that matches the run cwd.
 
+A recorded id can point to an archived workspace, and `paseo run` then fails with `WORKSPACE_NOT_FOUND`. bee thus checks a recorded id against the workspace list. When the list is readable and does not hold the id, bee does not use it. When the list is not readable, bee keeps the id. Inside Paseo, bee gets a new workspace and replaces the recorded id. Outside Paseo, the run has no `--workspace`; the list is the only workspace call there, and it runs only when a record holds an id.
+
 A record matches the run cwd only inside its own checkout (paseo-nested-worktree-cwd D1-D3, contract store `f8ae134b`):
 - The record is the deepest record whose root contains the cwd, with no other checkout root between them.
 - A checkout root is a directory that holds a `.git` entry (file or directory). The record root itself is not a boundary.
@@ -486,7 +496,7 @@ A record matches the run cwd only inside its own checkout (paseo-nested-worktree
 
 The rejected rule was the deepest path prefix alone. A worktree inside the main checkout (for example `.claude/worktrees/<name>`) then matched the main record. The first nested worktree wrote its id into that record, and every other nested worktree started its workers in the first one.
 
-The fix does not change ids that are already recorded. A main record that holds a wrong id still applies to a run whose cwd is in the main checkout.
+That fix does not change ids that are already recorded. A main record that holds another directory's id, while that workspace is still active, still applies to a run whose cwd is in the main checkout.
 
 When no record carries an id and bee is inside Paseo, the run makes sure of a workspace for the cwd as `bee worktree new` does. It records the id when a bee record matches. When that step fails, the run refuses before spawn:
 
@@ -494,7 +504,7 @@ When no record carries an id and bee is inside Paseo, the run makes sure of a wo
 paseo workspace for <dir> could not be found or created: <error> — FIX: paseo workspace create --path <dir> --isolation local, then re-run
 ```
 
-The run never falls back to the caller's workspace. Without `--workspace`, `paseo run` from inside an agent ignores `--cwd` and joins the caller's workspace. Outside Paseo with no recorded id, the argv does not change.
+The run never falls back to the caller's workspace. Without `--workspace`, `paseo run` from inside an agent ignores `--cwd` and joins the caller's workspace. Outside Paseo with no active recorded id, the argv does not change.
 
 ### Paseo children and JSON output
 
@@ -509,7 +519,7 @@ bee reads paseo JSON output as the first JSON document in stdout (D6). It skips 
 ## The live contract test
 
 A live contract test checks the installed Paseo against the keys that bee parses (paseo-leverage D8, store `28b0b5c2`).
-It checks the `inspect --json` keys, the `ls --json` shape, and the on-disk agent file keys that bee reads.
+It checks the `inspect --json` keys, the `ls --json` shape, the `workspace ls --background --json` row keys, and the on-disk agent file keys that bee reads.
 The tests are `#[ignore]` by default. They skip with a message when Paseo is not installed or the daemon does not answer.
 
 Run them with this command:
@@ -521,6 +531,12 @@ cargo test -- --ignored paseo_live
 The row key `status` is required because a missing status counts as live: if Paseo renames the key, dead workers fill the limit again and no unit test sees it.
 
 Read the number of tests that ran. With a cargo target shared between checkouts, `running 0 tests` with exit 0 was the binary of another checkout (seen 2026-12-23); `touch` the test file and run again.
+
+One more test is `#[ignore]`, because it waits for the full workspace lock budget, about 45 seconds. No default run and no CI run starts it. Run it by hand after a change to the lock wait or to the busy message:
+
+```text
+cargo test --bin bee -- --ignored never_gets_the_lock
+```
 
 ## Pointers
 
@@ -552,6 +568,7 @@ Read the number of tests that ran. With a cargo target shared between checkouts,
 - Workspace record lookup for a run cwd: `packages/bee-rs/crates/bee/src/verbs/workspace_store.rs`.
 - Nested-checkout lookup feature context: `docs/history/paseo-nested-worktree-cwd/CONTEXT.md`.
 - Paseo worktree workspace feature context: `docs/history/paseo-worktree-workspace/CONTEXT.md`.
+- One-workspace-per-checkout feature context and the Paseo 0.22.4 call table: `docs/history/paseo-0224-support/CONTEXT.md`.
 - Paseo 0.19 feature context and locked decisions D1-D4: `docs/history/paseo-019-leverage/CONTEXT.md`.
 - The own-project supervisor overview, the bee lead verbs, store and role order: `docs/knowledge/areas/bee-herding/own-project-supervisor.md`.
 
