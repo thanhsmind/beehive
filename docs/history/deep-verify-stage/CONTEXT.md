@@ -75,3 +75,24 @@ Two marks come from one fold over the rows, in order:
 - Full local suite: 1.2 to 3.4 minutes for each green run.
 - Release 2.136.0: 28 minutes from the push of main to the binaries. The Windows run took 15 of them.
 - The records do not show how many testers found a real fault.
+
+## Read set
+
+### Knowledge
+
+| Concept | Grade at read | Why it matters |
+|---------|---------------|----------------|
+| docs/knowledge/areas/verify-pipeline/overview.md | suspect | States the once per feature suite and the separate tester. |
+| docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md | confirmed | States the tester pairing that D4 changes. |
+| docs/knowledge/areas/workflow-state/eval-upkeep.md | unverified | The model for the deep upkeep kind. |
+| docs/knowledge/patterns/20260727-an-impacted-run-computed-after-the-commit-selects-nothing.md | pattern | The false green that D3 prevents. |
+
+### Code
+
+| Path | What it decides |
+|------|-----------------|
+| `packages/bee-rs/crates/bee/src/verbs/test_runner.rs` | Runs the declared suite and writes the record. |
+| `packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs` | The merge door reads the record. |
+| `packages/bee-rs/crates/bee/src/verbs/cells/proof.rs` | The tester pairing at close and merge. |
+| `packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs` | The upkeep kinds and the cadence. |
+| `scripts/release.sh` | The release test gate and the CI wait. |
