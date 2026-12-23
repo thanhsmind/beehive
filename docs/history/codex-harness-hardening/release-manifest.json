@@ -3682,13 +3682,6 @@
       "packagePath": ".codex-plugin/skills/bee-writing-skills/SKILL.md"
     },
     {
-      "path": ".opencode/plugins/bee-guard.ts",
-      "sha256": "a66a3cfe466d6f7287be5e89c68c76599fe521fa7e5bf4889a11f99a8d8bf543",
-      "mode": "644",
-      "role": "opencode_plugin",
-      "packagePath": ".opencode/plugins/bee-guard.ts"
-    },
-    {
       "path": ".pi/extensions/bee-guard/bee-cli.ts",
       "sha256": "b06bc4b64799bc8782ebfe693b9d92b8598874021122b4d58b7d71fad297127d",
       "mode": "644",
@@ -3711,14 +3704,14 @@
     },
     {
       "path": ".pi/extensions/bee-guard/hooks.ts",
-      "sha256": "c9417c648d7d273509434ce06d5e53c6c43ae6518c1b05371c93be82f63c9fe2",
+      "sha256": "d2a27d40d807e301cd5a7d10f75290091e5feb8ccbc857e8906959f40fd9c212",
       "mode": "644",
       "role": "pi_extension",
       "packagePath": ".pi/extensions/bee-guard/hooks.ts"
     },
     {
       "path": ".pi/extensions/bee-guard/index.ts",
-      "sha256": "3957207b1a0d31f03b53a25ef9b333557711c73c7507a1f7c107d5ec108bffa1",
+      "sha256": "7e3ec8cdc1202ab085527b278e0ba8bad95a2dad40761a6618c3f1ce5f4a1abd",
       "mode": "644",
       "role": "pi_extension",
       "packagePath": ".pi/extensions/bee-guard/index.ts"
@@ -5230,7 +5223,7 @@
     },
     {
       "path": "scripts/install.sh",
-      "sha256": "bb21b20bb62d3b4e5c252ec1dd88e14ab3499676ef6da17fd29d64e6546ef8e7",
+      "sha256": "586ee0b6f8a1b9871d3b8ee08a42611f68166a7942fa214a3bec08482ea0aba0",
       "mode": "644",
       "role": "distribution_tool"
     },
