@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "feature": "paseo-nested-worktree-cwd",
+  "mode": "small",
+  "phase": "planning",
+  "approved_gates": {
+    "context": false,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "",
+  "next_action": "branch fix/paseo-nested-worktree-cwd ready; owner decides merge and release; anphabe-goglbe leader checks its main workspace record for a stale paseo_workspace_id",
+  "created_at": "2026-12-22T15:44:33.311Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "Bảng vẫn còn treo hai câu hỏi này dù không cần trả lời nữa. Bạn có muốn tôi đóng cả hai không?",
+    "asked_at": "2026-12-23T04:17:40.226Z",
+    "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
+  },
+  "route": {
+    "class": "bugfix",
+    "lane": "small",
+    "flags": [],
+    "product_files": 2,
+    "rationale": null,
+    "updated_at": "2026-12-22T15:55:24.962Z",
+    "feature": "paseo-nested-worktree-cwd"
+  },
+  "merge_ready": {
+    "since": "2026-12-22T15:56:21.599Z",
+    "branch": "fix/paseo-nested-worktree-cwd",
+    "worktree_id": "paseo-nested-worktree-cwd",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}

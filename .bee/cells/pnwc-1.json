@@ -1,0 +1,72 @@
+{
+  "id": "pnwc-1",
+  "feature": "paseo-nested-worktree-cwd",
+  "lane": "small",
+  "role": "code",
+  "title": "Stop a workspace record from matching a directory inside a nested checkout",
+  "behavior_change": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/workspace_store.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-nested-worktree-cwd/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/workspace_store.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs"
+  ],
+  "action": "Change record_for_dir in packages/bee-rs/crates/bee/src/verbs/workspace_store.rs (near line 496). Today it returns the deepest record whose canonical root is a path prefix of the canonical dir. A worktree nested inside the main checkout (e.g. <main>/.claude/worktrees/x) with no record of its own then matches the main record, and resolve_paseo_workspace in herding/run.rs passes the main record's paseo_workspace_id to paseo run --workspace, so the worker starts in another worktree. New rule (CONTEXT D1): a record matches dir only when no directory strictly below the record root, from dir up to the record root, holds a .git entry (file or directory). Walk the ancestors of the canonical target up to (not including) the record root and reject the record if any of them has a .git entry. Keep the deepest-match choice among the records that pass. Do not change paseo_ws.rs or run.rs. Write no code comments. Keep the existing tests in paseo_ws.rs green (record_for_dir_finds_the_record_for_a_subdirectory must still pass: a plain subdirectory without .git still matches).",
+  "must_haves": [
+    "record_for_dir returns None for a dir inside a nested checkout that has no record of its own, even when the main record root is a prefix",
+    "record_for_dir still returns the record for a plain subdirectory of its root",
+    "record_for_dir still returns the nested checkout's own record when one exists"
+  ],
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo_ws workspace_store",
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [],
+  "trace": {
+    "worker": "pnwc-1-impl",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/workspace_store.rs"
+    ],
+    "deviations": [
+      "No docs/knowledge delta: the leader limited the change to workspace_store.rs",
+      "sync-ack: No workflow-state skill describes record_for_dir or workspace-record directory matching (rg over skills found nothing); internal lookup bug fix"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-22T15:50:10.578Z",
+    "behavior_change": true,
+    "verification_evidence": "touched workspace_store.rs; 23 passed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "99574412-9526-4314-a4c3-32ee9c951285",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo_ws workspace_store",
+    "claimed_at": "2026-12-22T15:45:46.529Z",
+    "knowledge_delta": [],
+    "sync_ack": "No workflow-state skill describes record_for_dir or workspace-record directory matching (rg over skills found nothing); internal lookup bug fix",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 7,
+    "report": {
+      "outcome": "record_for_dir rejects a record when a .git entry sits between dir and the record root",
+      "commit": "3804ad173838cf9f60460191b19fb61398f0ba6f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/workspace_store.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo_ws workspace_store — green:unit — touched workspace_store.rs; 23 passed",
+      "deviations": [
+        "No docs/knowledge delta: the leader limited the change to workspace_store.rs"
+      ],
+      "patch_id": "8efc3f8e4abe02becb5c4367915db7b34202a2c3"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding mailbox: this cell ran in no herding job"
+}

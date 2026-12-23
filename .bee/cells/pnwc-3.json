@@ -1,0 +1,70 @@
+{
+  "id": "pnwc-3",
+  "feature": "paseo-nested-worktree-cwd",
+  "lane": "small",
+  "role": "writer",
+  "title": "Record the nested-checkout rule for Paseo workspace lookup in the knowledge bundle",
+  "behavior_change": false,
+  "files": [
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+    "docs/history/paseo-nested-worktree-cwd/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/paseo-nested-worktree-cwd/CONTEXT.md",
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+  ],
+  "action": "In docs/knowledge/areas/bee-herding/the-paseo-channel.md, section 'Worktree workspaces' (or the nearest section about --workspace), add the rule from CONTEXT D1-D3 in ASD-STE100 English: the workspace record for a run cwd is the deepest record whose root contains cwd with no other checkout root (.git entry) between; a nested worktree without its own record gets no recorded id and Paseo resolves or creates its own workspace. Add the feature to the decisions/sources front matter in the existing style. Write docs/history/paseo-nested-worktree-cwd/delivery.md: cause, fix, proof commands.",
+  "must_haves": [
+    "the concept states the nested-checkout boundary rule",
+    "bee knowledge check is green"
+  ],
+  "verify": ".bee/bin/bee knowledge check",
+  "deps": [
+    "pnwc-2"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [],
+  "trace": {
+    "worker": "pnwc-3-writer",
+    "outcome": "Nested-checkout workspace lookup rule recorded in the Paseo channel concept, with delivery note",
+    "files_changed": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/history/paseo-nested-worktree-cwd/delivery.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-22T15:56:20.018Z",
+    "behavior_change": false,
+    "verification_evidence": "docs only; run in the feature worktree, 0 errors",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "99574412-9526-4314-a4c3-32ee9c951285",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-22T15:55:27.980Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 53,
+    "report": {
+      "outcome": "Nested-checkout rule recorded and delivery note written; commit 7b1c4a123",
+      "commit": "7b1c4a123d892e523b193a1831886f92aad8832f",
+      "files": [
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "docs/history/paseo-nested-worktree-cwd/delivery.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs only; run in the feature worktree, 0 errors",
+      "deviations": [],
+      "mistakes": [],
+      "patch_id": "5773513ae853703bbc6eb192e42f4af115a37588"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding mailbox: this cell ran in no herding job"
+}

@@ -1,0 +1,82 @@
+{
+  "id": "pnwc-2",
+  "feature": "paseo-nested-worktree-cwd",
+  "lane": "small",
+  "role": "test",
+  "title": "Prove a nested worktree never takes the main record's Paseo workspace id",
+  "behavior_change": false,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-nested-worktree-cwd/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
+    "packages/bee-rs/crates/bee/src/verbs/workspace_store.rs"
+  ],
+  "action": "Add regression tests to the test module of packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs, reusing its fixture and ScriptedCli helpers. Case A: register a main-type record with root = main carrying paseo_workspace_id wks_social; create main/.claude/worktrees/ceo-review-ux with a .git FILE (as a linked worktree has); assert recorded_for_dir(main, that dir) is None (and for a subdirectory of it). Case B: same layout, ensure_and_record with a ScriptedCli whose workspace ls returns [] and whose workspace create returns {\"workspaceId\":\"wks_ceo\"}; assert it returns wks_ceo and the main record still holds wks_social (no write onto the main record). Case C: a nested worktree WITH its own record (root = nested dir, paseo id wks_own) resolves to wks_own. Case D: a plain subdirectory of main (no .git) still resolves to the main record id. RED FIRST: before relying on the fix, prove cases A and B fail on the pre-fix record_for_dir: run them against the base commit's workspace_store.rs (e.g. git show <base>:packages/bee-rs/crates/bee/src/verbs/workspace_store.rs into place, run, then git checkout the fixed file back) and paste the failing output in the cap proof. Write no code comments.",
+  "must_haves": [
+    "cases A and B fail on the pre-fix code with the failure output recorded",
+    "all four cases pass on the fixed code"
+  ],
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo_ws",
+  "deps": [
+    "pnwc-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "f8ae134b-9b8d-4333-97f4-7631740dcc8f"
+  ],
+  "trace": {
+    "worker": "pnwc-2-test",
+    "outcome": "Nested-worktree regression tests: A and B red on base, all four green on fix — b6fcb41d4",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs"
+    ],
+    "deviations": [
+      "Case B on the old code fails by returning the main record's wks_social early, not by writing onto the main record; the main record already holds an id in the cell's own layout, so the assertion that fails first is the returned id",
+      "sync-ack: test-only change inside the paseo_ws test module; no behavior of paseo_ws.rs changed, so the anchored concepts stay accurate and are outside this cell's files"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-22T15:55:05.497Z",
+    "behavior_change": false,
+    "verification_evidence": "touched paseo_ws.rs tests, run with the extra filter workspace_store as the leader asked; RED on base workspace_store.rs: 25 passed 2 failed (nested_worktree_without_a_record_has_no_recorded_id, nested_worktree_creates_its_own_workspace_and_leaves_the_main_record); GREEN on fixed: 27 passed 0 failed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "99574412-9526-4314-a4c3-32ee9c951285",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo_ws",
+    "claimed_at": "2026-12-22T15:50:39.514Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only change inside the paseo_ws test module; no behavior of paseo_ws.rs changed, so the anchored concepts stay accurate and are outside this cell's files",
+    "mistakes": [
+      {
+        "wrong": "A compound cd plus relative-path write was refused by the write guard",
+        "better": "use git -C and absolute paths from the start",
+        "fix_at": "none"
+      }
+    ],
+    "no_knowledge_used": true,
+    "changed_lines": 69,
+    "report": {
+      "outcome": "Four regression cases in paseo_ws tests; cases A and B fail on f611fb1f9 record_for_dir (left Some(\"wks_social\") vs None; left \"wks_social\" vs \"wks_ceo\"), all four pass on 3804ad173 — b6fcb41d4",
+      "commit": "b6fcb41d4",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo_ws — green:red-first — touched paseo_ws.rs tests, run with the extra filter workspace_store as the leader asked; RED on base workspace_store.rs: 25 passed 2 failed (nested_worktree_without_a_record_has_no_recorded_id, nested_worktree_creates_its_own_workspace_and_leaves_the_main_record); GREEN on fixed: 27 passed 0 failed",
+      "deviations": [
+        "Case B on the old code fails by returning the main record's wks_social early, not by writing onto the main record; the main record already holds an id in the cell's own layout, so the assertion that fails first is the returned id"
+      ],
+      "mistakes": [
+        "A compound cd plus relative-path write was refused by the write guard — use git -C and absolute paths from the start — none"
+      ],
+      "patch_id": "fb8f01835f48ddd1667a510a01527e0062b0647d"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding mailbox: this cell ran in no herding job"
+}

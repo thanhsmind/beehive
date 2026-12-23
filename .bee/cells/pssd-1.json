@@ -1,0 +1,75 @@
+{
+  "id": "pssd-1",
+  "feature": "pi-stub-stdin-drain",
+  "lane": "tiny",
+  "role": "code",
+  "title": "Read stdin in the hook branch of the heartbeat test stub",
+  "behavior_change": false,
+  "files": [
+    "packages/bee-rs/crates/bee/tests/pi_paseo_heartbeat_contracts.rs"
+  ],
+  "read_first": [
+    "docs/history/pi-stub-stdin-drain/CONTEXT.md"
+  ],
+  "action": "In test_quiet_heartbeat_settle_with_block_verdict_injects_no_nudge (packages/bee-rs/crates/bee/tests/pi_paseo_heartbeat_contracts.rs, near line 536) the stub bee script exits without reading stdin, so execFileSync can throw EPIPE with exit status 0. Directly after the closing `fi` of the herding broker tick branch, add these three lines to the stub: `if [ \"$1\" = \"hook\" ]; then`, `  cat >/dev/null`, `fi`. Do not read stdin in the herding branch. Change nothing else. Write no code comments.",
+  "must_haves": {
+    "truths": [
+      "the stub reads stdin to the end for every hook call before it exits"
+    ],
+    "prohibitions": [
+      "No product code change",
+      "No stdin read in the herding branch"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pi_paseo_heartbeat_contracts",
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "d3f4bc80-7ce1-4310-abf2-0a35f41024a7"
+  ],
+  "trace": {
+    "worker": "pssd-1-impl",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/pi_paseo_heartbeat_contracts.rs"
+    ],
+    "deviations": [
+      "The Paseo worker wrote the edit; its sandbox mounts the main checkout read-only, so the leader committed the edit and ran the proof",
+      "sync-ack: Test stub only; no documented behavior changes"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T04:19:01.862Z",
+    "behavior_change": false,
+    "verification_evidence": "28 passed; the only changed file is this test target",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "3c8aee47-0603-477b-88b5-2d397d97a595",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pi_paseo_heartbeat_contracts",
+    "claimed_at": "2026-12-23T04:14:39.735Z",
+    "knowledge_delta": [],
+    "sync_ack": "Test stub only; no documented behavior changes",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 3,
+    "report": {
+      "outcome": "The heartbeat test stub reads stdin on every hook call before it exits",
+      "commit": "9a485d1cb",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/pi_paseo_heartbeat_contracts.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pi_paseo_heartbeat_contracts — green:unit — 28 passed; the only changed file is this test target",
+      "deviations": [
+        "The Paseo worker wrote the edit; its sandbox mounts the main checkout read-only, so the leader committed the edit and ran the proof"
+      ],
+      "patch_id": "01a02e74dba33ee44f4f1a61af025106d9d68bd7"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

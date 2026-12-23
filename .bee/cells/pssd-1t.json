@@ -1,0 +1,80 @@
+{
+  "id": "pssd-1t",
+  "feature": "pi-stub-stdin-drain",
+  "lane": "tiny",
+  "role": "test",
+  "title": "Check the heartbeat stub fix under CPU contention",
+  "behavior_change": false,
+  "files": [
+    "docs/history/pi-stub-stdin-drain/reports/pssd-1t.md"
+  ],
+  "read_first": [
+    "docs/history/pi-stub-stdin-drain/CONTEXT.md"
+  ],
+  "action": "Check the pssd-1 commit independently. Find the pi_paseo_heartbeat_contracts test binary (cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pi_paseo_heartbeat_contracts --no-run prints its path). Run only the test test_quiet_heartbeat_settle_with_block_verdict_injects_no_nudge 60 times under CPU contention: 12 parallel loops of 5 runs, all pinned with taskset to CPUs 2 and 3, and count failures. Keep the check near one minute. Then read the diff and confirm that only the stub changed and that the herding branch does not read stdin. Write each command and its output to docs/history/pi-stub-stdin-drain/reports/pssd-1t.md and commit it with the trailer cell: pssd-1t.",
+  "must_haves": {
+    "truths": [
+      "the report shows the run count and the failure count under contention"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pi_paseo_heartbeat_contracts",
+  "deps": [
+    "pssd-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "decisions": [
+    "d3f4bc80-7ce1-4310-abf2-0a35f41024a7"
+  ],
+  "trace": {
+    "worker": "pssd-1-test",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/pi-stub-stdin-drain/reports/pssd-1t.md"
+    ],
+    "deviations": [
+      "Ran as a native subagent: the Paseo worker sandbox mounts the main checkout read-only and the claude-session transport needs an owner-accepted disclaimer",
+      "Added a whole-test control and 40x10 runs because the 60-run check alone also passed without the fix",
+      "sync-ack: Report only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T04:24:36.039Z",
+    "behavior_change": false,
+    "verification_evidence": "28 passed; the changed test target",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "3c8aee47-0603-477b-88b5-2d397d97a595",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pi_paseo_heartbeat_contracts",
+    "claimed_at": "2026-12-23T04:19:02.358Z",
+    "knowledge_delta": [],
+    "sync_ack": "Report only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 220,
+    "report": {
+      "outcome": "The stub fix holds under CPU contention: 0 of 400 whole-test failures with the stdin read, 9 of 400 without it",
+      "commit": "da43a243288c09c8cc58ee8535a4cc94702245ea",
+      "files": [
+        "docs/history/pi-stub-stdin-drain/reports/pssd-1t.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pi_paseo_heartbeat_contracts — green:unit — 28 passed; the changed test target",
+      "deviations": [
+        "Ran as a native subagent: the Paseo worker sandbox mounts the main checkout read-only and the claude-session transport needs an owner-accepted disclaimer",
+        "Added a whole-test control and 40x10 runs because the 60-run check alone also passed without the fix"
+      ],
+      "patch_id": "d46f17e4c4dc8399641ac3ec3db1fbd5bcdfee17"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 220 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

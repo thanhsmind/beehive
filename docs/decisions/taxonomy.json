@@ -1155,6 +1155,9 @@
     "contract:windows-test-run",
     "contract:verdict-human-acceptance",
     "contract:knowledge-upkeep-1218b",
-    "contract:knowledge-upkeep-1219"
+    "contract:knowledge-upkeep-1219",
+    "contract:workspace-record-lookup",
+    "contract:pi-hook-stub-reads-stdin",
+    "contract:release-2-136-0-published"
   ]
 }
