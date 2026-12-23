@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Bảng vẫn còn treo hai câu hỏi này dù không cần trả lời nữa. Bạn có muốn tôi đóng cả hai không?",
-    "asked_at": "2026-12-23T04:17:40.226Z",
-    "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
+    "subject": "- [3] `gh run list`: runs 51249397690 (CI) and 51249397806 (Windows) on main succeeded; run 51251661065 (Windows on the tag) in progress",
+    "asked_at": "2026-12-23T05:11:26.422Z",
+    "session": "3c8aee47-0603-477b-88b5-2d397d97a595"
   },
   "route": {
     "class": "bugfix",

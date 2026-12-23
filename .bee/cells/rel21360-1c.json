@@ -31,20 +31,59 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
+    "worker": "rel21360-check",
     "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "files_changed": [
+      "docs/history/release-2-136-0/reports/rel21360-1c.md"
+    ],
+    "deviations": [
+      "sync-ack: Report only"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-23T05:12:43.608Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
-  }
+    "verification_evidence": "printed 6; https://github.com/thanhsmind/beehive/actions/runs/51251660911",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "3c8aee47-0603-477b-88b5-2d397d97a595",
+    "verify_command": "gh release view v2.136.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-23T05:11:18.328Z",
+    "knowledge_delta": [],
+    "sync_ack": "Report only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 97,
+    "report": {
+      "outcome": "All seven checks of the published 2.136.0 release pass",
+      "commit": "27522312c395a2a04a0b519bf78b765ae9204a2b",
+      "files": [
+        "docs/history/release-2-136-0/reports/rel21360-1c.md"
+      ],
+      "tests": "gh release view v2.136.0 --json assets --jq '.assets | length' — green:live — printed 6; https://github.com/thanhsmind/beehive/actions/runs/51251660911",
+      "deviations": [],
+      "patch_id": "1d4de3464dd63944e7975e10f15c985dd012bfb6"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the report shows each of the four checks with its command and output",
+            "artifact": "docs/history/release-2-136-0/reports/rel21360-1c.md"
+          }
+        ],
+        "recorded_at": "2026-12-23T05:12:43.687Z",
+        "recorded_by": "3c8aee47-0603-477b-88b5-2d397d97a595",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

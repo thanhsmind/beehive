@@ -47,21 +47,53 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "release-2136",
     "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "The first run stopped before any commit on a refused temporary file removal; release-temp-cleanup fixed it",
+      "sync-ack: Release execution only"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-23T05:11:17.847Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "final OK line; https://github.com/thanhsmind/beehive/actions/runs/51251660911",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "3c8aee47-0603-477b-88b5-2d397d97a595",
-    "verify_command": null,
-    "claimed_at": "2026-12-23T04:28:05.929Z"
-  }
+    "verify_command": "bash scripts/release.sh 2.136.0 && bee dev release-manifest --check",
+    "claimed_at": "2026-12-23T04:28:05.929Z",
+    "knowledge_delta": [],
+    "sync_ack": "Release execution only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "commit_pending": "The release script makes the commit and adds no cell trailer",
+    "changed_lines": 20,
+    "report": {
+      "outcome": "bee 2.136.0 is published: tag, binaries and SHA256SUMS on GitHub",
+      "commit": "25a5362f0a476d56274ae0550371b61562c1ee47",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.136.0 && bee dev release-manifest --check — green:live — final OK line; https://github.com/thanhsmind/beehive/actions/runs/51251660911",
+      "deviations": [
+        "The first run stopped before any commit on a refused temporary file removal; release-temp-cleanup fixed it"
+      ],
+      "patch_id": "e3c278e1503b7c38d34500b467403e30c1f3b0af"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

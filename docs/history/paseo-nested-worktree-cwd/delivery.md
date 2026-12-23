@@ -32,3 +32,16 @@ Green on the fix: 27 passed, 0 failed.
 ## Open for the owner
 
 Ids that are already recorded do not change (D3). A main record that holds a wrong id still applies to a run whose cwd is in the main checkout.
+
+## Live proof, 2026-12-23
+
+Two real Paseo workers ran through `bee herding run` with a binary built from `7a4af8a62`. The main record had no Paseo id, and neither worktree had its own record.
+
+| Worker | Worktree | Paseo workspace | Agent cwd |
+|---|---|---|---|
+| `bee-pssd-1-481-165095-1` (first) | `.claude/worktrees/pi-stub-stdin-drain` | `wks_345ca04daf863942` | its own worktree |
+| `bee-run-ive-nested-a` (second) | `.claude/worktrees/paseo-nested-worktree-cwd` | `wks_5121ffd961d44287` | its own worktree |
+
+The second worker printed its own worktree from `pwd`. The main record still had no Paseo id after both runs.
+
+A different limit appeared. In this machine's agent sandbox, a Paseo worker in a nested worktree sees the main checkout as read-only. It cannot write its mailbox result, so its run does not finish.
