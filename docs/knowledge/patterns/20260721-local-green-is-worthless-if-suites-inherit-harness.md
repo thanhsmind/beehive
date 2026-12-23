@@ -14,7 +14,7 @@ bee:
   signature: a published tag is the one thing a release can never take back
   signature_kind: signature
   signature_sample: a published tag is the one thing a release can never take back
-  signature_source: "scripts/release.sh:361"
+  signature_source: "scripts/release.sh:381"
 ---
 
 # Local green is worthless if suites inherit harness env — hermeticity must be structural, and the release gate is the exact-tag CI
