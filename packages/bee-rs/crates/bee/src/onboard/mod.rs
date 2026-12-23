@@ -76,6 +76,7 @@ mod migration;
 mod notices;
 mod plan;
 mod render;
+mod retired_opencode;
 mod skills;
 mod source;
 pub(crate) mod unmarked;
@@ -510,7 +511,7 @@ does run a POSIX shell."
         .collect();
     let (workspace_protocol, protocol_notice) = notices::workspace_protocol_notice(&repo_root);
     // `items` is the plan (plan mode) or the applied list (apply mode).
-    let build_notices = |items: &[Value]| -> Value {
+    let build_notices = |items: &[Value], retired: Option<String>| -> Value {
         let mut out: Vec<Value> = Vec::new();
         for n in notices::commands_notices(&repo_root, first_onboard) {
             out.push(json!(n));
@@ -539,6 +540,9 @@ does run a POSIX shell."
             out.push(json!(n));
         }
         if let Some(n) = protocol_notice {
+            out.push(json!(n));
+        }
+        if let Some(n) = retired {
             out.push(json!(n));
         }
         Value::Array(out)
@@ -570,7 +574,9 @@ does run a POSIX shell."
                 "skipped": computed.alias_skips,
             }),
         );
-        payload.insert("notices".into(), build_notices(&computed.plan));
+        let retired =
+            computed.retired.notice(&repo_root, computed.retired.files(), false);
+        payload.insert("notices".into(), build_notices(&computed.plan, retired));
         payload.insert("design_offer".into(), json!(notices::design_offer_due(&repo_root)));
         payload.insert("workspace_protocol".into(), workspace_protocol.clone());
         if computed.worktree_migration.applicable {
@@ -635,8 +641,9 @@ does run a POSIX shell."
                 forced_downgrade,
                 forced_versions,
                 skills,
+                retired_notice,
             } = *result;
-            let notices = build_notices(&applied);
+            let notices = build_notices(&applied, retired_notice);
             let recheck = compute_plan(engine, &repo_root, &opts);
             // Review P1-7: blocked-first precedence — a recheck can NEVER
             // read "up_to_date" while ANY target is still blocked.

@@ -11,6 +11,7 @@
 // diffed by eye.
 
 use super::templates::{RENDER_RUNTIMES, RENDER_SCHEMA};
+use super::unmarked::RETIRED_RUNTIME;
 use super::util::{
     read_dir_sorted, sha256_bytes, sha256_str, split_lines, split_lines_preserving, Dirent,
 };
@@ -189,7 +190,7 @@ enum MarkerClass<'a> {
 /// classifyMarkerLine (l. 784).
 fn classify_marker_line(line: &str) -> MarkerClass<'_> {
     if let Some(label) = match_marker_only(line) {
-        if !RENDER_RUNTIMES.contains(&label) {
+        if !RENDER_RUNTIMES.contains(&label) && label != RETIRED_RUNTIME {
             return MarkerClass::Error(format!(
                 "unknown runtime label \"{label}\" (expected {})",
                 RENDER_RUNTIMES.join(" or ")
@@ -492,6 +493,20 @@ mod tests {
             String::from_utf8(render_skill_bytes(src.as_bytes(), "claude")).unwrap(),
             "head\nCLAUDE\ntail\n"
         );
+    }
+
+    #[test]
+    fn the_retired_label_is_valid_and_its_block_is_in_no_render() {
+        let src = "head\n<!-- bee:only opencode -->\nOLD\n<!-- bee:end -->\ntail\n";
+        assert!(validate_skill_markers(src).is_empty());
+        for runtime in RENDER_RUNTIMES {
+            assert_eq!(
+                String::from_utf8(render_skill_bytes(src.as_bytes(), runtime)).unwrap(),
+                "head\ntail\n",
+                "{runtime}"
+            );
+        }
+        assert!(!RENDER_RUNTIMES.contains(&"opencode"));
     }
 
     #[test]

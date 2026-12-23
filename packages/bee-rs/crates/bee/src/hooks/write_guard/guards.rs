@@ -44,7 +44,7 @@ pub(crate) const GATE_ALLOWED_PREFIXES_INTAKE: [&str; 4] =
     [".bee/", "docs/", "plans/", "AGENTS.md"];
 
 pub(crate) const SKILL_PROJECTION_PREFIXES: [&str; 3] =
-    [".claude/skills/", ".agents/skills/", ".opencode/skills/"];
+    [".claude/skills/", ".agents/skills/", ".opencode/"];
 
 pub(crate) fn skill_projection_path(rel: &str) -> bool {
     under_prefix_list(rel, &SKILL_PROJECTION_PREFIXES)

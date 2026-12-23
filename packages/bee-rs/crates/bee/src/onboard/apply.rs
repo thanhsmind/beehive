@@ -18,6 +18,7 @@ use super::hooks_wiring as hw;
 use super::merge::{merge_agents_content, merge_gitignore_content};
 use super::migration::{apply_worktree_migration, build_migration_conflict_reason, stranded_json};
 use super::notices::compose_agents_header;
+use super::retired_opencode as retired;
 use super::plan::{
     compute_plan, verify_marker_errors, verify_root_refusal, verify_source_root, ComputedPlan,
     Options,
@@ -117,6 +118,14 @@ impl Writes {
 
     pub(super) fn remove_file(&mut self, path: &Path) -> bool {
         self.check(path, gone_is_done(std::fs::remove_file(path)))
+    }
+
+    pub(super) fn remove_empty_dir(&mut self, path: &Path) -> bool {
+        let result = match std::fs::remove_dir(path) {
+            Err(e) if e.kind() == std::io::ErrorKind::DirectoryNotEmpty => Ok(()),
+            other => gone_is_done(other),
+        };
+        self.check(path, result)
     }
 
     pub(super) fn remove_tree(&mut self, path: &Path) -> bool {
@@ -338,6 +347,7 @@ pub struct ApplyOk {
     pub forced_downgrade: bool,
     pub forced_versions: Option<Value>,
     pub skills: Value,
+    pub retired_notice: Option<String>,
 }
 
 pub enum ApplyOutcome {
@@ -757,6 +767,7 @@ pub fn apply_computed_plan(
         links,
         codex_hybrid,
         worktree_migration,
+        retired: retired_scan,
     } = computed;
 
     // 1. worktree-migration preflight — ALL-OR-NOTHING.
@@ -884,6 +895,9 @@ pub fn apply_computed_plan(
     let mut failed_principle: Option<String> = None;
     let mut switch_skip_reported = false;
     let mut recorded_verify: Map<String, Value> = Map::new();
+    let mut cleanup = retired::Cleanup::new(engine, repo_root);
+    let mut retired_kept = retired_scan.kept.clone();
+    let mut retired_files = 0;
 
     // BACKUP ONCE PER FILE PER RUN (4cac0774).
     //
@@ -1422,6 +1436,14 @@ pub fn apply_computed_plan(
                     continue;
                 }
             }
+            retired::ACTION => match cleanup.remove(rel, &mut writes) {
+                retired::Removal::Done(files) => retired_files += files,
+                retired::Removal::Kept(keep) => {
+                    retired_kept.push((keep, rel.to_string()));
+                    continue;
+                }
+                retired::Removal::Nothing => continue,
+            },
             "blocked_symlink" | "blocked_alias" | "blocked_verify_skill" => {
                 skipped_skills.push(json!({
                     "skill": item["skill"], "target": item["target"], "reason": item["reason"]
@@ -1472,6 +1494,9 @@ pub fn apply_computed_plan(
     let mut verify_skills = prior_verify;
     for (rel, hashes) in recorded_verify {
         verify_skills.insert(rel, hashes);
+    }
+    if skill_sync.blocked.is_none() {
+        retired::drop_gone_rows(repo_root, &mut verify_skills);
     }
     if !verify_skills.is_empty() {
         managed.insert("verify_skills".into(), Value::Object(verify_skills));
@@ -1538,6 +1563,9 @@ pub fn apply_computed_plan(
         applied.retain(|i| i["action"] != "write_onboarding");
     }
     skipped_skills.extend(writes.home_skips(repo_root));
+    skipped_skills.retain(|row| row["target"] != retired::TARGET);
+    skipped_skills.extend(retired::rows(&retired_kept));
+    let retired_notice = retired_scan.notice(repo_root, retired_files, true);
 
     ApplyOutcome::Ok(Box::new(ApplyOk {
         applied,
@@ -1551,6 +1579,7 @@ pub fn apply_computed_plan(
             "targets": skill_sync.targets.iter().map(|t| t.to_json()).collect::<Vec<_>>(),
             "skipped": skipped_skills,
         }),
+        retired_notice,
     }))
 }
 

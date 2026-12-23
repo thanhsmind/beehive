@@ -3240,6 +3240,22 @@ use std::process::ExitCode;
     }
 
     #[test]
+    fn git_staging_the_removal_of_retired_opencode_files_passes_the_idle_intake_gate() {
+        let fx = build_git_fixture("idle");
+        for rel in [".opencode/plugins/bee-guard.ts", ".opencode/agent/bee-worker.md"] {
+            stage_file(&fx.root, rel);
+        }
+        for cmd in [
+            "git add -u -- .opencode",
+            "git rm --cached -r .opencode/plugins .opencode/agent",
+            "git commit -m cleanup -- .opencode",
+        ] {
+            let e = expect_done(bash(cmd), &fx.root);
+            assert_eq!(e.code, 0, "expected allow for {cmd:?}: {}", e.stderr);
+        }
+    }
+
+    #[test]
     fn write_and_edit_into_skill_projection_trees_stay_gated_at_idle() {
         let fx = build_git_fixture("idle");
         let e = expect_done(edit(".claude/skills/a/SKILL.md"), &fx.root);

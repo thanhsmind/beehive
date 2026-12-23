@@ -714,7 +714,7 @@ preview_plan() {
     up_to_date|changes_needed) log "plan     status: $PREVIEW_STATUS" ;;
     *) fail "Onboarding refused before any change [$PREVIEW_STATUS]: $(plan_field "$PREVIEW_JSON" reason)" ;;
   esac
-  ( cd "$BEE_SRC" && "$BEE_BIN" onboard --repo-root "$TARGET_DIR" ${ONBOARD_FLAGS[@]+"${ONBOARD_FLAGS[@]}"} 2>/dev/null ) | grep '^  kept  ' || true
+  ( cd "$BEE_SRC" && "$BEE_BIN" onboard --repo-root "$TARGET_DIR" ${ONBOARD_FLAGS[@]+"${ONBOARD_FLAGS[@]}"} 2>/dev/null ) | grep -E '^  kept  |^notice: bee no longer supports OpenCode' || true
 }
 preview_plan
 

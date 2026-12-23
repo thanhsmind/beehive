@@ -21,6 +21,7 @@ use super::merge::{
 };
 use super::migration::{detect_worktree_migration, WorktreeMigration};
 use super::notices::{self, has_prose_outside_block};
+use super::retired_opencode;
 use super::render::{
     render_skill_bytes, runtime_for_target_kind, validate_skill_markers, walk_skill_tree, Walk,
 };
@@ -77,6 +78,7 @@ pub struct ComputedPlan {
     pub links: Links,
     pub codex_hybrid: bool,
     pub worktree_migration: WorktreeMigration,
+    pub(crate) retired: retired_opencode::Scan,
 }
 
 pub const HUB_SKILLS: [&str; 1] = ["bee-deploying"];
@@ -1078,6 +1080,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     let release_identity = read_source_release_identity(engine);
     if release_identity.blocked.is_some() {
         return ComputedPlan {
+            retired: retired_opencode::Scan::default(),
             plan,
             bee_version: None,
             rendered_block: String::new(),
@@ -1756,6 +1759,14 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         plan.extend(compute_verify_skill_items(repo_root));
     }
 
+    let retired = if skill_sync.blocked.is_none() {
+        retired_opencode::Cleanup::new(engine, repo_root).scan()
+    } else {
+        retired_opencode::Scan::default()
+    };
+    plan.extend(retired.items.iter().cloned());
+    alias_skips.extend(retired_opencode::rows(&retired.kept));
+
     ComputedPlan {
         plan,
         bee_version,
@@ -1768,6 +1779,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         links,
         codex_hybrid,
         worktree_migration,
+        retired,
     }
 }
 
