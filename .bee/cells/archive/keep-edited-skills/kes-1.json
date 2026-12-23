@@ -1,0 +1,186 @@
+{
+  "id": "kes-1",
+  "feature": "keep-edited-skills",
+  "title": "Keep an edited skill copy in every upgrade and name it",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "65cb694b-c385-4ccc-8d08-2c6ee357332a",
+    "c39d1647-95e6-4384-b509-d04092805567",
+    "e5b58b05-a823-4702-b904-dd78bf430fe1",
+    "2502913d-b01f-4e12-950b-bd122f61f8b4"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+    "packages/bee-rs/crates/bee/src/onboard/render.rs",
+    "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/keep-edited-skills/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Implement contracts D1, D2 and D3 of CONTEXT.md for skill copies. Cause: packages/bee-rs/crates/bee/src/onboard/unmarked.rs fn protect filters targets with t.unmarked.is_some(), so a root with a version marker has no proof step. D1: run the proof for each target that has sync_skill or remove_skill items on an existing folder, marker or not, also for the targets of fn compute_design_sync in skills.rs. Keep the kept row keys skill, target, reason and their place in skills.skipped of plan and apply. Keep the words `differs from bee <version>`, `it stays untouched` and `delete the folder and run the upgrade again to take the bee copy` in the reason; keep `while the version marker is missing` only for a root with no marker. A bee-* folder that the project made itself is kept too. D2: the version for the tag proof is the version that the root marker records; for a root with no marker it is the recorded host version as today. Read each tag at most one time in a run, and only when a differing skill has no sidecar match. Add the mixed proof for a half-finished sync: each installed file equals the tag file or the new source file (both rendered for the runtime), and each path that both have is present. Treat a CRLF copy of a proven file as equal. With a marker and no proof source, keep and name each differing skill and do not block; with no marker and no proof source, keep the present blocked_downgrade refusal. D3: apply.rs fn wanted_skill_stamps writes .bee-skills-version.json also for a root with a kept skill. The sidecar has rows for the source skills and for the picked design skills (rendered for the runtime), no row for a kept skill or a skill with a blocked_* item, and the proven installed digest for a skill whose sync item plan.rs withholds (keep_hub_layout and fn rewrites_hub_layout). A design-only sync updates only the design rows of an existing sidecar and does not touch the version marker. A plan after an apply is empty, and a failed root still gets no stamp. Tests with the marker present: an edited skill in one root is byte-identical after the apply and is named in the plan and in the apply, while the same skill in the other roots and the other skills upgrade; over two releases in a row; with only the sidecar, with only the tag, with neither; an added file and a deleted file count as an edit; an edited skill that the new release removed stays; a project-made bee-* folder stays; an unedited design skill upgrades with no tag after one apply of the new code; the second apply has an empty applied list; deleting the folder and a new apply gives the bee version and no kept row; a half-finished sync finishes; the switch from copy to link (--skillstation, and a project already in hub mode) keeps and names an edited copy, writes no link over it, and turns an unedited copy into a link. Write the regression tests first and run them to see them fail for the reported reason; keep that red output for the cap report (proof result green:red-first). Then fix. Follow the test style of onboard/tests.rs (Fixture, run_with_root, set_test_hub, mod unmarked_marker). Write no code comments. Do not edit docs. An existing test that asserts the old behavior changes only where the contract requires it; name each one in the report.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+  "must_haves": {
+    "why": "A normal upgrade destroyed the edits of a project and did not say so.",
+    "out_of_scope": [
+      "Hub link text proof (kes-2)",
+      "The legacy global skill home"
+    ],
+    "truths": [
+      "With the marker present, an edited skill is byte-identical after an apply and is named in skills.skipped of the plan and of the apply",
+      "An unedited skill upgrades in the same run",
+      "A second apply changes nothing",
+      "A deleted kept folder comes back as the bee version on the next apply",
+      "The switch to hub links keeps an edited copy and names it"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "kes-coder",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+      "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+      "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+      "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: kes-4 updates the knowledge"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T13:43:03.911Z",
+    "behavior_change": true,
+    "verification_evidence": "the onboard module holds the whole change; 420 passed, 0 failed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+    "claimed_at": "2026-12-23T13:27:54.937Z",
+    "knowledge_delta": [],
+    "sync_ack": "kes-4 updates the knowledge",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "the regression tests failed before the fix"
+      },
+      {
+        "slug": "bee-principle-crash-site-versus-fault-site",
+        "changed": "the proof filter in protect changed, not the apply writes"
+      }
+    ],
+    "changed_lines": 698,
+    "report": {
+      "outcome": "Edited skill copies are kept and named in every upgrade",
+      "commit": "5e1ac738c",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+        "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+        "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+        "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:red-first — the onboard module holds the whole change; 420 passed, 0 failed",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-red-before-green — the regression tests failed before the fix",
+        "bee-principle-crash-site-versus-fault-site — the proof filter in protect changed, not the apply writes"
+      ],
+      "patch_id": "7a26c379835a4dc1e74357b39030f04c2d6199fd"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "With the marker present, an edited skill is byte-identical after an apply and is named in skills.skipped of the plan and of the apply",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "An unedited skill upgrades in the same run",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "A second apply changes nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "A deleted kept folder comes back as the bee version on the next apply",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "The switch to hub links keeps an edited copy and names it",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T14:49:08.568Z",
+        "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:233-318 (protect runs for each repo root, marker or not, and removes the sync/remove items of an unproven skill) and onboard/plan.rs:1821-1822 (kept rows go to the skipped list). Test onboard/tests.rs:6299 an_edited_skill_stays_with_the_marker_present_for_each_proof_source checks the content and the row in plan and apply; onboard/tests.rs:6334 with_a_marker_and_no_proof_source_each_differing_skill_stays_and_nothing_blocks compares a tree snapshot. Both ran ok."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:291-301 (a skill proven by sidecar or tag keeps its sync item). Test onboard/tests.rs:6299 an_edited_skill_stays_with_the_marker_present_for_each_proof_source: .claude/bee-hive and .agents/bee-notes upgrade in the same run that keeps .claude/bee-notes. Ran ok."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "onboard/apply.rs:185-230 (wanted_skill_stamps writes the marker and the sidecar also for a root with a kept skill) and onboard/apply.rs:1464-1477 (a current stamp is not written again). Helper assert_second_apply_is_empty, called in onboard/tests.rs:6299 an_edited_skill_stays_with_the_marker_present_for_each_proof_source and onboard/tests.rs:6357 edits_and_project_skills_stay_over_two_releases_and_return_after_a_delete. Ran ok."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:245-248 (only a folder that exists is doubted, so a deleted one keeps its sync item). Test onboard/tests.rs:6357 edits_and_project_skills_stay_over_two_releases_and_return_after_a_delete: after the delete bee-notes has the bee text and there is no kept row. Ran ok."
+          },
+          {
+            "id": "t5",
+            "status": "PASS",
+            "evidence": "onboard/plan.rs:280-288 and 1821 (rewrites_kept_skill drops the alias and remove items of a kept skill). Test onboard/tests.rs:4885 the_switch_to_hub_links_keeps_an_edited_copy_and_writes_no_link_over_it covers --skillstation and a project already in hub mode. Ran ok."
+          },
+          {
+            "id": "p1",
+            "status": "PASS",
+            "evidence": "git show 5e1ac738c: a search of the added lines found no comment, only #[test] attributes. git show --stat 5e1ac738c: only onboard/apply.rs, plan.rs, skills.rs, tests.rs and unmarked.rs changed, all in the cell file list. There is no test for this prohibition; the commit diff is the proof."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-23T14:52:53.000Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

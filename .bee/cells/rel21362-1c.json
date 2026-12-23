@@ -1,0 +1,50 @@
+{
+  "id": "rel21362-1c",
+  "feature": "release-2-136-2",
+  "title": "Check the published 2.136.2 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21362-1"
+  ],
+  "decisions": [
+    "fcfe27c0-9362-4a76-9f46-ce6f4a047b7f",
+    "4a5e4ce1-8886-4d91-92c4-0db05faa3473"
+  ],
+  "files": [
+    "docs/history/release-2-136-2/reports/rel21362-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-136-2/CONTEXT.md",
+    "docs/history/release-2-136-2/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.136.2; tag v2.136.2 exists locally and on origin (git ls-remote --tags origin v2.136.2); the GitHub release v2.136.2 lists the five binaries and SHA256SUMS (gh release view v2.136.2 --json assets); the release-binaries run for v2.136.2 concluded success. Write each check with its command and output to docs/history/release-2-136-2/reports/rel21362-1c.md and commit it with the trailer cell: rel21362-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.136.2 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

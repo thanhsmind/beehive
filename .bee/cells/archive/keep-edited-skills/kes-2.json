@@ -1,0 +1,200 @@
+{
+  "id": "kes-2",
+  "feature": "keep-edited-skills",
+  "title": "Keep an edited hub link and print each kept skill",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "kes-1"
+  ],
+  "decisions": [
+    "8d5da2fa-bc39-4522-a6f4-560c12f3be43",
+    "ec436070-5eab-4923-b4e7-26ec18fdb489",
+    "2502913d-b01f-4e12-950b-bd122f61f8b4"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+    "packages/bee-rs/crates/bee/src/onboard/render.rs",
+    "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
+    "scripts/install.sh",
+    "scripts/install.ps1"
+  ],
+  "read_first": [
+    "docs/history/keep-edited-skills/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Implement contracts D4 and D5 of CONTEXT.md. Today carries_alias_marker alone counts as proof in packages/bee-rs/crates/bee/src/onboard/unmarked.rs fn proven, in plan.rs fn hub_alias_items and fn skillstation_items, in the skillstation_alias arm of apply.rs fn apply_plan, and in packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs fn write_alias, so an edited link is overwritten. D4: add one function that answers whether a link folder is unchanged and use it at each of those places. The folder holds only SKILL.md. When the repo-claude sidecar has a row {name, sha256} for it in a new optional `links` array, the SKILL.md bytes must match that row. With no row, the text must equal a known bee alias text rendered from its own frontmatter description and disable flag; the known texts are the present one of render_alias and the older ones that git history shows (git log -p -G\"skill_get\" on packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, commits efc1408fe, 1e1f47cc6, 8073461ca), and when the tag of the installed version has the skill, the description must equal the tag description or the present engine description. The CRLF rule of D2 holds here too. An edited link that differs from the wanted text stays, with one {skill, target, reason} row that names the folder and the delete step; use target repo-claude for a skill of the bee engine and keep skillstation-alias for the related hub skills. This holds for a hub text change, for the switch (--skillstation) and for the switch back from link to copy. A folder with no alias marker keeps its present row. The sidecar of repo-claude records the links that bee owns on disk after the apply; a proven link that is not rewritten keeps a row; an edited link has none. write_alias without --force refuses an edited link with a FIX line that names --force, and a written link refreshes its links row when a sidecar exists. D5: fn emit in mod.rs prints, in plan and apply text output, one line `  kept  <target>/<skill> - <reason>` for each kept row (rows for a skill that differs, not other skipped rows). scripts/install.sh prints those lines after a successful apply and in its preview; scripts/install.ps1 already prints the text dry run, and prints the kept lines after its apply. Tests: an unedited link with an old description is rewritten, with a row, without a row, and with an older known text; an edited link body, an edited description with a row or a tag, and a link folder with one more file each stay byte-identical and are named, in plan and apply; the same for the switch and for the switch back; the second apply is empty; the text output has the kept line; bee skillstation alias refuses an edited link, and --force replaces it and the next onboard plan is empty. Write the regression tests first and run them to see them fail for the reported reason; keep that red output for the cap report (proof result green:red-first). Then fix. Follow the test style of onboard/tests.rs (Fixture, run_with_root, set_test_hub, mod unmarked_marker). Write no code comments. Do not edit docs. An existing test that asserts the old behavior changes only where the contract requires it; name each one in the report.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard skillstation",
+  "must_haves": {
+    "why": "A link to the hub is also a file that a project can edit.",
+    "out_of_scope": [
+      "The hub content itself",
+      "The legacy global skill home"
+    ],
+    "truths": [
+      "An edited hub link is byte-identical after an apply and is named in the plan and in the apply",
+      "An unedited hub link still gets the new text",
+      "The switch in each direction keeps an edited link and names it",
+      "The text output prints one kept line for each kept skill",
+      "bee skillstation alias replaces an edited link only with --force"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "kes-coder2",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+      "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+      "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+      "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
+      "scripts/install.sh",
+      "scripts/install.ps1"
+    ],
+    "deviations": [
+      "The sidecar has a second optional key edited_links, because an edited description alone looks like a known alias text when there is no tag",
+      "sync-ack: kes-4 updates the knowledge"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T13:56:12.951Z",
+    "behavior_change": true,
+    "verification_evidence": "the two modules hold the change; 6 new tests failed before the fix; the full crate gave 7443 passed, 0 failed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard skillstation",
+    "claimed_at": "2026-12-23T13:43:04.429Z",
+    "knowledge_delta": [],
+    "sync_ack": "kes-4 updates the knowledge",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "6 regression tests failed before the fix"
+      },
+      {
+        "slug": "bee-principle-crash-site-versus-fault-site",
+        "changed": "one check replaced the marker-only proof at every caller"
+      }
+    ],
+    "changed_lines": 705,
+    "report": {
+      "outcome": "Edited hub links are kept and named, unedited links still upgrade, and text output prints each kept skill",
+      "commit": "5cda24e13",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+        "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+        "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+        "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
+        "scripts/install.sh",
+        "scripts/install.ps1"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard skillstation — green:red-first — the two modules hold the change; 6 new tests failed before the fix; the full crate gave 7443 passed, 0 failed",
+      "deviations": [
+        "The sidecar has a second optional key edited_links, because an edited description alone looks like a known alias text when there is no tag"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — 6 regression tests failed before the fix",
+        "bee-principle-crash-site-versus-fault-site — one check replaced the marker-only proof at every caller"
+      ],
+      "patch_id": "0aa2257a0563820e3359bae1b6fae218201249dc"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "An edited hub link is byte-identical after an apply and is named in the plan and in the apply",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "An unedited hub link still gets the new text",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "The switch in each direction keeps an edited link and names it",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "The text output prints one kept line for each kept skill",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/mod.rs"
+          },
+          {
+            "requirement": "bee skillstation alias replaces an edited link only with --force",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T14:49:08.590Z",
+        "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:124-140 (Links::unchanged), used at onboard/unmarked.rs:288, onboard/plan.rs:164 and 338, and onboard/apply.rs:1406. Tests onboard/tests.rs:4645 edited_links::an_edited_link_stays_and_is_named (tree snapshot plus one row in plan and apply for a body edit, a description edit and an added file) and onboard/tests.rs:3668 an_edited_hub_link_stays_and_is_named. Ran ok."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:136-155 (links row or known alias text) and packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs:153 (known_aliases). Tests onboard/tests.rs:4618 edited_links::an_unedited_link_with_an_old_description_is_rewritten (row, no row, older text, CRLF) and onboard/tests.rs:3610 a_stale_alias_is_rewritten_and_a_foreign_folder_is_left_alone. Ran ok."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "onboard/plan.rs:162-172 (switch to links) and onboard/unmarked.rs:287-290 (switch back to copies). Tests onboard/tests.rs:4683 edited_links::the_switch_to_hub_links_keeps_an_edited_link and onboard/tests.rs:4694 edited_links::the_switch_back_to_copies_keeps_an_edited_link_and_replaces_an_unedited_one. Ran ok."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "onboard/mod.rs:340-346 (text_lines gives one kept line for each row that has the words 'it stays untouched'). Test onboard/tests.rs:4750 edited_links::the_text_output_prints_one_kept_line_for_each_kept_skill, for plan and apply. Ran ok. By reading only: scripts/install.sh:717 and 877 and scripts/install.ps1:727 pass these lines on."
+          },
+          {
+            "id": "t5",
+            "status": "PASS",
+            "evidence": "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs:196-201 (refusal with a FIX line that names --force) and :206 (record_link). Test onboard/tests.rs:3711 the_alias_verb_replaces_an_edited_link_only_with_force: the refusal keeps the text, --force replaces it and the next plan is empty. Ran ok."
+          },
+          {
+            "id": "p1",
+            "status": "PASS",
+            "evidence": "git show 5cda24e13: a search of the added lines found no comment, only #[test] and #[derive(Default)] attributes. git show --stat 5cda24e13: 8 files, all in the cell file list. There is no test for this prohibition; the commit diff is the proof."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-23T14:52:53.007Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (2 unreadable)"
+}

@@ -31,6 +31,18 @@
       "sha256": "0ea13e21113d8a77a1ae29468536ed8bfd92f4ca04c667b3727d7b5e9d2f8a94"
     },
     {
+      "name": "bee-design",
+      "sha256": "c7a3db78a1ba344a27a6173ec364f0001ab6f839ac4ca55a581fce051e236671"
+    },
+    {
+      "name": "bee-design-charts",
+      "sha256": "44fed55a039fcaa58b69930d8fdf41344e8d9d2bc29ac0f2082e22a914e23e50"
+    },
+    {
+      "name": "bee-design-web",
+      "sha256": "a3f665ac3f855541a4a176d1859bc0e85772f24f2e3f81f0354a08692429d6aa"
+    },
+    {
       "name": "bee-eval-upkeep",
       "sha256": "232b2e2b405a80695abf83cdbb0d89cf19eb551494ac6bbbd28c39626a1b05c7"
     },

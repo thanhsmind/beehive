@@ -1,0 +1,109 @@
+{
+  "id": "kes-7",
+  "feature": "keep-edited-skills",
+  "title": "Verify the shared folder and the installer tag independently",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "kes-5",
+    "kes-6"
+  ],
+  "decisions": [
+    "54a92784-1d44-46a5-ad7a-46a7f9d5e3d3",
+    "398567e4-abb2-4e1b-b9c7-973c97bc64a0",
+    "2502913d-b01f-4e12-950b-bd122f61f8b4"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+    "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+  ],
+  "read_first": [
+    "docs/history/keep-edited-skills/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Read D6 and D7 in CONTEXT.md and the diff of kes-5. Add only the missing cases. Look at least for: three roots on one folder; a shared root with an edit, over two releases with a tagless engine; hub mode and --skillstation on a shared root; a design-only sync on a shared root; a normal project with three separate roots that did not change; a bee_version value with shell characters or a pre-release suffix in the installer. Break each contract one time in a copy under /tmp and see a test go red. Run the declared verify and clippy with -D warnings. Fix nothing outside the test files. Report a contract gap as [BLOCKED] with the failing test. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts --test installer_invocations -- onboard skillstation install",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "Changing product code"
+    ],
+    "truths": [
+      "D6 and D7 each have at least one test that fails when the contract breaks"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "kes-tester7",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+      "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+    ],
+    "deviations": [
+      "The full suite of the tester had 1 chance failure in verbs::drivers::tests, which passed 5 of 5 alone; the leader runs the full suite again before the merge",
+      "sync-ack: tests only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T14:32:55.231Z",
+    "behavior_change": false,
+    "verification_evidence": "14 contract breaks in a copy each turned a test red, then the real code gave 479, 29 and 2 passed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts --test installer_invocations -- onboard skillstation install",
+    "claimed_at": "2026-12-23T14:24:23.887Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "each contract was broken in a copy to see a test go red"
+      }
+    ],
+    "changed_lines": 165,
+    "report": {
+      "outcome": "D6 and D7 hold; 5 independent cases added and each contract break turned a test red",
+      "commit": "b63fceb00",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+        "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test installer_contracts --test installer_invocations -- onboard skillstation install — green:red-first — 14 contract breaks in a copy each turned a test red, then the real code gave 479, 29 and 2 passed",
+      "deviations": [
+        "The full suite of the tester had 1 chance failure in verbs::drivers::tests, which passed 5 of 5 alone; the leader runs the full suite again before the merge"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — each contract was broken in a copy to see a test go red"
+      ],
+      "patch_id": "bc0905c5ed60d442505a350c299d02baf4f80249"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "D6 and D7 each have at least one test that fails when the contract breaks",
+            "artifact": "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T14:49:08.701Z",
+        "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

@@ -1,4 +1,5 @@
 use crate::onboard::apply::run_skillstation;
+use crate::onboard::unmarked::{record_link, Links};
 use crate::verbs::knowledge::{g_prelude, pre_json_scan, GPre};
 use serde_json::{json, Value};
 use std::ffi::OsString;
@@ -149,6 +150,19 @@ If neither works, tell the user to run `skillstation connect -g`.\n"
     )
 }
 
+pub(crate) fn known_aliases(id: &str, description: &str, disable_model: bool) -> [String; 2] {
+    let quoted = serde_json::to_string(description).unwrap_or_else(|_| "\"\"".to_string());
+    let disable = if disable_model { "disable-model-invocation: true\n" } else { "" };
+    let first = format!(
+        "---\nname: {id}\ndescription: {quoted}\n{disable}metadata:\n  skillstation_alias: {id}\n---\n\
+This skill lives in the Skillstation hub.\n\
+Call the skillstation MCP tool `skill_get` with skill_id `{id}`.\n\
+Follow the returned content as this skill.\n\
+If the tool is missing, tell the user to run `skillstation connect -g`.\n"
+    );
+    [render_alias(id, description, disable_model), first]
+}
+
 pub(crate) fn carries_alias_marker(skill_md: &str, id: &str) -> bool {
     let marker = format!("skillstation_alias: {id}");
     skill_md.lines().any(|l| l.trim() == marker)
@@ -164,6 +178,7 @@ fn valid_skill_id(id: &str) -> bool {
 fn write_alias(root: &Path, id: &str, hub: &Hub, force: bool) -> Result<PathBuf, String> {
     let dir = root.join(".claude").join("skills").join(id);
     let file = dir.join("SKILL.md");
+    let content = render_alias(id, &hub.description, hub.disable_model);
     if let Ok(meta) = std::fs::symlink_metadata(&dir) {
         let owned = !meta.file_type().is_symlink()
             && std::fs::read_to_string(&file).is_ok_and(|s| carries_alias_marker(&s, id));
@@ -178,11 +193,18 @@ fn write_alias(root: &Path, id: &str, hub: &Hub, force: bool) -> Result<PathBuf,
                 std::fs::remove_file(&dir)
                     .map_err(|e| format!("could not replace the link {} - {e}", dir.display()))?;
             }
+        } else if !force && !Links::locate(root).unchanged(&dir, id, Some(&content)) {
+            return Err(format!(
+                "{} is an edited skillstation alias - it stays untouched. FIX: delete the folder and run again, or pass --force to replace its SKILL.md.",
+                dir.display()
+            ));
         }
     }
     std::fs::create_dir_all(&dir).map_err(|e| format!("could not create {} - {e}", dir.display()))?;
-    std::fs::write(&file, render_alias(id, &hub.description, hub.disable_model))
+    std::fs::write(&file, &content)
         .map_err(|e| format!("could not write {} - {e}", file.display()))?;
+    record_link(root, id, &content)
+        .map_err(|e| format!("could not record the link {id} - {e}"))?;
     Ok(file)
 }
 
@@ -265,7 +287,7 @@ fn install_text(report: &Value) -> String {
     lines.join("\n")
 }
 
-fn alias_one(root: &Path, run: Run, id: &str, force: bool) -> Result<PathBuf, String> {
+pub(crate) fn alias_one(root: &Path, run: Run, id: &str, force: bool) -> Result<PathBuf, String> {
     if !valid_skill_id(id) {
         return Err(format!("{id:?} is not a valid skill id"));
     }

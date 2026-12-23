@@ -1,0 +1,48 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "keep-edited-skills",
+  "closed_at": "2026-12-23T14:52:58.093Z",
+  "sessions": [
+    {
+      "session_id": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+      "models": {
+        "claude-opus-5-6": {
+          "input": 258,
+          "output": 104833,
+          "cache_write": 484104,
+          "cache_read": 24191385,
+          "new": 589195,
+          "cached": 24191385,
+          "total": 24780580
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1798032136118,
+      "ended_ms": 1798037572969,
+      "totals": {
+        "new": 589195,
+        "cached": 24191385,
+        "total": 24780580
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 589195,
+      "cached": 24191385,
+      "total": 24780580
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 589195,
+      "cached": 24191385,
+      "total": 24780580
+    }
+  }
+}

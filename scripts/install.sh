@@ -403,6 +403,12 @@ else
   git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$CLONE_REF" "$REPO_URL" "$CLEANUP_DIR/bee" \
     || fail "Clone failed. Check network access to github.com/thanhsmind/beehive."
   BEE_SRC="$CLEANUP_DIR/bee"
+  HOST_VERSION="$(sed -n 's/.*"bee_version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+    "$TARGET_DIR/.bee/onboarding.json" 2>/dev/null | head -1 || true)"
+  if [[ "$HOST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    git -C "$BEE_SRC" fetch --quiet --depth 1 --no-tags origin \
+      "refs/tags/v$HOST_VERSION:refs/tags/v$HOST_VERSION" >/dev/null 2>&1 || true
+  fi
 fi
 
 # Build the binary from the resolved source checkout. This is the install: the
@@ -708,6 +714,7 @@ preview_plan() {
     up_to_date|changes_needed) log "plan     status: $PREVIEW_STATUS" ;;
     *) fail "Onboarding refused before any change [$PREVIEW_STATUS]: $(plan_field "$PREVIEW_JSON" reason)" ;;
   esac
+  ( cd "$BEE_SRC" && "$BEE_BIN" onboard --repo-root "$TARGET_DIR" ${ONBOARD_FLAGS[@]+"${ONBOARD_FLAGS[@]}"} 2>/dev/null ) | grep '^  kept  ' || true
 }
 preview_plan
 
@@ -867,4 +874,4 @@ if [ "$RUNTIME" = "pi" ]; then
   log "  - Pi: the bee extension and skills are in place; set a Pi default model first (bee runs plain \`pi\`)"
 fi
 log "  - scout any time: .bee/bin/bee status --json"
-printf '%s\n' "${APPLY_OUTPUT:-}" | grep '^notice: ' || true
+printf '%s\n' "${APPLY_OUTPUT:-}" | grep -E '^(  kept  |notice: )' || true

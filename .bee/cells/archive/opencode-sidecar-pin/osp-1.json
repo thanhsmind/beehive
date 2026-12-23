@@ -1,0 +1,112 @@
+{
+  "id": "osp-1",
+  "feature": "opencode-sidecar-pin",
+  "title": "Expect the design rows in the committed OpenCode sidecar",
+  "lane": "tiny",
+  "role": "test",
+  "deps": [],
+  "decisions": [
+    "d900a73f-840e-4eb1-b1f4-6f7fa85682d0"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    ".opencode/skills/.bee-render.json"
+  ],
+  "read_first": [
+    "docs/history/opencode-sidecar-pin/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Change only test code in skills.rs. The helper opencode_sidecar_bytes gives rows for skills/ only. A real apply also gives one row for each configured design skill. Make the helper build the rows from the same SkillSources that the pin test uses (skills/ plus the design packs of .bee/config.json), through the product function that apply.rs uses for these rows when one exists. Use the helper in the pin test and in regen_opencode_skills_tree. First run the pin test with the new helper and the old sidecar: it must be red. Then run the ignored test regen_opencode_skills_tree to write the sidecar. The sidecar must gain exactly three rows: bee-design, bee-design-charts, bee-design-web. The pin test must then be green. Do not change product code.",
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard::skills",
+  "must_haves": {
+    "truths": [
+      "The pin test compares the committed OpenCode sidecar with the rows that a real apply writes, design skills included",
+      "The committed OpenCode sidecar has one row for each configured design skill"
+    ],
+    "prohibitions": [
+      "No change to product code",
+      "No code comment"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "osp-worker",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [
+      "sync-ack: Test code and a generated file only; the ownership rule is already in the onboarding concept"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T15:04:40.692Z",
+    "behavior_change": false,
+    "verification_evidence": "the pin was red with the old sidecar and green with the new one; only test code and that file changed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard::skills",
+    "claimed_at": "2026-12-23T14:58:22.451Z",
+    "knowledge_delta": [],
+    "sync_ack": "Test code and a generated file only; the ownership rule is already in the onboarding concept",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the pin red before the sidecar was written again"
+      }
+    ],
+    "changed_lines": 54,
+    "report": {
+      "outcome": "The pin test and the committed OpenCode sidecar hold the design rows that a real apply writes",
+      "commit": "a6f1c651f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+        ".opencode/skills/.bee-render.json"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard::skills — green:red-first — the pin was red with the old sidecar and green with the new one; only test code and that file changed",
+      "deviations": [],
+      "skipped": [
+        "full suite in the worker; the leader runs it once in the worktree"
+      ],
+      "found": [
+        "regen_opencode_skills_tree does not copy design skills, so after a design source change only a real bee onboard --apply turns the pin green"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — ran the pin red before the sidecar was written again"
+      ],
+      "patch_id": "494d801ea66c7ee339d4768dfd825b8071889959"
+    },
+    "skipped": [
+      "full suite in the worker; the leader runs it once in the worktree"
+    ],
+    "found": [
+      "regen_opencode_skills_tree does not copy design skills, so after a design source change only a real bee onboard --apply turns the pin green"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The pin test compares the committed OpenCode sidecar with the rows that a real apply writes, design skills included",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/skills.rs"
+          },
+          {
+            "requirement": "The committed OpenCode sidecar has one row for each configured design skill",
+            "artifact": ".opencode/skills/.bee-render.json"
+          }
+        ],
+        "recorded_at": "2026-12-23T15:04:40.787Z",
+        "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

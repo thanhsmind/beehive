@@ -1,0 +1,105 @@
+{
+  "id": "kes-6",
+  "feature": "keep-edited-skills",
+  "title": "Give each release-gate test its own folder",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "kes-3"
+  ],
+  "decisions": [
+    "2502913d-b01f-4e12-950b-bd122f61f8b4"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+  ],
+  "read_first": [
+    "docs/history/keep-edited-skills/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In packages/bee-rs/crates/bee/tests/proof_gate.rs fn run_release_test_gate names its folder from the process id and the clock, so two parallel tests can share one folder (seen: doubled trace lines and a getcwd error). Use a unique folder: tempfile::tempdir when the crate tests already use tempfile, else a static atomic counter in the name. Change nothing else. Run the target 20 times in a loop and report the count.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test proof_gate",
+  "must_haves": {
+    "why": "The release runs this suite and must not fail by chance.",
+    "out_of_scope": [
+      "scripts/release.sh"
+    ],
+    "truths": [
+      "Two parallel release-gate tests never share a folder"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "kes-tester6",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+    ],
+    "deviations": [
+      "sync-ack: test-only change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T14:20:07.762Z",
+    "behavior_change": false,
+    "verification_evidence": "a loop of the old binary failed 291 of 1500 runs, the new one 0 of 1500",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test proof_gate",
+    "claimed_at": "2026-12-23T14:13:12.482Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only change",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-reproduce-first",
+        "changed": "the same loop was the red proof and the finish line"
+      },
+      {
+        "slug": "bee-principle-laziness-protocol",
+        "changed": "the existing tempfile dependency replaced the hand-made name and cleanup"
+      }
+    ],
+    "changed_lines": 17,
+    "report": {
+      "outcome": "Each release-gate test gets its own tempfile folder",
+      "commit": "523dbd64f",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test proof_gate — green:red-first — a loop of the old binary failed 291 of 1500 runs, the new one 0 of 1500",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-reproduce-first — the same loop was the red proof and the finish line",
+        "bee-principle-laziness-protocol — the existing tempfile dependency replaced the hand-made name and cleanup"
+      ],
+      "patch_id": "8509a5a4af0f1bae7da7d7882caee9615c57fa91"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Two parallel release-gate tests never share a folder",
+            "artifact": "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T14:49:08.679Z",
+        "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

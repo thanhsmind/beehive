@@ -19,7 +19,7 @@ use super::source::{
     skill_sync_targets, skills_target_root, unknown_versions_triple, compare_versions, Engine,
     ReleaseIdentity, VersionState,
 };
-use super::templates::SKILLS_VERSION_STAMP;
+use super::templates::{REPO_SKILL_TARGETS, SKILLS_VERSION_STAMP};
 use super::util::{
     entry_identity, exists, is_under, join_rel, lstat_if_exists, path_resolve, read_text_if_exists,
     realpath,
@@ -387,6 +387,7 @@ pub struct SkillTarget {
     pub items: Vec<Value>,
     pub unmarked: Option<String>,
     pub kept: Vec<Value>,
+    pub withheld: Vec<String>,
 }
 
 impl SkillTarget {
@@ -434,6 +435,7 @@ pub struct LegacyRefresh {
 #[derive(Debug, Clone)]
 pub struct SkillSync {
     pub source_root: PathBuf,
+    pub sources: SkillSources,
     pub targets: Vec<SkillTarget>,
     pub blocked: Option<AggBlocked>,
     pub legacy_refresh: Option<LegacyRefresh>,
@@ -461,6 +463,7 @@ fn compute_skill_sync_target(input: TargetInput<'_>) -> SkillTarget {
         items: Vec::new(),
         unmarked: None,
         kept: Vec::new(),
+        withheld: Vec::new(),
     };
     let refuse = |mut t: SkillTarget, reason: String| -> SkillTarget {
         t.versions = Some(unknown_versions_triple());
@@ -746,6 +749,22 @@ fn compute_legacy_global_refresh(
     out
 }
 
+pub(super) fn managed_kind<'a>(repo_root: &Path, kind: &'a str) -> &'a str {
+    let real = |wanted: &str| {
+        let (_, segments) = REPO_SKILL_TARGETS.iter().find(|(k, _)| *k == wanted)?;
+        realpath(&segments.iter().fold(repo_root.to_path_buf(), |dir, part| dir.join(part)))
+    };
+    let Some(folder) = real(kind) else { return kind };
+    if !realpath(repo_root).is_some_and(|repo| is_under(&folder, &repo)) {
+        return kind;
+    }
+    REPO_SKILL_TARGETS
+        .iter()
+        .rev()
+        .find(|(k, _)| real(k).as_ref() == Some(&folder))
+        .map_or(kind, |(k, _)| *k)
+}
+
 /// computeSkillSync (l. 1547): D2 resolution over ALL sync targets.
 pub fn compute_skill_sync(
     engine: &Engine,
@@ -772,6 +791,7 @@ pub fn compute_skill_sync(
         };
         SkillSync {
             source_root: source_root.clone(),
+            sources: SkillSources::default(),
             targets: target_specs
                 .iter()
                 .map(|(kind, root)| SkillTarget {
@@ -783,6 +803,7 @@ pub fn compute_skill_sync(
                     items: Vec::new(),
                     unmarked: None,
                     kept: Vec::new(),
+                    withheld: Vec::new(),
                 })
                 .collect(),
             blocked: Some(AggBlocked {
@@ -853,7 +874,8 @@ pub fn compute_skill_sync(
             target_root,
         }));
     }
-    super::unmarked::protect(engine, &mut targets);
+    targets.retain(|t| managed_kind(repo_root, &t.kind) == t.kind);
+    super::unmarked::protect(engine, repo_root, &mut targets);
     let mut blocked = aggregate_skill_blocked(&targets);
     if blocked.is_none() {
         blocked = host_lib_downgrade_block(&source_version, &host_version);
@@ -868,7 +890,7 @@ pub fn compute_skill_sync(
             &source_version,
         ))
     };
-    SkillSync { source_root, targets, blocked, legacy_refresh }
+    SkillSync { source_root, sources, targets, blocked, legacy_refresh }
 }
 
 pub fn compute_design_sync(
@@ -885,8 +907,9 @@ pub fn compute_design_sync(
     let claude_sources = SkillSources { without_principles: principles_on_hub, ..sources.clone() };
     let real_repo =
         realpath(repo_root).unwrap_or_else(|| path_resolve(&repo_root.to_string_lossy()));
-    let targets = skill_sync_targets(repo_root, false)
+    let mut targets: Vec<SkillTarget> = skill_sync_targets(repo_root, false)
         .into_iter()
+        .filter(|(kind, _)| managed_kind(repo_root, kind) == kind)
         .map(|(kind, target_root)| {
             let target_exists = exists(&target_root);
             let mut target = SkillTarget {
@@ -896,6 +919,7 @@ pub fn compute_design_sync(
                 items: Vec::new(),
                 unmarked: None,
                 kept: Vec::new(),
+                withheld: Vec::new(),
                 kind,
                 target_root,
             };
@@ -926,7 +950,14 @@ pub fn compute_design_sync(
             target
         })
         .collect();
-    SkillSync { source_root: engine.design_root.clone(), targets, blocked: None, legacy_refresh: None }
+    super::unmarked::protect(engine, repo_root, &mut targets);
+    SkillSync {
+        source_root: engine.design_root.clone(),
+        sources,
+        targets,
+        blocked: None,
+        legacy_refresh: None,
+    }
 }
 
 /// blockedSourceIdentitySkillSync (l. 2980).
@@ -949,6 +980,7 @@ pub fn blocked_source_identity_skill_sync(
         TargetBlocked { status: b.status.into(), reason: b.reason.clone(), forceable: b.forceable };
     SkillSync {
         source_root: engine.skills_root.clone(),
+        sources: SkillSources::default(),
         targets: target_specs
             .into_iter()
             .map(|(kind, target_root)| SkillTarget {
@@ -960,6 +992,7 @@ pub fn blocked_source_identity_skill_sync(
                 items: Vec::new(),
                 unmarked: None,
                 kept: Vec::new(),
+                withheld: Vec::new(),
             })
             .collect(),
         blocked: Some(AggBlocked {
@@ -1509,6 +1542,7 @@ mod tests {
             items: vec![],
             unmarked: None,
             kept: Vec::new(),
+            withheld: Vec::new(),
         };
         let agg = aggregate_skill_blocked(&[mk("repo-claude", "r1", true), mk("repo-agents", "r2", false)])
             .unwrap();
@@ -1527,8 +1561,27 @@ mod tests {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..").join("..")
     }
 
-    fn opencode_sidecar_bytes(source_root: &Path) -> Vec<u8> {
-        let entries = super::super::render::source_skill_digest_entries(source_root, "opencode");
+    fn opencode_sources(root: &Path) -> SkillSources {
+        let packs: Vec<String> = std::fs::read_to_string(root.join(".bee").join("config.json"))
+            .ok()
+            .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+            .and_then(|cfg| cfg.pointer("/design/packs").and_then(|v| v.as_array()).cloned())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect();
+        SkillSources {
+            skills_root: root.join("skills"),
+            design_root: root.join("packages").join("bee").join("design"),
+            design_packs: packs,
+            without_principles: false,
+        }
+    }
+
+    fn opencode_sidecar_bytes(sources: &SkillSources) -> Vec<u8> {
+        let digests = |root: &Path| super::super::render::source_skill_digest_entries(root, "opencode");
+        let mut entries = digests(&sources.skills_root);
+        entries.extend(digests(&sources.design_root).into_iter().filter(|(name, _)| sources.picks(name)));
         let sidecar = super::super::render::build_render_sidecar("opencode", &entries);
         format!("{}\n", crate::jsjson::stringify_pretty(&sidecar)).into_bytes()
     }
@@ -1561,7 +1614,7 @@ mod tests {
         }
         super::super::util::write_file_atomic(
             &target_root.join(super::super::templates::RENDER_SIDECAR),
-            &opencode_sidecar_bytes(&source_root),
+            &opencode_sidecar_bytes(&opencode_sources(&root)),
         )
         .unwrap();
         // oc-13: real `bee onboard --apply` also stamps SKILLS_VERSION_STAMP
@@ -1596,20 +1649,7 @@ mod tests {
             target_root.is_dir(),
             ".opencode/skills/ must exist — run `regen_opencode_skills_tree` (see its doc comment)"
         );
-        let packs: Vec<String> = std::fs::read_to_string(root.join(".bee").join("config.json"))
-            .ok()
-            .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
-            .and_then(|cfg| cfg.pointer("/design/packs").and_then(|v| v.as_array()).cloned())
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|v| v.as_str().map(str::to_string))
-            .collect();
-        let sources = SkillSources {
-            skills_root: source_root.clone(),
-            design_root: root.join("packages").join("bee").join("design"),
-            design_packs: packs,
-            without_principles: false,
-        };
+        let sources = opencode_sources(&root);
         let drift = compute_skill_items(&sources, &target_root, "opencode");
         assert!(
             drift.is_empty(),
@@ -1619,7 +1659,7 @@ mod tests {
             std::fs::read(target_root.join(super::super::templates::RENDER_SIDECAR)).expect("sidecar");
         assert_eq!(
             committed_sidecar,
-            opencode_sidecar_bytes(&source_root),
+            opencode_sidecar_bytes(&sources),
             "opencode sidecar drifted"
         );
     }
