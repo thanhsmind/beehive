@@ -284,7 +284,8 @@ disagree.
 - An upgrade removes a bee file in `.opencode/` only when bee proves it unchanged and `HEAD` holds the same bytes; each other file stays and is named with its reason, and bee follows no link (remove-opencode D4).
 - A read error is not an empty folder. When the cleanup cannot list or search
   `.opencode` or one of its three bee folders, it names that folder and takes
-  nothing under it, also at the check right before a delete. Reading the error
+  nothing under it. When the folder closes between the plan and a delete, the
+  rows name the bee units under it instead. Reading the error
   as empty left the files in place with no name; asking for each known file
   name under it named files that did not exist.
 - The cleanup takes the sidecar (`.bee-render.json`) and the version stamp of
