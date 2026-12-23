@@ -5348,17 +5348,26 @@ fn a_file_that_cannot_be_removed_fails_the_apply() {
 
 #[test]
 fn a_backup_that_cannot_be_written_leaves_the_original_settings_file() {
-    let fx = fixture();
-    let settings = fx.repo.join(".claude").join("settings.json");
-    let original = "{\"model\":\"mine\"}\n";
-    write(&settings, original);
-    std::fs::create_dir_all(fx.repo.join(".claude/settings.json.bak/in-the-way")).unwrap();
+    for (host_shell, first_merge) in
+        [("posix", "merge_statusline_settings"), ("powershell", "merge_claude_settings")]
+    {
+        let fx = fixture();
+        write(
+            &fx.repo.join(".bee").join("config.json"),
+            &format!("{{\"host_shell\":\"{host_shell}\"}}\n"),
+        );
+        let settings = fx.repo.join(".claude").join("settings.json");
+        let original = "{\"model\":\"mine\"}\n";
+        write(&settings, original);
+        std::fs::create_dir_all(fx.repo.join(".claude/settings.json.bak/in-the-way")).unwrap();
 
-    let (code, a) = apply_coded(&fx);
+        let (code, a) = apply_coded(&fx);
 
-    assert_write_failed(&code, &a, "merge_statusline_settings", ".claude/settings.json.bak");
-    assert_eq!(std::fs::read_to_string(&settings).unwrap(), original);
-    assert!(!fx.repo.join(".bee").join("onboarding.json").exists());
+        assert_write_failed(&code, &a, first_merge, ".claude/settings.json.bak");
+        assert_eq!(failed_rows(&a)[0]["action"], first_merge, "{a}");
+        assert_eq!(std::fs::read_to_string(&settings).unwrap(), original);
+        assert!(!fx.repo.join(".bee").join("onboarding.json").exists());
+    }
 }
 
 #[test]
