@@ -359,7 +359,7 @@ fn handle_show(root: &Path, id: &str) -> Result<Handled, Delegate> {
 }
 
 /// bee.mjs VERIFY_OWNER_ANNOTATION (vo-1, R82 main-verifies).
-const VERIFY_OWNER_ANNOTATION: &str = "the cell's scoped proof — its worker runs it; the full suite runs once per feature, before merge";
+const VERIFY_OWNER_ANNOTATION: &str = "the cell's scoped proof — its worker runs it; the affected tests run once per feature before merge, or the full suite when the project has no test_impact map";
 
 /// bee.mjs withVerifyOwner: re-build the object inserting `verify_owner`
 /// immediately after the `verify` key; append at the end when the cell has

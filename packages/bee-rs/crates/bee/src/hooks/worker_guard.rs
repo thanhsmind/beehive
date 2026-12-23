@@ -318,7 +318,7 @@ fn evaluate_full_suite(command: &str, cwd: &Path, job: &str) -> Option<String> {
     let suite = crate::verbs::cells::full_suite_hit(root, &cell, command).ok().flatten()?;
     let verify = cell.get("verify").and_then(Value::as_str).unwrap_or("the cell verify");
     Some(format!(
-        "bee worker-guard denied this shell command: it starts the full suite (`{suite}`). The full suite runs once per feature through `bee test`, not inside a cell. FIX: run the cell verify instead: {verify}"
+        "bee worker-guard denied this shell command: it starts the full suite (`{suite}`). The affected tests run once per feature through `bee test --affected --base <ref>`, or the full suite when the project has no test_impact map, not inside a cell. FIX: run the cell verify instead: {verify}"
     ))
 }
 
@@ -909,6 +909,8 @@ mod tests {
             ".bee/bin/bee test",
             "RUST_LOG=debug cargo test --release",
             "cd packages && cargo test --release",
+            "bee test --affected --base main",
+            ".bee/bin/bee test --affected --base abc --committed",
         ] {
             let reason = evaluate_full_suite(command, cwd, "job-1")
                 .unwrap_or_else(|| panic!("expected refusal: {command}"));
@@ -922,7 +924,12 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cwd = tmp.path();
         worker_full_suite_fixture(cwd, "job-1", Some("wf-1"), None);
-        for command in ["cargo test --release wf_filter", "cargo test --release -- --exact a::b", "rg -n foo src"] {
+        for command in [
+            "cargo test --release wf_filter",
+            "cargo test --release -- --exact a::b",
+            "rg -n foo src",
+            "bee test --affected --base main --dry-run",
+        ] {
             assert!(evaluate_full_suite(command, cwd, "job-1").is_none(), "expected allow: {command}");
         }
         worker_full_suite_fixture(cwd, "job-1", Some("wf-1"), Some("cross-cutting rename"));

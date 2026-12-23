@@ -214,7 +214,7 @@ pub(crate) fn preamble_layers(config: &Map<String, Value>) -> Vec<PreambleLayer>
 
 pub(crate) const REFERENCE_POINTER_LINE: &str = "- Command surface not listed (preamble layer `reference` is off): `bee <verb> --help --brief` shows a verb's flags, `bee route` classifies a task.";
 
-const TEST_COMMAND_NOTE: &str = "full suite, once per feature: `bee test` before `bee worktree merge`; a cell verify adds a filter";
+const TEST_COMMAND_NOTE: &str = "the affected tests run once per feature, or the full suite when the project has no test_impact map: `bee test --affected --base <ref>` before `bee worktree merge`; a cell verify adds a filter";
 
 pub(crate) fn standard_command_line(key: &str, command: &str) -> String {
     if key == "test" && command != NO_TEST_SENTINEL {

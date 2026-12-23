@@ -1,5 +1,7 @@
 use super::*;
+use crate::state::read_config_raw;
 use crate::verbs::reservations::js_trim;
+use crate::verbs::test_impact::{changed_files, select, Selection};
 use serde_json::Value;
 use std::path::Path;
 
@@ -26,10 +28,61 @@ fn first_code_path(paths: &[String]) -> Option<&str> {
     paths.iter().map(String::as_str).find(|f| !is_bookkeeping(f))
 }
 
+enum Need {
+    Affected(Vec<String>),
+    Full(String),
+}
+
+struct Demand {
+    need: Need,
+    base: Option<String>,
+    files: Vec<String>,
+}
+
+fn demand(main_root: &Path, worktree_root: &Path, declared: &[String]) -> Option<Demand> {
+    let config = read_config_raw(main_root);
+    let mapped = config.get("test_impact").is_some_and(|m| !m.is_null());
+    let change = git_ok(main_root, &["rev-parse", "HEAD"])
+        .ok_or_else(|| "the HEAD of the main checkout cannot be read".to_string())
+        .and_then(|head| changed_files(worktree_root, js_trim(&head), true));
+    let change = match change {
+        Ok(change) => change,
+        Err(cause) => {
+            return mapped.then(|| Demand {
+                need: Need::Full(format!("the diff cannot be read: {cause}")),
+                base: None,
+                files: Vec::new(),
+            })
+        }
+    };
+    if !mapped {
+        first_code_path(&change.files)?;
+    }
+    let need = match select(&config, declared, &change.files) {
+        Selection::Nothing => return None,
+        Selection::Affected { commands } => Need::Affected(commands),
+        Selection::Full { reason } => Need::Full(reason),
+    };
+    Some(Demand { need, base: Some(change.base), files: change.files })
+}
+
+fn fix_command(worktree_root: &Path, declared: &[String], demand: &Demand) -> String {
+    let local = select(&read_config_raw(worktree_root), declared, &demand.files);
+    match (&demand.need, &demand.base, local) {
+        (Need::Affected(needed), Some(base), Selection::Affected { commands })
+            if needed.iter().all(|c| commands.contains(c)) =>
+        {
+            format!("bee test --affected --base {base}")
+        }
+        _ => "bee test".to_string(),
+    }
+}
+
 fn verdict(
     main_root: &Path,
     worktree_root: &Path,
     declared: &[String],
+    need: &Need,
     worktree_head: &str,
 ) -> Option<(&'static str, String)> {
     let record: Value = match std::fs::read_to_string(worktree_root.join(RECORD_RELATIVE))
@@ -55,11 +108,31 @@ fn verdict(
         .and_then(Value::as_array)
         .map(|c| c.iter().filter_map(|e| e.get("command").and_then(Value::as_str)).collect())
         .unwrap_or_default();
-    if recorded != declared.iter().map(String::as_str).collect::<Vec<_>>() {
-        return Some((
-            "WORKTREE_MERGE_FULL_SUITE_STALE",
-            "has a bee test record taken for a different commands.test".to_string(),
-        ));
+    let full_scope = record.get("scope").is_none_or(|s| s == "full");
+    let declared_ran = recorded == declared.iter().map(String::as_str).collect::<Vec<_>>();
+    match need {
+        Need::Full(why) if !full_scope => {
+            return Some((
+                "WORKTREE_MERGE_FULL_SUITE_STALE",
+                format!("has a bee test record of the affected tests only, and this diff needs the full suite ({why})"),
+            ))
+        }
+        Need::Full(_) if !declared_ran => {
+            return Some((
+                "WORKTREE_MERGE_FULL_SUITE_STALE",
+                "has a bee test record taken for a different commands.test".to_string(),
+            ))
+        }
+        Need::Affected(selected) if !(full_scope && declared_ran) => {
+            let missed: Vec<&str> = selected.iter().map(String::as_str).filter(|c| !recorded.contains(c)).collect();
+            if !missed.is_empty() {
+                return Some((
+                    "WORKTREE_MERGE_FULL_SUITE_STALE",
+                    format!("has a bee test record that misses these selected commands: {}", missed.join("; ")),
+                ));
+            }
+        }
+        _ => {}
     }
     let head = match record.get("head").and_then(Value::as_str).filter(|h| !h.is_empty()) {
         Some(h) => h,
@@ -94,16 +167,10 @@ pub(crate) fn check(main_root: &Path, id: &str, waiver: Option<&str>) -> Result<
     let Some(worktree_head) = git_ok(&worktree_root, &["rev-parse", "HEAD"]).map(|h| js_trim(&h).to_string()) else {
         return Ok(());
     };
-    let Some(base) = git_ok(main_root, &["merge-base", "HEAD", &worktree_head]).map(|b| js_trim(&b).to_string()) else {
+    let Some(demand) = demand(main_root, &worktree_root, &declared) else {
         return Ok(());
     };
-    let Some(feature_paths) = changed_between(main_root, &base, &worktree_head) else {
-        return Ok(());
-    };
-    let Some(code_path) = first_code_path(&feature_paths) else {
-        return Ok(());
-    };
-    let Some((code, reason)) = verdict(main_root, &worktree_root, &declared, &worktree_head) else {
+    let Some((code, reason)) = verdict(main_root, &worktree_root, &declared, &demand.need, &worktree_head) else {
         return Ok(());
     };
     let feature = resolve_worktree_feature(&worktree_root)
@@ -122,8 +189,13 @@ pub(crate) fn check(main_root: &Path, id: &str, waiver: Option<&str>) -> Result<
         .map_err(|e| format!("could not write the merge audit row: {e}"))?;
         return Ok(());
     }
+    let changes = match first_code_path(&demand.files).or_else(|| demand.files.first().map(String::as_str)) {
+        Some(path) => format!("changes code ({path})"),
+        None => "has a diff that cannot be read".to_string(),
+    };
+    let command = fix_command(&worktree_root, &declared, &demand);
     Err(format!(
-        "[{code}] worktree {id}'s feature \"{feature}\" changes code ({code_path}) and {reason} — the full suite runs once per feature, at its end, and \"bee worktree merge\" refuses until that run is recorded green on this code. FIX: run bee test in {}, then merge again (or pass --full-suite-waiver \"<reason>\")",
+        "[{code}] worktree {id}'s feature \"{feature}\" {changes} and {reason} — the affected tests run once per feature, or the full suite when the project has no test_impact map, and \"bee worktree merge\" refuses until that run is recorded green on this code. FIX: run {command} in {}, then merge again (or pass --full-suite-waiver \"<reason>\")",
         p(&worktree_root)
     ))
 }

@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D3, verify-results D4, verify-results D9, remove-opencode D5]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)"]
   authoritative_for: "verify-pipeline: CI verdict per commit, release tag gate, merge door ci.merge_mode"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, scripts/release.sh]
   verified_at: 2026-12-18
   verified_commit: 5f23924b63ca81a1f99dc1c8528fbb0c9046641c
 ---
@@ -39,6 +39,16 @@ Four releases were tagged while CI or Windows was red on the same commit. The ta
 ## Merge door
 
 `ci.merge_mode` is `off` (default, no read), `observe` (writes a `merge` audit row with the verdict for the branch head and always merges, even when `gh` is unreadable) or `enforce` (refuses on anything but pass, and on an unreadable verdict, naming the FIX). An unknown mode value refuses rather than guessing. The door sits in the main-checkout path of `worktree merge`, beside the full-suite check.
+
+## Merge door test record
+
+Read when: a merge refuses with WORKTREE_MERGE_FULL_SUITE_MISSING, _RED or _STALE, or an affected test record does not pass the door.
+
+The door computes its own selection from the committed diff and the config of the main checkout. It never reads the files or the base that the record names, because the record is written in the worktree that asks to merge. For the same reason the map of the worktree does not decide what is needed. It only decides which command the FIX line names: when the worktree map would select too little, the FIX names `bee test`, so the printed command cannot lead back to the same refusal.
+
+An affected record never satisfies a selection that needs the full suite. With a map, a diff that cannot be read needs the full suite; with no map the door passes it, as it did before the map existed. A change to a shared path needs a full record even when every changed path is bookkeeping.
+
+The later-commit check ignores bookkeeping paths. A later commit of a document that a rule maps is caught only when it changes the selected commands.
 
 ## Upkeep sees red CI (kind ci)
 

@@ -67,16 +67,12 @@ worktree to emit exit-before-merge transition intent (c47fa930, 85d85ede, 0b4ff5
   merge-time refusal fires only under an explicit `uat_stop: "merge"` or
   `uat_before_merge: true`). Tiny/small/docs lanes are exempt; a
   missing or unreadable lane reads as standard — fail closed.
-- **The feature-end full-suite door is a zero-mutation refusal too (full-suite-once D3,
-  feddf5c3).** A feature whose diff (`merge-base..worktree HEAD`) changes any path outside
-  `.bee/`, `docs/` and `*.md` merges only on a fresh green `bee test` record from the
-  worktree: `green`, commands equal to the declared `commands.test`, and a stamped `head`
-  that no newer code commit has moved past. A missing, red or stale record refuses
-  `WORKTREE_MERGE_FULL_SUITE_MISSING` / `_RED` / `_STALE`, each ending `FIX: run bee test in
-  <worktree path>, then merge again`. `--full-suite-waiver "<reason>"` passes and writes a
-  `merge` audit row. A docs-only diff and a no-test repo pass with no record. The door reads
-  the record and spawns nothing, so D7 holds; the rule's text lives in `packages/bee/LEADER.md`,
-  rule `agents-proof-at-cap`.
+- **The feature-end test-record door is a zero-mutation refusal too (full-suite-once D3,
+  feddf5c3; deep-verify-stage D1).** The door reads the `bee test` record of the worktree and
+  spawns nothing, so D7 holds. Its refusals are `WORKTREE_MERGE_FULL_SUITE_MISSING`, `_RED`
+  and `_STALE`, each with a FIX line; `--full-suite-waiver "<reason>"` passes and writes a
+  `merge` audit row. Which record satisfies it, and why an affected record can be enough, is
+  in `../verify-pipeline/ci-check-release-and-merge-gate.md`, section "Merge door test record".
 - **A `--with-companion` mount survives every zero-mutation refusal** (GH #84, gh-fix-batch
   cell gfb-3, 2026-07-28 — two prior live incidents where a refused merge destroyed a
   healthy, in-use mount): the companion teardown (symlink + marker removal + best-effort
@@ -636,7 +632,7 @@ its own open item.
 
 ## Pointers (implementation)
 
-- The feature-end full-suite check (full-suite-once D3): `check` in
+- The feature-end test-record check (full-suite-once D3): `check` in
   `packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs`, called from
   `run_merge_with_caller` ahead of the queue; `head` is stamped by
   `packages/bee-rs/crates/bee/src/verbs/test_runner.rs`; tests in

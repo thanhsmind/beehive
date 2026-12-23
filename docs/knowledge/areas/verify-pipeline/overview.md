@@ -44,7 +44,7 @@ lifecycle.
 
 - **Cell verify** — the cell's scoped proof, run by its worker; `bee cells finish` records the proof line and runs nothing.
 - **Cell plan check** — `bee cells add` and `bee cells update` refuse a verify that is the bare declared suite (or a bare `bee test`) with a `FIX:` line naming a scoped form; a non-empty `full_suite_reason` on the cell allows it and stays on the cell (full-suite-once D2).
-- **Feature-end suite** — the full declared suite runs once per feature, as `bee test` in the worktree; `bee worktree merge` reads that record and runs nothing (see `../worktree-parallelism/returning-and-the-merge-gate.md`). The rule's text lives in `packages/bee/LEADER.md`, rule `agents-proof-at-cap`.
+- **Feature-end run** — the affected tests run once per feature, or the full declared suite when the project has no `test_impact` map, in the worktree; `bee worktree merge` reads that record and runs nothing (see `../worktree-parallelism/returning-and-the-merge-gate.md`). The rule's text lives in `packages/bee/LEADER.md`, rule `agents-proof-at-cap`.
 - **Knowledge verification** — runs `bee knowledge check` and `bee knowledge index --check`.
 
 ## Data Dictionary
@@ -63,7 +63,7 @@ lifecycle.
 ## Business Rules
 
 - A red verification result refuses cell completion and merge unconditionally.
-- A cell proves itself with its related tests; the full suite runs once per feature, never per cell, and a leader never re-runs a worker's recorded proof.
+- A cell proves itself with its related tests; the feature-end run happens once per feature, never per cell, and a leader never re-runs a worker's recorded proof.
 - Proof lines must name fresh command output and valid scope justifications.
 - `bee test --affected` errs to the full suite: any doubt about the map, the base or a changed code path costs run time, and a skipped test would cost a false green (deep-verify-stage D2). A command from the map that exits 0 with zero tests is red, because a filter that matches nothing proves nothing (D3). A green record of an affected run says nothing about the rest of the tree, so the claim door reads it as an unknown base, not as a green one.
 - A test that drives a POSIX shell script, a Unix symlink or `PermissionsExt` carries `#[cfg(unix)]`, so the Windows lane still compiles (windows-test-build D1). The break came back in 2.123.0 through two sh-fake `waggledance` fixtures; a fixture file whose every test needs the fake takes a file-level `#![cfg(unix)]` (windows-test-build-2 D1). `cargo check --tests --target x86_64-pc-windows-gnu` reproduces the Windows build break on Linux. When a build-red Windows lane compiles again, the test failures it was hiding go to the backlog, not into the build fix (windows-test-build D2).
