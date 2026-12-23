@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "onboard-upgrade-safety",
   "mode": "standard",
-  "phase": "exploring",
+  "phase": "compounding",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"onboard-upgrade-safety\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 9dcb025; reload the product and test \"onboard-upgrade-safety\", then either approve uat (\"bee gate --name uat --approved true --lane onboard-upgrade-safety\") or fix it in the worktree and merge again.",
+  "next_action": "close",
   "created_at": "2026-12-23T08:51:36.306Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: onboard-upgrade-safety",
-    "asked_at": "2026-12-23T10:30:10.405Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "bugfix",
     "lane": "standard",
@@ -769,5 +764,14 @@
         }
       ]
     }
+  },
+  "last_scribing_run": {
+    "feature": "onboard-upgrade-safety",
+    "date": "2026-12-23",
+    "at": "2026-12-23T10:30:10.534Z",
+    "areas_synced": [
+      "onboarding"
+    ],
+    "next_action": "close"
   }
 }
