@@ -1162,6 +1162,7 @@
     "contract:release-temp-cleanup",
     "upgrade",
     "contract:onboard-upgrade-safety",
-    "contract:paseo-live-count"
+    "contract:paseo-live-count",
+    "contract:release-2-136-1-published"
   ]
 }
