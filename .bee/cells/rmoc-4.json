@@ -1,0 +1,68 @@
+{
+  "id": "rmoc-4",
+  "feature": "remove-opencode",
+  "title": "Verify the removal and the upgrade independently",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "rmoc-2",
+    "rmoc-3",
+    "rmoc-5",
+    "rmoc-6"
+  ],
+  "decisions": [
+    "d47382b2-0810-417a-b5ed-8386dc1eac7a",
+    "81d0fa3f-b015-4275-ad91-6716bd3d88ed",
+    "491b9599-6684-41fa-8674-2f3fc8acc48d",
+    "e97b5471-6203-42a1-a796-f661253a447c",
+    "87bf385a-eb21-42f6-adaa-e0fa59fcdcca",
+    "2a7cf304-a0a0-4e58-b9ee-2743f7454dc3",
+    "3912d766-779b-4ca7-a270-e4a7e5d4397c"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+    "packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs",
+    "docs/history/remove-opencode/reports/live-upgrade.md"
+  ],
+  "read_first": [
+    "docs/history/remove-opencode/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Read CONTEXT.md, then the diff of rmoc-2, rmoc-3 and rmoc-6. First run a live upgrade with the built binary in throwaway git projects under .bee/tmp: install from tag v2.136.2 (and one from v2.120.0), commit, then upgrade with this branch. Cases: unchanged and committed; an edited skill, plugin and agent file; an uncommitted install; an ignored .opencode; no git; a project in a subfolder of a git repo; .opencode as a link; .opencode/skills linked to .agents/skills and the reverse; one skill in .agents/skills linked into .opencode/skills; a read-only folder that makes one delete fail, then a second run; a retry.fallbackChains key that only team.opencode uses; a user opencode.json, a user plugin and a user skill beside the bee files; a team.opencode key with models; a herding.agents entry and a cli slot that name the opencode program; a dirty file that is staged only; CRLF files. For each case compare a sha256 list of the whole project before and after: only the named units go, all else has the same bytes, exit 0, and a second apply changes nothing. Do the unchanged case and the edited case also through scripts/install.sh with --dry-run and with --yes, and check that both show the notice and the kept line. In the unchanged case stage and commit the removal in an idle session with the write guard on. After each case run bee status, bee doctor, bee team show and bee dispatch prepare --explain for claude. Check that Claude, Codex, Pi and agy files after the upgrade equal those of a new install by this branch. Write the table of cases to reports/live-upgrade.md in Simplified Technical English. Then add only the missing regression tests. Break each contract of D2, D3 and D4 one time in a copy and see a test go red. Run clippy with -D warnings. Compare the statements in delivery.md and in the onboarding concept with what you saw; name each false one. Fix nothing outside the listed files; report a contract gap as [BLOCKED] with the case. The writer of rmoc-6 named conditions with no test; cover each one you can on Linux, live or as a unit test, and name the rest: an unreadable file or folder in a unit; a git failure other than no repository or no commit, for example a missing blob; a FIFO in a unit; a folder where the plugin file should be; a live skill root or link that does not resolve; retired agent names (bee-build, bee-gather, bee-extract, bee-review); an uncommitted sidecar or stamp alone; a sidecar that names another runtime; --force-downgrade; CRLF with verify ledger hashes; each older plugin content, with the bytes of the tags v2.4.5, v2.41.0, v2.52.0 and v2.113.0. Write no code comments. Delete nothing at the end.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test belt_parity_contracts -- onboard status_full drivers parity",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "Product code changes"
+    ],
+    "truths": [
+      "Each upgrade case has a before and after comparison with no lost file",
+      "D2, D3 and D4 each have at least one test that fails when the contract breaks"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files",
+      "No commit on main"
+    ]
+  },
+  "behavior_change": false,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

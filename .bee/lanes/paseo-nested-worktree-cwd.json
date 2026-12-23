@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Không còn câu hỏi nào chờ bạn. Tin tiếp theo nên là kết quả 2.136.2. Khi đó tôi sẽ kiểm tra bản phát hành rồi báo waggledance bắt đầu nâng c",
-    "asked_at": "2026-12-23T15:04:53.937Z",
+    "subject": "Leader dặn đừng chạy nâng cấp, nhưng đợt nâng 24 project đã làm trước đó, dùng file 2.136.2 build từ đúng commit phát hành. **Các project kh",
+    "asked_at": "2026-12-23T15:58:03.486Z",
     "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
   },
   "route": {
