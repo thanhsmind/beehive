@@ -9,6 +9,7 @@ mkdir -p "$ROOT/.bee/tmp"
 WORK="$(mktemp -d "$ROOT/.bee/tmp/release-regen-build.XXXXXX")"
 LIB="$WORK/functions.sh"
 STEP="$WORK/step.sh"
+ARM="$WORK/arm.sh"
 STUB="$WORK/stub"
 FAILURES=0
 
@@ -25,9 +26,16 @@ if [ "$CARGO_REPLACES" = yes ]; then
   printf 'new build\n' >.bee/bin/bee.tmp
   mv -f .bee/bin/bee.tmp .bee/bin/bee
 fi
-if [ "$CARGO_ABORTS" = yes ]; then
-  kill -TERM "$PPID"
-fi
+case "$CARGO_ABORTS" in
+  yes) kill -TERM "$PPID" ;;
+  late-*)
+    kill -"${CARGO_ABORTS#late-}" "$PPID"
+    sleep 0.5
+    printf 'late build\n' >.bee/bin/bee.tmp
+    mv -f .bee/bin/bee.tmp .bee/bin/bee
+    : >"$CASE/child.done"
+    ;;
+esac
 exit "$CARGO_EXIT"
 STUB_CARGO
 chmod +x "$STUB/cargo"
@@ -56,11 +64,13 @@ chmod +x "$STUB/cp"
   sed -n '/^  restore_tree() {$/,/^  }$/p' "$SCRIPT"
 } >"$LIB"
 sed -n '/^  log "regen /,/the release stops here"$/p' "$SCRIPT" >"$STEP"
+sed -n '/^  trap restore_tree EXIT$/,/^$/p' "$SCRIPT" >"$ARM"
 
 for name in log fail restore_tree; do
   grep -Eq "^ *$name\(\)" "$LIB" || { echo "FAIL: $name not found in $SCRIPT" >&2; exit 1; }
 done
 [ -s "$STEP" ] || { echo "FAIL: the regen step was not found in $SCRIPT" >&2; exit 1; }
+[ -s "$ARM" ] || { echo "FAIL: the restore_tree trap was not found in $SCRIPT" >&2; exit 1; }
 
 make_case() {
   CASE="$WORK/$1"
@@ -88,10 +98,10 @@ run_step() {
       BACKUP_DIR="$CASE/backup"
       PLUGIN_JSON=claude.json
       CODEX_JSON=codex.json
-      if [ "$CARGO_ABORTS" = yes ]; then trap restore_tree EXIT; fi
+      if [ "$CARGO_ABORTS" != no ]; then . "$3"; fi
       . "$2"
       trap - EXIT
-    ' case "$LIB" "$STEP" >"$CASE/out" 2>"$ERR" || STATUS=$?
+    ' case "$LIB" "$STEP" "$ARM" >"$CASE/out" 2>"$ERR" || STATUS=$?
 }
 
 expect_old_bee() {
@@ -127,6 +137,19 @@ make_case abort
 [ -s "$CASE/cargo.log" ] || miss "abort: cargo did not run"
 grep -Fq "restored the tree" "$ERR" || miss "abort: restore_tree did not run"
 expect_old_bee abort
+
+for signal in TERM HUP; do
+  make_case "late-$signal"
+  { run_step no 0 "late-$signal"; } 2>/dev/null
+  for _ in $(seq 1 100); do
+    [ -e "$CASE/child.done" ] && break
+    sleep 0.05
+  done
+  [ -e "$CASE/child.done" ] || miss "$signal to the script alone: the child did not end"
+  [ "$STATUS" -ne 0 ] || miss "$signal to the script alone: expected a non-zero exit"
+  grep -Fq "restored the tree" "$ERR" || miss "$signal to the script alone: restore_tree did not run"
+  expect_old_bee "$signal to the script alone"
+done
 
 make_case backup-fails
 run_step yes 0 no backup-fails

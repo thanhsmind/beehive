@@ -360,6 +360,10 @@ the cause was found.
   (`packages/bee-rs/crates/bee/src/devtools/mod.rs`) of a bee built from the release tree, and keeps the old bytes of `.bee/bin/bee`.
   The installed bee is the last release, so it writes the old layout back.
   The new build replaces `.bee/bin/bee` when it onboards, and that file must hold only a published release.
+  While the abort restore is armed, TERM and HUP are trapped too. With the EXIT trap alone, a signal sent
+  to the script only put the old bytes back while the build still ran, and its onboard replaced the file later.
+  The trap makes bash wait for the child first. It is cleared with the EXIT trap after the release commit,
+  so a later long wait stops at once on TERM.
   The test gate reads
   `commands.test` from `.bee/config.json`, the same field
   `.github/workflows/ci.yml` runs. The version tuple it writes is

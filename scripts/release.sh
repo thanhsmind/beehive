@@ -260,6 +260,7 @@ elif [ -n "$ARG_VERSION" ]; then
     log "restored the tree to its pre-release state"
   }
   trap restore_tree EXIT
+  trap 'exit 143' TERM HUP
 
   # Targeted edit of the version field only: everything else in the manifest —
   # description, keywords, the codex interface block — is copied byte for byte.
@@ -339,7 +340,7 @@ elif [ -n "$ARG_VERSION" ]; then
   SUBJECT="${COMMIT_SUBJECT:-Release $ARG_VERSION}"
   git add -- "${CHANGED[@]}"
   git commit -m "$SUBJECT" -- "${CHANGED[@]}" >&2
-  trap - EXIT
+  trap - EXIT TERM HUP
   drop_temp "$BACKUP_DIR"
   log "commit   $SUBJECT (${#CHANGED[@]} paths)"
 
