@@ -2,7 +2,7 @@
 
 **Feature slug:** deep-verify-stage
 **Date:** 2026-12-23
-**Status:** locked. The owner approved the design on 2026-12-23.
+**Status:** locked. The owner approved the design on 2026-12-23 and the plan on 2026-12-24.
 **Scope:** High-risk (changes the proof rule of bee for every project)
 
 ## Owner words (verbatim)
@@ -11,6 +11,8 @@
 2. "tôi muốn chỉ test dựa trên những gì lượng code bị ảnh hưởng thôi. tách ra để tôi có thể setup schedule co bot khác chạy eval review sau"
 3. "khi cần vá gapá bỏ qua kiểm tra sâu. kiểm tra sâu nên tách hẳn ra ngoài để tôi có thể chạy sau"
 4. "tôi muốn beehive release không cần chời CI, CI check nếu có lỗi thì post bug và tôi sẽ fix sau"
+5. "không cần chờ CI xanh khi nâng cấp toàn bộ proẹct"
+6. "Có cả 5" (2026-12-24). Item 2 of the list was: approve this plan, and a release waits neither for CI nor for the macOS files.
 
 ## Feature boundary
 
@@ -29,6 +31,8 @@ Before a release, bee tests only the code that a change affects. Deep verificati
 | D7 | The project leader fixes a fault from a deep run before new work. A serious fault (data loss, security, broken install) goes to the owner at once. The owner decides on a patch release. Other faults go into the next release. | d45be5cc |
 | D8 | GitHub CI and Windows keep the full `commands.test` on the release commit. For the beehive repo they do not block the release: `scripts/release.sh` tags and publishes with no wait for them. | 8c32a518 |
 | D10 | A red CI or Windows run of a release tag or of a nightly run files a bug by itself. The bug names the version, the workflow and the failed tests. One set of failures has one open bug. A red run never pulls a release back. | 788ba520 |
+| D11 | A release is published when the Linux and Windows files are there. It does not wait for the macOS files. The same workflow adds each macOS file by itself. While a macOS file is missing, the installer on a Mac says so in clear words and builds from source, or stops with the choices when cargo is missing. It never installs a wrong file. | 21d422f7 |
+| D12 | An upgrade of all projects does not wait for green CI. | 543c31bf |
 
 The owner approved the final design, D7 and D8 on 2026-12-23: "cả ba có". Owner words 3 are newer and change D6. The supervisor read them as "no block by default" and reported that reading to the owner.
 
@@ -70,10 +74,24 @@ Two marks come from one fold over the rows, in order:
 **Release with no CI wait** (D8)
 - Order: local checks (affected tests, lint, live smoke), release commit, push main, tag, push the tag, wait for `release-binaries`, check the files, `OK`.
 - After the files are there, the script reads `bee ci check` one time. It prints the real state of each workflow. A run that did not finish shows as `not finished`, a read error as `unknown`. Only a green run shows as green. The state never changes the exit code. The `OK` line carries it.
-- The wait for the built files stays. `release-binaries` makes the GitHub release only after all five builds pass. It makes a draft first, uploads the files, checks the count, and only then publishes it as Latest. A failed build or upload leaves the older release as Latest, and the script ends red with the command to run that workflow again. The tag stays, because a tag never moves.
+- The wait for the Linux and Windows files stays (D11). `release-binaries` has three build jobs that count: Linux x64, Linux arm64 and Windows x64. When all three pass, the publish job makes a draft, uploads the three files and `SHA256SUMS`, checks the names, and only then publishes it as Latest. A failed build or upload of these leaves the older release as Latest, and the script ends red with the command to run that workflow again. The tag stays, because a tag never moves.
+- The script waits for the publish job, not for the whole run, because the run also holds the macOS jobs. It then checks that the release is public and has the three files and `SHA256SUMS`. It prints each macOS file as `there` or `not there yet`, never as passed.
+
+**macOS files** (D11)
+- One job for each Mac target builds and uploads its own file after the publish job. One job never waits for the other. The Mac jobs hold back nothing.
+- Each Mac file has its own checksum file `<asset>.sha256`, in the format of `sha256sum`. The job uploads the checksum first and the binary second. `SHA256SUMS` lists only the files of the publish job and does not change after the release is public. So two jobs never write one file.
+- A rerun for a public release replaces only the files that it built.
+- `ci-result` also watches `Release binaries`. A failed Mac build files a bug (D10).
+
+**Installer on a Mac** (D11)
+- `install.sh` reads the checksum from `<asset>.sha256` for a Darwin asset, and from `SHA256SUMS` when that file is not there, because an older release has only `SHA256SUMS`.
+- An HTTP 404 for a Darwin asset gives a clear message: the macOS file of that version is not published yet, it comes by itself, and the installer now builds the same version from source. Another download error keeps its own reason.
+- With no cargo, the installer stops before it writes into the target. It names the version and three choices: run it again when the file is there, install rustup, or install an older version with `--ref <tag>`.
+- A missing or different checksum never installs the file. The source build uses the tag of the release, so the program and the skills have one version.
+- `install.ps1` serves only Windows and does not change.
 
 **CI result workflow** (`.github/workflows/ci-result.yml`, D10)
-- Trigger: `workflow_run` completed, for `CI` and `Windows`. It covers a build, lint, test, setup or timeout failure, because it reads the run and not one step. It handles tag runs `v*`, nightly runs and manual runs. It files nothing for a normal push or a pull request.
+- Trigger: `workflow_run` completed, for `CI`, `Windows` and `Release binaries`. It covers a build, lint, test, setup or timeout failure, because it reads the run and not one step. It handles tag runs `v*`, nightly runs and manual runs. It files nothing for a normal push or a pull request.
 - `scripts/ci-result.sh` does the work, so a test can run it with a fake `gh`. Values from the event go in through the environment, never into the script text.
 - The failed tests come from the log of the failed jobs, not from the last 60 lines. With no failed test, the failed job and step stand in.
 - Fingerprint: a hash of the sorted names. An open `verify-red` issue with the same fingerprint gets one comment for each run id, and no second issue. A closed issue with that fingerprint gives a new issue, because the fault came back.
@@ -83,6 +101,13 @@ Two marks come from one fold over the rows, in order:
 **Config `deep_verify`**: `{"enabled": false, "cadence_hours": 24, "release_gate": "after_release", "risk_paths": ["<glob>"]}`
 
 **`bee upkeep due --kind deep`**: present when `enabled` is true. Due reasons: `never_started` (no baseline) `unverified_commits` (code commits after the schedule mark) and `unverified_risk` (the count of risky paths after the risk mark). The cadence counts only from the newest finished `all` run in the store, so a risk run or a blocked run delays nothing. The kind shows only with `--kind deep`: the general upkeep loop of waggledance hands each due item to a leader, and the owner wants a schedule of their own.
+
+**One build profile for each checkout** (added by the supervisor on 2026-12-24)
+- All checkouts share one `CARGO_TARGET_DIR`. A probe on 2026-12-24 with two small crates showed the fault: `cargo test` in checkout B ran the test program of checkout A and passed. `cargo build` in B left the program of A in place.
+- `scripts/own-profile.sh <command> [args]` runs a cargo command with a build profile that belongs to this checkout. The profile inherits `release`. Its name is `wt-` and the first eight characters of the sha256 of the real path of the checkout. Cargo then writes to `$CARGO_TARGET_DIR/<profile>/`. The same probe gave the right program in each checkout.
+- It does not set or change `CARGO_TARGET_DIR`, and it deletes nothing. Each checkout uses its own space there, about 1 GB.
+- `scripts/own-profile.sh --dir` prints the folder of the built program.
+- `commands.test`, the live smoke, the canary and `scripts/release.sh` use it. GitHub CI does not need it, because each run has its own machine.
 
 ## Measured on 2026-12-23
 
