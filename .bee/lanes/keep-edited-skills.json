@@ -11,14 +11,14 @@
     "uat": false
   },
   "summary": "Feature \"keep-edited-skills\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"keep-edited-skills\" (lane).",
+  "next_action": "Merged into main at 83f5418; reload the product and test \"keep-edited-skills\", then either approve uat (\"bee gate --name uat --approved true --lane keep-edited-skills\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-23T13:25:17.922Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
-    "kind": "turn-end",
-    "subject": "▸ I'm still waiting for CI and Windows on the branch. If both are green, I merge next.",
-    "asked_at": "2026-12-23T14:37:15.132Z",
-    "session": "34e3e563-4ab7-4113-a066-4212b31f43aa"
+    "kind": "gate",
+    "subject": "uat: keep-edited-skills",
+    "asked_at": "2026-12-23T14:49:19.446Z",
+    "session": "bee-worktree-merge-sessionless"
   },
   "gate_preview": {
     "feature": "keep-edited-skills",
@@ -584,12 +584,5 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-23T14:12:52.324Z"
-  },
-  "merge_ready": {
-    "since": "2026-12-23T14:13:04.815Z",
-    "branch": "wt/keep-edited-skills",
-    "worktree_id": "keep-edited-skills",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
