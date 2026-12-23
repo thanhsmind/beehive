@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "paseo-0224-support",
   "mode": "standard",
-  "phase": "exploring",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"paseo-0224-support\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 49a858e; reload the product and test \"paseo-0224-support\", then either approve uat (\"bee gate --name uat --approved true --lane paseo-0224-support\") or fix it in the worktree and merge again.",
+  "next_action": "close",
   "created_at": "2026-12-23T11:49:23.156Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: paseo-0224-support",
-    "asked_at": "2026-12-23T12:42:59.292Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "bugfix",
     "lane": "standard",
@@ -685,5 +680,15 @@
         }
       ]
     }
+  },
+  "last_scribing_run": {
+    "feature": "paseo-0224-support",
+    "date": "2026-12-23",
+    "at": "2026-12-23T12:43:14.923Z",
+    "areas_synced": [
+      "bee-herding",
+      "worktree-parallelism"
+    ],
+    "next_action": "close"
   }
 }
