@@ -537,6 +537,10 @@ pub fn stop_argv(id: &str) -> Vec<String> {
     vec!["stop".to_string(), id.to_string()]
 }
 
+pub fn ls_all_argv() -> Vec<String> {
+    vec!["ls".to_string(), "-a".to_string(), "--global".to_string(), "--json".to_string()]
+}
+
 pub fn ls_label_argv(key: &str) -> Vec<String> {
     vec![
         "ls".to_string(),

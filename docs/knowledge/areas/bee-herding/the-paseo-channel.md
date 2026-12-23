@@ -12,7 +12,7 @@ bee:
   sources: [docs/history/claude-read-only/CONTEXT.md, docs/history/paseo-pi/CONTEXT.md, docs/history/paseo-pi/plan.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/herding-leader-toil/CONTEXT.md, docs/history/herding-leader-toil/plan.md, docs/history/paseo-leverage/CONTEXT.md, docs/history/paseo-leverage/plan.md, docs/history/paseo-worktree-workspace/CONTEXT.md, docs/history/paseo-013-compat/CONTEXT.md, docs/history/paseo-019-leverage/CONTEXT.md, docs/history/paseo-nested-worktree-cwd/CONTEXT.md]
   authoritative_for: "bee-herding: the Paseo channel, paseo agent block configuration, worker execution, and lifecycle management"
   owns.code: [packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs]
-  anchors: [skills/, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, .pi/extensions/, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, .pi/extensions/bee-guard/paseo-heartbeat.ts, .pi/extensions/bee-guard/result-inbox.ts, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/src/verbs/lead_group.rs, packages/bee-rs/crates/bee/tests/paseo_live_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/workspace_store.rs]
+  anchors: [skills/, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, .pi/extensions/, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/doctor.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, .pi/extensions/bee-guard/paseo-heartbeat.ts, .pi/extensions/bee-guard/result-inbox.ts, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/src/herding/pi_agent_dir.rs, packages/bee-rs/crates/bee/src/herding/paseo_state.rs, packages/bee-rs/crates/bee/src/herding/fork.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/src/verbs/lead_group.rs, packages/bee-rs/crates/bee/tests/paseo_live_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/workspace_store.rs, packages/bee-rs/crates/bee/src/herding/wave.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs]
   verified_at: 2026-12-18
   verified_commit: 644ca78d31f5294f89f470e4d229940807ff106b
 ---
@@ -401,7 +401,9 @@ The command `bee herding cancel` stops the active turn with `paseo stop`. It the
 
 The command `bee herding permit` resolves a pending tool permission. When a Paseo worker requests a tool permission, its state becomes blocked. The command `bee herding run` keeps waiting while the worker is blocked. The mailbox broker files a permission decision in the human-decision queue. A person answers the decision with `bee herding permit`. The worker receives the decision, and the same turn continues.
 
-Occupancy counting adds labeled, active Paseo agents to the live worker count.
+Occupancy counting adds every unarchived Paseo agent id to the live pane ids, and the wave ledger selects the workers among them. A readable Paseo list alone gives a live count, so a host with no herdr or tmux server can pass the concurrency limit.
+
+The agent list is asked for with no label filter. A key-only filter was rejected: Paseo 0.22.4 answers `INVALID_LABEL: Invalid label format`, the count dropped to the timer fallback, and every run was refused with `limits.unverifiable`. The `key=value` form still works and stays for the search of one job. The list includes archived agents, which each caller must drop, so the orphan sweep still sees an archived agent as missing. The orphan sweep runs only when a pane list is readable; a Paseo list alone does not start it.
 
 The command `bee herding pane read` shows the recent log tail of a Paseo worker with `paseo logs`.
 
@@ -519,6 +521,8 @@ cargo test -- --ignored paseo_live
 - Paseo configuration and command builder: `packages/bee-rs/crates/bee/src/herding/paseo.rs`.
 - Paseo worker execution and lifecycle: `packages/bee-rs/crates/bee/src/herding/run.rs`.
 - Paseo status view: `packages/bee-rs/crates/bee/src/herding.rs`.
+- Occupancy count and concurrency limit: `packages/bee-rs/crates/bee/src/herding/wave.rs`.
+- Orphan sweep over Paseo agents: `packages/bee-rs/crates/bee/src/herding/mailbox.rs`.
 - Setup check doctor row: `packages/bee-rs/crates/bee/src/doctor.rs`.
 - Worker shell guard: `packages/bee-rs/crates/bee/src/hooks/worker_guard.rs`.
 - Leader broker timer and heartbeat: `.pi/extensions/bee-guard/paseo-heartbeat.ts`.

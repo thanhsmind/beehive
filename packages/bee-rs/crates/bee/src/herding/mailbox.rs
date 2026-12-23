@@ -1049,13 +1049,13 @@ pub(crate) fn mark_orphans_with_paseo(
     job_dirs.sort();
 
     let labelled_agents_res = paseo.map(|p| {
-        p.call(&crate::herding::paseo::ls_label_argv("bee_job"))
+        p.call(&crate::herding::paseo::ls_all_argv())
             .ok()
             .and_then(|out| crate::herding::paseo::parse_ls_agents_checked(&out))
     });
     let ls_agents_opt = labelled_agents_res.flatten();
     let labelled_ids: Option<HashSet<String>> = ls_agents_opt
-        .map(|agents| agents.into_iter().map(|(id, _, _)| id).collect());
+        .map(|agents| agents.into_iter().filter(|(_, _, archived)| !archived).map(|(id, _, _)| id).collect());
 
     let mut marked = Vec::new();
     for job_dir in job_dirs {

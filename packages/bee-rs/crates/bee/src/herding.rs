@@ -1544,7 +1544,7 @@ pub(crate) fn status_with_panes_and_transport_and_paseo(
                     .collect()
             })
             .or_else(|| {
-                cli.call(&paseo::ls_label_argv("bee_job"))
+                cli.call(&paseo::ls_all_argv())
                     .ok()
                     .and_then(|out| paseo::parse_ls_agents_checked(&out))
             });

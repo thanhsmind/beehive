@@ -1024,18 +1024,17 @@ pub(super) fn occupancy_with_panes_and_paseo(
     let paseo_box = if paseo_override.is_none() { paseo_cli_for(&main_root) } else { None };
     let p_ref = paseo_override.or(paseo_box.as_deref());
 
-    let mut live_panes = match live_panes_override {
+    let pane_list = match live_panes_override {
         Some(lp) => lp,
         None => live_pane_ids(&main_root),
     };
-
-    if let (Some(cli), Some(set)) = (p_ref, live_panes.as_mut())
-        && let Some(ids) = paseo_live_ids(cli) {
-            set.extend(ids);
-        }
+    let has_pane_list = pane_list.is_some();
+    let live_ids = merged_live_ids(pane_list, p_ref.and_then(paseo_live_ids));
 
     let mut sweep_lines = Vec::new();
-    if let Some(ref panes) = live_panes {
+    if let Some(ref panes) = live_ids
+        && has_pane_list
+    {
         let bee_dir = main_root.join(".bee");
         for marked_id in super::mailbox::mark_orphans_with_paseo(&bee_dir, panes, p_ref) {
             let msg = format!("herding: marked job {marked_id} interrupted (process_restarted)");
@@ -1045,7 +1044,7 @@ pub(super) fn occupancy_with_panes_and_paseo(
     }
 
     let now_ms = chrono::Utc::now().timestamp_millis();
-    let occ = live_count_excluding_finished(&main_root, live_panes, now_ms);
+    let occ = live_count_excluding_finished(&main_root, live_ids, now_ms);
     emit_occupancy(&occ, json);
     (ExitCode::SUCCESS, occ, sweep_lines)
 }
@@ -1061,9 +1060,20 @@ fn paseo_cli_for(main_root: &Path) -> Option<Box<dyn crate::herding::paseo::Pase
 }
 
 fn paseo_live_ids(cli: &dyn crate::herding::paseo::PaseoCli) -> Option<Vec<String>> {
-    let stdout = cli.call(&crate::herding::paseo::ls_label_argv("bee_job")).ok()?;
+    let stdout = cli.call(&crate::herding::paseo::ls_all_argv()).ok()?;
     let agents = crate::herding::paseo::parse_ls_agents_checked(&stdout)?;
     Some(agents.into_iter().filter(|(_, _, archived)| !archived).map(|(id, _, _)| id).collect())
+}
+
+fn merged_live_ids(live_panes: Option<HashSet<String>>, paseo_ids: Option<Vec<String>>) -> Option<HashSet<String>> {
+    match (live_panes, paseo_ids) {
+        (Some(mut set), Some(ids)) => {
+            set.extend(ids);
+            Some(set)
+        }
+        (None, Some(ids)) => Some(ids.into_iter().collect()),
+        (set, None) => set,
+    }
 }
 
 fn quiet_occupancy_from(
@@ -1072,15 +1082,7 @@ fn quiet_occupancy_from(
     paseo_ids: Option<Vec<String>>,
     now_ms: i64,
 ) -> wave_ledger::Occupancy {
-    let panes = match (live_panes, paseo_ids) {
-        (Some(mut set), Some(ids)) => {
-            set.extend(ids);
-            Some(set)
-        }
-        (None, Some(ids)) => Some(ids.into_iter().collect()),
-        (set, None) => set,
-    };
-    live_count_excluding_finished(main_root, panes, now_ms)
+    live_count_excluding_finished(main_root, merged_live_ids(live_panes, paseo_ids), now_ms)
 }
 
 fn finished_worker_ids(main_root: &Path) -> HashSet<String> {
@@ -1256,7 +1258,7 @@ pub(crate) fn limits_refusal(
                     "live": live,
                     "limit": limit,
                     "retryable": true,
-                    "fix": "no live pane list could be read, so the live worker count cannot be verified; start the herding transport (herdr or tmux) or remove herding.limits.concurrency",
+                    "fix": "no live pane list could be read, so the live worker count cannot be verified; start the herding transport (herdr, tmux or the Paseo daemon) or remove herding.limits.concurrency",
                 }))
             }
         }
@@ -2806,7 +2808,7 @@ mod tests {
         assert_eq!(occ, wave_ledger::Occupancy::Live(1));
         assert_eq!(
             fake.calls.lock().unwrap().as_slice(),
-            &[crate::herding::paseo::ls_label_argv("bee_job")]
+            &[crate::herding::paseo::ls_all_argv()]
         );
     }
 
