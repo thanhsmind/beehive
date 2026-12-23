@@ -1773,6 +1773,7 @@ mod tests {
         let bee_dir = tmp.path().join(".bee");
         seed_paseo_job(&bee_dir, "job-paseo-own", "agent-own-999");
 
+        let _env = crate::hooks::herding_env_lock();
         unsafe { std::env::set_var("PASEO_AGENT_ID", "agent-own-999") };
         let cli = FakePaseoCli::new();
         let res = cancel_with_backends_and_timeout(
