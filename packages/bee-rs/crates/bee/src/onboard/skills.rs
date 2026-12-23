@@ -385,6 +385,8 @@ pub struct SkillTarget {
     pub versions: Option<Value>,
     pub blocked: Option<TargetBlocked>,
     pub items: Vec<Value>,
+    pub unmarked: Option<String>,
+    pub kept: Vec<Value>,
 }
 
 impl SkillTarget {
@@ -457,6 +459,8 @@ fn compute_skill_sync_target(input: TargetInput<'_>) -> SkillTarget {
         versions: None,
         blocked: None,
         items: Vec::new(),
+        unmarked: None,
+        kept: Vec::new(),
     };
     let refuse = |mut t: SkillTarget, reason: String| -> SkillTarget {
         t.versions = Some(unknown_versions_triple());
@@ -525,11 +529,18 @@ fn compute_skill_sync_target(input: TargetInput<'_>) -> SkillTarget {
     } else if stamp_present {
         read_manifest_version_strict(&stamp_path)
     } else {
-        read_version_strict(
+        let retired = read_version_strict(
             &installed_hive.join("templates").join("lib").join("state.mjs"),
             installed_tree_exists,
             Some(input.target_root),
-        )
+        );
+        match input.host_version.value() {
+            Some(host) if retired.is_unknown() && installed_tree_exists => {
+                target.unmarked = Some(host.to_string());
+                input.host_version.clone()
+            }
+            _ => retired,
+        }
     };
     target.versions = Some(json!({
         "source": input.source_version.label(),
@@ -770,6 +781,8 @@ pub fn compute_skill_sync(
                     versions: Some(unknown_versions_triple()),
                     blocked: Some(blocked.clone()),
                     items: Vec::new(),
+                    unmarked: None,
+                    kept: Vec::new(),
                 })
                 .collect(),
             blocked: Some(AggBlocked {
@@ -840,6 +853,7 @@ pub fn compute_skill_sync(
             target_root,
         }));
     }
+    super::unmarked::protect(engine, &mut targets);
     let mut blocked = aggregate_skill_blocked(&targets);
     if blocked.is_none() {
         blocked = host_lib_downgrade_block(&source_version, &host_version);
@@ -880,6 +894,8 @@ pub fn compute_design_sync(
                 versions: None,
                 blocked: None,
                 items: Vec::new(),
+                unmarked: None,
+                kept: Vec::new(),
                 kind,
                 target_root,
             };
@@ -942,6 +958,8 @@ pub fn blocked_source_identity_skill_sync(
                 versions: Some(versions.clone()),
                 blocked: Some(per_target.clone()),
                 items: Vec::new(),
+                unmarked: None,
+                kept: Vec::new(),
             })
             .collect(),
         blocked: Some(AggBlocked {
@@ -1483,6 +1501,8 @@ mod tests {
                 forceable,
             }),
             items: vec![],
+            unmarked: None,
+            kept: Vec::new(),
         };
         let agg = aggregate_skill_blocked(&[mk("repo-claude", "r1", true), mk("repo-agents", "r2", false)])
             .unwrap();

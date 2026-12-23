@@ -187,7 +187,7 @@ fn wanted_skill_stamps(skill_sync: &SkillSync, bee_version: &Option<String>) -> 
     let mut stamps = Vec::new();
     for t in &skill_sync.targets {
         let is_repo_root = T::REPO_SKILL_TARGETS.iter().any(|(kind, _)| *kind == t.kind);
-        if !is_repo_root || !matches!(t.mode, Some("sync") | Some("fresh")) {
+        if !is_repo_root || !t.kept.is_empty() || !matches!(t.mode, Some("sync") | Some("fresh")) {
             continue;
         }
         let runtime = runtime_for_target_kind(&t.kind);

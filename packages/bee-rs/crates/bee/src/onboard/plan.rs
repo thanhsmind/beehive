@@ -261,6 +261,15 @@ fn rewrites_hub_layout(item: &Value, design_packs: &[String]) -> bool {
             .is_some_and(|s| is_hub_served(s) || design_picked(design_packs, s))
 }
 
+fn rewrites_kept_skill(item: &Value, kept: &[Value]) -> bool {
+    let target = match item["action"].as_str() {
+        Some("skillstation_alias") => "repo-claude",
+        Some("remove_skill") => item["target"].as_str().unwrap_or(""),
+        _ => return false,
+    };
+    kept.iter().any(|k| k["target"] == target && k["skill"] == item["skill"])
+}
+
 fn alias_skip(skill: &str, reason: &str) -> Value {
     json!({"skill": skill, "target": "skillstation-alias", "reason": reason})
 }
@@ -1724,6 +1733,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
             target.items.retain(|i| !rewrites_hub_layout(i, &design_packs));
         }
     }
+    let kept: Vec<Value> = skill_sync.targets.iter().flat_map(|t| t.kept.clone()).collect();
     if skill_sync.blocked.is_none() {
         for target in &skill_sync.targets {
             plan.extend(target.items.iter().cloned());
@@ -1757,6 +1767,9 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
             });
         }
     }
+
+    plan.retain(|i| !rewrites_kept_skill(i, &kept));
+    alias_skips.extend(kept);
 
     if claude_in_scope {
         let run = hub_runner(repo_root);
