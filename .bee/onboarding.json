@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "bee_version": "2.136.0",
+  "bee_version": "2.136.1",
   "managed": {
     "agents_block": "90f6f6e911eb9c9b34db3ad051fbe1359084f43aa799b299ad10d25f767ef815",
     "gitignore_block": "1538eb63de3a0c069dffe752c5a2f834b71622288be00524cfd100990a976772",
@@ -182,7 +182,7 @@
     }
   },
   "agents_sync": {
-    "bee_version": "2.136.0",
+    "bee_version": "2.136.1",
     "files": [
       ".claude/agents/bee-comb.md",
       ".claude/agents/bee-forager.md",
@@ -220,5 +220,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-23T04:38:20.502Z"
+  "updated_at": "2026-12-23T10:41:36.325Z"
 }
