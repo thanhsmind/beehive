@@ -31,25 +31,34 @@ The advisor confirmed the race and added the register path and the stale id. The
 
 ## Locked Decisions
 
-- D1. One worktree gets one Paseo workspace. bee holds a store lock while it lists, creates and records. The lock name comes from the checkout root directory, not from a record id, because a record can be missing.
-- D2. Inside the lock bee reads the record and the list again before it creates. When the lock stays busy, bee stops with a message that says to run the command again. bee never creates a workspace without the lock.
-- D3. `bee worktree register` makes the workspace record and tries the Paseo registration, the same as `bee worktree new`. A Paseo error does not fail the register.
-- D4. bee checks a recorded id against the list of active workspaces. When the list is readable and the id is not in it, bee gets a new workspace and replaces the id. When the list is not readable, bee keeps the recorded id.  Outside Paseo this list is the only new call, and it runs only when a record holds an id.
-- D5. bee lists workspaces with `--background` and uses a visible workspace before a background one. A Paseo that does not know the flag gets the call without the flag.
-- D6. bee never archives an extra workspace itself, because it cannot know who made it, and Paseo archives the agents of a workspace with it. bee prints one line that names the extra ids and the command.
-- D7. The search for one job after a failed spawn uses `ls -a`, so that it also finds a background agent.
+Contract decision: d4fa93de-29d5-4310-a939-0f6be803dd4c.
+
+| ID | Decision |
+|----|----------|
+| D1 | One worktree gets one Paseo workspace. bee holds a store lock while it lists, creates and records. The lock name comes from the checkout root directory, not from a record id, because a record can be missing. |
+| D2 | Inside the lock bee reads the record and the list again before it creates. When the lock stays busy, bee stops with a message that says to run the command again. bee never creates a workspace without the lock. |
+| D3 | `bee worktree register` makes the workspace record and tries the Paseo registration, the same as `bee worktree new`. A Paseo error does not fail the register. |
+| D4 | bee checks a recorded id against the list of active workspaces. When the list is readable and the id is not in it, bee gets a new workspace and replaces the id. When the list is not readable, bee keeps the recorded id. Outside Paseo this list is the only new call, and it runs only when a record holds an id. |
+| D5 | bee lists workspaces with `--background` and uses a visible workspace before a background one. A Paseo that does not know the flag gets the call without the flag. |
+| D6 | bee never archives an extra workspace itself, because it cannot know who made it, and Paseo archives the agents of a workspace with it. bee prints one line that names the extra ids and the command. |
+| D7 | The search for one job after a failed spawn uses `ls -a`, so that it also finds a background agent. |
 
 ## Read set
 
-| Kind | Path |
-|---|---|
-| Knowledge | `docs/knowledge/areas/bee-herding/the-paseo-channel.md` |
-| Knowledge | `docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md` |
-| Code | `packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs` |
-| Code | `packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs` |
-| Code | `packages/bee-rs/crates/bee/src/herding/paseo.rs` |
-| Code | `packages/bee-rs/crates/bee/src/herding/run.rs` |
-| Code | `packages/bee-rs/crates/bee/src/lock.rs` |
-| Code | `packages/bee-rs/crates/bee/src/verbs/workspace_store.rs` |
+### Knowledge
 
-Contract decision: d4fa93de-29d5-4310-a939-0f6be803dd4c.
+| Concept | Grade at read | Why it matters |
+|---------|---------------|----------------|
+| docs/knowledge/areas/bee-herding/the-paseo-channel.md | suspect | holds each Paseo call and the workspace rules |
+| docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md | not graded | holds the difference between new and register |
+
+### Code
+
+| Path | What it decides |
+|------|-----------------|
+| packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs | finds, makes and records the workspace |
+| packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs | the register verb |
+| packages/bee-rs/crates/bee/src/herding/paseo.rs | the Paseo command lines and the list match |
+| packages/bee-rs/crates/bee/src/herding/run.rs | the workspace of a run and the search after a failed spawn |
+| packages/bee-rs/crates/bee/src/lock.rs | the wait and the takeover of a store lock |
+| packages/bee-rs/crates/bee/src/verbs/workspace_store.rs | the workspace record |
