@@ -10,6 +10,7 @@
 1. "tôi muốn tách việc này ra stage khác, để tăng việc release sản phẩm vì bản chất việc này sẽ nặng và nhiều góc nhìn, nên có thể tách riêng không nên luôn luôn chạy rất nặng"
 2. "tôi muốn chỉ test dựa trên những gì lượng code bị ảnh hưởng thôi. tách ra để tôi có thể setup schedule co bot khác chạy eval review sau"
 3. "khi cần vá gapá bỏ qua kiểm tra sâu. kiểm tra sâu nên tách hẳn ra ngoài để tôi có thể chạy sau"
+4. "tôi muốn beehive release không cần chời CI, CI check nếu có lỗi thì post bug và tôi sẽ fix sau"
 
 ## Feature boundary
 
@@ -26,7 +27,8 @@ Before a release, bee tests only the code that a change affects. Deep verificati
 | D5 | Deep verification is the skill `bee-deep-verify`. Any bot can run it on a schedule of the owner. Any person or bot can start it at any time, with no session of the feature leader. It never starts by itself after a release. `bee deep-verify` keeps the range: from the last commit that a finished run covered to HEAD of main. `bee upkeep due` reports kind `deep`. | c34b9bb9 |
 | D6 | Deep verification blocks no release by default, also for risky code: data loss, security, migration, writes into other projects, and install, upgrade and release code. Config `deep_verify.risk_paths` holds the globs of the risky code. The release prints a warning for risky code with no deep run, and the next deep run takes that code first. A project that wants the block sets `deep_verify.release_gate` to `before_release`. The default is `after_release`. | supersedes 28aea44c; id after the pause on main |
 | D7 | The project leader fixes a fault from a deep run before new work. A serious fault (data loss, security, broken install) goes to the owner at once. The owner decides on a patch release. Other faults go into the next release. | d45be5cc |
-| D8 | GitHub CI keeps the full `commands.test` and still blocks the release. | 8c79ff3c |
+| D8 | GitHub CI and Windows keep the full `commands.test` on the release commit. For the beehive repo they do not block the release: `scripts/release.sh` tags and publishes with no wait for them. | supersedes 8c79ff3c and the wait of verify-results D3; id after the pause on main |
+| D10 | A red CI or Windows run of a release tag or of a nightly run files a bug by itself. The bug names the version, the workflow and the failed tests. One set of failures has one open bug. A red run never pulls a release back. | id after the pause on main |
 
 The owner approved the final design, D7 and D8 on 2026-12-23: "cả ba có". Owner words 3 are newer and change D6. The supervisor read them as "no block by default" and reported that reading to the owner.
 
@@ -65,6 +67,19 @@ Two marks come from one fold over the rows, in order:
 - `check [--base <ref>]`: the release check. It finds the paths that match `risk_paths` and changed after the risk mark. With none it exits 0. With `after_release` it prints a warning with the count, the names, the range and the text that a later deep run takes them first, and exits 0. With `before_release` it prints the same list as a refusal with the next command, and exits 1. An unreadable range is a warning with `after_release` and exit 2 with `before_release`. With no baseline the mark is `--base`. The globs are the union of the config at the mark and the config at HEAD. It writes nothing.
 - With `before_release`, a run with ordinary faults only does not hold a release (D7). A serious fault does.
 
+**Release with no CI wait** (D8)
+- Order: local checks (affected tests, lint, live smoke), release commit, push main, tag, push the tag, wait for `release-binaries`, check the files, `OK`.
+- After the files are there, the script reads `bee ci check` one time. It prints the real state of each workflow. A run that did not finish shows as `not finished`, a read error as `unknown`. Only a green run shows as green. The state never changes the exit code. The `OK` line carries it.
+- The wait for the built files stays. `release-binaries` makes the GitHub release only after all five builds pass. It makes a draft first, uploads the files, checks the count, and only then publishes it as Latest. A failed build or upload leaves the older release as Latest, and the script ends red with the command to run that workflow again. The tag stays, because a tag never moves.
+
+**CI result workflow** (`.github/workflows/ci-result.yml`, D10)
+- Trigger: `workflow_run` completed, for `CI` and `Windows`. It covers a build, lint, test, setup or timeout failure, because it reads the run and not one step. It handles tag runs `v*`, nightly runs and manual runs. It files nothing for a normal push or a pull request.
+- `scripts/ci-result.sh` does the work, so a test can run it with a fake `gh`. Values from the event go in through the environment, never into the script text.
+- The failed tests come from the log of the failed jobs, not from the last 60 lines. With no failed test, the failed job and step stand in.
+- Fingerprint: a hash of the sorted names. An open `verify-red` issue with the same fingerprint gets one comment for each run id, and no second issue. A closed issue with that fingerprint gives a new issue, because the fault came back.
+- For a tag run, green or red, the script writes one line for each workflow in the notes of the GitHub release, so the later state is on record. When the release is not there yet, it waits up to 30 minutes. A cancelled run shows as `no result`.
+- The old step in `ci.yml` goes away.
+
 **Config `deep_verify`**: `{"enabled": false, "cadence_hours": 24, "release_gate": "after_release", "risk_paths": ["<glob>"]}`
 
 **`bee upkeep due --kind deep`**: present when `enabled` is true. Due reasons: `never_started` (no baseline) `unverified_commits` (code commits after the schedule mark) and `unverified_risk` (the count of risky paths after the risk mark). The cadence counts only from the newest finished `all` run in the store, so a risk run or a blocked run delays nothing. The kind shows only with `--kind deep`: the general upkeep loop of waggledance hands each due item to a leader, and the owner wants a schedule of their own.
@@ -75,6 +90,8 @@ Two marks come from one fold over the rows, in order:
 - Median share of tester time in the cell time of a feature: 49% (98 features).
 - Full local suite: 1.2 to 3.4 minutes for each green run.
 - Release 2.136.0: 28 minutes from the push of main to the binaries. The Windows run took 15 of them.
+- Windows was red on each of the ten release tags from v2.127.0 to v2.135.0, and green on v2.136.0 and v2.136.1, the first two after the CI wait.
+- The open auto-filed issue 172 has 22 comments. Its text shows the last 60 log lines, which are passing tests, and names no failed test.
 - The records do not show how many testers found a real fault.
 
 ## Read set
