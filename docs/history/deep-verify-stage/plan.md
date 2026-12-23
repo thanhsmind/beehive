@@ -329,7 +329,7 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "decisions": [
    "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
-   "28aea44c-721d-4939-8cb8-39c8d3408c5e"
+   "10fdb241-aad7-4c14-bcd4-50894ffb8ac0"
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs",
@@ -386,8 +386,8 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
   ],
   "decisions": [
    "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
-   "28aea44c-721d-4939-8cb8-39c8d3408c5e",
-   "8c79ff3c-de49-41d4-aed5-075114083b27"
+   "10fdb241-aad7-4c14-bcd4-50894ffb8ac0",
+   "8c32a518-a756-435b-bfec-c642abc614a1"
   ],
   "files": [
    "scripts/release.sh",
@@ -439,9 +439,10 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
    "09488a83-da3a-4edc-9607-1ac26cc09b8f",
    "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
-   "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+   "10fdb241-aad7-4c14-bcd4-50894ffb8ac0",
    "d45be5cc-9418-47cd-bfe0-395a65095fef",
-   "8c79ff3c-de49-41d4-aed5-075114083b27"
+   "8c32a518-a756-435b-bfec-c642abc614a1",
+   "788ba520-7662-4caf-a4e3-68a67c815be9"
   ],
   "files": [
    "skills/bee-deep-verify/SKILL.md",
@@ -505,7 +506,8 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "dvs-4"
   ],
   "decisions": [
-   "8c79ff3c-de49-41d4-aed5-075114083b27"
+   "8c32a518-a756-435b-bfec-c642abc614a1",
+   "788ba520-7662-4caf-a4e3-68a67c815be9"
   ],
   "files": [
    "scripts/release.sh",
@@ -568,9 +570,10 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "eae6feb4-9085-43e2-a196-5ea35d267fdc",
    "09488a83-da3a-4edc-9607-1ac26cc09b8f",
    "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
-   "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+   "10fdb241-aad7-4c14-bcd4-50894ffb8ac0",
    "d45be5cc-9418-47cd-bfe0-395a65095fef",
-   "8c79ff3c-de49-41d4-aed5-075114083b27"
+   "8c32a518-a756-435b-bfec-c642abc614a1",
+   "788ba520-7662-4caf-a4e3-68a67c815be9"
   ],
   "files": [
    "docs/knowledge/**",
@@ -625,9 +628,10 @@ Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs
    "eae6feb4-9085-43e2-a196-5ea35d267fdc",
    "09488a83-da3a-4edc-9607-1ac26cc09b8f",
    "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
-   "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+   "10fdb241-aad7-4c14-bcd4-50894ffb8ac0",
    "d45be5cc-9418-47cd-bfe0-395a65095fef",
-   "8c79ff3c-de49-41d4-aed5-075114083b27"
+   "8c32a518-a756-435b-bfec-c642abc614a1",
+   "788ba520-7662-4caf-a4e3-68a67c815be9"
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",

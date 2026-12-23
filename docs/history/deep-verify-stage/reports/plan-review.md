@@ -20,3 +20,7 @@ Seats that answered: facts-gaps, risks, value, user-impact. Dropped: alternative
 - Move the D4 text to an own first cell (value): all cells reach main in one merge, so it saves no time.
 - A `bee doctor` advisory for a map with no CI (R9): the rule text and the config reference state it. It can become a backlog item.
 - Judge zero tests for each target of one command (R8): cargo prints zero for normal targets. One command names one target instead.
+
+## After the review
+
+The owner changed D6 (no block by default) and D8 (no CI wait in the bee release) and asked for D10. The reviewers did not see these parts. D6 removes a block and the waive verb. dvs-8 has its own tests, and dvs-6 checks it.
