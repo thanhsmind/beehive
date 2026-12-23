@@ -1,0 +1,115 @@
+{
+  "id": "kes-4",
+  "feature": "keep-edited-skills",
+  "title": "Consolidate the kept-skill knowledge and write the delivery",
+  "lane": "standard",
+  "role": "writer",
+  "deps": [
+    "kes-1",
+    "kes-2"
+  ],
+  "decisions": [
+    "65cb694b-c385-4ccc-8d08-2c6ee357332a",
+    "c39d1647-95e6-4384-b509-d04092805567",
+    "e5b58b05-a823-4702-b904-dd78bf430fe1",
+    "8d5da2fa-bc39-4522-a6f4-560c12f3be43",
+    "ec436070-5eab-4923-b4e7-26ec18fdb489"
+  ],
+  "files": [
+    "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+    "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+    "docs/knowledge/index.md",
+    "docs/history/keep-edited-skills/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/keep-edited-skills/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+    "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md"
+  ],
+  "action": "Run .bee/bin/bee knowledge consolidate --feature keep-edited-skills. In release-identity-and-version-parity.md state D1, D2, D3 and D5, and correct R31, R33 and each older sentence that they change. In skillstation-hub-skills-and-aliases.md state D4 and correct the sentence that lets the alias marker line alone prove ownership. State how an owner takes the bee version of a kept skill. Cite each one as `keep-edited-skills D<n>` on one line. Anchor to the code, do not restate it. Write docs/history/keep-edited-skills/delivery.md: one line for each changed concept and why. Write in Simplified Technical English. Run .bee/bin/bee knowledge check green.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "The knowledge layer must match the new behavior.",
+    "out_of_scope": [
+      "Code"
+    ],
+    "truths": [
+      "The onboarding concepts state D1 to D5 and cite them",
+      "delivery.md lists each changed concept"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "kes-writer",
+    "outcome": null,
+    "files_changed": [
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+      "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+      "docs/history/keep-edited-skills/delivery.md"
+    ],
+    "deviations": [
+      "sync-ack: this cell is the knowledge update"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T13:59:51.931Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only cell",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-23T13:56:13.466Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+      "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md"
+    ],
+    "sync_ack": "this cell is the knowledge update",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 116,
+    "report": {
+      "outcome": "The onboarding concepts state D1 to D5 and delivery.md lists each changed concept",
+      "commit": "11078dbbb",
+      "files": [
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+        "docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md",
+        "docs/history/keep-edited-skills/delivery.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs-only cell",
+      "deviations": [],
+      "patch_id": "8dc2e25a056edf7dcc5c6ec0e162b6a05edb97e7"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The onboarding concepts state D1 to D5 and cite them",
+            "artifact": "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md"
+          },
+          {
+            "requirement": "delivery.md lists each changed concept",
+            "artifact": "docs/history/keep-edited-skills/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-23T14:49:08.634Z",
+        "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

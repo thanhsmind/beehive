@@ -1163,6 +1163,9 @@
     "upgrade",
     "contract:onboard-upgrade-safety",
     "contract:paseo-live-count",
-    "contract:release-2-136-1-published"
+    "contract:release-2-136-1-published",
+    "contract:keep-edited-skills",
+    "contract:keep-edited-skills-shared-root",
+    "contract:keep-edited-skills-installer-tag"
   ]
 }

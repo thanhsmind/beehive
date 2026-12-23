@@ -14,12 +14,7 @@
   "next_action": "branch fix/paseo-nested-worktree-cwd ready; owner decides merge and release; anphabe-goglbe leader checks its main workspace record for a stale paseo_workspace_id",
   "created_at": "2026-12-22T15:44:33.311Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "Nếu đồng ý hết, bạn trả lời **\"đồng ý cả 3\"**.",
-    "asked_at": "2026-12-23T11:56:03.566Z",
-    "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
-  },
+  "waiting_on": null,
   "route": {
     "class": "bugfix",
     "lane": "small",

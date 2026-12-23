@@ -1,0 +1,115 @@
+{
+  "id": "kes-3",
+  "feature": "keep-edited-skills",
+  "title": "Verify the kept-skill contracts independently",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "kes-1",
+    "kes-2",
+    "kes-4"
+  ],
+  "decisions": [
+    "65cb694b-c385-4ccc-8d08-2c6ee357332a",
+    "c39d1647-95e6-4384-b509-d04092805567",
+    "e5b58b05-a823-4702-b904-dd78bf430fe1",
+    "8d5da2fa-bc39-4522-a6f4-560c12f3be43",
+    "ec436070-5eab-4923-b4e7-26ec18fdb489",
+    "2502913d-b01f-4e12-950b-bd122f61f8b4"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/keep-edited-skills/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Read the contracts in CONTEXT.md and the diffs of kes-1 and kes-2. Judge the coverage of their tests, then add only the missing cases in packages/bee-rs/crates/bee/src/onboard/tests.rs. Look at least for: a way to still lose an edit (each caller that writes or removes under a skill root); a false keep of an unedited skill, over three releases in a row with a tagless engine; a failed write and then a new run; an unreadable hub at one upgrade and a readable hub at the next; a design-only sync and then a full upgrade; a kept bee-hive; a target with symlinks; the sidecar after a kept skill. Break each contract in the code one time, see a test go red, and restore the code. Run the declared verify, and cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings. Check that the concepts changed by kes-4 match the code. Fix nothing outside the test file. Report a contract gap as [BLOCKED] with the failing test. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "Changing product code"
+    ],
+    "truths": [
+      "Each of D1 to D5 has at least one test that fails when the contract breaks",
+      "The onboard tests and clippy are green"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "kes-tester",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "The tester returned [BLOCKED] for one layout outside D1 to D5 as written: two skill roots on one real folder. The leader took it as contract D6 in kes-5",
+      "sync-ack: tests only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T14:13:04.790Z",
+    "behavior_change": false,
+    "verification_evidence": "each contract break in a copy turned a test red, then the real code gave 439 passed, 0 failed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+    "claimed_at": "2026-12-23T13:59:52.448Z",
+    "knowledge_delta": [],
+    "sync_ack": "tests only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "each contract was broken one time and a test was seen to fail"
+      }
+    ],
+    "changed_lines": 344,
+    "report": {
+      "outcome": "D1 to D5 are each covered: 26 of 27 contract breaks turned a test red, and the other one has no effect. Two false keeps go to kes-5",
+      "commit": "3deee6308",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:red-first — each contract break in a copy turned a test red, then the real code gave 439 passed, 0 failed",
+      "deviations": [
+        "The tester returned [BLOCKED] for one layout outside D1 to D5 as written: two skill roots on one real folder. The leader took it as contract D6 in kes-5"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — each contract was broken one time and a test was seen to fail"
+      ],
+      "patch_id": "d7e52ef92f6869c1cbe74f6f57866ea6af74615e"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each of D1 to D5 has at least one test that fails when the contract breaks",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "The onboard tests and clippy are green",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T14:49:08.613Z",
+        "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}
