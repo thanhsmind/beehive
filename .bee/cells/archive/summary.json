@@ -2938,5 +2938,10 @@
     "capped": 7,
     "dropped": 0,
     "archived_at": "2026-12-23T14:52:58.065Z"
+  },
+  "opencode-sidecar-pin": {
+    "capped": 1,
+    "dropped": 0,
+    "archived_at": "2026-12-23T15:04:55.599Z"
   }
 }
