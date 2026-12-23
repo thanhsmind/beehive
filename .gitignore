@@ -57,3 +57,6 @@ dist/
 
 # skillstation checkout
 .skillstation-checkout.json
+
+# nested agent worktrees: each one is a separate checkout
+.claude/worktrees/
