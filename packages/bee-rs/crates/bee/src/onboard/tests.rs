@@ -1116,6 +1116,39 @@ fn an_upgrade_keeps_an_opencode_roster_key_byte_for_byte() {
 }
 
 #[test]
+fn a_new_project_config_names_no_opencode() {
+    let fx = fixture();
+
+    apply(&fx, &[]);
+
+    for name in ["config.json", "team.json"] {
+        let text = std::fs::read_to_string(fx.repo.join(".bee").join(name)).unwrap();
+        assert!(text.contains("claude"), "{name} holds no roster: {text}");
+        assert!(!text.contains("opencode"), "{name}: {text}");
+    }
+}
+
+#[test]
+fn an_upgrade_leaves_a_config_with_opencode_keys_byte_for_byte() {
+    let fx = fixture();
+    apply(&fx, &[]);
+    let config = fx.repo.join(".bee").join("config.json");
+    let team = fx.repo.join(".bee").join("team.json");
+    let config_text = "{ \"models\": {\"opencode\": {\"review\": null, \"test\": 7}},\n   \"retry\": {\"fallbackChains\": {\"design\": [\"sonnet\"]}},\n \"herding\": {\"agents\": {\"mine\": [\"opencode\", \"--auto\"]}} }\n\n";
+    let team_text = "{ \"team\": {\"opencode\": {\"design\": \"big-pickle\"},\n  \"claude\": {\"review\": {\"kind\": \"cli\", \"command\": \"opencode run\"}}} }\n\n";
+    write(&config, config_text);
+    write(&team, team_text);
+    bump_source(&fx);
+
+    let (code, a) = apply_coded(&fx);
+
+    assert_eq!(code, format!("{:?}", ExitCode::SUCCESS), "{a}");
+    assert_eq!(a["recheck"], "up_to_date", "{a}");
+    assert_eq!(std::fs::read_to_string(&config).unwrap(), config_text);
+    assert_eq!(std::fs::read_to_string(&team).unwrap(), team_text);
+}
+
+#[test]
 fn an_upgrade_keeps_the_opencode_rows_of_the_verify_skill_ledger() {
     let fx = fixture();
     apply(&fx, &[]);
@@ -7384,6 +7417,207 @@ mod retired_opencode_cleanup {
 
         assert_eq!(retired_items(&a, "applied"), vec![HIVE, STAMP], "{a}");
         assert!(!fx.repo.join(".opencode").exists());
+    }
+
+    #[test]
+    fn a_project_in_a_subfolder_leaves_the_folder_of_the_outer_repo() {
+        let fx = uncommitted_project();
+        let outer = fx.repo.parent().unwrap().to_path_buf();
+        let outer_skill = outer.join(HIVE).join("SKILL.md");
+        write(&outer_skill, "outer\n");
+        git_ok(&outer, &["init", "-q"]);
+        git_ok(&outer, &["config", "core.autocrlf", "false"]);
+        git_ok(&outer, &["add", "-A", "-f", ".opencode", "repo/.opencode"]);
+        git_ok(
+            &outer,
+            &[
+                "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c",
+                "commit.gpgsign=false", "commit", "-q", "-m", "state",
+            ],
+        );
+
+        let a = apply(&fx, &[]);
+
+        assert_eq!(retired_rows(&a), vec![], "{a}");
+        assert!(!fx.repo.join(".opencode").exists(), "{a}");
+        assert_eq!(std::fs::read_to_string(&outer_skill).unwrap(), "outer\n");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_unreadable_file_or_folder_keeps_its_skill() {
+        use std::os::unix::fs::PermissionsExt;
+        for (rel, open) in [("SKILL.md", 0o644), ("references", 0o755)] {
+            let fx = old_project();
+            let locked = here(&fx, &format!("{HIVE}/{rel}"));
+            let mode =
+                |bits| std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(bits));
+            let before = tree_snapshot(&here(&fx, HIVE));
+            mode(0).unwrap();
+            if std::fs::read(&locked).is_ok() || std::fs::read_dir(&locked).is_ok() {
+                return;
+            }
+
+            let a = apply(&fx, &[]);
+
+            mode(open).unwrap();
+            assert_kept(&a, "edited", HIVE);
+            assert_eq!(tree_snapshot(&here(&fx, HIVE)), before, "{rel}");
+            assert!(!here(&fx, CURATING).exists(), "{rel}: {a}");
+            assert!(here(&fx, SIDECAR).is_file() && here(&fx, STAMP).is_file(), "{rel}: {a}");
+        }
+    }
+
+    #[test]
+    fn a_blob_that_git_cannot_read_keeps_its_skill() {
+        let fx = old_project();
+        let out = std::process::Command::new("git")
+            .args(["rev-parse", &format!("HEAD:{HIVE}/SKILL.md")])
+            .current_dir(&fx.repo)
+            .output()
+            .unwrap();
+        let oid = String::from_utf8(out.stdout).unwrap().trim().to_string();
+        let object = fx.repo.join(".git").join("objects").join(&oid[..2]).join(&oid[2..]);
+        std::fs::rename(&object, fx.repo.parent().unwrap().join("aside")).unwrap();
+        let before = tree_snapshot(&here(&fx, HIVE));
+
+        let a = apply(&fx, &[]);
+
+        assert_kept(&a, "no-git", HIVE);
+        assert_eq!(tree_snapshot(&here(&fx, HIVE)), before);
+        assert!(!here(&fx, CURATING).exists(), "{a}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_pipe_in_a_skill_keeps_the_skill() {
+        let fx = old_project();
+        let pipe = here(&fx, &format!("{HIVE}/pipe"));
+        assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+
+        let a = apply(&fx, &[]);
+
+        assert_kept(&a, "not-committed", HIVE);
+        assert!(pipe.symlink_metadata().is_ok());
+        assert!(here(&fx, &format!("{HIVE}/SKILL.md")).is_file());
+        assert!(!here(&fx, CURATING).exists(), "{a}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_live_link_to_nothing_blocks_no_removal_and_a_link_loop_keeps_every_unit() {
+        for (target, looped) in [("nowhere", false), ("mine", true)] {
+            let fx = old_project();
+            std::os::unix::fs::symlink(target, here(&fx, ".agents/skills/mine")).unwrap();
+            let before = tree_snapshot(&here(&fx, ".opencode"));
+
+            let a = apply(&fx, &[]);
+
+            if looped {
+                for name in [HIVE, CURATING, PLUGIN, SCOUT] {
+                    assert_kept(&a, "linked", name);
+                }
+                assert_eq!(tree_snapshot(&here(&fx, ".opencode")), before);
+            } else {
+                assert!(!fx.repo.join(".opencode").exists(), "{a}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_plugin_and_agents_of_each_older_release_go_and_an_edited_one_stays() {
+        let mut agents = std::collections::BTreeSet::new();
+        for tag in ["v2.4.5", "v2.41.0", "v2.52.0", "v2.113.0"] {
+            let listing = real_repo(&[
+                "ls-tree", "-r", "--full-tree", "--name-only", tag, "--", ".opencode/agent", PLUGIN,
+            ]);
+            let files: Vec<String> =
+                String::from_utf8(listing).unwrap().lines().map(str::to_string).collect();
+            agents.extend(files.iter().filter(|f| *f != PLUGIN).cloned());
+            for edited in [false, true] {
+                let fx = fixture();
+                apply(&fx, &[]);
+                for rel in &files {
+                    let mut bytes = real_repo(&["show", &format!("{tag}:{rel}")]);
+                    if edited {
+                        bytes.extend_from_slice(b"mine\n");
+                    }
+                    put(&fx, rel, &bytes);
+                }
+                repo_init(&fx);
+                commit(&fx);
+
+                let a = apply(&fx, &[]);
+
+                if edited {
+                    for rel in &files {
+                        assert_kept(&a, "edited", rel);
+                        assert!(here(&fx, rel).is_file(), "{tag}: {rel}");
+                    }
+                } else {
+                    assert_eq!(retired_rows(&a), vec![], "{tag}: {a}");
+                    assert!(!fx.repo.join(".opencode").exists(), "{tag}: {a}");
+                }
+            }
+        }
+        for name in ["bee-build", "bee-extract", "bee-gather", "bee-review", "bee-worker"] {
+            assert!(agents.contains(&format!(".opencode/agent/{name}.md")), "{name}: {agents:?}");
+        }
+    }
+
+    #[test]
+    fn an_uncommitted_sidecar_or_stamp_stays_alone_and_is_named() {
+        for mark in [SIDECAR, STAMP] {
+            let fx = old_project();
+            let mut bytes = released(mark);
+            bytes.push(b'\n');
+            put(&fx, mark, &bytes);
+
+            let a = apply(&fx, &[]);
+
+            assert_kept(&a, "not-committed", mark);
+            let left = tree_snapshot(&here(&fx, ".opencode"));
+            assert_eq!(left.len(), 1, "{mark}: {left:?}");
+            assert_eq!(std::fs::read(here(&fx, mark)).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn a_sidecar_that_names_another_runtime_proves_no_skill() {
+        let fx = uncommitted_project();
+        let mut sidecar: Value = serde_json::from_slice(&released(SIDECAR)).unwrap();
+        sidecar["target_runtime"] = json!("claude");
+        put(&fx, SIDECAR, format!("{sidecar}\n").as_bytes());
+        repo_init(&fx);
+        commit(&fx);
+
+        let a = apply(&fx, &[]);
+
+        assert_kept(&a, "edited", HIVE);
+        assert_kept(&a, "edited", CURATING);
+        assert_eq!(retired_items(&a, "applied"), vec![PLUGIN, SCOUT], "{a}");
+        assert!(here(&fx, &format!("{HIVE}/SKILL.md")).is_file());
+    }
+
+    #[test]
+    fn a_committed_crlf_verify_skill_is_proven_by_its_lf_hashes() {
+        let fx = fixture();
+        apply(&fx, &[]);
+        let rel = ".opencode/skills/verify-app";
+        put(&fx, &format!("{rel}/SKILL.md"), b"drive\r\napp\r\n");
+        let path = fx.repo.join(".bee").join("onboarding.json");
+        let mut ledger = read_json(&path);
+        ledger["managed"]["verify_skills"] =
+            json!({rel: {"SKILL.md": super::super::util::sha256_bytes(b"drive\napp\n")}});
+        write(&path, &format!("{}\n", serde_json::to_string_pretty(&ledger).unwrap()));
+        repo_init(&fx);
+        commit(&fx);
+
+        let a = apply(&fx, &[]);
+
+        assert_eq!(retired_items(&a, "applied"), vec![rel], "{a}");
+        assert!(!fx.repo.join(".opencode").exists());
+        assert!(read_json(&path)["managed"]["verify_skills"][rel].is_null());
     }
 
     #[test]

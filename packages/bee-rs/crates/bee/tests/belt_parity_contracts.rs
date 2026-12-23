@@ -690,6 +690,13 @@ fn every_blocking_rule_and_verdict_shape_reaches_the_helper_claude_codex_and_pi(
 }
 
 #[test]
+fn no_parity_test_is_parked() {
+    let source = include_str!("belt_parity_contracts.rs");
+    let parked = source.lines().filter(|l| l.trim_start().starts_with("#[ignore")).count();
+    assert_eq!(parked, 0, "a parked parity test hides the Claude, Codex and Pi belts together");
+}
+
+#[test]
 fn every_advisory_hook_the_pi_belt_does_not_wire_is_a_named_exclusion() {
     let catalog = derive_catalog();
     let advisory_rules: Vec<&str> = catalog.values().filter(|r| !r.blocking).map(|r| r.hook.as_str()).collect();

@@ -1047,6 +1047,26 @@ use std::time::Instant;
     }
 
     #[test]
+    fn a_malformed_opencode_table_does_not_stop_a_claude_dispatch() {
+        for table in ["null", "7", r#""x""#, "[1]", r#"{"generation":[],"review":{"kind":"nope"}}"#] {
+            for key in ["team", "models"] {
+                let tmp = tempfile::tempdir().unwrap();
+                let root = repo(
+                    &tmp,
+                    &format!(r#"{{"{key}":{{"opencode":{table},"claude":{{"generation":"sonnet"}}}}}}"#),
+                );
+                let Prepared::Value(v) =
+                    prepare_dispatch(&root, "claude", "gather", None, None, false, None, None, false, None)
+                        .unwrap()
+                else {
+                    panic!("expected an envelope")
+                };
+                assert_eq!(v["payload"]["model"], json!("sonnet"), "{key} {table}: {v}");
+            }
+        }
+    }
+
+    #[test]
     fn a_project_herd_entry_and_cli_slot_still_pass_the_opencode_program_through() {
         let cfg = json!({"herding": {"agents": {"mine": ["opencode", "--auto"]}}});
         let (kind, args, _, _) = crate::herding::wave::resolve_agent_command(&cfg, Some("mine")).unwrap();
