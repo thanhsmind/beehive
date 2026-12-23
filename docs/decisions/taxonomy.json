@@ -1159,6 +1159,9 @@
     "contract:workspace-record-lookup",
     "contract:pi-hook-stub-reads-stdin",
     "contract:release-2-136-0-published",
-    "contract:release-temp-cleanup"
+    "contract:release-temp-cleanup",
+    "upgrade",
+    "contract:onboard-upgrade-safety",
+    "contract:paseo-live-count"
   ]
 }

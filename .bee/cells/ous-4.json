@@ -1,0 +1,125 @@
+{
+  "id": "ous-4",
+  "feature": "onboard-upgrade-safety",
+  "title": "Verify the three upgrade contracts independently",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "ous-1",
+    "ous-2",
+    "ous-3",
+    "ous-5"
+  ],
+  "decisions": [
+    "a4aca40f-c649-4c58-8a1b-ac5f71bf2a4b",
+    "124c7b36-8b5f-4d7f-bc66-8d0795412dc2",
+    "00cb9fd8-90d7-4b40-b868-eb1f74980991",
+    "3a6a894a-c680-4aa5-8fa1-ae613c186e9d",
+    "4c0dc859-a305-4011-9a81-c4d636fa810e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/onboard-upgrade-safety/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Read the contracts in CONTEXT.md and the diffs of ous-1, ous-2 and ous-3. Judge the coverage of the tests they added in packages/bee-rs/crates/bee/src/onboard/tests.rs and in the onboard modules, then add only the missing cases in packages/bee-rs/crates/bee/src/onboard/tests.rs. Look at least for: a remaining dropped write result on a project path in the onboard modules (rg `let _ =`); an unreadable hub with a picked design pack; one kept skill in one root while the other roots get their markers; a write failure in one skill root while the other roots finish; a hub-mode project with a missing marker and alias folders; the verify-only apply. Run the declared verify, and cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings. Check that the two onboarding concepts changed by ous-5 match the code. Fix nothing outside the test file. Report a contract gap as [BLOCKED] with the failing test. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "Changing product code"
+    ],
+    "truths": [
+      "Each of D1 to D4 has at least one test that fails when the contract breaks",
+      "The onboard tests and clippy are green"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ous-t6",
+    "outcome": null,
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "The tests written by the first ous-4 tester are in commit a6d172032 with the ous-3 trailer, because they had to land with the fix; the second tester added none",
+      "Mutation checks ran in a scratch copy at .bee/tmp/ous-4-mut, never in the worktree sources",
+      "sync-ack: Test file only; the onboarding concepts were checked against the code"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T10:21:42.095Z",
+    "behavior_change": false,
+    "verification_evidence": "the tester's unreadable-source test failed first (407 passed, 1 failed), then 410 passed, 0 failed, 1 ignored; clippy with -D warnings clean; nine single-rule mutations in a scratch copy each turned at least one onboard test red",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+    "claimed_at": "2026-12-23T10:13:55.911Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "Test file only; the onboarding concepts were checked against the code",
+    "mistakes": [
+      {
+        "wrong": "The scratch copy built to the same test binary path in the shared CARGO_TARGET_DIR as the worktree",
+        "better": "touch and rebuild the real sources before the final run, as was done here",
+        "fix_at": "none"
+      }
+    ],
+    "no_principles_used": true,
+    "commit_pending": "The first ous-4 tester's tests landed in a6d172032 with the ous-3 fix they prove",
+    "changed_lines": 311,
+    "report": {
+      "outcome": "D1 to D4 and the four reworked gaps hold; each has a test that fails when the contract breaks, so no test was added",
+      "commit": "a6d172032",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:red-first — the tester's unreadable-source test failed first (407 passed, 1 failed), then 410 passed, 0 failed, 1 ignored; clippy with -D warnings clean; nine single-rule mutations in a scratch copy each turned at least one onboard test red",
+      "deviations": [
+        "The tests written by the first ous-4 tester are in commit a6d172032 with the ous-3 trailer, because they had to land with the fix; the second tester added none",
+        "Mutation checks ran in a scratch copy at .bee/tmp/ous-4-mut, never in the worktree sources"
+      ],
+      "mistakes": [
+        "The scratch copy built to the same test binary path in the shared CARGO_TARGET_DIR as the worktree — touch and rebuild the real sources before the final run, as was done here — none"
+      ],
+      "patch_id": "f3c3fd8d823458e7838f4f9b096681fce6c2fc12"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each of D1 to D4 has at least one test that fails when the contract breaks",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          },
+          {
+            "requirement": "The onboard tests and clippy are green",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:21:42.218Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

@@ -1,0 +1,223 @@
+{
+  "id": "ous-3",
+  "feature": "onboard-upgrade-safety",
+  "title": "Upgrade a project whose skill version marker is missing and keep its own skills",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "ous-2"
+  ],
+  "decisions": [
+    "3a6a894a-c680-4aa5-8fa1-ae613c186e9d",
+    "4c0dc859-a305-4011-9a81-c4d636fa810e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+    "packages/bee-rs/crates/bee/src/onboard/unmarked.rs",
+    "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/onboard-upgrade-safety/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Implement contract D4 (store id 3a6a894a). Site: packages/bee-rs/crates/bee/src/onboard/skills.rs fn compute_skill_sync_target, where an absent .bee-skills-version.json falls to read_version_strict on the retired state.mjs and gives Unknown, so the target blocks with `version unresolvable`. The new rule applies only when the marker is absent (not when it exists and cannot be read), bee-* folders exist, read_version_strict gives Unknown, and the host version of .bee/onboarding.json is resolved. Then the installed version is the host version, and the older-source guard still applies. Put the proof code in a new module packages/bee-rs/crates/bee/src/onboard/unmarked.rs. A skill folder is proven unchanged when one of these holds: its digest (render::skill_digest over render::walk_skill_tree) equals its row in the root's own .bee-render.json (schema bee-render/2, same runtime); its files equal the skill rendered for the target runtime from git tag v<host version> of the engine checkout, read from skills/<name> or packages/bee/design/<name>; its SKILL.md carries the bee alias marker for its own name (skillstation_group::carries_alias_marker). Read the tag with git in the engine plugin root with a small fixed number of git processes for the whole run (for example one ls-tree and one cat-file --batch), never one process per file, and compute it once for all roots. The git calls must work on Windows and must not write. Filter the planned items: a sync_skill or remove_skill for a folder that exists and is not proven becomes no item plus one skills.skipped row {skill, target, reason}, in plan mode and in apply mode. The reason says that the folder differs from bee <version> while the version marker is missing, that it stays untouched, and that deleting the folder and running the upgrade again takes the bee copy. A skill folder that is absent installs as usual. A root with a kept skill gets no marker file and no sidecar, so the next run protects it again and its plan is empty. A root with no kept skill gets its marker files. With no usable sidecar and no readable tag, refuse with status blocked_downgrade, forceable false, and a reason that names the missing file and the remedy: run the upgrade from a bee git checkout that has tag v<host version>. fn compute_design_sync does not read the marker and does not change. Test cases: tag proof; sidecar proof; one changed skill and one skill that only the project owns stay byte-identical over two applies while the others update; no proof source refuses; a corrupt marker still refuses; a source older than the host still refuses. Build the tag case with a real git repo in the fixture. Write the regression tests first and run them to see them fail for the reported reason; keep that red output for the cap report (proof result green:red-first). Then fix. Follow the test style of onboard/tests.rs (Fixture, run_with_root, set_test_hub). Write no code comments. Do not edit docs. An existing test that asserts the old behavior changes only where the contract requires it; name each one in the report.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+  "must_haves": {
+    "why": "happinessatwork cannot upgrade, and a blind overwrite could lose its own skills.",
+    "out_of_scope": [
+      "Any edit in another project",
+      "A force flag"
+    ],
+    "truths": [
+      "A project with no marker files and untouched skills upgrades and gets its marker files",
+      "A skill the project changed or added stays byte-identical over two applies and has a skipped row",
+      "With no proof source onboard refuses and names the remedy",
+      "A marker that exists but cannot be read still refuses"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ous-w5",
+    "outcome": "Closed four tester gaps: unreadable source withholds stamps, onboarding ledger write is listed, a root with a kept skill refreshes its render sidecar, chmod failure of the bee binary is returned",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+      "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "Changed existing test a_changed_skill_and_a_project_skill_stay_over_two_applies: a kept root now has the render sidecar and no version marker",
+      "A root whose bee-hive is itself kept also gets the sidecar, so the hive-skipped withholding does not apply to a kept bee-hive",
+      "Uncommitted edits to delivery.md and release-identity-and-version-parity.md in this worktree were not made by this worker and were left out of the commit",
+      "No test for the chmod failure: no simple way to make set_permissions fail on a file the process just created",
+      "sync-ack: The cell says not to edit docs; cell ous-5 consolidates the onboarding concepts. The suspect concepts were not reviewed by this cell, and uncommitted doc edits by another writer are present in the worktree"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T10:13:44.417Z",
+    "behavior_change": true,
+    "verification_evidence": "onboard suite covers every touched module; 4 failed before the fix, 410 passed 0 failed 1 ignored after, clippy -D warnings clean; the chmod error path has no test",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+    "claimed_at": "2026-12-23T10:05:18.505Z",
+    "knowledge_delta": [],
+    "sync_ack": "The cell says not to edit docs; cell ous-5 consolidates the onboarding concepts. The suspect concepts were not reviewed by this cell, and uncommitted doc edits by another writer are present in the worktree",
+    "mistakes": [
+      {
+        "wrong": "Edited tests.rs before reserving it",
+        "better": "reserve every file before the first edit",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "changed_lines": 311,
+    "report": {
+      "outcome": "Closed the four tester gaps in onboard upgrade safety",
+      "commit": "a6d172032a6e06700f44c302606eae251629f12a",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+        "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:red-first — onboard suite covers every touched module; 4 failed before the fix, 410 passed 0 failed 1 ignored after, clippy -D warnings clean; the chmod error path has no test",
+      "deviations": [
+        "Changed existing test a_changed_skill_and_a_project_skill_stay_over_two_applies: a kept root now has the render sidecar and no version marker",
+        "A root whose bee-hive is itself kept also gets the sidecar, so the hive-skipped withholding does not apply to a kept bee-hive",
+        "Uncommitted edits to delivery.md and release-identity-and-version-parity.md in this worktree were not made by this worker and were left out of the commit",
+        "No test for the chmod failure: no simple way to make set_permissions fail on a file the process just created"
+      ],
+      "mistakes": [
+        "Edited tests.rs before reserving it — reserve every file before the first edit — check"
+      ],
+      "found": [
+        "source.rs classify_source_kind and status_full/recovery.rs only test that .bee-render.json exists and treat the root as rendered_projection, the same as a normal install with both files; neither reads the version marker. devtools/skill_trees.rs writes sidecars in its own render targets. No misread found",
+        "delivery.md and release-identity-and-version-parity.md are modified and uncommitted in the worktree (mtime just after this claim); their owner must commit them"
+      ],
+      "knowledge_used": [],
+      "patch_id": "f3c3fd8d823458e7838f4f9b096681fce6c2fc12"
+    },
+    "found": [
+      "source.rs classify_source_kind and status_full/recovery.rs only test that .bee-render.json exists and treat the root as rendered_projection, the same as a normal install with both files; neither reads the version marker. devtools/skill_trees.rs writes sidecars in its own render targets. No misread found",
+      "delivery.md and release-identity-and-version-parity.md are modified and uncommitted in the worktree (mtime just after this claim); their owner must commit them"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A project with no marker files and untouched skills upgrades and gets its marker files",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/unmarked.rs"
+          },
+          {
+            "requirement": "A skill the project changed or added stays byte-identical over two applies and has a skipped row",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/unmarked.rs"
+          },
+          {
+            "requirement": "With no proof source onboard refuses and names the remedy",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/unmarked.rs"
+          },
+          {
+            "requirement": "A marker that exists but cannot be read still refuses",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/unmarked.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T09:39:43.377Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "checked"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A project with no marker files and untouched skills upgrades and gets its marker files",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "A skill the project changed or added stays byte-identical over two applies and has a skipped row",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "With no proof source onboard refuses and names the remedy",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "A marker that exists but cannot be read still refuses",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T10:13:55.433Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "checked"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-23T10:05:16.638Z",
+    "reopened_reason": "Tester found: unreadable source file leaves markers (D3); verify ledger write not listed (D2); a kept root without a tag stops updating untouched skills (D4); chmod failure of the bee binary is dropped (D3)",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "skills.rs:531-543 uses the host version when the marker is absent, bee-* entries exist and the retired marker is unknown. unmarked.rs:61-86 proves a folder by alias marker, sidecar digest or rendered tag content. apply.rs:199-203 writes both marker files for a root with no kept skill. Tests: tests.rs:5468 (tag proof, all six markers applied) and 5496 (sidecar proof)."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "unmarked.rs:35-57 removes the sync or remove item of an unproven folder and adds a kept row; plan.rs:1771-1772 also drops alias and removal items for it and reports the row in plan and apply. apply.rs:199-203 leaves the kept skill out of the sidecar and withholds the version marker, so the next run protects it again. tests.rs:5515 covers one changed and one project-owned skill over two applies; 5564 covers two later releases without a tag; 5666 covers hub mode."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "unmarked.rs:23-33 sets blocked_downgrade with forceable false, names the missing marker file and says to run from a bee git checkout that has tag v<version>. tests.rs:5610 asserts the reason, exit 1 with and without --force-downgrade, and an unchanged tree."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "skills.rs:526-530 sends any marker that exists to read_manifest_version_strict, so the host version fallback is not reached; 560-569 then refuses with forceable false. tests.rs:5635 writes a corrupt marker with a valid tag present and still gets blocked_downgrade."
+          },
+          {
+            "id": "p1",
+            "status": "PASS",
+            "evidence": "unmarked.rs:1-175 has no comment, and the added lines in the other files add none."
+          },
+          {
+            "id": "p2",
+            "status": "PASS",
+            "evidence": "Commits 1d3fd19de and a6d172032 touch only apply.rs, mod.rs, plan.rs, skills.rs, tests.rs and unmarked.rs, all listed in the cell."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-23T10:23:44.963Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

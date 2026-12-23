@@ -1,0 +1,113 @@
+{
+  "id": "plc-1",
+  "feature": "paseo-live-count",
+  "lane": "small",
+  "role": "code",
+  "title": "List Paseo agents without a label key and count them on a Paseo-only host",
+  "behavior_change": true,
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+    "packages/bee-rs/crates/bee/src/herding.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-live-count/CONTEXT.md"
+  ],
+  "action": "Implement CONTEXT D1-D5. In packages/bee-rs/crates/bee/src/herding/paseo.rs add one argv function that returns exactly [ls, -a, --global, --json]. Use it in place of ls_label_argv(\"bee_job\") in the three callers: wave.rs fn paseo_live_ids, mailbox.rs fn mark_orphans_with_paseo, and the untracked-agent list in herding.rs fn status_with_panes_and_transport_and_paseo. In mark_orphans_with_paseo leave archived rows out of the set of listed ids, because the new list has archived agents and the old one did not. Keep ls_label_argv for the key=value caller in herding/run.rs. In wave.rs fn occupancy_with_panes_and_paseo make the count use the same merge of pane ids and Paseo ids that fn quiet_occupancy_from has, so a readable Paseo list alone gives Occupancy::Live; the orphan sweep in that function must still run only when a real pane list exists, with the same set it gets today when both lists exist. When neither list is readable the answer stays Occupancy::Fallback. In fn limits_refusal change the limits.unverifiable fix text so it names the Paseo daemon beside herdr and tmux. Update only the existing tests whose asserted argv or text this contract changes, and name each one in the report; a separate tester adds the new tests. Write no code comments.",
+  "must_haves": {
+    "why": "Every worker start is refused on a host with Paseo 0.22.4 and no herdr or tmux server.",
+    "out_of_scope": [
+      "Workspace creation and the other Paseo CLI calls",
+      "Docs"
+    ],
+    "truths": [
+      "bee lists Paseo agents with ls -a --global --json and sends no key-only label",
+      "bee herding occupancy gives a live count when only the Paseo list is readable",
+      "an archived Paseo agent is not counted as live and is still a missing agent for the orphan sweep"
+    ],
+    "prohibitions": [
+      "No change to the orphan sweep condition",
+      "No change to the key=value label call in run.rs"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+  "decisions": [
+    "93dd33eb-96d1-49d8-a960-9b6c11576d5f"
+  ],
+  "deps": [],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+  ],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "plc-impl",
+    "outcome": "bee lists Paseo agents with ls -a --global --json and gives a live count when only the Paseo list is readable",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+      "packages/bee-rs/crates/bee/src/herding/wave.rs",
+      "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+      "packages/bee-rs/crates/bee/src/herding.rs",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "deviations": [
+      "the knowledge concept is outside the cell files but named in affects_specs",
+      "sync-ack: the bee-herding skill text does not describe the Paseo list call or its label"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T09:58:50.590Z",
+    "behavior_change": true,
+    "verification_evidence": "264 passed, 0 failed, rerun by the leader after plc-2 removed the test race",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+    "claimed_at": "2026-12-23T09:01:25.941Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "sync_ack": "the bee-herding skill text does not describe the Paseo list call or its label",
+    "mistakes": [
+      {
+        "wrong": "the first verify was red on the base because two tests raced on PASEO_AGENT_ID",
+        "better": "run the verify on the base before dispatch",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 60,
+    "report": {
+      "outcome": "bee lists Paseo agents with ls -a --global --json and gives a live count when only the Paseo list is readable",
+      "commit": "48bac7026b3c6b3597f3948aae0af68a0c1a9df9",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+        "packages/bee-rs/crates/bee/src/herding/wave.rs",
+        "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+        "packages/bee-rs/crates/bee/src/herding.rs",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests — green:unit — 264 passed, 0 failed, rerun by the leader after plc-2 removed the test race",
+      "deviations": [
+        "the knowledge concept is outside the cell files but named in affects_specs"
+      ],
+      "mistakes": [
+        "the first verify was red on the base because two tests raced on PASEO_AGENT_ID — run the verify on the base before dispatch — check"
+      ],
+      "found": [
+        "worktrees share one CARGO_TARGET_DIR, so a run can use a binary from another worktree"
+      ],
+      "knowledge_used": [],
+      "patch_id": "ea7c0b38895b56249587b23e513c8261a2345c6f"
+    },
+    "found": [
+      "worktrees share one CARGO_TARGET_DIR, so a run can use a binary from another worktree"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

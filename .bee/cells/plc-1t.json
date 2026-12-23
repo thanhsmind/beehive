@@ -1,0 +1,106 @@
+{
+  "id": "plc-1t",
+  "feature": "paseo-live-count",
+  "lane": "small",
+  "role": "test",
+  "title": "Test the live count against the Paseo list that 0.22.4 gives",
+  "behavior_change": false,
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+    "packages/bee-rs/crates/bee/src/herding.rs",
+    "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-live-count/CONTEXT.md",
+    "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs"
+  ],
+  "action": "Test contract 93dd33eb, not the implementation. Edit only test modules and the live contract test. Judge the existing coverage first and add only the gap. Cases: (1) a fake Paseo CLI that acts as 0.22.4, so it refuses a --label value with no equals sign with the INVALID_LABEL error and answers ls -a --global --json with rows that have archivedAt null or a date; with no pane list, occupancy gives Live with only the non-archived ledger worker. (2) The same with a pane list: both kinds of worker count. (3) No pane list and a failed Paseo call gives Fallback. (4) mark_orphans_with_paseo marks a job whose agent row has an archivedAt date, and leaves a job with a listed running agent alone. (5) bee herding status lists an untracked agent through the CLI path with that fake. (6) In tests/paseo_live_contract.rs add one ignored live test: paseo ls -a --global --json answers an array whose rows have the keys id, archivedAt and labels. Run it with -- --ignored against the installed Paseo and put the output in the report. Prove cases 1 and 4 can fail: revert the relevant line in your working copy, record the red output, then restore it. Write no code comments.",
+  "must_haves": {
+    "why": "The old tests used a fake that accepts any label, so they stayed green while the real CLI refused the call.",
+    "out_of_scope": [
+      "Product code changes"
+    ],
+    "truths": [
+      "the live count test is red with the old label call and green with the new list call",
+      "the live contract test passes on the installed Paseo 0.22.4"
+    ],
+    "prohibitions": [
+      "No edit to product code outside test modules"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo herding::tests",
+  "decisions": [
+    "93dd33eb-96d1-49d8-a960-9b6c11576d5f"
+  ],
+  "deps": [
+    "plc-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "plc-test",
+    "outcome": "The live count, orphan sweep and untracked list are tested against a fake that acts as Paseo 0.22.4, and the live list contract passes on 0.22.4",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/wave.rs",
+      "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+      "packages/bee-rs/crates/bee/src/herding.rs",
+      "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs"
+    ],
+    "deviations": [
+      "Case 3 got no new test: occupancy_failed_paseo_call_preserves_existing_behaviour already asserts Fallback with no pane list and a failed Paseo call",
+      "No knowledge delta: the-paseo-channel.md already records the label refusal and the archive rule; concepts that were already suspect were not confirmed because they were not reviewed",
+      "sync-ack: test-only change; the bee-herding skill text does not describe the Paseo list call"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T10:13:46.425Z",
+    "behavior_change": false,
+    "verification_evidence": "with the old label call put back 5 tests failed (4 new), with the fix restored 263 passed; the 4 ignored live contract tests also passed on Paseo 0.22.4",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo herding::tests",
+    "claimed_at": "2026-12-23T09:58:52.188Z",
+    "knowledge_delta": [],
+    "sync_ack": "test-only change; the bee-herding skill text does not describe the Paseo list call",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "reverted the label call and the archive filter separately to see the new tests fail"
+      }
+    ],
+    "changed_lines": 130,
+    "report": {
+      "outcome": "The live count, orphan sweep and untracked list are tested against a fake that acts as Paseo 0.22.4, and the live list contract passes on 0.22.4",
+      "commit": "ac72ab9ed51dd24113608548f7e0043c6bb61eb3",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/wave.rs",
+        "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+        "packages/bee-rs/crates/bee/src/herding.rs",
+        "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo herding::tests — green:red-first — with the old label call put back 5 tests failed (4 new), with the fix restored 263 passed; the 4 ignored live contract tests also passed on Paseo 0.22.4",
+      "deviations": [
+        "Case 3 got no new test: occupancy_failed_paseo_call_preserves_existing_behaviour already asserts Fallback with no pane list and a failed Paseo call",
+        "No knowledge delta: the-paseo-channel.md already records the label refusal and the archive rule; concepts that were already suspect were not confirmed because they were not reviewed"
+      ],
+      "mistakes": [],
+      "found": [
+        "paseo_live_ids drops only archived agents, so an unresolved ledger worker whose Paseo agent is closed but not archived still counts as live; the installed Paseo listed 36 closed, non-archived agents with a bee_job label"
+      ],
+      "knowledge_used": [],
+      "patch_id": "6355f5c2186d2ced1dba8f861fa686859cb64b79"
+    },
+    "found": [
+      "paseo_live_ids drops only archived agents, so an unresolved ledger worker whose Paseo agent is closed but not archived still counts as live; the installed Paseo listed 36 closed, non-archived agents with a bee_job label"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

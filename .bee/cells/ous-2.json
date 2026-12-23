@@ -1,0 +1,215 @@
+{
+  "id": "ous-2",
+  "feature": "onboard-upgrade-safety",
+  "title": "Keep the installed hub layout when the hub cannot be read",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "ous-1"
+  ],
+  "decisions": [
+    "a4aca40f-c649-4c58-8a1b-ac5f71bf2a4b",
+    "124c7b36-8b5f-4d7f-bc66-8d0795412dc2",
+    "4c0dc859-a305-4011-9a81-c4d636fa810e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/onboard/plan.rs",
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+    "packages/bee-rs/crates/bee/src/onboard/mod.rs",
+    "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/onboard-upgrade-safety/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Implement contracts D1 (store id a4aca40f) and D2 (store id 124c7b36). D1: packages/bee-rs/crates/bee/src/onboard/plan.rs fn principles_served_by_hub returns one Err for a failed read (HubErr::Skip) and for a definite answer (missing, not active); separate them. On a failed read in hub mode, when .claude/skills holds at least one folder whose SKILL.md carries the bee alias marker for its own name and that name is hub-served (skills::HUB_SERVED_SKILLS) or a picked design skill, plan nothing for any hub-served skill (principles, HUB_SERVED_SKILLS, picked design skills) in the repo-claude target: no sync_skill, no remove_skill, no skillstation_alias. Other skills and other targets sync as usual. Keep the skillstation-principles skip row, with the read error and the words that the installed hub layout stays. The same rule holds in fn compute_design_sync. With no alias on disk, and for a definite hub answer, keep today's behavior and its tests. D2: today packages/bee-rs/crates/bee/src/onboard/apply.rs fn apply_plan writes .bee-skills-version.json and .bee-render.json after the item loop, and no list names them. Make one function compute the wanted path and content for both files of each repo skill root (repo-claude, repo-agents, repo-opencode), used by plan and apply. fn compute_plan adds an item {action: write_skill_stamp, path: <repo-relative path>} with no target key when the file content differs, and apply lists the item in `applied` when it wrote the file. No item for a blocked target, a noop target, a global target, or a root whose bee-hive item is blocked. A failed write is a `failed` row as in contract D3 (store id 00cb9fd8). Test cases: the hub layout is installed, then a plan and an apply with an unreadable hub, then a plan with a readable hub: all three have no item and the skill folders are byte-identical; a hub-mode repo with no alias and an unreadable hub installs local copies and the second plan is empty; a non-hub skill still updates while the hub is unreadable; a version bump plans and lists all marker files; the plan after each apply is empty. Write the regression tests first and run them to see them fail for the reported reason; keep that red output for the cap report (proof result green:red-first). Then fix. Follow the test style of onboard/tests.rs (Fixture, run_with_root, set_test_hub). Write no code comments. Do not edit docs. An existing test that asserts the old behavior changes only where the contract requires it; name each one in the report.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+  "must_haves": {
+    "why": "The same project got 52 skills installed by one run and removed by the next run.",
+    "out_of_scope": [
+      "What a definite missing or draft hub answer does",
+      "The --skillstation switch"
+    ],
+    "truths": [
+      "With the hub layout installed, a plan or apply with an unreadable hub has no item for a hub-served skill",
+      "After an unreadable-hub apply, a readable-hub plan is empty",
+      "The applied list names each marker file that apply wrote",
+      "A second apply in the same conditions has an empty plan and removes no skill"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ous-w2b",
+    "outcome": "An apply that changes only updated_at leaves .bee/onboarding.json byte-identical",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+      "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+    ],
+    "deviations": [
+      "apply_on_an_empty_repo_then_reapply_is_a_no_op now compares onboarding.json too, with an aged updated_at on disk",
+      "Verify-only already left an unchanged ledger as it was; added a test, no code change",
+      "Removed the word unconditional from the apply.rs header comment because it became false",
+      "sync-ack: The cell forbids doc edits; cell ous-5 owns the knowledge update and confirmation for these onboarding concepts"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T09:53:05.603Z",
+    "behavior_change": true,
+    "verification_evidence": "red first on apply_on_an_empty_repo_then_reapply_is_a_no_op (399 passed, 1 failed), then 400 passed, 1 ignored; onboard is the only module changed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard",
+    "claimed_at": "2026-12-23T09:41:37.003Z",
+    "knowledge_delta": [],
+    "sync_ack": "The cell forbids doc edits; cell ous-5 owns the knowledge update and confirmation for these onboarding concepts",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-laziness-protocol",
+        "changed": "one filter in compute_plan instead of new parameters on both sync functions"
+      }
+    ],
+    "changed_lines": 44,
+    "report": {
+      "outcome": "An apply that changes only updated_at leaves .bee/onboarding.json byte-identical",
+      "commit": "22598599d5bd45e3892b6d38d73731b367948e3c",
+      "files": [
+        "packages/bee-rs/crates/bee/src/onboard/apply.rs",
+        "packages/bee-rs/crates/bee/src/onboard/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- onboard — green:unit — red first on apply_on_an_empty_repo_then_reapply_is_a_no_op (399 passed, 1 failed), then 400 passed, 1 ignored; onboard is the only module changed",
+      "deviations": [
+        "apply_on_an_empty_repo_then_reapply_is_a_no_op now compares onboarding.json too, with an aged updated_at on disk",
+        "Verify-only already left an unchanged ledger as it was; added a test, no code change",
+        "Removed the word unconditional from the apply.rs header comment because it became false"
+      ],
+      "mistakes": [],
+      "found": [
+        "docs/knowledge/areas/onboarding does not yet state that an unchanged ledger is not rewritten; docs are out of this cell (ous-5)"
+      ],
+      "patch_id": "014b780383d13656676939567220482777941814"
+    },
+    "found": [
+      "docs/knowledge/areas/onboarding does not yet state that an unchanged ledger is not rewritten; docs are out of this cell (ous-5)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "With the hub layout installed, a plan or apply with an unreadable hub has no item for a hub-served skill",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/plan.rs"
+          },
+          {
+            "requirement": "After an unreadable-hub apply, a readable-hub plan is empty",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/plan.rs"
+          },
+          {
+            "requirement": "The applied list names each marker file that apply wrote",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/plan.rs"
+          },
+          {
+            "requirement": "A second apply in the same conditions has an empty plan and removes no skill",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/plan.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T09:24:37.349Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "checked"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "With the hub layout installed, a plan or apply with an unreadable hub has no item for a hub-served skill",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "After an unreadable-hub apply, a readable-hub plan is empty",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "The applied list names each marker file that apply wrote",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          },
+          {
+            "requirement": "A second apply in the same conditions has an empty plan and removes no skill",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/apply.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T09:53:17.260Z",
+        "recorded_by": "049dcaa5-b478-44ea-ad5e-5ae34872d8c7",
+        "commit_diff": "checked"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-23T09:41:36.490Z",
+    "reopened_reason": "Live proof gap: an apply with no item still rewrites .bee/onboarding.json with a new updated_at, so a second upgrade leaves the project dirty. When the new record equals the old one in every field except updated_at, apply must leave the file byte-identical.",
+    "no_principles_used": true,
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "plan.rs:236 separates an unreadable hub from a definite answer; 1698-1705 sets keep_hub_layout when a bee alias is on disk (247-255); 1731-1735 drops sync_skill and remove_skill for hub-served and picked design skills in repo-claude. Hub alias items need principles_from_hub or switching (1740-1745), and both are false on this path. Tests: tests.rs:3796 (plan and apply), 3820 (design-only sync), 3868 (other roots still update)."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "tests.rs:3796 applies with an unreadable hub, then sets a readable hub and asserts an empty plan and byte-identical .claude/skills. This holds for the normal skill sync; see the --plugin-source finding outside the blocks for a separate, older behavior."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "apply.rs:182-214 is the one function that computes both marker files for plan and apply; 1356-1359 lists each file only after its write succeeds. tests.rs:5152 asserts that all six marker files are planned and applied; 5176 asserts that one deleted marker is the only marker listed; 5208 covers a blocked bee-hive root."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "apply.rs:232 and 1353 skip current stamps, and 1423-1427 leaves onboarding.json alone when only its timestamp would change. tests.rs:3796, 3833 and 3851 assert an empty plan after an apply with an unreadable hub; tests.rs:889 asserts an empty applied list and an identical tree on reapply."
+          },
+          {
+            "id": "p1",
+            "status": "PASS",
+            "evidence": "No new comment in the added lines. Commit 22598599d only removed the false word 'unconditional' from the existing header comment at apply.rs:13-14."
+          },
+          {
+            "id": "p2",
+            "status": "PASS",
+            "evidence": "Commits 450392c7e and 22598599d touch only apply.rs, plan.rs and tests.rs, all listed in the cell."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-23T10:23:44.956Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

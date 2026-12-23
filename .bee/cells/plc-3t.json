@@ -1,0 +1,54 @@
+{
+  "id": "plc-3t",
+  "feature": "paseo-live-count",
+  "lane": "small",
+  "role": "test",
+  "title": "Test which Paseo agent states count as live workers",
+  "behavior_change": false,
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-live-count/CONTEXT.md"
+  ],
+  "action": "Test CONTEXT D6, not the implementation. Edit only test modules and the live contract test. With the existing Paseo0224Cli fake in the test module of herding.rs, and one unresolved ledger worker for each state, prove that occupancy counts running, idle, and a row with no status, and does not count closed and error. Prove that limits_refusal lets a run start when dead agents alone would fill the limit. Add the key status to the row keys that the live test paseo_live_global_ls_rows_carry_the_keys_bee_reads requires, and run that test with -- --ignored on the installed Paseo. Show the first test red with the status filter switched off in your working copy, then restore it. Write no code comments.",
+  "must_haves": {
+    "why": "A dead worker that holds a slot brings the refusal back after some days.",
+    "out_of_scope": [
+      "Product code changes"
+    ],
+    "truths": [
+      "the state test is red without the status filter and green with it"
+    ],
+    "prohibitions": [
+      "No edit to product code outside test modules"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- occupancy orphans paseo limits herding::tests",
+  "decisions": [
+    "93dd33eb-96d1-49d8-a960-9b6c11576d5f"
+  ],
+  "deps": [
+    "plc-3"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "status": "claimed",
+  "tester_rule": true,
+  "trace": {
+    "worker": "plc-test3",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": null,
+    "claimed_at": "2026-12-23T10:29:46.886Z"
+  }
+}
