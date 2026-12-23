@@ -1175,6 +1175,13 @@
     "contract:opencode-upgrade-cleanup",
     "history",
     "contract:installer-binary-in-place",
-    "contract:release-regen-binary"
+    "contract:release-regen-binary",
+    "contract:release-2-137-0-published",
+    "macos",
+    "contract:own-build-profile",
+    "contract:affected-tests",
+    "contract:deep-verify",
+    "contract:release-publish",
+    "contract:mac-installer"
   ]
 }

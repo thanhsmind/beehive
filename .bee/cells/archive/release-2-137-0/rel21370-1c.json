@@ -1,0 +1,105 @@
+{
+  "id": "rel21370-1c",
+  "feature": "release-2-137-0",
+  "title": "Check the published 2.137.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21370-1"
+  ],
+  "decisions": [
+    "7211271a-c2fa-4b0f-b46b-b5cc7e6d10fa",
+    "27445d1c-c60f-4197-9b0c-42d0656c2a19"
+  ],
+  "files": [
+    "docs/history/release-2-137-0/reports/rel21370-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-137-0/CONTEXT.md",
+    "docs/history/release-2-137-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.137.0; tag v2.137.0 exists locally and on origin (git ls-remote --tags origin v2.137.0); the GitHub release v2.137.0 lists the five binaries and SHA256SUMS (gh release view v2.137.0 --json assets); the release-binaries run for v2.137.0 concluded success. Write each check with its command and output to docs/history/release-2-137-0/reports/rel21370-1c.md and commit it with the trailer cell: rel21370-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.137.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "check-rel21370",
+    "outcome": "All four checks of the published 2.137.0 release pass; report committed in 7f7eb887e75d3d9838aa6747806b5913c5c0bd9d",
+    "files_changed": [
+      "docs/history/release-2-137-0/reports/rel21370-1c.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-23T23:12:44.587Z",
+    "behavior_change": false,
+    "verification_evidence": "reads the published release https://github.com/thanhsmind/beehive/actions/runs/51457605580",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "cfa65efd-c747-47d8-b1ae-5a7c9d15461d",
+    "verify_command": "gh release view v2.137.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-23T23:11:29.329Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 84,
+    "report": {
+      "outcome": "All four checks of the published 2.137.0 release pass; report committed in 7f7eb887e75d3d9838aa6747806b5913c5c0bd9d",
+      "commit": "7f7eb887e75d3d9838aa6747806b5913c5c0bd9d",
+      "files": [
+        "docs/history/release-2-137-0/reports/rel21370-1c.md"
+      ],
+      "tests": "gh release view v2.137.0 --json assets --jq '.assets | length' — green:live — reads the published release https://github.com/thanhsmind/beehive/actions/runs/51457605580",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy and cargo test from the brief — no code changed; the cell verify is the gh command",
+        "downloading and running the binaries — not asked; SHA256SUMS was compared with the digests GitHub reports"
+      ],
+      "found": [
+        "The write guard refused a plain git add (other live workers); committed by the path-scoped route its message allows",
+        "Commit is on local main and not pushed"
+      ],
+      "patch_id": "7871327db5598104a6d0ff5b7883c0d11917a022"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy and cargo test from the brief — no code changed; the cell verify is the gh command",
+      "downloading and running the binaries — not asked; SHA256SUMS was compared with the digests GitHub reports"
+    ],
+    "found": [
+      "The write guard refused a plain git add (other live workers); committed by the path-scoped route its message allows",
+      "Commit is on local main and not pushed"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 29974,
+    "cached": 159324,
+    "total": 189298,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 29974,
+        "cached": 159324,
+        "total": 189298
+      }
+    },
+    "jobs": [
+      "job-1798067493311-5859-1"
+    ]
+  }
+}

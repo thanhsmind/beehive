@@ -10,7 +10,10 @@
     "dvs-3",
     "dvs-4",
     "dvs-5",
-    "dvs-7"
+    "dvs-7",
+    "dvs-8",
+    "dvs-9",
+    "dvs-10"
   ],
   "decisions": [
     "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
@@ -18,9 +21,13 @@
     "eae6feb4-9085-43e2-a196-5ea35d267fdc",
     "09488a83-da3a-4edc-9607-1ac26cc09b8f",
     "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
-    "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+    "10fdb241-aad7-4c14-bcd4-50894ffb8ac0",
     "d45be5cc-9418-47cd-bfe0-395a65095fef",
-    "8c79ff3c-de49-41d4-aed5-075114083b27"
+    "8c32a518-a756-435b-bfec-c642abc614a1",
+    "788ba520-7662-4caf-a4e3-68a67c815be9",
+    "21d422f7-3485-4cb0-afd8-1e8468c133f1",
+    "f725d98c-1242-4f4e-bc2e-9899c165b728",
+    "e180ec98-be19-4d9f-a0ad-e96a72f918c4"
   ],
   "files": [
     "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
@@ -38,8 +45,8 @@
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "You did not write the code. Read CONTEXT.md and the commits of dvs-1 to dvs-5. Judge the tests that exist, then add only the missing cases, as unit tests in the listed test modules or in tests/deep_verify_stage.rs with the built binary. Cover: rename, delete and untracked files; a shared path with a mapped path; a malformed map; an unreadable base; a commit made before the run; a record for a smaller selection at the merge; each row of the marks table, with these orders: serious then clean all, clean risk then serious all, blocked, a hole, void, waive, start with a risky commit after the tag, start --again after a rewritten history; a risky path at the release check with and without a baseline; a rewritten history; upkeep due with enabled false. Drive the built binary in one throwaway repo through: start, a change, upkeep due, range, record, upkeep due again, check. Do not break product code on purpose. Do not run the full suite. Read the rule text against the binary: each command and flag that it names must exist. Write the commands and results to the report. Return [BLOCKED] with the red output for a fault; fix no product code.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_impact deep_verify upkeep_group worktree && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test deep_verify_stage && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite",
+  "action": "You did not write the code. Read CONTEXT.md and the commits of the other cells. Judge the tests that exist, then add only the missing cases, as unit tests in the listed test modules or in tests/deep_verify_stage.rs with the built binary. Cover: rename, delete and untracked files; a shared path with a mapped path; a malformed map; an unreadable base; a commit made before the run; a record for a smaller selection at the merge; each row of the marks table, with these orders: serious then clean all, clean risk then serious all, blocked, a hole, void, start with a risky commit after the tag, start --again after a rewritten history; a risky path at the release check with each release_gate value, with and without a baseline; risk_first after two releases with no deep run; a rewritten history; upkeep due with enabled false. Read the two workflows and scripts/ci-result.sh against D8 and D10. Drive the built binary in one throwaway repo through: start, a change, upkeep due, range, record, upkeep due again, check. Do not break product code on purpose. Do not run the full suite. Read the rule text against the binary: each command and flag that it names must exist. Write the commands and results to the report. Return [BLOCKED] with the red output for a fault; fix no product code. Check the installer on a simulated Mac: file there, file missing with cargo, file missing with no cargo, wrong checksum, and an older release with only SHA256SUMS. Check that two checkouts never run the test program of each other.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_impact deep_verify upkeep_group worktree && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test deep_verify_stage && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
   "must_haves": {
     "why": "The writer of the code does not certify it.",
     "truths": [

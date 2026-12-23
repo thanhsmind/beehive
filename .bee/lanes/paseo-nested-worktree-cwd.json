@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Bạn chưa cần làm gì, chỉ cần **đừng nâng cấp project nào** cho đến khi tôi báo bản mới đã ra.",
-    "asked_at": "2026-12-23T22:02:06.916Z",
+    "subject": "Bạn chưa cần làm gì. Đừng tự chạy lệnh nâng cấp trong lúc này.",
+    "asked_at": "2026-12-23T23:12:06.147Z",
     "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
   },
   "route": {

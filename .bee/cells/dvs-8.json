@@ -1,0 +1,79 @@
+{
+  "id": "dvs-8",
+  "feature": "deep-verify-stage",
+  "title": "Release with no CI wait and no macOS wait",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "dvs-4"
+  ],
+  "decisions": [
+    "8c32a518-a756-435b-bfec-c642abc614a1",
+    "788ba520-7662-4caf-a4e3-68a67c815be9",
+    "21d422f7-3485-4cb0-afd8-1e8468c133f1",
+    "f725d98c-1242-4f4e-bc2e-9899c165b728"
+  ],
+  "files": [
+    "scripts/release.sh",
+    "scripts/ci-result.sh",
+    ".github/workflows/ci-result.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release-binaries.yml",
+    "packages/bee-rs/crates/bee/tests/proof_gate.rs",
+    "packages/bee-rs/crates/bee/tests/ci_result.rs",
+    "scripts/publish-assets.sh",
+    "packages/bee-rs/crates/bee/tests/publish_assets.rs"
+  ],
+  "read_first": [
+    "docs/history/deep-verify-stage/CONTEXT.md",
+    "docs/history/deep-verify-stage/plan.md",
+    "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the contracts \"Release with no CI wait\", \"macOS files\" and \"CI result workflow\" of CONTEXT.md. In scripts/release.sh remove the CI wait loop and its two environment settings, keep the order push main, tag, push tag, and add the one read of bee ci check after the file check. Update the header text of the script. The test that pins the order push main, ci check, tag changes with D8: it must now prove that no CI read stands between the push and the tag, that the wait for the publish job stays and does not wait for a Mac job, and that an unfinished run never prints as green. In release-binaries.yml keep three targets in the build job, create a draft, upload, check the three names and SHA256SUMS, then publish. Keep the three release states and the --latest rule of CONTEXT.md; a public release never gets a new SHA256SUMS or a new copy of a file that is there. Put the publish and the Mac upload steps in scripts/publish-assets.sh, so a test can run them with a fake gh. Add the Mac matrix job that needs publish, with fail-fast false, and uploads its checksum file and then its binary. In release.sh replace gh run watch with a poll of the publish job that has a time limit, and ends red when a counted build or publish job fails. Put the poll in a form that a test can run with a fake gh. Add ci-result.yml with permissions actions read, issues write and contents write, one concurrency group for each head branch, and a checkout of the default branch. Write scripts/ci-result.sh for bash with gh and jq only. Remove the old issue step and its permission from ci.yml, and touch nothing else in that file, because another job removes the OpenCode parts. tests/ci_result.rs runs the script with a fake gh on PATH for: red with tests, red with no test, timed out, the same fingerprint again, the same run id again, a closed issue, a normal push, green on a tag, cancelled, and a release that is not there yet (make the wait time a setting). A test pins the job names that the poll reads against the workflow file. Test the resume when the release is already public, an older tag that must not take Latest, and a Mac rerun after a half upload.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test proof_gate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test publish_assets",
+  "must_haves": {
+    "why": "The owner wants a release with no CI wait, and a bug when CI is red.",
+    "truths": [
+      "The release tags with no CI read before it",
+      "The release output never shows an unfinished run as passed",
+      "One set of failed tests has one open issue, with the version and the test names",
+      "A failed build leaves the older release as Latest",
+      "A release is public while both Mac jobs still wait for a runner",
+      "A failed Mac build files a bug and leaves the release public",
+      "A rerun never changes a public Linux or Windows file or SHA256SUMS",
+      "A run for an older tag never takes Latest",
+      "A resume ends green when the release is already complete"
+    ],
+    "out_of_scope": [
+      "The OpenCode parts of the workflows",
+      "The release gate of other projects",
+      "A real release or a real issue"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run scripts/release.sh for real",
+      "Never create a real GitHub issue or release"
+    ]
+  },
+  "behavior_change": true,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}
