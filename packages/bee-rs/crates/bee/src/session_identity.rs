@@ -320,15 +320,15 @@ mod tests {
     #[test]
     fn locator_resolves_bee_session_id_with_runtime() {
         let caller = locate_caller_from(|k| match k {
-            "BEE_SESSION_ID" => Some("opencode-session".into()),
-            "BEE_RUNTIME" => Some("opencode".into()),
+            "BEE_SESSION_ID" => Some("pi-session".into()),
+            "BEE_RUNTIME" => Some("pi".into()),
             _ => None,
         });
         assert_eq!(
             caller,
             Some(CallerSession {
-                id: "opencode-session".into(),
-                runtime: "opencode".into(),
+                id: "pi-session".into(),
+                runtime: "pi".into(),
             })
         );
     }

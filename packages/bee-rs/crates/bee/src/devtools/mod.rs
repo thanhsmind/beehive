@@ -530,21 +530,16 @@ mod tests {
 /// name. `doctor` compares a host's wiring against it byte for byte, and it
 /// has no business knowing hook_manifests' enums to ask that question.
 ///
-/// `opencode` and `pi` are recognized runtime labels here — accepted, not
-/// refused — but always answer None: hook_manifests::Runtime carries a NAMED
-/// exclusion for both (see that enum's doc comment), because their hook belts
-/// are checked-in TypeScript — `.opencode/plugins/bee-guard.ts` and
-/// `.pi/extensions/bee-guard/` — not rendered JSON manifests this function
-/// could produce. A caller (e.g. `doctor`) reads None the same way it already
-/// does for any runtime with nothing to byte-compare.
+/// `pi` is a recognized runtime label here — accepted, not refused — but
+/// always answers None: hook_manifests::Runtime carries a NAMED exclusion for
+/// it (see that enum's doc comment), because its hook belt is checked-in
+/// TypeScript — `.pi/extensions/bee-guard/` — not a rendered JSON manifest
+/// this function could produce. A caller (e.g. `doctor`) reads None the same
+/// way it already does for any runtime with nothing to byte-compare.
 pub fn render_projection_text_for(runtime: &str) -> Option<String> {
     let r = match runtime {
         "claude" => hook_manifests::Runtime::Claude,
         "codex" => hook_manifests::Runtime::Codex,
-        // "opencode" and "pi" are recognized, not merely unmatched — see the
-        // doc comment above — but they share None with every other unknown
-        // label because there is nothing to render either way.
-        "opencode" => return None,
         // pi-support D4 (named deviation): the Pi belt is the TS extension,
         // so there is no fourth projection to render and no `Runtime::Pi`.
         "pi" | "agy" => return None,
@@ -565,7 +560,6 @@ mod render_projection_text_for_tests {
         // exclusion for both (their belts are TS files, not rendered
         // manifests) — same None an unknown label would get, for a different,
         // documented reason.
-        assert_eq!(render_projection_text_for("opencode"), None);
         assert_eq!(render_projection_text_for("pi"), None);
         assert_eq!(render_projection_text_for("agy"), None);
         assert_eq!(render_projection_text_for("emacs"), None);

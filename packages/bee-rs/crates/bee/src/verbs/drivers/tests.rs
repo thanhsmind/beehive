@@ -1027,39 +1027,37 @@ use std::time::Instant;
         }
     }
 
-    // opencode-support E4/S4: `models.opencode` used to be silently dropped
-    // (RUNTIMES only listed claude/codex) — docs/config-reference.md called
-    // this "dead config that never resolves". It is now a real third key.
     #[test]
-    fn opencode_is_a_real_runtime_key_not_silently_ignored() {
-        // Unconfigured opencode defaults to Budget on every slot (same
-        // no-baked-in-default treatment codex gets — no established model
-        // naming convention to assume).
-        let m = models_from("{}");
-        assert_eq!(resolve_tier(&m, "generation", "opencode", "cell"), Resolved::Budget);
-        assert_eq!(resolve_tier(&m, "extraction", "opencode", "cell"), Resolved::Budget);
-        assert_eq!(resolve_tier(&m, "review", "opencode", "gather"), Resolved::Budget);
-
-        // A configured models.opencode block resolves exactly like claude/codex do.
-        let m = models_from(
-            r#"{"opencode":{"extraction":"opencode/ling-3.0-tiny-free","generation":"opencode/big-pickle","review":"opencode/nemotron-3-ultra-free"}}"#,
-        );
-        assert_eq!(
-            resolve_tier(&m, "generation", "opencode", "cell"),
-            Resolved::Model { model: "opencode/big-pickle".into(), effort: None }
-        );
-        assert_eq!(
-            resolve_tier(&m, "extraction", "opencode", "cell"),
-            Resolved::Model { model: "opencode/ling-3.0-tiny-free".into(), effort: None }
-        );
-        assert_eq!(
-            resolve_tier(&m, "review", "opencode", "gather"),
-            Resolved::Model { model: "opencode/nemotron-3-ultra-free".into(), effort: None }
-        );
-        // A sibling claude/codex block in the same config is untouched by
-        // opencode's presence (no cross-runtime leakage).
+    fn a_retired_opencode_table_is_an_extra_runtime_key() {
+        let config = r#"{"team":{"opencode":{"generation":"opencode/big-pickle","review":7},"claude":{"generation":"sonnet"}}}"#;
+        let m = normalize_models(serde_json::from_str::<Value>(config).unwrap().get("team"));
+        assert!(!m.contains_key("opencode"));
         assert_eq!(resolve_tier(&m, "generation", "claude", "cell"), Resolved::Model { model: "sonnet".into(), effort: None });
         assert_eq!(resolve_tier(&m, "generation", "codex", "cell"), Resolved::Budget);
+
+        let tmp = tempfile::tempdir().unwrap();
+        let root = repo(&tmp, config);
+        let Prepared::Value(v) =
+            prepare_dispatch(&root, "claude", "gather", None, None, false, None, None, false, None).unwrap()
+        else {
+            panic!("expected an envelope")
+        };
+        assert_ne!(v.get("ok"), Some(&json!(false)), "{v}");
+        assert_eq!(v["payload"]["model"], json!("sonnet"), "{v}");
+    }
+
+    #[test]
+    fn a_project_herd_entry_and_cli_slot_still_pass_the_opencode_program_through() {
+        let cfg = json!({"herding": {"agents": {"mine": ["opencode", "--auto"]}}});
+        let (kind, args, _, _) = crate::herding::wave::resolve_agent_command(&cfg, Some("mine")).unwrap();
+        assert_eq!(kind, "opencode");
+        assert_eq!(args, vec!["--auto".to_string()]);
+
+        let m = models_from(r#"{"claude":{"review":{"kind":"cli","command":"opencode run"}}}"#);
+        assert_eq!(
+            resolve_tier(&m, "review", "claude", "gather"),
+            Resolved::Cli { command: "opencode run".into() }
+        );
     }
 
     #[test]
@@ -8112,9 +8110,9 @@ exit 0
     /// arrival — and until now it died without a word.
     #[test]
     fn a_chain_key_nothing_resolves_is_named_as_dead() {
-        let models = normalize_models(Some(&json!({
+        let team = json!({
             "claude": {"code": "sonnet", "test": "opus-custom"},
-        })));
+        });
         let chains = normalize_fallback_chains(Some(&json!({
             "test": ["sonnet"],          // live: configured role
             "code": ["haiku"],           // live: configured role
@@ -8123,13 +8121,25 @@ exit 0
             "anthropic/*": ["local/q"],  // live: wildcard, never checked
             "design": ["sonnet"],        // DEAD: no runtime configures it
         })));
-        assert_eq!(dead_chain_keys(&chains, &models), vec!["design".to_string()]);
+        assert_eq!(dead_chain_keys(&chains, Some(&team)), vec!["design".to_string()]);
 
         // Built-in default names stay live even with an empty config — a
         // chain keyed on "generation" fires on every host.
-        let empty = normalize_models(None);
         let generic = normalize_fallback_chains(Some(&json!({"generation": ["sonnet"]})));
-        assert!(dead_chain_keys(&generic, &empty).is_empty());
+        assert!(dead_chain_keys(&generic, None).is_empty());
+    }
+
+    #[test]
+    fn a_chain_key_only_an_extra_runtime_table_uses_is_live() {
+        let team = json!({"opencode": {"design": "big-pickle", "test": {"model": "nemotron"}}});
+        let chains = normalize_fallback_chains(Some(&json!({
+            "design": ["sonnet"],
+            "test": ["sonnet"],
+            "big-pickle": ["sonnet"],
+            "nemotron": ["sonnet"],
+            "ghost": ["sonnet"],
+        })));
+        assert_eq!(dead_chain_keys(&chains, Some(&team)), vec!["ghost".to_string()]);
     }
 
     /// role-surface-cleanup D1: the ordered list never repeats a name. A

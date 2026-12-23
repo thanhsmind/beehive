@@ -3161,7 +3161,7 @@ use crate::version::BEE_VERSION;
         for (agent, _roles) in crate::onboard::templates::AGENT_ROLES_BY_NAME {
             write_agent_file(root, agent, &format!("name: {agent}\nmodel: stale-model"));
         }
-        let problems = validate_agent_files_drift(&ctx_for(root), None);
+        let problems = validate_agent_files_drift(&ctx_for(root));
         let mut agents: Vec<&str> = problems.iter().filter_map(|p| p.agent).collect();
         agents.sort();
         let mut expected: Vec<&str> =
@@ -3181,11 +3181,11 @@ use crate::version::BEE_VERSION;
             "fallback": {"kind": "cli", "command": "codex exec -s read-only -"},
         }}}});
         assert_eq!(
-            codes(&validate_agent_files_drift(&ctx_for(root), Some(&cfg))),
+            codes(&validate_agent_files_drift(&ctx_for(root))),
             vec!["agent-file-drift"]
         );
         write_agent_file(root, "bee-forager", "name: bee-forager");
-        assert!(validate_agent_files_drift(&ctx_for(root), Some(&cfg)).is_empty());
+        assert!(validate_agent_files_drift(&ctx_for(root)).is_empty());
     }
 
 
@@ -3415,7 +3415,7 @@ use crate::version::BEE_VERSION;
         let root = tmp.path();
         write_agent_file(root, "bee-forager", "name: bee-forager\nmodel: opus");
         let cfg = json!({"models": {"claude": {"generation": "sonnet"}}});
-        let problems = validate_agent_files_drift(&ctx_for(root), Some(&cfg));
+        let problems = validate_agent_files_drift(&ctx_for(root));
         assert_eq!(codes(&problems), vec!["agent-file-drift"]);
         assert_eq!(problems[0].agent, Some("bee-forager"));
         // The finding is filed under the FIRST role the agent declares —
@@ -3438,7 +3438,7 @@ use crate::version::BEE_VERSION;
             write_agent_file(root, "bee-guard", "name: bee-guard");
             let cfg = json!({"models": {"claude": {"generation": gen_slot, "extraction": "haiku"}}});
             assert!(
-                validate_agent_files_drift(&ctx_for(root), Some(&cfg)).is_empty(),
+                validate_agent_files_drift(&ctx_for(root)).is_empty(),
                 "unpinned files must be clean under {cfg}"
             );
         }
@@ -3446,7 +3446,7 @@ use crate::version::BEE_VERSION;
         // (c) no agent files at all -> absent is clean.
         let tmp = tempfile::tempdir().unwrap();
         let cfg = json!({"models": {"claude": {"generation": "sonnet"}}});
-        assert!(validate_agent_files_drift(&ctx_for(tmp.path()), Some(&cfg)).is_empty());
+        assert!(validate_agent_files_drift(&ctx_for(tmp.path())).is_empty());
 
         // (d) a pinned bee-worker.md under a herding-shaped generation slot
         // is flagged as a legacy pin — the file itself is no longer removed
@@ -3455,7 +3455,7 @@ use crate::version::BEE_VERSION;
         let root = tmp.path();
         write_agent_file(root, "bee-worker", "name: bee-worker\nmodel: sonnet");
         let cfg = json!({"models": {"claude": {"generation": {"kind": "herding", "agent": "agy-flash", "fallback": "default"}}}});
-        let problems = validate_agent_files_drift(&ctx_for(root), Some(&cfg));
+        let problems = validate_agent_files_drift(&ctx_for(root));
         assert_eq!(codes(&problems), vec!["agent-file-drift"]);
         assert_eq!(problems[0].agent, Some("bee-worker"));
         assert!(problems[0].message.contains("still pins model: \"sonnet\""));
@@ -3466,16 +3466,16 @@ use crate::version::BEE_VERSION;
         let root = tmp.path();
         write(root, ".claude/agents/bee-scout.md", "not even frontmatter, just plain text\n");
         let cfg = json!({"models": {"claude": {"extraction": "haiku"}}});
-        assert!(validate_agent_files_drift(&ctx_for(root), Some(&cfg)).is_empty());
+        assert!(validate_agent_files_drift(&ctx_for(root)).is_empty());
 
         // (f) no config on disk at all: a pinned file still flags, an
         // unpinned one is still clean — the verdict never needed the config.
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         write_agent_file(root, "bee-forager", "name: bee-forager\nmodel: sonnet");
-        assert_eq!(codes(&validate_agent_files_drift(&ctx_for(root), None)), vec!["agent-file-drift"]);
+        assert_eq!(codes(&validate_agent_files_drift(&ctx_for(root))), vec!["agent-file-drift"]);
         write_agent_file(root, "bee-forager", "name: bee-forager");
-        assert!(validate_agent_files_drift(&ctx_for(root), None).is_empty());
+        assert!(validate_agent_files_drift(&ctx_for(root)).is_empty());
     }
 
     #[test]
@@ -3493,8 +3493,7 @@ use crate::version::BEE_VERSION;
         let status = build_status(&mut ctx_for(root), false).unwrap();
         let text = render_status_text(&status);
         assert!(!text.contains("opencode"), "{text}");
-        let raw = json!({"models": {"opencode": {"generation": "opencode/other"}}});
-        assert!(validate_agent_files_drift(&ctx_for(root), Some(&raw)).is_empty());
+        assert!(validate_agent_files_drift(&ctx_for(root)).is_empty());
     }
 
     /// The point of the cell (scripts/tests/test_config_validate.mjs header):

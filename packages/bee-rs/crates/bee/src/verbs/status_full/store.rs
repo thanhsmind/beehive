@@ -789,7 +789,7 @@ pub(crate) fn read_agent_file_model(file: &Path) -> (bool, Option<String>) {
     (true, None)
 }
 
-pub(crate) fn validate_agent_files_drift(ctx: &Ctx, _raw_config: Option<&Value>) -> Vec<Problem> {
+pub(crate) fn validate_agent_files_drift(ctx: &Ctx) -> Vec<Problem> {
     use crate::onboard::templates::AGENT_ROLES_BY_NAME;
     let mut problems = Vec::new();
     for (agent_name, roles) in AGENT_ROLES_BY_NAME {

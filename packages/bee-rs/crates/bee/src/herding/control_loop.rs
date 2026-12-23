@@ -506,15 +506,15 @@ pub(crate) fn build_control_argv(
 /// order. `skills` is the bee SOURCE repo's layout — the tree as committed
 /// here. Every other entry is a runtime's installed skill root: a host
 /// project never has a bare `skills/`, it has `.claude/skills` (or the
-/// agents/opencode/codex spelling), the same set
+/// agents/codex spelling), the same set
 /// `devtools::plugin_distribution` sweeps for repo-local skill copies.
 ///
 /// `skills` leads DELIBERATELY. This repo builds bee with bee, so the source
 /// tree must keep resolving to its own committed prompt files byte-for-byte,
 /// and a checkout carrying both layouts must keep answering with the one it
 /// answered with before this search existed.
-const SKILL_ROOT_PREFIXES: [&str; 5] =
-    ["skills", ".claude/skills", ".agents/skills", ".opencode/skills", ".codex/skills"];
+const SKILL_ROOT_PREFIXES: [&str; 4] =
+    ["skills", ".claude/skills", ".agents/skills", ".codex/skills"];
 
 /// `<main-root>/<skill-root>/bee-herding/references/<role>-prompt.md`, where
 /// `<skill-root>` is the FIRST entry of `SKILL_ROOT_PREFIXES` that yields a
@@ -2060,7 +2060,7 @@ mod tests {
         for (prefix, role) in [
             (".claude/skills", Role::Dispatch),
             (".agents/skills", Role::Merge),
-            (".opencode/skills", Role::Supervisor),
+            ("skills", Role::Supervisor),
             (".codex/skills", Role::Route),
         ] {
             let tmp = tempfile::tempdir().unwrap();

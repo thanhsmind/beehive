@@ -190,8 +190,7 @@ pub(crate) fn build_status_with_state(ctx: &mut Ctx, lanes_full: bool, state: JM
             problem.code, runtime_part, problem.message
         )));
     }
-    let raw_for_validation2 = read_raw_config_for_validation(ctx)?;
-    for problem in validate_agent_files_drift(ctx, raw_for_validation2.as_ref()) {
+    for problem in validate_agent_files_drift(ctx) {
         staleness.push(json!(format!(
             "config validate [{}] {} ({}): {}",
             problem.code,

@@ -1780,46 +1780,48 @@ fn absent_runtimes_print_advisory_rows_and_never_change_the_verdict() {
     let names: Vec<&str> = runtime_rows.iter().map(|r| r["row"].as_str().unwrap()).collect();
     assert_eq!(
         names,
-        ["runtime_claude", "runtime_codex", "runtime_opencode", "runtime_pi", "runtime_agy", "runtime_paseo"]
+        ["runtime_claude", "runtime_codex", "runtime_pi", "runtime_agy", "runtime_paseo"]
     );
     for row in &runtime_rows {
         assert_eq!(row["status"], "advisory");
         assert_eq!(row["ok"], false, "{row}");
         assert!(row["fix"].as_str().is_some_and(|f| !f.is_empty()), "{row}");
     }
-    assert!(lines.iter().any(|l| l.contains("fix: install opencode")), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("fix: install pi")), "{lines:?}");
     assert!(lines.last().unwrap().contains("ready"), "{lines:?}");
 }
 
 #[test]
-fn the_opencode_row_reports_the_belt_contract_check() {
+fn the_pi_row_reports_the_belt_contract_check() {
     let tmp = tempfile::tempdir().unwrap();
     let root = claude_ready_repo(tmp.path());
-    std::fs::create_dir_all(root.join(".opencode/plugins")).unwrap();
-    let plugin = root.join(".opencode/plugins/bee-guard.ts");
-    let env = path_with_tools(&tmp.path().join("bin"), &["opencode"]);
-    let opencode = |root: &Path| {
+    std::fs::create_dir_all(root.join(".pi/extensions/bee-guard")).unwrap();
+    let plugin = root.join(".pi/extensions/bee-guard/index.ts");
+    let env = path_with_tools(&tmp.path().join("bin"), &["pi"]);
+    let pi = |root: &Path| {
         let checks = runtime_checks_with_env(root, &env);
-        let c = runtime_check(&checks, "opencode");
+        let c = runtime_check(&checks, "pi");
         (c.detail.clone(), c.fix.clone())
     };
 
     std::fs::write(&plugin, format!("export const BELT_CONTRACT_VERSION = {BELT_CONTRACT};\n")).unwrap();
-    let (detail, fix) = opencode(&root);
-    assert!(fix.is_none() && detail.contains("matches the binary"), "{detail}");
+    let (detail, fix) = pi(&root);
+    assert_eq!(fix.as_deref(), Some("bee onboard --apply"), "{detail}");
+    assert!(detail.contains("matches the binary"), "{detail}");
 
     std::fs::write(&plugin, format!("const BELT_CONTRACT_VERSION = {};\n", BELT_CONTRACT - 1)).unwrap();
-    let (detail, fix) = opencode(&root);
+    let (detail, fix) = pi(&root);
     assert_eq!(fix.as_deref(), Some("bee onboard --apply"), "{detail}");
 
     std::fs::write(&plugin, format!("const BELT_CONTRACT_VERSION = {};\n", BELT_CONTRACT + 1)).unwrap();
-    let (detail, fix) = opencode(&root);
+    let (detail, fix) = pi(&root);
     assert!(detail.contains("newer than the binary"), "{detail}");
     assert!(fix.as_deref().is_some_and(|f| f.contains("install.sh")), "{fix:?}");
 
     std::fs::write(&plugin, "export default {};\n").unwrap();
-    let (detail, fix) = opencode(&root);
-    assert!(fix.is_none() && detail.contains("belt contract unknown"), "{detail}");
+    let (detail, fix) = pi(&root);
+    assert_eq!(fix.as_deref(), Some("bee onboard --apply"), "{detail}");
+    assert!(detail.contains("belt contract unknown"), "{detail}");
 }
 
 #[test]

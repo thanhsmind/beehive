@@ -1151,7 +1151,7 @@ pub(crate) fn config_governed_view(text: &str) -> Option<Value> {
     // The fallback when neither `team` nor `models` is present is NOT an empty
     // table: model_guard.rs:532-539 reads the WHOLE config object as the table
     // in that shape (`Some(&cfg_val)`), so a host config that never wrote a
-    // `team` wrapper still resolves `claude`/`codex`/`opencode`/`pi` from its
+    // `team` wrapper still resolves `claude`/`codex`/`pi` from its
     // top level. Projecting an empty table here instead would leave exactly
     // that config shape unguarded — the arm must see what the dispatcher sees.
     let mut folded = root_obj.clone();

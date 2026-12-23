@@ -7019,7 +7019,7 @@ mod detached_delivery_tests {
     /// runtime's herding payload is byte-identical to before this key existed.
     #[test]
     fn a_non_pi_herding_payload_carries_no_detached_delivery_key() {
-        for runtime in ["claude", "codex", "opencode"] {
+        for runtime in ["claude", "codex", "agy"] {
             let tmp = tempfile::tempdir().unwrap();
             let root = repo(&tmp, &host(runtime));
             let payload = herding_payload(&root, runtime);

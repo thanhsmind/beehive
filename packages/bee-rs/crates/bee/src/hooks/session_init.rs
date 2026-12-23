@@ -1193,9 +1193,9 @@ mod tests {
     fn an_older_binary_is_told_the_binary_freshness_remedy() {
         let tmp = tempfile::tempdir().unwrap();
         let line =
-            belt_contract_line(tmp.path(), &contract("opencode", crate::doctor::BELT_CONTRACT + 1)).unwrap();
+            belt_contract_line(tmp.path(), &contract("pi", crate::doctor::BELT_CONTRACT + 1)).unwrap();
         assert!(line.starts_with(BELT_CONTRACT_LEAD), "{line}");
-        assert!(line.contains("opencode belt") && line.contains("installer"), "{line}");
+        assert!(line.contains("pi belt") && line.contains("installer"), "{line}");
         assert!(!line.contains("onboard"), "{line}");
     }
 
