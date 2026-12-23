@@ -27,9 +27,10 @@ use super::render::{
 use super::skills::{
     blocked_source_identity_skill_sync, compute_design_sync, compute_skill_sync,
     design_picked, frontmatter_description, frontmatter_disables_model, is_hub_served, SkillSync,
-    PRINCIPLE_PREFIX,
+    HUB_SERVED_SKILLS, PRINCIPLE_PREFIX,
 };
 use super::source::{read_source_release_identity, Engine};
+use super::apply::skill_stamp_items;
 use super::templates as T;
 use super::util::{
     exists, hash_file, is_under, join_rel, lstat_if_exists, read_dir_sorted,
@@ -221,17 +222,43 @@ fn principles_served_by_hub(
     engine: &Engine,
     run: Run,
     design_packs: &[String],
-) -> Result<bool, String> {
+) -> Result<bool, Unserved> {
     let ids = principle_ids(engine, design_packs);
     for (id, _) in &ids {
         match hub_show(run, id) {
             Ok(hub) if hub.status == "active" => {}
-            Ok(hub) => return Err(format!("{id} is {} on the hub", hub.status)),
-            Err(HubErr::Missing) => return Err(format!("{id} is not on the hub")),
-            Err(HubErr::Skip(reason)) => return Err(reason),
+            Ok(hub) => {
+                return Err(Unserved::Answered(format!("{id} is {} on the hub", hub.status)));
+            }
+            Err(HubErr::Missing) => {
+                return Err(Unserved::Answered(format!("{id} is not on the hub")));
+            }
+            Err(HubErr::Skip(reason)) => return Err(Unserved::Unreadable(reason)),
         }
     }
     Ok(!ids.is_empty())
+}
+
+enum Unserved {
+    Answered(String),
+    Unreadable(String),
+}
+
+fn hub_layout_installed(repo_root: &Path, design_packs: &[String]) -> bool {
+    let root = repo_root.join(".claude").join("skills");
+    super::render::list_bee_skill_entries(&root).into_iter().any(|e| {
+        e.is_dir
+            && !e.is_symlink
+            && (HUB_SERVED_SKILLS.contains(&e.name.as_str()) || design_picked(design_packs, &e.name))
+            && carries_alias_marker(&read_text_if_exists(&root.join(&e.name).join("SKILL.md")), &e.name)
+    })
+}
+
+fn rewrites_hub_layout(item: &Value, design_packs: &[String]) -> bool {
+    matches!(item["action"].as_str(), Some("sync_skill" | "remove_skill"))
+        && item["skill"]
+            .as_str()
+            .is_some_and(|s| is_hub_served(s) || design_picked(design_packs, s))
 }
 
 fn alias_skip(skill: &str, reason: &str) -> Value {
@@ -1653,15 +1680,28 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     let hub_mode = principles_on_hub(repo_root);
     let hub_mode = hub_mode || switching;
     let mut principles_from_hub = false;
-    if opts.sync_skills && hub_mode && claude_in_scope && !switching {
+    let mut keep_hub_layout = false;
+    let design_only = !opts.sync_skills && (opts.design_packs.is_some() || recorded_packs.is_some());
+    if (opts.sync_skills || design_only) && hub_mode && claude_in_scope && !switching {
+        let skip = |reason: String| json!({"target": "skillstation-principles", "reason": reason});
         match principles_served_by_hub(engine, &*hub_runner(repo_root), &design_packs) {
-            Ok(served) => principles_from_hub = served,
-            Err(reason) => {
-                alias_skips.push(json!({"target": "skillstation-principles", "reason": reason}))
+            Ok(served) => principles_from_hub = served && opts.sync_skills,
+            Err(Unserved::Unreadable(reason)) => {
+                keep_hub_layout = hub_layout_installed(repo_root, &design_packs);
+                if keep_hub_layout {
+                    alias_skips.push(skip(format!("{reason} - the installed hub layout stays")));
+                } else if opts.sync_skills {
+                    alias_skips.push(skip(reason));
+                }
+            }
+            Err(Unserved::Answered(reason)) => {
+                if opts.sync_skills {
+                    alias_skips.push(skip(reason));
+                }
             }
         }
     }
-    let skill_sync = if opts.sync_skills {
+    let mut skill_sync = if opts.sync_skills {
         compute_skill_sync(
             engine,
             repo_root,
@@ -1669,7 +1709,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
             &design_packs,
             principles_from_hub,
         )
-    } else if opts.design_packs.is_some() || recorded_packs.is_some() {
+    } else if design_only {
         compute_design_sync(engine, repo_root, &design_packs, principles_from_hub)
     } else {
         SkillSync {
@@ -1679,6 +1719,11 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
             legacy_refresh: None,
         }
     };
+    if keep_hub_layout {
+        for target in skill_sync.targets.iter_mut().filter(|t| t.kind == "repo-claude") {
+            target.items.retain(|i| !rewrites_hub_layout(i, &design_packs));
+        }
+    }
     if skill_sync.blocked.is_none() {
         for target in &skill_sync.targets {
             plan.extend(target.items.iter().cloned());
@@ -1691,6 +1736,9 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         }
         if let Some(lr) = &skill_sync.legacy_refresh {
             plan.extend(lr.items.iter().cloned());
+        }
+        if opts.sync_skills {
+            plan.extend(skill_stamp_items(repo_root, &skill_sync, &bee_version));
         }
     }
 

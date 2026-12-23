@@ -26,7 +26,7 @@ use super::render::{
     build_render_sidecar, render_skill_bytes, runtime_for_target_kind, source_skill_digest_entries,
     walk_skill_tree,
 };
-use super::skills::{apply_remove_skill, apply_sync_skill};
+use super::skills::{apply_remove_skill, apply_sync_skill, SkillSync};
 use super::source::Engine;
 use super::templates as T;
 use super::util::{
@@ -160,6 +160,73 @@ fn shown_path(repo_root: &Path, path: &Path) -> String {
         Some(rel) => rel.to_string_lossy().replace('\\', "/"),
         None => path.to_string_lossy().into_owned(),
     }
+}
+
+struct SkillStamp {
+    kind: String,
+    root: PathBuf,
+    path: PathBuf,
+    content: String,
+}
+
+impl SkillStamp {
+    fn is_current(&self) -> bool {
+        read_text_if_exists(&self.path) == self.content
+    }
+
+    fn item(&self, repo_root: &Path) -> Value {
+        json!({"action": "write_skill_stamp", "path": shown_path(repo_root, &self.path)})
+    }
+}
+
+fn wanted_skill_stamps(skill_sync: &SkillSync, bee_version: &Option<String>) -> Vec<SkillStamp> {
+    let version = json!({
+        "version": bee_version.as_ref().map(|v| json!(v)).unwrap_or(Value::Null)
+    });
+    let mut sidecar_by_runtime: Vec<(&'static str, Value)> = Vec::new();
+    let mut stamps = Vec::new();
+    for t in &skill_sync.targets {
+        let is_repo_root = T::REPO_SKILL_TARGETS.iter().any(|(kind, _)| *kind == t.kind);
+        if !is_repo_root || !matches!(t.mode, Some("sync") | Some("fresh")) {
+            continue;
+        }
+        let runtime = runtime_for_target_kind(&t.kind);
+        if !sidecar_by_runtime.iter().any(|(r, _)| *r == runtime) {
+            let entries = source_skill_digest_entries(&skill_sync.source_root, runtime);
+            sidecar_by_runtime.push((runtime, build_render_sidecar(runtime, &entries)));
+        }
+        let sidecar = &sidecar_by_runtime.iter().find(|(r, _)| *r == runtime).unwrap().1;
+        for (name, body) in [(T::RENDER_SIDECAR, sidecar), (T::SKILLS_VERSION_STAMP, &version)] {
+            stamps.push(SkillStamp {
+                kind: t.kind.clone(),
+                root: t.target_root.clone(),
+                path: t.target_root.join(name),
+                content: format!("{}\n", jsjson::stringify_pretty(body)),
+            });
+        }
+    }
+    stamps
+}
+
+pub(super) fn skill_stamp_items(
+    repo_root: &Path,
+    skill_sync: &SkillSync,
+    bee_version: &Option<String>,
+) -> Vec<Value> {
+    let hive_blocked = |kind: &str| {
+        skill_sync.targets.iter().filter(|t| t.kind == kind).any(|t| {
+            t.blocked.is_some()
+                || t.items.iter().any(|i| {
+                    i["skill"] == "bee-hive"
+                        && i["action"].as_str().is_some_and(|a| a.starts_with("blocked_"))
+                })
+        })
+    };
+    wanted_skill_stamps(skill_sync, bee_version)
+        .iter()
+        .filter(|s| !hive_blocked(&s.kind) && !s.is_current())
+        .map(|s| s.item(repo_root))
+        .collect()
 }
 
 pub struct ApplyOk {
@@ -1116,6 +1183,7 @@ pub fn apply_computed_plan(
                 // handled after the loop so managed versions reflect the
                 // final state
             }
+            "write_skill_stamp" => continue,
             "migrate_worktree_records" => {
                 apply_worktree_migration(&worktree_migration, &mut writes);
             }
@@ -1269,37 +1337,16 @@ pub fn apply_computed_plan(
 
     // D9/D7 provenance stamps.
     if opts.sync_skills {
-        let mut sidecar_by_runtime: Vec<(&'static str, Value)> = Vec::new();
-        for t in &skill_sync.targets {
-            let target_synced = matches!(t.mode, Some("sync") | Some("fresh"));
+        for stamp in wanted_skill_stamps(&skill_sync, &bee_version) {
             let hive_skipped = skipped_skills.iter().any(|s| {
-                s["target"].as_str() == Some(t.kind.as_str()) && s["skill"].as_str() == Some("bee-hive")
+                s["target"].as_str() == Some(stamp.kind.as_str()) && s["skill"].as_str() == Some("bee-hive")
             });
-            if !target_synced {
+            if hive_skipped || writes.failed_under(&stamp.root) || stamp.is_current() {
                 continue;
             }
-            writes.begin("write_skill_stamp", &Value::Null, &json!(t.kind));
-            if t.blocked.is_none() && !writes.failed_under(&t.target_root) {
-                let runtime = runtime_for_target_kind(&t.kind);
-                if !sidecar_by_runtime.iter().any(|(r, _)| *r == runtime) {
-                    let entries = source_skill_digest_entries(&skill_sync.source_root, runtime);
-                    sidecar_by_runtime.push((runtime, build_render_sidecar(runtime, &entries)));
-                }
-                let sidecar =
-                    sidecar_by_runtime.iter().find(|(r, _)| *r == runtime).unwrap().1.clone();
-                writes.write(
-                    &t.target_root.join(T::RENDER_SIDECAR),
-                    format!("{}\n", jsjson::stringify_pretty(&sidecar)).as_bytes(),
-                );
-            }
-            if !hive_skipped && !writes.failed_under(&t.target_root) {
-                let payload = json!({
-                    "version": bee_version.as_ref().map(|v| json!(v)).unwrap_or(Value::Null)
-                });
-                writes.write(
-                    &t.target_root.join(T::SKILLS_VERSION_STAMP),
-                    format!("{}\n", jsjson::stringify_pretty(&payload)).as_bytes(),
-                );
+            writes.begin("write_skill_stamp", &Value::Null, &json!(stamp.kind));
+            if writes.write(&stamp.path, stamp.content.as_bytes()) {
+                applied.push(stamp.item(repo_root));
             }
         }
     }

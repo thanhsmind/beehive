@@ -3741,6 +3741,124 @@ mod principles_on_the_hub {
             .collect()
     }
 
+    const LAYOUT: [&str; 6] = [
+        "bee-principle-alpha",
+        "bee-principle-beta",
+        "bee-how",
+        "bee-design",
+        "bee-design-web",
+        "bee-design-charts",
+    ];
+    const CLAUDE_ONLY: [&str; 2] = ["--runtime", "claude"];
+
+    fn layout_hub() -> Hub {
+        let active: Vec<(&'static str, &'static str)> =
+            LAYOUT.iter().map(|id| (*id, "active")).collect();
+        hub(&active)
+    }
+
+    fn installed_hub_layout() -> Fixture {
+        let fx = fixture_with_local_copies();
+        with_bee_how(&fx);
+        go_hub(&fx);
+        let _hub = layout_hub();
+        apply(&fx, &["--runtime", "claude", "--design-packs", "web"]);
+        assert!(claude_how(&fx).contains("skillstation_alias: bee-how"));
+        assert!(std::fs::read_to_string(
+            fx.repo.join(".claude").join("skills").join("bee-design-web").join("SKILL.md")
+        )
+        .unwrap()
+        .contains("skillstation_alias: bee-design-web"));
+        assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]));
+        fx
+    }
+
+    fn claude_skills(fx: &Fixture) -> Vec<(String, String)> {
+        tree_snapshot(&fx.repo.join(".claude").join("skills"))
+    }
+
+    fn skill_names(p: &Value, key: &str) -> Vec<String> {
+        p[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| i["target"] == "repo-claude")
+            .filter_map(|i| i["skill"].as_str().map(str::to_string))
+            .collect()
+    }
+
+    #[test]
+    fn an_unreadable_hub_keeps_the_installed_hub_layout_through_plan_and_apply() {
+        let fx = installed_hub_layout();
+        let before = claude_skills(&fx);
+
+        let p = plan(&fx, &CLAUDE_ONLY);
+        assert_eq!(p["plan"], json!([]));
+        let skips = principle_skips(&p);
+        assert_eq!(skips.len(), 1, "{skips:?}");
+        assert_eq!(
+            skips[0]["reason"],
+            "skillstation is not on PATH - the installed hub layout stays"
+        );
+
+        let a = apply(&fx, &CLAUDE_ONLY);
+        assert!(skill_names(&a, "applied").is_empty(), "{a}");
+        assert_eq!(claude_skills(&fx), before);
+        assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]));
+
+        let _hub = layout_hub();
+        assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]));
+        assert_eq!(claude_skills(&fx), before);
+    }
+
+    #[test]
+    fn an_unreadable_hub_keeps_the_design_aliases_when_only_design_skills_sync() {
+        let fx = installed_hub_layout();
+        let before = claude_skills(&fx);
+        let argv = ["--runtime", "claude", "--plugin-source"];
+
+        let p = plan(&fx, &argv);
+        assert!(skill_names(&p, "plan").is_empty(), "{:?}", p["plan"]);
+        assert_eq!(principle_skips(&p).len(), 1);
+        apply(&fx, &argv);
+        assert_eq!(claude_skills(&fx), before);
+    }
+
+    #[test]
+    fn a_skill_the_hub_does_not_serve_still_updates_while_the_hub_is_unreadable() {
+        let fx = installed_hub_layout();
+        write(&fx.root.join("skills").join("bee-hive").join("SKILL.md"), "hive two\n");
+
+        let p = plan(&fx, &CLAUDE_ONLY);
+        assert_eq!(skill_names(&p, "plan"), vec!["bee-hive".to_string()], "{:?}", p["plan"]);
+        apply(&fx, &CLAUDE_ONLY);
+        assert_eq!(
+            std::fs::read_to_string(
+                fx.repo.join(".claude").join("skills").join("bee-hive").join("SKILL.md")
+            )
+            .unwrap(),
+            "hive two\n"
+        );
+        assert_eq!(plan(&fx, &CLAUDE_ONLY)["plan"], json!([]));
+    }
+
+    #[test]
+    fn hub_mode_with_no_alias_and_an_unreadable_hub_installs_local_copies_once() {
+        let fx = fixture();
+        for id in IDS {
+            write(&fx.root.join("skills").join(id).join("SKILL.md"), "principle\n");
+        }
+        go_hub(&fx);
+
+        apply(&fx, &CLAUDE_ONLY);
+        for id in IDS {
+            assert!(fx.repo.join(".claude").join("skills").join(id).join("SKILL.md").is_file());
+        }
+        let again = plan(&fx, &CLAUDE_ONLY);
+        assert_eq!(again["plan"], json!([]));
+        assert_eq!(principle_skips(&again)[0]["reason"], "skillstation is not on PATH");
+    }
+
     #[test]
     fn every_principle_active_removes_the_claude_copies_only_and_replans_clean() {
         let fx = fixture_with_local_copies();
@@ -4945,6 +5063,82 @@ fn a_clean_upgrade_exits_zero_with_no_failed_key() {
     assert!(a.get("failed").is_none());
     assert!(a.get("reason").is_none());
     assert_eq!(recorded_version(&fx), NEXT_VERSION);
+}
+
+const MARKERS: [&str; 6] = [
+    ".agents/skills/.bee-render.json",
+    ".agents/skills/.bee-skills-version.json",
+    ".claude/skills/.bee-render.json",
+    ".claude/skills/.bee-skills-version.json",
+    ".opencode/skills/.bee-render.json",
+    ".opencode/skills/.bee-skills-version.json",
+];
+
+fn marker_paths(payload: &Value, key: &str) -> Vec<String> {
+    let mut paths = paths_for(payload, key, "write_skill_stamp");
+    paths.sort();
+    paths
+}
+
+#[test]
+fn a_version_bump_plans_and_lists_every_skill_marker_file() {
+    let fx = fixture();
+    let fresh = apply(&fx, &[]);
+    assert_eq!(marker_paths(&fresh, "applied"), MARKERS);
+    assert_eq!(plan(&fx, &[])["plan"], json!([]));
+    bump_source(&fx);
+    write(&fx.root.join("skills").join("bee-hive").join("SKILL.md"), "hive two\n");
+
+    let p = plan(&fx, &[]);
+    assert_eq!(marker_paths(&p, "plan"), MARKERS);
+    assert!(p["plan"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["action"] == "write_skill_stamp")
+        .all(|i| i.get("target").is_none()));
+
+    let a = apply(&fx, &[]);
+    assert_eq!(marker_paths(&a, "applied"), MARKERS);
+    assert_eq!(a["recheck"], "up_to_date", "{a}");
+    assert_eq!(plan(&fx, &[])["plan"], json!([]));
+}
+
+#[test]
+fn a_deleted_marker_file_is_the_only_item_of_the_next_run() {
+    let fx = fixture();
+    apply(&fx, &[]);
+    std::fs::remove_file(fx.repo.join(".agents").join("skills").join(".bee-render.json")).unwrap();
+
+    let a = apply(&fx, &[]);
+
+    assert_eq!(marker_paths(&a, "applied"), vec![MARKERS[0].to_string()]);
+    assert_eq!(plan(&fx, &[])["plan"], json!([]));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_root_with_a_blocked_bee_hive_plans_and_writes_no_marker_file() {
+    let fx = fixture();
+    apply(&fx, &[]);
+    let agents = fx.repo.join(".agents").join("skills");
+    std::fs::rename(agents.join("bee-hive"), fx.repo.join("moved-hive")).unwrap();
+    std::os::unix::fs::symlink(fx.repo.join("moved-hive"), agents.join("bee-hive")).unwrap();
+    bump_source(&fx);
+    write(&fx.root.join("skills").join("bee-hive").join("SKILL.md"), "hive two\n");
+    let before = tree_snapshot(&agents);
+    let unblocked = MARKERS[2..].to_vec();
+
+    let p = plan(&fx, &[]);
+    assert_eq!(marker_paths(&p, "plan"), unblocked);
+    let a = apply(&fx, &[]);
+    assert_eq!(marker_paths(&a, "applied"), unblocked);
+    for name in [".bee-render.json", ".bee-skills-version.json"] {
+        assert_eq!(
+            before.iter().find(|(path, _)| path.ends_with(name)),
+            tree_snapshot(&agents).iter().find(|(path, _)| path.ends_with(name)),
+        );
+    }
 }
 
 #[test]
