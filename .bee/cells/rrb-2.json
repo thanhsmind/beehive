@@ -1,0 +1,102 @@
+{
+  "feature": "release-regen-build",
+  "lane": "small",
+  "decisions": [
+    "4ac98be8-62f4-43a9-8cc0-321f6b46013e"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/tests/release-regen-build.sh && bash scripts/tests/release-temp-cleanup.sh",
+  "regen_obligation_ack": "wave-barrier",
+  "id": "rrb-2",
+  "title": "Check the release regen step independently",
+  "role": "test",
+  "deps": [
+    "rrb-1"
+  ],
+  "files": [
+    "scripts/tests/release-regen-build.sh"
+  ],
+  "read_first": [
+    "docs/history/release-regen-build/CONTEXT.md",
+    "scripts/release.sh"
+  ],
+  "action": "You did not write the fix. Read CONTEXT.md, then the diff of rrb-1. Never run scripts/release.sh itself and never push or tag. (a) Take the real regen function out of release.sh and run it with the real cargo in this worktree: expect exit 0, no .opencode folder, only expected changed files, and the same .bee/bin/bee. (b) Do the same in a throwaway copy of the tracked tree under .bee/tmp whose .bee/bin/bee is a regular copy of the published binary: expect the published bytes after the step, and show that the new build did replace it during the step (log the regen output). (c) Run the installed 2.136.2 dev regen in a second throwaway copy and show the old fault. (d) Break the fix in a scratch copy of the script: old binary call, no put-back, no put-back on failure; the test must go red for each. Add only missing cases to the test. Change no product code; report a contract gap as [BLOCKED]. Write no code comments. Delete nothing at the end.",
+  "must_haves": {
+    "truths": [
+      "The real regen step exits 0 on the tree without OpenCode and writes no .opencode folder",
+      "Each part of D1 has a case that goes red when the part breaks"
+    ],
+    "prohibitions": [
+      "No product code change",
+      "No run of release.sh as a whole",
+      "No code comment"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rrb-t2b",
+    "outcome": "The real regen step exits 0 without OpenCode folders and keeps the published binary; each part of D1 has a red case",
+    "files_changed": [
+      "scripts/tests/release-regen-build.sh"
+    ],
+    "deviations": [
+      "sync-ack: Test-only change; the owning concept was updated in rrb-1"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T20:12:46.557Z",
+    "behavior_change": false,
+    "verification_evidence": "real regen run with cargo in the worktree and in a throwaway copy; 10 broken copies of the script go red; TERM and HUP rechecked after the trap",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+    "verify_command": "bash scripts/tests/release-regen-build.sh && bash scripts/tests/release-temp-cleanup.sh",
+    "claimed_at": "2026-12-23T20:05:48.521Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "Test-only change; the owning concept was updated in rrb-1",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 36,
+    "report": {
+      "outcome": "The real regen step exits 0 without OpenCode folders and keeps the published binary; each part of D1 has a red case",
+      "commit": "9c7b570d9a6bca5c80d431a7e5de5c78e7d76b38",
+      "files": [
+        "scripts/tests/release-regen-build.sh"
+      ],
+      "tests": "bash scripts/tests/release-regen-build.sh && bash scripts/tests/release-temp-cleanup.sh — green:red-first — real regen run with cargo in the worktree and in a throwaway copy; 10 broken copies of the script go red; TERM and HUP rechecked after the trap",
+      "deviations": [],
+      "patch_id": "9f5ac0032e900d93899205b157e0f21b61f0cf36"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The real regen step exits 0 on the tree without OpenCode and writes no .opencode folder",
+            "artifact": "scripts/tests/release-regen-build.sh"
+          },
+          {
+            "requirement": "Each part of D1 has a case that goes red when the part breaks",
+            "artifact": "scripts/tests/release-regen-build.sh"
+          }
+        ],
+        "recorded_at": "2026-12-23T20:12:46.708Z",
+        "recorded_by": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

@@ -1174,6 +1174,7 @@
     "contract:opencode-config-key",
     "contract:opencode-upgrade-cleanup",
     "history",
-    "contract:installer-binary-in-place"
+    "contract:installer-binary-in-place",
+    "contract:release-regen-binary"
   ]
 }
