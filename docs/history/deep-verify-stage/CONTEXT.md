@@ -77,10 +77,14 @@ Two marks come from one fold over the rows, in order:
 - The wait for the Linux and Windows files stays (D11). `release-binaries` has three build jobs that count: Linux x64, Linux arm64 and Windows x64. When all three pass, the publish job makes a draft, uploads the three files and `SHA256SUMS`, checks the names, and only then publishes it as Latest. A failed build or upload of these leaves the older release as Latest, and the script ends red with the command to run that workflow again. The tag stays, because a tag never moves.
 - The script waits for the publish job, not for the whole run, because the run also holds the macOS jobs. It then checks that the release is public and has the three files and `SHA256SUMS`. It prints each macOS file as `there` or `not there yet`, never as passed.
 
+- The publish job knows three states. No release: make a draft. A draft: use it again and replace its files. A public release: upload only a missing file, and never change `SHA256SUMS` or a file that is there.
+- The publish job sets `--latest` only when the tag is the highest `v*` tag. A run for an older tag never takes Latest from a newer release.
+- The end of the script reads the release first. A public release with the four names needs no poll, so a resume after a rerun can end green. The poll reads the newest attempt. No publish job in the list means wait. A publish job that is failed, skipped, cancelled or timed out is red. The red message names `gh run rerun <id> --failed`.
+- File checks match exact names, because a `.sha256` file also starts with `bee-`.
+
 **macOS files** (D11)
 - One job for each Mac target builds and uploads its own file after the publish job. One job never waits for the other. The Mac jobs hold back nothing.
-- Each Mac file has its own checksum file `<asset>.sha256`, in the format of `sha256sum`. The job uploads the checksum first and the binary second. `SHA256SUMS` lists only the files of the publish job and does not change after the release is public. So two jobs never write one file.
-- A rerun for a public release replaces only the files that it built.
+- Each Mac file has its own checksum file `<asset>.sha256`, in the format of `sha256sum`. The checksum line holds the bare asset name. When both files are there and agree, a rerun uploads nothing. In each other case the job deletes the binary, uploads the checksum, and then uploads the binary, so a half run leaves a missing file and never a wrong pair. `SHA256SUMS` lists only the files of the publish job and does not change after the release is public. So two jobs never write one file.
 - `ci-result` also watches `Release binaries`. A failed Mac build files a bug (D10).
 
 **Installer on a Mac** (D11)
@@ -88,6 +92,7 @@ Two marks come from one fold over the rows, in order:
 - An HTTP 404 for a Darwin asset gives a clear message: the macOS file of that version is not published yet, it comes by itself, and the installer now builds the same version from source. Another download error keeps its own reason.
 - With no cargo, the installer stops before it writes into the target. It names the version and three choices: run it again when the file is there, install rustup, or install an older version with `--ref <tag>`.
 - A missing or different checksum never installs the file. The source build uses the tag of the release, so the program and the skills have one version.
+- An old copy of `install.sh` finds no Mac line in `SHA256SUMS`, prints a checksum message and builds from source. It installs no wrong file. INSTALL.md says to download the script again.
 - `install.ps1` serves only Windows and does not change.
 
 **CI result workflow** (`.github/workflows/ci-result.yml`, D10)
@@ -104,9 +109,11 @@ Two marks come from one fold over the rows, in order:
 
 **One build profile for each checkout** (added by the supervisor on 2026-12-24)
 - All checkouts share one `CARGO_TARGET_DIR`. A probe on 2026-12-24 with two small crates showed the fault: `cargo test` in checkout B ran the test program of checkout A and passed. `cargo build` in B left the program of A in place.
-- `scripts/own-profile.sh <command> [args]` runs a cargo command with a build profile that belongs to this checkout. The profile inherits `release`. Its name is `wt-` and the first eight characters of the sha256 of the real path of the checkout. Cargo then writes to `$CARGO_TARGET_DIR/<profile>/`. The same probe gave the right program in each checkout.
+- `scripts/own-profile.sh <command> [args]` runs a cargo command with a build profile that belongs to this checkout. The profile inherits `release`. Its name is `wt-` and the first eight characters of the sha256 of the real path of the checkout that holds the script. Cargo then writes to `$CARGO_TARGET_DIR/<profile>/`. The same probe gave the right program in each checkout.
 - It does not set or change `CARGO_TARGET_DIR`, and it deletes nothing. Each checkout uses its own space there, about 1 GB.
-- `scripts/own-profile.sh --dir` prints the folder of the built program.
+- `scripts/own-profile.sh --dir` prints the folder of the built program. It takes the target folder from `cargo metadata`, because `CARGO_TARGET_DIR` can be absent.
+- The script writes the checkout path into the file `checkout-path` of its profile folder, so a person can see which folder is no longer in use. Nothing deletes a folder by itself.
+- Local clippy then reads the release profile. Code that only a debug build has gets its lint in GitHub CI.
 - `commands.test`, the live smoke, the canary and `scripts/release.sh` use it. GitHub CI does not need it, because each run has its own machine.
 
 ## Measured on 2026-12-23
