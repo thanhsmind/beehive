@@ -303,7 +303,8 @@ Plan check (inline; no hat wave, decision ec18b666): each decision lands in a ce
     "No edit outside the listed files"
    ]
   },
-  "behavior_change": true
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier"
  },
  {
   "id": "kes-3",
