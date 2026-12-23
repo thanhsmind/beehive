@@ -1049,13 +1049,13 @@ pub(crate) fn mark_orphans_with_paseo(
     job_dirs.sort();
 
     let labelled_agents_res = paseo.map(|p| {
-        p.call(&crate::herding::paseo::ls_label_argv("bee_job"))
+        p.call(&crate::herding::paseo::ls_all_argv())
             .ok()
             .and_then(|out| crate::herding::paseo::parse_ls_agents_checked(&out))
     });
     let ls_agents_opt = labelled_agents_res.flatten();
     let labelled_ids: Option<HashSet<String>> = ls_agents_opt
-        .map(|agents| agents.into_iter().map(|(id, _, _)| id).collect());
+        .map(|agents| agents.into_iter().filter(|(_, _, archived)| !archived).map(|(id, _, _)| id).collect());
 
     let mut marked = Vec::new();
     for job_dir in job_dirs {
@@ -2755,6 +2755,31 @@ the report file's exact final name"),
         let (mark2, reason2) = read_mark(&bee_dir, job_missing).expect("marked missing");
         assert_eq!(mark2, Mark::Interrupted);
         assert_eq!(reason2, Some("process_restarted".to_string()));
+    }
+
+    #[test]
+    fn mark_orphans_paseo_marks_an_agent_with_an_archive_date_and_leaves_a_running_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bee_dir = tmp.path().join(".bee");
+        for (job, agent) in [("job-archived", "agent-archived"), ("job-running", "agent-running")] {
+            let spec = serde_json::json!({"job_id": job, "transport": "paseo", "paseo_agent_id": agent});
+            crate::fsutil::write_json_atomic(&job_path(&bee_dir, job), &spec).unwrap();
+        }
+        let fake = crate::herding::tests::Paseo0224Cli {
+            agents: serde_json::json!([
+                {"id": "agent-archived", "status": "closed", "archivedAt": "2026-12-23T05:15:49.332Z", "labels": {"bee_job": "job-archived"}},
+                {"id": "agent-running", "status": "running", "archivedAt": null, "labels": {"bee_job": "job-running"}}
+            ]),
+        };
+
+        let marked = mark_orphans_with_paseo(&bee_dir, &HashSet::new(), Some(&fake));
+
+        assert_eq!(marked, vec!["job-archived".to_string()]);
+        assert_eq!(
+            read_mark(&bee_dir, "job-archived"),
+            Some((Mark::Interrupted, Some("process_restarted".to_string())))
+        );
+        assert_eq!(read_mark(&bee_dir, "job-running"), None);
     }
 
     #[test]

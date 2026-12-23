@@ -13724,8 +13724,10 @@ mod tests {
         let bin = main_root.join(".bee").join("bin");
         std::fs::create_dir_all(&bin).unwrap();
         let bee = bin.join("bee");
-        std::fs::write(&bee, format!("#!/bin/sh\nprintf '%s\\n' 'usage: bee hook <name>' '  write-guard' '  {help}'\n")).unwrap();
-        std::fs::set_permissions(&bee, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let staged = bin.join("bee.staged");
+        std::fs::write(&staged, format!("#!/bin/sh\nprintf '%s\\n' 'usage: bee hook <name>' '  write-guard' '  {help}'\n")).unwrap();
+        std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(Command::new("/bin/cp").arg(&staged).arg(&bee).status().unwrap().success());
         let claude = main_root.join(".claude");
         std::fs::create_dir_all(&claude).unwrap();
         let settings = serde_json::json!({ "hooks": { "PreToolUse": [
@@ -14620,6 +14622,7 @@ mod tests {
             Ok("archived\n".to_string()),
         );
 
+        let _env = crate::hooks::herding_env_lock();
         unsafe { std::env::set_var("PASEO_AGENT_ID", "my-own-agent-id") };
         let res = execute_paseo(&opts, &spec, &fake);
         unsafe { std::env::remove_var("PASEO_AGENT_ID") };

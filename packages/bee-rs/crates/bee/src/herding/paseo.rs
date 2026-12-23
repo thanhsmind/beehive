@@ -325,6 +325,10 @@ pub struct PaseoInspect {
     pub last_usage: Option<Value>,
 }
 
+fn status_is_dead(status: &str) -> bool {
+    matches!(status, "error" | "closed")
+}
+
 pub fn parse_inspect_full(stdout: &str) -> Option<PaseoInspect> {
     for (i, c) in stdout.char_indices() {
         if c == '{' {
@@ -350,7 +354,7 @@ pub fn parse_inspect_full(stdout: &str) -> Option<PaseoInspect> {
                         }
                     }
                     Some("idle") => Some(PaseoState::Idle),
-                    Some("error") | Some("closed") => Some(PaseoState::Dead),
+                    Some(word) if status_is_dead(word) => Some(PaseoState::Dead),
                     _ => None,
                 };
 
@@ -537,6 +541,10 @@ pub fn stop_argv(id: &str) -> Vec<String> {
     vec!["stop".to_string(), id.to_string()]
 }
 
+pub fn ls_all_argv() -> Vec<String> {
+    vec!["ls".to_string(), "-a".to_string(), "--global".to_string(), "--json".to_string()]
+}
+
 pub fn ls_label_argv(key: &str) -> Vec<String> {
     vec![
         "ls".to_string(),
@@ -671,6 +679,22 @@ pub fn parse_ls_agents_checked(stdout: &str) -> Option<Vec<(String, String, bool
 }
 
 pub fn parse_ls_agents(stdout: &str) -> Vec<(String, String, bool)> {
+    parse_ls_agents_where(stdout, |_| true)
+}
+
+pub fn parse_ls_agents_not_dead(stdout: &str) -> Vec<(String, String, bool)> {
+    parse_ls_agents_where(stdout, |row| {
+        !row.get("status")
+            .or_else(|| row.get("Status"))
+            .and_then(Value::as_str)
+            .is_some_and(status_is_dead)
+    })
+}
+
+fn parse_ls_agents_where(
+    stdout: &str,
+    keep: impl Fn(&serde_json::Map<String, Value>) -> bool,
+) -> Vec<(String, String, bool)> {
     for (i, c) in stdout.char_indices() {
         if c == '[' || c == '{' {
             let mut de = serde_json::Deserializer::from_str(&stdout[i..]).into_iter::<Value>();
@@ -692,7 +716,7 @@ pub fn parse_ls_agents(stdout: &str) -> Vec<(String, String, bool)> {
                 let mut out = Vec::new();
                 for item in array {
                     let map = match item {
-                        Value::Object(m) => m,
+                        Value::Object(m) if keep(&m) => m,
                         _ => continue,
                     };
                     let id = map

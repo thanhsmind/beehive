@@ -1024,18 +1024,17 @@ pub(super) fn occupancy_with_panes_and_paseo(
     let paseo_box = if paseo_override.is_none() { paseo_cli_for(&main_root) } else { None };
     let p_ref = paseo_override.or(paseo_box.as_deref());
 
-    let mut live_panes = match live_panes_override {
+    let pane_list = match live_panes_override {
         Some(lp) => lp,
         None => live_pane_ids(&main_root),
     };
-
-    if let (Some(cli), Some(set)) = (p_ref, live_panes.as_mut())
-        && let Some(ids) = paseo_live_ids(cli) {
-            set.extend(ids);
-        }
+    let has_pane_list = pane_list.is_some();
+    let live_ids = merged_live_ids(pane_list, p_ref.and_then(paseo_live_ids));
 
     let mut sweep_lines = Vec::new();
-    if let Some(ref panes) = live_panes {
+    if let Some(ref panes) = live_ids
+        && has_pane_list
+    {
         let bee_dir = main_root.join(".bee");
         for marked_id in super::mailbox::mark_orphans_with_paseo(&bee_dir, panes, p_ref) {
             let msg = format!("herding: marked job {marked_id} interrupted (process_restarted)");
@@ -1045,7 +1044,7 @@ pub(super) fn occupancy_with_panes_and_paseo(
     }
 
     let now_ms = chrono::Utc::now().timestamp_millis();
-    let occ = live_count_excluding_finished(&main_root, live_panes, now_ms);
+    let occ = live_count_excluding_finished(&main_root, live_ids, now_ms);
     emit_occupancy(&occ, json);
     (ExitCode::SUCCESS, occ, sweep_lines)
 }
@@ -1061,9 +1060,21 @@ fn paseo_cli_for(main_root: &Path) -> Option<Box<dyn crate::herding::paseo::Pase
 }
 
 fn paseo_live_ids(cli: &dyn crate::herding::paseo::PaseoCli) -> Option<Vec<String>> {
-    let stdout = cli.call(&crate::herding::paseo::ls_label_argv("bee_job")).ok()?;
-    let agents = crate::herding::paseo::parse_ls_agents_checked(&stdout)?;
+    let stdout = cli.call(&crate::herding::paseo::ls_all_argv()).ok()?;
+    crate::herding::paseo::parse_ls_agents_checked(&stdout)?;
+    let agents = crate::herding::paseo::parse_ls_agents_not_dead(&stdout);
     Some(agents.into_iter().filter(|(_, _, archived)| !archived).map(|(id, _, _)| id).collect())
+}
+
+fn merged_live_ids(live_panes: Option<HashSet<String>>, paseo_ids: Option<Vec<String>>) -> Option<HashSet<String>> {
+    match (live_panes, paseo_ids) {
+        (Some(mut set), Some(ids)) => {
+            set.extend(ids);
+            Some(set)
+        }
+        (None, Some(ids)) => Some(ids.into_iter().collect()),
+        (set, None) => set,
+    }
 }
 
 fn quiet_occupancy_from(
@@ -1072,15 +1083,7 @@ fn quiet_occupancy_from(
     paseo_ids: Option<Vec<String>>,
     now_ms: i64,
 ) -> wave_ledger::Occupancy {
-    let panes = match (live_panes, paseo_ids) {
-        (Some(mut set), Some(ids)) => {
-            set.extend(ids);
-            Some(set)
-        }
-        (None, Some(ids)) => Some(ids.into_iter().collect()),
-        (set, None) => set,
-    };
-    live_count_excluding_finished(main_root, panes, now_ms)
+    live_count_excluding_finished(main_root, merged_live_ids(live_panes, paseo_ids), now_ms)
 }
 
 fn finished_worker_ids(main_root: &Path) -> HashSet<String> {
@@ -1256,7 +1259,7 @@ pub(crate) fn limits_refusal(
                     "live": live,
                     "limit": limit,
                     "retryable": true,
-                    "fix": "no live pane list could be read, so the live worker count cannot be verified; start the herding transport (herdr or tmux) or remove herding.limits.concurrency",
+                    "fix": "no live pane list could be read, so the live worker count cannot be verified; start the herding transport (herdr, tmux or the Paseo daemon) or remove herding.limits.concurrency",
                 }))
             }
         }
@@ -2806,7 +2809,7 @@ mod tests {
         assert_eq!(occ, wave_ledger::Occupancy::Live(1));
         assert_eq!(
             fake.calls.lock().unwrap().as_slice(),
-            &[crate::herding::paseo::ls_label_argv("bee_job")]
+            &[crate::herding::paseo::ls_all_argv()]
         );
     }
 
@@ -3052,6 +3055,75 @@ mod tests {
         let merged = quiet_occupancy_from(root, Some(panes), Some(vec!["paseo-agent-1".to_string()]), now);
         assert_eq!(merged, wave_ledger::Occupancy::Live(1));
         assert!(quiet_occupancy_from(root, None, None, now).is_fallback());
+    }
+
+    fn occupancy_on_paseo_0_22_4(pane_list: Option<HashSet<String>>) -> wave_ledger::Occupancy {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        unresolved_worker_row(root, "job-live", "agent-live");
+        unresolved_worker_row(root, "job-archived", "agent-archived");
+        unresolved_worker_row(root, "job-pane", "%1");
+        let fake = crate::herding::tests::Paseo0224Cli {
+            agents: serde_json::json!([
+                {"id": "agent-live", "status": "running", "archivedAt": null, "labels": {"bee_job": "job-live"}},
+                {"id": "agent-archived", "status": "closed", "archivedAt": "2026-12-23T05:15:49.332Z", "labels": {"bee_job": "job-archived"}},
+                {"id": "agent-user", "status": "idle", "archivedAt": null, "labels": {}}
+            ]),
+        };
+        let (exit, occ, _) =
+            occupancy_with_panes_and_paseo(&["--main-root", root.to_str().unwrap()], Some(pane_list), Some(&fake));
+        assert_eq!(exit, ExitCode::SUCCESS);
+        occ
+    }
+
+    #[test]
+    fn occupancy_on_a_paseo_only_host_counts_the_non_archived_worker_live() {
+        assert_eq!(occupancy_on_paseo_0_22_4(None), wave_ledger::Occupancy::Live(1));
+    }
+
+    #[test]
+    fn occupancy_counts_pane_and_paseo_workers_together() {
+        let panes = HashSet::from(["%1".to_string()]);
+        assert_eq!(occupancy_on_paseo_0_22_4(Some(panes)), wave_ledger::Occupancy::Live(2));
+    }
+
+    fn occupancy_for_paseo_statuses(statuses: &[Option<&str>]) -> wave_ledger::Occupancy {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut agents = Vec::new();
+        for (n, status) in statuses.iter().enumerate() {
+            let (job, agent) = (format!("job-{n}"), format!("agent-{n}"));
+            unresolved_worker_row(root, &job, &agent);
+            let mut row = serde_json::json!({"id": agent, "archivedAt": null, "labels": {"bee_job": job}});
+            if let Some(status) = status {
+                row["status"] = serde_json::json!(status);
+            }
+            agents.push(row);
+        }
+        let fake = crate::herding::tests::Paseo0224Cli { agents: Value::Array(agents) };
+        let (exit, occ, _) =
+            occupancy_with_panes_and_paseo(&["--main-root", root.to_str().unwrap()], Some(None), Some(&fake));
+        assert_eq!(exit, ExitCode::SUCCESS);
+        occ
+    }
+
+    #[test]
+    fn occupancy_counts_a_paseo_worker_unless_its_status_is_closed_or_error() {
+        let states = [(Some("running"), 1), (Some("idle"), 1), (None, 1), (Some("closed"), 0), (Some("error"), 0)];
+        let counted = states.map(|(status, _)| (status, occupancy_for_paseo_statuses(&[status])));
+        assert_eq!(counted, states.map(|(status, live)| (status, wave_ledger::Occupancy::Live(live))));
+        assert_eq!(occupancy_for_paseo_statuses(&states.map(|(status, _)| status)), wave_ledger::Occupancy::Live(3));
+    }
+
+    #[test]
+    fn dead_paseo_agents_that_would_fill_the_limit_do_not_refuse_a_run() {
+        let limits = HerdingLimits { concurrency: Some(2), depth: None };
+        let refusal = |statuses: &[Option<&str>]| {
+            limits_refusal(limits, 0, false, None, 0, || occupancy_for_paseo_statuses(statuses))
+        };
+        assert_eq!(refusal(&[Some("closed"), Some("error")]), None);
+        let full = refusal(&[Some("running"), Some("idle")]).expect("two live agents fill a limit of two");
+        assert_eq!(full["reason"], "limits.concurrency");
     }
 
     fn write_job(root: &Path, job_id: &str, agent: &str, result_status: Option<&str>) {
