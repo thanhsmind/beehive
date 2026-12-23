@@ -134,6 +134,51 @@
         "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
         "commit_diff": "checked"
       }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:233-318 (protect runs for each repo root, marker or not, and removes the sync/remove items of an unproven skill) and onboard/plan.rs:1821-1822 (kept rows go to the skipped list). Test onboard/tests.rs:6299 an_edited_skill_stays_with_the_marker_present_for_each_proof_source checks the content and the row in plan and apply; onboard/tests.rs:6334 with_a_marker_and_no_proof_source_each_differing_skill_stays_and_nothing_blocks compares a tree snapshot. Both ran ok."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:291-301 (a skill proven by sidecar or tag keeps its sync item). Test onboard/tests.rs:6299 an_edited_skill_stays_with_the_marker_present_for_each_proof_source: .claude/bee-hive and .agents/bee-notes upgrade in the same run that keeps .claude/bee-notes. Ran ok."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "onboard/apply.rs:185-230 (wanted_skill_stamps writes the marker and the sidecar also for a root with a kept skill) and onboard/apply.rs:1464-1477 (a current stamp is not written again). Helper assert_second_apply_is_empty, called in onboard/tests.rs:6299 an_edited_skill_stays_with_the_marker_present_for_each_proof_source and onboard/tests.rs:6357 edits_and_project_skills_stay_over_two_releases_and_return_after_a_delete. Ran ok."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:245-248 (only a folder that exists is doubted, so a deleted one keeps its sync item). Test onboard/tests.rs:6357 edits_and_project_skills_stay_over_two_releases_and_return_after_a_delete: after the delete bee-notes has the bee text and there is no kept row. Ran ok."
+          },
+          {
+            "id": "t5",
+            "status": "PASS",
+            "evidence": "onboard/plan.rs:280-288 and 1821 (rewrites_kept_skill drops the alias and remove items of a kept skill). Test onboard/tests.rs:4885 the_switch_to_hub_links_keeps_an_edited_copy_and_writes_no_link_over_it covers --skillstation and a project already in hub mode. Ran ok."
+          },
+          {
+            "id": "p1",
+            "status": "PASS",
+            "evidence": "git show 5e1ac738c: a search of the added lines found no comment, only #[test] attributes. git show --stat 5e1ac738c: only onboard/apply.rs, plan.rs, skills.rs, tests.rs and unmarked.rs changed, all in the cell file list. There is no test for this prohibition; the commit diff is the proof."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-23T14:52:53.000Z"
+      }
     ]
   },
   "usage": null,

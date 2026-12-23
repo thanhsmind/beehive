@@ -148,6 +148,51 @@
         "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
         "commit_diff": "checked"
       }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:124-140 (Links::unchanged), used at onboard/unmarked.rs:288, onboard/plan.rs:164 and 338, and onboard/apply.rs:1406. Tests onboard/tests.rs:4645 edited_links::an_edited_link_stays_and_is_named (tree snapshot plus one row in plan and apply for a body edit, a description edit and an added file) and onboard/tests.rs:3668 an_edited_hub_link_stays_and_is_named. Ran ok."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "onboard/unmarked.rs:136-155 (links row or known alias text) and packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs:153 (known_aliases). Tests onboard/tests.rs:4618 edited_links::an_unedited_link_with_an_old_description_is_rewritten (row, no row, older text, CRLF) and onboard/tests.rs:3610 a_stale_alias_is_rewritten_and_a_foreign_folder_is_left_alone. Ran ok."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "onboard/plan.rs:162-172 (switch to links) and onboard/unmarked.rs:287-290 (switch back to copies). Tests onboard/tests.rs:4683 edited_links::the_switch_to_hub_links_keeps_an_edited_link and onboard/tests.rs:4694 edited_links::the_switch_back_to_copies_keeps_an_edited_link_and_replaces_an_unedited_one. Ran ok."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "onboard/mod.rs:340-346 (text_lines gives one kept line for each row that has the words 'it stays untouched'). Test onboard/tests.rs:4750 edited_links::the_text_output_prints_one_kept_line_for_each_kept_skill, for plan and apply. Ran ok. By reading only: scripts/install.sh:717 and 877 and scripts/install.ps1:727 pass these lines on."
+          },
+          {
+            "id": "t5",
+            "status": "PASS",
+            "evidence": "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs:196-201 (refusal with a FIX line that names --force) and :206 (record_link). Test onboard/tests.rs:3711 the_alias_verb_replaces_an_edited_link_only_with_force: the refusal keeps the text, --force replaces it and the next plan is empty. Ran ok."
+          },
+          {
+            "id": "p1",
+            "status": "PASS",
+            "evidence": "git show 5cda24e13: a search of the added lines found no comment, only #[test] and #[derive(Default)] attributes. git show --stat 5cda24e13: 8 files, all in the cell file list. There is no test for this prohibition; the commit diff is the proof."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-23T14:52:53.007Z"
+      }
     ]
   },
   "usage": null,

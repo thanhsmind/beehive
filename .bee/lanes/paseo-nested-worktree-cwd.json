@@ -14,7 +14,12 @@
   "next_action": "branch fix/paseo-nested-worktree-cwd ready; owner decides merge and release; anphabe-goglbe leader checks its main workspace record for a stale paseo_workspace_id",
   "created_at": "2026-12-22T15:44:33.311Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "Khi 2.136.2 ra, tôi kiểm tra rồi báo waggledance nâng `cafe-videos` trước, sau đó tới các project còn lại.",
+    "asked_at": "2026-12-23T14:51:49.237Z",
+    "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
+  },
   "route": {
     "class": "bugfix",
     "lane": "small",

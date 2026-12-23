@@ -145,6 +145,41 @@
         "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
         "commit_diff": "checked"
       }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "onboard/skills.rs:752 (managed_kind), used at :877 (full sync) and :912 (design sync); onboard/unmarked.rs:100 and 178 (link rows go to the sidecar of the managed root). Tests onboard/tests.rs:6812 a_skill_root_linked_to_another_root_keeps_an_edit_and_upgrades_the_rest (both link directions, exact rows, empty second apply, return after a delete), onboard/tests.rs:6739 a_shared_skill_folder_keeps_an_edit_over_two_releases_without_a_tag, onboard/tests.rs:4484 the_switch_on_a_shared_skill_folder_keeps_the_copies_and_names_only_the_edited_one, onboard/tests.rs:3634 a_hub_link_in_a_shared_skill_folder_keeps_its_row_and_its_edit. Ran ok."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "scripts/install.sh:406-411 (reads bee_version, accepts only x.y.z, fetches only that tag with depth 1, ends with || true) and scripts/install.ps1:441-448 (same steps; the exit code of the fetch is not checked). Tests packages/bee-rs/crates/bee/tests/installer_contracts.rs:931 install_sh_clone_fetches_the_release_tag_that_the_target_records, :941 install_sh_clone_goes_on_without_a_word_when_the_recorded_tag_cannot_be_fetched, :972 install_sh_clone_never_fetches_a_recorded_value_that_is_not_a_release_number, :984 install_ps1_fetches_the_recorded_release_tag_after_the_clone_only_for_a_release_number (script text only). Judged by reading: the permitted command does not run this test target."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md:267 (D6) and :274 (D7); docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md:92 (D6 for the links rows). The text agrees with onboard/skills.rs:752 and scripts/install.sh:406-411. There is no test for this documentation truth; the text is the proof."
+          },
+          {
+            "id": "p1",
+            "status": "PASS",
+            "evidence": "git show b6c76f6a6: a search of the added .rs, .sh and .ps1 lines found no comment, only attributes. git show --stat b6c76f6a6: 10 files, all in the cell file list. There is no test for this prohibition; the commit diff is the proof."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-23T14:52:53.013Z"
+      }
     ]
   },
   "usage": null,
