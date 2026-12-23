@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Trong lúc chờ, bạn đừng giao thêm việc cho `5b96` từ phiên kia. Leader `e94d` không chờ câu trả lời mà vẫn release tiếp.",
-    "asked_at": "2026-12-23T10:33:10.444Z",
+    "subject": "Nếu đồng ý hết, bạn trả lời **\"đồng ý cả 3\"**.",
+    "asked_at": "2026-12-23T11:56:03.566Z",
     "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
   },
   "route": {

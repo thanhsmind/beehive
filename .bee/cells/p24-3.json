@@ -4,7 +4,7 @@
   "lane": "standard",
   "role": "test",
   "title": "Test the workspace contract with races and a live worker",
-  "status": "open",
+  "status": "capped",
   "behavior_change": false,
   "files": [
     "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
@@ -44,17 +44,107 @@
   "affects_specs": [],
   "tester_rule": true,
   "trace": {
-    "worker": null,
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "worker": "p24-tester",
+    "outcome": "Each Test matrix row has a test or a recorded run; the races are red on the old code and green on head; no product defect found",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "deviations": [
+      "5 of the 18 new bin tests are green on the old code because they guard behavior the old code already had (recorded background id, no --background flag, unreadable list outside Paseo, two workspaces, timed-out create); each was shown red by a mutation of the new code instead",
+      "the busy-lock test is #[ignore] because it waits the full 45 s lock budget; a fast default test pins that a second caller waits and creates nothing",
+      "the register tests are in worktree/tests.rs beside the current-directory helpers; registry.rs and herding/paseo.rs needed no edit",
+      "updated the-paseo-channel.md, which the cell did not list, as the knowledge delta; reserved first",
+      "sync-ack: tests only plus one knowledge edit; no behavior changed, so no bee-herding skill text changes"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-23T12:26:21.275Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
-  }
+    "verification_evidence": "13 of the 18 new bin tests were red on the code before 96d58581f and the other 5 red under a mutation; on head 481 passed, 2 ignored; the ignored 45 s lock test ran by hand and passed; the live contract file passed 5 of 5 on Paseo 0.22.4; race_run.py with 5 real processes gave 5 creates on bee-old and 1 create on head, with and without a record",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store",
+    "claimed_at": "2026-12-23T12:06:10.416Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "sync_ack": "tests only plus one knowledge edit; no behavior changed, so no bee-herding skill text changes",
+    "mistakes": [
+      {
+        "wrong": "an append script put the two register tests inside the last test function of worktree/tests.rs, so a green run did not contain them",
+        "better": "compare the test count with the number of tests added before reading a green",
+        "fix_at": "none"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "listed the compiled tests by name, which exposed two register tests that never ran"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran every new test on the old code and mutated the new code for the five that stayed green"
+      }
+    ],
+    "changed_lines": 415,
+    "report": {
+      "outcome": "Each Test matrix row has a test or a recorded run; the races are red on the old code and green on head; no product defect found",
+      "commit": "bb7d8467d6457b14c063b9470094ec6b9d4586aa",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "packages/bee-rs/crates/bee/tests/paseo_live_contract.rs",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store — green:red-first — 13 of the 18 new bin tests were red on the code before 96d58581f and the other 5 red under a mutation; on head 481 passed, 2 ignored; the ignored 45 s lock test ran by hand and passed; the live contract file passed 5 of 5 on Paseo 0.22.4; race_run.py with 5 real processes gave 5 creates on bee-old and 1 create on head, with and without a record",
+      "deviations": [
+        "5 of the 18 new bin tests are green on the old code because they guard behavior the old code already had (recorded background id, no --background flag, unreadable list outside Paseo, two workspaces, timed-out create); each was shown red by a mutation of the new code instead",
+        "the busy-lock test is #[ignore] because it waits the full 45 s lock budget; a fast default test pins that a second caller waits and creates nothing",
+        "the register tests are in worktree/tests.rs beside the current-directory helpers; registry.rs and herding/paseo.rs needed no edit",
+        "updated the-paseo-channel.md, which the cell did not list, as the knowledge delta; reserved first"
+      ],
+      "mistakes": [
+        "an append script put the two register tests inside the last test function of worktree/tests.rs, so a green run did not contain them — compare the test count with the number of tests added before reading a green — none"
+      ],
+      "found": [
+        "no real paid worker was started on 0.22.4: the cell action asks only for the read-only live list test, while the plan's Shape also names a live worker"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — listed the compiled tests by name, which exposed two register tests that never ran"
+      ],
+      "patch_id": "36050b55129f662affbfeaed1e305785ff256b49"
+    },
+    "found": [
+      "no real paid worker was started on 0.22.4: the cell action asks only for the read-only live list test, while the plan's Shape also names a live worker"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "each row of the Test matrix has a test or a recorded run",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs"
+          },
+          {
+            "requirement": "the concurrent tests are red on the old code and green on the new code",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T12:26:44.872Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

@@ -1,0 +1,152 @@
+{
+  "id": "p24-4",
+  "feature": "paseo-0224-support",
+  "lane": "standard",
+  "role": "test",
+  "title": "Stop the upkeep version test from failing with a busy script file",
+  "status": "capped",
+  "behavior_change": false,
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+  ],
+  "read_first": [
+    "docs/history/paseo-0224-support/CONTEXT.md",
+    "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md"
+  ],
+  "action": "The full suite of this feature failed one time in verbs::upkeep_group::tests::an_installed_binary_reporting_an_older_version_is_read_from_rs_info: left None, right Some((2.134.0, 2.135.0)). The leader measured 2 red of 40 runs of the upkeep_group tests alone. The test writes a script and runs it at once; a process that another test thread forks can hold the write handle, so the start fails with Text file busy (ETXTBSY) and binary_older_than_source gives None. First confirm that cause by a measurement. Then fix the mechanism in the test, with the method the pattern file names and the repo uses in herding/run.rs tests, not with a retry of the test. The second half of the test expects None, so a failed start also passes there: make it show that the script ran. Do not change product code. Show the result of 100 runs of the upkeep_group tests before and after. Write no code comments.",
+  "must_haves": {
+    "why": "The full suite must be green before the merge, and a test that fails by chance hides a real red.",
+    "out_of_scope": [
+      "Product code",
+      "Other tests with the same weakness: name them in found"
+    ],
+    "truths": [
+      "the upkeep_group tests are green in 100 of 100 runs",
+      "the second half of the test fails when the script does not start"
+    ],
+    "prohibitions": [
+      "No retry of the test and no ignore"
+    ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep_group::",
+  "decisions": [
+    "d4fa93de-29d5-4310-a939-0f6be803dd4c"
+  ],
+  "deps": [
+    "p24-3"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "tester_rule": true,
+  "trace": {
+    "worker": "p24-tester2",
+    "outcome": "The upkeep version test no longer races a busy script file: 3 red of 100 runs before, 0 of 100 after",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+      "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md",
+      "docs/knowledge/areas/okf-profile/overview.md"
+    ],
+    "deviations": [
+      "edited two knowledge files the cell did not list, reserved first: the flake pattern as the knowledge delta, and okf-profile/overview.md because it was suspect and anchors upkeep_group.rs; its text about the removed migrator, inject.mjs and the unbuilt index was corrected before the confirm",
+      "the 100-run loops start the built test binary directly from packages/bee-rs/crates/bee instead of calling cargo 100 times",
+      "amended the cell commit once, before the cap, to restore the scripts/ anchor",
+      "used --sync-ack for six suspect concepts that this cell did not read in full and did not confirm",
+      "sync-ack: the upkeep_group.rs edit is inside one test and changes no behavior these six concepts describe; four of them were suspect before from other changes; none was confirmed because none was fully re-verified here"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T12:41:22.289Z",
+    "behavior_change": false,
+    "verification_evidence": "red first: 3 of 100 runs of the built test binary failed before the fix; after it 0 of 100 failed; with a held write handle the second half is red; 45 tests in the group; knowledge_ratchet, pointer_integrity and specs_fence green for the docs; full suite not run",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep_group::",
+    "claimed_at": "2026-12-23T12:32:05.267Z",
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md",
+      "docs/knowledge/areas/okf-profile/overview.md"
+    ],
+    "sync_ack": "the upkeep_group.rs edit is inside one test and changes no behavior these six concepts describe; four of them were suspect before from other changes; none was confirmed because none was fully re-verified here",
+    "mistakes": [
+      {
+        "wrong": "removed the scripts/ directory anchor from okf-profile/overview.md and committed before running knowledge_ratchet, which went red",
+        "better": "run the ratchet test before the commit when a knowledge file changes",
+        "fix_at": "none"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md",
+        "changed": "a child /bin/cp creates the started file, instead of a rename or a retry"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-reproduce-first",
+        "changed": "measured the red rate and captured os error 26 before the fix, which also showed 5 hidden failed starts in the second half"
+      }
+    ],
+    "changed_lines": 42,
+    "report": {
+      "outcome": "The upkeep version test no longer races a busy script file: 3 red of 100 runs before, 0 of 100 after; the None half now fails when the script does not start",
+      "commit": "7a9c8662c686bafb38a83d025ae092c4c8550257",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+        "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md",
+        "docs/knowledge/areas/okf-profile/overview.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep_group:: — green:red-first — red first: 3 of 100 runs of the built test binary failed before the fix; after it 0 of 100 failed; with a held write handle the second half is red; 45 tests in the group; knowledge_ratchet, pointer_integrity and specs_fence green for the docs; full suite not run",
+      "deviations": [
+        "edited two knowledge files the cell did not list, reserved first: the flake pattern as the knowledge delta, and okf-profile/overview.md because it was suspect and anchors upkeep_group.rs; its text about the removed migrator, inject.mjs and the unbuilt index was corrected before the confirm",
+        "the 100-run loops start the built test binary directly from packages/bee-rs/crates/bee instead of calling cargo 100 times",
+        "amended the cell commit once, before the cap, to restore the scripts/ anchor",
+        "used --sync-ack for six suspect concepts that this cell did not read in full and did not confirm"
+      ],
+      "mistakes": [
+        "removed the scripts/ directory anchor from okf-profile/overview.md and committed before running knowledge_ratchet, which went red — run the ratchet test before the commit when a knowledge file changes — none"
+      ],
+      "found": [
+        "same weakness, seen by reading and not measured: Command starts of a script this process wrote in hooks/session_init.rs, hooks/session_role.rs and verbs/report.rs tests",
+        "doctor/tests.rs install_executable_script still stages with rename, which keeps the inode, so it narrows the race and does not close it",
+        "verbs/design_group.rs tests retry on ETXTBSY instead of removing the race",
+        "okf-profile/overview.md keeps the directory anchor scripts/, which now describes nothing; its removal must lower directory_anchor to 58 in tests/fixtures/knowledge_ratchet.json",
+        "suspect before this cell from other changes: onboarding/release-identity-and-version-parity.md, onboarding/status-display-vendoring.md, rust-runtime/overview.md, workflow-state/gates.md; their broad directory anchors make them suspect on almost every commit"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md — a child /bin/cp creates the started file, instead of a rename or a retry"
+      ],
+      "baseline": "before the fix: 3 red of 100 runs, all in this test; with a probe 21 red of 300, all Text file busy (os error 26), 5 of them in the second half that the old test passed; 0 red of 100 on a single thread",
+      "patch_id": "af101e0fa987438900ecec51de118409ae884d19"
+    },
+    "baseline": "before the fix: 3 red of 100 runs, all in this test; with a probe 21 red of 300, all Text file busy (os error 26), 5 of them in the second half that the old test passed; 0 red of 100 on a single thread",
+    "found": [
+      "same weakness, seen by reading and not measured: Command starts of a script this process wrote in hooks/session_init.rs, hooks/session_role.rs and verbs/report.rs tests",
+      "doctor/tests.rs install_executable_script still stages with rename, which keeps the inode, so it narrows the race and does not close it",
+      "verbs/design_group.rs tests retry on ETXTBSY instead of removing the race",
+      "okf-profile/overview.md keeps the directory anchor scripts/, which now describes nothing; its removal must lower directory_anchor to 58 in tests/fixtures/knowledge_ratchet.json",
+      "suspect before this cell from other changes: onboarding/release-identity-and-version-parity.md, onboarding/status-display-vendoring.md, rust-runtime/overview.md, workflow-state/gates.md; their broad directory anchors make them suspect on almost every commit"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the upkeep_group tests are green in 100 of 100 runs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          },
+          {
+            "requirement": "the second half of the test fails when the script does not start",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T12:41:36.653Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

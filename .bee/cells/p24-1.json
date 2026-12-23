@@ -4,7 +4,7 @@
   "lane": "standard",
   "role": "code",
   "title": "Give each worktree one Paseo workspace",
-  "status": "claimed",
+  "status": "capped",
   "behavior_change": true,
   "files": [
     "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
@@ -50,17 +50,166 @@
   "tester_rule": true,
   "trace": {
     "worker": "p24-impl",
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "outcome": "One checkout gets one Paseo workspace: locked create, stale-id replace, background-aware list, register records and registers",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs",
+      "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+      "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "deviations": [
+      "ensure_workspace now takes the listed rows and project id so that the project list runs before the lock",
+      "the lock name is a hash of the canonical target path so that a deep path cannot exceed the file name limit",
+      "confirmed three knowledge concepts whose only drift is this cell and that do not mention the changed behavior",
+      "corrected the stale sentence that said the runner never adopts an agent after a spawn timeout",
+      "sync-ack: skills/bee-herding names no Paseo workspace call, recorded workspace id or ls flag, so no skill text changes; the behavior is in the owning knowledge concept"
+    ],
     "friction": null,
-    "capped_at": null,
-    "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "capped_at": "2026-12-23T12:01:50.806Z",
+    "behavior_change": true,
+    "verification_evidence": "464 passed 1 ignored; real binary with fake paseo, before on main code 5 creates for 5 runs, head 1 create, register recorded the id; evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/paseo-0224-support/.bee/tmp/p24-1-race-evidence.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "9b420bf8-691c-4140-bd92-95404affbd41",
-    "verify_command": null,
-    "claimed_at": "2026-12-23T11:54:32.180Z"
-  }
+    "verify_command": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store",
+    "claimed_at": "2026-12-23T11:54:32.180Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+      "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md",
+      "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+      "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+    ],
+    "sync_ack": "skills/bee-herding names no Paseo workspace call, recorded workspace id or ls flag, so no skill text changes; the behavior is in the owning knowledge concept",
+    "mistakes": [
+      {
+        "wrong": "shell commands with cd and a variable write target were refused by the write guard",
+        "better": "use literal absolute paths in write commands",
+        "fix_at": "none"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-crash-site-versus-fault-site",
+        "changed": "put the lock in ensure_and_record, the shared create point, not in each caller"
+      }
+    ],
+    "changed_lines": 297,
+    "report": {
+      "outcome": "One checkout gets one Paseo workspace: locked create, stale-id replace, background-aware list, register records and registers",
+      "commit": "96d58581ffd97e171c8f9fddc1c79051b0ed0fc2",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs",
+        "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+        "docs/knowledge/areas/bee-herding/job-usage-and-cost-basis.md",
+        "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+        "docs/knowledge/areas/workflow-state/outcome-scorecard.md"
+      ],
+      "tests": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- paseo worktree::registry worktree::tests workspace_store — green:live — 464 passed 1 ignored; real binary with fake paseo, before on main code 5 creates for 5 runs, head 1 create, register recorded the id; evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/paseo-0224-support/.bee/tmp/p24-1-race-evidence.txt",
+      "deviations": [
+        "ensure_workspace now takes the listed rows and project id so that the project list runs before the lock",
+        "the lock name is a hash of the canonical target path so that a deep path cannot exceed the file name limit",
+        "confirmed three knowledge concepts whose only drift is this cell and that do not mention the changed behavior",
+        "corrected the stale sentence that said the runner never adopts an agent after a spawn timeout"
+      ],
+      "mistakes": [
+        "shell commands with cd and a variable write target were refused by the write guard — use literal absolute paths in write commands — none"
+      ],
+      "found": [
+        "the-paseo-channel.md is past 300 lines and has directory anchors skills/ and .pi/extensions/",
+        "other concepts anchoring run.rs and paseo.rs were already suspect from earlier drift and are not confirmed here"
+      ],
+      "patch_id": "38535f61aa27da180fdf8c4fd8bcf942021f3589"
+    },
+    "found": [
+      "the-paseo-channel.md is past 300 lines and has directory anchors skills/ and .pi/extensions/",
+      "other concepts anchoring run.rs and paseo.rs were already suspect from earlier drift and are not confirmed here"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 297 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "five concurrent runs in one worktree share one Paseo workspace, with a record and without one",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs"
+          },
+          {
+            "requirement": "bee worktree register makes the workspace record and shows the Paseo result",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs"
+          },
+          {
+            "requirement": "a recorded id that is not active is replaced; a background id and an unreadable list keep the id",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs"
+          },
+          {
+            "requirement": "an extra workspace is named and not archived",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T12:02:16.049Z",
+        "recorded_by": "9b420bf8-691c-4140-bd92-95404affbd41",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1-five-runs-share-one-workspace",
+            "status": "PASS",
+            "evidence": "race_run.py on a fresh head binary: 1 create, 1 workspace, 5 finished runs, with and without a record; bee-old: 5 creates"
+          },
+          {
+            "id": "t2-register-makes-record-and-shows-paseo",
+            "status": "PASS",
+            "evidence": "register_inside_paseo_records_the_worktree_and_its_workspace and register_succeeds_and_keeps_the_record_when_paseo_fails; reg_run.py printed the paseoWorkspace key and the text line"
+          },
+          {
+            "id": "t3-stale-id-replaced-background-and-unreadable-kept",
+            "status": "PASS",
+            "evidence": "tests for the stale, background and unreadable-list cases pass on head and are red on the old code or under a mutation"
+          },
+          {
+            "id": "t4-extra-named-not-archived",
+            "status": "PASS",
+            "evidence": "stderr names wks_extra with its archive command; no archive call ran and both workspaces stay"
+          },
+          {
+            "id": "p1-no-create-without-the-lock",
+            "status": "PASS",
+            "evidence": "a second caller made no create in the 45 s that the first held the lock, and got FIX: run the command again"
+          },
+          {
+            "id": "p2-no-archive-outside-teardown",
+            "status": "PASS",
+            "evidence": "the p24-1 diff adds no archive call; the fake Paseo counted 0 archives"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-23T12:26:44.891Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }
