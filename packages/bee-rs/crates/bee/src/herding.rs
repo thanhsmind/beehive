@@ -2950,6 +2950,65 @@ mod tests {
         }
     }
 
+    pub(super) struct Paseo0224Cli {
+        pub(super) agents: Value,
+    }
+
+    impl paseo::PaseoCli for Paseo0224Cli {
+        fn call(&self, args: &[String]) -> Result<String, String> {
+            let args: Vec<&str> = args.iter().map(String::as_str).collect();
+            if let Some(at) = args.iter().position(|a| *a == "--label") {
+                let label = args.get(at + 1).copied().unwrap_or_default();
+                if !label.contains('=') {
+                    return Err(serde_json::json!({"error": {
+                        "code": "INVALID_LABEL",
+                        "message": format!("Invalid label format: {label}"),
+                        "details": "Labels must include a non-empty key in key=value format"
+                    }})
+                    .to_string());
+                }
+            }
+            match args.as_slice() {
+                ["ls", "-a", "--global", "--json"] => Ok(self.agents.to_string()),
+                ["inspect", "--json", id] => self
+                    .agents
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|row| row["id"] == *id && row["archivedAt"].is_null())
+                    .map(|row| serde_json::json!({"Id": id, "Status": row["status"]}).to_string())
+                    .ok_or_else(|| format!("AGENT_NOT_FOUND: {id}")),
+                other => Err(format!("unexpected paseo call: {other:?}")),
+            }
+        }
+    }
+
+    #[test]
+    fn status_lists_untracked_agents_from_the_paseo_0_22_4_list() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let tracked = root.join(".bee").join("mailbox").join("job-tracked");
+        std::fs::create_dir_all(&tracked).unwrap();
+        std::fs::write(tracked.join("job.json"), r#"{"transport":"paseo","paseo_agent_id":"agent-tracked","round":1}"#).unwrap();
+        let fake = Paseo0224Cli {
+            agents: serde_json::json!([
+                {"id": "agent-tracked", "status": "running", "archivedAt": null, "labels": {"bee_job": "job-tracked"}},
+                {"id": "agent-untracked", "status": "idle", "archivedAt": null, "labels": {"bee_job": "job-gone"}},
+                {"id": "agent-archived", "status": "closed", "archivedAt": "2026-12-23T05:15:49.332Z", "labels": {"bee_job": "job-gone"}},
+                {"id": "agent-user", "status": "idle", "archivedAt": null, "labels": {}}
+            ]),
+        };
+
+        let (_exit, val, _lines) = status_with_panes_and_transport_and_paseo(
+            &["--main-root", root.to_str().unwrap(), "--json"],
+            None,
+            Some(None),
+            Some(&fake),
+        );
+
+        assert_eq!(val["untracked_paseo_agents"], serde_json::json!(["agent-untracked"]));
+    }
+
     #[test]
     fn status_shows_paseo_worker_states_and_blocked_permissions() {
         let tmp = tempfile::tempdir().unwrap();

@@ -3056,6 +3056,36 @@ mod tests {
         assert!(quiet_occupancy_from(root, None, None, now).is_fallback());
     }
 
+    fn occupancy_on_paseo_0_22_4(pane_list: Option<HashSet<String>>) -> wave_ledger::Occupancy {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        unresolved_worker_row(root, "job-live", "agent-live");
+        unresolved_worker_row(root, "job-archived", "agent-archived");
+        unresolved_worker_row(root, "job-pane", "%1");
+        let fake = crate::herding::tests::Paseo0224Cli {
+            agents: serde_json::json!([
+                {"id": "agent-live", "status": "running", "archivedAt": null, "labels": {"bee_job": "job-live"}},
+                {"id": "agent-archived", "status": "closed", "archivedAt": "2026-12-23T05:15:49.332Z", "labels": {"bee_job": "job-archived"}},
+                {"id": "agent-user", "status": "idle", "archivedAt": null, "labels": {}}
+            ]),
+        };
+        let (exit, occ, _) =
+            occupancy_with_panes_and_paseo(&["--main-root", root.to_str().unwrap()], Some(pane_list), Some(&fake));
+        assert_eq!(exit, ExitCode::SUCCESS);
+        occ
+    }
+
+    #[test]
+    fn occupancy_on_a_paseo_only_host_counts_the_non_archived_worker_live() {
+        assert_eq!(occupancy_on_paseo_0_22_4(None), wave_ledger::Occupancy::Live(1));
+    }
+
+    #[test]
+    fn occupancy_counts_pane_and_paseo_workers_together() {
+        let panes = HashSet::from(["%1".to_string()]);
+        assert_eq!(occupancy_on_paseo_0_22_4(Some(panes)), wave_ledger::Occupancy::Live(2));
+    }
+
     fn write_job(root: &Path, job_id: &str, agent: &str, result_status: Option<&str>) {
         let dir = root.join(".bee").join("mailbox").join(job_id);
         std::fs::create_dir_all(&dir).unwrap();

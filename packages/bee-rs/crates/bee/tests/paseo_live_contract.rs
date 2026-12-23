@@ -14,6 +14,8 @@ const INSPECT_KEYS: &[&str] = &[
     "LastUsage",
 ];
 
+const LS_KEYS: &[&str] = &["id", "archivedAt", "labels"];
+
 const FILE_KEYS: &[&str] = &["id", "labels", "lastStatus", "runtimeInfo", "persistence.nativeHandle"];
 
 fn paseo(args: &[&str]) -> Option<String> {
@@ -77,6 +79,20 @@ fn paseo_live_ls_answers_a_json_array() {
     let Some(version) = live() else { return };
     let listed = json(&["ls", "-a", "--json"], &version);
     assert!(listed.is_array(), "paseo ls -a --json is not a JSON array on Paseo {version}");
+}
+
+#[test]
+#[ignore]
+fn paseo_live_global_ls_rows_carry_the_keys_bee_reads() {
+    let Some(version) = live() else { return };
+    let listed = json(&["ls", "-a", "--global", "--json"], &version);
+    let rows = listed
+        .as_array()
+        .unwrap_or_else(|| panic!("paseo ls -a --global --json is not a JSON array on Paseo {version}"));
+    for row in rows {
+        require(row, LS_KEYS, "a paseo ls -a --global --json row", &version);
+    }
+    println!("Paseo {version}: {} rows carry {LS_KEYS:?}", rows.len());
 }
 
 #[test]
