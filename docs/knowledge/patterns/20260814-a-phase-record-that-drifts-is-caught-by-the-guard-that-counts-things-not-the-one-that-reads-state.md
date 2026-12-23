@@ -17,7 +17,7 @@ bee:
   signature_kind: "signature"
   signature: "close stops at the scribing-debt door: \\d+ behavior_change cell\\(s\\) uncaptured"
   signature_sample: "close stops at the scribing-debt door: 2 behavior_change cell(s) uncaptured (demo-4, demo-5)."
-  signature_source: "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs:5964"
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs:5982"
 ---
 
 # A drifted phase record is caught by the guard that counts things, never by the guard that reads state

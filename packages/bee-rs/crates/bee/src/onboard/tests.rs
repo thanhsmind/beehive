@@ -6972,6 +6972,7 @@ mod retired_opencode_cleanup {
     fn repo_init(fx: &Fixture) {
         git_ok(&fx.repo, &["init", "-q"]);
         git_ok(&fx.repo, &["config", "core.autocrlf", "false"]);
+        git_ok(&fx.repo, &["config", "maintenance.auto", "false"]);
     }
 
     fn commit(fx: &Fixture) {
@@ -7821,6 +7822,65 @@ mod retired_opencode_cleanup {
         assert_eq!(retired_items(&p, "plan"), Vec::<String>::new());
         assert_eq!(retired_rows(&p), vec![]);
         assert_eq!(retired_notices(&p), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_block_that_no_flag_can_force_removes_and_promises_nothing() {
+        let fx = old_project();
+        for root in [".claude", ".agents"] {
+            put(&fx, &format!("{root}/skills/.bee-skills-version.json"), b"{\"version\":\"odd\"}\n");
+        }
+        let before = tree_snapshot(&fx.repo);
+
+        for extra in [&[][..], &["--force-downgrade"][..]] {
+            let p = plan(&fx, extra);
+            assert_eq!(p["status"], "blocked_downgrade", "{p}");
+            assert_eq!(retired_items(&p, "plan"), Vec::<String>::new(), "{p}");
+            assert_eq!(retired_notices(&p), Vec::<String>::new(), "{p}");
+            let a = apply(&fx, extra);
+            assert_eq!(a["status"], "blocked_downgrade", "{a}");
+            assert_eq!(tree_snapshot(&fx.repo), before, "{extra:?}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_a_file_or_to_an_unreadable_folder_is_the_one_path_named() {
+        for rel in [".opencode", ".opencode/skills", ".opencode/agent", ".opencode/plugins"] {
+            for locked in [false, true] {
+                let fx = old_project();
+                let target = fx.root.parent().unwrap().join("target");
+                let moved = fx.root.parent().unwrap().join("moved");
+                std::fs::rename(here(&fx, rel), if locked { &target } else { &moved }).unwrap();
+                if !locked {
+                    std::fs::write(&target, "mine\n").unwrap();
+                }
+                std::os::unix::fs::symlink(&target, here(&fx, rel)).unwrap();
+                let before = tree_snapshot(&target);
+                let mode = locked.then(|| Mode::set(target.clone(), 0));
+                if mode.as_ref().is_some_and(|m| !m.enforced()) {
+                    return;
+                }
+
+                let payloads = [plan(&fx, &[]), apply(&fx, &[])];
+                assert_settled(&fx);
+                drop(mode);
+
+                let case = format!("{rel} {locked}");
+                for payload in &payloads {
+                    let rows = retired_rows(payload);
+                    assert_eq!(rows.len(), 1, "{case}: {rows:?}");
+                    assert_eq!(rows[0].0, "linked", "{case}: {rows:?}");
+                    assert!(rows[0].1.starts_with(&format!("{rel}: behind a link")), "{case}: {rows:?}");
+                    assert_eq!(retired_notices(payload).len(), 1, "{case}: {payload}");
+                }
+                assert!(here(&fx, rel).is_symlink(), "{case}");
+                assert_eq!(tree_snapshot(&target), before, "{case}");
+                if !locked {
+                    assert_eq!(std::fs::read(&target).unwrap(), b"mine\n", "{case}");
+                }
+            }
+        }
     }
 
     #[test]
