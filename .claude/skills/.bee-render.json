@@ -48,7 +48,7 @@
     },
     {
       "name": "bee-formal-verifying",
-      "sha256": "28ab13ad45f8b6aa9c10deaf5b60eec0b8ed261e51ae27ef61d0d6083321ff65"
+      "sha256": "f71113c3129e3c475bdbb64b733957cd35d564724021f0eca10c4eeea6be7277"
     },
     {
       "name": "bee-herding",
@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "17dff90158d358f53e7935cd95e883b674c1f2d1d40a264adc92672ac0c7c107"
+      "sha256": "8e31983fe37ffc39ed6389a8bde239a54d036aec128f33acd6b18f6b636b5ec6"
     },
     {
       "name": "bee-tdd",

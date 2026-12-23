@@ -19,7 +19,7 @@ bee:
 
 Read when: You need to understand how `agy` (Antigravity CLI 1.5.17+) is wired into bee, how `bee hook agy-belt` translates payloads and tool calls, or how onboarding merges `.agents/hooks.json`.
 
-`agy` is the fifth bee runtime (floor: Antigravity CLI `1.5.17`). It takes the same named exclusion from the hook catalog that OpenCode and Pi take: no `Runtime::Agy` enum variant and no generated projection file. Its belt is `.agents/hooks.json` plus `bee hook agy-belt`.
+`agy` is a bee runtime (floor: Antigravity CLI `1.5.17`). It takes the same named exclusion from the hook catalog that Pi takes: no `Runtime::Agy` enum variant and no generated projection file. Its belt is `.agents/hooks.json` plus `bee hook agy-belt`.
 
 ## What agy Reads
 
@@ -102,4 +102,4 @@ Pitfall, integration tests run from an `agy` shell: a test that spawns `bee` wit
 - The onboarding template gives `team.agy` the same herding roles as `team.pi`, and `bee doctor` includes an `agy` wiring row that names `bee onboard --apply` as the fix.
 - Granting workspace trust in `agy` remains the owner's one-time manual step.
 
-The shipped `only-agy` team profile puts every role for the four runtimes in its team table (`claude`, `codex`, `pi`, `agy`; not `opencode`) on `agy` herding agents (`agy-hydrogen`, `agy-carbon`, `agy-neon`, `agy-neon-high`); owners apply it per project with `bee team use only-agy` or globally with `bee team use only-agy --global` (see [shipped team profiles](../onboarding/team-profiles.md); team-profiles D1, D3, D5).
+The shipped `only-agy` team profile puts every role for the four runtimes in its team table (`claude`, `codex`, `pi`, `agy`) on `agy` herding agents (`agy-hydrogen`, `agy-carbon`, `agy-neon`, `agy-neon-high`); owners apply it per project with `bee team use only-agy` or globally with `bee team use only-agy --global` (see [shipped team profiles](../onboarding/team-profiles.md); team-profiles D1, D3, D5).

@@ -80,7 +80,7 @@ Progress is tracked in the [coverage table](#coverage) below.
 
 - **Where this repo lives.** The plan was a sibling repository. bee's own write guard refuses every write outside the worktree and refuses `git init` at idle, so the set lives at `docs/product-description/` inside beehive, committed through beehive's git. It can be moved out later; nothing in it links outside itself except source citations.
 - **The surface is a fresh host repo, not beehive itself.** beehive runs with `gate_bypass` at normal and its own config; the documents describe the seeded defaults (`gate_bypass: false`, all six hooks on). Where beehive's own setup differs, that is a variant, noted in the document that owns the setting.
-- **Runtime is Claude Code.** Codex and OpenCode projections exist; a document notes a Codex difference only where the behavior differs (no SessionEnd event, `spawn_agent` matcher, advisory-only events). OpenCode's hand-written plugin is out of scope.
+- **Runtime is Claude Code.** Codex projections exist; a document notes a Codex difference only where the behavior differs (no SessionEnd event, `spawn_agent` matcher, advisory-only events).
 - **`bee dev *` and `bee rs-info` are out of scope.** They build and inspect bee itself; they are not part of the host-repo experience. `scripts/release.sh` likewise.
 - **Skills are described as one layer, not one document per skill.** The skills are instructions to the agent; the observable product is the CLI and hooks. `cross-cutting/skills-layer.md` describes how skills route work and drive commands; the prose of each skill is not restated.
 - **The fleet crate has no document.** It is a library inside the binary; its behavior surfaces only through the commands that use it.

@@ -81,7 +81,7 @@ The guards are instantaneous deciders — there is no extended phase to interrup
 | The store unavailable | The postures above: coordination state fails closed, permission inputs fail open, the missing binary announces itself and passes. |
 | The session going away | The holds and claims a dead session leaves behind keep denying until its heartbeat goes stale; the write-policy guard stops counting it once its record reads released, closed, or stale. |
 | A sibling changing the target | That is what the coordination guards exist for; the deny names the holder and the wait-or-coordinate remedy. Never write through it; never wait it out in silence. |
-| The channel changing | Codex advisory events never emit a block — on that runtime the same guards can only warn; the write guard's hard denies ride the events Codex does gate. The OpenCode plugin is out of scope. |
+| The channel changing | Codex advisory events never emit a block — on that runtime the same guards can only warn; the write guard's hard denies ride the events Codex does gate. |
 
 ## Interactions with other systems
 

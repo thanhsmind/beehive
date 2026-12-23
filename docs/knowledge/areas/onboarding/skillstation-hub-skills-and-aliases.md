@@ -135,7 +135,7 @@ cannot change their result (skillstation-onboard-aliases D6).
   `bee-principle-*` directory of the engine skills source on the hub. Only when
   all are active does the repo-claude target (`.claude/skills`) drop them from
   its source list, so the ordinary deletion domain removes the local copies;
-  the codex, opencode, plugin and legacy global targets keep theirs. A principle
+  the codex, plugin and legacy global targets keep theirs. A principle
   that is missing or not active keeps every local copy and adds one
   `skipped_skills` row with target `skillstation-principles`. A hub that
   answers and a hub that cannot be read are different cases; the next rule
@@ -186,12 +186,12 @@ cannot change their result (skillstation-onboard-aliases D6).
   when its SKILL.md carries the alias marker for its own name and hub mode drops
   it from the sources. Without that exception each onboard deleted the alias and
   the next wrote it again, and the installer recheck never reached `up_to_date`
-  (skillstation-human-skills D4). Codex, opencode, the plugin trees and the
+  (skillstation-human-skills D4). Codex, the plugin trees and the
   legacy global targets keep the five (skillstation-human-skills D5).
 - The same set also holds nine added engine skills: `bee-unslop`,
   `bee-researching`, `bee-knowledge-setup`, `bee-knowledge-upkeep`,
   `bee-verifying`, `bee-verify-upkeep`, `bee-wayfinding`, `bee-grooming` and
-  `bee-deploying`. They follow every rule above unchanged, and codex, opencode,
+  `bee-deploying`. They follow every rule above unchanged, and codex,
   plugin and legacy global targets keep them (skillstation-more-skills D1, D3).
 - An alias copies the engine skill's `disable-model-invocation` value, read from
   the frontmatter rendered for claude and true only for the literal `true`.
@@ -217,7 +217,7 @@ cannot change their result (skillstation-onboard-aliases D6).
   one skip row per skill with the reason and exits 0, the same contract as the
   onboard publish skip. `alias <id>` exits non-zero instead, because an explicit
   request that cannot work must say so (skillstation-aliases D7).
-- Claude Code only. Codex, opencode and the plugin trees keep their local
+- Claude Code only. Codex and the plugin trees keep their local
   copies (skillstation-aliases D8, skillstation-principles D1).
 - The alias body needs the `skillstation` CLI or the skillstation MCP server on
   the host; when neither works, it tells the user to run

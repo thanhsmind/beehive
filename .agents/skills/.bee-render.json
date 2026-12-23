@@ -64,7 +64,7 @@
     },
     {
       "name": "bee-formal-verifying",
-      "sha256": "28ab13ad45f8b6aa9c10deaf5b60eec0b8ed261e51ae27ef61d0d6083321ff65"
+      "sha256": "f71113c3129e3c475bdbb64b733957cd35d564724021f0eca10c4eeea6be7277"
     },
     {
       "name": "bee-grooming",
@@ -280,7 +280,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "f5602e240687517c8e34514d20fc801a33d9fc794b285f0c67a1e3bb863dc5eb"
+      "sha256": "a113aa0e281fb7ace18fc1f36ee8a95f203f8a0b6acc0a46c23297897406c309"
     },
     {
       "name": "bee-tdd",
@@ -300,11 +300,11 @@
     },
     {
       "name": "bee-verify-upkeep",
-      "sha256": "b3b594ea4963945d407a1d2d96d79af8bfbeb99d0b0dbf67e66c42ecc6d4a4d7"
+      "sha256": "2ef4018df313d2ed94e9d8760610eaf65d4d7e67943494376cdcb1b1432b9e9f"
     },
     {
       "name": "bee-verifying",
-      "sha256": "30eda846df76e5f0c1ce0f375cf0d75cfa39532d4c5d94976153c870978160dd"
+      "sha256": "789d0f4fd8d35584e19a020fc1465546f3455309a4d1e30016ddf3e61c56b2c8"
     },
     {
       "name": "bee-wayfinding",

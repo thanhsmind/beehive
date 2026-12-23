@@ -25,8 +25,8 @@ Run it by that **literal path**, with the `bash` prefix, from the repo root (the
 real checkout or a worktree of it — the script resolves the repo from its own
 location, so cwd only has to make the path above resolve). The prefix is not
 decoration: this source copy is executable, but bee renders `0644` copies of it
-into `.claude/skills/verify-app/`, `.agents/skills/verify-app/` and
-`.opencode/skills/verify-app/`, where a bare path fails with `Permission
+into `.claude/skills/verify-app/` and
+`.agents/skills/verify-app/`, where a bare path fails with `Permission
 denied`. `bash <path>` runs from either. Never put the path in a shell variable:
 `"$C" put ...` is refused — see Gotchas.
 

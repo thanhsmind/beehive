@@ -125,7 +125,7 @@ What does turn the guard off is a configuration key: `hooks.write-guard: false`.
 | The store unavailable (corrupt JSON, hook binary missing) | Fail-open, both ways: a missing `.bee/bin/bee` prints `bee: hook binary missing (.bee/bin/bee)` and the read proceeds unguarded; a corrupt config reads as absent, which leaves the guard *enabled* (the toggle needs an explicit `false`). Corruption never turns the secret guard off by accident. |
 | The session going away (heartbeat, lease expiry, release) | No effect. Privacy holds no lease, no claim, and no record. |
 | A sibling changing the target | A sibling cannot change a privacy answer — there is nothing stored to change. A sibling can create or delete the file; the guard matches the path, so a deleted file's path is denied just the same. |
-| The channel changing (piped, `--json`, Codex, run from a hook) | Under Codex the write guard rides the events Codex gates; advisory events never block, so on that runtime the same rule can only warn. The OpenCode plugin is out of scope. |
+| The channel changing (piped, `--json`, Codex, run from a hook) | Under Codex the write guard rides the events Codex gates; advisory events never block, so on that runtime the same rule can only warn. |
 
 ## Interactions with other systems
 

@@ -111,7 +111,7 @@ required state, commands, and observable proof.
   `$PI_SESSION_ID`, gets seat-named injected results, reads `report_path`, and
   records the advisor synthesis.
 
-Runtime parity across supported runtimes (Claude, Codex, OpenCode, and Pi) is
+Runtime parity across supported runtimes (Claude, Codex, Pi, and agy) is
 exercised through both CLI driving recipes and automated harness contract suites
 (`cargo test -p bee --test pi_plugin_contracts` for Pi lifecycle, early write denial,
 gate preview, proof line verification, and concurrent herding allocations).

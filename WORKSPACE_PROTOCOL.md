@@ -29,7 +29,7 @@ HUMAN_DECISION_BOUNDARIES:
 
 PROTECTED_AREAS:
 - .bee/*.json and .bee/*.jsonl change only through the bee CLI
-- the vendored skill trees (.claude/skills, .agents/skills, .claude-plugin/skills, .codex-plugin/skills, .opencode/skills) change only through bee dev regen from skills/
+- the vendored skill trees (.claude/skills, .agents/skills, .claude-plugin/skills, .codex-plugin/skills) change only through bee dev regen from skills/
 - .claude-plugin/plugin.json and .codex-plugin/plugin.json change only through scripts/release.sh
 - docs/history/codex-harness-hardening/release-manifest.json changes only through bee dev release-manifest --write
 - docs/knowledge/index.md and the area index files change only through bee knowledge index

@@ -1,9 +1,9 @@
 {
   "dangling_code_path": 347,
-  "directory_anchor": 59,
+  "directory_anchor": 56,
   "evidence_ref_missing_path": 1,
   "invalid_evidence_state": 12,
   "long_concept": 30,
-  "missing_read_when": 289,
+  "missing_read_when": 287,
   "not_canonical": 65
 }

@@ -113,48 +113,14 @@ Cờ cần biết (`agy --help`, smoke-test 2026-07-14):
 
 > **Chưa dùng cli cho slot `generation` để CHẠY CELL.** Đo được 2026-07-14: cwd của một CLI ngoài **không phải** repo root (agy tự dời sang sandbox riêng của nó), nên các lệnh `.bee/bin/bee` bằng đường dẫn tương đối sẽ chạy vào một thư mục `.bee/` **ma** — reservation, cap, kết quả verify đều ghi vào nơi bee không đọc, trong khi worker vẫn báo done. Đường gather (chỉ đọc) thì an toàn; đường thực thi cell đang chờ lập kế hoạch lại.
 
-## 6. `opencode-review` — reviewer qua opencode CLI
-
-Chưa smoke-test trên máy này (opencode chưa cài) — cờ lấy từ docs opencode.ai, kiểm lại bằng `opencode run --help` trước khi tin.
-
-```json
-"models": {
-  "claude": {
-    "extraction": "haiku",
-    "generation": "sonnet",
-    "review": {
-      "kind": "cli",
-      "command": "bash -lc 'opencode run --agent plan -m anthropic/claude-opus-4-6 \"$(cat)\"'"
-    }
-  }
-}
-```
-
-Worker implement (ghi được file):
-
-```json
-"generation": {
-  "kind": "cli",
-  "command": "bash -lc 'opencode run --agent build --auto -m anthropic/claude-sonnet-4-6 \"$(cat)\"'"
-}
-```
-
-Cờ cần biết:
-
-- `opencode run "<message>"` — prompt cũng là tham số, **không có stdin** ([issue #25508](https://github.com/anomalyco/opencode/issues/25508) còn mở) → lại dùng `"$(cat)"`.
-- `-m/--model` theo dạng `provider/model` (`anthropic/claude-opus-4-6`, `openai/gpt-5.5`…).
-- `--agent plan` = không sửa file (read-only cho reviewer); `--agent build` + `--auto` = auto-approve, dùng cho worker.
-- Siết cứng hơn thì khai báo agent riêng trong `opencode.json`: `"permission": { "edit": "deny", "bash": "deny" }`.
-- Không có `-o` → lấy kết quả từ stdout; `--format json` nếu muốn parse.
-
 ## Ràng buộc chung cho mọi executor ngoài
 
 - **Prompt luôn đi qua stdin** từ `.bee/workers/<cell-id>.prompt.md` (giao kèo dispatch trong `bee-swarming`). CLI nào không đọc stdin thì bọc `bash -lc '... "$(cat)"'` — đừng nhét prompt thẳng vào command trong config.
 - `"$(cat)"` truyền prompt qua argv nên vẫn dính trần ARG_MAX; prompt cực dài (đính kèm diff to) thì cân nhắc rút gọn contract file hoặc dùng cơ chế attach file của chính CLI đó.
-- Slot `review` phải **read-only** (`--mode plan` / `--agent plan` / `-s read-only`); chỉ slot `generation` mới được quyền ghi, và giới hạn trong repo — không lấy bypass toàn máy làm mặc định.
+- Slot `review` phải **read-only** (`--mode plan` / `-s read-only`); chỉ slot `generation` mới được quyền ghi, và giới hạn trong repo — không lấy bypass toàn máy làm mặc định.
 - Mọi `[DONE]` từ executor ngoài đều bị orchestrator chạy lại verify + frozen-judge (decision 0018/0019), không có ngoại lệ.
 
-## 7. `budget` — tiết kiệm tối đa
+## 6. `budget` — tiết kiệm tối đa
 
 Review rơi về generation (chấp nhận mất reviewer độc lập — hợp lane tiny/small):
 
@@ -166,15 +132,15 @@ Review rơi về generation (chấp nhận mất reviewer độc lập — hợp
 
 ## Config demo chạy được ngay
 
-Muốn một file `.bee/config.json` hoàn chỉnh thay vì ghép từng khối: [`.bee/config-sample-cli-executors.json`](../.bee/config-sample-cli-executors.json) — `generation` đi qua **agy** (`Gemini 3.5 Flash (High)`), `review` đi qua **opencode** (read-only), `extraction` giữ `haiku`. Copy đè `.bee/config.json` là chạy.
+Muốn một file `.bee/config.json` hoàn chỉnh thay vì ghép từng khối: [`.bee/config-sample-cli-executors.json`](../.bee/config-sample-cli-executors.json) — `generation` đi qua **agy** (`Gemini 3.5 Flash (High)`), `review` đi qua herd **claude-sonnet**, `extraction` giữ `haiku`. Copy đè `.bee/config.json` là chạy.
 
-Đã kiểm 2026-07-14: `resolveTier` đọc file này ra `generation -> cli`, `review -> cli` với command nguyên vẹn, và đúng lệnh `generation` trong đó chạy qua transport stdin của bee trả về kết quả thật. Chỉ copy khi máy đã cài `agy`/`opencode` — thiếu CLI thì mọi dispatch worker sẽ fail.
+Đã kiểm 2026-07-14: `resolveTier` đọc file này ra `generation -> cli` với command nguyên vẹn, và đúng lệnh `generation` đó chạy qua transport stdin của bee trả về kết quả thật. Slot `review` trong file không phải `cli` mà là một herd (`{ "kind": "herding", "agent": "claude-sonnet" }`), chạy trong pane qua `bee herding run`. Chỉ copy khi máy đã cài `agy`/`claude` — thiếu CLI thì mọi dispatch worker sẽ fail.
 
-## Herd registry: agy + opencode + pi
+## Herd registry: agy + pi
 
-Seam khác: [`.bee/config-sample-herding-agents.json`](../.bee/config-sample-herding-agents.json) — không phải tier `cli` (gather-only) mà là `herding.agents`, tức worker **ghi code thật** trong pane herdr. Sample đặt ba nhà cung cấp cạnh nhau: `agy-flash`, `opencode-auto` / `opencode-sonnet`, `pi-auto` / `pi-sonnet`.
+Seam khác: [`.bee/config-sample-herding-agents.json`](../.bee/config-sample-herding-agents.json) — không phải tier `cli` (gather-only) mà là `herding.agents`, tức worker **ghi code thật** trong pane herdr. Sample đặt các nhà cung cấp cạnh nhau: `agy-flash`, `pi-auto` / `pi-sonnet`, `claude-sonnet`.
 
-Token 0 của mỗi entry chính là `--kind` của herdr; herdr 0.8.2 nhận cả `opencode` lẫn `pi`, nên không cần sửa bee. Cờ "đừng hỏi" theo từng hãng: `claude --permission-mode bypassPermissions`, `agy --dangerously-skip-permissions`, `opencode --auto`, `pi -a` (pi không có popup quyền; `-a` là để trust file project-local). Một agent dừng lại hỏi giữa chừng sẽ treo pane tới khi hết idle timeout.
+Token 0 của mỗi entry chính là `--kind` của herdr; herdr 0.8.2 nhận `pi`, nên không cần sửa bee. Cờ "đừng hỏi" theo từng hãng: `claude --permission-mode bypassPermissions`, `agy --dangerously-skip-permissions`, `pi -a` (pi không có popup quyền; `-a` là để trust file project-local). Một agent dừng lại hỏi giữa chừng sẽ treo pane tới khi hết idle timeout.
 
 ## Cockpit trên tmux
 

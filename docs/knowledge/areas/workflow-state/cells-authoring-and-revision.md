@@ -60,7 +60,7 @@ parentheses for cold readers). The remembered-sequence failure mode — source
 shipped without the chain — is closed by construction. The chain writes
 byproducts beyond a cell's named scope by design (cell-preflight cpf-1,
 2026-08-17): the skill-tree render syncs every rendered target
-(`.agents/skills/*`, `.claude/skills/*`, `.opencode/skills/*`) and the
+(`.agents/skills/*`, `.claude/skills/*`) and the
 onboarding apply touches its ledger record, so a unit whose scope names the
 skill sources and the manifest record need not enumerate those mirrors —
 they ride the mandated regen, not the unit's own edit set.

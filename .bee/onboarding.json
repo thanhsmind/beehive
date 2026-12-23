@@ -140,13 +140,6 @@
         "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
         "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
         "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
-      },
-      ".opencode/skills/supervisor-haiku": {
-        "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
-        "RESULTS.md": "0d8fdcba8c67060577432269edb2143645ba239d392d6c4738ce7ea480c798f9",
-        "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
-        "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
-        "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
       }
     }
   },
@@ -173,5 +166,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-23T16:49:58.284Z"
+  "updated_at": "2026-12-23T17:14:20.178Z"
 }

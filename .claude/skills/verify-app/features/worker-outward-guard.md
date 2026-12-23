@@ -2,7 +2,7 @@
 
 The write guard refuses three outward-facing shell commands from any call whose working
 directory is a linked git worktree: `git push`, a `gh` command that is not on the read-only
-list, and a nested `claude`/`codex`/`pi`/`opencode` launch. It holds in every phase, and the
+list, and a nested `claude`/`codex`/`pi`/`opencode` launch (`opencode` is a safety rule, not support). It holds in every phase, and the
 location decides rather than the caller — a human in their own worktree is refused too. The
 main checkout is unchanged. One key, `guards.worker_outward` read from the MAIN checkout's merged config layers (`.bee/config.json` / `config.local.json`), turns the three refusals off. The full read-only list lives in
 `docs/config-reference.md` § `guards.worker_outward`.

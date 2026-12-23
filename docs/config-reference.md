@@ -54,7 +54,7 @@ bee picks a worker model by **the job the work is**, never by how expensive the 
 
 > **Was `models` until 2026-09-09 (team-config-rename D1/D2).** The block is the leader's *roster* — which agent does which job — not a list of model ids, and the old name made agents read it as one. The old key is still read as an **alias**: when `team` is absent, `models` is folded into it at load; when both are present, `team` wins and `models` is ignored. A config that still says `models` gets one `note legacy_models_key` line from `bee doctor --runtime <rt>` and one line in the session preamble's *Dispatch door* section. `bee models show` still works and prints one notice on stderr; `bee team show` is the verb. The alias is removed only by a separate release with its own decision (firing condition: trigger `every-host-bee-dogfoods-or-onboards-has-m__0b1c2a7a`).
 
-`team` is keyed by runtime first (Claude Code, Codex, and OpenCode name models differently; Pi names no model at all — it names a herding agent, see [Pi](#pi--teampi-is-herding-only)), then by role name:
+`team` is keyed by runtime first (Claude Code and Codex name models differently; Pi names no model at all — it names a herding agent, see [Pi](#pi--teampi-is-herding-only)), then by role name:
 
 ```jsonc
 {
@@ -169,29 +169,11 @@ Every role slot — a seeded one, `review`, `advisor`, or a name you invented �
   | `inherited-or-unknown` | session model (escalated cell) or runtime without per-agent selection (Codex default) |
   | `native-requested` | capability probe confirmed the runtime accepted the native model override |
 
-### Runtimes: Claude Code, Codex, OpenCode, Pi, and agy — and everything else
+### Runtimes: Claude Code, Codex, Pi, and agy — and everything else
 
-`team` accepts **five runtime keys: `claude`, `codex`, `opencode`, `pi`, and `agy`** — the runtimes bee ships hooks or a guard belt, rendered skills, and a dispatch door for (opencode-support D1; pi-support D5 added `pi`; agy-runtime D1 added `agy`). Any other top-level runtime key (e.g. `"gemini"`) is still **silently ignored**: not an error, just dead config that never resolves.
+`team` accepts **four runtime keys: `claude`, `codex`, `pi`, and `agy`** — the runtimes bee ships hooks or a guard belt, rendered skills, and a dispatch door for (pi-support D5 added `pi`; agy-runtime D1 added `agy`). Any other top-level runtime key (e.g. `"gemini"`) is still **silently ignored**: not an error, just dead config that never resolves.
 
-- **OpenCode** names models as `provider/model` ids (e.g. `"opencode/big-pickle"` on the zero-config `opencode/*` free provider this machine ships out of the box) — a real catalog id, the same way Codex takes its real model ids, never a Claude-style family alias. There is no per-call model override on OpenCode's dispatch (`task`) tool, so `team.opencode.{code,read,extraction,generation,review}` is consumed **structurally**: each `.opencode/agent/bee-{build,gather,extract,review}.md` worker file pins its role's model directly in that file's own `model:` frontmatter (today hand-authored to match this key, not yet rendered by a `bee dev` generator the way `.claude/agents/*.md` is), so a wrong-role dispatch is unrepresentable rather than caught after the fact. Example:
-
-  ```jsonc
-  {
-    "team": {
-      "opencode": {
-        "code": "opencode/big-pickle",                 // bee-build
-        "read": "opencode/ling-3.0-tiny-free",         // bee-gather
-        "extraction": "opencode/ling-3.0-tiny-free",   // bee-extract (historical tail)
-        "generation": "opencode/big-pickle",           // historical tail
-        "review": "opencode/nemotron-3-ultra-free"     // bee-review
-      }
-    }
-  }
-  ```
-
-  Named constraint: the free `opencode/*` provider carries no documented quality tiering, so the mapping above is a size-name heuristic ("tiny" → the read roles, "ultra" → review), not an empirically verified capability ladder — swap in real provider/model ids once a paid provider is configured.
-
-That does *not* mean other CLIs are unusable — they plug in through the **external-executor slot shape** on whichever runtime you actually run the session in. Example, routing the review slot of a Claude Code session through OpenCode:
+That does *not* mean other CLIs are unusable — they plug in through the **external-executor slot shape** on whichever runtime you actually run the session in. Example, routing the review slot of a Claude Code session through the Codex CLI:
 
 ```json
 {
@@ -203,7 +185,7 @@ That does *not* mean other CLIs are unusable — they plug in through the **exte
       "generation": "sonnet",
       "review": {
         "kind": "cli",
-        "command": "bash -lc 'opencode run --model anthropic/claude-opus \"$(cat)\"'",
+        "command": "codex exec --sandbox read-only --ephemeral -",
         "promptVia": "stdin"
       }
     }
@@ -211,7 +193,26 @@ That does *not* mean other CLIs are unusable — they plug in through the **exte
 }
 ```
 
-Two rules travel with every cli-shaped slot: it is **gather/review/advisor-only** — cell *execution* against a cli slot is refused (`cli_tier_gather_only`), so implementation work never rides an executor bee cannot supervise — and `promptVia` must state how the prompt reaches the process (`"stdin"`, or the `"$(cat)"` wrapper for CLIs that only take argv), never guessed from the command string. A ready-to-run demo with **agy** (generation) and **opencode** (review) lives at [`.bee/config-sample-cli-executors.json`](../.bee/config-sample-cli-executors.json); per-flag reasoning and more presets: [`docs/model-presets.md`](model-presets.md).
+Two rules travel with every cli-shaped slot: it is **gather/review/advisor-only** — cell *execution* against a cli slot is refused (`cli_tier_gather_only`), so implementation work never rides an executor bee cannot supervise — and `promptVia` must state how the prompt reaches the process (`"stdin"`, or the `"$(cat)"` wrapper for CLIs that only take argv), never guessed from the command string. A ready-to-run demo with **agy** (generation) and a herding agent (review) lives at [`.bee/config-sample-cli-executors.json`](../.bee/config-sample-cli-executors.json); per-flag reasoning and more presets: [`docs/model-presets.md`](model-presets.md).
+
+### OpenCode support ended
+
+bee does not support OpenCode. It is not a runtime key, has no belt and no rendered skills.
+
+- **The old key.** A `team.opencode` or `models.opencode` key can stay. bee does not edit it, does not seed it and does not fail on it. No dispatch resolves it. `bee team show` lists a configured table as an extra runtime with no built-in defaults.
+- **The cleanup.** An upgrade removes a bee file in `.opencode/` only when bee can prove that it is unchanged and the `HEAD` commit holds the same bytes. It follows no link. A skill is one unit: when one of its files fails a check, the whole skill folder stays. A second upgrade changes nothing. A file that you restore from git goes again on the next upgrade.
+- **The guards.** OpenCode sessions in the project run without bee guards after the upgrade.
+- **Kept files.** Each kept unit is named in `skills.skipped` with target `retired-opencode` and one of these reasons:
+
+| Slug | Reason as printed, after the file names | What to do |
+|---|---|---|
+| `not-committed` | `not in the last commit - it stays untouched; commit it and upgrade again, or delete it` | Commit it, or delete it. |
+| `edited` | `edited, or bee cannot prove that it is unchanged - it stays untouched; keep it as your own file, or delete it` | Keep it, or delete it. |
+| `linked` | `behind a link - it stays untouched; remove the link yourself` | Remove the link. |
+| `no-git` | `no git commit to restore it from - it stays untouched; delete it by hand` | Delete it. |
+
+- **Limit.** A checkout that git gives other line ends does not hold the `HEAD` bytes on disk, so it keeps its files.
+- **The external program.** A `herding.agents` entry or a `cli` slot can still start any external program, `opencode` too. bee does not look inside it: no bee hook or belt guards that session. A `cli` slot stays gather, review and advisor only. The worker guards still refuse a worker that starts `opencode` itself.
 
 ### Pi — `team.pi` is herding-only
 
@@ -432,7 +433,7 @@ The **top-level** `advisor` key (old "advisor mode") was removed in v0.1.23 (dec
 | `staging_before_merge` | whether the repo uses the staging mixing ground; explicit `true` turns it on repo-wide so `bee staging add`/`bee staging rebuild` work. Leaving the key absent or setting it `false` makes both refuse `STAGING_DISABLED` — staging is opt-in — so the repo runs feature worktree -> `uat` gate -> main with no staging step. A non-boolean value refuses `STAGING_CONFIG_INVALID`. This key does not touch the `uat` gate itself — the `uat` gate stays exactly as `uat_stop` configures it | absent means OFF |
 | `dogfood_repos` | foreign repos whose feedback digest `bee feedback collect`/`rank` (and the [handbook/evolving.md](handbook/evolving.md) loop) fold in — see below | `null` (local digest only) |
 | `product_root` | where the project's PRODUCT docs live (`docs/backlog.md`, `docs/specs/`, the product README) when they are NOT beside `.bee/` — a path relative to the bee root, or absolute. For the "workshop + nested product repo" (repo-divorce) topology where `.bee/` sits one level above the product's own git repo. Unset ⇒ the bee root (every ordinary single-root repo is unaffected). A set-but-missing path warns loudly to stderr rather than silently reading nothing. `.bee/*` runtime state and `docs/history/` (bee's own workshop trail) are never affected — only the product's own docs. | unset ⇒ bee root |
-| `skillstation.principles` | where the Claude Code runtime gets the `bee-principle-*` skills: `"local"` keeps them in `.claude/skills`; `"hub"` serves them from the Skillstation hub through the MCP tool `skill_get`. Claude Code only: Codex, opencode and the plugin trees keep their local copies. One `scripts/install.sh --skillstation` (or `bee onboard --skillstation --apply`) switches a project: it sets this key to `"hub"` in `.bee/config.json`, publishes the principles and removes the local copies in the same run; a failed publish keeps them and reports one skipped entry. Without the flag install leaves the mode as it is. `bee orient` names principles in every project from an index built into bee (skillstation-principles D1-D3, D8-D10) | `"local"` (also when absent) |
+| `skillstation.principles` | where the Claude Code runtime gets the `bee-principle-*` skills: `"local"` keeps them in `.claude/skills`; `"hub"` serves them from the Skillstation hub through the MCP tool `skill_get`. Claude Code only: Codex and the plugin trees keep their local copies. One `scripts/install.sh --skillstation` (or `bee onboard --skillstation --apply`) switches a project: it sets this key to `"hub"` in `.bee/config.json`, publishes the principles and removes the local copies in the same run; a failed publish keeps them and reports one skipped entry. Without the flag install leaves the mode as it is. `bee orient` names principles in every project from an index built into bee (skillstation-principles D1-D3, D8-D10) | `"local"` (also when absent) |
 | `doc_viewer` | opt-in URL prefix for a local doc viewer (e.g. mdview) — `base_url` + `project` join as `<base_url>/p/<project>/<repo-relative-path>`, so the agent gives a clickable URL instead of a bare path — see below | unset ⇒ bare paths |
 | `herding` | `agent_command` / `control_command` — the runtime adapter for `bee herding run`/`--continue` (one external agent as a cell-execution worker), `bee herding interrupt`, `bee herding cancel`, `bee herding wave`, and `bee herding control-loop`; both keys are optional and independent. Canonical doc, not duplicated here: [skills/bee-herding/references/operational-invariants.md](../skills/bee-herding/references/operational-invariants.md) | absent ⇒ today's `claude` spawn, unchanged |
 | `herding.supervisor_runtime` | selects the supervisor observer runtime: `"claude"` (default) or `"pi"` (paseo-pi-hardening D9). With `"pi"`, runs `team.pi.supervisor` under `worker-guard` with `BEE_SUPERVISOR_ALLOWED`. | `"claude"` |
@@ -474,7 +475,7 @@ a human working in their own worktree is refused exactly as an execution worker 
    `api` with an explicit GET (`-f`/`-F` fields are allowed then), and `api graphql` with no
    `mutation` in the query. A verb that is not on this list is refused, and so is a `gh` alias —
    the guard cannot read what an alias expands to.
-3. **A nested agent launch** — `claude`, `codex`, `pi` or `opencode` as the command word, through
+3. **A nested agent launch** — `claude`, `codex`, `pi` or `opencode` (a safety rule, not support) as the command word, through
    `env`, `npx`, `bunx`, `sudo`, `nohup` or `timeout` too. The one exemption is the command
    `bee dispatch prepare` itself returns: a line starting with a configured
    `models.<runtime>.<name>.command`, or `codex exec` carrying `--sandbox read-only` / `-s read-only`.
@@ -771,7 +772,7 @@ Clean JSON — paste into `.bee/config.json` and edit values (keep any existing 
 
 The full, copyable version of this file lives at [`.bee/config-sample.json`](../.bee/config-sample.json) — it carries every key bee actually reads, each with a `_doc` note, plus a `dogfood_repos` example. `product_root` is documented there but deliberately left unset: a set-but-missing path warns on every read, so it is the one key you add only when the topology needs it.
 
-A second, ready-to-run demo lives at [`.bee/config-sample-cli-executors.json`](../.bee/config-sample-cli-executors.json): the same file with the `generation` slot dispatched to **agy** (Antigravity, `Gemini 3.5 Flash (High)`) and `review` to **opencode**, both wrapped in `bash -lc '… "$(cat)"'` because neither CLI reads the worker prompt from stdin. Copy it only if those CLIs are installed — otherwise every worker dispatch fails. Presets and the per-flag reasoning: [`docs/model-presets.md`](model-presets.md).
+A second, ready-to-run demo lives at [`.bee/config-sample-cli-executors.json`](../.bee/config-sample-cli-executors.json): the same file with the `generation` slot dispatched to **agy** (Antigravity, `Gemini 3.5 Flash (High)`) wrapped in `bash -lc '… "$(cat)"'` because that CLI does not read the worker prompt from stdin, and the `review` slot sent to the `claude-sonnet` herding agent. Copy it only if those CLIs are installed — otherwise every worker dispatch fails. Presets and the per-flag reasoning: [`docs/model-presets.md`](model-presets.md).
 
 > **`ceiling` has no entry** — it is not a role name and never was configurable. The strongest model is always the one you run the session on, and a cell reaches it through `bee cells escalate`, not through this file.
 >
