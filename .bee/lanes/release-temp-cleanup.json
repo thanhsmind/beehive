@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"release-temp-cleanup\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"release-temp-cleanup\" (lane).",
+  "next_action": "Merged into main at 8d9076f; capture what settled, then bee close --feature release-temp-cleanup, then write the handoff and continue in this session.",
   "created_at": "2026-12-23T04:30:18.590Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -23,12 +23,5 @@
     "rationale": "One script, one function",
     "updated_at": "2026-12-23T04:30:18.631Z",
     "feature": "release-temp-cleanup"
-  },
-  "merge_ready": {
-    "since": "2026-12-23T04:33:26.846Z",
-    "branch": "wt/release-temp-cleanup",
-    "worktree_id": "release-temp-cleanup",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
