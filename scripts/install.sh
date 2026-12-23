@@ -767,10 +767,10 @@ case "$BEE_BIN" in
   *.exe) HOST_BEE_NAME="bee.exe" ;;
   *)     HOST_BEE_NAME="bee" ;;
 esac
-cp "$BEE_BIN" "$TARGET_DIR/.bee/bin/$HOST_BEE_NAME" \
-  || fail "Could not install the binary into $TARGET_DIR/.bee/bin/"
-chmod +x "$TARGET_DIR/.bee/bin/$HOST_BEE_NAME" 2>/dev/null || true
 HOST_BEE="$TARGET_DIR/.bee/bin/$HOST_BEE_NAME"
+NEW_BEE="$HOST_BEE.new.$$"
+{ cp "$BEE_BIN" "$NEW_BEE" && chmod +x "$NEW_BEE" && mv -f "$NEW_BEE" "$HOST_BEE"; } \
+  || { rm -f "$NEW_BEE"; fail "Could not install the binary into $TARGET_DIR/.bee/bin/"; }
 
 
 # 4. transition the selected plugin, then re-probe and revalidate before onboarding.

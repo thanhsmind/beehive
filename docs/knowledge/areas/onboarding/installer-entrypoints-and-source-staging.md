@@ -109,6 +109,8 @@ D5). Find the current flag list with `scripts/install.sh --help`.
 
 ## Edge Cases Settled
 
+- Read this when an install in a worktree changed the binary of the main checkout. A worktree has `.bee/bin/bee` as a link to that binary. A plain copy onto the name wrote through the link. Both installers thus copy to a new name in the same folder and rename it onto `.bee/bin/bee`, which replaces the link (install-link-safe D1).
+
 - A non-interactive install run (no usable terminal) without the explicit accept-all option fails safe: it stops with guidance naming that option, never a crash — the terminal probe performs a real open, not a permission-bit check.
 
 **A shim's own banner is stdout, and stdout is what a script parses.** `mise`

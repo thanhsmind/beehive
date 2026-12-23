@@ -5217,13 +5217,13 @@
     },
     {
       "path": "scripts/install.ps1",
-      "sha256": "3fab3fc800a6bd32e30f2a88eb1b8519a069290476bd37583121a8a0c2761057",
+      "sha256": "d155e7ba31e9a905ad489e0d13dceb25fd3b879515a084bac93b65250d23fa20",
       "mode": "644",
       "role": "distribution_tool"
     },
     {
       "path": "scripts/install.sh",
-      "sha256": "586ee0b6f8a1b9871d3b8ee08a42611f68166a7942fa214a3bec08482ea0aba0",
+      "sha256": "46bc57c65acd029d34063abda1e22240fef7a8b3d4adb2e4c47d105735e65658",
       "mode": "644",
       "role": "distribution_tool"
     },
