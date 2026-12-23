@@ -1,0 +1,67 @@
+{
+  "id": "p24-2",
+  "feature": "paseo-0224-support",
+  "lane": "standard",
+  "role": "writer",
+  "title": "Consolidate this feature's knowledge and write its delivery",
+  "status": "open",
+  "files": [
+    "docs/knowledge/**",
+    "docs/history/paseo-0224-support/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/paseo-0224-support/CONTEXT.md",
+    "docs/history/paseo-0224-support/plan.md"
+  ],
+  "action": "Run the writer consolidation step on this feature: run `bee knowledge consolidate --feature paseo-0224-support`. Dedupe and trim the deltas the cells wrote, anchor each concept to the code it describes, never restate code, and write docs/history/paseo-0224-support/delivery.md listing the concepts changed and why, one line each. Run `bee knowledge index` so that the index is current, then `.bee/bin/bee knowledge check` green. One commit. A tester cell follows; it adds tests only.",
+  "must_haves": {
+    "why": "docs/knowledge is the state layer; a concept that lags the code misleads the next reader.",
+    "out_of_scope": [
+      "code",
+      "skills/"
+    ],
+    "truths": [
+      "area and pattern concepts describe the feature's changes, anchored to code",
+      "docs/history/paseo-0224-support/delivery.md lists every concept the feature changed"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/paseo-0224-support/delivery.md",
+        "substantive": "the feature's delivery record"
+      }
+    ],
+    "key_links": [
+      "the delivery lands in the same merge as the code"
+    ],
+    "prohibitions": [
+      "No restating of code in area concepts"
+    ]
+  },
+  "verify": ".bee/bin/bee knowledge check",
+  "decisions": [
+    "d4fa93de-29d5-4310-a939-0f6be803dd4c"
+  ],
+  "deps": [
+    "p24-1"
+  ],
+  "affects_skills": [],
+  "affects_specs": [
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md"
+  ],
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}
