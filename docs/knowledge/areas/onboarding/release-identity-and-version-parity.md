@@ -213,6 +213,8 @@ disagree.
   (`write_skill_stamp`), so the applied list names every file that apply writes (onboard-upgrade-safety D2).
   A root that keeps a skill (R33), has its `bee-hive` skipped, or has a failed
   write gets neither file, so it does not claim a version it does not hold.
+  An apply that changes nothing also leaves `.bee/onboarding.json` as it is; only
+  a real change moves its `updated_at`.
 - **R32** — A write that fails in the project gives exit 1, status `write_failed`, a reason and `failed` rows, and the recorded version does not move (onboard-upgrade-safety D3).
   A failed write in the user home is a skipped row, because the project upgrade
   is complete without it. A failed `.bak` backup stops the write of its file.
