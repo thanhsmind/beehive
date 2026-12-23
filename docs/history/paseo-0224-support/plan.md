@@ -201,6 +201,9 @@ Epic map: one epic, the Paseo workspace of a worktree. One slice: p24-1, p24-2, 
 | p24-1 | Give each worktree one Paseo workspace | paseo_ws.rs, registry.rs, herding/paseo.rs, herding/run.rs, two knowledge concepts | — | five workers started together share one workspace; `bee worktree register` names the workspace | the scoped tests and the real process race |
 | p24-2 | Consolidate the knowledge and write the delivery | docs/knowledge/**, docs/history/paseo-0224-support/delivery.md (new) | p24-1 | the knowledge store describes the new behavior | `.bee/bin/bee knowledge check` |
 | p24-3 | Test the workspace contract with races and a live worker | tests in paseo_ws.rs, registry.rs, paseo.rs, run.rs, tests/paseo_live_contract.rs | p24-1, p24-2 | each contract has a test that is red on the old code | the scoped tests, red on main and green on head, and the live contract test |
+| p24-4 | Stop the upkeep version test from failing with a busy script file | upkeep_group.rs (tests only) | p24-3 | the full suite does not fail by chance | 100 green runs of the test group |
+
+Amended 2026-12-23: p24-4 was added because the full suite failed one time in this test and the leader measured 2 red of 40 runs.
 
 ```json
 [
@@ -347,6 +350,46 @@ Epic map: one epic, the Paseo workspace of a worktree. One slice: p24-1, p24-2, 
   "deps": [
    "p24-1",
    "p24-2"
+  ],
+  "affects_skills": [],
+  "affects_specs": []
+ },
+ {
+  "id": "p24-4",
+  "feature": "paseo-0224-support",
+  "lane": "standard",
+  "role": "test",
+  "title": "Stop the upkeep version test from failing with a busy script file",
+  "status": "open",
+  "behavior_change": false,
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+  ],
+  "read_first": [
+   "docs/history/paseo-0224-support/CONTEXT.md",
+   "docs/knowledge/patterns/20260825-a-flake-is-a-defect-in-the-tests-mechanism.md"
+  ],
+  "action": "The full suite of this feature failed one time in verbs::upkeep_group::tests::an_installed_binary_reporting_an_older_version_is_read_from_rs_info: left None, right Some((2.134.0, 2.135.0)). The leader measured 2 red of 40 runs of the upkeep_group tests alone. The test writes a script and runs it at once; a process that another test thread forks can hold the write handle, so the start fails with Text file busy (ETXTBSY) and binary_older_than_source gives None. First confirm that cause by a measurement. Then fix the mechanism in the test, with the method the pattern file names and the repo uses in herding/run.rs tests, not with a retry of the test. The second half of the test expects None, so a failed start also passes there: make it show that the script ran. Do not change product code. Show the result of 100 runs of the upkeep_group tests before and after. Write no code comments.",
+  "must_haves": {
+   "why": "The full suite must be green before the merge, and a test that fails by chance hides a real red.",
+   "out_of_scope": [
+    "Product code",
+    "Other tests with the same weakness: name them in found"
+   ],
+   "truths": [
+    "the upkeep_group tests are green in 100 of 100 runs",
+    "the second half of the test fails when the script does not start"
+   ],
+   "prohibitions": [
+    "No retry of the test and no ignore"
+   ]
+  },
+  "verify": "cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep_group::",
+  "decisions": [
+   "d4fa93de-29d5-4310-a939-0f6be803dd4c"
+  ],
+  "deps": [
+   "p24-3"
   ],
   "affects_skills": [],
   "affects_specs": []
