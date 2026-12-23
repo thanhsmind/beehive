@@ -2963,5 +2963,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-23T23:12:48.299Z"
+  },
+  "remove-opencode": {
+    "capped": 6,
+    "dropped": 0,
+    "archived_at": "2026-12-23T23:12:54.322Z"
   }
 }
