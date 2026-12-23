@@ -1,0 +1,77 @@
+{
+  "id": "rmoc-5",
+  "feature": "remove-opencode",
+  "title": "Remove OpenCode from the live docs and skills",
+  "lane": "high-risk",
+  "role": "writer",
+  "deps": [
+    "rmoc-3"
+  ],
+  "decisions": [
+    "d47382b2-0810-417a-b5ed-8386dc1eac7a",
+    "81d0fa3f-b015-4275-ad91-6716bd3d88ed",
+    "491b9599-6684-41fa-8674-2f3fc8acc48d",
+    "e97b5471-6203-42a1-a796-f661253a447c",
+    "87bf385a-eb21-42f6-adaa-e0fa59fcdcca",
+    "2a7cf304-a0a0-4e58-b9ee-2743f7454dc3",
+    "3912d766-779b-4ca7-a270-e4a7e5d4397c"
+  ],
+  "files": [
+    "README.md",
+    "LLM.md",
+    "WORKSPACE_PROTOCOL.md",
+    "docs/*.md",
+    "docs/product-description/**",
+    "docs/knowledge/**",
+    "skills/**",
+    ".bee/verify/**",
+    ".claude/skills/**",
+    ".agents/skills/**",
+    ".claude-plugin/skills/**",
+    ".codex-plugin/skills/**",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    "docs/history/remove-opencode/delivery.md",
+    ".bee/onboarding.json"
+  ],
+  "read_first": [
+    "docs/history/remove-opencode/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Find each live text with rg -n -i opencode over the listed paths. State the present behavior: bee runs on Claude, Codex, Pi and agy. A herding.agents entry or a cli slot can still start any external program, opencode too: keep one short section for that use in docs/config-reference.md or docs/model-presets.md, and correct the text around the links to the config samples. Do not touch docs/history (except delivery.md of this feature and the generated manifest), docs/decisions, docs/backlog.md, docs/briefs, cells or lanes. In knowledge concepts remove the rules that are only about OpenCode and keep each rule for another runtime; keep decision ids in frontmatter as provenance. Add to docs/knowledge/areas/onboarding/release-identity-and-version-parity.md the rules of D3 and D4, cited as remove-opencode D3 and remove-opencode D4, each on one line. State D2 in the belt concept and D5 in the verify-pipeline area, D6 in the worker outward guard concept. A pattern whose lesson is general stays, with its OpenCode story as history. Change the skills only in skills/ and .bee/verify, then run bee dev regen; commit the trees that it makes and restore a hub render that this work did not change in .claude/skills. Add a short part, OpenCode support ended, to docs/config-reference.md: the unused key, the cleanup, the kept reasons and the external program. Add the release-note text for the next version to delivery.md. State one limit: a checkout that git gives other line ends keeps its files. delivery.md: what a project sees on upgrade, the kept reasons, what to do, and that a herding.agents entry or cli slot that names the opencode program still works. Use Simplified Technical English. Finish with the list of each hit that stays and why.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test pointer_integrity --test principle_index_parity --test class_playbook_parity --test rule_index_parity --test verification_contract_parity --test skill_command_refs",
+  "must_haves": {
+    "why": "A reader must not find an option that is gone.",
+    "out_of_scope": [
+      "docs/history of other features"
+    ],
+    "truths": [
+      "No live doc or skill offers OpenCode as a runtime",
+      "The onboarding concept states D3 and D4",
+      "docs/config-reference.md tells an owner what the end of support means"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files",
+      "No commit on main"
+    ]
+  },
+  "behavior_change": false,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

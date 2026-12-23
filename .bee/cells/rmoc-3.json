@@ -1,0 +1,102 @@
+{
+  "id": "rmoc-3",
+  "feature": "remove-opencode",
+  "title": "Remove OpenCode from the other commands and the repo tree",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rmoc-6"
+  ],
+  "decisions": [
+    "d47382b2-0810-417a-b5ed-8386dc1eac7a",
+    "491b9599-6684-41fa-8674-2f3fc8acc48d",
+    "2a7cf304-a0a0-4e58-b9ee-2743f7454dc3"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/session_identity.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/doctor.rs",
+    "packages/bee-rs/crates/bee/src/doctor/tests.rs",
+    "packages/bee-rs/crates/bee/src/herding/control_loop.rs",
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/models_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/protocol.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/models.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+    "packages/bee-rs/crates/bee/src/devtools/mod.rs",
+    "packages/bee-rs/crates/bee/src/devtools/skill_trees.rs",
+    "packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs",
+    "packages/bee-rs/crates/bee/src/devtools/install_support.rs",
+    "packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs",
+    "packages/bee-rs/crates/bee/src/devtools/release_manifest.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verification_contract_parity.rs",
+    ".opencode/**",
+    ".pi/extensions/bee-guard/index.ts",
+    ".pi/extensions/bee-guard/hooks.ts",
+    ".bee/config-sample-herding-agents.json",
+    ".bee/config-sample-cli-executors.json",
+    ".bee/config-sample-herding-tmux.json",
+    ".bee/onboarding.json",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/store.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/build.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/tests.rs"
+  ],
+  "read_first": [
+    "docs/history/remove-opencode/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Remove OpenCode from each listed file. RUNTIMES in drivers/models.rs loses it; a config that still names it must behave like any other extra runtime key, with no error, in team show, status, dispatch prepare for claude, and config reads. The doctor loses its row; the distribution and merge-plugin-state flags lose the value; in devtools/skill_trees.rs, which checks only the skills that bee itself ships, the marker label opencode is refused like any unknown label; onboard/render.rs keeps it as a retired label for project skills (rmoc-6), do not change that. dead_chain_keys in drivers/models.rs today reads only the runtimes in RUNTIMES, so a chain key that only team.opencode uses would get a new warning: count the roles and models of each runtime key in the raw team config, and add a test. The skill-root search lists lose .opencode/skills, but SKILL_PROJECTION_PREFIXES in hooks/write_guard/guards.rs is a permission to stage files, not a search list: rmoc-6 set it to .opencode/ so that a project can commit the cleanup; keep it and its tests. The worktree move text for OpenCode goes; an unknown runtime gets the general text. Keep the word opencode in hooks/worker_guard.rs, in OUTWARD_AGENTS of hooks/write_guard/checks.rs and in their tests (D6); do not edit these. In a test that uses opencode only as a sample runtime name, use another runtime and keep the assertion. In release_manifest.rs drop the .opencode/plugins root. Clean this repo with the product: run the two first steps of bee dev regen with the built binary (the skill tree render, then onboard --repo-root . --apply; read devtools/mod.rs for the exact steps), so that the cleanup of rmoc-6 removes the unchanged files and the .opencode rows of .bee/onboarding.json. Put the output in the report. Use git rm only for a tracked file that stays, and name each one with the kept reason. Never edit .bee/onboarding.json by hand. The two .pi files: change only the text that names OpenCode; keep each NAMED EXCLUSION line. Config samples: remove the entries that start the opencode program and keep valid JSON; no slot may name a removed agent, so point models.claude.generation of the herding sample and the review slot of the executor sample at another agent in the same file. Keep pi-opencode-free: it is a Pi agent. A herding.agents entry or a cli slot of a project that names the opencode program must resolve as before, because bee passes any program through; add a test for it in drivers/tests.rs. registry_payload.json: change only the text of the --runtime flag. Commit only what this work changes; restore any other change in .claude/skills. Finish with rg -n -i opencode over src, tests, .github, .pi, scripts and packages/bee and explain each hit that stays. Also: validate_agent_files_drift in verbs/status_full/store.rs has a parameter _raw_config that nothing reads since rmoc-2; remove it with the reads in build.rs that only fed it, and keep any error behavior of those reads that another check needs. The test doctor::design_skill_tests::doctor_design_skill_is_ok_when_the_skill_is_installed is red since rmoc-2; the loop near doctor.rs:1833 still wants .opencode/skills, and this cell makes it green. Do NOT run bee dev regen as a whole and do NOT write docs/history/codex-harness-hardening/release-manifest.json: the 2.136.2 release session holds that file. The leader refreshes it before the merge, after the hold ends. Write no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --bin bee --test pi_plugin_contracts --test registry_contracts --test verification_contract_parity --test belt_parity_contracts",
+  "must_haves": {
+    "why": "A red OpenCode test or install must not stop this repo again.",
+    "out_of_scope": [
+      "docs",
+      "skills text"
+    ],
+    "truths": [
+      "No product code outside the worker guards, the staging permission and the cleanup module names OpenCode",
+      "A fallback chain key that only team.opencode uses gives no new warning",
+      "The repo tracks no file under .opencode/"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files",
+      "No commit on main"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "claimed",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rmoc-w3",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+    "verify_command": null,
+    "claimed_at": "2026-12-23T16:46:12.818Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null
+  }
+}

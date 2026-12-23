@@ -47,21 +47,55 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "deploy-rel21362",
     "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "The first run stopped before the push on the OpenCode sidecar pin; opencode-sidecar-pin fixed it",
+      "GitHub had no free macOS arm64 machine, so the leader ran only the failed job of release-binaries again and then resumed the script at the same tag",
+      "sync-ack: Release execution; no owned behavior changed"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-23T16:48:31.049Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "the script printed its final OK; https://github.com/thanhsmind/beehive/actions/runs/51368638772",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
-    "verify_command": null,
-    "claimed_at": "2026-12-23T14:51:55.160Z"
-  }
+    "verify_command": "bash scripts/release.sh 2.136.2 && bee dev release-manifest --check",
+    "claimed_at": "2026-12-23T14:51:55.160Z",
+    "knowledge_delta": [],
+    "sync_ack": "Release execution; no owned behavior changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "commit_pending": "The release commit is made by scripts/release.sh and carries no cell trailer",
+    "changed_lines": 274,
+    "report": {
+      "outcome": "bee 2.136.2 is published: tag v2.136.2 on 303b7f0af, five binaries and SHA256SUMS",
+      "commit": "303b7f0af",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.136.2 && bee dev release-manifest --check — green:live — the script printed its final OK; https://github.com/thanhsmind/beehive/actions/runs/51368638772",
+      "deviations": [
+        "The first run stopped before the push on the OpenCode sidecar pin; opencode-sidecar-pin fixed it",
+        "GitHub had no free macOS arm64 machine, so the leader ran only the failed job of release-binaries again and then resumed the script at the same tag"
+      ],
+      "patch_id": "1fe0a9b95fbcad3e9e45ee1b2b5f8ed659904139"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

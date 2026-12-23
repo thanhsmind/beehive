@@ -1,0 +1,94 @@
+{
+  "id": "rmoc-1",
+  "feature": "remove-opencode",
+  "title": "Move the belt parity test off OpenCode, turn it on, and give CI one verify job",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [],
+  "decisions": [
+    "81d0fa3f-b015-4275-ad91-6716bd3d88ed",
+    "87bf385a-eb21-42f6-adaa-e0fa59fcdcca"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs",
+    "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs",
+    "packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs",
+    "packages/bee-rs/crates/bee/tests/registry_contracts.rs",
+    ".github/workflows/ci.yml",
+    ".github/workflows/windows.yml"
+  ],
+  "read_first": [
+    "docs/history/remove-opencode/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Make tests/belt_parity_contracts.rs from the parity test in tests/opencode_plugin_contracts.rs (fn three_belt_parity_every_blocking_rule_hits_helper_claude_codex_and_opencode) and only the helpers that it needs. Keep the derived rule inventory, the derived verdict shapes, the helper, Claude, Codex and Pi signals, and the unparseable-verdict check for each belt that parses the output of bee. Remove each OpenCode signal. Give the test a name with no OpenCode and no ignore mark. Read each other test in the old file: when one also proves a rule for Claude, Codex or Pi that no other test proves, move it too. One is known: the Pi half of advisory_gaps_the_plugin_does_not_wire_are_named_not_silent must move, because no Pi test checks it. List your verdict for each test in the report. Then delete tests/opencode_plugin_contracts.rs with git rm. In tests/pi_plugin_contracts.rs and tests/registry_contracts.rs change only the text that names the old file. When the parity test is red for Claude, Codex or Pi after it is on, do not weaken it: report [BLOCKED] with the exact rule, shape and belt. Prove the test: in a copy under .bee/tmp, remove the write-guard route of the Pi belt and see it go red. CI, in the same commit: in ci.yml remove the matrix, the OpenCode install step and its comment, and the matrix part of the condition of the issue step; the result is one job named verify. In windows.yml remove the install step and its comment. The new file carries no code comments.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test belt_parity_contracts --test pi_plugin_contracts --test registry_contracts",
+  "must_haves": {
+    "why": "The parity check of three live runtimes is off today.",
+    "out_of_scope": [
+      "Any product code"
+    ],
+    "truths": [
+      "The parity test for the helper, Claude, Codex and Pi runs with no ignore mark",
+      "A Pi test names each advisory hook that the Pi belt does not wire",
+      "The Linux CI file has one verify job, with the issue filer and no OpenCode install"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No edit outside the listed files",
+      "No commit on main"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rmoc-w1",
+    "outcome": "The parity test runs for the helper, Claude, Codex and Pi; CI has one Linux verify job",
+    "files_changed": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/windows.yml",
+      "packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs",
+      "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs",
+      "packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs",
+      "packages/bee-rs/crates/bee/tests/registry_contracts.rs"
+    ],
+    "deviations": [
+      "sync-ack: rmoc-5 updates the four knowledge files that name the deleted test"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T16:06:57.796Z",
+    "behavior_change": false,
+    "verification_evidence": "141 passed, the three test files that this cell changes",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e517611e-0923-46c6-8b15-a7e7f8a30edb",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test belt_parity_contracts --test pi_plugin_contracts --test registry_contracts",
+    "claimed_at": "2026-12-23T15:55:13.003Z",
+    "knowledge_delta": [],
+    "sync_ack": "rmoc-5 updates the four knowledge files that name the deleted test",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 3607,
+    "report": {
+      "outcome": "The parity test runs for the helper, Claude, Codex and Pi; CI has one Linux verify job",
+      "commit": "743e73fbf0d0929714c5043e5fbad28e0be434ee",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/windows.yml",
+        "packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs",
+        "packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs",
+        "packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs",
+        "packages/bee-rs/crates/bee/tests/registry_contracts.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml --test belt_parity_contracts --test pi_plugin_contracts --test registry_contracts — green:unit — 141 passed, the three test files that this cell changes",
+      "deviations": [],
+      "patch_id": "49a683441f7393ab1d663ea1a84b636d02a5be3f"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

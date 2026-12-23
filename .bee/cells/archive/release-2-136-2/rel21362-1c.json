@@ -1,0 +1,110 @@
+{
+  "id": "rel21362-1c",
+  "feature": "release-2-136-2",
+  "title": "Check the published 2.136.2 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21362-1"
+  ],
+  "decisions": [
+    "fcfe27c0-9362-4a76-9f46-ce6f4a047b7f",
+    "4a5e4ce1-8886-4d91-92c4-0db05faa3473"
+  ],
+  "files": [
+    "docs/history/release-2-136-2/reports/rel21362-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-136-2/CONTEXT.md",
+    "docs/history/release-2-136-2/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: both plugin manifests on main report 2.136.2; tag v2.136.2 exists locally and on origin (git ls-remote --tags origin v2.136.2); the GitHub release v2.136.2 lists the five binaries and SHA256SUMS (gh release view v2.136.2 --json assets); the release-binaries run for v2.136.2 concluded success. Write each check with its command and output to docs/history/release-2-136-2/reports/rel21362-1c.md and commit it with the trailer cell: rel21362-1c. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.136.2 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the four checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "check-rel21362",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/release-2-136-2/reports/rel21362-1c.md"
+    ],
+    "deviations": [
+      "sync-ack: Report file only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T16:54:12.755Z",
+    "behavior_change": false,
+    "verification_evidence": "printed 6: five binaries and SHA256SUMS; https://github.com/thanhsmind/beehive/actions/runs/51368638772",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+    "verify_command": "gh release view v2.136.2 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-23T16:48:31.573Z",
+    "knowledge_delta": [],
+    "sync_ack": "Report file only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 253,
+    "report": {
+      "outcome": "The published 2.136.2 release passes the four checks and four more",
+      "commit": "1e753b906",
+      "files": [
+        "docs/history/release-2-136-2/reports/rel21362-1c.md"
+      ],
+      "tests": "gh release view v2.136.2 --json assets --jq '.assets | length' — green:live — printed 6: five binaries and SHA256SUMS; https://github.com/thanhsmind/beehive/actions/runs/51368638772",
+      "deviations": [],
+      "skipped": [
+        "the macOS, Windows and Linux arm64 binaries were checked by checksum only"
+      ],
+      "patch_id": "82de3491667ba221158e221a5265c4a13ac489f2"
+    },
+    "skipped": [
+      "the macOS, Windows and Linux arm64 binaries were checked by checksum only"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 253 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the report shows each of the four checks with its command and output",
+            "artifact": "docs/history/release-2-136-2/reports/rel21362-1c.md"
+          }
+        ],
+        "recorded_at": "2026-12-23T16:54:12.830Z",
+        "recorded_by": "34e3e563-4ab7-4113-a066-4212b31f43aa",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 69248,
+    "cached": 647472,
+    "total": 716720,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 69248,
+        "cached": 647472,
+        "total": 716720
+      }
+    },
+    "jobs": [
+      "job-1798044514216-291360-1"
+    ]
+  }
+}
