@@ -103,7 +103,7 @@ That refusal stays for an explicit limit, because a default every repo now carri
 `bee herding run` checks both before it starts a worker, and `bee dispatch prepare` checks them when the role resolves to a herding agent.
 The doctrine has no fixed worker count: a wave fans out disjoint cells up to this same limit, and the leader holds native (Agent-tool) workers to the same number, which no code counts (machine-sized-waves D1).
 Both count occupancy with `quiet_occupancy`, which prints nothing and writes nothing; the `occupancy` verb is not used here because it prints and marks orphans.
-Paseo agents count as live even when no pane list is available.
+Paseo agents count as live even when no pane list is available, except an agent that Paseo lists as `closed` or `error` (paseo-live-count D6).
 The refusals are `limits.concurrency` (with `live`, `limit`, `retryable: true` and a fix), `limits.unverifiable` (only a fallback count exists while an explicit concurrency limit is set), `limits.depth`, and `limits.memory`.
 `limits.memory` fires when `MemAvailable` in `/proc/meminfo` is below `herding.limits.min_free_mem_gb` (default 4, whole GB; `0` turns the check off).
 It carries `available_gb`, `min_free_gb`, `retryable: true` and a fix (device-aware-cap D2).

@@ -14,7 +14,7 @@ const INSPECT_KEYS: &[&str] = &[
     "LastUsage",
 ];
 
-const LS_KEYS: &[&str] = &["id", "archivedAt", "labels"];
+const LS_KEYS: &[&str] = &["id", "status", "archivedAt", "labels"];
 
 const FILE_KEYS: &[&str] = &["id", "labels", "lastStatus", "runtimeInfo", "persistence.nativeHandle"];
 

@@ -518,6 +518,10 @@ Run them with this command:
 cargo test -- --ignored paseo_live
 ```
 
+The row key `status` is required because a missing status counts as live: if Paseo renames the key, dead workers fill the limit again and no unit test sees it.
+
+Read the number of tests that ran. With a cargo target shared between checkouts, `running 0 tests` with exit 0 was the binary of another checkout (seen 2026-12-23); `touch` the test file and run again.
+
 ## Pointers
 
 - Paseo configuration and command builder: `packages/bee-rs/crates/bee/src/herding/paseo.rs`.

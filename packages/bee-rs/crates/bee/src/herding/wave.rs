@@ -3087,6 +3087,45 @@ mod tests {
         assert_eq!(occupancy_on_paseo_0_22_4(Some(panes)), wave_ledger::Occupancy::Live(2));
     }
 
+    fn occupancy_for_paseo_statuses(statuses: &[Option<&str>]) -> wave_ledger::Occupancy {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut agents = Vec::new();
+        for (n, status) in statuses.iter().enumerate() {
+            let (job, agent) = (format!("job-{n}"), format!("agent-{n}"));
+            unresolved_worker_row(root, &job, &agent);
+            let mut row = serde_json::json!({"id": agent, "archivedAt": null, "labels": {"bee_job": job}});
+            if let Some(status) = status {
+                row["status"] = serde_json::json!(status);
+            }
+            agents.push(row);
+        }
+        let fake = crate::herding::tests::Paseo0224Cli { agents: Value::Array(agents) };
+        let (exit, occ, _) =
+            occupancy_with_panes_and_paseo(&["--main-root", root.to_str().unwrap()], Some(None), Some(&fake));
+        assert_eq!(exit, ExitCode::SUCCESS);
+        occ
+    }
+
+    #[test]
+    fn occupancy_counts_a_paseo_worker_unless_its_status_is_closed_or_error() {
+        let states = [(Some("running"), 1), (Some("idle"), 1), (None, 1), (Some("closed"), 0), (Some("error"), 0)];
+        let counted = states.map(|(status, _)| (status, occupancy_for_paseo_statuses(&[status])));
+        assert_eq!(counted, states.map(|(status, live)| (status, wave_ledger::Occupancy::Live(live))));
+        assert_eq!(occupancy_for_paseo_statuses(&states.map(|(status, _)| status)), wave_ledger::Occupancy::Live(3));
+    }
+
+    #[test]
+    fn dead_paseo_agents_that_would_fill_the_limit_do_not_refuse_a_run() {
+        let limits = HerdingLimits { concurrency: Some(2), depth: None };
+        let refusal = |statuses: &[Option<&str>]| {
+            limits_refusal(limits, 0, false, None, 0, || occupancy_for_paseo_statuses(statuses))
+        };
+        assert_eq!(refusal(&[Some("closed"), Some("error")]), None);
+        let full = refusal(&[Some("running"), Some("idle")]).expect("two live agents fill a limit of two");
+        assert_eq!(full["reason"], "limits.concurrency");
+    }
+
     fn write_job(root: &Path, job_id: &str, agent: &str, result_status: Option<&str>) {
         let dir = root.join(".bee").join("mailbox").join(job_id);
         std::fs::create_dir_all(&dir).unwrap();
