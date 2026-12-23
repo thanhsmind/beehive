@@ -9,7 +9,8 @@
   ],
   "decisions": [
     "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
-    "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce"
+    "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce",
+    "f725d98c-1242-4f4e-bc2e-9899c165b728"
   ],
   "files": [
     "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
@@ -28,7 +29,7 @@
   "affects_skills": [],
   "affects_specs": [],
   "action": "Change full_suite::check so it computes the selection for the diff from the merge base to the worktree HEAD, with the config of the main checkout and select() of test_impact.rs. Full: today's rule holds, and only a scope full record passes. Affected: accept a green record when its commands contain each selected command, or when it is a green full record. Keep the head and later-code-change checks as they are. Nothing: no record is needed. A record with no scope field counts as full. Each refusal keeps its code and its FIX line; the FIX names bee test --affected --base with the merge base when that is enough, and bee test when the full suite is needed. With a map, the two early returns for an unreadable merge base or diff become Full instead of a pass; with no map they stay. Extend tests/merge_full_suite.rs. Then change the four strings that tell agents that the full suite runs once per feature (budget.rs TEST_COMMAND_NOTE, the worker_guard.rs denial, cells/mod.rs VERIFY_OWNER_ANNOTATION, the cells/validate.rs refusal) to say: the affected tests run once per feature, or the full suite when the project has no test_impact map. The worker guard still refuses both inside a cell. Update the tests that pin those strings.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- worktree worker_guard budget validate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- worktree worker_guard budget validate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite",
   "must_haves": {
     "why": "A merge that still demands the full suite would undo D1.",
     "truths": [

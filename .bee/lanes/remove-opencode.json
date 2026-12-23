@@ -8,18 +8,13 @@
     "shape": true,
     "execution": true,
     "review": false,
-    "uat": false
+    "uat": true
   },
   "summary": "Feature \"remove-opencode\" started at phase \"planning\" (lane).",
   "next_action": "Merge wt/remove-opencode into main, then the owner tests main (uat)",
   "created_at": "2026-12-23T15:42:48.677Z",
-  "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "push main, then uat of remove-opencode and release approval",
-    "asked_at": "2026-12-23T20:14:00.132Z",
-    "session": "e517611e-0923-46c6-8b15-a7e7f8a30edb"
-  },
+  "run_state": "done",
+  "waiting_on": null,
   "route": {
     "class": "refactor",
     "lane": "high-risk",

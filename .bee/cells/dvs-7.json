@@ -9,7 +9,10 @@
     "dvs-2",
     "dvs-3",
     "dvs-4",
-    "dvs-5"
+    "dvs-5",
+    "dvs-8",
+    "dvs-9",
+    "dvs-10"
   ],
   "decisions": [
     "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
@@ -17,9 +20,13 @@
     "eae6feb4-9085-43e2-a196-5ea35d267fdc",
     "09488a83-da3a-4edc-9607-1ac26cc09b8f",
     "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
-    "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+    "10fdb241-aad7-4c14-bcd4-50894ffb8ac0",
     "d45be5cc-9418-47cd-bfe0-395a65095fef",
-    "8c79ff3c-de49-41d4-aed5-075114083b27"
+    "8c32a518-a756-435b-bfec-c642abc614a1",
+    "788ba520-7662-4caf-a4e3-68a67c815be9",
+    "21d422f7-3485-4cb0-afd8-1e8468c133f1",
+    "543c31bf-b453-4655-ac45-405afa7b791a",
+    "f725d98c-1242-4f4e-bc2e-9899c165b728"
   ],
   "files": [
     "docs/knowledge/**",
@@ -33,7 +40,7 @@
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Run bee knowledge consolidate --feature deep-verify-stage. Update the verify-pipeline, doctrine-layer, worktree-parallelism and workflow-state concepts that state the old rule, and add one concept for the deep stage: the two marks, why a hole does not move a mark, and why the map lives in the config. Never restate code. Write docs/history/deep-verify-stage/delivery.md with each changed concept, one line each, and the exact steps to set the schedule.",
+  "action": "Run bee knowledge consolidate --feature deep-verify-stage. Update the verify-pipeline, doctrine-layer, worktree-parallelism and workflow-state concepts that state the old rule, and add one concept for the deep stage: the two marks, why a hole does not move a mark, and why the map lives in the config. Never restate code. Write docs/history/deep-verify-stage/delivery.md with each changed concept, one line each, and the exact steps to set the schedule. Rewrite the release order part of ci-check-release-and-merge-gate.md for D8 and D10. Retire the pattern 20261218-a-release-tagged-while-required-ci-is-red-on-the-same-sha for this repo with the owner decision as the reason; keep its facts. Record D11, D12 and the reason for one build profile for each checkout. Name for the owner that each checkout keeps about 1 GB of build files that nothing deletes.",
   "verify": ".bee/bin/bee knowledge check",
   "must_haves": {
     "why": "A concept that lags the code misleads the next reader.",

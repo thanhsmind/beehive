@@ -1,0 +1,121 @@
+{
+  "id": "dvs-10",
+  "feature": "deep-verify-stage",
+  "title": "Give each checkout its own build profile",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+    "e180ec98-be19-4d9f-a0ad-e96a72f918c4"
+  ],
+  "files": [
+    "scripts/own-profile.sh",
+    "packages/bee-rs/crates/bee/tests/own_profile.rs",
+    ".bee/config.json",
+    ".bee/verify/verify-app/control-bee",
+    "scripts/codex-parity-canary.sh",
+    "packages/bee-rs/crates/bee/src/test_support.rs"
+  ],
+  "read_first": [
+    "docs/history/deep-verify-stage/CONTEXT.md",
+    "docs/history/deep-verify-stage/plan.md",
+    ".bee/verify/verify-app/control-bee"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build scripts/own-profile.sh as CONTEXT.md states. It takes a full command such as cargo test --release --manifest-path X, drops --release, and puts --config profile.<name>.inherits=\"release\" and --profile <name> after the cargo verb and before any -- separator. It works for test, build, run and clippy, keeps each other argument and the exit code, and never sets CARGO_TARGET_DIR. It works on Linux, on macOS with shasum, and in Git Bash. Put the script in front of the two commands of commands.test with bee config set; if a guard refuses that key, stop and report. Make control-bee and codex-parity-canary.sh build with it and take the program from --dir, so that no caller reads the shared release folder. Change test_support.rs only if a test needs the folder name release. tests/own_profile.rs makes two small crates with one name in two folders and one shared target folder in a temp dir, runs the script in both, and proves that each runs its own program and its own test; it also proves argument and exit code handling. The profile key is the real path of the parent of the folder of the script, so the test copies the script into each temp checkout. Write the checkout-path file. --dir reads target_directory from cargo metadata.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test own_profile",
+  "must_haves": {
+    "why": "A test proof from the build of another checkout is a false green.",
+    "truths": [
+      "Two checkouts with one target folder each run their own test program",
+      "CARGO_TARGET_DIR stays as the machine sets it",
+      "The declared test commands and the live smoke use the own profile"
+    ],
+    "out_of_scope": [
+      "scripts/release.sh",
+      "GitHub workflows",
+      "Deletion of old build folders"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "dvs-w10",
+    "outcome": "Each checkout builds under its own profile; declared tests and live smoke use it",
+    "files_changed": [
+      "scripts/own-profile.sh",
+      "packages/bee-rs/crates/bee/tests/own_profile.rs",
+      "packages/bee-rs/crates/bee/tests/proof_gate.rs",
+      ".bee/config.json",
+      ".bee/verify/verify-app/control-bee",
+      "scripts/codex-parity-canary.sh",
+      "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+      "docs/knowledge/index.md",
+      "docs/knowledge/patterns/index.md"
+    ],
+    "deviations": [
+      "Edited tests/proof_gate.rs outside the cell files, leader approved — strip_env_prefix also removes the own-profile.sh prefix, no assertion changed",
+      "Edited packages/bee-rs/crates/bee/tests/proof_gate.rs, outside the cell files, approved by the leader: strip_env_prefix also removes the own-profile.sh prefix; no assertion changed",
+      "sync-ack: Anchoring concepts not re-verified or confirmed: the leader fixed the commit file list; a search of them for release-folder claims found only general commands.test wording"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-23T22:19:34.936Z",
+    "behavior_change": true,
+    "verification_evidence": "new own_profile test 5/5; proof_gate 8/8 and declared clippy -D warnings on crate bee also pass",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test own_profile",
+    "claimed_at": "2026-12-23T22:10:31.485Z",
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+      "docs/knowledge/index.md",
+      "docs/knowledge/patterns/index.md"
+    ],
+    "sync_ack": "Anchoring concepts not re-verified or confirmed: the leader fixed the commit file list; a search of them for release-folder claims found only general commands.test wording",
+    "mistakes": [
+      {
+        "wrong": "The cell files list left out packages/bee-rs/crates/bee/tests/proof_gate.rs, which parses commands.test",
+        "better": "search for readers of a config key before listing the files of a cell that changes it",
+        "fix_at": "doctrine"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 417,
+    "report": {
+      "outcome": "Each checkout builds under its own profile; declared tests and live smoke use it",
+      "commit": "bab81b3a057891fc4ac8217b2ad1d321b768d987",
+      "files": [
+        "scripts/own-profile.sh",
+        "packages/bee-rs/crates/bee/tests/own_profile.rs",
+        "packages/bee-rs/crates/bee/tests/proof_gate.rs",
+        ".bee/config.json",
+        ".bee/verify/verify-app/control-bee",
+        "scripts/codex-parity-canary.sh",
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+        "docs/knowledge/index.md",
+        "docs/knowledge/patterns/index.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test own_profile — green:unit — new own_profile test 5/5; proof_gate 8/8 and declared clippy -D warnings on crate bee also pass",
+      "deviations": [
+        "Edited packages/bee-rs/crates/bee/tests/proof_gate.rs, outside the cell files, approved by the leader: strip_env_prefix also removes the own-profile.sh prefix; no assertion changed"
+      ],
+      "mistakes": [
+        "The cell files list left out packages/bee-rs/crates/bee/tests/proof_gate.rs, which parses commands.test — search for readers of a config key before listing the files of a cell that changes it — doctrine"
+      ],
+      "patch_id": "9f190ad194dc261f0d1e3c542f068f255c7f7ff6"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
+}

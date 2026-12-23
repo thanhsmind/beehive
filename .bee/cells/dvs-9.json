@@ -1,0 +1,65 @@
+{
+  "id": "dvs-9",
+  "feature": "deep-verify-stage",
+  "title": "Tell a Mac user when the macOS file is not there yet",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "dvs-10"
+  ],
+  "decisions": [
+    "21d422f7-3485-4cb0-afd8-1e8468c133f1",
+    "f725d98c-1242-4f4e-bc2e-9899c165b728"
+  ],
+  "files": [
+    "scripts/install.sh",
+    "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
+    "INSTALL.md",
+    "README.md"
+  ],
+  "read_first": [
+    "docs/history/deep-verify-stage/CONTEXT.md",
+    "docs/history/deep-verify-stage/plan.md",
+    "scripts/install.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the contract \"Installer on a Mac\" of CONTEXT.md in scripts/install.sh. Keep each other platform as it is. The stop with no cargo must come before the first write into the target; for a missing Darwin file, stop before the clone. Read a 404 from the curl or wget result, never from an empty reason. Add tests to installer_contracts.rs that run the real script with a fake uname, curl and cargo on PATH and a throwaway target: file there, 404 with cargo, 404 with no cargo, a checksum that differs, no checksum file at all, and an older release with only SHA256SUMS. Each test asserts the message and that no wrong file is in the target. Change the requirement lines of INSTALL.md and README.md: on a Mac the file of a new release can come after the release. INSTALL.md says that an old copy of install.sh builds from source on a Mac, and to download the script again.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test installer_contracts",
+  "must_haves": {
+    "why": "A release is public before its macOS files, so a Mac user meets the gap.",
+    "truths": [
+      "A Mac with cargo and no published file gets a clear message and a source build of the same version",
+      "A Mac with no cargo stops with three choices and an unchanged target",
+      "A file with a missing or different checksum is never installed"
+    ],
+    "out_of_scope": [
+      "install.ps1",
+      "The release workflow"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier: dvs-5 starts after this cell and writes and checks the release manifest",
+  "status": "claimed",
+  "tester_rule": true,
+  "trace": {
+    "worker": "dvs-w9",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+    "verify_command": null,
+    "claimed_at": "2026-12-23T22:19:48.970Z"
+  }
+}

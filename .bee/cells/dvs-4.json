@@ -10,8 +10,9 @@
   ],
   "decisions": [
     "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
-    "28aea44c-721d-4939-8cb8-39c8d3408c5e",
-    "8c79ff3c-de49-41d4-aed5-075114083b27"
+    "10fdb241-aad7-4c14-bcd4-50894ffb8ac0",
+    "8c32a518-a756-435b-bfec-c642abc614a1",
+    "f725d98c-1242-4f4e-bc2e-9899c165b728"
   ],
   "files": [
     "scripts/release.sh",
@@ -28,12 +29,12 @@
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "In scripts/release.sh, before any file is written, run bee deep-verify check --base <last v* tag reachable from HEAD> and stop on a non-zero exit with its text. In the test gate, replace the loop over commands.test with bee test --affected --committed --base <the same tag>; --committed is needed because the bump and the regen output are the script's own dirt. Keep --no-test, the live smoke, the CI wait and the resume path. The resume path also runs the deep check when the tag does not exist yet. --no-test does not skip the deep check. The two tests in tests/proof_gate.rs that pin the old jq block and the TEST_CMDS loop change with D1: they must now prove that a red affected run stops the release before the commit. Do not add the deep store to release-dirt.sh; the dirt refusal names .bee/deep-verify.jsonl with the hint to commit it. Add test_impact to .bee/config.json through bee config set. Keep it coarse: about one rule for each large area (onboard and installers, hooks, cells, worktree, herding, knowledge, decisions, state, drivers, other verbs, fleet, skills and packages/bee text, scripts and workflows, docs that tests read), always holds clippy, shared holds the Cargo files, build.rs, main.rs, router.rs, registry.rs, roots.rs, state.rs, fsutil.rs and test_support.rs. Find the tests that read each area with rg, never by guess. One command names one test target. An unmapped file is legal: it gives the full suite. test_impact_map.rs asserts that the map parses, that each glob matches a tracked file and that each filter names an existing test module. Add deep_verify with enabled true, cadence_hours 24 and before_release globs for: onboard and the installers, the release scripts and workflows, the write guard and the worker guard, worktree merge and prune, cross-project writers and store migrations. Time one affected run against one full run and write both numbers to docs/history/deep-verify-stage/reports/timing.md.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test test_impact_map --test proof_gate",
+  "action": "In scripts/release.sh, before any file is written, run bee deep-verify check --base <last v* tag reachable from HEAD> print its text, and stop on a non-zero exit. With the default gate it only warns. Print the warning again beside the final OK line. In the test gate, replace the loop over commands.test with bee test --affected --committed --base <the same tag>; --committed is needed because the bump and the regen output are the script's own dirt. Keep --no-test, the live smoke, the CI wait and the resume path. The resume path also runs the check when the tag does not exist yet. The two tests in tests/proof_gate.rs that pin the old jq block and the TEST_CMDS loop change with D1: they must now prove that a red affected run stops the release before the commit. Do not add the deep store to release-dirt.sh; the dirt refusal names .bee/deep-verify.jsonl with the hint to commit it. Add test_impact to .bee/config.json through bee config set. Keep it coarse: about one rule for each large area (onboard and installers, hooks, cells, worktree, herding, knowledge, decisions, state, drivers, other verbs, fleet, skills and packages/bee text, scripts and workflows, docs that tests read), always holds clippy, shared holds the Cargo files, build.rs, main.rs, router.rs, registry.rs, roots.rs, state.rs, fsutil.rs and test_support.rs. Write no rule that names an OpenCode file or test, because another job removes them. Find the tests that read each area with rg, never by guess. One command names one test target. An unmapped file is legal: it gives the full suite. test_impact_map.rs asserts that the map parses, that each glob matches a tracked file and that each filter names an existing test module. Add deep_verify with enabled true, cadence_hours 24, release_gate after_release and risk_paths globs for: onboard and the installers, the release scripts and workflows, the write guard and the worker guard, worktree merge and prune, cross-project writers and store migrations. Time one affected run against one full run and write both numbers to docs/history/deep-verify-stage/reports/timing.md. Run each cargo call of scripts/release.sh through scripts/own-profile.sh, also the regen call and its copy step, and take the built program from scripts/own-profile.sh --dir. The commands in the map use the same script.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test test_impact_map --test proof_gate",
   "must_haves": {
     "why": "The bee release itself must use the new rule, and a map with a hole must show at once.",
     "truths": [
-      "The release stops before it writes when a risky path has no covering deep run",
+      "The release warns about risky code with no covering deep run and goes on",
       "The release runs the selected tests only",
       "The map parses and has no dead glob or filter"
     ],

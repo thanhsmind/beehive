@@ -1737,3 +1737,6 @@
 {"id":"ef446531-e817-4ad6-8ffb-36443985c1ef","ts":"2026-12-23T22:03:52.324Z","kind":"gate","feature":"release-2-137-0","note":"gate shape set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"23f4be18-2c78-4084-91a2-ba2da9c4ba64","ts":"2026-12-23T22:03:52.328Z","kind":"gate","feature":"release-2-137-0","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"7c3a6f6d-290a-4484-b1ba-d278beacdee2","ts":"2026-12-23T22:03:52.331Z","kind":"gate-bypass","feature":"release-2-137-0","note":"gate shape, execution set to true by auto: Owner approved the push and the release without OpenCode on 2026-12-24 (sup-20261224-71bf), on the condition of green CI on main","source":"bee gate","bypass_level":"full"}
+{"id":"28ad6ca7-e384-4d12-b70a-b8590622f232","ts":"2026-12-23T22:09:37.805Z","kind":"gate","feature":"deep-verify-stage","note":"gate shape set to true by user","source":"bee gate"}
+{"id":"11e6ad88-a634-4684-9a10-9cf6459b7dd3","ts":"2026-12-23T22:09:37.808Z","kind":"gate","feature":"deep-verify-stage","note":"gate execution set to true by user","source":"bee gate"}
+{"id":"c7bc207a-a4dc-407e-b643-4b5426a23b6c","ts":"2026-12-23T22:22:01.095Z","kind":"gate","feature":"remove-opencode","note":"gate uat set to true by user","source":"bee gate"}
