@@ -14,7 +14,7 @@ bee:
   critical: true
   signature: "required CI is not green on \\S+ — nothing tagged"
   signature_sample: "required CI is not green on ${HEAD_SHA:0:8} — nothing tagged"
-  signature_source: "scripts/release.sh:349"
+  signature_source: "scripts/release.sh:361"
 ---
 
 # A release tagged while required CI is red on the same sha
