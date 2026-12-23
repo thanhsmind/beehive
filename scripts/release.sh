@@ -54,6 +54,18 @@ cd "$ROOT"
 
 log()  { printf '%s\n' "release  $*" >&2; }
 fail() { printf '%s\n' "release  FAIL: $*" >&2; exit 1; }
+drop_temp() {
+  if [ -d "$1" ]; then
+    if rm -f -- "$1/claude-plugin.json" "$1/codex-plugin.json" 2>/dev/null \
+      && rmdir -- "$1" 2>/dev/null; then
+      return 0
+    fi
+  elif rm -f -- "$1" 2>/dev/null; then
+    return 0
+  fi
+  log "warn: could not remove temporary path $1"
+  return 0
+}
 
 PLUGIN_JSON=".claude-plugin/plugin.json"
 CODEX_JSON=".codex-plugin/plugin.json"
@@ -216,7 +228,7 @@ elif [ -n "$ARG_VERSION" ]; then
     if [ ${#to_restore[@]} -gt 0 ]; then
       git checkout -- "${to_restore[@]}" 2>/dev/null || true
     fi
-    rm -rf "$BACKUP_DIR"
+    drop_temp "$BACKUP_DIR"
     # Untracked leftovers (a brand-new file the regen chain rendered) are
     # NAMED, never deleted: a sibling worker's untracked file can appear in
     # the same window, and no restore is worth eating someone else's work.
@@ -243,11 +255,11 @@ elif [ -n "$ARG_VERSION" ]; then
       { print }
     ' "$file" >"$tmp"
     if ! grep -q "\"version\"[[:space:]]*:[[:space:]]*\"$new\"" "$tmp"; then
-      rm -f "$tmp"
+      drop_temp "$tmp"
       fail "could not write version $new into $file"
     fi
     cat "$tmp" >"$file"
-    rm -f "$tmp"
+    drop_temp "$tmp"
   }
 
   # Both manifests or neither: onboarding reads them as one authoritative
@@ -309,7 +321,7 @@ elif [ -n "$ARG_VERSION" ]; then
   git add -- "${CHANGED[@]}"
   git commit -m "$SUBJECT" -- "${CHANGED[@]}" >&2
   trap - EXIT
-  rm -rf "$BACKUP_DIR"
+  drop_temp "$BACKUP_DIR"
   log "commit   $SUBJECT (${#CHANGED[@]} paths)"
 
   VERSION="$ARG_VERSION"
