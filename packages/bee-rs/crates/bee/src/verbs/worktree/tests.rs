@@ -8588,3 +8588,66 @@ use std::time::Instant;
         assert_eq!(answer.result["merged"], Value::Bool(true));
         assert!(landed_on_main(&fx));
     }
+
+    #[cfg(unix)]
+    fn paseo_script(tmp: &Path, create: &str) -> PathBuf {
+        let source = tmp.join("paseo.txt");
+        let script = tmp.join("paseo");
+        let body = format!(
+            "#!/bin/sh\nstate=\"$(dirname \"$0\")/workspaces.json\"\ncase \"$1 $2\" in\n\"workspace ls\") cat \"$state\" 2>/dev/null || echo '[]' ;;\n\"project ls\") echo '[]' ;;\n\"workspace create\") {create} ;;\n*) exit 9 ;;\nesac\n"
+        );
+        std::fs::write(&source, body).unwrap();
+        let installed = std::process::Command::new("install").args(["-m", "755"]).arg(&source).arg(&script).status();
+        assert!(installed.unwrap().success());
+        script
+    }
+
+    #[cfg(unix)]
+    fn register_inside_paseo(tmp: &Path, create: &str) -> (Option<ExitCode>, Map<String, Value>, PathBuf) {
+        let main = main_repo(tmp);
+        let script = paseo_script(tmp, create);
+        std::fs::write(
+            main.join(".bee").join("config.json"),
+            json!({ "herding": { "paseo": { "command": script.to_string_lossy() } } }).to_string(),
+        )
+        .unwrap();
+        let wt = tmp.join("adopted");
+        git_ok(&main, &["worktree", "add", "-q", "-b", "wt/adopted", &wt.to_string_lossy()]);
+
+        let lock = crate::verbs::drivers::TEST_CWD_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let orig = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&wt).unwrap();
+        crate::herding::paseo::set_inside_paseo_for_test(true);
+        let (flags, use_json) = parse_flags(&["--feature", "adopted"]).unwrap();
+        let code = run_register(flags, use_json, Instant::now());
+        crate::herding::paseo::set_inside_paseo_for_test(false);
+        std::env::set_current_dir(orig).unwrap();
+        drop(lock);
+
+        let record = ws::record_for_dir(&main, &wt).expect("register makes the workspace record");
+        (code, record, wt)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn register_inside_paseo_records_the_worktree_and_its_workspace() {
+        let tmp = tempfile::tempdir().unwrap();
+        let create = r#"printf '[{"workspaceId":"wks_reg","cwd":"%s"}]' "$4" > "$state"; echo '{"workspaceId":"wks_reg"}'"#;
+        let (code, record, wt) = register_inside_paseo(tmp.path(), create);
+        assert_eq!(code, Some(ExitCode::SUCCESS));
+        assert_eq!(record["paseo_workspace_id"], "wks_reg");
+        assert_eq!(record["type"], "worktree");
+        assert_eq!(record["branch"], "wt/adopted");
+        let stored: Value =
+            serde_json::from_str(&std::fs::read_to_string(tmp.path().join("workspaces.json")).unwrap()).unwrap();
+        assert!(crate::path_identity::canonical_paths_equal(Path::new(stored[0]["cwd"].as_str().unwrap()), &wt));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn register_succeeds_and_keeps_the_record_when_paseo_fails() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (code, record, _wt) = register_inside_paseo(tmp.path(), "echo 'daemon down' >&2; exit 1");
+        assert_eq!(code, Some(ExitCode::SUCCESS));
+        assert!(record.get("paseo_workspace_id").is_none_or(Value::is_null), "{record:?}");
+    }

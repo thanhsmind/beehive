@@ -16,6 +16,8 @@ const INSPECT_KEYS: &[&str] = &[
 
 const LS_KEYS: &[&str] = &["id", "status", "archivedAt", "labels"];
 
+const WORKSPACE_KEYS: &[&str] = &["workspaceId", "cwd", "background"];
+
 const FILE_KEYS: &[&str] = &["id", "labels", "lastStatus", "runtimeInfo", "persistence.nativeHandle"];
 
 fn paseo(args: &[&str]) -> Option<String> {
@@ -114,4 +116,18 @@ fn paseo_live_agent_file_carries_the_keys_bee_reads() {
     let raw = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let record: Value = serde_json::from_str(&raw).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     require(&record, FILE_KEYS, "the on-disk agent file", &version);
+}
+
+#[test]
+#[ignore]
+fn paseo_live_workspace_ls_rows_carry_the_keys_bee_reads() {
+    let Some(version) = live() else { return };
+    let listed = json(&["workspace", "ls", "--background", "--json"], &version);
+    let rows = listed.as_array().unwrap_or_else(|| {
+        panic!("paseo workspace ls --background --json is not a JSON array on Paseo {version}")
+    });
+    for row in rows {
+        require(row, WORKSPACE_KEYS, "a paseo workspace ls --background --json row", &version);
+    }
+    println!("Paseo {version}: {} rows carry {WORKSPACE_KEYS:?}", rows.len());
 }

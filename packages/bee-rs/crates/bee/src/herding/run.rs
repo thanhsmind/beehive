@@ -14794,6 +14794,52 @@ mod tests {
         assert!(!fake.calls.lock().unwrap().iter().any(|c| c.get(1).map(String::as_str) == Some("create") || c[0] == "project"));
     }
 
+    fn stale_recorded_workspace(main_root: &Path) -> (Options, FakePaseoCli) {
+        let opts = test_options(main_root, false);
+        std::fs::create_dir_all(&opts.cwd).unwrap();
+        crate::verbs::workspace_store::register_workspace(
+            main_root,
+            crate::verbs::workspace_store::RegisterSpec {
+                id: "wt-rec",
+                kind: "worktree",
+                root: &opts.cwd.to_string_lossy(),
+                branch: None,
+                base_sha: None,
+            },
+            "2026-10-15T00:00:00.000Z",
+        )
+        .unwrap();
+        crate::verbs::workspace_store::set_paseo_workspace_id(main_root, "wt-rec", "wks_archived").unwrap();
+        (opts, failing_run_cli())
+    }
+
+    #[test]
+    fn execute_paseo_outside_paseo_drops_a_recorded_workspace_that_is_not_active() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (opts, fake) = stale_recorded_workspace(tmp.path());
+        let _ = execute_paseo(&opts, &pi_spec(), &fake);
+        assert_eq!(workspace_flag(&run_call(&fake).expect("run called")), None);
+    }
+
+    #[test]
+    fn execute_paseo_outside_paseo_keeps_the_recorded_workspace_when_the_list_is_not_readable() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (opts, mut fake) = stale_recorded_workspace(tmp.path());
+        fake.workspace_ls = "not a workspace list".to_string();
+        let _ = execute_paseo(&opts, &pi_spec(), &fake);
+        assert_eq!(workspace_flag(&run_call(&fake).expect("run called")).as_deref(), Some("wks_archived"));
+    }
+
+    #[test]
+    fn execute_paseo_inside_paseo_starts_the_worker_in_a_new_workspace_when_the_recorded_one_is_archived() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (opts, fake) = stale_recorded_workspace(tmp.path());
+        paseo::set_inside_paseo_for_test(true);
+        let _ = execute_paseo(&opts, &pi_spec(), &fake);
+        paseo::set_inside_paseo_for_test(false);
+        assert_eq!(workspace_flag(&run_call(&fake).expect("run called")).as_deref(), Some("wks_fake"));
+    }
+
     #[test]
     fn execute_paseo_inside_paseo_ensures_a_workspace() {
         let tmp = tempfile::tempdir().unwrap();

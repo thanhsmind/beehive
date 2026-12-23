@@ -519,7 +519,7 @@ bee reads paseo JSON output as the first JSON document in stdout (D6). It skips 
 ## The live contract test
 
 A live contract test checks the installed Paseo against the keys that bee parses (paseo-leverage D8, store `28b0b5c2`).
-It checks the `inspect --json` keys, the `ls --json` shape, and the on-disk agent file keys that bee reads.
+It checks the `inspect --json` keys, the `ls --json` shape, the `workspace ls --background --json` row keys, and the on-disk agent file keys that bee reads.
 The tests are `#[ignore]` by default. They skip with a message when Paseo is not installed or the daemon does not answer.
 
 Run them with this command:
@@ -531,6 +531,12 @@ cargo test -- --ignored paseo_live
 The row key `status` is required because a missing status counts as live: if Paseo renames the key, dead workers fill the limit again and no unit test sees it.
 
 Read the number of tests that ran. With a cargo target shared between checkouts, `running 0 tests` with exit 0 was the binary of another checkout (seen 2026-12-23); `touch` the test file and run again.
+
+One more test is `#[ignore]`, because it waits for the full workspace lock budget, about 45 seconds. No default run and no CI run starts it. Run it by hand after a change to the lock wait or to the busy message:
+
+```text
+cargo test --bin bee -- --ignored never_gets_the_lock
+```
 
 ## Pointers
 

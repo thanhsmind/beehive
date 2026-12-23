@@ -339,4 +339,286 @@ mod tests {
         assert_eq!(recorded_for_dir(&main, &plain).as_deref(), Some("wks_social"));
         assert_eq!(recorded_for_dir(&main, &main).as_deref(), Some("wks_social"));
     }
+
+    struct CreateGate {
+        entered: std::sync::mpsc::Sender<()>,
+        open: std::sync::mpsc::Receiver<()>,
+    }
+
+    #[derive(Default)]
+    struct FakePaseo {
+        rows: std::sync::Mutex<Vec<Value>>,
+        calls: std::sync::Mutex<Vec<Vec<String>>>,
+        gate: std::sync::Mutex<Option<CreateGate>>,
+        list_reply: Option<Result<String, String>>,
+        refuses_background_flag: bool,
+        create_times_out: std::sync::atomic::AtomicBool,
+    }
+
+    impl FakePaseo {
+        fn with_rows(rows: Value) -> Self {
+            Self { rows: std::sync::Mutex::new(rows.as_array().unwrap().clone()), ..Self::default() }
+        }
+
+        fn gated() -> (Self, std::sync::mpsc::Receiver<()>, std::sync::mpsc::Sender<()>) {
+            let (entered, was_entered) = std::sync::mpsc::channel();
+            let (opener, open) = std::sync::mpsc::channel();
+            let fake = Self { gate: std::sync::Mutex::new(Some(CreateGate { entered, open })), ..Self::default() };
+            (fake, was_entered, opener)
+        }
+
+        fn stored(&self) -> Vec<(String, String)> {
+            let text = |row: &Value, key: &str| row[key].as_str().unwrap().to_string();
+            self.rows.lock().unwrap().iter().map(|r| (text(r, "workspaceId"), text(r, "cwd"))).collect()
+        }
+
+        fn ran(&self, verb: &str) -> usize {
+            self.calls.lock().unwrap().iter().filter(|c| c[0] == "workspace" && c[1] == verb).count()
+        }
+
+        fn list(&self, args: &[String]) -> Result<String, String> {
+            if let Some(reply) = &self.list_reply {
+                return reply.clone();
+            }
+            let all = args.iter().any(|a| a == "--background");
+            if all && self.refuses_background_flag {
+                return Err("error: unknown option '--background'\n".to_string());
+            }
+            let rows = self.rows.lock().unwrap();
+            let shown: Vec<&Value> = rows.iter().filter(|r| all || r["background"] != json!(true)).collect();
+            Ok(json!(shown).to_string())
+        }
+
+        fn create(&self, args: &[String]) -> Result<String, String> {
+            let gate = self.gate.lock().unwrap().take();
+            if let Some(gate) = gate {
+                gate.entered.send(()).unwrap();
+                gate.open.recv().unwrap();
+            }
+            std::thread::sleep(Duration::from_millis(100));
+            let path = &args[args.iter().position(|a| a == "--path").unwrap() + 1];
+            let mut rows = self.rows.lock().unwrap();
+            let row = json!({ "workspaceId": format!("wks_made_{}", rows.len()), "cwd": path, "background": false });
+            rows.push(row.clone());
+            if self.create_times_out.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                return Err("paseo workspace create timed out".to_string());
+            }
+            Ok(row.to_string())
+        }
+    }
+
+    impl PaseoCli for FakePaseo {
+        fn call(&self, args: &[String]) -> Result<String, String> {
+            self.calls.lock().unwrap().push(args.to_vec());
+            match (args[0].as_str(), args[1].as_str()) {
+                ("workspace", "ls") => self.list(args),
+                ("workspace", "create") => self.create(args),
+                ("project", "ls") => Ok("[]".to_string()),
+                _ => Err(format!("unexpected call {args:?}")),
+            }
+        }
+    }
+
+    fn checkout_without_a_record() -> (tempfile::TempDir, PathBuf, PathBuf) {
+        let tmp = tempfile::tempdir().unwrap();
+        let main = tmp.path().join("main");
+        let wt = tmp.path().join("wt");
+        std::fs::create_dir_all(main.join(".bee")).unwrap();
+        std::fs::create_dir_all(wt.join("sub")).unwrap();
+        std::fs::write(wt.join(".git"), "gitdir: nowhere\n").unwrap();
+        (tmp, main, wt)
+    }
+
+    fn ensure_five_at_once(fake: &FakePaseo, main: &Path, wt: &Path) -> Vec<String> {
+        let start = std::sync::Barrier::new(5);
+        std::thread::scope(|s| {
+            let runs: Vec<_> = (0..5)
+                .map(|_| {
+                    s.spawn(|| {
+                        start.wait();
+                        ensure_and_record(fake, main, wt)
+                    })
+                })
+                .collect();
+            runs.into_iter().map(|r| r.join().unwrap().unwrap()).collect()
+        })
+    }
+
+    #[test]
+    fn five_concurrent_ensures_without_a_record_leave_one_workspace() {
+        let (_tmp, main, wt) = checkout_without_a_record();
+        let fake = FakePaseo::default();
+        let ids = ensure_five_at_once(&fake, &main, &wt);
+        let stored = fake.stored();
+        assert_eq!(stored.len(), 1, "{stored:?}");
+        assert_eq!(ids, vec![stored[0].0.clone(); 5]);
+    }
+
+    #[test]
+    fn five_concurrent_ensures_with_a_record_leave_one_workspace_and_record_it() {
+        let (_tmp, main, wt) = fixture();
+        let fake = FakePaseo::default();
+        let ids = ensure_five_at_once(&fake, &main, &wt);
+        let stored = fake.stored();
+        assert_eq!(stored.len(), 1, "{stored:?}");
+        assert_eq!(ids, vec![stored[0].0.clone(); 5]);
+        assert_eq!(recorded_for_dir(&main, &wt).as_ref(), Some(&stored[0].0));
+    }
+
+    #[test]
+    fn a_subdirectory_without_a_record_shares_the_workspace_of_its_checkout_root() {
+        let (_tmp, main, wt) = checkout_without_a_record();
+        let fake = FakePaseo::default();
+        let from_sub = ensure_and_record(&fake, &main, &wt.join("sub")).unwrap();
+        let from_root = ensure_and_record(&fake, &main, &wt).unwrap();
+        assert_eq!(from_sub, from_root);
+        let stored = fake.stored();
+        assert_eq!(stored.len(), 1, "{stored:?}");
+        assert!(crate::path_identity::canonical_paths_equal(Path::new(&stored[0].1), &wt), "{stored:?}");
+    }
+
+    #[test]
+    fn a_recorded_id_that_is_not_active_is_replaced_on_the_record() {
+        let (_tmp, main, wt) = fixture();
+        ws::set_paseo_workspace_id(&main, "main--wt--demo", "wks_archived").unwrap();
+        let fake = FakePaseo::with_rows(json!([
+            { "workspaceId": "wks_elsewhere", "cwd": main.to_string_lossy(), "background": false }
+        ]));
+        let id = ensure_and_record(&fake, &main, &wt).unwrap();
+        assert_ne!(id, "wks_archived");
+        assert!(fake.stored().contains(&(id.clone(), wt.to_string_lossy().into_owned())));
+        assert_eq!(recorded_for_dir(&main, &wt), Some(id));
+    }
+
+    #[test]
+    fn a_recorded_background_workspace_is_kept() {
+        let (_tmp, main, wt) = fixture();
+        ws::set_paseo_workspace_id(&main, "main--wt--demo", "wks_bg").unwrap();
+        let fake = FakePaseo::with_rows(json!([
+            { "workspaceId": "wks_bg", "cwd": wt.to_string_lossy(), "background": true }
+        ]));
+        assert_eq!(ensure_and_record(&fake, &main, &wt).unwrap(), "wks_bg");
+        assert_eq!(fake.stored().len(), 1);
+        assert_eq!(recorded_for_dir(&main, &wt).as_deref(), Some("wks_bg"));
+    }
+
+    #[test]
+    fn an_unrecorded_background_workspace_is_used_and_not_duplicated() {
+        let (_tmp, main, wt) = fixture();
+        let fake = FakePaseo::with_rows(json!([
+            { "workspaceId": "wks_bg", "cwd": wt.to_string_lossy(), "background": true }
+        ]));
+        assert_eq!(ensure_and_record(&fake, &main, &wt).unwrap(), "wks_bg");
+        assert_eq!(fake.stored().len(), 1);
+        assert_eq!(recorded_for_dir(&main, &wt).as_deref(), Some("wks_bg"));
+    }
+
+    #[test]
+    fn an_unreadable_list_keeps_a_recorded_id_and_makes_nothing_without_one() {
+        for reply in [Err("daemon down".to_string()), Ok("not a workspace list".to_string())] {
+            let (_tmp, main, wt) = fixture();
+            let fake = FakePaseo { list_reply: Some(reply.clone()), ..FakePaseo::default() };
+            assert!(ensure_and_record(&fake, &main, &wt).is_err(), "{reply:?}");
+            assert_eq!(recorded_for_dir(&main, &wt), None, "{reply:?}");
+            ws::set_paseo_workspace_id(&main, "main--wt--demo", "wks_kept").unwrap();
+            assert_eq!(ensure_and_record(&fake, &main, &wt).unwrap(), "wks_kept", "{reply:?}");
+            assert_eq!(recorded_for_dir(&main, &wt).as_deref(), Some("wks_kept"), "{reply:?}");
+            assert!(fake.stored().is_empty(), "{reply:?}");
+        }
+    }
+
+    #[test]
+    fn a_paseo_without_the_background_flag_still_answers_the_list() {
+        let (_tmp, main, wt) = fixture();
+        let mut fake = FakePaseo::with_rows(json!([
+            { "workspaceId": "wks_seen", "cwd": wt.to_string_lossy() }
+        ]));
+        fake.refuses_background_flag = true;
+        assert_eq!(ensure_and_record(&fake, &main, &wt).unwrap(), "wks_seen");
+        assert_eq!(fake.stored().len(), 1);
+    }
+
+    #[test]
+    fn two_workspaces_of_one_directory_both_stay_and_the_visible_one_is_used() {
+        let (_tmp, main, wt) = fixture();
+        let cwd = wt.to_string_lossy();
+        let fake = FakePaseo::with_rows(json!([
+            { "workspaceId": "wks_extra", "cwd": cwd, "background": true },
+            { "workspaceId": "wks_seen", "cwd": cwd, "background": false }
+        ]));
+        assert_eq!(ensure_and_record(&fake, &main, &wt).unwrap(), "wks_seen");
+        assert_eq!(fake.ran("archive"), 0);
+        assert_eq!(fake.stored().len(), 2);
+    }
+
+    #[test]
+    fn an_extra_workspace_is_named_with_its_archive_command() {
+        let scenario =
+            "verbs::worktree::paseo_ws::tests::two_workspaces_of_one_directory_both_stay_and_the_visible_one_is_used";
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", scenario, "--nocapture"])
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{stderr}");
+        assert!(stderr.contains("paseo workspace archive wks_extra"), "{stderr}");
+        assert!(stderr.contains("also archives the agents"), "{stderr}");
+        assert!(!stderr.contains("archive wks_seen"), "{stderr}");
+    }
+
+    #[test]
+    fn a_workspace_left_by_a_timed_out_create_is_used_by_the_next_ensure() {
+        let (_tmp, main, wt) = fixture();
+        let fake = FakePaseo::default();
+        fake.create_times_out.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(ensure_and_record(&fake, &main, &wt).unwrap_err().contains("timed out"));
+        let left = fake.stored();
+        assert_eq!(left.len(), 1);
+        assert_eq!(ensure_and_record(&fake, &main, &wt).unwrap(), left[0].0);
+        assert_eq!(fake.stored(), left);
+        assert_eq!(recorded_for_dir(&main, &wt).as_ref(), Some(&left[0].0));
+    }
+
+    #[test]
+    fn a_second_caller_waits_for_a_running_create_and_shares_its_workspace() {
+        let (_tmp, main, wt) = checkout_without_a_record();
+        let (fake, entered, opener) = FakePaseo::gated();
+        let (first, second, creates_while_held) = std::thread::scope(|s| {
+            let first = s.spawn(|| ensure_and_record(&fake, &main, &wt));
+            entered.recv().unwrap();
+            let second = s.spawn(|| ensure_and_record(&fake, &main, &wt));
+            std::thread::sleep(Duration::from_millis(400));
+            let creates = fake.ran("create");
+            opener.send(()).unwrap();
+            (first.join().unwrap(), second.join().unwrap(), creates)
+        });
+        assert_eq!(creates_while_held, 1);
+        assert_eq!(first.unwrap(), second.unwrap());
+        assert_eq!(fake.stored().len(), 1);
+    }
+
+    #[test]
+    #[ignore = "waits the full lock budget of about 45 seconds"]
+    fn a_run_that_never_gets_the_lock_says_to_run_again_and_creates_nothing() {
+        let (_tmp, main, wt) = checkout_without_a_record();
+        let (fake, entered, opener) = FakePaseo::gated();
+        let (blocked, creates_while_held) = std::thread::scope(|s| {
+            let holder = s.spawn(|| ensure_and_record(&fake, &main, &wt));
+            entered.recv().unwrap();
+            let blocked = s.spawn(|| {
+                paseo::set_inside_paseo_for_test(true);
+                crate::herding::run::resolve_paseo_workspace(&fake, &main, &wt)
+            });
+            let blocked = blocked.join().unwrap();
+            let creates = fake.ran("create");
+            opener.send(()).unwrap();
+            holder.join().unwrap().unwrap();
+            (blocked, creates)
+        });
+        let message = blocked.unwrap_err();
+        assert!(message.contains("FIX: run the command again"), "{message}");
+        assert!(!message.contains("paseo workspace create"), "{message}");
+        assert_eq!(creates_while_held, 1);
+        assert_eq!(fake.stored().len(), 1);
+    }
 }
