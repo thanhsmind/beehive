@@ -36,7 +36,7 @@ architect skipped: the data shapes copy two patterns of this repo, the `ci_group
 | 3 | The upkeep signal has one fixed list of kinds. | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:36 | const ALL_KINDS: [Kind; 6] = |
 | 4 | The release runs the declared suite itself and does not read a record. | read | scripts/release.sh:306 | bash -c "$TEST_CMD" >&2 </dev/null |
 | 6 | The release exists only after all builds pass. | read | .github/workflows/release-binaries.yml:118 | needs: build |
-| 8 | Today the issue step skips pushes and tags. | read | .github/workflows/ci.yml:125 | (github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch') |
+| 8 | Today the issue step runs only for schedule and manual runs. | read | .github/workflows/ci.yml:125 | (github.event_name == 'schedule' |
 | 7 | The upkeep loop reads its last run from the audit rows, so the deep kind needs its own reader. | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:99 | let row = audit::rows(root, Some(kind.audit_kind()), None).pop()?; |
 | 5 | A zero-test detector exists. | read | packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs:204 | pub(crate) fn proof_ran_zero_tests(verify: &str, proof: &str) -> bool { |
 
