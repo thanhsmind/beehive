@@ -73,7 +73,21 @@
     "warnings": [
       "advisory: this cap's commit changes 220 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
     ],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the report shows the run count and the failure count under contention",
+            "artifact": "docs/history/pi-stub-stdin-drain/reports/pssd-1t.md"
+          }
+        ],
+        "recorded_at": "2026-12-23T04:27:52.231Z",
+        "recorded_by": "3c8aee47-0603-477b-88b5-2d397d97a595",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"

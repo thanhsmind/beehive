@@ -68,7 +68,21 @@
       "patch_id": "01a02e74dba33ee44f4f1a61af025106d9d68bd7"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the stub reads stdin to the end for every hook call before it exits",
+            "artifact": "packages/bee-rs/crates/bee/tests/pi_paseo_heartbeat_contracts.rs"
+          }
+        ],
+        "recorded_at": "2026-12-23T04:27:52.208Z",
+        "recorded_by": "3c8aee47-0603-477b-88b5-2d397d97a595",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"
