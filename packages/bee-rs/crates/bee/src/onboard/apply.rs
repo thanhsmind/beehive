@@ -11,7 +11,7 @@
 //   3. the D3 blocked-first skill refusal (--force-downgrade overrides only
 //      a fully-numeric version refusal).
 // Only then does the item loop run, and only after IT does onboarding.json
-// get its unconditional rewrite.
+// get its rewrite.
 
 use super::agents::{compute_agents_sync_record, resolve_opencode_agent_model};
 use super::hooks_wiring as hw;
@@ -26,7 +26,7 @@ use super::render::{
     build_render_sidecar, render_skill_bytes, runtime_for_target_kind, source_skill_digest_entries,
     walk_skill_tree,
 };
-use super::skills::{apply_remove_skill, apply_sync_skill};
+use super::skills::{apply_remove_skill, apply_sync_skill, SkillSync};
 use super::source::Engine;
 use super::templates as T;
 use super::util::{
@@ -50,8 +50,193 @@ pub struct ApplyBlocked {
     pub bee_version: Option<String>,
 }
 
+struct WriteError {
+    action: String,
+    skill: Value,
+    target: Value,
+    path: PathBuf,
+    error: String,
+}
+
+#[derive(Default)]
+pub struct Writes {
+    action: String,
+    skill: Value,
+    target: Value,
+    in_home: bool,
+    failed: Vec<WriteError>,
+    home: Vec<WriteError>,
+}
+
+impl Writes {
+    fn begin(&mut self, action: &str, skill: &Value, target: &Value) {
+        self.in_home = matches!(action, "refresh_legacy_global_skill" | "ensure_codex_statusline")
+            || matches!(target.as_str(), Some("global" | "legacy-global"));
+        self.action = action.to_string();
+        self.skill = skill.clone();
+        self.target = target.clone();
+    }
+
+    fn count(&self) -> usize {
+        self.failed.len() + self.home.len()
+    }
+
+    fn failed_under(&self, root: &Path) -> bool {
+        self.failed.iter().chain(&self.home).any(|f| f.path.starts_with(root))
+    }
+
+    pub(super) fn check<T>(&mut self, path: &Path, result: std::io::Result<T>) -> bool {
+        let Err(error) = result else {
+            return true;
+        };
+        let row = WriteError {
+            action: self.action.clone(),
+            skill: self.skill.clone(),
+            target: self.target.clone(),
+            path: path.to_path_buf(),
+            error: error.to_string(),
+        };
+        if self.in_home { &mut self.home } else { &mut self.failed }.push(row);
+        false
+    }
+
+    pub(super) fn write(&mut self, path: &Path, content: &[u8]) -> bool {
+        self.check(path, write_file_atomic(path, content))
+    }
+
+    pub(super) fn mkdir(&mut self, path: &Path) -> bool {
+        self.check(path, std::fs::create_dir_all(path))
+    }
+
+    fn copy(&mut self, from: &Path, to: &Path) -> bool {
+        self.check(to, std::fs::copy(from, to))
+    }
+
+    pub(super) fn remove_file(&mut self, path: &Path) -> bool {
+        self.check(path, gone_is_done(std::fs::remove_file(path)))
+    }
+
+    pub(super) fn remove_tree(&mut self, path: &Path) -> bool {
+        self.check(path, gone_is_done(std::fs::remove_dir_all(path)))
+    }
+
+    fn failed_rows(&self, repo_root: &Path) -> Vec<Value> {
+        self.failed
+            .iter()
+            .map(|f| {
+                json!({
+                    "action": f.action,
+                    "path": shown_path(repo_root, &f.path),
+                    "error": f.error,
+                })
+            })
+            .collect()
+    }
+
+    fn home_skips(&self, repo_root: &Path) -> Vec<Value> {
+        self.home
+            .iter()
+            .map(|f| {
+                let target = if f.target.is_null() { json!(f.action) } else { f.target.clone() };
+                json!({
+                    "skill": f.skill,
+                    "target": target,
+                    "reason": format!("could not write {} - {}", shown_path(repo_root, &f.path), f.error),
+                })
+            })
+            .collect()
+    }
+}
+
+fn gone_is_done(result: std::io::Result<()>) -> std::io::Result<()> {
+    match result {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        other => other,
+    }
+}
+
+fn shown_path(repo_root: &Path, path: &Path) -> String {
+    match crate::path_identity::strip_root_lexical(path, repo_root) {
+        Some(rel) => rel.to_string_lossy().replace('\\', "/"),
+        None => path.to_string_lossy().into_owned(),
+    }
+}
+
+struct SkillStamp {
+    kind: String,
+    root: PathBuf,
+    path: PathBuf,
+    content: String,
+}
+
+impl SkillStamp {
+    fn is_current(&self) -> bool {
+        read_text_if_exists(&self.path) == self.content
+    }
+
+    fn item(&self, repo_root: &Path) -> Value {
+        json!({"action": "write_skill_stamp", "path": shown_path(repo_root, &self.path)})
+    }
+}
+
+fn wanted_skill_stamps(skill_sync: &SkillSync, bee_version: &Option<String>) -> Vec<SkillStamp> {
+    let version = json!({
+        "version": bee_version.as_ref().map(|v| json!(v)).unwrap_or(Value::Null)
+    });
+    let mut entries_by_runtime: Vec<(&'static str, Vec<_>)> = Vec::new();
+    let mut stamps = Vec::new();
+    for t in &skill_sync.targets {
+        let is_repo_root = T::REPO_SKILL_TARGETS.iter().any(|(kind, _)| *kind == t.kind);
+        if !is_repo_root || !matches!(t.mode, Some("sync") | Some("fresh")) {
+            continue;
+        }
+        let runtime = runtime_for_target_kind(&t.kind);
+        if !entries_by_runtime.iter().any(|(r, _)| *r == runtime) {
+            let entries = source_skill_digest_entries(&skill_sync.source_root, runtime);
+            entries_by_runtime.push((runtime, entries));
+        }
+        let mut entries = entries_by_runtime.iter().find(|(r, _)| *r == runtime).unwrap().1.clone();
+        entries.retain(|(name, _)| !t.kept.iter().any(|k| k["skill"] == name.as_str()));
+        let mut bodies = vec![(T::RENDER_SIDECAR, build_render_sidecar(runtime, &entries))];
+        if t.kept.is_empty() {
+            bodies.push((T::SKILLS_VERSION_STAMP, version.clone()));
+        }
+        for (name, body) in bodies {
+            stamps.push(SkillStamp {
+                kind: t.kind.clone(),
+                root: t.target_root.clone(),
+                path: t.target_root.join(name),
+                content: format!("{}\n", jsjson::stringify_pretty(&body)),
+            });
+        }
+    }
+    stamps
+}
+
+pub(super) fn skill_stamp_items(
+    repo_root: &Path,
+    skill_sync: &SkillSync,
+    bee_version: &Option<String>,
+) -> Vec<Value> {
+    let hive_blocked = |kind: &str| {
+        skill_sync.targets.iter().filter(|t| t.kind == kind).any(|t| {
+            t.blocked.is_some()
+                || t.items.iter().any(|i| {
+                    i["skill"] == "bee-hive"
+                        && i["action"].as_str().is_some_and(|a| a.starts_with("blocked_"))
+                })
+        })
+    };
+    wanted_skill_stamps(skill_sync, bee_version)
+        .iter()
+        .filter(|s| !hive_blocked(&s.kind) && !s.is_current())
+        .map(|s| s.item(repo_root))
+        .collect()
+}
+
 pub struct ApplyOk {
     pub applied: Vec<Value>,
+    pub failed: Vec<Value>,
     pub onboarding: Value,
     pub bee_version: Option<String>,
     pub forced_downgrade: bool,
@@ -130,6 +315,7 @@ fn apply_copy_verify_skill(
     name: &str,
     target_dir: &Path,
     runtime: &str,
+    writes: &mut Writes,
 ) -> Result<Vec<(String, String)>, String> {
     if let Some(reason) = verify_root_refusal(repo_root) {
         return Err(format!("{reason} - {name} skipped"));
@@ -175,23 +361,30 @@ fn apply_copy_verify_skill(
         }
         None => {}
     }
-    if std::fs::create_dir_all(target_dir).is_err() {
-        return Err(format!("installed {name} could not be created - skipped"));
+    if !writes.mkdir(target_dir) {
+        return Ok(source_walk.files);
     }
     for rel in &source_walk.dirs {
-        let _ = std::fs::create_dir_all(join_rel(target_dir, rel));
+        writes.mkdir(&join_rel(target_dir, rel));
     }
     for (rel, hash) in &source_walk.files {
         if target_walk.file_hash(rel) == Some(hash.as_str()) {
             continue;
         }
-        let raw = std::fs::read(join_rel(&source_dir, rel)).unwrap_or_default();
-        let _ = write_file_atomic(&join_rel(target_dir, rel), &render(&raw));
+        let source = join_rel(&source_dir, rel);
+        match std::fs::read(&source) {
+            Ok(raw) => writes.write(&join_rel(target_dir, rel), &render(&raw)),
+            Err(e) => writes.check::<()>(&source, Err(e)),
+        };
     }
     Ok(source_walk.files)
 }
 
-pub(super) fn apply_verify_only(repo_root: &Path, items: &[Value]) -> (Vec<Value>, Vec<Value>) {
+pub(super) fn apply_verify_only(
+    repo_root: &Path,
+    items: &[Value],
+) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
+    let mut writes = Writes::default();
     let mut applied: Vec<Value> = Vec::new();
     let mut skipped: Vec<Value> = Vec::new();
     let mut recorded: Map<String, Value> = Map::new();
@@ -201,15 +394,19 @@ pub(super) fn apply_verify_only(repo_root: &Path, items: &[Value]) -> (Vec<Value
         let skill = item["skill"].as_str().unwrap_or("");
         match item["action"].as_str().unwrap_or("") {
             "copy_verify_skill" => {
+                writes.begin("copy_verify_skill", &item["skill"], &item["target"]);
+                let mark = writes.count();
                 match apply_copy_verify_skill(
                     repo_root,
                     skill,
                     &join_rel(repo_root, rel),
                     runtime_for_target_kind(kind),
+                    &mut writes,
                 ) {
                     Err(reason) => {
                         skipped.push(json!({"skill": skill, "target": kind, "reason": reason}));
                     }
+                    Ok(_) if writes.count() > mark => {}
                     Ok(files) => {
                         let hashes: Map<String, Value> =
                             files.into_iter().map(|(f, h)| (f, json!(h))).collect();
@@ -238,13 +435,14 @@ pub(super) fn apply_verify_only(repo_root: &Path, items: &[Value]) -> (Vec<Value
                     }
                 }
             }
-            let _ = write_file_atomic(
+            writes.begin("write_onboarding", &Value::Null, &Value::Null);
+            writes.write(
                 &onboarding_path,
                 format!("{}\n", jsjson::stringify_pretty(&onboarding)).as_bytes(),
             );
         }
     }
-    (applied, skipped)
+    (applied, skipped, writes.failed_rows(repo_root))
 }
 
 /// utcNow(): `new Date().toISOString()`.
@@ -378,13 +576,15 @@ fn apply_publish_skillstation(
     skill: &str,
     item_path: &str,
     engine_source: Option<&Path>,
+    writes: &mut Writes,
 ) -> Result<Option<String>, String> {
     let stage = repo_root.join(SKILLSTATION_PUBLISH_STAGE);
     let staged = stage.join(skill);
-    let _ = std::fs::remove_dir_all(&staged);
+    let mark = writes.count();
+    writes.remove_tree(&staged);
     match engine_source {
         Some(source_root) => {
-            if let Some(reason) = apply_sync_skill(source_root, &stage, skill, "claude") {
+            if let Some(reason) = apply_sync_skill(source_root, &stage, skill, "claude", writes) {
                 return Err(format!("could not stage the engine skill for the hub - {reason}"));
             }
         }
@@ -393,9 +593,11 @@ fn apply_publish_skillstation(
             if !lstat_if_exists(&source_dir).is_some_and(|s| !s.is_symlink && s.is_dir) {
                 return Err("rendered skill folder is absent - run the skill sync first".to_string());
             }
-            copy_tree(&source_dir, &staged)
-                .map_err(|e| format!("could not stage the rendered skill for the hub - {e}"))?;
+            writes.check(&staged, copy_tree(&source_dir, &staged));
         }
+    }
+    if writes.count() > mark {
+        return Err("could not stage the skill for the hub - a staging write failed".to_string());
     }
     let run = hub_runner(&stage);
 
@@ -432,7 +634,7 @@ fn apply_publish_skillstation(
             }
         }
     }
-    let _ = std::fs::remove_dir_all(&staged);
+    writes.remove_tree(&staged);
     Ok(hub_commit)
 }
 
@@ -599,14 +801,21 @@ pub fn apply_computed_plan(
         .map(|item| join_rel(repo_root, item["path"].as_str().unwrap_or("")))
         .filter(|path| !exists(path))
         .collect();
-    let backup_once = |path: &Path, taken: &mut std::collections::HashSet<PathBuf>| {
-        if !exists(path) || !taken.insert(path.to_path_buf()) {
-            return;
+    let backup_once = |path: &Path,
+                       taken: &mut std::collections::HashSet<PathBuf>,
+                       writes: &mut Writes| {
+        if !exists(path) || taken.contains(path) {
+            return true;
         }
         let mut bak = path.to_path_buf().into_os_string();
         bak.push(".bak");
-        let _ = std::fs::copy(path, PathBuf::from(bak));
+        let copied = writes.copy(path, &PathBuf::from(bak));
+        if copied {
+            taken.insert(path.to_path_buf());
+        }
+        copied
     };
+    let mut writes = Writes::default();
 
     // Compose the header BEFORE any mergeAgentsContent call (decision D4).
     let propose_header = plan.iter().any(|i| i["action"] == "propose_agents_header");
@@ -628,14 +837,15 @@ pub fn apply_computed_plan(
                 }
                 continue;
             }
+        writes.begin(action, &item["skill"], &item["target"]);
+        let mark = writes.count();
         match action {
             "create_agents_block" | "append_agents_block" | "update_agents_block" => {
                 let merged = merge_agents_content(
                     &format!("{header_text}{}", read_text_if_exists(&target)),
                     &rendered_block,
                 );
-                let _ = write_file_atomic(&target, merged.text.as_bytes());
-                header_applied = propose_header;
+                header_applied = writes.write(&target, merged.text.as_bytes()) && propose_header;
             }
             "propose_agents_header" => {
                 if header_applied {
@@ -646,13 +856,12 @@ pub fn apply_computed_plan(
                     &format!("{header_text}{}", read_text_if_exists(&target)),
                     &rendered_block,
                 );
-                let _ = write_file_atomic(&target, merged.text.as_bytes());
-                header_applied = true;
+                header_applied = writes.write(&target, merged.text.as_bytes());
             }
             "create_gitignore_block" | "append_gitignore_block" | "update_gitignore_block" => {
                 let merged =
                     merge_gitignore_content(&read_text_if_exists(&target), &rendered_gitignore_block);
-                let _ = write_file_atomic(&target, merged.text.as_bytes());
+                writes.write(&target, merged.text.as_bytes());
             }
             "create_gitattributes_block"
             | "append_gitattributes_block"
@@ -661,7 +870,7 @@ pub fn apply_computed_plan(
                     &read_text_if_exists(&target),
                     &rendered_gitattributes_block,
                 );
-                let _ = write_file_atomic(&target, merged.text.as_bytes());
+                writes.write(&target, merged.text.as_bytes());
             }
             "create_runtime_file" => {
                 if !exists(&target) {
@@ -682,32 +891,33 @@ pub fn apply_computed_plan(
                         String::new()
                     };
                     if !content.is_empty() || !rel.ends_with("team.json") {
-                        let _ = write_file_atomic(&target, content.as_bytes());
+                        writes.write(&target, content.as_bytes());
                     }
                 }
             }
             "add_pi_team" => {
-                add_pi_team(&target, item["table"].as_str().unwrap_or("team"));
+                add_pi_team(&target, item["table"].as_str().unwrap_or("team"), &mut writes);
             }
             "add_design_role" => {
                 add_design_role(
                     &target,
                     item["table"].as_str().unwrap_or("team"),
                     item["runtimes"].as_array().map(Vec::as_slice).unwrap_or_default(),
+                    &mut writes,
                 );
             }
             "set_principles_hub" => {
-                set_principles_hub(&target);
+                set_principles_hub(&target, &mut writes);
             }
             "set_design_packs" => {
-                set_design_packs(&target, &item["packs"]);
+                set_design_packs(&target, &item["packs"], &mut writes);
             }
             "create_dir" => {
-                let _ = std::fs::create_dir_all(&target);
+                writes.mkdir(&target);
             }
             "copy_helper" => {
                 let name = posix_basename(rel);
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&engine.templates_dir.join(name)).as_bytes(),
                 );
@@ -724,19 +934,19 @@ pub fn apply_computed_plan(
                 // it must NEVER reach `remove_file` — bee would delete itself,
                 // on every host, during a routine onboard.
                 if remove_helper_admissible(rel) {
-                    let _ = std::fs::remove_file(&target);
+                    writes.remove_file(&target);
                 }
             }
             "copy_lib" => {
                 let name = posix_basename(rel);
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&engine.templates_lib_dir.join(name)).as_bytes(),
                 );
             }
             "remove_lib" => {
                 if posix_dirname(rel) == ".bee/bin/lib" {
-                    let _ = std::fs::remove_file(&target);
+                    writes.remove_file(&target);
                 }
             }
             "copy_expertise" => {
@@ -745,10 +955,7 @@ pub fn apply_computed_plan(
                 // "tests/patterns/<file>.md", and a basename would both read
                 // the wrong source and flatten the tree.
                 let name = rel.strip_prefix(".bee/expertise/").unwrap_or(rel);
-                if let Some(parent) = target.parent() {
-                    let _ = std::fs::create_dir_all(parent);
-                }
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&join_rel(&engine.expertise_dir, name)).as_bytes(),
                 );
@@ -758,12 +965,12 @@ pub fn apply_computed_plan(
                 // `<topic>/patterns/` subdirectory, and an exact-dirname
                 // check would silently decline to clean those.
                 if format!("{rel}/").starts_with(".bee/expertise/") && !rel.contains("..") {
-                    let _ = std::fs::remove_file(&target);
+                    writes.remove_file(&target);
                 }
             }
             "copy_prompt" => {
                 let name = posix_basename(rel);
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&engine.templates_prompts_dir.join(name)).as_bytes(),
                 );
@@ -782,31 +989,31 @@ pub fn apply_computed_plan(
                         && (canon_tgt.as_ref().map(|c| !c.starts_with(repo_root)).unwrap_or(false)
                             || target.read_link().map(|d| d.is_absolute() && !d.starts_with(repo_root)).unwrap_or(false));
                     if !same_file && !symlink_to_other_checkout && src.is_file() {
-                        let _ = copy_binary_atomic(&src, &target);
+                        writes.check(&target, copy_binary_atomic(&src, &target));
                     }
                 }
             }
             "copy_leader" => {
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&engine.leader_template).as_bytes(),
                 );
             }
             "copy_playbook" => {
                 let name = posix_basename(rel);
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&engine.playbooks_dir.join(name)).as_bytes(),
                 );
             }
             "remove_playbook" => {
                 if posix_dirname(rel) == ".bee/playbooks" {
-                    let _ = std::fs::remove_file(&target);
+                    writes.remove_file(&target);
                 }
             }
             "remove_prompt" => {
                 if posix_dirname(rel) == ".bee/bin/prompts" {
-                    let _ = std::fs::remove_file(&target);
+                    writes.remove_file(&target);
                 }
             }
             // R6 cutover: the mirror of copy_repo_hook. Containment is the
@@ -814,12 +1021,12 @@ pub fn apply_computed_plan(
             // crafted `path` can never reach outside the vendored hook dir.
             "remove_repo_hook" => {
                 if posix_dirname(rel) == ".bee/bin/hooks" {
-                    let _ = std::fs::remove_file(&target);
+                    writes.remove_file(&target);
                 }
             }
             "copy_repo_hook" => {
                 let name = posix_basename(rel);
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&engine.plugin_hooks_dir.join(name)).as_bytes(),
                 );
@@ -829,14 +1036,14 @@ pub fn apply_computed_plan(
                 // OWN `.opencode/plugins/` tree, not a `packages/bee/`
                 // template (see Engine::opencode_plugin_dir).
                 let name = posix_basename(rel);
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&engine.opencode_plugin_dir.join(name)).as_bytes(),
                 );
             }
             "copy_pi_extension" => {
                 let rel_path = rel.strip_prefix(".pi/extensions/").unwrap_or(rel);
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&join_rel(&engine.pi_extension_dir, rel_path)).as_bytes(),
                 );
@@ -846,32 +1053,25 @@ pub fn apply_computed_plan(
                     eprintln!("refusing to remove {rel}: outside Pi extension scope");
                     continue;
                 }
-                if let Err(err) = std::fs::remove_file(&target)
-                    && err.kind() != std::io::ErrorKind::NotFound {
-                        eprintln!("failed to remove {}: {err}", target.display());
-                    }
+                writes.remove_file(&target);
             }
             "agy_belt" => {
                 if let Ok(Some(next)) = super::agy_belt::merge_file(&target) {
                     let backup = target.with_file_name("hooks.json.bee-backup");
-                    if exists(&target) && !exists(&backup) {
-                        let _ = std::fs::copy(&target, &backup);
+                    if !exists(&target) || exists(&backup) || writes.copy(&target, &backup) {
+                        writes.write(&target, next.as_bytes());
                     }
-                    if let Some(parent) = target.parent() {
-                        let _ = std::fs::create_dir_all(parent);
-                    }
-                    let _ = write_file_atomic(&target, next.as_bytes());
                 }
             }
             "copy_statusline" => {
                 let name = posix_basename(rel);
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     read_text_if_exists(&engine.templates_statusline_dir.join(name)).as_bytes(),
                 );
             }
             "create_stub" => {
-                let _ = write_file_atomic(&target, T::CRITICAL_PATTERNS_STUB.as_bytes());
+                writes.write(&target, T::CRITICAL_PATTERNS_STUB.as_bytes());
             }
             "create_specs_stub" => {
                 // create-only: scribing owns these files.
@@ -881,11 +1081,11 @@ pub fn apply_computed_plan(
                     } else {
                         T::SYSTEM_OVERVIEW_STUB
                     };
-                    let _ = write_file_atomic(&target, body.as_bytes());
+                    writes.write(&target, body.as_bytes());
                 }
             }
             "create_claude_md" => {
-                let _ = write_file_atomic(&target, T::claude_md_template().as_bytes());
+                writes.write(&target, T::claude_md_template().as_bytes());
             }
             "append_claude_md_import" => {
                 let existing = read_text_if_exists(&target);
@@ -895,12 +1095,12 @@ pub fn apply_computed_plan(
                     next.push('\n');
                     next.push_str(T::CLAUDE_MD_DISPATCH_SECTION);
                 }
-                let _ = write_file_atomic(&target, next.as_bytes());
+                writes.write(&target, next.as_bytes());
             }
             "append_claude_md_dispatch" => {
                 let existing = read_text_if_exists(&target);
                 let separator = if existing.ends_with('\n') { "\n" } else { "\n\n" };
-                let _ = write_file_atomic(
+                writes.write(
                     &target,
                     format!("{existing}{separator}{}", T::CLAUDE_MD_DISPATCH_SECTION).as_bytes(),
                 );
@@ -909,9 +1109,10 @@ pub fn apply_computed_plan(
                 // The 2b preflight already refused on an Err before the loop
                 // started; this Ok-only branch is a defensive fallback for a
                 // plan-to-apply race, not the primary refusal path.
-                if let Ok(merged) = hw::merge_repo_settings(&target) {
-                    backup_once(&target, &mut backed_up);
-                    let _ = write_file_atomic(&target, merged.text.as_bytes());
+                if let Ok(merged) = hw::merge_repo_settings(&target)
+                    && backup_once(&target, &mut backed_up, &mut writes)
+                {
+                    writes.write(&target, merged.text.as_bytes());
                 }
             }
             "merge_statusline_settings" => {
@@ -922,25 +1123,24 @@ pub fn apply_computed_plan(
                 // `ensure_codex_statusline` below does.
                 if hw::statusline_settings_absent(repo_root) {
                     let merged = hw::merge_statusline_settings(&target);
-                    if merged.changed {
-                        backup_once(&target, &mut backed_up);
-                        let _ = write_file_atomic(&target, merged.text.as_bytes());
+                    if merged.changed && backup_once(&target, &mut backed_up, &mut writes) {
+                        writes.write(&target, merged.text.as_bytes());
                     }
                 }
             }
             "merge_claude_settings" => {
                 if hw::claude_settings_missing(repo_root, opts.claude_settings) {
                     let merged = hw::merge_claude_settings(&target, opts.claude_settings);
-                    if merged.changed {
-                        backup_once(&target, &mut backed_up);
-                        let _ = write_file_atomic(&target, merged.text.as_bytes());
+                    if merged.changed && backup_once(&target, &mut backed_up, &mut writes) {
+                        writes.write(&target, merged.text.as_bytes());
                     }
                 }
             }
             "merge_codex_hooks" => {
-                if let Ok(merged) = hw::merge_codex_hooks(&target) {
-                    backup_once(&target, &mut backed_up);
-                    let _ = write_file_atomic(&target, merged.text.as_bytes());
+                if let Ok(merged) = hw::merge_codex_hooks(&target)
+                    && backup_once(&target, &mut backed_up, &mut writes)
+                {
+                    writes.write(&target, merged.text.as_bytes());
                 }
             }
             "ensure_codex_statusline" => {
@@ -953,11 +1153,9 @@ pub fn apply_computed_plan(
                 let text = read_text_if_exists(&config_path);
                 let mut bak = config_path.clone().into_os_string();
                 bak.push(".bak");
-                let _ = std::fs::copy(&config_path, PathBuf::from(bak));
-                let _ = write_file_atomic(
-                    &config_path,
-                    hw::codex_statusline_next_text(&text).as_bytes(),
-                );
+                if !exists(&config_path) || writes.copy(&config_path, &PathBuf::from(bak)) {
+                    writes.write(&config_path, hw::codex_statusline_next_text(&text).as_bytes());
+                }
             }
             "sync_agent_file" => {
                 let agent = item["agent"].as_str().unwrap_or("");
@@ -968,11 +1166,11 @@ pub fn apply_computed_plan(
                     agent,
                     crate::verbs::skillstation_group::principles_on_hub(repo_root),
                 ) {
-                    let _ = write_file_atomic(&target, rendered.as_bytes());
+                    writes.write(&target, rendered.as_bytes());
                 }
             }
             "remove_agent_file" => {
-                let _ = std::fs::remove_file(&target);
+                writes.remove_file(&target);
             }
             "sync_opencode_agent_file" => {
                 let agent = item["agent"].as_str().unwrap_or("");
@@ -980,18 +1178,19 @@ pub fn apply_computed_plan(
                     && let Some(rendered) =
                         super::agents::render_opencode_agent_template(engine, agent, &model)
                     {
-                        let _ = write_file_atomic(&target, rendered.as_bytes());
+                        writes.write(&target, rendered.as_bytes());
                     }
             }
             "remove_opencode_agent_file" => {
-                let _ = std::fs::remove_file(&target);
+                writes.remove_file(&target);
             }
             "write_onboarding" => {
                 // handled after the loop so managed versions reflect the
                 // final state
             }
+            "write_skill_stamp" => continue,
             "migrate_worktree_records" => {
-                apply_worktree_migration(&worktree_migration);
+                apply_worktree_migration(&worktree_migration, &mut writes);
             }
             "sync_skill" => {
                 let kind = item["target"].as_str().unwrap_or("");
@@ -1001,7 +1200,7 @@ pub fn apply_computed_plan(
                     continue;
                 };
                 let source = Path::new(item["source"].as_str().unwrap_or(""));
-                if let Some(reason) = apply_sync_skill(source, &root, skill, runtime_for_target_kind(kind)) {
+                if let Some(reason) = apply_sync_skill(source, &root, skill, runtime_for_target_kind(kind), &mut writes) {
                     skipped_skills.push(json!({"skill": skill, "target": kind, "reason": reason}));
                     continue; // skipped loudly, not applied
                 }
@@ -1024,7 +1223,7 @@ pub fn apply_computed_plan(
                     continue;
                 }
                 let source = Path::new(item["source"].as_str().unwrap_or(""));
-                if let Some(reason) = apply_sync_skill(source, &root, skill, runtime_for_target_kind(kind)) {
+                if let Some(reason) = apply_sync_skill(source, &root, skill, runtime_for_target_kind(kind), &mut writes) {
                     skipped_skills.push(json!({"skill": skill, "target": kind, "reason": reason}));
                     continue;
                 }
@@ -1032,7 +1231,7 @@ pub fn apply_computed_plan(
             "publish_skillstation" => {
                 let skill = item["skill"].as_str().unwrap_or("");
                 let engine_source = item["source"].as_str().map(Path::new);
-                match apply_publish_skillstation(repo_root, skill, rel, engine_source) {
+                match apply_publish_skillstation(repo_root, skill, rel, engine_source, &mut writes) {
                     Err(reason) => {
                         if (super::skills::is_hub_served(skill) || engine_source.is_some())
                             && failed_principle.is_none()
@@ -1051,7 +1250,9 @@ pub fn apply_computed_plan(
                         {
                             obj.insert("hub_commit".into(), json!(hash));
                         }
-                        applied.push(landed);
+                        if writes.count() == mark {
+                            applied.push(landed);
+                        }
                         continue;
                     }
                 }
@@ -1063,7 +1264,7 @@ pub fn apply_computed_plan(
                     applied.push(item.clone());
                     continue;
                 };
-                if let Some(reason) = apply_remove_skill(&root, skill) {
+                if let Some(reason) = apply_remove_skill(&root, skill, &mut writes) {
                     skipped_skills.push(json!({"skill": skill, "target": kind, "reason": reason}));
                     continue;
                 }
@@ -1081,11 +1282,13 @@ pub fn apply_computed_plan(
                     skill,
                     &target,
                     runtime_for_target_kind(kind),
+                    &mut writes,
                 ) {
                     Err(reason) => {
                         skipped_skills.push(json!({"skill": skill, "target": kind, "reason": reason}));
                         continue;
                     }
+                    Ok(_) if writes.count() > mark => {}
                     Ok(files) => {
                         let hashes: Map<String, Value> =
                             files.into_iter().map(|(rel, h)| (rel, json!(h))).collect();
@@ -1106,13 +1309,7 @@ pub fn apply_computed_plan(
                     continue;
                 }
                 let content = item["content"].as_str().unwrap_or("");
-                if let Err(e) = write_file_atomic(&target, content.as_bytes()) {
-                    skipped_skills.push(json!({
-                        "skill": skill, "target": "skillstation-alias",
-                        "reason": format!("could not write {rel} - {e}")
-                    }));
-                    continue;
-                }
+                writes.write(&target, content.as_bytes());
             }
             "skillstation_add" => {
                 let skill = item["skill"].as_str().unwrap_or("");
@@ -1138,43 +1335,31 @@ pub fn apply_computed_plan(
             }
             _ => {}
         }
-        applied.push(item.clone());
+        if writes.count() == mark {
+            applied.push(item.clone());
+        }
     }
 
     // D9/D7 provenance stamps.
     if opts.sync_skills {
-        let mut sidecar_by_runtime: Vec<(&'static str, Value)> = Vec::new();
-        for t in &skill_sync.targets {
-            let target_synced = matches!(t.mode, Some("sync") | Some("fresh"));
+        for stamp in wanted_skill_stamps(&skill_sync, &bee_version) {
             let hive_skipped = skipped_skills.iter().any(|s| {
-                s["target"].as_str() == Some(t.kind.as_str()) && s["skill"].as_str() == Some("bee-hive")
+                s["target"].as_str() == Some(stamp.kind.as_str()) && s["skill"].as_str() == Some("bee-hive")
             });
-            if target_synced && !hive_skipped {
-                let payload = json!({
-                    "version": bee_version.as_ref().map(|v| json!(v)).unwrap_or(Value::Null)
-                });
-                let _ = write_file_atomic(
-                    &t.target_root.join(T::SKILLS_VERSION_STAMP),
-                    format!("{}\n", jsjson::stringify_pretty(&payload)).as_bytes(),
-                );
-            }
-            if t.blocked.is_some() || !target_synced {
+            let hive_kept = skill_sync
+                .targets
+                .iter()
+                .any(|t| t.kind == stamp.kind && t.kept.iter().any(|k| k["skill"] == "bee-hive"));
+            if (hive_skipped && !hive_kept) || writes.failed_under(&stamp.root) || stamp.is_current() {
                 continue;
             }
-            let runtime = runtime_for_target_kind(&t.kind);
-            if !sidecar_by_runtime.iter().any(|(r, _)| *r == runtime) {
-                let entries = source_skill_digest_entries(&skill_sync.source_root, runtime);
-                sidecar_by_runtime.push((runtime, build_render_sidecar(runtime, &entries)));
+            writes.begin("write_skill_stamp", &Value::Null, &json!(stamp.kind));
+            if writes.write(&stamp.path, stamp.content.as_bytes()) {
+                applied.push(stamp.item(repo_root));
             }
-            let sidecar = sidecar_by_runtime.iter().find(|(r, _)| *r == runtime).unwrap().1.clone();
-            let _ = write_file_atomic(
-                &t.target_root.join(T::RENDER_SIDECAR),
-                format!("{}\n", jsjson::stringify_pretty(&sidecar)).as_bytes(),
-            );
         }
     }
 
-    // Always (re)write onboarding.json on apply.
     let onboarding_path = repo_root.join(".bee").join("onboarding.json");
     let previous = read_json_if_exists(&onboarding_path).unwrap_or(json!({}));
     let mut managed = desired_managed.as_object().cloned().unwrap_or_default();
@@ -1233,15 +1418,30 @@ pub fn apply_computed_plan(
         _ => json!(utc_now()),
     };
     payload.insert("created_at".into(), created_at);
-    payload.insert("updated_at".into(), json!(utc_now()));
-    let onboarding_payload = Value::Object(payload);
-    let _ = write_file_atomic(
-        &onboarding_path,
-        format!("{}\n", jsjson::stringify_pretty(&onboarding_payload)).as_bytes(),
-    );
+    payload.insert("updated_at".into(), previous.get("updated_at").cloned().unwrap_or(Value::Null));
+    let mut onboarding_payload = Value::Object(payload);
+    let settled = onboarding_payload == previous;
+    if !settled {
+        onboarding_payload["updated_at"] = json!(utc_now());
+    }
+    if !settled && writes.failed.is_empty() {
+        writes.begin("write_onboarding", &Value::Null, &Value::Null);
+        let written = writes.write(
+            &onboarding_path,
+            format!("{}\n", jsjson::stringify_pretty(&onboarding_payload)).as_bytes(),
+        );
+        if written && !applied.iter().any(|i| i["action"] == "write_onboarding") {
+            applied.push(json!({"action": "write_onboarding", "path": ".bee/onboarding.json"}));
+        }
+    }
+    if !writes.failed.is_empty() {
+        applied.retain(|i| i["action"] != "write_onboarding");
+    }
+    skipped_skills.extend(writes.home_skips(repo_root));
 
     ApplyOutcome::Ok(Box::new(ApplyOk {
         applied,
+        failed: writes.failed_rows(repo_root),
         onboarding: onboarding_payload,
         bee_version,
         forced_downgrade,
@@ -1258,8 +1458,8 @@ pub fn apply_computed_plan(
 /// `default_config()`) under `table`, and `herding.agents.pi`, each only when
 /// absent — no existing key is changed, reordered or removed. The file keeps
 /// its indent unit and line ending. Unparseable or non-object: left alone.
-fn add_pi_team(target: &Path, table: &str) {
-    edit_config(target, |config| {
+fn add_pi_team(target: &Path, table: &str, writes: &mut Writes) {
+    edit_config(target, writes, |config| {
         let defaults = T::default_config();
         let Some(roster) = config.get_mut(table).and_then(Value::as_object_mut) else {
             return;
@@ -1272,8 +1472,8 @@ fn add_pi_team(target: &Path, table: &str) {
     });
 }
 
-fn add_design_role(target: &Path, table: &str, runtimes: &[Value]) {
-    edit_config(target, |config| {
+fn add_design_role(target: &Path, table: &str, runtimes: &[Value], writes: &mut Writes) {
+    edit_config(target, writes, |config| {
         let defaults = T::default_config();
         let Some(roster) = config.get_mut(table).and_then(Value::as_object_mut) else {
             return;
@@ -1286,23 +1486,27 @@ fn add_design_role(target: &Path, table: &str, runtimes: &[Value]) {
     });
 }
 
-fn set_principles_hub(target: &Path) {
-    edit_config(target, |config| {
+fn set_principles_hub(target: &Path, writes: &mut Writes) {
+    edit_config(target, writes, |config| {
         if let Some(hub) = config.entry("skillstation").or_insert_with(|| json!({})).as_object_mut() {
             hub.insert("principles".into(), json!("hub"));
         }
     });
 }
 
-fn set_design_packs(target: &Path, packs: &Value) {
-    edit_config(target, |config| {
+fn set_design_packs(target: &Path, packs: &Value, writes: &mut Writes) {
+    edit_config(target, writes, |config| {
         if let Some(design) = config.entry("design").or_insert_with(|| json!({})).as_object_mut() {
             design.insert("packs".into(), packs.clone());
         }
     });
 }
 
-fn edit_config(target: &Path, edit: impl FnOnce(&mut Map<String, Value>)) {
+fn edit_config(
+    target: &Path,
+    writes: &mut Writes,
+    edit: impl FnOnce(&mut Map<String, Value>),
+) {
     let text = read_text_if_exists(target);
     let Ok(Value::Object(mut config)) = serde_json::from_str::<Value>(&text) else {
         return;
@@ -1333,7 +1537,7 @@ fn edit_config(target: &Path, edit: impl FnOnce(&mut Map<String, Value>)) {
     if text.contains("\r\n") {
         out = out.replace('\n', "\r\n");
     }
-    let _ = write_file_atomic(target, out.as_bytes());
+    writes.write(target, out.as_bytes());
 }
 
 fn copy_binary_atomic(src: &Path, target: &Path) -> std::io::Result<()> {
@@ -1347,13 +1551,10 @@ fn copy_binary_atomic(src: &Path, target: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        if let Ok(meta) = std::fs::metadata(src) {
-            let mut perms = meta.permissions();
-            let mode = perms.mode() | 0o111;
-            perms.set_mode(mode);
-            let _ = std::fs::set_permissions(&tmp, perms);
-        } else {
-            let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755));
+        let mode = std::fs::metadata(src).map_or(0o755, |meta| meta.permissions().mode() | 0o111);
+        if let Err(error) = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(mode)) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(error);
         }
     }
     let res = std::fs::rename(&tmp, target);

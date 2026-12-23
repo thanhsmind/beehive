@@ -12,6 +12,7 @@ use super::render::{
     list_bee_skill_entries, manifest_fingerprint, render_skill_bytes, runtime_for_target_kind,
     validate_skill_tree_markers, walk_skill_tree, Walk,
 };
+use super::apply::Writes;
 use super::source::{
     read_host_version_strict, read_manifest_version_strict, read_version_strict,
     repo_target_segments_joined,
@@ -384,6 +385,8 @@ pub struct SkillTarget {
     pub versions: Option<Value>,
     pub blocked: Option<TargetBlocked>,
     pub items: Vec<Value>,
+    pub unmarked: Option<String>,
+    pub kept: Vec<Value>,
 }
 
 impl SkillTarget {
@@ -456,6 +459,8 @@ fn compute_skill_sync_target(input: TargetInput<'_>) -> SkillTarget {
         versions: None,
         blocked: None,
         items: Vec::new(),
+        unmarked: None,
+        kept: Vec::new(),
     };
     let refuse = |mut t: SkillTarget, reason: String| -> SkillTarget {
         t.versions = Some(unknown_versions_triple());
@@ -524,11 +529,18 @@ fn compute_skill_sync_target(input: TargetInput<'_>) -> SkillTarget {
     } else if stamp_present {
         read_manifest_version_strict(&stamp_path)
     } else {
-        read_version_strict(
+        let retired = read_version_strict(
             &installed_hive.join("templates").join("lib").join("state.mjs"),
             installed_tree_exists,
             Some(input.target_root),
-        )
+        );
+        match input.host_version.value() {
+            Some(host) if retired.is_unknown() && installed_tree_exists => {
+                target.unmarked = Some(host.to_string());
+                input.host_version.clone()
+            }
+            _ => retired,
+        }
     };
     target.versions = Some(json!({
         "source": input.source_version.label(),
@@ -769,6 +781,8 @@ pub fn compute_skill_sync(
                     versions: Some(unknown_versions_triple()),
                     blocked: Some(blocked.clone()),
                     items: Vec::new(),
+                    unmarked: None,
+                    kept: Vec::new(),
                 })
                 .collect(),
             blocked: Some(AggBlocked {
@@ -839,6 +853,7 @@ pub fn compute_skill_sync(
             target_root,
         }));
     }
+    super::unmarked::protect(engine, &mut targets);
     let mut blocked = aggregate_skill_blocked(&targets);
     if blocked.is_none() {
         blocked = host_lib_downgrade_block(&source_version, &host_version);
@@ -879,6 +894,8 @@ pub fn compute_design_sync(
                 versions: None,
                 blocked: None,
                 items: Vec::new(),
+                unmarked: None,
+                kept: Vec::new(),
                 kind,
                 target_root,
             };
@@ -941,6 +958,8 @@ pub fn blocked_source_identity_skill_sync(
                 versions: Some(versions.clone()),
                 blocked: Some(per_target.clone()),
                 items: Vec::new(),
+                unmarked: None,
+                kept: Vec::new(),
             })
             .collect(),
         blocked: Some(AggBlocked {
@@ -963,6 +982,7 @@ pub fn apply_sync_skill(
     target_root: &Path,
     name: &str,
     runtime: &str,
+    writes: &mut Writes,
 ) -> Option<String> {
     let render = |buf: &[u8]| render_skill_bytes(buf, runtime);
     let source_dir = source_root.join(name);
@@ -991,18 +1011,15 @@ pub fn apply_sync_skill(
         target_walk = walked;
     } else if target_stat.is_some() {
         // non-link type collision: remove the entry, write the source shape
-        let _ = std::fs::remove_file(&target_dir);
+        writes.remove_file(&target_dir);
         target_stat = None;
     }
     let _ = target_stat;
     if let Some((a, b)) = detect_nested_alias(&target_dir, &source_walk, &target_walk) {
         return Some(format!("installed {name} has nested entries {a} and {b} resolving to one physical entry (case-insensitive alias) - skipped, never sync-then-delete"));
     }
-    // Node lets a failing mkdir throw out to main()'s catch; the port reports
-    // it as a loud per-skill skip instead (documented divergence — a V8
-    // message is never reproduced, and a silent success would be worse).
-    if std::fs::create_dir_all(&target_dir).is_err() {
-        return Some(format!("installed {name} could not be created - skipped"));
+    if !writes.mkdir(&target_dir) {
+        return None;
     }
     // Phase 1 — cleanup, deepest-first, BEFORE materializing anything
     // (review P1-3).
@@ -1024,27 +1041,39 @@ pub fn apply_sync_skill(
     for (rel, recursive) in stale {
         let p = join_rel(&target_dir, &rel);
         if recursive {
-            let _ = std::fs::remove_dir_all(&p);
+            writes.remove_tree(&p);
         } else {
-            let _ = std::fs::remove_file(&p);
+            writes.remove_file(&p);
         }
     }
     // Phase 2 — materialize the source shape onto the cleaned target.
     for rel in &source_walk.dirs {
-        let _ = std::fs::create_dir_all(join_rel(&target_dir, rel));
+        writes.mkdir(&join_rel(&target_dir, rel));
     }
     for (rel, hash) in &source_walk.files {
         if target_walk.file_hash(rel) == Some(hash.as_str()) {
             continue; // already byte-identical
         }
-        let raw = std::fs::read(join_rel(&source_dir, rel)).unwrap_or_default();
-        let _ = write_file_atomic_random(&join_rel(&target_dir, rel), &render(&raw));
+        let source = join_rel(&source_dir, rel);
+        match std::fs::read(&source) {
+            Ok(raw) => {
+                let dest = join_rel(&target_dir, rel);
+                writes.check(&dest, write_file_atomic_random(&dest, &render(&raw)))
+            }
+            Err(e) => {
+                let named = format!("cannot read {}: {e}", source.display());
+                writes.check::<()>(
+                    &join_rel(&target_dir, rel),
+                    Err(std::io::Error::new(e.kind(), named)),
+                )
+            }
+        };
     }
     None
 }
 
 /// applyRemoveSkill (l. 1758).
-pub fn apply_remove_skill(target_root: &Path, name: &str) -> Option<String> {
+pub fn apply_remove_skill(target_root: &Path, name: &str, writes: &mut Writes) -> Option<String> {
     if !name.starts_with("bee-") {
         return Some(format!("refusing to remove {name}: outside the bee-* namespace"));
     }
@@ -1070,7 +1099,7 @@ pub fn apply_remove_skill(target_root: &Path, name: &str) -> Option<String> {
             b.reason, b.path
         ));
     }
-    let _ = std::fs::remove_dir_all(&target_dir);
+    writes.remove_tree(&target_dir);
     None
 }
 
@@ -1379,7 +1408,7 @@ mod tests {
         write(&target.join("bee-hive").join("stale.md"), "junk");
         write(&target.join("bee-hive").join("old").join("deep.md"), "junk");
 
-        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "claude"), None);
+        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "claude", &mut Writes::default()), None);
         assert_eq!(
             std::fs::read_to_string(target.join("bee-hive").join("SKILL.md")).unwrap(),
             "hi"
@@ -1392,7 +1421,7 @@ mod tests {
         assert!(!target.join("bee-hive").join("old").exists());
         // Idempotent: a second apply plans nothing.
         assert!(compute_skill_items(&only(&src), &target, "claude").is_empty());
-        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "claude"), None);
+        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "claude", &mut Writes::default()), None);
         assert!(compute_skill_items(&only(&src), &target, "claude").is_empty());
     }
 
@@ -1401,7 +1430,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let target = dir.path().join("target");
         write(&target.join("mine").join("x.md"), "x");
-        let blocked = apply_remove_skill(&target, "mine").unwrap();
+        let blocked = apply_remove_skill(&target, "mine", &mut Writes::default()).unwrap();
         assert!(blocked.contains("outside the bee-* namespace"));
         assert!(target.join("mine").exists());
     }
@@ -1415,7 +1444,7 @@ mod tests {
             "x\n<!-- bee:only claude -->\nC\n<!-- bee:end -->\n<!-- bee:only codex -->\nK\n<!-- bee:end -->\n",
         );
         let target = dir.path().join("agents");
-        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "codex"), None);
+        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "codex", &mut Writes::default()), None);
         assert_eq!(
             std::fs::read_to_string(target.join("bee-hive").join("SKILL.md")).unwrap(),
             "x\nK\n"
@@ -1439,7 +1468,7 @@ mod tests {
             "x\n<!-- bee:only claude -->\nC\n<!-- bee:end -->\n<!-- bee:only opencode -->\nO\n<!-- bee:end -->\n",
         );
         let target = dir.path().join("opencode-skills");
-        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "opencode"), None);
+        assert_eq!(apply_sync_skill(&src, &target, "bee-hive", "opencode", &mut Writes::default()), None);
         assert_eq!(
             std::fs::read_to_string(target.join("bee-hive").join("SKILL.md")).unwrap(),
             "x\nO\n"
@@ -1478,6 +1507,8 @@ mod tests {
                 forceable,
             }),
             items: vec![],
+            unmarked: None,
+            kept: Vec::new(),
         };
         let agg = aggregate_skill_blocked(&[mk("repo-claude", "r1", true), mk("repo-agents", "r2", false)])
             .unwrap();
@@ -1525,7 +1556,7 @@ mod tests {
             if entry.is_symlink || !entry.is_dir {
                 continue;
             }
-            let skipped = apply_sync_skill(&source_root, &target_root, &entry.name, "opencode");
+            let skipped = apply_sync_skill(&source_root, &target_root, &entry.name, "opencode", &mut Writes::default());
             assert_eq!(skipped, None, "opencode sync skipped {}: {skipped:?}", entry.name);
         }
         super::super::util::write_file_atomic(

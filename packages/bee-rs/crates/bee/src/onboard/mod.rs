@@ -89,6 +89,7 @@ mod plan;
 mod render;
 mod skills;
 mod source;
+mod unmarked;
 // opencode-support oc-14: pub(crate) so status_full::store's drift check can
 // read AGENT_TIER_DEFAULTS_OPENCODE directly — the same ground truth
 // agents.rs renders from, never a second hand-kept copy of the defaults.
@@ -322,6 +323,14 @@ fn emit(payload: &Value, as_json: bool) {
     }
     if let Some(reason) = payload.get("reason").and_then(Value::as_str) {
         println!("reason: {reason}");
+    }
+    for row in payload.get("failed").and_then(Value::as_array).unwrap_or(&empty) {
+        println!(
+            "failed: {}  {} - {}",
+            row.get("action").and_then(Value::as_str).unwrap_or(""),
+            row.get("path").and_then(Value::as_str).unwrap_or(""),
+            row.get("error").and_then(Value::as_str).unwrap_or("")
+        );
     }
     if let Some(v) = payload.get("versions").filter(|v| !v.is_null()) {
         println!(
@@ -631,6 +640,7 @@ does run a POSIX shell."
         ApplyOutcome::Ok(result) => {
             let ApplyOk {
                 applied,
+                failed,
                 onboarding,
                 bee_version,
                 forced_downgrade,
@@ -670,7 +680,9 @@ does run a POSIX shell."
                 },
             );
             payload.insert("skills".into(), skills);
-            payload.insert("onboarding".into(), onboarding);
+            if failed.is_empty() {
+                payload.insert("onboarding".into(), onboarding);
+            }
             payload.insert("notices".into(), notices);
             payload.insert("design_offer".into(), json!(notices::design_offer_due(&repo_root)));
             payload.insert("workspace_protocol".into(), workspace_protocol);
@@ -679,7 +691,13 @@ does run a POSIX shell."
                 payload.insert("forced_downgrade".into(), json!(true));
                 payload.insert("versions".into(), forced_versions.unwrap_or(Value::Null));
             }
-            (ExitCode::SUCCESS, Value::Object(payload))
+            if failed.is_empty() {
+                return (ExitCode::SUCCESS, Value::Object(payload));
+            }
+            payload.insert("status".into(), json!(WRITE_FAILED));
+            payload.insert("reason".into(), json!(write_failed_reason(&failed)));
+            payload.insert("failed".into(), Value::Array(failed));
+            (ExitCode::from(1), Value::Object(payload))
         }
     }
 }
@@ -693,6 +711,16 @@ pub(crate) fn ledger_covered_roots() -> Vec<&'static str> {
 }
 
 const NOT_ONBOARDED_KIND: &str = "not_onboarded";
+const WRITE_FAILED: &str = "write_failed";
+
+fn write_failed_reason(failed: &[Value]) -> String {
+    format!(
+        "{} write(s) failed, the first at {} - {}. FIX: make the project writable and run the same command again.",
+        failed.len(),
+        failed[0]["path"].as_str().unwrap_or(""),
+        failed[0]["error"].as_str().unwrap_or("")
+    )
+}
 
 fn run_verify_only(args: &Args) -> (ExitCode, Value) {
     let repo_root: PathBuf = match &args.repo_root {
@@ -730,16 +758,20 @@ fn run_verify_only(args: &Args) -> (ExitCode, Value) {
             }),
         );
     }
-    let (applied, skipped) = apply::apply_verify_only(&repo_root, &items);
-    (
-        ExitCode::SUCCESS,
-        json!({
-            "repo_root": repo_root.to_string_lossy(),
-            "status": "applied",
-            "applied": applied,
-            "skills": { "skipped": skipped },
-        }),
-    )
+    let (applied, skipped, failed) = apply::apply_verify_only(&repo_root, &items);
+    let mut payload = json!({
+        "repo_root": repo_root.to_string_lossy(),
+        "status": "applied",
+        "applied": applied,
+        "skills": { "skipped": skipped },
+    });
+    if failed.is_empty() {
+        return (ExitCode::SUCCESS, payload);
+    }
+    payload["status"] = json!(WRITE_FAILED);
+    payload["reason"] = json!(write_failed_reason(&failed));
+    payload["failed"] = Value::Array(failed);
+    (ExitCode::from(1), payload)
 }
 
 pub fn try_native(args: &[OsString]) -> Option<ExitCode> {
