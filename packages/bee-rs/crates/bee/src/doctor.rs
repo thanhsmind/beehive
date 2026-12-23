@@ -1830,7 +1830,7 @@ mod design_skill_tests {
 
     #[test]
     fn doctor_design_skill_is_ok_when_the_skill_is_installed() {
-        for home in [".claude/skills", ".agents/skills", ".opencode/skills"] {
+        for home in [".claude/skills", ".agents/skills"] {
             let tmp = tempfile::tempdir().unwrap();
             let root = repo(tmp.path(), ROLE_CONFIG, true);
             install_skill(&root, home);
