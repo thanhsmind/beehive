@@ -1561,8 +1561,27 @@ mod tests {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..").join("..")
     }
 
-    fn opencode_sidecar_bytes(source_root: &Path) -> Vec<u8> {
-        let entries = super::super::render::source_skill_digest_entries(source_root, "opencode");
+    fn opencode_sources(root: &Path) -> SkillSources {
+        let packs: Vec<String> = std::fs::read_to_string(root.join(".bee").join("config.json"))
+            .ok()
+            .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+            .and_then(|cfg| cfg.pointer("/design/packs").and_then(|v| v.as_array()).cloned())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect();
+        SkillSources {
+            skills_root: root.join("skills"),
+            design_root: root.join("packages").join("bee").join("design"),
+            design_packs: packs,
+            without_principles: false,
+        }
+    }
+
+    fn opencode_sidecar_bytes(sources: &SkillSources) -> Vec<u8> {
+        let digests = |root: &Path| super::super::render::source_skill_digest_entries(root, "opencode");
+        let mut entries = digests(&sources.skills_root);
+        entries.extend(digests(&sources.design_root).into_iter().filter(|(name, _)| sources.picks(name)));
         let sidecar = super::super::render::build_render_sidecar("opencode", &entries);
         format!("{}\n", crate::jsjson::stringify_pretty(&sidecar)).into_bytes()
     }
@@ -1595,7 +1614,7 @@ mod tests {
         }
         super::super::util::write_file_atomic(
             &target_root.join(super::super::templates::RENDER_SIDECAR),
-            &opencode_sidecar_bytes(&source_root),
+            &opencode_sidecar_bytes(&opencode_sources(&root)),
         )
         .unwrap();
         // oc-13: real `bee onboard --apply` also stamps SKILLS_VERSION_STAMP
@@ -1630,20 +1649,7 @@ mod tests {
             target_root.is_dir(),
             ".opencode/skills/ must exist — run `regen_opencode_skills_tree` (see its doc comment)"
         );
-        let packs: Vec<String> = std::fs::read_to_string(root.join(".bee").join("config.json"))
-            .ok()
-            .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
-            .and_then(|cfg| cfg.pointer("/design/packs").and_then(|v| v.as_array()).cloned())
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|v| v.as_str().map(str::to_string))
-            .collect();
-        let sources = SkillSources {
-            skills_root: source_root.clone(),
-            design_root: root.join("packages").join("bee").join("design"),
-            design_packs: packs,
-            without_principles: false,
-        };
+        let sources = opencode_sources(&root);
         let drift = compute_skill_items(&sources, &target_root, "opencode");
         assert!(
             drift.is_empty(),
@@ -1653,7 +1659,7 @@ mod tests {
             std::fs::read(target_root.join(super::super::templates::RENDER_SIDECAR)).expect("sidecar");
         assert_eq!(
             committed_sidecar,
-            opencode_sidecar_bytes(&source_root),
+            opencode_sidecar_bytes(&sources),
             "opencode sidecar drifted"
         );
     }
