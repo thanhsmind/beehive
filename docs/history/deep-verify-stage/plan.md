@@ -3,67 +3,602 @@ artifact_contract: bee-plan/v2
 mode: high-risk
 ---
 
-# Plan: Deep verify stage (draft, not ready for the gate)
+# Plan: Deep verify stage
 
 ## Summary
 
-A normal change is tested only where it has an effect. Heavy checks become a separate job for a scheduled bot. The bot knows which commits it did not check yet.
+A normal change is tested only where it has an effect. Heavy checks become a separate job for a scheduled bot. The bot knows which commits it did not check yet. Risky code still gets the heavy check before a release. GitHub CI keeps the full suite.
 
-Playbook: `skills/bee-planning/playbooks/feature/feature.md`.
+Mode: `high-risk` — 4 risk flags: public contracts, covered contract change, proof weakening, multi-domain.
+Playbook: skills/bee-planning/playbooks/feature/feature.md.
+architect skipped: the data shapes copy two patterns of this repo, the `ci_group.rs` verb and the `eval` upkeep kind.
+
+## Requirements
+
+| Decision | Cells |
+|---|---|
+| D1 affected tests | dvs-1, dvs-2, dvs-4, dvs-5 |
+| D2 fall back to the full suite | dvs-1, dvs-2 |
+| D3 zero tests is red | dvs-1 |
+| D4 one light tester for each feature | dvs-5, dvs-6 |
+| D5 separate deep job with a range | dvs-3, dvs-5 |
+| D6 risky groups before a release | dvs-3, dvs-4, dvs-5 |
+| D7 faults go first | dvs-5 |
+| D8 CI keeps the full suite | dvs-4, dvs-5 |
 
 ## Load-bearing claims
 
 | # | Claim | Label | Anchor | Verbatim evidence |
 |---|-------|-------|--------|-------------------|
 | 1 | The merge refuses a record whose commands are not the declared suite. | read | packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs:58 | if recorded != declared.iter().map(String::as_str).collect::<Vec<_>>() { |
-| 2 | Each code cell needs its own capped tester at close and merge. | read | packages/bee-rs/crates/bee/src/verbs/cells/proof.rs:121 | if !has_dependent_with_role_test(&all, id, true) { |
+| 2 | One capped test cell can pair with many code cells: the check asks only that a test cell depends on the id. | read | packages/bee-rs/crates/bee/src/verbs/cells/proof.rs:96 | && c.get("deps").and_then(Value::as_array).is_some_and( |
 | 3 | The upkeep signal has one fixed list of kinds. | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:36 | const ALL_KINDS: [Kind; 6] = |
+| 4 | The release runs the declared suite itself and does not read a record. | read | scripts/release.sh:306 | bash -c "$TEST_CMD" >&2 </dev/null |
+| 5 | A zero-test detector exists. | read | packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs:204 | pub(crate) fn proof_ran_zero_tests(verify: &str, proof: &str) -> bool { |
 
 ## Discovery
 
-- `scripts/release.sh` runs the full local suite before the release commit, then waits for CI on that commit. Q3 covers CI.
-- An old impacted run read the diff after the commit, selected 0 suites and capped false green. See `docs/knowledge/patterns/20260727-an-impacted-run-computed-after-the-commit-selects-nothing.md`. P1 and P4 answer it.
-- bee had a generated impact registry and retired it with the Node runtime. The first choice is thus a short map in the config.
-- `bee upkeep due` is read-only and exits 10 when a kind is due. A scheduler can use it as it is.
-- `waggledance upkeep daily` names only knowledge and verify in its help.
-- `rigor_floor` already raises the lane by path. It can carry the Q1 groups.
+- An old impacted run read the diff after the commit, selected 0 suites and capped false green. An explicit base (D1) and D3 answer it.
+- bee had a generated impact registry and retired it with the Node runtime. A short map in the config is the first choice now, and a test proves that it has no hole in this repo.
+- The pairing check needs no code change for D4. The change is in the rule text.
+- The version bump of a release touches manifests. `--committed` keeps that dirt out of the selection.
 
 ## Approach
 
-1. **Data first.** A `test_impact` map in the config: path patterns to commands, and a list of shared paths. A `bee test` record with `scope`, `base`, `head`, `files`, `commands` and `full_reason`.
-2. **Selection.** `bee test --affected --base <ref>` uses the map or falls back to the full suite. `--dry-run` prints the choice and runs nothing.
-3. **Doors.** The merge computes the selection again for its own diff. It accepts a record only when the record covers that selection. `scripts/release.sh` uses the last release tag as the base.
-4. **Tester.** One tester for each feature. Close and merge accept one capped tester that depends on every code cell.
-5. **Deep job.** The skill `bee-deep-verify`, the upkeep kind `deep`, the audit kind `deep-verify`, and the mark of P7.
-6. **Rules.** `packages/bee/LEADER.md`, `leader-detail.md`, bee-swarming, bee-planning, bee-hive and the knowledge concepts.
+The selection is one pure function that three callers share: `bee test`, the merge door and the release script. The deep range is one append-only file and one pure fold with two marks. The schedule mark follows each finished run. The release mark follows only runs with no serious fault, so a known serious fault keeps its release closed until a clean run covers the fix.
 
-Rejected: a stage that runs at once after each release, because the owner wants a schedule. A mark in time, because it can skip or repeat code.
+Waves: dvs-1 alone, because two cells read its selection function. Then dvs-2 and dvs-3 together. Then dvs-4 and dvs-5 together. Then dvs-7, then dvs-6, because the one tester reads the final documents too. No cargo work starts while the 2.136.2 release runs its suite.
 
-| Risk | Level | Answer |
+Rejected: a stage that runs at once after each release, because the owner wants a schedule. A mark in time, because it can skip or repeat code. A dependency graph from the compiler, because other projects use other languages. One mark for both uses, because a risk-only run must not hide the other code from the bot.
+
+## Role assignments
+
+```json
+{
+ "schema_version": "1.0",
+ "runtime": "claude",
+ "roster_sha256": "d4e696dbde7989d6388dacce3fd7057cb3a6935b46024b79698596a46f6f41d3",
+ "stages": [
+  {
+   "stage": "implementation",
+   "classification": "required",
+   "role": "code",
+   "reason": "dvs-1 to dvs-4 change Rust code, the release script and the config."
+  },
+  {
+   "stage": "no-read",
+   "classification": "not-applicable",
+   "role": "read",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "independent-test",
+   "classification": "required",
+   "role": "test",
+   "reason": "dvs-6 is the one tester of the feature (D4)."
+  },
+  {
+   "stage": "rules-and-skills",
+   "classification": "required",
+   "role": "docs",
+   "reason": "dvs-5 writes the skill and the rule text."
+  },
+  {
+   "stage": "no-deploy",
+   "classification": "not-applicable",
+   "role": "deploy",
+   "reason": "The owner did not approve a release for this job."
+  },
+  {
+   "stage": "no-plan",
+   "classification": "not-applicable",
+   "role": "plan",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-extraction",
+   "classification": "not-applicable",
+   "role": "extraction",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-generation",
+   "classification": "not-applicable",
+   "role": "generation",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-review",
+   "classification": "not-applicable",
+   "role": "review",
+   "reason": "Independent review is user-invoked."
+  },
+  {
+   "stage": "no-advisor",
+   "classification": "not-applicable",
+   "role": "advisor",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-supervisor",
+   "classification": "not-applicable",
+   "role": "supervisor",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-lane-1",
+   "classification": "not-applicable",
+   "role": "lane-1",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-lane-2",
+   "classification": "not-applicable",
+   "role": "lane-2",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-lane-3",
+   "classification": "not-applicable",
+   "role": "lane-3",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "hat-facts-gaps",
+   "classification": "required",
+   "role": "hat-facts-gaps",
+   "reason": "High-risk work opens all five seats."
+  },
+  {
+   "stage": "hat-risks",
+   "classification": "required",
+   "role": "hat-risks",
+   "reason": "High-risk work opens all five seats."
+  },
+  {
+   "stage": "hat-value",
+   "classification": "required",
+   "role": "hat-value",
+   "reason": "High-risk work opens all five seats."
+  },
+  {
+   "stage": "hat-alternatives",
+   "classification": "required",
+   "role": "hat-alternatives",
+   "reason": "High-risk work opens all five seats."
+  },
+  {
+   "stage": "hat-user-impact",
+   "classification": "required",
+   "role": "hat-user-impact",
+   "reason": "High-risk work opens all five seats."
+  },
+  {
+   "stage": "no-design",
+   "classification": "not-applicable",
+   "role": "design",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "consolidation",
+   "classification": "required",
+   "role": "writer",
+   "reason": "dvs-7 writes the knowledge and the delivery."
+  }
+ ]
+}
+```
+
+## Risk map
+
+| Component | Risk | Reason | Lands in | Proof needed |
+|---|---|---|---|---|
+| Selection misses a test | MEDIUM | the one fact: an unmapped code file gives the full suite, and CI runs the full suite before a tag | dvs-1, dvs-4 | unit tests for each arm and the map test |
+| Merge door gets weaker for a project with no map | MEDIUM | the one fact: with no map the selection is Full and today's rule holds | dvs-2 | the existing worktree tests stay green |
+| Release door blocks a correct release | MEDIUM | the one fact: a clean risk run on the range opens it, and the check runs before any write | dvs-3, dvs-4 | live run in a throwaway repo |
+| No bot is set up, so deep debt grows | LOW | upkeep due shows it when enabled | dvs-3 | upkeep test |
+
+## Shape
+
+Epic map: affected tests (dvs-1, dvs-2, dvs-4), deep range and doors (dvs-3, dvs-4), rules and skill (dvs-5), proof (dvs-6), knowledge (dvs-7). One slice.
+
+## Cells (current slice)
+
+```json
+[
+ {
+  "id": "dvs-1",
+  "feature": "deep-verify-stage",
+  "title": "Run only the tests of the changed code",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+   "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+   "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce",
+   "eae6feb4-9085-43e2-a196-5ea35d267fdc"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+   "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "docs/config-reference.md"
+  ],
+  "read_first": [
+   "docs/history/deep-verify-stage/CONTEXT.md",
+   "docs/history/deep-verify-stage/plan.md",
+   "docs/knowledge/patterns/20260727-an-impacted-run-computed-after-the-commit-selects-nothing.md",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the test_impact config and the bee test --affected contract of CONTEXT.md. Put parsing, file listing and selection in the new test_impact.rs as a pure select(config, declared, files) function that returns an enum: Nothing, Affected{commands}, Full{reason}. A thin git layer feeds it. Use glob_match and glob_tokens from hooks/write_guard. A malformed test_impact is Full with a reason, never a silent skip. test_runner.rs parses the new flags, runs the selection and writes scope, base, files and full_reason in the record. For an affected command that names a test runner, reuse proof_ran_zero_tests from cells/finish_support.rs on the output; zero tests is red with a clear excerpt. A plain bee test keeps its behavior. Update the registry payload and docs/config-reference.md. Update only the existing tests that the change forces, plus one smoke test for each enum arm.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_impact test_runner",
+  "must_haves": {
+   "why": "The owner wants tests only for affected code before a release.",
+   "truths": [
+    "A change in one mapped area runs only its commands and always",
+    "An unmapped code file runs the full suite and the record names the file",
+    "A command that runs zero tests is red"
+   ],
+   "out_of_scope": [
+    "The merge door",
+    "The release script"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "dvs-2",
+  "feature": "deep-verify-stage",
+  "title": "Let the merge accept an affected test record",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "dvs-1"
+  ],
+  "decisions": [
+   "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+   "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs"
+  ],
+  "read_first": [
+   "docs/history/deep-verify-stage/CONTEXT.md",
+   "docs/history/deep-verify-stage/plan.md",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Change full_suite::check so it computes the selection for the diff from the merge base to the worktree HEAD, with the config of the main checkout and select() of test_impact.rs. Full: today's rule holds, and only a scope full record passes. Affected: accept a green record when its commands contain each selected command, or when it is a green full record. Keep the head and later-code-change checks as they are. Nothing: no record is needed. A record with no scope field counts as full. Each refusal keeps its code and its FIX line; the FIX names bee test --affected --base with the merge base when that is enough, and bee test when the full suite is needed.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- worktree",
+  "must_haves": {
+   "why": "A merge that still demands the full suite would undo D1.",
+   "truths": [
+    "A feature with a covering affected record merges",
+    "A record for a smaller selection is refused with the exact command to run",
+    "A project with no test_impact map sees no change"
+   ],
+   "out_of_scope": [
+    "The CI door"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "dvs-3",
+  "feature": "deep-verify-stage",
+  "title": "Record which commits had a deep run",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "dvs-1"
+  ],
+  "decisions": [
+   "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
+   "28aea44c-721d-4939-8cb8-39c8d3408c5e"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs",
+   "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+   "packages/bee-rs/crates/bee/src/audit.rs",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "docs/config-reference.md"
+  ],
+  "read_first": [
+   "docs/history/deep-verify-stage/CONTEXT.md",
+   "docs/history/deep-verify-stage/plan.md",
+   "packages/bee-rs/crates/bee/src/verbs/ci_group.rs",
+   "docs/knowledge/areas/workflow-state/eval-upkeep.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build bee deep-verify start, range, record and check, the deep_verify config and the upkeep kind deep, all as CONTEXT.md states. deep_verify.rs holds one pure function that folds the rows into the schedule mark and the release mark; an ancestor test is passed in, so the fold needs no git. record refuses: a from or to that is not a full reachable sha, a to that is not on main, serious above faults, and outcome clean with faults above 0. check reads the committed range from the release mark to HEAD, and a missing sha is exit 2, never a pass. Add audit kind deep-verify. Add Kind::Deep to upkeep_group.rs with skill bee-deep-verify and the shared apply_cadence. upkeep due stays read-only. Update the registry payload and docs/config-reference.md.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- deep_verify upkeep_group audit",
+  "must_haves": {
+   "why": "A bot that runs on a schedule must not skip or repeat commits.",
+   "truths": [
+    "A finished run moves the mark and the next range starts there",
+    "A blocked run or a hole leaves the mark",
+    "check refuses an uncovered risky path and names it",
+    "upkeep due shows deep only when enabled"
+   ],
+   "out_of_scope": [
+    "The skill text",
+    "Any waggledance code"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "dvs-4",
+  "feature": "deep-verify-stage",
+  "title": "Use both doors in the bee release and map this repo",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "dvs-1",
+   "dvs-3"
+  ],
+  "decisions": [
+   "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+   "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+   "8c79ff3c-de49-41d4-aed5-075114083b27"
+  ],
+  "files": [
+   "scripts/release.sh",
+   ".bee/config.json",
+   "packages/bee-rs/crates/bee/tests/test_impact_map.rs",
+   "packages/bee-rs/crates/bee/tests/proof_gate.rs"
+  ],
+  "read_first": [
+   "docs/history/deep-verify-stage/CONTEXT.md",
+   "docs/history/deep-verify-stage/plan.md",
+   "scripts/release.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In scripts/release.sh, before any file is written, run bee deep-verify check --base <last v* tag reachable from HEAD> and stop on a non-zero exit with the list. In the test gate, replace the loop over commands.test with bee test --affected --committed --base <the same tag>. --committed is needed because the bump and the regen output are the script's own dirt. Keep --no-test, the live smoke, the CI wait and the resume path as they are; the resume path also runs the deep check when the tag does not exist yet. Extend tests/proof_gate.rs, which tests release.sh. Add test_impact to .bee/config.json through bee config set: always holds clippy; shared holds packages/bee-rs/Cargo.toml, Cargo.lock, crates/*/Cargo.toml, build.rs, main.rs, router.rs, registry.rs, roots.rs, state.rs, fsutil.rs and test_support.rs; one rule for each top module and verb group of crates/bee/src, for crates/fleet, for each tests/*.rs file, for skills/** and packages/bee/** with the tests that read them, for scripts/** and .github/**. Find the readers with rg, never by guess. Add deep_verify with enabled true, cadence_hours 24 and before_release globs for onboard, installers, release scripts, write guard, hooks that guard writes, worktree merge, cross-project writers and store migrations. test_impact_map.rs asserts that each tracked non-docs file under packages/bee-rs/crates/*/src and tests matches a rule or a shared glob, and that each filter names at least one existing test module.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test test_impact_map --test proof_gate",
+  "must_haves": {
+   "why": "The bee release itself must use the new rule, and a map with a hole must show at once.",
+   "truths": [
+    "The release stops before it writes when a risky path has no clean deep run",
+    "The release runs the selected tests only",
+    "Each source file of the crate is mapped or shared"
+   ],
+   "out_of_scope": [
+    "CI workflows",
+    "A real release"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run scripts/release.sh for real"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "dvs-5",
+  "feature": "deep-verify-stage",
+  "title": "Write the deep verify skill and change the rules",
+  "lane": "high-risk",
+  "role": "docs",
+  "deps": [
+   "dvs-3"
+  ],
+  "decisions": [
+   "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+   "09488a83-da3a-4edc-9607-1ac26cc09b8f",
+   "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
+   "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+   "d45be5cc-9418-47cd-bfe0-395a65095fef",
+   "8c79ff3c-de49-41d4-aed5-075114083b27"
+  ],
+  "files": [
+   "skills/bee-deep-verify/SKILL.md",
+   "skills/bee-deep-verify/CREATION-LOG.md",
+   "packages/bee/LEADER.md",
+   "packages/bee/playbooks/leader-detail.md",
+   "skills/bee-planning/SKILL.md",
+   "skills/bee-planning/references/cells.md",
+   "skills/bee-swarming/SKILL.md",
+   "skills/bee-swarming/references/execute.md",
+   "skills/bee-swarming/references/swarming-reference.md",
+   "skills/bee-hive/references/routing-and-contracts.md",
+   "skills/bee-hive/references/gates-and-delegation.md",
+   "skills/bee-tdd/SKILL.md",
+   "skills/bee-herding/references/role-merge.md",
+   "skills/bee-deploying/SKILL.md",
+   "packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json",
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+   "docs/history/deep-verify-stage/CONTEXT.md",
+   "docs/history/deep-verify-stage/plan.md",
+   "skills/bee-eval-upkeep/SKILL.md",
+   "skills/bee-writing-skills/SKILL.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Write the skill bee-deep-verify on the model of bee-eval-upkeep: disable-model-invocation, outcomes clean, filed and blocked, and one bounded pass. The pass: read bee deep-verify range --json (add --risk for a run before a release); work in a fresh clone or worktree at the to commit and never in main; take the angles contracts, data loss and rollback, security, upgrade and migration, writes into other projects, races, and wrong or missing input; break each contract one time in the copy and see a test go red; reproduce each suspect fault with a real command; write one report under docs/history/deep-verify/<to-sha>.md in the main checkout store of the project; file one PBI for each fault with bee backlog pbi add, with the title prefix deep-verify, the severity and the commit, after a search for an item that already names it; send a serious fault to the project leader at once with waggledance mail; close with bee deep-verify record. The bot fixes nothing and approves no gate. Name both ways to start it: a scheduler that reads bee upkeep due --kind deep --json, and the slash command. Then change the rules: affected tests before a merge and a release (D1, D2), one light tester for each feature with no breaking on purpose (D4), a tester never runs the full suite, the groups of D6 before a release, deep faults before new work (D7), CI keeps the full suite (D8). Change each place that states the old rule; find them with rg for full suite, tester cell and certifies. Keep every rule id. Follow bee-writing-skills for the new skill. Then run bee dev regen and keep only the tracked output that this change needs.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test verb_doctrine_home && .bee/bin/bee knowledge check",
+  "must_haves": {
+   "why": "Agents follow the rule text, not the plan.",
+   "truths": [
+    "No rule text still demands a full local suite for each feature when a map exists",
+    "The skill can run from a cold start by any bot",
+    "Each rule id still exists"
+   ],
+   "out_of_scope": [
+    "Rust source",
+    "Knowledge concepts"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never activate a hub skill"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "dvs-7",
+  "feature": "deep-verify-stage",
+  "title": "Consolidate the knowledge and write the delivery",
+  "lane": "high-risk",
+  "role": "writer",
+  "deps": [
+   "dvs-1",
+   "dvs-2",
+   "dvs-3",
+   "dvs-4",
+   "dvs-5"
+  ],
+  "decisions": [
+   "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+   "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce",
+   "eae6feb4-9085-43e2-a196-5ea35d267fdc",
+   "09488a83-da3a-4edc-9607-1ac26cc09b8f",
+   "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
+   "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+   "d45be5cc-9418-47cd-bfe0-395a65095fef",
+   "8c79ff3c-de49-41d4-aed5-075114083b27"
+  ],
+  "files": [
+   "docs/knowledge/**",
+   "docs/history/deep-verify-stage/delivery.md"
+  ],
+  "read_first": [
+   "docs/history/deep-verify-stage/CONTEXT.md",
+   "docs/history/deep-verify-stage/plan.md",
+   "docs/knowledge/areas/verify-pipeline/overview.md",
+   "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run bee knowledge consolidate --feature deep-verify-stage. Update the verify-pipeline, doctrine-layer, worktree-parallelism and workflow-state concepts that state the old rule, and add one concept for the deep stage: the two marks, why a hole does not move a mark, and why the map lives in the config. Never restate code. Write docs/history/deep-verify-stage/delivery.md with each changed concept, one line each, and the exact steps to set the schedule.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+   "why": "A concept that lags the code misleads the next reader.",
+   "truths": [
+    "The concepts match the shipped behavior",
+    "delivery.md names the schedule steps"
+   ],
+   "out_of_scope": [
+    "Code",
+    "Skills"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "dvs-6",
+  "feature": "deep-verify-stage",
+  "title": "Check the whole feature independently",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+   "dvs-1",
+   "dvs-2",
+   "dvs-3",
+   "dvs-4",
+   "dvs-5",
+   "dvs-7"
+  ],
+  "decisions": [
+   "3e91b1dd-608d-4136-937a-b2b4bf9c8eb2",
+   "ba9ce6b8-bb7e-4ceb-9fe0-b47ace9f71ce",
+   "eae6feb4-9085-43e2-a196-5ea35d267fdc",
+   "09488a83-da3a-4edc-9607-1ac26cc09b8f",
+   "c34b9bb9-b722-4965-ada4-8a1a2a03b7c6",
+   "28aea44c-721d-4939-8cb8-39c8d3408c5e",
+   "d45be5cc-9418-47cd-bfe0-395a65095fef",
+   "8c79ff3c-de49-41d4-aed5-075114083b27"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+   "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs",
+   "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+   "packages/bee-rs/crates/bee/tests/deep_verify_stage.rs",
+   "docs/history/deep-verify-stage/reports/dvs-6.md"
+  ],
+  "read_first": [
+   "docs/history/deep-verify-stage/CONTEXT.md",
+   "docs/history/deep-verify-stage/plan.md",
+   ".bee/verify/verify-app/SKILL.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Read CONTEXT.md and the commits of dvs-1 to dvs-5. Judge the tests that exist, then add only the missing cases, as unit tests in the listed test modules or in tests/deep_verify_stage.rs with the built binary. Cover: rename, delete and untracked files; a shared path with a mapped path; a malformed map; an unreadable base; a commit made before the run; a record for a smaller selection at the merge; a blocked run, a hole, a serious fault, and a mark after two runs; a risky path at the release check with and without a baseline; a rewritten history; upkeep due with enabled false. Drive the built binary in one throwaway repo through: start, a change, upkeep due, range, record, upkeep due again, check. Do not break product code on purpose. Do not run the full suite. Read the rule text against the binary: each command and flag that it names must exist. Write the commands and results to the report. Return [BLOCKED] with the red output for a fault; fix no product code.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee --test deep_verify_stage --test test_impact_map -- test_impact deep_verify upkeep_group worktree",
+  "must_haves": {
+   "why": "The writer of the code does not certify it.",
+   "truths": [
+    "Each contract of CONTEXT.md has a test that names it",
+    "The live run in a throwaway repo has its output in the report"
+   ],
+   "out_of_scope": [
+    "Product code changes",
+    "The full suite"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand"
+   ]
+  },
+  "behavior_change": false
+ }
+]
+```
+
+## Test matrix
+
+| Dimension | Probe | Pass when |
 |---|---|---|
-| The map misses a test | HIGH | An unmatched file runs the full suite. CI is the last net if Q3 is yes. |
-| No bot is set up, so nobody runs the deep job | MEDIUM | `bee upkeep due` and the session start show the unchecked range. |
-| A project has no map | LOW | It keeps the full suite, as today. |
-
-## Slices
-
-| Slice | Result | Depends on |
-|---|---|---|
-| 1 | `bee test --affected` with a dry run and the fallback | — |
-| 2 | Merge and release doors accept the affected record | 1, Q3 |
-| 3 | One tester for each feature, and the deep-first groups | Q1 |
-| 4 | Deep job: skill, due signal, mark, report, fault items | Q2 |
-| 5 | Rule text, knowledge, a map for this repo, live proof | 1 to 4 |
+| Input | malformed map, unknown glob, empty command | full suite runs and the record names the reason |
+| Timing | run after the commit | the committed files are still in the selection |
+| State | blocked run, hole, two runs, serious fault | the marks are as CONTEXT.md states |
+| Environment | no git, no tag, shallow clone | full suite for tests, exit 2 for the check |
+| Error cascade | base sha not reachable | never a pass |
+| Compatibility | a record with no scope, a project with no map | the result is the same on main and on head |
+| Data integrity | record called two times with one range | the mark does not move back |
 
 ## Open Questions
 
-- Q1, Q2 and Q3 of CONTEXT.md.
-- Does `waggledance upkeep run` dispatch a kind that it does not know? Ask the waggledance leader.
-- How much time does the affected run save here? Measure it after 2.136.2 is out, so the build does not slow that release.
-- Role assignments, cells and the test matrix come after the answers.
+- Does `waggledance upkeep run` hand over a kind that it does not know, and can it start a separate bot? The waggledance leader has the question (run-44bc424a98625ce1). It changes the schedule steps only.
+- How much time does the affected run save here? Measure it at the end of the feature.
 
 ## Out of scope
 
-- The Windows CI time.
-- The sandbox write to `.bee/mailbox`.
-- A release of this job.
+- The Windows CI time, the sandbox write to `.bee/mailbox`, a release of this job, and any waggledance code.

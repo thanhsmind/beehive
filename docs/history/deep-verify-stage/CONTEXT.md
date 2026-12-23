@@ -1,8 +1,8 @@
-# Deep verify stage — Context (draft)
+# Deep verify stage — Context
 
 **Feature slug:** deep-verify-stage
 **Date:** 2026-12-23
-**Status:** draft. Three questions wait for the owner (mail 002 of sup-20261223-2b1e). No gate is approved.
+**Status:** locked. The owner approved the design on 2026-12-23.
 **Scope:** High-risk (changes the proof rule of bee for every project)
 
 ## Owner words (verbatim)
@@ -14,35 +14,45 @@
 
 Before a release, bee tests only the code that a change affects. Deep verification is a separate job. A different bot runs it on a schedule that the owner sets.
 
-## Settled by the owner
+## Locked Decisions
 
-| ID | Rule |
-|----|------|
-| O1 | Tests before a release cover the affected code only. Q3 asks if CI is an exception. |
-| O2 | Deep verification is separate, so that a different bot can run it on a schedule. |
+| ID | Decision | Store id |
+|----|----------|----------|
+| D1 | Before a release, local tests cover only the code that a change affects. `bee test --affected` maps the changed files to commands through config `test_impact`. The merge door and `scripts/release.sh` use the same selection. | 3e91b1dd |
+| D2 | `bee test --affected` runs the full `commands.test`, and records the reason, when: the project has no map, a changed code file matches no rule, a shared path changed, or the base cannot be read. | ba9ce6b8 |
+| D3 | A selected test command that runs zero tests is red. An empty selection for a code change is never green. | eae6feb4 |
+| D4 | One independent tester checks each feature, on the affected code only, and adds the missing tests. It does not break the code on purpose. One capped test cell that depends on every code cell satisfies the pairing. | 09488a83 |
+| D5 | Deep verification is the skill `bee-deep-verify`. Any bot can run it on a schedule of the owner. It never starts by itself after a release. `bee deep-verify` keeps the range: from the last commit that a finished run covered to HEAD of main. `bee upkeep due` reports kind `deep`. | c34b9bb9 |
+| D6 | Data loss, security, migration, writes into other projects, and install, upgrade and release code need a clean deep run before the release. Config `deep_verify.before_release` holds the path globs. `scripts/release.sh` refuses when such a path has no clean deep run. | 28aea44c |
+| D7 | The project leader fixes a fault from a deep run before new work. A serious fault (data loss, security, broken install) goes to the owner at once. The owner decides on a patch release. Other faults go into the next release. | d45be5cc |
+| D8 | GitHub CI keeps the full `commands.test` and still blocks the release. | 8c79ff3c |
 
-## Design by the leader (not locked)
+The owner approved the final design and D6, D7 and D8 on 2026-12-23: "cả ba có".
 
-| ID | Rule |
-|----|------|
-| P1 | The changed files are the diff from an explicit base to HEAD, plus uncommitted files. The base is the merge base for a feature and the last release tag for a release. |
-| P2 | A project maps path patterns to test commands in its config. Each changed code file must match a rule. |
-| P3 | bee runs the full `commands.test` when: the project has no map, a code file matches no rule, a shared file changed, or the base cannot be read. The record names the reason. |
-| P4 | A selection of zero tests for a code change is never green. |
-| P5 | One independent tester checks each feature, on the affected code only. It does not break the code on purpose. |
-| P6 | Deep verification is one skill that any bot can call. It breaks the contracts and looks from many angles. It does not start by itself after a release. |
-| P7 | The bot reads a range: from the last commit that a finished run covered, to HEAD of main. Only a finished run moves that mark. A blocked run leaves it. |
-| P8 | The first mark is the release that turns the feature on. Older history is not in the range. |
-| P9 | `bee upkeep due --kind deep` says when unchecked code exists. It starts nothing. |
-| P10 | A run writes one report and one audit row. Each fault becomes one backlog item, with no copy of an item that is already filed. |
+## Contracts
 
-## Waiting for the owner
+**Config `test_impact`** (absent: always the full suite):
+`{"always": ["<cmd>"], "shared": ["<glob>"], "rules": [{"paths": ["<glob>"], "commands": ["<cmd>"]}]}`
 
-| ID | Question | Advice |
-|----|----------|--------|
-| Q1 | Do these groups still need deep verification before the release: data loss, security, migrations, writes into other projects, and install, upgrade and release code? | Yes |
-| Q2 | Does the project leader fix a fault from the bot before new work, and does the owner decide on a patch release for a serious fault? | Yes |
-| Q3 | Does GitHub CI keep the full suite and still block the release? | Yes |
+**`bee test --affected --base <ref> [--committed] [--dry-run] [--json]`**
+- Files: the diff from the merge base of `<ref>` and HEAD to HEAD. Without `--committed`, uncommitted and untracked files too. A rename counts both paths.
+- A path under `.bee/` or `docs/`, or a `.md` path, that matches no rule and no shared glob selects nothing. Each other path is a code path.
+- Selection: `always`, then the commands of each matching rule in config order, with no repeat. With no code path and no matching rule, nothing runs and the result says so.
+- `--dry-run` prints the files, the commands and the reason. It runs nothing and writes nothing.
+- The record `.bee/logs/test-results.json` gains `scope` (`full` or `affected`), `base` (a full sha), `files` and `full_reason`. A plain `bee test` writes `scope: "full"`. A record with no `scope` counts as full.
+
+**`bee deep-verify`** (store: `.bee/deep-verify.jsonl`, append only)
+- `start`: writes the baseline row at HEAD of main one time. A second call changes nothing.
+- `range [--risk]`: prints `from`, `to`, the commits and the changed code files. `--risk` keeps only paths that match `before_release`.
+- `record --from <sha> --to <sha> --scope all|risk --outcome clean|filed|blocked --faults <n> --serious <n> [--report <path>]`: appends one row and one audit row of kind `deep-verify`. A `blocked` row moves no mark.
+- `check [--base <ref>]`: the release door. Exit 0 when no path that matches `before_release` is uncovered, 1 with the list when one is, 2 when the range cannot be read. With no `before_release` globs it exits 0.
+- Schedule mark: the `to` of the newest finished row with scope `all` whose `from` is at or before the mark.
+- Release mark: the same rule, for both scopes, and only rows with `serious` 0. With no baseline, the mark is the `--base` ref.
+- A row whose `from` is after the mark leaves a hole, so it does not move the mark.
+
+**Config `deep_verify`**: `{"enabled": false, "cadence_hours": 24, "before_release": ["<glob>"]}`
+
+**`bee upkeep due --kind deep`**: present when `enabled` is true. Due reasons: `never_started` (no baseline) and `unverified_commits` (code commits after the schedule mark), inside the cadence rule of `curator`.
 
 ## Measured on 2026-12-23
 
