@@ -2,15 +2,12 @@
 //
 // PROVENANCE. The Pi belt is `.pi/extensions/bee-guard.ts` — the FOURTH
 // harness belt, authored by pis-1 as the OpenCode belt re-targeted at Pi's
-// event names (pi-support D1/D2/D3/D8). This file is its fixture suite, and
-// it is deliberately the sibling of
-// `packages/bee-rs/crates/bee/tests/opencode_plugin_contracts.rs`: same node
-// subprocess, same stub-`.bee/bin/bee` technique, same named-skip posture.
-// The BELT PARITY test itself is NOT duplicated here — it stays in
-// `opencode_plugin_contracts.rs`
-// (`three_belt_parity_every_blocking_rule_hits_helper_claude_codex_and_opencode`,
-// name kept because two docs cite it), where pis-3 widened its derived row
-// set to include this belt.
+// event names (pi-support D1/D2/D3/D8). This file is its fixture suite: a
+// node subprocess, a stub `.bee/bin/bee`, and a named-skip posture.
+// The BELT PARITY test itself is NOT duplicated here — it lives in
+// `belt_parity_contracts.rs`
+// (`every_blocking_rule_and_verdict_shape_reaches_the_helper_claude_codex_and_pi`),
+// whose derived row set includes this belt.
 //
 // WHAT THIS FILE PROVES. Everything here runs the REAL
 // `.pi/extensions/bee-guard.ts` under a real `node` subprocess against a STUB
@@ -87,7 +84,7 @@ use std::time::{Duration, Instant};
 /// `CARGO_MANIFEST_DIR` is `packages/bee-rs/crates/bee`; four `parent()`s
 /// (crates, bee-rs, packages, repo root) reach the checkout root, where
 /// `.pi/extensions/bee-guard.ts` lives. Same walk as
-/// `opencode_plugin_contracts.rs::repo_root`.
+/// `belt_parity_contracts.rs::repo_root`.
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -513,8 +510,7 @@ fn quiet_wait_ms() -> u64 {
 
 // ─── node availability (named, non-fatal skip) ─────────────────────────────
 //
-// Identical in intent to `opencode_plugin_contracts.rs`'s probe: what matters
-// is not a version number but the REAL capability the harness needs — running
+// What matters is not a version number but the REAL capability the harness needs — running
 // a `.ts` file directly, exactly the way Pi itself loads an extension.
 
 fn node_typescript_probe() -> Result<(), String> {

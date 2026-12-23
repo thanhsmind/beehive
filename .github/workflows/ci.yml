@@ -38,12 +38,6 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        opencode:
-          - opencode-ai@1.18.16
-          - '@opencode/cli@2.2.5'
     # issues: write is scoped to this job only, so a red chain can file or
     # comment on a verify-red issue; contents: read must be listed explicitly
     # too — specifying any permission here resets every unlisted scope to
@@ -71,18 +65,6 @@ jobs:
 
       - name: Build the binary
         run: cargo build --release --manifest-path packages/bee-rs/Cargo.toml
-
-      # The OpenCode belt's parity and registry gates derive their ground truth
-      # from the installed runtime itself — its real tool registry, its real
-      # plugin host. Without it here, those tests refuse to report green rather
-      # than certify coverage they never obtained, which is the whole point of
-      # the gate (a skip that reads as a pass is how a belt goes missing). So
-      # CI installs the runtime instead of setting the skip escape hatch.
-      # Pinned: the plugin API carries no stability guarantee and ships every
-      # day or two, so an unpinned install would make an upstream release able
-      # to turn this suite red with no change of ours.
-      - name: Install the OpenCode runtime (pinned) for the belt gates
-        run: npm i -g ${{ matrix.opencode }}
 
       # This is .bee/config.json `commands.verify` verbatim — the single
       # source of truth for the verify chain, so CI can never drift from what
@@ -122,7 +104,7 @@ jobs:
       # every work-in-progress push into tracker noise and train everyone to
       # ignore the label.
       - name: File verify-red issue on failure
-        if: failure() && matrix.opencode == 'opencode-ai@1.18.16' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        if: failure() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
