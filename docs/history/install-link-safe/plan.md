@@ -65,7 +65,8 @@ Why this is the least workflow that protects the work: two scripts change by a f
         "No change to release.sh or a workflow file"
       ]
     },
-    "behavior_change": true
+    "behavior_change": true,
+    "regen_obligation_ack": "wave-barrier"
   },
   {
     "feature": "install-link-safe",
@@ -247,6 +248,7 @@ Why this is the least workflow that protects the work: two scripts change by a f
 
 - The new test is red on the old line and green on the new lines.
 - `bee test` in the worktree is green.
+- The leader refreshes the release manifest at the end with a binary built from this branch, because the installed 2.136.2 still expects the removed OpenCode folders.
 
 ## Not covered
 
