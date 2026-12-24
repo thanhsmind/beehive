@@ -1712,3 +1712,11 @@
 {"ts":"2026-12-24T01:16:54.922Z","event":"add","id":"f72054f6-bbf4-4482-865d-c042f30c6905","kind":"worktree-cleanup","feature":"deep-verify-stage","cells":[],"areas":[],"files":["/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/deep-verify-stage"],"reason":"Worktree deep-verify-stage (branch wt/deep-verify-stage) merged into main at 1d587be6cf8edf77236164bef9c7f27915ec37fd and kept per default (D1) — remove it with `bee worktree prune`."}
 {"ts":"2026-12-24T03:07:30.160Z","event":"add","id":"eb81aea0-1370-47b2-a735-5adbd2e83545","kind":"scribe","feature":"ci-result-run-name","cells":["crn-1"],"areas":[],"files":[".github/workflows/ci-result.yml","packages/bee-rs/crates/bee/tests/ci_result.rs","scripts/ci-result.sh"],"reason":"Scribing debt: 1 capped behavior_change cell(s) for \"ci-result-run-name\" with no scribing/compounding record since capping."}
 {"ts":"2026-12-24T03:07:37.027Z","event":"add","id":"3a4a4aa0-a320-49e2-a020-97c39a320686","kind":"worktree-cleanup","feature":"ci-result-run-name","cells":[],"areas":[],"files":["/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/ci-result-run-name"],"reason":"Worktree ci-result-run-name (branch wt/ci-result-run-name) merged into main at 67f5ae808bd7aeb61008cf14c71143ea9de3ff7e and kept per default (D1) — remove it with `bee worktree prune`."}
+{"ts":"2026-12-24T03:07:47.542Z","event":"complete","id":"622a7667-2c87-46a2-9de1-d24e1f58b0c4"}
+{"ts":"2026-12-24T03:07:47.556Z","event":"complete","id":"47bc9265-4b8b-475a-a6c8-36715ab04568"}
+{"ts":"2026-12-24T03:07:47.560Z","event":"complete","id":"f72054f6-bbf4-4482-865d-c042f30c6905"}
+{"ts":"2026-12-24T03:07:47.677Z","event":"complete","id":"51f7609d-1412-4207-9fbe-51e8321e25b0"}
+{"ts":"2026-12-24T03:07:47.790Z","event":"complete","id":"ecdb91e9-7b6a-4f1f-8de3-9a915048c0a0"}
+{"ts":"2026-12-24T03:07:47.904Z","event":"complete","id":"b1f512c8-2e8b-409b-a686-48a3e1b3b257"}
+{"ts":"2026-12-24T03:07:47.911Z","event":"complete","id":"59ab2f13-e2e5-48ac-88f2-42f18e3e79c9"}
+{"ts":"2026-12-24T03:07:48.036Z","event":"complete","id":"ec84351a-e01e-487e-b8c5-1bb7a29e9aa6"}

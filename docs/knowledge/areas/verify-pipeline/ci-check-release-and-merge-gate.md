@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [verify-pipeline]
   required_context: [areas/verify-pipeline/overview.md]
-  decisions: [verify-results D4, verify-results D9, deep-verify-stage D8, deep-verify-stage D10, deep-verify-stage D11, deep-verify-stage D12]
+  decisions: [verify-results D4, verify-results D9, deep-verify-stage D8, deep-verify-stage D10, deep-verify-stage D11, deep-verify-stage D12, ci-result-run-name D1]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)", docs/history/deep-verify-stage/CONTEXT.md]
   authoritative_for: "verify-pipeline: CI verdict per commit, release publish and CI result, merge door ci.merge_mode"
   anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, scripts/release.sh, scripts/publish-assets.sh, scripts/ci-result.sh, packages/bee-rs/crates/bee/tests/ci_result.rs, .github/workflows/ci-result.yml, .github/workflows/release-binaries.yml]
@@ -56,7 +56,7 @@ Read when: a `verify-red` issue is missing, doubled, or names no test.
 
 `ci-result` runs on `workflow_run`, so it has write rights and runs the workflow file of the default branch. It checks out only that branch and passes each event value through the environment. Log text is data: names are cut, stripped of backticks and put in a code block, so a test name cannot mention a person or reach a shell.
 
-`ci-result` knows a watched run by the path of its workflow file, never by its name. GitHub puts the `run-name` of a workflow in `workflow_run.name`, so the name of a Release binaries run holds the tag, and a match on the name stopped with `RUN_WORKFLOW is not a watched workflow` while the test fed the bare name and stayed green. The test therefore builds the environment from the `env` lines of `ci-result.yml` and a payload shaped as GitHub sends it.
+`ci-result` knows a watched run by the path of its workflow file, never by its name (ci-result-run-name D1). GitHub puts the `run-name` of a workflow in `workflow_run.name`, so the name of a Release binaries run holds the tag, and a match on the name stopped with `RUN_WORKFLOW is not a watched workflow` while the test fed the bare name and stayed green. The test therefore builds the environment from the `env` lines of `ci-result.yml` and a payload shaped as GitHub sends it.
 
 For a Release binaries run the version tag that ends `display_title` comes before the branch. A manual run can start on one tag and name another in its input; `head_branch` then holds the start tag, and reading it first put the result on the wrong release. The branch still counts when the title ends in no version tag, as on a run older than the `run-name`. CI and Windows never read the title, because theirs is free text. This holds only while the `run-name` of `release-binaries.yml` ends with the tag.
 

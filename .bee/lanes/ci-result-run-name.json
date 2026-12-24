@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "ci-result-run-name",
   "mode": "small",
-  "phase": "planning",
+  "phase": "idle",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"ci-result-run-name\" started at phase \"planning\" (lane).",
-  "next_action": "Merged into main at 67f5ae8; capture what settled, then bee close --feature ci-result-run-name, then write the handoff and continue in this session.",
+  "next_action": "bee close finished \"ci-result-run-name\" — feature is closed.",
   "created_at": "2026-12-24T02:49:41.718Z",
-  "run_state": null,
+  "run_state": "awaiting-approval",
   "waiting_on": null,
   "route": {
     "class": "bugfix",
