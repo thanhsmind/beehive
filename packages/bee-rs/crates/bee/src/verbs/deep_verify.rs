@@ -342,6 +342,23 @@ fn risk_globs_of(config: &Value) -> impl Iterator<Item = String> + '_ {
         .map(str::to_string)
 }
 
+fn risk_paths_fault(config: &Value) -> Option<String> {
+    let value = config.get("deep_verify")?.get("risk_paths")?;
+    let listed = value.is_null() || value.as_array().is_some_and(|l| l.iter().all(Value::is_string));
+    (!listed).then(|| {
+        format!(
+            "config deep_verify.risk_paths is {value}, not a list of strings such as [\"<glob>\"]; fix it in {CONFIG_PATH}"
+        )
+    })
+}
+
+fn risk_paths_faults(main: &Path, head: Option<&Sha>) -> Vec<String> {
+    let mut configs = vec![crate::state::read_config_value(main)];
+    configs.extend(head.map(|sha| committed_config(main, sha)));
+    let faults: BTreeSet<String> = configs.iter().filter_map(risk_paths_fault).collect();
+    faults.into_iter().collect()
+}
+
 fn committed_config(root: &Path, sha: &Sha) -> Value {
     git_out(root, &["show", &format!("{}:{CONFIG_PATH}", sha.as_str())])
         .and_then(|text| serde_json::from_str(&text).ok())
@@ -534,9 +551,9 @@ fn range(places: &Places, risk_only: bool) -> Result<Reply, String> {
     section("commits", &mut commits.iter().copied());
     section(if risk_only { "risk files" } else { "code files" }, &mut files.iter().map(String::as_str));
     section("risk_first", &mut risk_first.iter().map(String::as_str));
-    if let Some(damage) = &store.damage {
-        text.push(format!("warning: {damage}"));
-    }
+    let mut warnings: Vec<String> = store.damage.iter().cloned().collect();
+    warnings.extend(risk_paths_faults(main, Some(&to)));
+    text.extend(warnings.iter().map(|w| format!("warning: {w}")));
     let commit_rows: Vec<Value> = commits
         .iter()
         .map(|line| {
@@ -553,7 +570,7 @@ fn range(places: &Places, risk_only: bool) -> Result<Reply, String> {
             "commits": commit_rows,
             "files": files,
             "risk_first": risk_first,
-            "warnings": store.damage.iter().collect::<Vec<_>>(),
+            "warnings": warnings,
         }),
         text.join("\n"),
     ))
@@ -601,6 +618,13 @@ fn record(places: &Places, cwd: &Path, flags: &Flags) -> Result<Reply, String> {
     }
     if !is_ancestor(main, &run.to, &head) {
         return Err(format!("--to {} is not on main", run.to.as_str()));
+    }
+    if !is_ancestor(main, &run.from, &run.to) {
+        return Err(format!(
+            "--from {} is not an ancestor of --to {}: --from is the older commit and --to the newer one",
+            run.from.as_str(),
+            run.to.as_str()
+        ));
     }
     if run.outcome != Outcome::Blocked {
         let report = run.report.as_deref().ok_or_else(|| format!("--outcome {} needs --report <path>", run.outcome.name()))?;
@@ -680,10 +704,11 @@ fn check(places: &Places, flags: &Flags) -> Result<Reply, String> {
             None => unreadable.push(format!("the range from {} to HEAD cannot be read", mark.as_str())),
         }
     }
+    let faults = risk_paths_faults(main, head.as_ref());
     let from = mark.as_ref().map(Sha::as_str);
     let to = head.as_ref().map(Sha::as_str);
     let blocking = gate == ReleaseGate::BeforeRelease;
-    let (verdict, code) = match (blocking, unreadable.is_empty(), paths.is_empty()) {
+    let (verdict, code) = match (blocking, unreadable.is_empty() && faults.is_empty(), paths.is_empty()) {
         (true, false, _) => ("unreadable", EXIT_UNREADABLE),
         (true, true, false) => ("refuse", EXIT_REFUSED),
         (false, false, _) | (false, true, false) => ("warn", 0),
@@ -691,7 +716,7 @@ fn check(places: &Places, flags: &Flags) -> Result<Reply, String> {
     };
     let level = if blocking { "refused" } else { "warning" };
     let mut text: Vec<String> = gate_warning.iter().map(|w| format!("bee deep-verify check: warning: {w}")).collect();
-    text.extend(unreadable.iter().map(|why| format!("bee deep-verify check: {level}: {why}")));
+    text.extend(unreadable.iter().chain(&faults).map(|why| format!("bee deep-verify check: {level}: {why}")));
     let span = format!("{}..{}", from.unwrap_or("unknown"), to.unwrap_or("unknown"));
     if !paths.is_empty() {
         text.push(format!(
@@ -706,6 +731,7 @@ fn check(places: &Places, flags: &Flags) -> Result<Reply, String> {
     let next = match (paths.is_empty(), unreadable.is_empty()) {
         (false, _) => Some(format!("{RANGE_RISK}, run the bee-deep-verify skill, then bee deep-verify record --scope risk")),
         (true, false) => Some(format!("bee deep-verify start, or {START_AGAIN}")),
+        (true, true) if !faults.is_empty() => Some(format!("fix deep_verify.risk_paths in {CONFIG_PATH}")),
         (true, true) => None,
     };
     match &next {
@@ -713,7 +739,7 @@ fn check(places: &Places, flags: &Flags) -> Result<Reply, String> {
         None => text.push(format!("bee deep-verify check: no risky path waits for a deep run, range {span}")),
     }
     let mut warnings: Vec<&String> = gate_warning.iter().collect();
-    warnings.extend(unreadable.iter());
+    warnings.extend(unreadable.iter().chain(&faults));
     Ok(Reply {
         code,
         json: json!({
@@ -744,12 +770,28 @@ pub(crate) struct Upkeep {
     pub(crate) debt: Vec<(&'static str, String)>,
 }
 
+fn upkeep_warnings(config: &Value, mut warnings: Vec<String>) -> Vec<String> {
+    let field = |name: &str| config.get("deep_verify").and_then(|b| b.get(name)).filter(|v| !v.is_null());
+    if let Some(value) = field("enabled").filter(|v| !v.is_boolean()) {
+        warnings.push(format!("config deep_verify.enabled is {value}, not true or false; it reads as false"));
+    }
+    if let Some(value) = field("cadence_hours").filter(|v| !v.as_u64().is_some_and(|n| (1..=720).contains(&n))) {
+        warnings.push(format!(
+            "config deep_verify.cadence_hours is {value}, not a whole number from 1 to 720; it reads as 24"
+        ));
+    }
+    warnings
+}
+
 pub(crate) fn upkeep(root: &Path) -> Upkeep {
     let main = match resolve_store_root_worktree(root) {
         RootsWt::Go(r) => r.main_root(),
         _ => root.to_path_buf(),
     };
     let config = crate::state::read_config_value(&main);
+    for warning in upkeep_warnings(&config, risk_paths_faults(&main, main_head(&main).as_ref())) {
+        eprintln!("bee upkeep due: warning: {warning}");
+    }
     let block = config.get("deep_verify");
     let field = |name: &str| block.and_then(|b| b.get(name));
     let enabled = field("enabled").and_then(Value::as_bool).unwrap_or(false);
@@ -759,12 +801,14 @@ pub(crate) fn upkeep(root: &Path) -> Upkeep {
         return Upkeep { enabled, cadence_hours, last: None, debt: Vec::new() };
     }
     let store = load(&main);
-    Upkeep { enabled, cadence_hours, last: last_finished_all(&store.rows), debt: debt(&main, &store) }
+    let last = last_finished_all(&store.rows, &|a, b| is_ancestor(&main, a, b));
+    Upkeep { enabled, cadence_hours, last, debt: debt(&main, &store) }
 }
 
-fn last_finished_all(rows: &[Row]) -> Option<LastFinished> {
+fn last_finished_all(rows: &[Row], ancestor: &dyn Fn(&Sha, &Sha) -> bool) -> Option<LastFinished> {
     let gone = voided(rows);
-    rows.iter()
+    let mut finished: Vec<_> = rows
+        .iter()
         .filter(|r| !gone.contains(r.id.as_str()))
         .filter_map(|r| match &r.body {
             Body::Run(run) if run.scope == Scope::All && run.outcome != Outcome::Blocked => {
@@ -772,7 +816,12 @@ fn last_finished_all(rows: &[Row]) -> Option<LastFinished> {
             }
             _ => None,
         })
-        .max_by_key(|(at, _, _)| *at)
+        .collect();
+    finished.sort_by_key(|(at, _, _)| *at);
+    finished
+        .into_iter()
+        .rev()
+        .find(|(_, _, run)| run.from != run.to && ancestor(&run.from, &run.to))
         .map(|(_, row, run)| LastFinished {
             at: row.ts.clone(),
             outcome: run.outcome.name(),
@@ -1325,5 +1374,82 @@ mod tests {
         let done = upkeep(&repo.root);
         assert!(done.debt.is_empty());
         assert_eq!(done.last.unwrap().outcome, "clean");
+    }
+
+    #[test]
+    fn deep_verify_a_risk_paths_value_that_is_not_a_list_is_never_silent() {
+        for bad in [r#""risk/**""#, r#"["risk/**",1]"#, r#"{"a":"risk/**"}"#] {
+            for (gate, code, verdict) in [("after_release", 0, "warn"), ("before_release", 2, "unreadable")] {
+                let repo = Repo::new(&format!(
+                    r#"{{"deep_verify":{{"release_gate":"{gate}","risk_paths":{bad}}}}}"#
+                ));
+                repo.run("start", &[]).unwrap();
+                repo.commit("risk/a.rs");
+                let reply = repo.run("check", &[]).unwrap();
+                assert_eq!((reply.code, reply.json["verdict"].clone()), (code, json!(verdict)), "{gate} {bad}");
+                for text in [reply.text.clone(), repo.run("range", &[]).unwrap().text] {
+                    assert!(text.contains("deep_verify.risk_paths"), "{text}");
+                    assert!(text.contains("a list of strings such as [\"<glob>\"]"), "{text}");
+                }
+                assert!(!reply.text.contains("deep-verify start"), "{}", reply.text);
+                let warnings = repo.run("range", &[]).unwrap().json["warnings"].to_string();
+                assert!(warnings.contains("deep_verify.risk_paths"), "{warnings}");
+            }
+        }
+        for block in [r#"{"release_gate":"before_release"}"#, r#"{"release_gate":"before_release","risk_paths":[]}"#] {
+            let repo = Repo::new(&format!(r#"{{"deep_verify":{block}}}"#));
+            repo.run("start", &[]).unwrap();
+            let reply = repo.run("check", &[]).unwrap();
+            assert_eq!((reply.code, reply.json["warnings"].clone()), (0, json!([])), "{block}");
+        }
+    }
+
+    #[test]
+    fn deep_verify_upkeep_warns_for_each_config_value_of_a_wrong_type() {
+        let warned = |block: Value| upkeep_warnings(&json!({"deep_verify": block}), Vec::new()).join("\n");
+        assert!(warned(json!({"enabled": "true"})).contains("deep_verify.enabled"));
+        assert!(warned(json!({"cadence_hours": "24"})).contains("deep_verify.cadence_hours"));
+        assert_eq!(warned(json!({"enabled": true, "cadence_hours": 24, "risk_paths": []})), "");
+        assert_eq!(warned(json!({})), "");
+    }
+
+    #[test]
+    fn deep_verify_record_refuses_a_from_after_to() {
+        let repo = Repo::new(RISK);
+        repo.run("start", &[]).unwrap();
+        let base = repo.git(&["rev-parse", "HEAD"]);
+        let head = repo.commit("src/b.rs");
+        let before = std::fs::read(store_path(&repo.root)).unwrap();
+        for outcome in ["clean", "blocked"] {
+            let why = refusal(repo.record(&head, &base, "all", outcome, "0", "0"));
+            assert!(why.contains("not an ancestor"), "{why}");
+            assert!(why.contains("--from is the older commit and --to the newer one"), "{why}");
+        }
+        assert_eq!(std::fs::read(store_path(&repo.root)).unwrap(), before);
+    }
+
+    #[test]
+    fn deep_verify_a_run_over_an_empty_or_reversed_range_never_delays_the_due_signal() {
+        let repo = Repo::new(RISK);
+        repo.run("start", &[]).unwrap();
+        let base = repo.git(&["rev-parse", "HEAD"]);
+        let head = repo.commit("src/b.rs");
+        for same in [&base, &head] {
+            repo.record(same, same, "all", "clean", "0", "0").unwrap();
+        }
+        let reversed = new_row(Body::Run(Run {
+            from: Sha::parse(&head).unwrap(),
+            to: Sha::parse(&base).unwrap(),
+            scope: Scope::All,
+            outcome: Outcome::Clean,
+            faults: 0,
+            serious: 0,
+            actor: "bot".to_string(),
+            report: None,
+        }));
+        append_row(&repo.root, &reversed, None).unwrap();
+        let due = upkeep(&repo.root);
+        assert!(due.last.is_none());
+        assert_eq!(due.debt.len(), 1);
     }
 }

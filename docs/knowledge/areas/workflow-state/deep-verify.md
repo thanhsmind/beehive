@@ -41,6 +41,12 @@ One mark cannot say both "what did the schedule reach" and "which risky code has
 
 The risk mark starts at the newest release tag and the schedule mark at HEAD, so the risk mark starts behind. An `all` run from the schedule mark leaves a hole for the risk mark. Only a run from `bee deep-verify range --risk` (or one that starts at or before the risk mark) moves it. Until then `unverified_risk` stays due.
 
+## A wrong value is never a clean answer
+
+A `risk_paths` written as one string once read as no globs, so `check` said that nothing waited, also under `before_release`. A value of the wrong form now counts as an answer that cannot be trusted. An absent or empty list is a real choice and stays clean.
+
+A finished `all` run delays the deep upkeep item only when its range can hold a commit: `from` is an ancestor of `to` and differs from it. Else a swapped or empty range quiets the schedule with nothing checked. `record` refuses a swapped range. An equal one is still accepted and counts for no cadence.
+
 ## Damage and escape
 
 A row that does not parse counts for nothing and makes `check` fail under `before_release`, because it could be the serious run or the void that holds a mark back. It has no id to void. `start --again` is the audited way out: rows that were damaged before a standing `--again` row no longer count. A plain `start` refuses on a damaged store with no baseline, since a fresh baseline at HEAD would skip commits.
