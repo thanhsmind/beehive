@@ -110,6 +110,76 @@ fn a_dead_filter_a_dead_target_and_two_targets_are_each_a_fault() {
     assert!(!tracked("packages/bee-rs/crates/bee/src/nothing/**"));
 }
 
+const TESTS_WITH_NO_RULE: &[(&str, &str)] = &[];
+
+const SCRIPTS_THAT_TOUCH_NO_RELEASE: &[(&str, &str)] =
+    &[("scripts/own-profile.sh", "picks the cargo build folder, writes to no release")];
+
+fn files_in(rel: &str, extension: &str) -> Vec<PathBuf> {
+    std::fs::read_dir(repo_root().join(rel))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == extension))
+        .collect()
+}
+
+fn scripts_named_in(text: &str) -> Vec<String> {
+    text.match_indices("scripts/")
+        .filter_map(|(at, _)| {
+            let name: String = text[at..]
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || "/-_.".contains(*c))
+                .collect();
+            let name = name.trim_end_matches('.');
+            (name.ends_with(".sh") || name.ends_with(".ps1")).then(|| name.to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn each_test_file_is_run_by_a_rule_or_has_a_reason() {
+    let commands = commands(&config()["test_impact"]);
+    let words: Vec<Vec<&str>> = commands.iter().map(|c| c.split_whitespace().collect()).collect();
+    let named = |name: &str| words.iter().any(|w| w.windows(2).any(|p| p == ["--test", name]));
+    let missing: Vec<String> = files_in("packages/bee-rs/crates/bee/tests", "rs")
+        .iter()
+        .map(|p| p.file_stem().unwrap().to_string_lossy().into_owned())
+        .filter(|name| !named(name))
+        .filter(|name| !TESTS_WITH_NO_RULE.iter().any(|(exempt, _)| exempt == name))
+        .collect();
+    assert!(missing.is_empty(), "test files that no test_impact rule runs: {missing:?}");
+}
+
+#[test]
+fn each_script_that_can_write_a_release_is_a_risk_path() {
+    let mut texts = vec![std::fs::read_to_string(repo_root().join("scripts/release.sh")).unwrap()];
+    texts.extend(
+        files_in(".github/workflows", "yml")
+            .iter()
+            .map(|p| std::fs::read_to_string(p).unwrap())
+            .filter(|text| text.contains("contents: write")),
+    );
+    let risky: Vec<String> = strings(&config()["deep_verify"]["risk_paths"])
+        .iter()
+        .map(|glob| format!(":(glob){glob}"))
+        .collect();
+    let out = Command::new("git")
+        .args(["ls-files", "--"])
+        .args(&risky)
+        .current_dir(repo_root())
+        .output()
+        .expect("git runs");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let held = String::from_utf8(out.stdout).unwrap();
+    let missing: std::collections::BTreeSet<String> = texts
+        .iter()
+        .flat_map(|text| scripts_named_in(text))
+        .filter(|script| !held.lines().any(|line| line == script))
+        .filter(|script| !SCRIPTS_THAT_TOUCH_NO_RELEASE.iter().any(|(exempt, _)| exempt == script))
+        .collect();
+    assert!(missing.is_empty(), "release scripts outside deep_verify.risk_paths: {missing:?}");
+}
+
 #[test]
 fn the_binary_reads_the_map_and_selects_from_it() {
     let map = config();
