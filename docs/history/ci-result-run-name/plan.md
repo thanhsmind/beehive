@@ -33,7 +33,8 @@ Why this is the least workflow that protects the work: a script and a workflow f
     "feature": "ci-result-run-name",
     "lane": "small",
     "decisions": [
-      "68557f33-5be6-4487-809b-f38fabed6c19"
+      "68557f33-5be6-4487-809b-f38fabed6c19",
+      "6a93ee35-d4af-41d8-b793-3df7571070fd"
     ],
     "affects_skills": [],
     "affects_specs": [],
@@ -73,7 +74,8 @@ Why this is the least workflow that protects the work: a script and a workflow f
     "feature": "ci-result-run-name",
     "lane": "small",
     "decisions": [
-      "68557f33-5be6-4487-809b-f38fabed6c19"
+      "68557f33-5be6-4487-809b-f38fabed6c19",
+      "6a93ee35-d4af-41d8-b793-3df7571070fd"
     ],
     "affects_skills": [],
     "affects_specs": [],
