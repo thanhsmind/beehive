@@ -1182,6 +1182,7 @@
     "contract:affected-tests",
     "contract:deep-verify",
     "contract:release-publish",
-    "contract:mac-installer"
+    "contract:mac-installer",
+    "contract:release-2-138-0-published"
   ]
 }

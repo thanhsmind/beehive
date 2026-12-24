@@ -1,0 +1,66 @@
+{
+  "id": "rel21380-1",
+  "feature": "release-2-138-0",
+  "title": "Publish release 2.138.0 through the sanctioned script",
+  "lane": "small",
+  "role": "deploy",
+  "deps": [],
+  "decisions": [
+    "eddbaa8e-e0cc-4a7b-9c5d-b155c4527974"
+  ],
+  "files": [
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/release-2-138-0/CONTEXT.md",
+    "scripts/release.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run `scripts/release.sh 2.138.0` one time with BEE_DISPATCH_ID set to the id of your deployment dispatch. Do not set CARGO_TARGET_DIR and do not set VERIFY_HOME: the script puts the smoke folder in the workspace. No other cargo build may run at the same time. The script warns about risky code with no deep run and goes on; that warning is expected. It bumps both plugin manifests, runs the regen chain, runs the affected tests and the live smoke before the tag, makes the release commit, pushes main, tags v2.138.0, pushes the tag, and waits for the publish job only. It does not wait for CI, Windows or macOS. Never walk those steps by hand. When the script ends red, change nothing and report its last lines. The regen obligation on .claude-plugin/plugin.json is discharged inside the script's own regen chain, which is why the release manifest rides this cell's files.",
+  "verify": "bash scripts/release.sh 2.138.0 && bee dev release-manifest --check",
+  "must_haves": {
+    "truths": [
+      "both plugin manifests report 2.138.0",
+      "tag v2.138.0 exists locally and on the remote",
+      "the GitHub release for v2.138.0 is public and carries the Linux and Windows files and SHA256SUMS",
+      "the script printed its final OK line"
+    ],
+    "artifacts": [
+      {
+        "path": ".claude-plugin/plugin.json",
+        "substantive": "version 2.138.0"
+      },
+      {
+        "path": ".codex-plugin/plugin.json",
+        "substantive": "version 2.138.0"
+      }
+    ],
+    "key_links": [
+      "the pushed tag is what triggers release-binaries.yml"
+    ],
+    "prohibitions": [
+      "Do not hand-walk bump, tag or push",
+      "Do not skip the test gate"
+    ]
+  },
+  "behavior_change": false,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}
