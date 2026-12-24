@@ -58,7 +58,8 @@ lifecycle.
 ## Actors & Access
 
 - **Orchestrator and workers** — execute scoped verification and record proof lines.
-- **CI / merge gate** — executes full project verification prior to integration.
+- **CI** — runs the full declared command on each push.
+- **Merge door** — reads the recorded test run of the worktree and runs nothing.
 
 ## Business Rules
 

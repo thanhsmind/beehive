@@ -8,11 +8,11 @@ bee:
   id: pattern-20261224-a-shared-cargo-target-dir-runs-another-checkouts-program
   lifecycle: active
   areas: [verify-pipeline, worktree-parallelism]
-  anchors: [scripts/own-profile.sh, packages/bee-rs/crates/bee/tests/own_profile.rs, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
   decisions: [3e91b1dd-608d-4136-937a-b2b4bf9c8eb2]
   sources: ["deep-verify-stage cell dvs-10: probe with two small crates, 2026-12-24"]
   polarity: pitfall
   critical: true
+  anchors: [scripts/own-profile.sh, packages/bee-rs/crates/bee/tests/own_profile.rs, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/tests/own_profile.rs: with one profile name for both checkouts, the run in checkout b prints the test of checkout a"
   regression_test: two_checkouts_with_one_target_folder_each_run_their_own_program_and_test
@@ -39,5 +39,6 @@ Rejected:
 - A clean before each run: the folder is shared, so it removes the build of a
   checkout that is running.
 
-The cost: each checkout keeps its own build folder, and nothing deletes it.
+The cost: each checkout keeps its own build folder of about 1 GB, and nothing
+deletes it.
 The file `checkout-path` in the folder names its owner.

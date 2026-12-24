@@ -72,7 +72,7 @@ worktree to emit exit-before-merge transition intent (c47fa930, 85d85ede, 0b4ff5
   spawns nothing, so D7 holds. Its refusals are `WORKTREE_MERGE_FULL_SUITE_MISSING`, `_RED`
   and `_STALE`, each with a FIX line; `--full-suite-waiver "<reason>"` passes and writes a
   `merge` audit row. Which record satisfies it, and why an affected record can be enough, is
-  in `../verify-pipeline/ci-check-release-and-merge-gate.md`, section "Merge door test record".
+  in the concept `verify-pipeline-ci-check-release-and-merge-gate`, section "Merge door test record".
 - **A `--with-companion` mount survives every zero-mutation refusal** (GH #84, gh-fix-batch
   cell gfb-3, 2026-07-28 — two prior live incidents where a refused merge destroyed a
   healthy, in-use mount): the companion teardown (symlink + marker removal + best-effort

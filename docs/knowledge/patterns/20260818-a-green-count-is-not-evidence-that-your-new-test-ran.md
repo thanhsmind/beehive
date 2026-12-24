@@ -15,7 +15,7 @@ bee:
   evidence_ref: "run the new test by exact name and read its own count — `cargo test --release <manifest> --bin <bin> <test_name>` printing `0 passed, N filtered out` is the signal; the whole-suite total cannot show it"
   signature_kind: "doctrine"
   doctrine_ref: ".bee/expertise/tests/patterns/proving-the-code-under-test-ran.md:58"
-  doctrine_quote: "Break the production code on purpose once and watch the"
+  doctrine_quote: "To show that a test can fail, break the production code on"
 ---
 
 # A green count is not evidence that your new test ran

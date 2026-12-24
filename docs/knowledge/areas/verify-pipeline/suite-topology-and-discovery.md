@@ -22,9 +22,9 @@ bee:
 > verify chain is one declared command: `commands.test` in
 > `.bee/config.json` runs `cargo test --release` over the crate's 14 suites.
 > No door runs it (test-doctrine D7): a cell proves itself with its related
-> tests, the full suite runs once per feature as `bee test` before
-> `bee worktree merge`, which reads that record, and CI runs it on every push
-> (full-suite-once D1/D3, dc19f610, feddf5c3). There is no suite discovery, no impact registry, no impacted mode, and no
+> tests, the affected tests run once per feature as `bee test --affected`
+> before `bee worktree merge`, which reads that record, and CI runs the full
+> command on every push (full-suite-once D1/D3, deep-verify-stage D1). There is no suite discovery, no impact registry, no impacted mode, and no
 > per-suite selection in the shipped runtime. Kept as the historical record
 > of the Node-era topology (backlog P1 row 649: this file was being read as
 > ground truth by planning sessions).

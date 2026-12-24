@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [verify-pipeline]
   required_context: [areas/verify-pipeline/overview.md]
-  decisions: [verify-results D4, verify-results D9, deep-verify-stage D8, deep-verify-stage D10, deep-verify-stage D11]
+  decisions: [verify-results D4, verify-results D9, deep-verify-stage D8, deep-verify-stage D10, deep-verify-stage D11, deep-verify-stage D12]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)", docs/history/deep-verify-stage/CONTEXT.md]
   authoritative_for: "verify-pipeline: CI verdict per commit, release publish and CI result, merge door ci.merge_mode"
   anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, scripts/release.sh, scripts/publish-assets.sh, scripts/ci-result.sh, .github/workflows/ci-result.yml, .github/workflows/release-binaries.yml]
@@ -34,9 +34,13 @@ Four releases were tagged while CI or Windows was red on the same commit, so the
 
 ## Release order
 
-`scripts/release.sh` pushes main, tags, pushes the tag, and waits only for the publish job of `release-binaries`. CI is read one time, after the files are there; the state is printed and never changes the exit code. A test in `ci_group.rs` refuses any CI read or wait between the push and the tag.
+The order is: local checks (affected tests, lint, live smoke), release commit, push of main, tag, push of the tag, wait for the publish job, check of the files, `OK`. No CI wait is between the push and the tag, and a test in `ci_group.rs` refuses one.
 
-The wait is for one job and not for the run, because the same run holds the macOS jobs and those can wait long for a runner. A public release with the Linux and Windows files needs no poll at all, so a resume ends green even after a manual rerun that the tag filter of the poll cannot see.
+- CI and Windows still run the full `commands.test` on the release commit. For the beehive repo they do not block the release (deep-verify-stage D8). CI is read one time, after the files are there. The state is printed and never changes the exit code. A run that did not finish shows as `not finished`, never as passed.
+- A red tag run or nightly run files a bug by itself, and a red run never pulls a release back (D10).
+- The release still waits for the Linux and Windows files. It does not wait for the macOS files (D11): a Mac runner can make a job wait a long time, and the installer on a Mac says that the file is missing and builds from source.
+- An upgrade of all projects does not wait for green CI (D12).
+- The wait is for one job and not for the run, because the same run holds the macOS jobs. A public release with the Linux and Windows files needs no poll, so a resume ends green even after a manual rerun that the tag filter of the poll cannot see.
 
 ## Publishing the files
 
@@ -54,7 +58,9 @@ Read when: a `verify-red` issue is missing, doubled, or names no test.
 
 Its concurrency group is per head branch with `queue: max`. The default queue keeps one pending run, so the three workflows of one tag would drop one of them and its bug. A wait for a release that is not there yet holds the group for up to 30 minutes.
 
-A run that is not a `v*` tag run, a nightly or a manual run files nothing. A `v*` push is taken as a tag run by the form of the name. Guess, not verified: a job that hits `timeout-minutes` can report `cancelled`, and a cancelled run files nothing.
+A run that is not a `v*` tag run, a nightly or a manual run files nothing. A `v*` push is taken as a tag run by the form of the name.
+
+GitHub gives `cancelled` to a run whose job passed its time limit, the same word as for a run that a newer run replaced. Only the annotations of the job tell them apart. So `ci-result` reads them: a time limit counts as red and files a bug, and a replaced run stays `no result`. When the annotations cannot be read, the script says so in its log. Not verified on GitHub: the text of the annotation that the script looks for.
 
 ## Merge door
 

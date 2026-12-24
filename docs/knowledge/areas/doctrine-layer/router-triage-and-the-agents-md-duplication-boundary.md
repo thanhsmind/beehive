@@ -233,7 +233,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-hive/references/routing-and-contracts.md`
     - `skills/bee-hive/references/scout-and-ticks.md`
 - `agents-never-zero-execution-workers` (packages/bee/LEADER.md § Work in parallel, coordinate through the store):
-  spoken: hand every code cell, tiny included, to a dispatched implementer and then a separate dispatched tester — nothing runs inline and no code cell certifies itself
+  spoken: hand every code cell, tiny included, to a dispatched implementer and then a separate dispatched tester, one light tester for each feature — nothing runs inline and no code cell certifies itself
   - applied_at:
     - `docs/knowledge/areas/doctrine-layer/helper-classes-and-transports.md`
     - `skills/bee-hive/references/gates-and-delegation.md`

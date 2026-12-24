@@ -69,6 +69,10 @@ place is `suite-topology-and-discovery.md`.
   (render sidecars, release manifest, onboarding state) ride a
   consolidated pass, not per-cell commits.
 
+- **R6** — Each checkout builds under its own cargo profile, because one shared
+  `CARGO_TARGET_DIR` makes one checkout run the program of another and pass.
+  See [the pattern](../../patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md).
+
 ## Edge Cases Settled
 
 - **E2** — Known WSL2 host flakes under heavy concurrent load: `test_store_lock`,
