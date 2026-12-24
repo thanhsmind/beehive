@@ -1183,6 +1183,9 @@
     "contract:deep-verify",
     "contract:release-publish",
     "contract:mac-installer",
-    "contract:release-2-138-0-published"
+    "contract:release-2-138-0-published",
+    "ci-result",
+    "workflow-identity",
+    "contract:ci-result-identity"
   ]
 }

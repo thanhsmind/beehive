@@ -1,0 +1,172 @@
+{
+  "feature": "ci-result-run-name",
+  "lane": "small",
+  "decisions": [
+    "68557f33-5be6-4487-809b-f38fabed6c19",
+    "6a93ee35-d4af-41d8-b793-3df7571070fd"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
+  "id": "crn-2",
+  "title": "Check the workflow path fix independently",
+  "role": "test",
+  "deps": [
+    "crn-1"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/ci_result.rs"
+  ],
+  "read_first": [
+    "docs/history/ci-result-run-name/CONTEXT.md",
+    "scripts/ci-result.sh",
+    ".github/workflows/ci-result.yml",
+    "packages/bee-rs/crates/bee/tests/ci_result.rs"
+  ],
+  "action": "You did not write the fix. Read CONTEXT.md, then the diff of crn-1. Check with the test file and with direct runs of scripts/ci-result.sh against a fake gh in a throwaway folder: tag push runs of CI, Windows and Release binaries in red and green; a nightly run of CI; a manual run of Release binaries with a tag input; a manual run whose title has no tag; a path with an @ref suffix; an empty, a missing and an unknown path; a normal push to main. Check that ci-result.yml still parses as YAML and passes each variable that the script requires. Add only the missing tests. Report a contract gap as [BLOCKED] with the case; do not change product code. Write no code comments. Never call the real gh and never push. After the rework of crn-1, check again the manual run on a tag ref with another tag input. Run only the cell verify, never the full suite.",
+  "must_haves": {
+    "truths": [
+      "Each of the three workflows is accepted with the values that GitHub sends",
+      "A manual Release binaries run notes the release of its tag input"
+    ],
+    "prohibitions": [
+      "No product code change",
+      "No code comment"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "crn-w4",
+    "outcome": "The path fix and the tag input rework hold in 38 direct runs; one missing test added, 29 ci_result tests green; commit bda4affb29c39093dbccfed92d1b79d10ea89b77",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/ci_result.rs"
+    ],
+    "deviations": [
+      "sync-ack: Only a test was added; the owning concept already describes the rule and the other listed concepts do not describe ci-result"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-24T03:04:05.879Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:unit — the cell verify; only ci_result.rs changed",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "53d1ea02-1f4f-401a-a7ac-787309d962a8",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
+    "claimed_at": "2026-12-24T03:02:37.598Z",
+    "attempts": [
+      {
+        "n": 1,
+        "at": "2026-12-24T03:01:28.312Z",
+        "claim_session": "53d1ea02-1f4f-401a-a7ac-787309d962a8",
+        "claimed_at": "2026-12-24T02:58:29.196Z",
+        "acquired_at": "2026-12-24T02:58:17.554Z",
+        "worker": "crn-w2",
+        "verdict": "blocked",
+        "failure_signature": "8cd3fadc8d3e",
+        "note": "A manual Release binaries run on a tag ref with another tag input notes the wrong release; crn-1 is reopened for it"
+      }
+    ],
+    "blocked_reason": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "clippy and the full suite from the brief proof command — the cell says run only the cell verify"
+    ],
+    "unknowns": [
+      "Behaviour on a real GitHub workflow_run event — real gh calls and pushes are forbidden; payload values come from CONTEXT.md"
+    ],
+    "found": [
+      "A manual Release binaries run started on tag v1.2.0 with a non-version input such as 1.1.0 files its result on v1.2.0; this is the branch fallback the crn-1 plan chose"
+    ],
+    "stopped": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-24T03:02:36.458Z",
+    "reopened_reason": "The gap is fixed in 0307bae9f; check again",
+    "knowledge_delta": [],
+    "sync_ack": "Only a test was added; the owning concept already describes the rule and the other listed concepts do not describe ci-result",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "changed": "its rule that CI and Windows never read the title showed the missing test"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the script directly with the env parsed from the real workflow file"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the new test against a mutated script copy and saw it fail"
+      }
+    ],
+    "changed_lines": 20,
+    "report": {
+      "outcome": "The path fix and the tag input rework hold in 38 direct runs; one missing test added, 29 ci_result tests green; commit bda4affb29c39093dbccfed92d1b79d10ea89b77",
+      "commit": "bda4affb29c39093dbccfed92d1b79d10ea89b77",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/ci_result.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:red-first — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:unit — the cell verify; only ci_result.rs changed",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md — its rule that CI and Windows never read the title showed the missing test"
+      ],
+      "principles_used": [
+        "bee-principle-prove-it-works — ran the script directly with the env parsed from the real workflow file",
+        "bee-principle-red-before-green — ran the new test against a mutated script copy and saw it fail"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "clippy and the full suite from the brief proof command — the cell says run only the cell verify"
+      ],
+      "unknowns": [
+        "Behaviour on a real GitHub workflow_run event — real gh calls and pushes are forbidden; payload values come from CONTEXT.md"
+      ],
+      "found": [
+        "A manual Release binaries run started on tag v1.2.0 with a non-version input such as 1.1.0 files its result on v1.2.0; this is the branch fallback the crn-1 plan chose"
+      ],
+      "patch_id": "fcd855b1bed36d354221069cfed8c42b3876065c"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each of the three workflows is accepted with the values that GitHub sends",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          },
+          {
+            "requirement": "A manual Release binaries run notes the release of its tag input",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          }
+        ],
+        "recorded_at": "2026-12-24T03:04:05.992Z",
+        "recorded_by": "53d1ea02-1f4f-401a-a7ac-787309d962a8",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 128107,
+    "cached": 625456,
+    "total": 753563,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 128107,
+        "cached": 625456,
+        "total": 753563
+      }
+    },
+    "jobs": [
+      "job-1798081098017-4402-1",
+      "job-1798081357974-5289-1"
+    ]
+  }
+}

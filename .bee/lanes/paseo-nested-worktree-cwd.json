@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "**Nên chờ một chút rồi hãy chạy.** Tag `v2.138.0` đã có, nhưng leader chưa báo phát hành xong và script vẫn có thể đang chuyển file vào thùn",
-    "asked_at": "2026-12-24T02:14:24.530Z",
+    "subject": "Tôi sẽ báo khi có kết quả hoặc câu hỏi. Việc xóa 12 mục worktree cũ trong sổ của bee không nằm trong yêu cầu này và vẫn chưa giao.",
+    "asked_at": "2026-12-24T02:48:51.079Z",
     "session": "f04e2479-82f9-4353-94ee-12161569efd2"
   },
   "route": {

@@ -1,0 +1,194 @@
+{
+  "feature": "ci-result-run-name",
+  "lane": "small",
+  "decisions": [
+    "68557f33-5be6-4487-809b-f38fabed6c19",
+    "6a93ee35-d4af-41d8-b793-3df7571070fd"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
+  "id": "crn-1",
+  "title": "Identify a watched workflow run by its file path",
+  "role": "code",
+  "deps": [],
+  "files": [
+    "scripts/ci-result.sh",
+    ".github/workflows/ci-result.yml",
+    "packages/bee-rs/crates/bee/tests/ci_result.rs"
+  ],
+  "read_first": [
+    "docs/history/ci-result-run-name/CONTEXT.md",
+    "scripts/ci-result.sh",
+    ".github/workflows/ci-result.yml",
+    "packages/bee-rs/crates/bee/tests/ci_result.rs"
+  ],
+  "action": "The path fix is already in commit f86643acd; keep it. Rework for a gap that crn-2 found: release_tag in scripts/ci-result.sh reads the branch first, so a manual Release binaries run with branch v1.2.0 and title 'Release binaries v1.1.0' notes v1.2.0. First add a test for this case in ci_result.rs, for red and for green, and see it fail on the wrong tag. Then change release_tag: a Release binaries run takes its tag from the last word of display_title first, and uses the branch only when that word is not a version tag. An older title such as 'Release 1.2.0' has no v and must still give the tag of the branch; add a test for it. CI and Windows never read the title. Keep one copy of the version pattern. Keep all present tests green. Run only the cell verify, never the full suite. Write no code comments. Never call the real gh and never push.",
+  "must_haves": {
+    "truths": [
+      "A red Release binaries tag run with the name that GitHub sends files one bug named Release binaries",
+      "A green Release binaries tag run writes the line '- CI result, Release binaries: green' on the release",
+      "The bug and the release line of CI, Windows and Release binaries use fixed names with no version",
+      "The test takes each RUN_ variable from the env lines of ci-result.yml",
+      "A manual Release binaries run that starts on one tag and names another tag in its input uses the tag of the input"
+    ],
+    "prohibitions": [
+      "No code comment",
+      "No change to release-binaries.yml or release.sh"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "crn-w3",
+    "outcome": "A Release binaries run now takes its tag from the title first, then the branch; 28 ci_result tests green; commit 0307bae9fb72c2fe92426b39a33cddc51f3ad40c",
+    "files_changed": [
+      "scripts/ci-result.sh",
+      "packages/bee-rs/crates/bee/tests/ci_result.rs",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "deviations": [
+      "sync-ack: The owning concept is updated in the commit; the other listed concepts do not describe ci-result and were suspect before this change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-24T03:02:36.367Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:unit — changed ci-result.sh and its test; the two new tag-input tests failed on the old script",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "53d1ea02-1f4f-401a-a7ac-787309d962a8",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
+    "claimed_at": "2026-12-24T03:01:31.105Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "sync_ack": "The owning concept is updated in the commit; the other listed concepts do not describe ci-result and were suspect before this change",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+        "changed": "ran every cargo call through own-profile.sh"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "split the red and green cases so each was seen to fail on the old script"
+      }
+    ],
+    "changed_lines": 44,
+    "report": {
+      "outcome": "A Release binaries run now takes its tag from the title first, then the branch; 28 ci_result tests green; commit 0307bae9fb72c2fe92426b39a33cddc51f3ad40c",
+      "commit": "0307bae9fb72c2fe92426b39a33cddc51f3ad40c",
+      "files": [
+        "scripts/ci-result.sh",
+        "packages/bee-rs/crates/bee/tests/ci_result.rs",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:unit — changed ci-result.sh and its test; the two new tag-input tests failed on the old script",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md — ran every cargo call through own-profile.sh"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — split the red and green cases so each was seen to fail on the old script"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "clippy and full workspace suite from the brief's Proof command — the cell action forbids the full suite",
+        "advisor consult — peer rules say never start agents",
+        "real GitHub run — no push allowed"
+      ],
+      "patch_id": "1e67039fc4148f99d02887a14b2bd3760cb464e6"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "clippy and full workspace suite from the brief's Proof command — the cell action forbids the full suite",
+      "advisor consult — peer rules say never start agents",
+      "real GitHub run — no push allowed"
+    ],
+    "unknowns": null,
+    "found": null,
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A red Release binaries tag run with the name that GitHub sends files one bug named Release binaries",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          },
+          {
+            "requirement": "A green Release binaries tag run writes the line '- CI result, Release binaries: green' on the release",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          },
+          {
+            "requirement": "The bug and the release line of CI, Windows and Release binaries use fixed names with no version",
+            "artifact": "scripts/ci-result.sh"
+          },
+          {
+            "requirement": "The test takes each RUN_ variable from the env lines of ci-result.yml",
+            "artifact": ".github/workflows/ci-result.yml"
+          }
+        ],
+        "recorded_at": "2026-12-24T02:58:26.036Z",
+        "recorded_by": "53d1ea02-1f4f-401a-a7ac-787309d962a8",
+        "commit_diff": "checked"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A red Release binaries tag run with the name that GitHub sends files one bug named Release binaries",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          },
+          {
+            "requirement": "A green Release binaries tag run writes the line '- CI result, Release binaries: green' on the release",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          },
+          {
+            "requirement": "The bug and the release line of CI, Windows and Release binaries use fixed names with no version",
+            "artifact": "scripts/ci-result.sh"
+          },
+          {
+            "requirement": "The test takes each RUN_ variable from the env lines of ci-result.yml",
+            "artifact": ".github/workflows/ci-result.yml"
+          },
+          {
+            "requirement": "A manual Release binaries run that starts on one tag and names another tag in its input uses the tag of the input",
+            "artifact": "scripts/ci-result.sh"
+          }
+        ],
+        "recorded_at": "2026-12-24T03:02:36.442Z",
+        "recorded_by": "53d1ea02-1f4f-401a-a7ac-787309d962a8",
+        "commit_diff": "checked"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-24T03:01:28.333Z",
+    "reopened_reason": "crn-2 found that release_tag reads the branch before the tag input"
+  },
+  "usage": {
+    "new": 117140,
+    "cached": 885980,
+    "total": 1003120,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 117140,
+        "cached": 885980,
+        "total": 1003120
+      }
+    },
+    "jobs": [
+      "job-1798080648514-1152-1",
+      "job-1798081291497-4900-1"
+    ]
+  }
+}
