@@ -8622,3 +8622,12 @@ use std::time::Instant;
         assert_eq!(code, Some(ExitCode::SUCCESS));
         assert!(record.get("paseo_workspace_id").is_none_or(Value::is_null), "{record:?}");
     }
+
+    #[test]
+    fn one_capped_test_cell_pairs_with_each_code_cell_that_it_depends_on() {
+        use crate::verbs::cells::proof::has_dependent_with_role_test;
+        let tester = |status: &str| json!({"id": "t", "role": "test", "status": status, "deps": ["c1", "c2"]});
+        let paired = |cells: &[Value]| ["c1", "c2", "c3"].map(|id| has_dependent_with_role_test(cells, id, true));
+        assert_eq!(paired(&[tester("capped")]), [true, true, false]);
+        assert_eq!(paired(&[tester("claimed")]), [false, false, false]);
+    }

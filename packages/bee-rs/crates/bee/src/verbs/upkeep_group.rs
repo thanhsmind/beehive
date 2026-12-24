@@ -1683,4 +1683,21 @@ mod tests {
         let off = store();
         assert!(!assess(off.path(), Kind::Deep).present);
     }
+
+    #[test]
+    fn upkeep_group_deep_kind_is_never_due_when_it_is_off_or_not_a_boolean() {
+        for config in [
+            r#"{"deep_verify":{"enabled":false,"risk_paths":["risk/**"]}}"#,
+            r#"{"deep_verify":{"enabled":"true"}}"#,
+            "{}",
+        ] {
+            let tmp = store();
+            std::fs::write(tmp.path().join(".bee/config.json"), config).unwrap();
+            let (code, report, _) = due(tmp.path(), &["--kind", "deep", "--json"]);
+            assert_eq!(code, Some(0), "{config}");
+            let item = &report["items"][0];
+            assert_eq!((&item["present"], &item["due"]), (&json!(false), &json!(false)), "{config}");
+            assert_eq!((&item["reasons"], &item["info"]), (&json!([]), &json!([])), "{config}");
+        }
+    }
 }

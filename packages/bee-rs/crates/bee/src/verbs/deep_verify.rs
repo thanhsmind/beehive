@@ -1035,6 +1035,50 @@ mod tests {
         assert_eq!(marks(&rows), at(30, 10));
     }
 
+    #[test]
+    fn deep_verify_a_clean_all_run_after_a_serious_one_moves_the_schedule_and_not_the_risk_mark() {
+        let serious = |start: Row| vec![start, ran("a", 10, 20, Scope::All, Outcome::Filed, 1)];
+        let mut behind = serious(started(10, 4));
+        let mut level = serious(started(10, 10));
+        assert_eq!((marks(&behind), marks(&level)), (at(20, 4), at(20, 10)));
+        for rows in [&mut behind, &mut level] {
+            rows.push(ran("b", 20, 30, Scope::All, Outcome::Clean, 0));
+        }
+        assert_eq!((marks(&behind), marks(&level)), (at(30, 4), at(30, 10)));
+        level.push(ran("c", 10, 30, Scope::Risk, Outcome::Clean, 0));
+        assert_eq!(marks(&level), at(30, 30));
+    }
+
+    #[test]
+    fn deep_verify_a_serious_run_from_the_risk_mark_holds_it_and_an_old_clean_run_never_moves_it_back() {
+        let held = [started(10, 4), ran("a", 4, 20, Scope::Risk, Outcome::Filed, 1)];
+        assert_eq!(marks(&held), at(10, 4));
+        let old = [
+            started(10, 4),
+            ran("a", 4, 30, Scope::Risk, Outcome::Clean, 0),
+            ran("b", 4, 12, Scope::Risk, Outcome::Clean, 0),
+        ];
+        assert_eq!(marks(&old), at(10, 30));
+    }
+
+    #[test]
+    fn deep_verify_void_gives_back_the_mark_that_a_serious_run_or_a_new_baseline_took() {
+        let void = |target: &str| row("v", Body::Void { target: target.to_string() });
+        let mut rows = vec![
+            started(10, 4),
+            ran("a", 4, 20, Scope::All, Outcome::Clean, 0),
+            ran("b", 10, 30, Scope::All, Outcome::Filed, 1),
+        ];
+        assert_eq!(marks(&rows), at(30, 10));
+        rows.push(void("b"));
+        assert_eq!(marks(&rows), at(20, 20));
+        let again = row("again", Body::Start { sha: sha(50), risk: sha(15), again: true });
+        let mut rows = vec![started(10, 4), ran("a", 4, 20, Scope::All, Outcome::Clean, 0), again];
+        assert_eq!(marks(&rows), at(50, 15));
+        rows.push(void("again"));
+        assert_eq!(marks(&rows), at(20, 20));
+    }
+
     fn line(row: &Row) -> String {
         jsjson::stringify(&row_json(row, None))
     }

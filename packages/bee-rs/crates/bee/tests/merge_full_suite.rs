@@ -367,3 +367,56 @@ fn an_unreadable_merge_base_needs_the_full_suite_only_with_a_map() {
     let (_, text) = merge(&unmapped, &[]);
     assert!(!text.contains("WORKTREE_MERGE_FULL_SUITE"), "{text}");
 }
+
+#[test]
+fn a_malformed_map_of_the_main_checkout_needs_the_full_suite() {
+    let f = build_fixture(Some(SUITE), Some(serde_json::json!({"rules": [{"paths": ["src/b.rs"]}]})));
+    commit(&f.wt, "src/b.rs", "b\n");
+    let text = assert_refused(&f, "WORKTREE_MERGE_FULL_SUITE_MISSING");
+    assert!(text.contains(&full_fix(&f)), "{text}");
+    assert_eq!(run(&f.wt, &["test"]).0, 0);
+    rewrite_record(&f, |r| {
+        r.insert("scope".into(), Value::from("affected"));
+    });
+    let text = assert_refused(&f, "WORKTREE_MERGE_FULL_SUITE_STALE");
+    assert!(text.contains("test_impact is malformed: rules[0] has no commands"), "{text}");
+}
+
+#[test]
+fn a_rename_needs_the_tests_of_both_paths() {
+    let f = mapped_fixture();
+    commit(&f.main, "src/b.rs", "a body that git sees as one renamed file\n");
+    git(&f.wt, &["merge", "-q", "--ff-only", "main"]);
+    git(&f.wt, &["mv", "src/b.rs", "src/c.rs"]);
+    git(&f.wt, &["commit", "-q", "-m", "rename"]);
+    let (_, text) = run(&f.wt, &["test", "--affected", "--base", "main"]);
+    assert!(text.contains("2 command(s) for 2 changed file(s)"), "{text}");
+    rewrite_record(&f, |r| {
+        r.insert("green".into(), Value::from(true));
+        r["commands"].as_array_mut().unwrap().retain(|c| c["command"] == TEST_C);
+    });
+    let text = assert_refused(&f, "WORKTREE_MERGE_FULL_SUITE_STALE");
+    assert!(text.contains(&format!("misses these selected commands: {TEST_B}")), "{text}");
+}
+
+#[test]
+fn a_branch_cannot_narrow_its_own_proof_with_its_own_map() {
+    let f = mapped_fixture();
+    let mut config: Value =
+        serde_json::from_str(&std::fs::read_to_string(f.wt.join(".bee/config.json")).unwrap()).unwrap();
+    config["test_impact"]["rules"][0]["commands"] = serde_json::json!(["true"]);
+    write(&f.wt, ".bee/config.json", &config.to_string());
+    commit(&f.wt, "src/b.rs", "b\n");
+    let (code, text) = run(&f.wt, &["test", "--affected", "--base", "main", "--committed"]);
+    assert_eq!(code, 0, "{text}");
+    git(&f.wt, &["checkout", "-q", "--", ".bee/config.json"]);
+    let text = assert_refused(&f, "WORKTREE_MERGE_FULL_SUITE_STALE");
+    assert!(text.contains(&format!("misses these selected commands: {TEST_B}")), "{text}");
+
+    git(&f.wt, &["reset", "-q", "--soft", "main"]);
+    write(&f.wt, ".bee/config.json", &config.to_string());
+    git(&f.wt, &["add", ".bee/config.json", "src/b.rs"]);
+    git(&f.wt, &["commit", "-q", "-m", "narrow the map"]);
+    test_affected(&f);
+    assert_eq!(record(&f)["scope"], "full", "a changed map runs the full suite");
+}

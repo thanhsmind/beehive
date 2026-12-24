@@ -202,4 +202,31 @@ mod tests {
     fn unmapped_records_and_documents_select_nothing() {
         assert_eq!(pick(&["docs/x.txt", "README.md", ".bee/state.json"]), Selection::Nothing);
     }
+
+    #[test]
+    fn a_shared_path_or_the_config_wins_over_a_matching_rule() {
+        let config = json!({"test_impact": {
+            "shared": ["a/shared.rs", "notes/**"],
+            "rules": [{"paths": ["a/**", "guide.md", ".bee/config.json"], "commands": ["test-a"]}],
+        }});
+        let pick = |files: &[&str]| {
+            let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
+            select(config.as_object().unwrap(), &["suite".to_string()], &files)
+        };
+        for file in ["a/shared.rs", "notes/x.md", ".bee/config.json"] {
+            assert_eq!(pick(&["a/x.rs", file]), full(format!("a shared path changed: {file}")));
+        }
+        let mapped = Selection::Affected { commands: vec!["test-a".to_string()] };
+        assert_eq!(pick(&["guide.md", "docs/other.md"]), mapped);
+    }
+
+    #[test]
+    fn a_malformed_map_is_the_full_suite_and_never_an_empty_selection() {
+        let files = ["docs/x.md".to_string()];
+        for map in [json!("x"), json!({"rules": [{"paths": ["a/**"], "commands": []}]}), json!({"always": [1]})] {
+            let config = json!({"test_impact": map});
+            let got = select(config.as_object().unwrap(), &["suite".to_string()], &files);
+            assert!(matches!(&got, Selection::Full { reason } if reason.contains("malformed")), "{map}: {got:?}");
+        }
+    }
 }
