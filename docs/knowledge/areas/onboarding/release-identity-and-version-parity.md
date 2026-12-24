@@ -12,8 +12,8 @@ bee:
   sources: ["installer-version-parity-1-3-1 locked rules (fail-closed release tuple, full projection parity, greenfield/brownfield end-to-end success contract; cells -4/-2/-3, 2026-07-16; field fix cells -5/-6)", "codex-harness-hardening cell codex-harness-hardening-1b-1 (runtime-lib downgrade guard R15; split-brain regression 3->0, 2026-07-15)", "codex-harness-hardening-1c cell codex-harness-hardening-1c-1 (honest status drift R16 via the onboarding managed-hash ledger; 5 drift tests, 2026-07-15)", "codex-harness-hardening-1d cells 1d-1/1d-2 (SRC-01..06 source-identity classifier R17 + status source field; 8 classifier/status tests, 2026-07-15)", "sticky-repo-hooks (cell sticky-hooks-1, 2026-07-13; found auditing 8 host projects after the v0.1.30 rollout)", "cell p49-force-downgrade-blast-radius-1 (PBI P49, v1.1.0 review P2; advisor-consulted)", "cell installer-verify-orphan-drift-1 (R27: retired-library removal on apply; repro was install.sh reporting version-parity failure/drift=true post-apply on a host still carrying a retired templates/lib module, 2026-07-24)", "docs/specs/onboarding.md#R15", "docs/specs/onboarding.md#R16", "docs/specs/onboarding.md#R17", "docs/specs/onboarding.md#R21", "docs/specs/onboarding.md#R22", "docs/specs/onboarding.md#R26", "docs/specs/onboarding.md#E8", "docs/specs/onboarding.md#P5", "docs/history/installer-verify-extra-drift/ (cell installer-verify-extra-drift-1: install.sh verify step tolerates extra-file-only drift, 2026-07-24)", "docs/history/packages-restructure/ (cells packages-restructure-1..4, 2026-07-25/26: vendor payload relocation, hook catalog move, distribution-surface roles, prose sweep)", docs/history/packages-engine-move/, "docs/history/keep-edited-skills/ (cells kes-1, kes-2 and kes-5: kept copies, kept hub links, shared folders and the installer tag)"]
   authoritative_for: "onboarding: release identity, version parity, and honest reporting"
   anchors: [scripts/release-dirt.sh, packages/bee, packages/, .claude/skills, .agents/skills, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/build.rs, scripts/release.sh, packages/bee-rs/crates/bee/src/devtools/mod.rs, .github/workflows/ci.yml, .codex-plugin/plugin.json, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/tests/, packages/bee-rs/crates/bee/src/devtools/release_manifest.rs, packages/bee/, packages/bee-rs/crates/bee/src/hooks/, skills/, packages/bee/hooks/, packages/bee/hooks/claude-hooks.json, packages/bee/hooks/hooks.json, scripts/install.sh, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/mod.rs, packages/bee-rs/crates/bee/src/onboard/plan.rs, packages/bee-rs/crates/bee/src/onboard/skills.rs, packages/bee-rs/crates/bee/src/onboard/unmarked.rs, packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs, packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, scripts/install.ps1, scripts/tests/release-regen-build.sh]
-  verified_at: 2026-11-15
-  verified_commit: a963c71a41249647b5aa15a64118f007f39c4c67
+  verified_at: 2026-12-24
+  verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
 
 # Onboarding — Release Identity, Version Parity, and Honest Reporting
@@ -36,9 +36,9 @@ and the strongest of them is the one that reports success.
 does every step in order: write that version into **both** plugin manifests
 (onboarding reads them as one tuple, so both move or neither does), run the regen
 chain so the ledger, skill-version stamps and release manifest carry it, run the
-project's **declared test suite**, make the release commit path-scoped to what it
-itself wrote, tag, push, wait for the binaries workflow, and verify the published
-release actually carries the binaries and their checksums.
+project's **affected tests**, make the release commit path-scoped to what it
+itself wrote, tag, push, wait for the publish job of the binaries workflow, and verify
+the published release actually carries the Linux and Windows binaries and their checksums.
 
 Nothing in that list is walked by hand. The chain exists because the prologue
 used to live as a prose checklist, and a checklist walked by hand is a step that
@@ -47,7 +47,7 @@ never tagged, leaving installers serving an older version indefinitely.
 
 | Property | Behaviour |
 |---|---|
-| Test gate | The declared suite runs **before** the tag is created. A red suite tags nothing and pushes nothing. |
+| Test gate | The affected tests run **before** the tag is created. A red run tags nothing and pushes nothing. |
 | Where the suite comes from | Read from the project's declared test command — the same field the pipeline reads — never a second copy that can drift from it. |
 | Skipping the gate | Possible, explicit, and gated behind a confirmed checklist (`--no-test --confirm`). Never the default, never silent. |
 | No version given | The old tail-only behaviour: take the committed version and resume from tagging. |
@@ -364,9 +364,7 @@ the cause was found.
   to the script only put the old bytes back while the build still ran, and its onboard replaced the file after the put-back.
   The trap makes bash wait for the child first. It is cleared with the EXIT trap after the release commit,
   so TERM stops each long wait after that commit at once.
-  The test gate reads
-  `commands.test` from `.bee/config.json`, the same field
-  `.github/workflows/ci.yml` runs. The version tuple it writes is
+  The test gate runs the affected tests only; CI runs the full `commands.test`. The version tuple it writes is
   `.claude-plugin/plugin.json` + `.codex-plugin/plugin.json`. Agent-facing
   instruction: `CLAUDE.md` ("Release").
 - Source-identity geometry and the falsifiable anchor (R17 post-move):

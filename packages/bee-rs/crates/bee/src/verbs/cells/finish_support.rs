@@ -165,12 +165,12 @@ fn has_zero_count_phrase(text: &str, phrase: &str) -> bool {
     })
 }
 
-fn count_before(text: &str, marker: &str) -> Option<u64> {
+pub(crate) fn count_before(text: &str, marker: &str) -> Option<u64> {
     let head = text.trim_end().strip_suffix(marker)?;
     head.rsplit(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
 }
 
-fn libtest_tests_run(proof: &str) -> Option<u64> {
+pub(crate) fn libtest_tests_run(proof: &str) -> Option<u64> {
     let lower = proof.to_lowercase();
     let mut total = 0u64;
     let mut seen = false;

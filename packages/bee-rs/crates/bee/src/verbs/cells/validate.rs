@@ -182,8 +182,15 @@ fn verify_segments(verify: &str) -> Vec<String> {
 
 pub(crate) fn command_runs_full_suite(command: &str, declared: &[String]) -> bool {
     verify_segments(command).into_iter().any(|segment| {
-        declared.iter().any(|d| strip_env_assignments(d) == segment) || segment == "bee test" || segment == ".bee/bin/bee test"
+        declared.iter().any(|d| strip_env_assignments(d) == segment) || is_bee_test_run(&segment)
     })
+}
+
+fn is_bee_test_run(segment: &str) -> bool {
+    let words: Vec<&str> = segment.split_whitespace().collect();
+    let [program, "test", flags @ ..] = words.as_slice() else { return false };
+    matches!(*program, "bee" | ".bee/bin/bee")
+        && (flags.is_empty() || (flags.contains(&"--affected") && !flags.contains(&"--dry-run")))
 }
 
 pub(crate) fn full_suite_hit(root: &Path, cell: &Map<String, Value>, command: &str) -> MR<Option<String>> {
@@ -205,7 +212,7 @@ pub(crate) fn full_suite_verify_problem(root: &Path, verb: &str, cell: &Map<Stri
     let Some(suite) = full_suite_hit(root, cell, verify)? else { return Ok(None) };
     let id = js_string_or_undefined(cell.get("id"));
     Ok(Some(format!(
-        "{verb}: verify runs the full suite — cell \"{id}\" proves itself with its related tests; the full suite runs once per feature, at its end, as `bee test` before the merge. FIX: scope the verify, e.g. `{suite} --test <name>` or `{suite} <filter>`; for a cross-cutting change that truly needs the whole suite, set \"full_suite_reason\" on the cell to say why."
+        "{verb}: verify runs the full suite — cell \"{id}\" proves itself with its related tests; the affected tests run once per feature, at its end, as `bee test --affected --base <ref>` before the merge, or the full suite when the project has no test_impact map. FIX: scope the verify, e.g. `{suite} --test <name>` or `{suite} <filter>`; for a cross-cutting change that truly needs the whole suite, set \"full_suite_reason\" on the cell to say why."
     )))
 }
 

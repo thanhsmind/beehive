@@ -242,6 +242,9 @@ case "$(uname -s 2>/dev/null || echo unknown)/$(uname -m 2>/dev/null || echo unk
   MINGW*/x86_64|MSYS*/x86_64|CYGWIN*/x86_64) PREBUILT_ASSET="bee-x86_64-pc-windows-msvc.exe" ;;
 esac
 
+MAC_ASSET=0
+case "$PREBUILT_ASSET" in *-apple-darwin) MAC_ASSET=1 ;; esac
+
 # The transport's own words, from the last fetch. NAME THE REASON: this used to
 # be discarded, so both fallback lines below printed one reasonless sentence and
 # then compiled for minutes — a TLS failure, a corporate proxy, a rate limit and
@@ -288,11 +291,29 @@ fetch() {
   if command -v curl >/dev/null 2>&1; then
     FETCH_ERR="$(curl -fsSL --retry 3 --retry-connrefused --connect-timeout 10 "$1" -o "$2" 2>&1)"
   elif command -v wget >/dev/null 2>&1; then
-    FETCH_ERR="$(wget -q --tries=3 --timeout=10 -O "$2" "$1" 2>&1)"
+    local wget_log="-q"
+    if [ "$MAC_ASSET" = "1" ]; then wget_log="-nv"; fi
+    FETCH_ERR="$(LC_ALL=C wget "$wget_log" --tries=3 --timeout=10 -O "$2" "$1" 2>&1)"
   else
     FETCH_ERR="neither curl nor wget is on PATH"
     return 1
   fi
+}
+
+fetch_not_found() {
+  case "$FETCH_ERR" in
+    *"returned error: 404"*|*"ERROR 404"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+fetch_checksum() {
+  local base="$RELEASES/download/$PREBUILT_TAG"
+  if [ "$MAC_ASSET" = "1" ]; then
+    if fetch "$base/$PREBUILT_ASSET.sha256" "$1"; then return 0; fi
+    fetch_not_found || return 1
+  fi
+  fetch "$base/SHA256SUMS" "$1"
 }
 
 BEE_BIN=""
@@ -333,8 +354,12 @@ else
     log "binary   could not resolve a published release$FETCH_WHY — building from source"
   else
     STATE_TMP_BIN="$(mktemp -d)"
-    if fetch "$RELEASES/download/$PREBUILT_TAG/$PREBUILT_ASSET" "$STATE_TMP_BIN/$PREBUILT_ASSET" \
-      && fetch "$RELEASES/download/$PREBUILT_TAG/SHA256SUMS" "$STATE_TMP_BIN/SHA256SUMS"; then
+    DOWNLOADED="nothing"
+    if fetch "$RELEASES/download/$PREBUILT_TAG/$PREBUILT_ASSET" "$STATE_TMP_BIN/$PREBUILT_ASSET"; then
+      DOWNLOADED="binary"
+      if fetch_checksum "$STATE_TMP_BIN/SHA256SUMS"; then DOWNLOADED="both"; fi
+    fi
+    if [ "$DOWNLOADED" = "both" ]; then
       # Verified, never trusted: this binary is about to be copied into the
       # target repo and executed by every hook.
       if ( cd "$STATE_TMP_BIN" && grep " $PREBUILT_ASSET\$" SHA256SUMS > want.txt \
@@ -349,13 +374,34 @@ else
           rm -rf "$STATE_TMP_BIN"
         fi
       else
-        log "binary   CHECKSUM MISMATCH (or no sha256sum/shasum) for $PREBUILT_ASSET at $PREBUILT_TAG — refusing it, building from source"
+        if [ "$MAC_ASSET" = "1" ] && ! grep -q " $PREBUILT_ASSET\$" "$STATE_TMP_BIN/SHA256SUMS"; then
+          log "binary   no checksum for $PREBUILT_ASSET at $PREBUILT_TAG — refusing it, building from source"
+        else
+          log "binary   CHECKSUM MISMATCH (or no sha256sum/shasum) for $PREBUILT_ASSET at $PREBUILT_TAG — refusing it, building from source"
+        fi
         rm -rf "$STATE_TMP_BIN"
       fi
     else
       fetch_why
-      log "binary   no downloadable asset at $PREBUILT_TAG$FETCH_WHY — building from source"
+      MAC_NO_BUILD=0
+      if [ "$MAC_ASSET" = "1" ] && [ "$DOWNLOADED" = "nothing" ] && fetch_not_found; then
+        if command -v cargo >/dev/null 2>&1; then
+          log "binary   the macOS file $PREBUILT_ASSET of $PREBUILT_TAG is not published yet — it comes by itself; building the same version $PREBUILT_TAG from source now"
+        else
+          MAC_NO_BUILD=1
+        fi
+      elif [ "$MAC_ASSET" = "1" ] && [ "$DOWNLOADED" = "binary" ] && fetch_not_found; then
+        log "binary   no checksum for $PREBUILT_ASSET at $PREBUILT_TAG — refusing it, building from source"
+      else
+        log "binary   no downloadable asset at $PREBUILT_TAG$FETCH_WHY — building from source"
+      fi
       rm -rf "$STATE_TMP_BIN"
+      if [ "$MAC_NO_BUILD" = "1" ]; then
+        fail "The macOS file $PREBUILT_ASSET of $PREBUILT_TAG is not published yet (it comes by itself), and cargo is not on PATH to build $PREBUILT_TAG from source. Nothing was written into the target. Choose one:
+  1) run this installer again when the file is there
+  2) install rustup (https://rustup.rs) and run this installer again
+  3) install an older version with --ref <tag>"
+      fi
     fi
   fi
 fi

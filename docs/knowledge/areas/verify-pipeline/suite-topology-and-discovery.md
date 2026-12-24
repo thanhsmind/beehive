@@ -11,8 +11,8 @@ bee:
   sources: ["contention-split cells cs-1/cs-2a/cs-2b/cs-3/cs-4 (fixture extraction, monolith split 430-check conservation, monolith deletion, convention-based suite discovery; traces in .bee/cells/, 2026-07-20)", "hardening-1-7-10 cells 1710-1..1710-11 (2026-07-21 — Windows CI runs the real split suites through the runner's own discovery rather than a hand-maintained list; write-guard-hook-fix wgf-1, 2026-07-21 — the fixture that vendors a module tree copies the tree, never a hand-maintained file list)", "verify-scoping cells vs-1/vs-2 (scoped --only include filter + two-tier verify doctrine; traces in .bee/cells/, 2026-07-23)", "impacted-level1 cells l1-1/l1-2 (registry per-edge depth split + run_verify --level 1 direct-only selection; traces in .bee/cells/, 2026-07-23)", "test-economy cell te-3 (impacted cap — transitive tail delegated to CI; docs/history/test-economy/CONTEXT.md, trace in .bee/cells/, 2026-07-25)", "docs/specs/verify-pipeline.md#R1", "docs/specs/verify-pipeline.md#R2", "docs/specs/verify-pipeline.md#R3", "docs/specs/verify-pipeline.md#E1", "docs/specs/verify-pipeline.md#P1", "docs/specs/verify-pipeline.md#P2", "docs/specs/verify-pipeline.md#P3", "docs/specs/verify-pipeline.md#P4", "i54-closeout cell i54-closeout-2 (run_verify per-suite wall-clock timeout + heartbeat; trace in .bee/cells/, 2026-07-24)", "derived-check-hardening cells dch-3/dch-4/dch-5 (CI schedule slot, portable-paths scan-set reconciliation, scan-set hygiene suite; traces .bee/cells/dch-{3,4,5}.json, reports docs/history/derived-check-hardening/reports/, 2026-07-29)"]
   authoritative_for: "verify-pipeline: suite topology and discovery"
   anchors: [packages/bee-rs/crates/bee/src/verbs/test_runner.rs, .github/workflows/ci.yml, packages/bee-rs/crates/bee/tests/, packages/bee-rs/crates/bee/tests/instruction_laws.rs]
-  verified_at: 2026-11-07
-  verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
+  verified_at: 2026-12-24
+  verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
 
 # Verify Pipeline — Suite Topology and Discovery
@@ -22,9 +22,9 @@ bee:
 > verify chain is one declared command: `commands.test` in
 > `.bee/config.json` runs `cargo test --release` over the crate's 14 suites.
 > No door runs it (test-doctrine D7): a cell proves itself with its related
-> tests, the full suite runs once per feature as `bee test` before
-> `bee worktree merge`, which reads that record, and CI runs it on every push
-> (full-suite-once D1/D3, dc19f610, feddf5c3). There is no suite discovery, no impact registry, no impacted mode, and no
+> tests, the affected tests run once per feature as `bee test --affected`
+> before `bee worktree merge`, which reads that record, and CI runs the full
+> command on every push (full-suite-once D1/D3, deep-verify-stage D1). There is no suite discovery, no impact registry, no impacted mode, and no
 > per-suite selection in the shipped runtime. Kept as the historical record
 > of the Node-era topology (backlog P1 row 649: this file was being read as
 > ground truth by planning sessions).

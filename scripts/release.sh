@@ -18,14 +18,16 @@
 #      onboarding reads them as ONE tuple, so both move or neither does
 #   3. `bee dev regen` — render-skill-trees, onboard --apply,
 #      release-manifest --write; called, never reimplemented here
-#   4. TEST GATE: the declared suite, read from .bee/config.json
-#      `commands.test`, then the live smoke, runs BEFORE anything is tagged.
+#   4. TEST GATE: `bee test --affected` since the last v* tag, then the live
+#      smoke, runs BEFORE anything is tagged.
 #      Tagging first is how a red build becomes a tag that never moves.
 #   5. the release commit, path-scoped to the files this script itself wrote
-#   6. push main, wait for `bee ci check --sha <release sha>` to pass (45 min)
-#   7. tag vX.Y.Z at HEAD (idempotent if already there), push the tag
-#   8. wait for the release-binaries workflow on that tag to go green
-#   9. verify the GitHub release carries the binaries + SHA256SUMS
+#   6. push main, tag vX.Y.Z at HEAD (idempotent if already there), push the tag
+#      — no CI read stands before the tag
+#   7. wait for the publish job of release-binaries on that tag; the macOS jobs
+#      run after it and are not waited for
+#   8. verify the GitHub release is public with the Linux and Windows files +
+#      SHA256SUMS, then report each macOS file and the CI state as they are
 #
 # Anything that aborts between step 2 and step 5 puts the tree back the way it
 # found it, so a failed release leaves nothing half-bumped behind.
@@ -37,7 +39,7 @@
 #
 # Re-running with a version that is ALREADY committed is safe and idempotent:
 # it says so and drops straight into the tail, so a run that died waiting on
-# CI just picks the release back up.
+# the publish job just picks the release back up.
 #
 # The last line of a finished release is the `OK` line. Nothing else exits 0.
 
@@ -45,8 +47,8 @@ set -euo pipefail
 
 # A mise shim writes its activation banner ("mise <config> tools: gh@X.Y.Z") to
 # STDOUT before the real tool's own output, so it lands INSIDE the `gh` captures
-# below — step 8 read it as the CI run id and 404'd, and step 9 read it as an
-# asset name. Silencing it once here beats wrapping every call site.
+# below — the run-id read took it for an id and 404'd, and the asset read took
+# it for an asset name. Silencing it once here beats wrapping every call site.
 export MISE_QUIET=1
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -80,9 +82,30 @@ put_back_bee() {
 regen_tree() {
   local status=0
   cp -p "$BEE_BIN" "$BACKUP_DIR/bee.part" && mv "$BACKUP_DIR/bee.part" "$BACKUP_DIR/bee" || return 1
-  cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen >&2 || status=$?
+  bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen >&2 || status=$?
   put_back_bee || return 1
   return "$status"
+}
+build_release_bee() {
+  local dir
+  bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml --bin bee >&2 \
+    || fail "cannot build bee from this tree — the release checks run with it; nothing was changed"
+  dir="$(bash scripts/own-profile.sh --dir)" \
+    || fail "cannot read the build folder of this checkout; nothing was changed"
+  RELEASE_BEE="$dir/bee"
+}
+check_deep_debt() {
+  DEEP_CHECKED=1
+  local out status=0
+  LAST_TAG="$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)"
+  build_release_bee
+  out="$("$RELEASE_BEE" deep-verify check --base "$LAST_TAG" 2>&1 </dev/null)" || status=$?
+  printf '%s\n' "$out" >&2
+  [ "$status" -eq 0 ] \
+    || fail "bee deep-verify check exited $status — the release stops here; nothing was changed"
+  if [[ "$out" == *"deep-verify check: warning:"* ]]; then
+    DEEP_WARNING="$out"
+  fi
 }
 
 PLUGIN_JSON=".claude-plugin/plugin.json"
@@ -98,6 +121,9 @@ ARG_VERSION=""
 RUN_TESTS=1
 CONFIRM=0
 COMMIT_SUBJECT=""
+LAST_TAG=""
+DEEP_WARNING=""
+DEEP_CHECKED=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-test)
@@ -162,7 +188,7 @@ HEAD_VERSION="$(git show "HEAD:$PLUGIN_JSON" 2>/dev/null | read_version /dev/std
 # ---------- 3. bump + regen + test + commit (only with a VERSION argument) ----------
 if [ -n "$ARG_VERSION" ] && [ "$ARG_VERSION" = "$HEAD_VERSION" ]; then
   # Idempotent re-run: the release commit already exists. Never re-bump, never
-  # re-commit — just resume the tail (this is the path a failed CI wait takes).
+  # re-commit — just resume the tail (this is the path a failed publish wait takes).
   log "version  $ARG_VERSION is already committed at HEAD — skipping bump, resuming the release tail"
   authorize_release
 elif [ -n "$ARG_VERSION" ]; then
@@ -212,11 +238,16 @@ elif [ -n "$ARG_VERSION" ]; then
   done < <("$ROOT/scripts/release-dirt.sh")
   if [ ${#DIRT[@]} -gt 0 ]; then
     printf '%s\n' "${DIRT[@]}" >&2
+    if [[ "${DIRT[*]}" == *".bee/deep-verify.jsonl"* ]]; then
+      log "hint: .bee/deep-verify.jsonl holds the deep run records — commit it, then re-run"
+    fi
     fail "working tree is not clean (paths above) — the release commit must carry only the bump and the regen output; commit or stash first. Nothing was changed"
   fi
 
   [ -f "$BEE_CONFIG" ] || fail "$BEE_CONFIG not found — cannot read the declared test command; nothing was changed"
   [ -x "$BEE_BIN" ] || fail "$BEE_BIN not found or not executable — cannot run the regen chain; nothing was changed"
+
+  check_deep_debt
 
   authorize_release
 
@@ -309,25 +340,16 @@ elif [ -n "$ARG_VERSION" ]; then
 
   # ----- the test gate: a red suite tags nothing -----
   if [ "$RUN_TESTS" -eq 1 ]; then
-    # Read from .bee/config.json, never hardcoded: CI reads the same field, so
-    # this gate can never drift from what the project declares.
-    if command -v jq >/dev/null 2>&1; then
-      TEST_CMDS="$(jq -r '.commands.test // empty | if type == "array" then .[] else . end' "$BEE_CONFIG")"
-    elif command -v python3 >/dev/null 2>&1; then
-      TEST_CMDS="$(python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get("commands",{}).get("test",""); print("\n".join(v) if isinstance(v,list) else v)' "$BEE_CONFIG")"
-    else
-      fail "need jq or python3 to read \`commands.test\` from $BEE_CONFIG — install one, or re-run with --no-test --confirm"
+    SELECTION="$("$RELEASE_BEE" test --affected --committed --base "$LAST_TAG" --dry-run --json </dev/null)" \
+      || fail "cannot select the affected tests — nothing tagged, nothing pushed"
+    if printf '%s' "$SELECTION" | grep -Eq '"undeclared": *true'; then
+      fail "no \`commands.test\` in $BEE_CONFIG — record it there, or re-run with --no-test --confirm"
     fi
-    [ -n "$TEST_CMDS" ] \
-      || fail "no \`commands.test\` in $BEE_CONFIG — record it there, or re-run with --no-test --confirm"
-    while IFS= read -r TEST_CMD; do
-      [ -n "$TEST_CMD" ] || continue
-      log "test     $TEST_CMD"
-      bash -c "$TEST_CMD" >&2 </dev/null \
-        || fail "the declared test suite went RED at \`$TEST_CMD\` — nothing tagged, nothing pushed; a published tag is the one thing a release can never take back"
-    done <<< "$TEST_CMDS"
+    log "test     bee test --affected --committed --base ${LAST_TAG:-<no v* tag>}"
+    "$RELEASE_BEE" test --affected --committed --base "$LAST_TAG" >&2 </dev/null \
+      || fail "the affected tests went RED — nothing tagged, nothing pushed; a published tag is the one thing a release can never take back"
     log "smoke    bash .bee/verify/verify-app/control-bee smoke"
-    bash .bee/verify/verify-app/control-bee smoke >&2 \
+    VERIFY_HOME="${VERIFY_HOME:-$ROOT/.bee/tmp/verify-home}" bash .bee/verify/verify-app/control-bee smoke >&2 \
       || fail "the live smoke went RED — nothing tagged, nothing pushed; the evidence folder is named above"
   else
     log "test     skipped per release checklist (--no-test)"
@@ -358,35 +380,16 @@ if [ -n "$(git status --porcelain)" ]; then
   log "warn: working tree has uncommitted changes — they are NOT part of $TAG (tag points at HEAD)"
 fi
 
+if [ "$DEEP_CHECKED" -eq 0 ] && ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+  check_deep_debt
+fi
+
 authorize_release
 
-# ---------- 4. push main, then wait for CI on the release commit ----------
+# ---------- 4. push main ----------
 HEAD_SHA="$(git rev-parse HEAD)"
 git push origin main
 log "push     main ${HEAD_SHA:0:8}"
-
-CI_WAIT_SECS="${BEE_RELEASE_CI_WAIT_SECS:-2700}"
-CI_POLL_SECS="${BEE_RELEASE_CI_POLL_SECS:-30}"
-[[ "$CI_WAIT_SECS" =~ ^[0-9]+$ ]] || fail "BEE_RELEASE_CI_WAIT_SECS must be a number of seconds, got \"$CI_WAIT_SECS\""
-[[ "$CI_POLL_SECS" =~ ^[1-9][0-9]*$ ]] || fail "BEE_RELEASE_CI_POLL_SECS must be a positive number of seconds, got \"$CI_POLL_SECS\""
-CI_DEADLINE=$(( $(date +%s) + CI_WAIT_SECS ))
-while :; do
-  CI_OUT="$("$BEE_BIN" ci check --sha "$HEAD_SHA" --json 2>&1 </dev/null)" && CI_RC=0 || CI_RC=$?
-  if [ "$CI_RC" -eq 0 ]; then
-    log "ci       required workflows are green on ${HEAD_SHA:0:8}"
-    break
-  fi
-  if [ "$CI_RC" -eq 1 ] && printf '%s' "$CI_OUT" | grep -Eq '"verdict": *"(red|cancelled|wrong_sha)"'; then
-    printf '%s\n' "$CI_OUT" >&2
-    fail "required CI is not green on ${HEAD_SHA:0:8} — nothing tagged; a published tag is the one thing a release can never take back. Fix CI on main, then re-run scripts/release.sh $VERSION to resume"
-  fi
-  if [ "$(date +%s)" -ge "$CI_DEADLINE" ]; then
-    printf '%s\n' "$CI_OUT" >&2
-    fail "required CI did not go green on ${HEAD_SHA:0:8} within ${CI_WAIT_SECS}s — nothing tagged; re-run scripts/release.sh $VERSION to resume the wait"
-  fi
-  log "ci       waiting on ${HEAD_SHA:0:8} (check exit $CI_RC), next poll in ${CI_POLL_SECS}s"
-  sleep "$CI_POLL_SECS"
-done
 
 # ---------- 5. tag (idempotent), then push the tag ----------
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
@@ -400,25 +403,104 @@ fi
 git push origin "$TAG"
 log "push     $TAG"
 
-# ---------- 6. wait for release-binaries on the tag ----------
-# The run appears a few seconds after the tag push; poll for it, then watch.
-RUN_ID=""
-for _ in $(seq 1 30); do
-  RUN_ID="$(gh run list --workflow release-binaries.yml --branch "$TAG" --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)"
-  [ -n "$RUN_ID" ] && break
-  sleep 5
-done
-[ -n "$RUN_ID" ] || fail "no release-binaries run found for $TAG after 150s — check GitHub Actions"
-
-log "ci       watching release-binaries run $RUN_ID for $TAG"
-gh run watch "$RUN_ID" --exit-status >/dev/null \
-  || fail "release-binaries run $RUN_ID went RED — no release until it is green: gh run view $RUN_ID"
-
-# ---------- 7. verify the release actually carries binaries ----------
-ASSETS="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
-printf '%s\n' "$ASSETS" | grep -q "SHA256SUMS" || fail "$TAG release has no SHA256SUMS — assets: $ASSETS"
-BIN_COUNT="$(printf '%s\n' "$ASSETS" | grep -c '^bee-' || true)"
-[ "$BIN_COUNT" -ge 5 ] || fail "$TAG release has $BIN_COUNT bee-* binaries (expected >= 5) — assets: $ASSETS"
-
-log "assets   $(printf '%s' "$ASSETS" | tr '\n' ' ')"
-log "OK       bee $VERSION is live — installers now serve $TAG"
+PUBLISH_WAIT_SECS=3600
+PUBLISH_POLL_SECS=20
+PUBLISH_JOB="Attach to the release"
+BUILD_JOBS="x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-pc-windows-msvc"
+RELEASE_ASSETS="bee-x86_64-unknown-linux-gnu bee-aarch64-unknown-linux-gnu bee-x86_64-pc-windows-msvc.exe SHA256SUMS"
+MAC_ASSETS="bee-aarch64-apple-darwin bee-x86_64-apple-darwin"
+read_release() {
+  gh release view "$1" --json isDraft,assets --jq '"draft=\(.isDraft)", .assets[].name' 2>/dev/null
+}
+release_is_complete() {
+  local name
+  grep -Fxq 'draft=false' <<<"$1" || return 1
+  for name in $RELEASE_ASSETS; do
+    grep -Fxq -- "$name" <<<"$1" || return 1
+  done
+}
+find_release_run() {
+  local id
+  for _ in $(seq 1 30); do
+    id="$(gh run list --workflow release-binaries.yml --branch "$1" --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)"
+    if [ -n "$id" ]; then
+      printf '%s' "$id"
+      return 0
+    fi
+    sleep "$PUBLISH_POLL_SECS"
+  done
+  return 1
+}
+wait_for_publish() {
+  local run_id="$1" deadline jobs name status conclusion published=0
+  deadline=$(( $(date +%s) + PUBLISH_WAIT_SECS ))
+  while :; do
+    jobs="$(gh run view "$run_id" --json jobs --jq '.jobs[] | [.name, .status, .conclusion] | join("|")' 2>/dev/null || true)"
+    while IFS='|' read -r name status conclusion; do
+      [ "$name" = "$PUBLISH_JOB" ] || [[ " $BUILD_JOBS " == *" $name "* ]] || continue
+      [ "$status" = completed ] || continue
+      [ "$conclusion" = success ] \
+        || fail "release-binaries job \"$name\" ended $conclusion — $TAG is not released. Run it again with \`gh run rerun $run_id --failed\`, then re-run scripts/release.sh $VERSION"
+      if [ "$name" = "$PUBLISH_JOB" ]; then published=1; fi
+    done <<<"$jobs"
+    [ "$published" -eq 0 ] || return 0
+    [ "$(date +%s)" -lt "$deadline" ] \
+      || fail "the publish job of release-binaries run $run_id did not finish within ${PUBLISH_WAIT_SECS}s — re-run scripts/release.sh $VERSION to resume; if a job failed, \`gh run rerun $run_id --failed\`"
+    sleep "$PUBLISH_POLL_SECS"
+  done
+}
+ci_state() {
+  local out line name word status=0 parts=""
+  out="$("$BEE_BIN" ci check --sha "$1" 2>/dev/null </dev/null)" || status=$?
+  case "$status" in
+    0 | 1 | 3) ;;
+    *)
+      printf 'unknown'
+      return 0
+      ;;
+  esac
+  while IFS= read -r line; do
+    [[ "$line" == "  "* ]] || continue
+    line="${line#  }"
+    line="${line% run *}"
+    name="${line% *}"
+    case "${line##* }" in
+      green) word="green" ;;
+      red) word="red" ;;
+      cancelled) word="cancelled" ;;
+      pending | missing | wrong_sha) word="not finished" ;;
+      *) word="unknown" ;;
+    esac
+    parts="${parts:+$parts, }$name $word"
+  done <<<"$out"
+  printf '%s' "${parts:-unknown}"
+}
+finish_release() {
+  local listing run_id name state
+  listing="$(read_release "$TAG" || true)"
+  if release_is_complete "$listing"; then
+    log "publish  $TAG is already public with its files — no wait"
+  else
+    run_id="$(find_release_run "$TAG")" \
+      || fail "no release-binaries run found for $TAG — start one with \`gh workflow run release-binaries.yml -f tag=$TAG\`, then re-run scripts/release.sh $VERSION"
+    log "publish  waiting for the publish job of release-binaries run $run_id"
+    wait_for_publish "$run_id"
+    listing="$(read_release "$TAG")" || fail "cannot read the $TAG release"
+    release_is_complete "$listing" \
+      || fail "$TAG is not a public release with $RELEASE_ASSETS — found: $(printf '%s' "$listing" | tr '\n' ' ')"
+  fi
+  log "assets   $(printf '%s' "$listing" | grep -Fxv 'draft=false' | tr '\n' ' ')"
+  for name in $MAC_ASSETS; do
+    if grep -Fxq -- "$name" <<<"$listing"; then
+      log "macos    $name: there"
+    else
+      log "macos    $name: not there yet"
+    fi
+  done
+  state="$(ci_state "$HEAD_SHA")"
+  if [ -n "$DEEP_WARNING" ]; then
+    printf '%s\n' "$DEEP_WARNING" >&2
+  fi
+  log "OK       bee $VERSION is live — installers now serve $TAG — CI: $state"
+}
+finish_release

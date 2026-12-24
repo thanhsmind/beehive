@@ -20,9 +20,10 @@ recorded proof at the boundary; neither runs `commands.test` itself. CI
 runs the project's declared `.bee/config.json` `commands.test` on every
 push — the one deterministic net. A `red` result segment refuses the
 cap outright — a red is fix-first, never a done. Your proof is the
-cell's related tests — its `verify`; the full declared suite runs once
-per feature, at its end, as `bee test` in the worktree before the merge
-(rule: agents-proof-at-cap) — never per cell. `bee test` writes ONE
+cell's related tests — its `verify`; the affected tests run once per
+feature, at its end, as `bee test --affected --base <ref>` in the worktree
+before the merge (rule: agents-proof-at-cap) — never per cell, and a tester
+never runs the full suite. `bee test` writes ONE
 normalized record: `.bee/logs/test-results.json` — the runner is a
 program; your word is never the record, quote it instead. A repo declared no-test
 (`commands.test` set to the sentinel `"none"`) proves with the command

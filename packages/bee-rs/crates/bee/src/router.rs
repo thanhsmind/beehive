@@ -99,7 +99,8 @@ pub const PORTED: &[&str] = &[
     "reviews create|list|show|record|candidate add|candidates|status (--file shapes)",
     "knowledge check|index|list|context",
     "tmp sweep",
-    "upkeep due [--kind knowledge|verify|fix-at|curator] [--root <path>] [--json]",
+    "upkeep due [--kind knowledge|verify|fix-at|curator|eval|ci|deep] [--root <path>] [--json]",
+    "deep-verify start|range|record|void|check",
     "plan check [--feature <slug>] [--json]",
     "design gate [--write] [--json]",
     // R3 wave 3

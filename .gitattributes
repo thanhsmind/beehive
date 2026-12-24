@@ -40,4 +40,5 @@
 .bee/review-candidates.jsonl merge=union
 .bee/deferred-queue.jsonl merge=union
 .bee/wave-ledger.jsonl merge=union
+.bee/deep-verify.jsonl merge=union
 # BEE:END

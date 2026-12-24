@@ -89,7 +89,9 @@ fn strip_env_prefix(command: &str) -> String {
         };
         rest = rest[end..].trim_start();
     }
-    rest.to_string()
+    rest.strip_prefix("bash scripts/own-profile.sh ")
+        .unwrap_or(rest)
+        .to_string()
 }
 
 fn cargo_test_lines(workflow: &str) -> Vec<String> {
@@ -179,104 +181,493 @@ fn a_string_valued_test_path_still_reads_as_one_entry() {
 }
 
 #[cfg(unix)]
-fn release_test_gate_harness(root: &Path) -> String {
-    let script = read(root, "scripts/release.sh");
-    let line_starting = |prefix: &str| {
-        script
-            .lines()
-            .find(|l| l.starts_with(prefix))
-            .unwrap_or_else(|| panic!("scripts/release.sh has no line starting {prefix:?}"))
-            .to_string()
-    };
+fn release_lines(script: &str, from: &str, to: &str) -> String {
     let start = script
-        .find("if command -v jq >/dev/null 2>&1; then")
-        .expect("scripts/release.sh no longer reads commands.test behind `command -v jq`");
-    let end_marker = "done <<< \"$TEST_CMDS\"";
+        .find(from)
+        .unwrap_or_else(|| panic!("scripts/release.sh no longer has {from:?}"));
     let end = start
         + script[start..]
-            .find(end_marker)
-            .expect("scripts/release.sh no longer loops over $TEST_CMDS")
-        + end_marker.len();
+            .find(to)
+            .unwrap_or_else(|| panic!("scripts/release.sh has no {to:?} after {from:?}"));
+    let end = end + script[end..].find('\n').expect("a line end");
+    script[start..end].to_string()
+}
+
+#[cfg(unix)]
+fn release_harness(body: &str) -> String {
+    let script = read(&repo_root(), "scripts/release.sh");
     format!(
-        "{}\n{}\n{}\necho GATE-PASSED\n",
-        line_starting("log()"),
-        line_starting("fail()"),
-        &script[start..end]
+        "set -euo pipefail\n{}\n{}\n{body}\n",
+        release_lines(&script, "\nlog()  {", "log()  {").trim(),
+        release_lines(&script, "\nfail() {", "fail() {").trim(),
     )
 }
 
 #[cfg(unix)]
-fn run_release_test_gate(test: serde_json::Value, without_jq: bool) -> (bool, String, String, String) {
-    let root = repo_root();
-    let dir = tempfile::tempdir().unwrap();
-    let config = dir.path().join("config.json");
-    std::fs::write(&config, serde_json::json!({ "commands": { "test": test } }).to_string())
-        .unwrap();
-    let shadow = if without_jq {
-        "command() { if [ \"$1\" = -v ] && [ \"$2\" = jq ]; then return 1; fi; builtin command \"$@\"; }\n"
-    } else {
-        ""
-    };
-    let harness = dir.path().join("gate.sh");
-    std::fs::write(&harness, format!("{shadow}{}", release_test_gate_harness(&root))).unwrap();
-    let out = std::process::Command::new("bash")
-        .arg(&harness)
-        .current_dir(&dir)
-        .env("BEE_CONFIG", &config)
-        .stdin(std::process::Stdio::null())
-        .output()
-        .expect("bash runs");
-    let trace = std::fs::read_to_string(dir.path().join("trace")).unwrap_or_default();
-    (
-        out.status.success(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        trace,
-    )
+struct ReleaseRepo {
+    dir: tempfile::TempDir,
+}
+
+#[cfg(unix)]
+impl ReleaseRepo {
+    fn new(config: serde_json::Value) -> ReleaseRepo {
+        let repo = ReleaseRepo { dir: tempfile::tempdir().unwrap() };
+        repo.git(&["init", "-q", "-b", "main"]);
+        repo.git(&["config", "user.email", "t@t"]);
+        repo.git(&["config", "user.name", "t"]);
+        repo.write(".gitignore", "trace\nharness.sh\n.bee/logs/\n.bee/cache/\n.bee/tmp/\n");
+        repo.write(".bee/onboarding.json", "{}\n");
+        repo.write(".bee/config.json", &config.to_string());
+        repo.write(
+            ".bee/verify/verify-app/control-bee",
+            "printf '%s %s\\n' \"$1\" \"$VERIFY_HOME\" >> trace\n",
+        );
+        repo.write("plugin.json", "1.0.0\n");
+        repo.git(&["add", "-A"]);
+        repo.git(&["commit", "-q", "-m", "base"]);
+        repo.git(&["tag", "v1.0.0"]);
+        repo
+    }
+
+    fn write(&self, rel: &str, body: &str) {
+        let path = self.dir.path().join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    fn commit(&self, rel: &str) {
+        self.write(rel, "change\n");
+        self.git(&["add", "-A"]);
+        self.git(&["commit", "-q", "-m", rel]);
+    }
+
+    fn git(&self, args: &[&str]) -> String {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(self.dir.path())
+            .output()
+            .expect("git runs");
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    }
+
+    fn run(&self, harness: &str, verify_home: Option<&str>) -> (bool, String, String) {
+        self.write("harness.sh", harness);
+        let mut cmd = std::process::Command::new("bash");
+        cmd.arg("harness.sh")
+            .current_dir(self.dir.path())
+            .env("BEE", env!("CARGO_BIN_EXE_bee"))
+            .env_remove("VERIFY_HOME")
+            .stdin(std::process::Stdio::null());
+        if let Some(home) = verify_home {
+            cmd.env("VERIFY_HOME", home);
+        }
+        let out = cmd.output().expect("bash runs");
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+            String::from_utf8_lossy(&out.stderr).into_owned(),
+        )
+    }
+
+    fn trace(&self) -> Vec<String> {
+        let text = std::fs::read_to_string(self.dir.path().join("trace")).unwrap_or_default();
+        text.lines().map(str::to_string).collect()
+    }
+
+    fn last_subject(&self) -> String {
+        self.git(&["log", "-1", "--format=%s"]).trim().to_string()
+    }
+}
+
+#[cfg(unix)]
+fn gate_config(selected: &str) -> serde_json::Value {
+    serde_json::json!({
+        "commands": { "test": ["echo full >> trace"] },
+        "test_impact": { "rules": [
+            { "paths": ["a/**"], "commands": [selected] },
+            { "paths": ["b/**"], "commands": ["echo other >> trace"] },
+        ] },
+    })
+}
+
+#[cfg(unix)]
+fn run_gate_to_the_commit(repo: &ReleaseRepo, verify_home: Option<&str>) -> (bool, String, String) {
+    let script = read(&repo_root(), "scripts/release.sh");
+    let gate = release_lines(&script, "  # ----- the test gate", "  log \"commit   ");
+    repo.write("plugin.json", "1.0.1\n");
+    let body = format!(
+        "drop_temp() {{ :; }}\n\
+         ROOT=\"$(pwd)\"\nRELEASE_BEE=\"$BEE\"\nBEE_CONFIG=.bee/config.json\nBACKUP_DIR=unused\n\
+         LAST_TAG=v1.0.0\nRUN_TESTS=1\nARG_VERSION=1.0.1\nCOMMIT_SUBJECT=\"\"\nCHANGED=(plugin.json)\n\
+         {gate}\necho GATE-PASSED"
+    );
+    repo.run(&release_harness(&body), verify_home)
 }
 
 #[cfg(unix)]
 #[test]
-fn the_release_gate_runs_each_listed_entry_in_order_and_stops_at_the_first_red() {
-    for without_jq in [false, true] {
-        let (ok, stdout, stderr, trace) = run_release_test_gate(
-            serde_json::json!([
-                "echo one >> trace",
-                "cat > /dev/null; echo two >> trace",
-                "false",
-                "echo four >> trace",
-            ]),
-            without_jq,
-        );
-        assert!(!ok, "a red entry must fail the gate (without_jq={without_jq}): {stderr}");
-        assert_eq!(trace, "one\ntwo\n", "without_jq={without_jq}: {stderr}");
-        assert!(!stdout.contains("GATE-PASSED"), "without_jq={without_jq}: {stdout}");
-        assert!(
-            stderr.contains("went RED at `false`"),
-            "the refusal must name the red entry (without_jq={without_jq}): {stderr}"
-        );
+fn a_red_affected_run_stops_the_release_before_the_commit() {
+    let repo = ReleaseRepo::new(gate_config("false"));
+    repo.commit("a/code.rs");
+    let (ok, stdout, stderr) = run_gate_to_the_commit(&repo, None);
+    assert!(!ok, "{stderr}");
+    assert!(!stdout.contains("GATE-PASSED"), "{stdout}");
+    assert!(stderr.contains("the affected tests went RED"), "{stderr}");
+    assert_eq!(repo.last_subject(), "a/code.rs", "no release commit after a red run");
+    assert!(repo.trace().is_empty(), "no smoke after a red run: {:?}", repo.trace());
+}
 
-        let (ok, stdout, stderr, trace) =
-            run_release_test_gate(serde_json::json!(["echo one >> trace", "echo two >> trace"]), without_jq);
-        assert!(ok, "without_jq={without_jq}: {stderr}");
-        assert_eq!(trace, "one\ntwo\n", "without_jq={without_jq}: {stderr}");
-        assert!(stdout.contains("GATE-PASSED"), "without_jq={without_jq}: {stdout}");
+#[cfg(unix)]
+#[test]
+fn a_green_affected_run_runs_only_the_selected_tests_then_the_smoke_then_commits() {
+    let repo = ReleaseRepo::new(gate_config("echo selected >> trace"));
+    repo.commit("a/code.rs");
+    let (ok, stdout, stderr) = run_gate_to_the_commit(&repo, None);
+    assert!(ok, "{stderr}");
+    assert!(stdout.contains("GATE-PASSED"), "{stdout}");
+    let trace = repo.trace();
+    assert_eq!(trace.len(), 2, "{trace:?}");
+    assert_eq!(trace[0], "selected", "{stderr}");
+    let smoke_home = trace[1].strip_prefix("smoke ").expect("the smoke ran");
+    let checkout = repo.dir.path().file_name().unwrap().to_string_lossy().into_owned();
+    assert!(
+        smoke_home.ends_with(&format!("{checkout}/.bee/tmp/verify-home")),
+        "the smoke folder is inside the checkout: {smoke_home}"
+    );
+    assert_eq!(repo.last_subject(), "Release 1.0.1");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_verify_home_from_the_caller_wins_over_the_folder_in_the_checkout() {
+    let repo = ReleaseRepo::new(gate_config("echo selected >> trace"));
+    repo.commit("a/code.rs");
+    let (ok, _, stderr) = run_gate_to_the_commit(&repo, Some("/caller/home"));
+    assert!(ok, "{stderr}");
+    assert_eq!(repo.trace().last().unwrap(), "smoke /caller/home");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_release_with_no_declared_test_command_stops_before_the_commit() {
+    let repo = ReleaseRepo::new(serde_json::json!({}));
+    repo.commit("a/code.rs");
+    let (ok, _, stderr) = run_gate_to_the_commit(&repo, None);
+    assert!(!ok, "{stderr}");
+    assert!(stderr.contains("no `commands.test`"), "{stderr}");
+    assert_eq!(repo.last_subject(), "a/code.rs");
+}
+
+#[cfg(unix)]
+fn run_release_deep_check(gate: &str, changed: &str) -> (bool, String, String) {
+    let repo = ReleaseRepo::new(serde_json::json!({
+        "deep_verify": { "release_gate": gate, "risk_paths": ["risk/**"] },
+    }));
+    repo.commit(changed);
+    let script = read(&repo_root(), "scripts/release.sh");
+    let check = release_lines(&script, "check_deep_debt() {", "\n}\n");
+    let body = format!(
+        "build_release_bee() {{ RELEASE_BEE=\"$BEE\"; }}\nDEEP_WARNING=\"\"\n{check}\n}}\n\
+         check_deep_debt\nprintf 'KEPT<%s>\\n' \"$DEEP_WARNING\""
+    );
+    repo.run(&release_harness(&body), None)
+}
+
+#[cfg(unix)]
+#[test]
+fn the_release_warns_about_risky_code_with_no_deep_run_and_goes_on() {
+    let (ok, stdout, stderr) = run_release_deep_check("after_release", "risk/code.rs");
+    assert!(ok, "{stderr}");
+    assert!(stderr.contains("risk/code.rs"), "{stderr}");
+    let kept = stdout.split_once("KEPT<").expect("the release went on").1;
+    assert!(kept.contains("risk/code.rs"), "the warning is kept for the end: {stdout}");
+
+    let (ok, stdout, stderr) = run_release_deep_check("after_release", "safe/code.rs");
+    assert!(ok, "{stderr}");
+    assert!(stdout.contains("KEPT<>"), "no warning to repeat: {stdout}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_refusing_deep_check_stops_the_release() {
+    let (ok, stdout, stderr) = run_release_deep_check("before_release", "risk/code.rs");
+    assert!(!ok, "{stderr}");
+    assert!(!stdout.contains("KEPT<"), "{stdout}");
+    assert!(stderr.contains("nothing was changed"), "{stderr}");
+}
+
+#[test]
+fn the_release_checks_the_deep_debt_before_it_writes_and_repeats_the_warning_at_the_end() {
+    let script = read(&repo_root(), "scripts/release.sh");
+    let at = |needle: &str| {
+        script.find(needle).unwrap_or_else(|| panic!("scripts/release.sh has no {needle:?}"))
+    };
+    assert!(at("\n  check_deep_debt\n") < at("bump_version_field \"$PLUGIN_JSON\""));
+    assert!(at("\n  check_deep_debt\nfi\n") < at("git push origin main"));
+    assert!(at("printf '%s\\n' \"$DEEP_WARNING\"") < at("log \"OK "));
+}
+
+#[cfg(unix)]
+const FAKE_RELEASE_GH: &str = r#"#!/usr/bin/env bash
+printf '%s\n' "$*" >> calls
+filter=""
+previous=""
+for word in "$@"; do
+  if [ "$previous" = --jq ]; then filter="$word"; fi
+  previous="$word"
+done
+case "$1 $2" in
+  "release view")
+    [ -f release.json ] || { echo "release not found" >&2; exit 1; }
+    jq -r "$filter" release.json
+    ;;
+  "run list") echo '[{"databaseId":77}]' | jq -r "$filter" ;;
+  "run view")
+    jq -r "$filter" jobs.json
+    if [ -f after.json ]; then cp after.json release.json; fi
+    ;;
+  *) exit 9 ;;
+esac
+"#;
+
+#[cfg(unix)]
+const LINUX_AND_WINDOWS_FILES: [&str; 4] = [
+    "bee-x86_64-unknown-linux-gnu",
+    "bee-aarch64-unknown-linux-gnu",
+    "bee-x86_64-pc-windows-msvc.exe",
+    "SHA256SUMS",
+];
+
+#[cfg(unix)]
+const COUNTED_JOBS: [&str; 4] = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "Attach to the release",
+];
+
+#[cfg(unix)]
+struct Tail {
+    repo: ReleaseRepo,
+}
+
+#[cfg(unix)]
+impl Tail {
+    fn new() -> Tail {
+        use std::os::unix::fs::PermissionsExt;
+        let repo = ReleaseRepo::new(serde_json::json!({}));
+        repo.write("bin/gh", FAKE_RELEASE_GH);
+        let gh = repo.dir.path().join("bin/gh");
+        std::fs::set_permissions(gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let tail = Tail { repo };
+        tail.ci(&[("CI", "completed", "success"), ("Windows", "completed", "success")]);
+        tail
+    }
+
+    fn ci(&self, runs: &[(&str, &str, &str)]) {
+        let runs: Vec<serde_json::Value> = runs
+            .iter()
+            .enumerate()
+            .map(|(i, (name, status, conclusion))| {
+                serde_json::json!({"name": name, "headSha": "abc", "status": status,
+                    "conclusion": conclusion, "databaseId": i + 1, "event": "push"})
+            })
+            .collect();
+        self.repo.write("runs.json", &serde_json::Value::from(runs).to_string());
+    }
+
+    fn release(&self, file: &str, draft: bool, assets: &[&str]) {
+        let assets: Vec<serde_json::Value> =
+            assets.iter().map(|n| serde_json::json!({"name": n})).collect();
+        self.repo.write(file, &serde_json::json!({"isDraft": draft, "assets": assets}).to_string());
+    }
+
+    fn jobs(&self, jobs: &[(&str, &str, &str)]) {
+        let jobs: Vec<serde_json::Value> = jobs
+            .iter()
+            .map(|(name, status, conclusion)| {
+                serde_json::json!({"name": name, "status": status, "conclusion": conclusion})
+            })
+            .collect();
+        self.repo.write("jobs.json", &serde_json::json!({"jobs": jobs}).to_string());
+    }
+
+    fn run(&self) -> (bool, String) {
+        let script = read(&repo_root(), "scripts/release.sh");
+        let tail = release_lines(&script, "PUBLISH_JOB=", "\nfinish_release\n");
+        let body = format!(
+            "PATH=\"$PWD/bin:$PATH\"\nexport BEE_CI_RUNS_FILE=\"$PWD/runs.json\"\n\
+             BEE_BIN=\"$BEE\"\nTAG=v1.0.1\nVERSION=1.0.1\nHEAD_SHA=abc\nDEEP_WARNING=\"\"\n\
+             PUBLISH_WAIT_SECS=0\nPUBLISH_POLL_SECS=0\n{tail}\nfinish_release"
+        );
+        let (ok, _, stderr) = self.repo.run(&release_harness(&body), None);
+        (ok, stderr)
+    }
+
+    fn calls(&self) -> String {
+        std::fs::read_to_string(self.repo.dir.path().join("calls")).unwrap_or_default()
+    }
+}
+
+#[cfg(unix)]
+fn ok_line(stderr: &str) -> &str {
+    stderr
+        .lines()
+        .find(|l| l.starts_with("release  OK "))
+        .unwrap_or_else(|| panic!("no OK line: {stderr}"))
+}
+
+#[cfg(unix)]
+#[test]
+fn a_resume_of_a_public_and_complete_release_ends_green_with_no_poll() {
+    let tail = Tail::new();
+    let mut assets = LINUX_AND_WINDOWS_FILES.to_vec();
+    assets.push("bee-aarch64-apple-darwin");
+    assets.push("bee-x86_64-apple-darwin.sha256");
+    tail.release("release.json", false, &assets);
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(!tail.calls().contains("run "), "{}", tail.calls());
+    assert!(stderr.contains("bee-aarch64-apple-darwin: there"), "{stderr}");
+    assert!(stderr.contains("bee-x86_64-apple-darwin: not there yet"), "{stderr}");
+    assert!(ok_line(&stderr).ends_with("CI: CI green, Windows green"), "{stderr}");
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unfinished_red_or_unreadable_ci_run_is_never_printed_as_green() {
+    let tail = Tail::new();
+    tail.release("release.json", false, &LINUX_AND_WINDOWS_FILES);
+
+    tail.ci(&[("CI", "in_progress", "")]);
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(ok_line(&stderr).ends_with("CI: CI not finished, Windows not finished"), "{stderr}");
+
+    tail.ci(&[("CI", "completed", "failure"), ("Windows", "completed", "cancelled")]);
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(ok_line(&stderr).ends_with("CI: CI red, Windows cancelled"), "{stderr}");
+
+    tail.repo.write("runs.json", "not a run list");
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(ok_line(&stderr).ends_with("CI: unknown"), "{stderr}");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_release_waits_for_the_publish_job_and_not_for_a_mac_job() {
+    let tail = Tail::new();
+    let mut jobs: Vec<(&str, &str, &str)> =
+        COUNTED_JOBS.iter().map(|n| (*n, "completed", "success")).collect();
+    jobs.push(("macOS aarch64-apple-darwin", "queued", ""));
+    jobs.push(("macOS x86_64-apple-darwin", "completed", "failure"));
+    tail.jobs(&jobs);
+    tail.release("after.json", false, &LINUX_AND_WINDOWS_FILES);
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(tail.calls().contains("run view 77 --json jobs"), "{}", tail.calls());
+    assert!(!tail.calls().contains("run watch"), "{}", tail.calls());
+    assert!(stderr.contains("bee-aarch64-apple-darwin: not there yet"), "{stderr}");
+    ok_line(&stderr);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_counted_job_that_did_not_succeed_ends_the_release_red() {
+    for (job, conclusion) in [
+        ("x86_64-pc-windows-msvc", "failure"),
+        ("aarch64-unknown-linux-gnu", "cancelled"),
+        ("Attach to the release", "skipped"),
+        ("Attach to the release", "timed_out"),
+    ] {
+        let tail = Tail::new();
+        tail.jobs(&[(job, "completed", conclusion)]);
+        let (ok, stderr) = tail.run();
+        assert!(!ok, "{job} {conclusion}: {stderr}");
+        assert!(stderr.contains(&format!("\"{job}\" ended {conclusion}")), "{stderr}");
+        assert!(stderr.contains("gh run rerun 77 --failed"), "{stderr}");
+        assert!(!stderr.contains("release  OK "), "{stderr}");
     }
 }
 
 #[cfg(unix)]
 #[test]
-fn the_release_gate_still_runs_a_string_valued_test_path() {
-    for without_jq in [false, true] {
-        let (ok, stdout, stderr, trace) =
-            run_release_test_gate(serde_json::json!("echo solo >> trace"), without_jq);
-        assert!(ok, "without_jq={without_jq}: {stderr}");
-        assert_eq!(trace, "solo\n", "without_jq={without_jq}: {stderr}");
-        assert!(stdout.contains("GATE-PASSED"), "without_jq={without_jq}: {stdout}");
+fn a_missing_publish_job_waits_until_the_time_limit_and_a_draft_is_not_complete() {
+    let tail = Tail::new();
+    tail.jobs(&[("x86_64-unknown-linux-gnu", "completed", "success")]);
+    let (ok, stderr) = tail.run();
+    assert!(!ok, "{stderr}");
+    assert!(stderr.contains("did not finish within 0s"), "{stderr}");
 
-        let (ok, stdout, stderr, _) = run_release_test_gate(serde_json::json!("false"), without_jq);
-        assert!(!ok, "without_jq={without_jq}: {stderr}");
-        assert!(!stdout.contains("GATE-PASSED"), "without_jq={without_jq}: {stdout}");
+    let jobs: Vec<(&str, &str, &str)> =
+        COUNTED_JOBS.iter().map(|n| (*n, "completed", "success")).collect();
+    tail.jobs(&jobs);
+    tail.release("release.json", true, &LINUX_AND_WINDOWS_FILES);
+    let (ok, stderr) = tail.run();
+    assert!(!ok, "{stderr}");
+    assert!(stderr.contains("is not a public release"), "{stderr}");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_poll_reads_the_job_names_of_the_release_workflow() {
+    let script = read(&repo_root(), "scripts/release.sh");
+    let value = |key: &str| {
+        script
+            .lines()
+            .find_map(|l| l.strip_prefix(key))
+            .unwrap_or_else(|| panic!("scripts/release.sh has no {key}"))
+            .trim_matches('"')
+            .to_string()
+    };
+    let workflow = read(&repo_root(), ".github/workflows/release-binaries.yml");
+    let job = |from: &str, to: &str| {
+        let start = workflow.find(from).unwrap_or_else(|| panic!("no {from:?}"));
+        let rest = &workflow[start..];
+        rest[..rest.find(to).unwrap_or_else(|| panic!("no {to:?}"))].to_string()
+    };
+    let targets = |block: &str| -> Vec<String> {
+        block
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("target: "))
+            .map(str::to_string)
+            .collect()
+    };
+    let build = job("\n  build:\n", "\n  publish:\n");
+    let publish = job("\n  publish:\n", "\n  mac:\n");
+    let mac = workflow[workflow.find("\n  mac:\n").expect("a mac job")..].to_string();
+
+    let mut counted: Vec<String> = value("BUILD_JOBS=").split(' ').map(str::to_string).collect();
+    let mut built = targets(&build);
+    counted.sort();
+    built.sort();
+    assert_eq!(counted, built);
+    assert!(build.contains("\n    name: ${{ matrix.target }}\n"), "{build}");
+    assert!(build.contains("fail-fast: false"), "{build}");
+    assert!(publish.contains(&format!("\n    name: {}\n", value("PUBLISH_JOB="))), "{publish}");
+    assert!(publish.contains("\n    needs: build\n"), "{publish}");
+    assert!(publish.contains("bash scripts/publish-assets.sh publish \"$TAG\" dist"), "{publish}");
+    assert!(mac.contains("\n    name: macOS ${{ matrix.target }}\n"), "{mac}");
+    assert!(mac.contains("\n    needs: publish\n"), "{mac}");
+    assert!(mac.contains("fail-fast: false"), "{mac}");
+    assert_eq!(targets(&mac), ["aarch64-apple-darwin", "x86_64-apple-darwin"]);
+}
+
+#[test]
+fn each_cargo_call_of_the_release_goes_through_the_profile_of_the_checkout() {
+    let script = read(&repo_root(), "scripts/release.sh");
+    let calls: Vec<&str> = script
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with('#') && !l.starts_with("log "))
+        .filter(|l| ["cargo build", "cargo run", "cargo test"].iter().any(|c| l.contains(c)))
+        .collect();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    for call in calls {
+        assert!(call.starts_with("bash scripts/own-profile.sh cargo "), "{call}");
     }
 }
 

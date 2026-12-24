@@ -34,6 +34,7 @@ pub const GITATTRIBUTES_BLOCK_PATTERNS: &[&str] = &[
     ".bee/review-candidates.jsonl merge=union",
     ".bee/deferred-queue.jsonl merge=union",
     ".bee/wave-ledger.jsonl merge=union",
+    ".bee/deep-verify.jsonl merge=union",
 ];
 
 /// onboard_bee.mjs GITIGNORE_BLOCK_PATTERNS (l. 139–223) — order is

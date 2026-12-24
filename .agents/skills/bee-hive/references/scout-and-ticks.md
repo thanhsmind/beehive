@@ -211,7 +211,7 @@ alone the moment it happens. `standard`/`high-risk` keep one line per step.
 | `[BLOCKED]` received | `✗ blocked: reservation conflict on shared.md — cell vt-2` (the id trails only because the user may need the handle to act) |
 | cell capped | `✓ capped: tick catalog rewritten` |
 | fix cell opened | `▸ fix opened: red import in worker.mjs` |
-| close tests started | `▸ close tests started — full declared run for the feature` |
+| close tests started | `▸ close tests started — affected tests for the feature` |
 | tests green | `✓ tests green — 412 tests, 38s` |
 | tests RED | `✗ tests RED — 2 failures, failing excerpt quoted, fix-first cell opened` |
 | barrier paid | `✓ wave barrier paid — mirrors rendered, manifest checked` |

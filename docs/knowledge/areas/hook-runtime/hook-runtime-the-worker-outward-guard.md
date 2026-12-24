@@ -93,7 +93,7 @@ The hook also refuses commands with command substitutions (`$(...)`, backticks) 
 
 Read when: a herded cell worker's shell command is denied with "it starts the full suite".
 
-When `BEE_HERDING_WORKER` and `BEE_HERDING_JOB_ID` are set and the job's `job.json` carries a cell id, the hook refuses a command with a full-suite segment (a `commands.test` entry after env stripping, `bee test`, `.bee/bin/bee test`) and names the cell verify as the fix (leader-call-thrift D3). The cell's non-blank `full_suite_reason` is the escape, the same field the verify check honours. A job with no cell id is unchanged. The segment test is shared with the cell verify check in `validate.rs`, so the two cannot disagree on what counts as the suite. The full suite runs once per feature through `bee test`, not inside a cell.
+When `BEE_HERDING_WORKER` and `BEE_HERDING_JOB_ID` are set and the job's `job.json` carries a cell id, the hook refuses a command with a full-suite segment (a `commands.test` entry after env stripping, `bee test`, `.bee/bin/bee test`, or either with `--affected` and no `--dry-run`) and names the cell verify as the fix (leader-call-thrift D3). The cell's non-blank `full_suite_reason` is the escape, the same field the verify check honours. A job with no cell id is unchanged. The segment test is shared with the cell verify check in `validate.rs`, so the two cannot disagree on what counts as the suite. The affected tests run once per feature (the full suite when the project has no `test_impact` map), not inside a cell.
 
 ### Belt integration
 

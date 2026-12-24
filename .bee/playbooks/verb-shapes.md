@@ -47,7 +47,7 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 
 ## Merge and close
 
-- Run `bee test` once in the worktree before merging.
+- Run `bee test --affected --base <ref>` once in the worktree before merging (rule: agents-proof-at-cap).
 - `bee worktree merge` refuses a dirty worktree (commit `.bee/*.jsonl` and `plan.md` first) and refuses a stray untracked `plan.md` in main; if a dirty tracked file in main blocks merge, stash it (`git stash push -- <file>`), run `bee worktree merge --id <wt> --detached`, then pop.
 - `bee feature finish` refuses inside a worktree: exit the worktree (keeping it), then run `bee feature finish --feature <feature> --areas <areas>` or `bee worktree merge --id <wt>` from main.
 - Avoid deferral words ("deferred", "until", "later") in `CONTEXT.md` and knowledge concepts unless paired with a trigger; `bee close` flags them on the `doc-deferral` door.

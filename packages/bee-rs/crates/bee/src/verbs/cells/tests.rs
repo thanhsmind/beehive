@@ -1569,6 +1569,9 @@ use std::time::Instant;
         write_test_results_fixture(root, true, &[("cargo test", true)]);
         assert!(matches!(classify_red_base(root), RedBaseStatus::Green));
 
+        std::fs::write(test_results_path(root), r#"{"green":true,"scope":"affected","commands":[]}"#).unwrap();
+        assert!(matches!(classify_red_base(root), RedBaseStatus::Unknown));
+
         // Red: names the FIRST failing command, not the last.
         write_test_results_fixture(root, false, &[("cargo build", true), ("cargo test", false)]);
         match classify_red_base(root) {
@@ -15291,4 +15294,10 @@ use std::time::Instant;
         let report = code_cap_report("self — green:static — read it");
         let capped = cap_cell_from_flags(root, &cap_flags_report("vr5-f", Some(&report)), false).unwrap();
         assert_eq!(capped["status"], json!("capped"));
+    }
+
+    #[test]
+    fn the_finish_check_reads_a_one_line_go_proof_as_it_did_before() {
+        let proof = "go test ./... \u{2014} green:unit \u{2014} ok  \tx/a\t0.002s\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]";
+        assert!(!crate::verbs::cells::finish_support::proof_ran_zero_tests("go test ./...", proof));
     }

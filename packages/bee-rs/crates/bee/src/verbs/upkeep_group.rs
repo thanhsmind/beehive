@@ -1,6 +1,7 @@
 use crate::audit;
 use crate::jsjson;
 use crate::verbs::ci_group::{self, Verdict};
+use crate::verbs::deep_verify;
 use crate::verbs::fix_at;
 use crate::verbs::knowledge::{
     build_knowledge_used, build_knowledge_wrong, check_bundle, g_prelude_at, pre_json_scan, GPre, ORPHAN, SUSPECT,
@@ -31,6 +32,7 @@ enum Kind {
     Curator,
     Eval,
     Ci,
+    Deep,
 }
 
 const ALL_KINDS: [Kind; 6] = [Kind::Knowledge, Kind::Verify, Kind::FixAt, Kind::Curator, Kind::Eval, Kind::Ci];
@@ -44,6 +46,7 @@ impl Kind {
             Kind::Curator => "curator",
             Kind::Eval => "eval",
             Kind::Ci => "ci",
+            Kind::Deep => "deep",
         }
     }
 
@@ -54,6 +57,7 @@ impl Kind {
             Kind::FixAt | Kind::Ci => None,
             Kind::Curator => Some("bee-curating"),
             Kind::Eval => Some("bee-eval-upkeep"),
+            Kind::Deep => Some("bee-deep-verify"),
         }
     }
 
@@ -73,6 +77,7 @@ impl Kind {
             Kind::Curator => "curator-run",
             Kind::Eval => "eval-upkeep",
             Kind::Ci => "ci-upkeep",
+            Kind::Deep => "deep-verify",
         }
     }
 }
@@ -623,7 +628,15 @@ impl Item {
 }
 
 fn assess(root: &Path, kind: Kind) -> Item {
-    let last = last_run(root, kind);
+    let deep = (kind == Kind::Deep).then(|| deep_verify::upkeep(root));
+    let last = match &deep {
+        Some(deep) => deep.last.as_ref().map(|run| LastRun {
+            at: run.at.clone(),
+            outcome: run.outcome.to_string(),
+            note: run.note.clone(),
+        }),
+        None => last_run(root, kind),
+    };
     let ledger = (kind == Kind::FixAt).then(|| fix_at::Ledger::load(root)).flatten();
     let curator = (kind == Kind::Curator).then(|| CuratorConfig::read(root));
     let eval = (kind == Kind::Eval).then(|| EvalConfig::read(root));
@@ -634,11 +647,14 @@ fn assess(root: &Path, kind: Kind) -> Item {
         Kind::Verify => root.join(".bee").join("verify").join("verify-app").join("SKILL.md").is_file(),
         Kind::FixAt => ledger.as_ref().is_some_and(|l| !l.groups.is_empty()),
         Kind::Ci => ci_present(root),
+        Kind::Deep => deep.as_ref().is_some_and(|d| d.enabled),
     };
     let mut reasons = Vec::new();
     let mut info = Vec::new();
     let mut verify_request = None;
-    if present && kind == Kind::Ci {
+    if let (true, Some(deep)) = (present, deep.as_ref()) {
+        apply_cadence("deep", deep.cadence_hours, &last, deep.debt.clone(), &mut reasons, &mut info);
+    } else if present && kind == Kind::Ci {
         verify_request = ci_signals(root, &last, &mut reasons);
     } else if let (true, Some(cfg)) = (present, curator.as_ref()) {
         curator_signals(root, cfg, &last, &mut reasons, &mut info);
@@ -653,7 +669,10 @@ fn assess(root: &Path, kind: Kind) -> Item {
         }
     }
     let l1 = eval.as_ref().filter(|_| present).map(|cfg| eval_l1(root, cfg));
-    let cadence_hours = curator.map(|c| c.cadence_hours).or(eval.map(|c| c.cadence_hours));
+    let cadence_hours = curator
+        .map(|c| c.cadence_hours)
+        .or(eval.map(|c| c.cadence_hours))
+        .or(deep.map(|d| d.cadence_hours));
     Item { kind, cadence_hours, present, reasons, info, last, l1, verify_request }
 }
 
@@ -709,10 +728,11 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         Some("curator") => vec![Kind::Curator],
         Some("eval") => vec![Kind::Eval],
         Some("ci") => vec![Kind::Ci],
+        Some("deep") => vec![Kind::Deep],
         Some(other) => {
             return Some(refuse(
                 json,
-                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, verify, fix-at, curator, eval or ci."),
+                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, verify, fix-at, curator, eval, ci or deep."),
             ));
         }
     };
@@ -1648,5 +1668,36 @@ mod tests {
         install("2.135.0");
         assert_eq!(binary_older_than_source(root), None);
         assert_eq!(calls(), "2.134.0 rs-info\n2.135.0 rs-info\n");
+    }
+
+    #[test]
+    fn upkeep_group_deep_kind_is_outside_the_default_list() {
+        let tmp = store();
+        std::fs::write(tmp.path().join(".bee/config.json"), r#"{"deep_verify":{"enabled":true}}"#).unwrap();
+        assert!(ALL_KINDS.iter().all(|k| *k != Kind::Deep));
+        let item = assess(tmp.path(), Kind::Deep);
+        assert!(item.due());
+        assert_eq!(item.reasons[0].0, "never_started");
+        assert_eq!(item.json()["invoke"], "/bee-deep-verify");
+        assert_eq!(item.json()["cadence_hours"], 24);
+        let off = store();
+        assert!(!assess(off.path(), Kind::Deep).present);
+    }
+
+    #[test]
+    fn upkeep_group_deep_kind_is_never_due_when_it_is_off_or_not_a_boolean() {
+        for config in [
+            r#"{"deep_verify":{"enabled":false,"risk_paths":["risk/**"]}}"#,
+            r#"{"deep_verify":{"enabled":"true"}}"#,
+            "{}",
+        ] {
+            let tmp = store();
+            std::fs::write(tmp.path().join(".bee/config.json"), config).unwrap();
+            let (code, report, _) = due(tmp.path(), &["--kind", "deep", "--json"]);
+            assert_eq!(code, Some(0), "{config}");
+            let item = &report["items"][0];
+            assert_eq!((&item["present"], &item["due"]), (&json!(false), &json!(false)), "{config}");
+            assert_eq!((&item["reasons"], &item["info"]), (&json!([]), &json!([])), "{config}");
+        }
     }
 }

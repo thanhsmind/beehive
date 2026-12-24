@@ -1639,7 +1639,7 @@ mod tests {
         let text = build_compact_capsule(tmp.path(), Some("s1"), None);
         assert!(text.contains("### Standard commands (host project)"), "{text}");
         assert!(
-            text.contains("- test: `npm test` — full suite, once per feature: `bee test` before `bee worktree merge`; a cell verify adds a filter"),
+            text.contains("- test: `npm test` — the affected tests run once per feature, or the full suite when the project has no test_impact map: `bee test --affected --base <ref>` before `bee worktree merge`; a cell verify adds a filter"),
             "{text}"
         );
         assert!(!text.contains("nope"), "{text}");

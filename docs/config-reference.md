@@ -402,8 +402,35 @@ as tooling noise and is in fact the door never having run at all.
 
 Notes:
 - A command that takes the changed-file list from git itself (jest `--onlyChanged`, testmon) is the best `test` value — it stays correct with zero per-change editing. Where the runner has no such mode (Go, Rust, PHP), record the *narrow invocation shape* and let the session substitute the changed package/crate/class per change — the doctrine cares that the door stays cheap enough to run at the boundary, not which selector you use.
-- CI should run `commands.test` verbatim (bee's own `ci.yml` does exactly that with `cargo test --release`, and files a deduped `verify-red` issue on red).
+- CI should run `commands.test` verbatim (bee's own `ci.yml` does exactly that with `cargo test --release`; its `ci-result` workflow files a deduped `verify-red` issue for a red tag, nightly or manual run).
 - Where the "which tests relate to this file" answer needs a lookup, use the language's native graph (Go: `go list -deps` reversed; Rust: the crate graph; Python: testmon's coverage map). bee's own repo used to ship a derived impact registry for this; it was retired at the R6 Node cutover, because its subject was the `.mjs` suite graph and the Rust suite that replaced it runs whole in ~20s.
+
+## `test_impact` — which tests a change needs
+
+`bee test --affected --base <ref>` reads this key to pick commands for the changed files. Without the key it runs the full `commands.test`.
+
+```json
+{
+  "test_impact": {
+    "always": ["cargo clippy"],
+    "shared": ["Cargo.toml", "Cargo.lock"],
+    "rules": [{ "paths": ["src/billing/**"], "commands": ["cargo test billing"] }]
+  }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `always` | commands that join each affected run |
+| `shared` | a changed path that matches runs the full suite. `.bee/config.json` is always shared, because it holds this map |
+| `rules` | each rule has `paths` (globs) and `commands`, both non-empty. The run is `always`, then the commands of each matching rule in config order, with no repeat |
+
+- The changed files are the diff from the merge base of `<ref>` and HEAD to HEAD, plus uncommitted and untracked files. `--committed` leaves those two out. A rename counts both paths.
+- A path under `.bee/` or `docs/`, or a `.md` path, that matches no rule and no shared glob selects nothing. Each other path is a code path. A code path that matches no rule runs the full suite.
+- The full suite also runs when the map is malformed (an unknown key counts; a key that starts with `_` is a note) or the base cannot be read. The record says why in `full_reason`.
+- A selected command that runs zero tests is red. Give each command one test target, because the count is the total of one command.
+- When no code path changed and no rule matches, nothing runs and no record is written.
+- `--dry-run` prints the files, the commands and the reason, and runs and writes nothing.
 
 ## Removed keys
 
@@ -459,6 +486,10 @@ The **top-level** `advisor` key (old "advisor mode") was removed in v0.1.23 (dec
 | `eval.moved_ratio` | number above 0 and at most 1 (factory-p4-close-loop D5). A verdict is `moved` when the rate after the merge is at most this ratio of the baseline, `not_moved` otherwise. A value out of range falls back to the default | `0.5` |
 | `eval.thresholds.min_scored_after_merge` | whole number, 1 or more (eval-check-key-fixes D1). The scored rows of its own check that must exist after a `bee eval proposal merged` record before a `check:` key gets a verdict, on top of `eval.after_merge_min_runs`; under it the key stays `too_few_runs`. Calibration and `insufficient_evidence` rows do not count. Fingerprint keys ignore it. A value below 1 or not a whole number falls back to the default | `20` |
 | `eval.thresholds.clusters_at_threshold` / `.after_merge_checks_due` | whole numbers, 1 or more (factory-p4-close-loop D6). `clusters_at_threshold` ⇒ reason `clusters_at_threshold`: the keys in `proposals_due` reach it. `after_merge_checks_due` ⇒ reason `after_merge_checks_due`: the merged keys that have `eval.after_merge_min_runs` rows and no verdict reach it. A value below 1 or not a whole number falls back to the default for that key alone | `1` and `1` |
+| `deep_verify.enabled` | boolean (deep-verify-stage D5). `bee upkeep due --kind deep` then reports a `deep` item (skill `bee-deep-verify`). The plain `bee upkeep due` never lists it. The `bee deep-verify` verbs work with this off; the flag gates the schedule only. A missing or non-boolean value reads as `false` | `false` ⇒ the item is not present and never due |
+| `deep_verify.cadence_hours` | whole number of hours, 1 to 720. The least time after the newest finished `all` run in `.bee/deep-verify.jsonl` before the item is due again. A risk run or a blocked run delays nothing. A value out of range falls back to the default | `24` |
+| `deep_verify.risk_paths` | array of globs for the risky code: data loss, security, migration, writes into other projects, install, upgrade and release code. `bee deep-verify range` lists the changed matches as `risk_first` and `bee deep-verify check` reports them. The globs of the commit at the mark, the commit at HEAD and the config on disk add up, so a commit cannot drop a path from the check by removing its glob. A value that is not a list of strings never passes silently: `check` warns, or exits 2 under `before_release`, and `range` and `bee upkeep due --kind deep` warn | none ⇒ no path is risky |
+| `deep_verify.release_gate` | `after_release` or `before_release` (deep-verify-stage D6). `after_release`: `bee deep-verify check` warns and exits 0. `before_release`: it exits 1 for risky paths with no deep run, and 2 when the range or the store cannot be read. Any other value reads as `after_release` with a warning | `after_release` |
 | `dispatch.thin_peer_boot` | boolean (thin-worker-boot D6). On unless it is exactly `false` (owner choice 2026-11-07, thin-boot-default). `bee herding run` and the hook read it from the main checkout's merged layered config view (global, `.bee/config.json`, `.bee/team.json`, `.bee/config.local.json`), so an explicit `false` in that merged view turns both layers off, also for a worker in a linked worktree. When on AND the session env carries `BEE_HERDING_WORKER=1`, only `bee hook session-init` runs among the boot hooks (every other hook except `activity`, `worker-guard` and `write-guard` still exits 0 silently for a herded worker; the guard hooks stay on) and prints ONLY the embedded `packages/bee/prompts/peer-boot.md` — no handoff, phase, gates, counts, principles or project map, and no handoff adoption or reminder-cache write. No session is registered and `bee hook prompt-context` stays silent, so there is no heartbeat. Only an explicit `false` keeps the full boot: session-init behaves as before, and herded Claude panes and sub-sessions launch without the trimming env. | absent ⇒ on |
 
 ### `guards.worker_outward` — the three commands a worktree never runs

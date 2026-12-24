@@ -96,18 +96,21 @@ included: add guidance beside those words, never over them.
 
 A code cell has two workers: the implementer writes the code and owns the
 existing test edits its change forces; a separate tester, dispatched after
-the implementer caps and sharing no context with it, verifies the result
-independently and adds the new tests. The tester is a `role: test` cell
-that depends on the implementer's cell.
+the implementers cap and sharing no context with them, verifies the result
+independently and adds the missing tests. One light tester serves one
+feature: a `role: test` cell that depends on each code cell of the feature.
 
 - A tester never edits product code. It writes tests, runs them, and caps
   at or above the proof floor of its cell; the floor table is the cap's
   own (`bee cells finish --help`), never copied into a brief.
+- A tester tests the affected code only. It does not break the code on
+  purpose, and it never runs the full suite: the deep run (`bee-deep-verify`)
+  and CI own those.
 - A red result is a finding, not a fix: the tester returns `[BLOCKED]`
   with the red output and its diagnosis.
 - The leader answers a red tester by reopening the implementer cell and
   dispatching a fresh implementer. That prompt carries the tester's
   `[BLOCKED]` block as a prior round. The tester re-runs after the new
   implementer caps.
-- A code cell's tester returns the judge block for the cell it tested beside its test report; the leader records it with `bee cells judge-record` (tier table: `bee-hive/references/gates-and-delegation.md`).
+- The tester returns one judge block for each code cell it tested beside its test report; the leader records them with `bee cells judge-record` (tier table: `bee-hive/references/gates-and-delegation.md`).
 - The tester's cap answers the principle question like any other cell's.

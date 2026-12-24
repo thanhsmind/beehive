@@ -159,7 +159,8 @@ Read when: you search the knowledge store before reading source.
 
 ## agents-proof-at-cap
 
-Read when: you pick a cell proof, record a proof line, or run the full suite.
+Read when: you pick a cell proof, record a proof line, run the tests before a
+merge or a release, or take a fault from a deep run.
 
 - The agent owns test scope: pick the proof your change type needs
   (code → related tests green; docs → parity/pointer checks; behavior
@@ -169,12 +170,35 @@ Read when: you pick a cell proof, record a proof line, or run the full suite.
   `bee close` and `bee worktree merge` check that recorded proof; they
   run nothing themselves — CI runs the full declared command on every
   push, the one deterministic net.
-  A cell proves itself with its related tests only. The full declared
-  suite (`commands.test`) runs once per feature, at its end: `bee test`
-  in the worktree, then `bee worktree merge`, which refuses a
-  code-touching feature without a fresh green record. Never run the
-  full suite per cell, and never re-run a worker's recorded proof;
-  `scripts/release.sh` and CI keep their own full runs.
+  A cell proves itself with its related tests only. Never run the full
+  suite per cell, and never re-run a worker's recorded proof.
+
+**Before a merge.** Run `bee test --affected --base <ref>` one time in the
+worktree, then `bee worktree merge`. `<ref>` is the branch that takes the
+merge. The merge refuses a code-touching feature without a fresh green record.
+
+**The map.** Config `test_impact` in the main checkout picks the commands for
+the changed files: `{"always": ["<cmd>"], "shared": ["<glob>"], "rules":
+[{"paths": ["<glob>"], "commands": ["<cmd>"]}]}`. The run takes the full
+`commands.test` and records why when there is no map, the map is malformed, a
+code file matches no rule, a shared path changed or the base cannot be read. A
+selected command that runs zero tests is red.
+
+**Release and CI.** A release runs the same selection since the last release
+tag. CI keeps the full `commands.test`. Set `test_impact` only when the CI of
+the project runs that suite, because CI is then the one place that runs all of
+it.
+
+**Deep verification** is a separate job: the skill `bee-deep-verify`, on the
+schedule of the owner or by hand. No deep check runs before a release by
+default. `bee deep-verify check` warns at a release about risky code (config
+`deep_verify.risk_paths`) with no deep run, and the next deep run takes that
+code first. `deep_verify.release_gate` set to `before_release` makes it block.
+
+**Faults from a deep run.** The project leader fixes them before new work;
+each backlog item starts with `deep-verify:`. A serious fault (data loss,
+security, broken install) goes to the owner at once, and the owner decides on
+a patch release. Other faults go into the next release.
 
 ## agents-never-build-on-red
 
@@ -290,14 +314,20 @@ Read when: you plan which workers run a code cell or a docs-only cell.
 
 - Every code cell runs through dispatched workers in every lane, `tiny`
   included — never zero *execution* workers, and never one worker for
-  both halves: a dispatched implementer writes the code, then a separate
+  both halves: a dispatched implementer writes the code, and a separate
   dispatched tester, sharing no context with it, verifies the result and
-  adds the new tests. A code cell never certifies itself, and nothing
+  adds the missing tests. A code cell never certifies itself, and nothing
   runs inline. A docs-only cell needs no tester; a second worker runs its
   parity and pointer checks. The owner prefers team delegation because
   each role runs its own configured model. This rule counts execution
   workers only: the "zero subagents" of a small lane means zero
   *ceremony* helpers, and I/O helpers are exempt from both counts.
+
+**One light tester for each feature.** One `role: test` cell depends on each
+code cell of the feature and satisfies the pairing when it is capped. It tests
+the affected code only and adds the missing tests. It does not break the code
+on purpose, because that belongs to the deep run and to the red-first proof of
+a bug fix. It never runs the full suite.
 
 ## agents-capture-line-at-close
 

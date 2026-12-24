@@ -28,12 +28,6 @@
 //     failure line> — fix before capping", exit 1 (record still written).
 //     Undeclared: 4 fixed lines, {green:null, undeclared:true}, exit 0.
 //
-// Routing: only `bee test` and `bee test --json` (bare --json tokens) are
-// served natively. Everything else — other flags, --json=x forms,
-// positionals, non-unicode argv, linked-worktree roots, and win32 hosts
-// without a POSIX shell — returns None before ANY output and before the
-// drift-cache write.
-//
 // `state::read_config_raw` and `registry::check_manifest_drift` warn
 // natively and fall back, and are infallible — a corrupt config reads as no
 // config and `bee test` reports "undeclared" after its own warning.
@@ -53,6 +47,8 @@ use crate::roots::{resolve_store_root_any as resolve_store_root, Roots};
 use crate::state::read_config_raw;
 #[cfg(test)]
 use crate::textutil::truncate_chars_tail;
+use crate::verbs::cells::finish_support::{count_before, libtest_tests_run};
+use crate::verbs::test_impact::{changed_files, select, Change, Selection};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{Map, Value};
 use std::ffi::OsString;
@@ -63,21 +59,130 @@ use std::time::Instant;
 /// TEST_RESULTS_RELATIVE (lib/test-runner.mjs:30).
 const TEST_RESULTS_RELATIVE: &str = ".bee/logs/test-results.json";
 
+const ZERO_TESTS_EXCERPT: &str = "bee test: this command ran 0 tests, so it proves nothing — fix its filter in test_impact";
+
+enum Request {
+    Declared,
+    Affected { base: String, committed: bool, dry_run: bool },
+}
+
+enum RecordScope {
+    Declared,
+    Affected { base: String, files: Vec<String> },
+    Fallback { base: Option<String>, files: Vec<String>, reason: String },
+}
+
+impl RecordScope {
+    fn fields(&self) -> [(&'static str, Value); 4] {
+        let (scope, base, files, reason) = match self {
+            RecordScope::Declared => ("full", None, None, None),
+            RecordScope::Affected { base, files } => ("affected", Some(base), Some(files), None),
+            RecordScope::Fallback { base, files, reason } => ("full", base.as_ref(), Some(files), Some(reason)),
+        };
+        [
+            ("scope", Value::from(scope)),
+            ("base", base.map_or(Value::Null, |b| Value::from(b.clone()))),
+            ("files", files.map_or(Value::Null, |f| Value::from(f.clone()))),
+            ("full_reason", reason.map_or(Value::Null, |r| Value::from(r.clone()))),
+        ]
+    }
+
+    fn summary(&self, commands: usize) -> Option<String> {
+        match self {
+            RecordScope::Declared => None,
+            RecordScope::Affected { base, files } => Some(scope_line("affected", commands, files, Some(base))),
+            RecordScope::Fallback { base, files, reason } => Some(format!(
+                "{}\nfull suite because {reason}",
+                scope_line("full", commands, files, base.as_deref())
+            )),
+        }
+    }
+}
+
+fn scope_line(scope: &str, commands: usize, files: &[String], base: Option<&str>) -> String {
+    format!(
+        "scope: {scope} — {commands} command(s) for {} changed file(s) since {}",
+        files.len(),
+        base.unwrap_or("an unreadable base")
+    )
+}
+
+enum Plan {
+    Undeclared,
+    Nothing(Change),
+    Run { commands: Vec<String>, scope: RecordScope },
+}
+
+fn plan(root: &Path, request: &Request) -> Plan {
+    let Some(declared) = declared_test_commands(root) else {
+        return Plan::Undeclared;
+    };
+    let Request::Affected { base, committed, .. } = request else {
+        return Plan::Run { commands: declared, scope: RecordScope::Declared };
+    };
+    let change = match changed_files(root, base, *committed) {
+        Ok(change) => change,
+        Err(cause) => {
+            return Plan::Run {
+                commands: declared,
+                scope: RecordScope::Fallback {
+                    base: None,
+                    files: Vec::new(),
+                    reason: format!("the base cannot be read: {cause}"),
+                },
+            }
+        }
+    };
+    match select(&read_config_raw(root), &declared, &change.files) {
+        Selection::Nothing => Plan::Nothing(change),
+        Selection::Affected { commands } => Plan::Run {
+            commands,
+            scope: RecordScope::Affected { base: change.base, files: change.files },
+        },
+        Selection::Full { reason } => Plan::Run {
+            commands: declared,
+            scope: RecordScope::Fallback { base: Some(change.base), files: change.files, reason },
+        },
+    }
+}
+
+fn parse_args(args: &[OsString]) -> Option<(Result<Request, String>, bool)> {
+    let mut use_json = false;
+    let mut affected = false;
+    let mut committed = false;
+    let mut dry_run = false;
+    let mut base: Option<String> = None;
+    let mut rest = args.iter();
+    while let Some(a) = rest.next() {
+        match a.to_str()? {
+            "--json" => use_json = true,
+            "--affected" => affected = true,
+            "--committed" => committed = true,
+            "--dry-run" => dry_run = true,
+            "--base" => base = Some(rest.next()?.to_str()?.to_string()),
+            _ => return None, // unknown flags/positionals/--json=x — Node's error paths
+        }
+    }
+    let request = match (affected, base) {
+        (true, Some(base)) => Ok(Request::Affected { base, committed, dry_run }),
+        (true, None) => Err("bee test --affected needs --base <ref>".to_string()),
+        (false, None) if !committed && !dry_run => Ok(Request::Declared),
+        (false, _) => Err("--base, --committed and --dry-run need bee test --affected".to_string()),
+    };
+    Some((request, use_json))
+}
+
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     if args.first()?.to_str()? != "test" {
         return None;
     }
-    let mut use_json = false;
-    for a in &args[1..] {
-        match a.to_str()? {
-            "--json" => use_json = true,
-            _ => return None, // unknown flags/positionals/--json=x — Node's error paths
-        }
+    match parse_args(&args[1..])? {
+        (Ok(request), use_json) => run(request, use_json, t0),
+        (Err(message), use_json) => Some(emit_error(&message, use_json)),
     }
-    run(use_json, t0)
 }
 
-fn run(use_json: bool, t0: Instant) -> Option<ExitCode> {
+fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
     let cwd = std::env::current_dir().ok()?;
     let root = match resolve_store_root(&cwd) {
         Roots::Ordinary(r) => r,
@@ -86,11 +191,16 @@ fn run(use_json: bool, t0: Instant) -> Option<ExitCode> {
         }
         Roots::None => return Some(emit_no_root_error(&cwd, "test", use_json, t0)),
     };
+    let plan = plan(&root, &request);
+    if matches!(request, Request::Affected { dry_run: true, .. }) {
+        let (result, text) = dry_run_report(&plan);
+        print_report(result, &text, use_json);
+        return Some(ExitCode::SUCCESS);
+    }
 
     // Everything that can still delegate happens BEFORE the drift check: its
     // cache write would otherwise swallow the Node re-run's drift line.
-    let commands = declared_test_commands(&root);
-    let shell = if commands.is_some() {
+    let shell = if matches!(plan, Plan::Run { .. }) {
         let s = posix_shell()?; // no POSIX sh — Node's cmd.exe fallback owns it
         // Pre-flight the record dir so the post-run writeJsonAtomic (whose
         // failure text is Node-owned) can only fail on a hard race.
@@ -103,22 +213,17 @@ fn run(use_json: bool, t0: Instant) -> Option<ExitCode> {
     let drift = check_manifest_drift(&root);
 
     // ── handleTest ─────────────────────────────────────────────────────────
-    let (result, text, exit_code) = match commands {
-        None => {
+    let (result, text, exit_code) = match plan {
+        Plan::Undeclared => {
             // runDeclaredTests undeclared: nothing runs, nothing is written.
-            let mut result = Map::new();
-            result.insert("green".into(), Value::Null);
-            result.insert("undeclared".into(), Value::Bool(true));
-            let text = [
-                "No commands.test declared — nothing ran.",
-                "bee test runs the project's ONE declared test path: set commands.test in .bee/config.json (a string, or an array run in order). It is the only declared test command — no local door runs it: each cap records its own proof line, bee close and bee worktree merge check that record and run nothing themselves, and CI runs the declared command on every push.",
-                "Once declared, bee cells finish records a proof line, never a boundary run.",
-                "next: declare commands.test, then re-run bee test",
-            ]
-            .join("\n");
+            let (result, text) = undeclared_report();
             (result, text, 0u8)
         }
-        Some(commands) => {
+        Plan::Nothing(change) => {
+            let (result, text) = nothing_report(&change);
+            (result, text, 0u8)
+        }
+        Plan::Run { commands, scope } => {
             let warning = shared_target_warning(
                 std::env::var("CARGO_TARGET_DIR").ok().as_deref(),
                 &root,
@@ -127,7 +232,7 @@ fn run(use_json: bool, t0: Instant) -> Option<ExitCode> {
             if let Some(w) = &warning {
                 eprintln!("{w}");
             }
-            let run = run_declared_tests(&root, &commands, shell?);
+            let run = run_recorded(&root, &commands, shell?, &scope);
             if let Some(msg) = &run.write_error {
                 // Node: writeJsonAtomic throws -> main's catch -> emitError.
                 // (Rust io text, not V8's — see the divergence note above.)
@@ -135,7 +240,8 @@ fn run(use_json: bool, t0: Instant) -> Option<ExitCode> {
                 record_timing(&root, "test", t0, false);
                 return Some(code);
             }
-            let mut lines = render_test_command_lines(&run);
+            let mut lines: Vec<String> = scope.summary(commands.len()).into_iter().collect();
+            lines.extend(render_test_command_lines(&run));
             let green = run.green;
             let mut result = Map::new();
             result.insert("green".into(), Value::Bool(green));
@@ -146,6 +252,9 @@ fn run(use_json: bool, t0: Instant) -> Option<ExitCode> {
                 Value::Array(run.commands.iter().map(command_result_value).collect()),
             );
             result.insert("results".into(), Value::from(TEST_RESULTS_RELATIVE));
+            if !matches!(scope, RecordScope::Declared) {
+                result.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
+            }
             if let Some(w) = warning {
                 result.insert("shared_target_warning".into(), Value::from(w));
             }
@@ -167,13 +276,67 @@ fn run(use_json: bool, t0: Instant) -> Option<ExitCode> {
     if drift.manifest_changed {
         eprintln!("manifest_changed: true — {}", drift.hint);
     }
+    print_report(result, &text, use_json);
+    record_timing(&root, "test", t0, exit_code == 0);
+    Some(ExitCode::from(exit_code))
+}
+
+fn print_report(result: Map<String, Value>, text: &str, use_json: bool) {
     if use_json {
         println!("{}", jsjson::stringify_pretty(&Value::Object(result)));
     } else {
         println!("{text}");
     }
-    record_timing(&root, "test", t0, exit_code == 0);
-    Some(ExitCode::from(exit_code))
+}
+
+fn undeclared_report() -> (Map<String, Value>, String) {
+    let mut result = Map::new();
+    result.insert("green".into(), Value::Null);
+    result.insert("undeclared".into(), Value::Bool(true));
+    let text = [
+        "No commands.test declared — nothing ran.",
+        "bee test runs the project's ONE declared test path: set commands.test in .bee/config.json (a string, or an array run in order). It is the only declared test command — no local door runs it: each cap records its own proof line, bee close and bee worktree merge check that record and run nothing themselves, and CI runs the declared command on every push.",
+        "Once declared, bee cells finish records a proof line, never a boundary run.",
+        "next: declare commands.test, then re-run bee test",
+    ]
+    .join("\n");
+    (result, text)
+}
+
+fn nothing_report(change: &Change) -> (Map<String, Value>, String) {
+    let mut result = Map::new();
+    result.insert("green".into(), Value::Null);
+    result.insert("undeclared".into(), Value::Bool(false));
+    result.insert("scope".into(), Value::from("affected"));
+    result.insert("base".into(), Value::from(change.base.clone()));
+    result.insert("files".into(), Value::from(change.files.clone()));
+    result.insert("commands".into(), Value::Array(Vec::new()));
+    let text = format!(
+        "{}\nnext: nothing to test — no changed code file and no matching rule; nothing ran, no record written",
+        scope_line("affected", 0, &change.files, Some(&change.base))
+    );
+    (result, text)
+}
+
+fn dry_run_report(plan: &Plan) -> (Map<String, Value>, String) {
+    let (mut result, text) = match plan {
+        Plan::Undeclared => undeclared_report(),
+        Plan::Nothing(change) => nothing_report(change),
+        Plan::Run { commands, scope } => {
+            let mut result = Map::new();
+            result.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
+            result.insert("commands".into(), Value::from(commands.clone()));
+            let mut lines: Vec<String> = scope.summary(commands.len()).into_iter().collect();
+            if let RecordScope::Affected { files, .. } | RecordScope::Fallback { files, .. } = scope {
+                lines.extend(files.iter().map(|f| format!("file: {f}")));
+            }
+            lines.extend(commands.iter().map(|c| format!("command: {c}")));
+            lines.push("next: dry run — nothing ran, nothing written".to_string());
+            (result, lines.join("\n"))
+        }
+    };
+    result.insert("dry_run".into(), Value::Bool(true));
+    (result, text)
 }
 
 fn live_worktrees_for(root: &Path) -> Vec<String> {
@@ -297,7 +460,135 @@ fn posix_shell() -> Option<&'static str> {
     crate::shell::posix_shell()
 }
 
+fn go_tests_run(proof: &str) -> Option<u64> {
+    let (mut tagged, mut untagged, mut warnings, mut seen) = (0u64, 0u64, 0u64, false);
+    for line in proof.lines() {
+        if is_go_cover_line_without_tests(line) {
+            seen = true;
+            continue;
+        }
+        if line.starts_with("testing: warning: no tests to run") {
+            warnings += 1;
+            continue;
+        }
+        let mut words = line.split_whitespace();
+        let status = words.next().filter(|w| line.starts_with(*w));
+        let (Some(status), Some(_package)) = (status, words.next()) else { continue };
+        match status {
+            "?" if line.trim_end().ends_with("[no test files]") => seen = true,
+            "ok" if words.next().is_some_and(is_go_duration) => {
+                seen = true;
+                if line.trim_end().ends_with("[no tests to run]") {
+                    tagged += 1;
+                } else {
+                    untagged += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    seen.then(|| untagged.saturating_sub(warnings.saturating_sub(tagged)))
+}
+
+fn is_go_duration(word: &str) -> bool {
+    word == "(cached)" || word.strip_suffix('s').is_some_and(|n| n.parse::<f64>().is_ok())
+}
+
+fn node_tests_run(proof: &str) -> Option<u64> {
+    proof
+        .lines()
+        .filter_map(|line| line.strip_prefix("\u{2139} tests ").or_else(|| line.strip_prefix("# tests ")))
+        .filter_map(|count| count.trim_end().parse::<u64>().ok())
+        .reduce(u64::saturating_add)
+}
+
+fn jest_or_vitest_tests_run(proof: &str) -> Option<u64> {
+    proof
+        .lines()
+        .map(str::trim)
+        .filter_map(|line| {
+            if line.starts_with("No tests found, exiting with code 0")
+                || line.starts_with("No test files found, exiting with code 0")
+            {
+                return Some(0);
+            }
+            let jest = line.starts_with("Tests:") && line.ends_with(" total");
+            let vitest = line.starts_with("Tests  ") && line.ends_with(')');
+            (jest || vitest).then(|| {
+                line.split([',', '|', '('])
+                    .flat_map(|part| [count_before(part, " passed"), count_before(part, " failed")])
+                    .flatten()
+                    .sum()
+            })
+        })
+        .reduce(u64::saturating_add)
+}
+
+fn is_go_cover_line_without_tests(line: &str) -> bool {
+    let columns: Vec<&str> = line.trim_end().split('\t').collect();
+    matches!(columns[..], ["", package, "", coverage]
+        if !package.is_empty() && coverage.starts_with("coverage: ") && coverage.ends_with("% of statements"))
+}
+
+fn pytest_tests_run(output: &str) -> Option<u64> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let summary = line.trim().trim_matches(['=', ' ']);
+            let (counts, duration) = summary.rsplit_once(" in ")?;
+            duration.split_whitespace().next()?.strip_suffix('s')?.parse::<f64>().ok()?;
+            if counts == "no tests ran" {
+                return Some(0);
+            }
+            let mut ran = None;
+            for part in counts.split(", ") {
+                let (number, word) = part.split_once(' ')?;
+                let number = number.parse::<u64>().ok()?;
+                if matches!(word, "passed" | "failed") {
+                    ran = Some(ran.unwrap_or(0u64).saturating_add(number));
+                }
+            }
+            ran
+        })
+        .reduce(u64::saturating_add)
+}
+
+fn strip_ansi(text: &str) -> String {
+    let mut plain = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '\u{1b}' {
+            plain.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('[') => {
+                chars.find(|c| ('@'..='~').contains(c));
+            }
+            Some(' '..='/') => {
+                chars.find(|c| ('0'..='~').contains(c));
+            }
+            _ => {}
+        }
+    }
+    plain
+}
+
+fn output_ran_zero_tests(output: &str) -> bool {
+    let plain = strip_ansi(output);
+    [libtest_tests_run, go_tests_run, node_tests_run, jest_or_vitest_tests_run, pytest_tests_run]
+        .iter()
+        .filter_map(|count| count(&plain))
+        .reduce(u64::saturating_add)
+        == Some(0)
+}
+
+#[cfg(test)]
 fn run_declared_tests(root: &Path, commands: &[String], shell: &str) -> TestRun {
+    run_recorded(root, commands, shell, &RecordScope::Declared)
+}
+
+fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordScope) -> TestRun {
     let ran_at = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     let mut results: Vec<CommandResult> = Vec::new();
     let mut green = true;
@@ -325,12 +616,18 @@ fn run_declared_tests(root: &Path, commands: &[String], shell: &str) -> TestRun 
         if let Some(msg) = spawn_err {
             output.push_str(&format!("\n[bee test] spawn error: {msg}"));
         }
-        let passed = spawned.is_ok() && exit == Some(0);
+        let exited_clean = spawned.is_ok() && exit == Some(0);
+        let ran_nothing = exited_clean
+            && matches!(scope, RecordScope::Affected { .. })
+            && output_ran_zero_tests(&output);
+        let passed = exited_clean && !ran_nothing;
         if !passed {
             green = false;
         }
         let failure_excerpt = if passed {
             None
+        } else if ran_nothing {
+            Some(ZERO_TESTS_EXCERPT.to_string())
         } else {
             let trimmed = js_trim(&output);
             Some(fsutil::failure_excerpt(&trimmed, exit))
@@ -360,6 +657,7 @@ fn run_declared_tests(root: &Path, commands: &[String], shell: &str) -> TestRun 
         Value::Array(results.iter().map(command_result_value).collect()),
     );
     record.insert("head".into(), checkout_head(root).map_or(Value::Null, Value::from));
+    record.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
     let write_error = write_json_atomic(
         &root.join(".bee").join("logs").join("test-results.json"),
         &Value::Object(record),
@@ -563,8 +861,9 @@ mod tests {
         let obj = record.as_object().unwrap();
         assert_eq!(
             obj.keys().collect::<Vec<_>>(),
-            vec!["ran_at", "green", "commands", "head"]
+            vec!["ran_at", "green", "commands", "head", "scope", "base", "files", "full_reason"]
         );
+        assert_eq!(obj.get("scope"), Some(&json!("full")));
         assert_eq!(obj.get("head"), Some(&Value::Null));
         assert_eq!(obj.get("green"), Some(&json!(true)));
         let cmd = &obj.get("commands").unwrap().as_array().unwrap()[0];
@@ -574,6 +873,17 @@ mod tests {
         );
         assert_eq!(cmd.get("failure_excerpt"), Some(&Value::Null));
         assert_eq!(cmd.get("failure_log"), Some(&Value::Null));
+    }
+
+    #[test]
+    fn an_affected_command_that_runs_zero_tests_is_red() {
+        let Some(shell) = posix_shell() else { return };
+        let tmp = tempfile::tempdir().unwrap();
+        let scope = RecordScope::Affected { base: "b".to_string(), files: vec!["a.rs".to_string()] };
+        let command = "echo 'test result: ok. 0 passed; 0 failed;'".to_string();
+        let run = run_recorded(tmp.path(), &[command], shell, &scope);
+        assert!(!run.green);
+        assert_eq!(run.commands[0].failure_excerpt.as_deref(), Some(ZERO_TESTS_EXCERPT));
     }
 
     #[test]
@@ -756,5 +1066,114 @@ mod tests {
         let (_tmp, checkout, _other, target) = shared_target_dirs();
         let same = [checkout.to_string_lossy().into_owned()];
         assert_eq!(shared_target_warning(Some(&target.to_string_lossy()), &checkout, &same), None);
+    }
+
+    fn assert_zero_verdicts(verify: &str, expected: bool, proofs: &[&str]) {
+        for proof in proofs {
+            let got = output_ran_zero_tests(proof);
+            assert_eq!(got, expected, "{verify}: {proof:?}");
+        }
+    }
+
+    #[test]
+    fn zero_tests_reads_the_go_package_lines() {
+        assert_zero_verdicts("go test ./...", true, &[
+            "ok  \tx\t0.002s [no tests to run]\n",
+            "ok  x  0.002s [no tests to run]",
+            "?   \tx/c\t[no test files]\n",
+            "ok  \tx/a\t(cached) [no tests to run]\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]\n",
+            "ok  \tx/a\t0.002s coverage: 0.0% of statements [no tests to run]\n",
+            "testing: warning: no tests to run\nPASS\nok  \tx/a\t0.002s\n",
+            "testing: warning: no tests to run\nPASS\nok  \tx/a\t0.002s [no tests to run]\n",
+        ]);
+        assert_zero_verdicts("go test ./...", false, &[
+            "ok  \tx/a\t0.002s\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]\n",
+            "=== RUN   TestOne\n--- PASS: TestOne (0.00s)\nPASS\nok  \tx/a\t0.001s\ntesting: warning: no tests to run\nPASS\nok  \tx/b\t0.002s [no tests to run]\n",
+            "ran 0 migrations, 0 passed\nok  \tx/a\t(cached)\n",
+            "PASS\nok  \tx/a\t0.002s\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_reads_the_node_summary_lines() {
+        assert_zero_verdicts("node --test", true, &[
+            "ℹ tests 0\nℹ suites 0\nℹ pass 0\nℹ fail 0\n",
+            "TAP version 13\n1..0\n# tests 0\n# pass 0\n",
+        ]);
+        assert_zero_verdicts("npm test", true, &["ℹ tests 0\nℹ pass 0\n"]);
+        assert_zero_verdicts("node --test", false, &[
+            "ℹ tests 10\nℹ pass 10\n",
+            "# tests 1\n# pass 1\n",
+            "# tests 0\nℹ tests 4\n",
+            "ok 1 - prints # tests 0\n# tests 2\n",
+        ]);
+        assert_zero_verdicts("go test ./... && node --test", false, &[
+            "ok  \tx\t0.002s [no tests to run]\nℹ tests 3\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_reads_the_jest_and_vitest_summaries() {
+        assert_zero_verdicts("npx jest", true, &[
+            "No tests found, exiting with code 0\n",
+            "Tests:       3 skipped, 3 total\n",
+        ]);
+        assert_zero_verdicts("npx vitest run", true, &[
+            "No test files found, exiting with code 0\n",
+            " Test Files  1 skipped (1)\n      Tests  3 skipped (3)\n",
+        ]);
+        assert_zero_verdicts("npm test", false, &[
+            "Tests:       2 skipped, 1 passed, 3 total\n",
+            "      Tests  1 failed | 2 passed (3)\n",
+            "No tests found, exiting with code 0\nTests:       5 passed, 5 total\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_reads_the_go_cover_line_of_a_package_with_no_test_file() {
+        assert_zero_verdicts("go test -cover ./...", true, &[
+            "\tx/c\t\tcoverage: 0.0% of statements\n",
+            "\tx/c\t\tcoverage: 0.0% of statements\nok  \tx/a\t0.002s\tcoverage: 0.0% of statements [no tests to run]\n",
+        ]);
+        assert_zero_verdicts("go test -cover ./...", false, &[
+            "ok  \tx/a\t0.002s\tcoverage: 100.0% of statements\n\tx/c\t\tcoverage: 0.0% of statements\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_is_never_read_from_a_runner_with_no_counter() {
+        assert_zero_verdicts("npm test", false, &[
+            "bun test v1.4.5 (a7733435c)\nRan 0 migrations\n 1 pass\n 0 fail\nRan 1 test across 1 file. [3.00ms]\n",
+            "  counts 0 tests of an empty list\n0 tests left\n  1 passing (3ms)\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_reads_a_coloured_output() {
+        assert_zero_verdicts("node --test", true, &[
+            "\u{1b}[34m\u{2139} tests 0\u{1b}[39m\n\u{1b}[34m\u{2139} pass 0\u{1b}[39m\n",
+        ]);
+        assert_zero_verdicts("node --test", false, &[
+            "\u{1b}[34m\u{2139} tests 4\u{1b}[39m\n",
+        ]);
+        assert_zero_verdicts("cargo test", false, &[
+            "test result: \u{1b}[32mok\u{1b}(B\u{1b}[m. 3 passed; 0 failed;\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_sums_the_pytest_summary_with_the_other_runners() {
+        let empty_go = "?   \tx/c\t[no test files]\n";
+        for summary in [
+            "============================== 3 passed in 0.12s ===============================\n",
+            "1 failed, 2 passed, 1 warning in 75.10s (0:01:15)\n",
+        ] {
+            assert_zero_verdicts("go test ./... && pytest", false, &[&format!("{empty_go}{summary}")]);
+        }
+        assert_zero_verdicts("go test ./... && pytest", true, &[
+            &format!("{empty_go}============================ no tests ran in 0.01s =============================\n"),
+        ]);
+        assert_zero_verdicts("pytest", true, &["no tests ran in 0.01s\n"]);
+        assert_zero_verdicts("pytest", false, &["\u{1b}[32m\u{1b}[1m3 passed\u{1b}[0m\u{1b}[32m in 0.01s\u{1b}[0m\n"]);
     }
 }

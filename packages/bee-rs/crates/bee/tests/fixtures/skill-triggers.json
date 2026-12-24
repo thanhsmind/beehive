@@ -230,5 +230,11 @@
   {"brief": "None of the usual playbooks fits this task, so figure it out: define done as something checkable, design the phases, then run them with a trail I can review.", "expect": ["bee-figure-it-out"]},
   {"brief": "Việc này lớn và cắt ngang nhiều module, không quy trình nào có sẵn khớp. Hãy tự thiết kế các giai đoạn, đặt tiêu chí xong kiểm chứng được, rồi chạy và để lại nhật ký quyết định để tôi xem lại.", "expect": ["bee-figure-it-out"]},
   {"brief": "Turn the locked decisions for this feature into an executable plan with a lane, a work shape and cells.", "expect": ["bee-planning"], "near": "bee-figure-it-out"},
-  {"brief": "I have a vague itch to make onboarding better but cannot name the outcome yet. Help me chart it before we decide anything.", "expect": ["bee-wayfinding"], "near": "bee-figure-it-out"}
+  {"brief": "I have a vague itch to make onboarding better but cannot name the outcome yet. Help me chart it before we decide anything.", "expect": ["bee-wayfinding"], "near": "bee-figure-it-out"},
+
+  {"brief": "The nightly job fired: attack the commits that no heavy check covered yet, file each fault and record how far you got.", "expect": ["bee-deep-verify"], "near": "bee-reviewing"},
+  {"brief": "Do a deep check of the risky code changed since the last release and reproduce whatever looks wrong.", "expect": ["bee-deep-verify"]},
+  {"brief": "Kiểm tra sâu các commit chưa ai soát: thử phá từng hợp đồng, lỗi nào tái hiện được thì lập mục backlog.", "expect": ["bee-deep-verify"]},
+  {"brief": "Review the diff of this one branch before I merge it and list the findings by severity.", "expect": ["bee-reviewing"], "near": "bee-deep-verify"},
+  {"brief": "The date parser is wrong on leap years. Write the failing test first, then fix it.", "expect": ["bee-tdd"], "near": "bee-deep-verify"}
 ]

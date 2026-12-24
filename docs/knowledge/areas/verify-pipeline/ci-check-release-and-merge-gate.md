@@ -1,28 +1,28 @@
 ---
 type: bee.area
-title: "Verify Pipeline — bee ci check, the release tag gate and the merge door"
-description: "One CI reader decides whether the required workflows are green on an exact commit; scripts/release.sh tags only after it passes, and bee worktree merge consults it per ci.merge_mode (off, observe, enforce). Why a red, cancelled, missing or other-sha run refuses."
-timestamp: 2026-12-18
+title: "Verify Pipeline — bee ci check, the release with no CI wait, the red-CI bug and the merge door"
+description: "One CI reader decides whether the required workflows are green on an exact commit. scripts/release.sh tags with no CI wait and waits only for the publish job; a red tag, nightly or manual run files one verify-red issue per set of failures; bee worktree merge consults the reader per ci.merge_mode."
+timestamp: 2026-12-24
 bee:
   id: verify-pipeline-ci-check-release-and-merge-gate
   lifecycle: active
   areas: [verify-pipeline]
   required_context: [areas/verify-pipeline/overview.md]
-  decisions: [verify-results D3, verify-results D4, verify-results D9, remove-opencode D5]
-  sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)"]
-  authoritative_for: "verify-pipeline: CI verdict per commit, release tag gate, merge door ci.merge_mode"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, scripts/release.sh]
-  verified_at: 2026-12-18
-  verified_commit: 5f23924b63ca81a1f99dc1c8528fbb0c9046641c
+  decisions: [verify-results D4, verify-results D9, deep-verify-stage D8, deep-verify-stage D10, deep-verify-stage D11, deep-verify-stage D12]
+  sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)", docs/history/deep-verify-stage/CONTEXT.md]
+  authoritative_for: "verify-pipeline: CI verdict per commit, release publish and CI result, merge door ci.merge_mode"
+  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, scripts/release.sh, scripts/publish-assets.sh, scripts/ci-result.sh, .github/workflows/ci-result.yml, .github/workflows/release-binaries.yml]
+  verified_at: 2026-12-24
+  verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
 
-# Verify Pipeline — bee ci check, the release tag gate and the merge door
+# Verify Pipeline — bee ci check, the release with no CI wait, the red-CI bug and the merge door
 
-Read when: a release tagged on a red build, `bee ci check` exits non-zero, a merge refuses with WORKTREE_MERGE_CI, or you change which workflows gate a release.
+Read when: a release is red or shows CI as not finished, a macOS file is missing, a `verify-red` issue appeared or did not, `bee ci check` exits non-zero, a merge refuses with WORKTREE_MERGE_CI, or you change a release or CI workflow.
 
 ## Why
 
-Four releases were tagged while CI or Windows was red on the same commit. The tag is the one step a release cannot take back, and the old order tagged and pushed before any CI read. `bee ci check` is the single reader of required workflow runs; the release script and the merge door both call its pure decision function instead of parsing `gh` output themselves.
+Four releases were tagged while CI or Windows was red on the same commit, so the release once waited for CI before the tag. That wait was most of the release time, and the owner chose a bug after the fact over a wait before the tag (deep-verify-stage D8). `bee ci check` stays the single reader of required workflow runs; the release script prints its answer and the merge door decides on it, and neither parses `gh` output itself.
 
 ## Boundaries
 
@@ -30,15 +30,51 @@ Four releases were tagged while CI or Windows was red on the same commit. The ta
 - A workflow counts only on the exact sha. Several runs on the sha: the highest run id wins, so a green rerun repairs a red run and a late red run beats an older green. A green run on another sha never rescues the verdict (`wrong_sha`).
 - Missing, red, cancelled and wrong_sha all fail. Pending is not a pass. Exit codes: 0 pass, 1 fail, 3 pending, 2 usage or read error. An empty required list never passes.
 - Required workflows come from config `ci.required_workflows` (default CI and Windows); `--required` overrides.
-- `ci.yml` has one `verify` job with no OpenCode install, and the unattended red-chain issue filer stays in that job (remove-opencode D5).
+- `ci.yml` has one `verify` job and files no issue. The bug comes from the separate `ci-result` workflow, because one step inside a job cannot see a build, setup or timeout failure of its own run.
 
 ## Release order
 
-`scripts/release.sh` pushes main, polls `bee ci check` (45 minutes by default, `BEE_RELEASE_CI_WAIT_SECS`), and only then runs `git tag` and pushes the tag. A red, cancelled or wrong_sha verdict stops at once; missing and pending keep polling because a run takes a few seconds to appear after a push. The idempotent resume is kept: a rerun repeats the check, then finds the tag already at HEAD. A test reads the script and pins the order push main, ci check, tag, push tag.
+The order is: local checks (affected tests, lint, live smoke), release commit, push of main, tag, push of the tag, wait for the publish job, check of the files, `OK`. No CI wait is between the push and the tag, and a test in `ci_group.rs` refuses one.
+
+- CI and Windows still run the full `commands.test` on the release commit. For the beehive repo they do not block the release (deep-verify-stage D8). CI is read one time, after the files are there. The state is printed and never changes the exit code. A run that did not finish shows as `not finished`, never as passed.
+- A red tag run or nightly run files a bug by itself, and a red run never pulls a release back (D10).
+- The release still waits for the Linux and Windows files. It does not wait for the macOS files (D11): a Mac runner can make a job wait a long time, and the installer on a Mac says that the file is missing and builds from source.
+- An upgrade of all projects does not wait for green CI (D12).
+- The wait is for one job and not for the run, because the same run holds the macOS jobs. A public release with the Linux and Windows files needs no poll, so a resume ends green even after a manual rerun that the tag filter of the poll cannot see.
+
+## Publishing the files
+
+- The release is a draft until the three files and `SHA256SUMS` are checked, so a half upload leaves the older release as Latest.
+- A rerun rebuilds, and a rebuilt binary has a new hash. A public release therefore gets only missing files; replacing one file breaks the checksum of every installer that reads the old list. A missing binary added next to an existing `SHA256SUMS` can fail that check, and the installer then builds from source.
+- `--latest` goes only to the highest `v*` tag, because a manual run accepts any tag.
+- Each macOS file has its own checksum file, uploaded before the binary, so a half run leaves a missing file and never a wrong pair. `SHA256SUMS` has one writer.
+- A manual run of an older tag takes the publish script from the branch of the workflow and the sources from the tag, because old tags have no publish script.
+
+## A red run files a bug
+
+Read when: a `verify-red` issue is missing, doubled, or names no test.
+
+`ci-result` runs on `workflow_run`, so it has write rights and runs the workflow file of the default branch. It checks out only that branch and passes each event value through the environment. Log text is data: names are cut, stripped of backticks and put in a code block, so a test name cannot mention a person or reach a shell.
+
+Its concurrency group is per head branch with `queue: max`. The default queue keeps one pending run, so the three workflows of one tag would drop one of them and its bug. A wait for a release that is not there yet holds the group for up to 30 minutes.
+
+A run that is not a `v*` tag run, a nightly or a manual run files nothing. A `v*` push is taken as a tag run by the form of the name.
+
+GitHub gives `cancelled` to a run whose job passed its time limit, the same word as for a run that a newer run replaced. Only the annotations of the job tell them apart. So `ci-result` reads them: a time limit counts as red and files a bug, and a replaced run stays `no result`. When the annotations cannot be read, the script says so in its log. Not verified on GitHub: the text of the annotation that the script looks for.
 
 ## Merge door
 
 `ci.merge_mode` is `off` (default, no read), `observe` (writes a `merge` audit row with the verdict for the branch head and always merges, even when `gh` is unreadable) or `enforce` (refuses on anything but pass, and on an unreadable verdict, naming the FIX). An unknown mode value refuses rather than guessing. The door sits in the main-checkout path of `worktree merge`, beside the full-suite check.
+
+## Merge door test record
+
+Read when: a merge refuses with WORKTREE_MERGE_FULL_SUITE_MISSING, _RED or _STALE, or an affected test record does not pass the door.
+
+The door computes its own selection from the committed diff and the config of the main checkout. It never reads the files or the base that the record names, because the record is written in the worktree that asks to merge. For the same reason the map of the worktree does not decide what is needed. It only decides which command the FIX line names: when the worktree map would select too little, the FIX names `bee test`, so the printed command cannot lead back to the same refusal.
+
+An affected record never satisfies a selection that needs the full suite. With a map, a diff that cannot be read needs the full suite; with no map the door passes it, as it did before the map existed. A change to a shared path needs a full record even when every changed path is bookkeeping.
+
+The check for commits after the record ignores bookkeeping paths. A newer commit of a document that a rule maps is caught only when it changes the selected commands.
 
 ## Upkeep sees red CI (kind ci)
 

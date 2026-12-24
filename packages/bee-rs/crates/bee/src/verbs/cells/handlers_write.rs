@@ -1094,7 +1094,10 @@ pub(crate) fn classify_red_base(control: &Path) -> RedBaseStatus {
         _ => return RedBaseStatus::Unknown,
     };
     if green {
-        return RedBaseStatus::Green;
+        return match map.get("scope").and_then(Value::as_str) {
+            Some("affected") => RedBaseStatus::Unknown,
+            _ => RedBaseStatus::Green,
+        };
     }
     let failing_command = match map.get("commands") {
         Some(Value::Array(rows)) => rows.iter().find_map(|row| {
