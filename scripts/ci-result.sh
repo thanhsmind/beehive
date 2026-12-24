@@ -14,7 +14,7 @@ die() {
   exit 1
 }
 
-: "${RUN_ID:?}" "${RUN_EVENT:?}" "${RUN_CONCLUSION:?}" "${RUN_WORKFLOW:?}" "${RUN_URL:?}"
+: "${RUN_ID:?}" "${RUN_EVENT:?}" "${RUN_CONCLUSION:?}" "${RUN_PATH:?}" "${RUN_URL:?}"
 RUN_BRANCH="${RUN_BRANCH:-}"
 RUN_TITLE="${RUN_TITLE:-}"
 RUN_SHA="${RUN_SHA:-}"
@@ -185,9 +185,11 @@ note_release() {
   gh release edit "$TAG" --notes-file "$notes"
 }
 
-case "$RUN_WORKFLOW" in
-  CI | Windows | "Release binaries") ;;
-  *) die 'RUN_WORKFLOW is not a watched workflow' ;;
+case "${RUN_PATH%%@*}" in
+  .github/workflows/ci.yml) RUN_WORKFLOW="CI" ;;
+  .github/workflows/windows.yml) RUN_WORKFLOW="Windows" ;;
+  .github/workflows/release-binaries.yml) RUN_WORKFLOW="Release binaries" ;;
+  *) die 'RUN_PATH is not a watched workflow' ;;
 esac
 
 TAG="$(release_tag)"
