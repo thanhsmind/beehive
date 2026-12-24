@@ -3,6 +3,7 @@ set -euo pipefail
 
 BINARIES="bee-x86_64-unknown-linux-gnu bee-aarch64-unknown-linux-gnu bee-x86_64-pc-windows-msvc.exe"
 SUMS="SHA256SUMS"
+read -r -a BINARY_NAMES <<< "$BINARIES"
 
 die() {
   printf 'publish-assets: %s\n' "$*" >&2
@@ -91,8 +92,7 @@ complete_public() {
         cp "$dir/$name" "$published/$name"
       fi
     done
-    # shellcheck disable=SC2086
-    (cd "$published" && sha256 $BINARIES > "$SUMS")
+    (cd "$published" && sha256 "${BINARY_NAMES[@]}" > "$SUMS")
     missing+=("$published/$SUMS")
   fi
   gh release upload "$tag" "${missing[@]}"
@@ -104,8 +104,7 @@ publish() {
   for name in $BINARIES; do
     [ -f "$dir/$name" ] || die "the build gave no $dir/$name"
   done
-  # shellcheck disable=SC2086
-  (cd "$dir" && sha256 $BINARIES > "$SUMS")
+  (cd "$dir" && sha256 "${BINARY_NAMES[@]}" > "$SUMS")
   state="$(release_state "$tag" "$dir/release-view.err")"
   case "$state" in
     none)

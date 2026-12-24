@@ -170,11 +170,12 @@ fn each_script_that_can_write_a_release_is_a_risk_path() {
         .output()
         .expect("git runs");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    let held = String::from_utf8(out.stdout).unwrap();
+    let listed = String::from_utf8(out.stdout).unwrap();
+    let held: Vec<&str> = listed.lines().filter(|line| repo_root().join(line).is_file()).collect();
     let missing: std::collections::BTreeSet<String> = texts
         .iter()
         .flat_map(|text| scripts_named_in(text))
-        .filter(|script| !held.lines().any(|line| line == script))
+        .filter(|script| !held.iter().any(|line| line == script))
         .filter(|script| !SCRIPTS_THAT_TOUCH_NO_RELEASE.iter().any(|(exempt, _)| exempt == script))
         .collect();
     assert!(missing.is_empty(), "release scripts outside deep_verify.risk_paths: {missing:?}");
