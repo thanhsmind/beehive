@@ -47,21 +47,52 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "rel138-deploy",
     "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "The worker ran the script; the leader ran the manifest check after the published binary was in place",
+      "sync-ack: Two version fields moved; no rule or verb changed"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-24T02:16:39.592Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "the script printed its final OK and the manifest check matched 1011 files; https://github.com/thanhsmind/beehive/actions/runs/51489225368",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
-    "verify_command": null,
-    "claimed_at": "2026-12-24T02:06:11.526Z"
-  }
+    "verify_command": "bash scripts/release.sh 2.138.0 && bee dev release-manifest --check",
+    "claimed_at": "2026-12-24T02:06:11.526Z",
+    "knowledge_delta": [],
+    "sync_ack": "Two version fields moved; no rule or verb changed",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "commit_pending": "The release commit is made by scripts/release.sh and carries no cell trailer",
+    "changed_lines": 18,
+    "report": {
+      "outcome": "bee 2.138.0 is published: tag v2.138.0 on bcea0b44c, public and Latest, with the two Linux files, the Windows file and SHA256SUMS; the macOS files, CI and Windows were not finished at that time",
+      "commit": "bcea0b44c",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.138.0 && bee dev release-manifest --check — green:live — the script printed its final OK and the manifest check matched 1011 files; https://github.com/thanhsmind/beehive/actions/runs/51489225368",
+      "deviations": [
+        "The worker ran the script; the leader ran the manifest check after the published binary was in place"
+      ],
+      "patch_id": "4d175ac3bc3d42fe275bc454b0d8647233e232d1"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

@@ -1,0 +1,76 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "release-2-138-0",
+  "closed_at": "2026-12-24T02:19:09.015Z",
+  "sessions": [
+    {
+      "session_id": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+      "models": {
+        "claude-opus-5-6": {
+          "input": 444,
+          "output": 149828,
+          "cache_write": 671820,
+          "cache_read": 39197658,
+          "new": 822092,
+          "cached": 39197658,
+          "total": 40019750
+        }
+      },
+      "subagent_models": {
+        "claude-opus-5-6": {
+          "input": 200,
+          "output": 182859,
+          "cache_write": 770431,
+          "cache_read": 11690394,
+          "new": 953490,
+          "cached": 11690394,
+          "total": 12643884
+        },
+        "claude-sonnet-5-6": {
+          "input": 1102,
+          "output": 677769,
+          "cache_write": 2221217,
+          "cache_read": 66580592,
+          "new": 2900088,
+          "cached": 66580592,
+          "total": 69480680
+        },
+        "claude-haiku-5-5": {
+          "input": 10,
+          "output": 2128,
+          "cache_write": 23843,
+          "cache_read": 33256,
+          "new": 25981,
+          "cached": 33256,
+          "total": 59237
+        }
+      },
+      "subagent_count": 25,
+      "started_ms": 1798063320804,
+      "ended_ms": 1798078746048,
+      "totals": {
+        "new": 4701651,
+        "cached": 117501900,
+        "total": 122203551
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 822092,
+      "cached": 39197658,
+      "total": 40019750
+    },
+    "subagents": {
+      "new": 3879559,
+      "cached": 78304242,
+      "total": 82183801
+    },
+    "total": {
+      "new": 4701651,
+      "cached": 117501900,
+      "total": 122203551
+    }
+  }
+}

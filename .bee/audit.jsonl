@@ -1747,3 +1747,5 @@
 {"id":"d54963f8-437e-413f-a1e4-c0703e78f30b","ts":"2026-12-24T02:04:57.532Z","kind":"gate","feature":"deep-verify-stage","note":"gate uat set to true by user","source":"bee gate"}
 {"id":"49330dc0-5d41-4669-b980-6299521a11bb","ts":"2026-12-24T02:06:01.102Z","kind":"gate","feature":"release-2-138-0","note":"gate shape set to true by user","source":"bee gate"}
 {"id":"368c3dbb-4145-41b9-a43a-c4e1e79981d4","ts":"2026-12-24T02:06:01.105Z","kind":"gate","feature":"release-2-138-0","note":"gate execution set to true by user","source":"bee gate"}
+{"id":"7003d180-1b9d-48d1-a266-5e69946e3f99","ts":"2026-12-24T02:19:06.212Z","kind":"leader-check-deferral","feature":"release-2-138-0","note":"The release commit carries no cell trailer; rel21380-1c checks the published release","source":"bee audit log"}
+{"id":"45f86cf4-a69d-494b-8e19-075c15d5a398","ts":"2026-12-24T02:19:06.225Z","kind":"uat-deferral","feature":"release-2-138-0","note":"A release has no screen to test; rel21380-1c checked the published files","source":"bee audit log"}

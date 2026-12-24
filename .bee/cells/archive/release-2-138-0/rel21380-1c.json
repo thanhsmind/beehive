@@ -1,0 +1,101 @@
+{
+  "id": "rel21380-1c",
+  "feature": "release-2-138-0",
+  "title": "Check the published 2.138.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21380-1"
+  ],
+  "decisions": [
+    "eddbaa8e-e0cc-4a7b-9c5d-b155c4527974",
+    "9bd98675-33a6-4225-8316-348385c28034"
+  ],
+  "files": [
+    "docs/history/release-2-138-0/reports/rel21380-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-138-0/CONTEXT.md",
+    "docs/history/release-2-138-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: (1) both plugin manifests on main report 2.138.0; (2) tag v2.138.0 exists locally and on origin at the same commit (git ls-remote --tags origin v2.138.0); (3) the GitHub release v2.138.0 is public, is Latest, and lists bee-x86_64-unknown-linux-gnu, bee-aarch64-unknown-linux-gnu, bee-x86_64-pc-windows-msvc.exe and SHA256SUMS (gh release view v2.138.0 --json isDraft,assets and gh release view --json tagName); (4) download SHA256SUMS and the Linux x86_64 file into .bee/tmp/rel21380-check, compare the sha256, and run the file with --version; (5) name each macOS file and its .sha256 file as there or not there yet; (6) name each run of CI, Windows, Release binaries and CI result for the tag with its status and conclusion, and list open verify-red issues. A run that is not finished is written as not finished, never as passed, and does not fail this cell. Write each check with its command and output to docs/history/release-2-138-0/reports/rel21380-1c.md and commit it with the trailer cell: rel21380-1c. Do not push. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.138.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the six checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel138-check",
+    "outcome": "Published 2.138.0 checked: checks 1 to 4 pass; macOS files not there yet; CI, Windows and Release binaries not finished",
+    "files_changed": [
+      "docs/history/release-2-138-0/reports/rel21380-1c.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-24T02:18:52.303Z",
+    "behavior_change": false,
+    "verification_evidence": "printed 4; the cell reads the published release and changes no code; evidence in /srv/ai-workspaces/goglbe/beehive/docs/history/release-2-138-0/reports/rel21380-1c.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+    "verify_command": "gh release view v2.138.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-24T02:16:39.919Z",
+    "knowledge_delta": [],
+    "mistakes": [
+      {
+        "wrong": "Ran cd and a heredoc write to .bee/tmp in one Bash call, and the write guard refused it",
+        "better": "write with an absolute path in its own call",
+        "fix_at": "none"
+      },
+      {
+        "wrong": "Ran git add in a checkout with two live workers, and the git guard refused it",
+        "better": "use git add -N and then a path-scoped git commit",
+        "fix_at": "none"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "collected all six checks with one script that can run again and kept its raw output in the report"
+      }
+    ],
+    "changed_lines": 173,
+    "report": {
+      "outcome": "Published 2.138.0 checked: checks 1 to 4 pass; the two macOS files are not there yet; CI, Windows and Release binaries for the tag are not finished; verify-red issue 172 is open and older than the release",
+      "commit": "7eb08afc66bba85cc01b755008bf805b1011ad04",
+      "files": [
+        "docs/history/release-2-138-0/reports/rel21380-1c.md"
+      ],
+      "tests": "gh release view v2.138.0 --json assets --jq '.assets | length' — green:live — printed 4; the cell reads the published release and changes no code; evidence in /srv/ai-workspaces/goglbe/beehive/docs/history/release-2-138-0/reports/rel21380-1c.md",
+      "deviations": [],
+      "mistakes": [
+        "Ran cd and a heredoc write to .bee/tmp in one Bash call, and the write guard refused it — write with an absolute path in its own call — none",
+        "Ran git add in a checkout with two live workers, and the git guard refused it — use git add -N and then a path-scoped git commit — none"
+      ],
+      "found": [
+        "verify-red issue 172 is still open although later CI and Windows runs on main completed with success; it was last updated 2026-12-23T03:11:47Z"
+      ],
+      "knowledge_used": [],
+      "patch_id": "ae6d9da7cb6dd2c5cec79089db16ed8318bc325f"
+    },
+    "found": [
+      "verify-red issue 172 is still open although later CI and Windows runs on main completed with success; it was last updated 2026-12-23T03:11:47Z"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 173 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}
