@@ -466,6 +466,26 @@ fn ci_and_windows_tag_runs_keep_their_names() {
 }
 
 #[test]
+fn a_ci_or_windows_title_that_ends_in_a_tag_names_no_release() {
+    let title = "Prepare v1.1.0";
+    for run in [TAG_RUN, WINDOWS_RUN] {
+        let world = World::new();
+        world.run(&Run { branch: "main", title, ..run.clone() });
+        assert_eq!(world.read("calls"), "");
+
+        world.run(&Run { event: "schedule", branch: "main", title, ..run.clone() });
+        let issue_title = world.issues()[0]["title"].as_str().unwrap().to_string();
+        assert!(issue_title.ends_with(" is red on a schedule run"), "{issue_title}");
+        assert!(!world.read("calls").contains("release "), "{}", world.read("calls"));
+
+        world.run(&Run { id: 101, title, ..run });
+        let calls = world.read("calls");
+        assert!(calls.contains("release edit v1.2.0"), "{calls}");
+        assert!(!calls.contains("v1.1.0"), "{calls}");
+    }
+}
+
+#[test]
 fn a_path_with_a_ref_suffix_is_accepted() {
     for (run, path, name) in [
         (TAG_RUN, ".github/workflows/ci.yml@refs/heads/main", "CI"),
