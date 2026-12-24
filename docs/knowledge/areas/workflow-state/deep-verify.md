@@ -9,7 +9,7 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/workflow-state/overview.md]
-  decisions: ["deep-verify-stage D1 to D7 (docs/history/deep-verify-stage/CONTEXT.md)"]
+  decisions: [deep-verify-stage D1 to D7 (docs/history/deep-verify-stage/CONTEXT.md)]
   sources: [docs/history/deep-verify-stage/CONTEXT.md, docs/history/deep-verify-stage/plan.md]
   authoritative_for: "workflow-state: the deep verify store, its two marks, the release check and the deep upkeep kind"
   anchors: [packages/bee-rs/crates/bee/src/verbs/deep_verify.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
