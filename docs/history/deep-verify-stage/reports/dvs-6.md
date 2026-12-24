@@ -226,3 +226,127 @@ Each cargo command ran as `bash scripts/own-profile.sh cargo test --release --ma
 - A real Mac, Git Bash, and the `wget` branch of the installer. `wget` is not on this machine.
 - The workflows on GitHub, and a job that passed its time limit. The repo has no such run in the runs that I read.
 - A real release, and a real `waggledance dispatch`.
+
+## Recheck
+
+Date: 2026-12-24. Checked commit: `bb7e14ecf`. Fix commits: `1050f1eae` (F1), `715959a8b` (F3, F4), `f85254ccc` (F2 and the map).
+
+**Result: not accepted yet.** The commands of F1 to F4 now give the right answer. The fix of F1 brings one new fault (F5) and leaves two forms of zero tests green (F6, F7). All three are in dvs-1.
+
+The program came from a new build of this commit with `scripts/own-profile.sh`. Go 1.27.4 and Node 26.13.1 are real. The lab is in `.bee/tmp/dvs6-lab2/`. Git does not track it.
+
+### F1 to F4 again
+
+| Fault | Command | Before | Now |
+|---|---|---|---|
+| F1 | `go test ./... -run Nothing` | green | red, `this command ran 0 tests` |
+| F1 | `node --test 'nothing/*.test.mjs'` | green | red, `this command ran 0 tests` |
+| F2 | `deep-verify check` with the config of this repo, each script changed | 3 paths | 6 paths, with `scripts/publish-assets.sh` and `scripts/ci-result.sh` |
+| F3 | `check`, `risk_paths` is `"risk/**"`, `after_release` | no word, exit 0 | warning, exit 0 |
+| F3 | the same with `before_release` | no word, exit 0 | `refused`, exit 2 |
+| F4 | `record` with `--from` after `--to` | row written, schedule quiet | exit 1, store unchanged |
+
+F1, the opposite error. Each of these is green, as it must be:
+
+- `go test ./... -run TestAlpha` with three packages, where one has a match, one has no match and one has no test file. Also with `-v`, with `-v -p 1`, with `-cover` and from the Go cache.
+- `node --test` with 10 tests, with the default reporter and with `--test-reporter=tap`. `npm test` with the same 10 tests.
+- `go test ./... -run Nothing && node --test`: no Go test and 10 Node tests.
+
+F3: a list with a number in it, an object and `true` also warn or refuse. An empty list and `null` stay clean. `range` and `upkeep due --kind deep` warn too. The JSON of `upkeep due` stays clean, because the warning goes to stderr. The plain `upkeep due` prints no such warning.
+
+F4: a `--from` on a side branch is refused. A row with `--from` equal to `--to` is accepted. It never makes the due signal quiet and never shows as `last_run`, before or after a real run.
+
+### The finish check of a cell
+
+15 lab cells went through `bee cells finish` with `cells.cap_proof_mode` set to `enforce`. The normal cargo, pytest and npm proofs give the right answer, and the answer of 2.137.0. `bee report cap-proof` read 1113 real proofs with 2.137.0 and with the new build. The two answers are equal, with 0 `zero_tests`. One Go proof is wrong, see F5.
+
+### F5: the finish check refuses a green Go proof (new, from `1050f1eae`)
+
+File: `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs:204-228` (`go_tests_run`), called at line 427.
+
+The finish check gives the whole proof line to the count: `<command> — green:unit — <reason>`. The first line of the Go output then does not start with `ok`, so it does not count. When only the first package ran a test, the total is 0.
+
+```
+verify: go test ./...
+proof:  go test ./... — green:unit — ok  	x/a	0.002s
+        ok  	x/b	0.002s [no tests to run]
+        ?   	x/c	[no test files]
+2.137.0:   capped, exit 0
+new build: refused — the proof records 0 tests run, exit 1
+```
+
+With `enforce` the cap is refused. With the default `observe`, the same lab cell caps, and the audit row says `enforce would refuse: zero_tests`, which is wrong.
+
+### F6: `go test -cover` with no test file is green (breaks D3)
+
+File: `finish_support.rs:215`. With `-cover`, Go prints no `[no test files]` line.
+
+```
+$ go test -cover ./...
+	x/c		coverage: 0.0% of statements
+[exit 0]
+$ bee test --affected --base HEAD
+✓ go test -cover ./... (0.0s)
+next: green (record: .bee/logs/test-results.json)
+[exit 0]
+```
+
+### F7: Node output with colour is not counted (breaks D3)
+
+File: `finish_support.rs:237`. With `FORCE_COLOR` in the environment, a colour code stands before `ℹ tests 0`.
+
+```
+$ FORCE_COLOR=1 node --test 'nothing/*.test.mjs'
+ESC[34mℹ tests 0ESC[39m
+[exit 0]
+$ bee test --affected --base HEAD
+✓ FORCE_COLOR=1 node --test 'nothing/*.test.mjs' (0.0s)
+next: green (record: .bee/logs/test-results.json)
+[exit 0]
+```
+
+The knowledge concept names three outputs that the count does not catch. F6 and F7 are not in that list. This repo uses only cargo, so its own releases do not meet F5, F6 or F7.
+
+### Notes that are not faults
+
+- N7. One command with a Go part that has no tests and a pytest part that ran 3 tests is red. The rule is one test target for each command, and a red result is not silent. But the concept says that zero means that no runner ran a test, and that is not true here.
+- N8. The `risk_paths` warning reads the config on disk and the config at HEAD. After a fix on disk it stays until the commit, and its text does not say so.
+- N9. A `.bee/config.json` that does not parse still gives exit 0 when the commit has `before_release`. bee prints that the file does not parse. The first report named this under F3.
+- N10. `reports/timing.md`, a file of dvs-4, is not there. The report of dvs-4 says that the leader measures it.
+- N11. A change in `verbs/cells/**` does not select `--test deep_verify_stage`. The new Go and Node cases of that file then run only in CI or in a full run.
+
+### The skill, the rules and the release script (dvs-4, dvs-5)
+
+- `scripts/release.sh` builds the program, then runs the deep check, before it writes a file. It stops on a non-zero exit and prints the warning again before the `OK` line. The test gate runs `bee test --affected --committed --base <last tag>`. The resume path runs the check when the tag does not exist.
+- The skill can start with no other session. It takes the risk range first, works in a clone, fixes nothing, approves no gate and commits only its own files. `schedule.sh` stops on exit 0 and sends nothing on an error.
+- The rule texts state the affected tests, one light tester, the separate deep run, D7, D8, D10, D11 and D12. No text asks for a full local suite when a map exists. The 22 rule markers are the same before and after.
+
+### New tests
+
+All are in `packages/bee-rs/crates/bee/tests/deep_verify_stage.rs` and use the built program. No assertion was removed. F5, F6 and F7 have no test yet, because such a test is red now.
+
+- `affected_go_and_node_output_is_red_only_when_no_package_and_no_file_ran_a_test`
+- `finish_reads_the_count_of_cargo_pytest_and_npm_proofs`
+- `deep_a_run_of_an_equal_range_is_accepted_and_never_quiets_the_due_signal`
+- `deep_record_refuses_a_from_that_is_on_a_side_branch`
+- `deep_upkeep_warns_on_stderr_and_keeps_its_json_for_a_wrong_config_value`
+
+### Commands and results
+
+| Command | Result |
+|---|---|
+| `--bin bee -- test_impact deep_verify upkeep_group worktree` | 504 passed, 0 failed, 3 ignored |
+| `--test deep_verify_stage` | 20 passed |
+| `--test merge_full_suite` | 21 passed |
+| `--test ci_result` | 18 passed |
+| `--test test_impact_map` | 6 passed |
+| `--bin bee -- verbs::cells::` | 569 passed, 0 failed, 10 ignored |
+| `--test proof_gate` | 20 passed |
+| `--test skill_triggers --test verb_doctrine_home --test rule_index_parity --test skill_command_refs` | all passed |
+| clippy with `-D warnings` on `deep_verify_stage` | clean |
+
+### Not checked again
+
+- The full suite. The leader runs it.
+- The code of dvs-2, dvs-8, dvs-9 and dvs-10 did not change after the first check. For these I use the first report, and I ran only `merge_full_suite` and `ci_result` again.
+- Real jest, vitest and pytest. They are not on this machine, so only text samples show those forms.

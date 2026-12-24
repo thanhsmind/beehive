@@ -310,6 +310,58 @@ fn affected_zero_tests_is_judged_on_the_total_of_one_command() {
 }
 
 #[test]
+fn affected_go_and_node_output_is_red_only_when_no_package_and_no_file_ran_a_test() {
+    for (command, code) in [
+        (r"printf 'ok  \tx/a\t0.002s\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]\n'", 0),
+        (r"printf 'ok  \tx/a\t0.002s [no tests to run]\nok  \tx/b\t0.002s [no tests to run]\n'", 1),
+        (r"printf '\342\204\271 tests 10\n\342\204\271 pass 10\n'", 0),
+        (r"printf '\342\204\271 tests 0\n\342\204\271 pass 0\n'", 1),
+        (r"printf '# tests 10\n# pass 10\n'", 0),
+        (r"printf 'ok  \tx\t0.002s [no tests to run]\n# tests 10\n'", 0),
+    ] {
+        let project = Project::new(&impact(json!({"rules": [{"paths": ["a/**"], "commands": [command]}]})));
+        project.write("a/one.txt", "changed\n");
+        let said = project.bee(&["test", "--affected", "--base", "HEAD"]);
+        assert_eq!(said.code, code, "{command}: {}", said.all());
+        assert_eq!(project.test_record().unwrap()["green"], json!(code == 0), "{command}");
+    }
+}
+
+#[test]
+fn finish_reads_the_count_of_cargo_pytest_and_npm_proofs() {
+    for (verify, proof, capped) in [
+        ("cargo test -p x", "test result: ok. 10 passed; 0 failed; 20 filtered out", true),
+        ("cargo test -p x", "test result: ok. 0 passed; 0 failed; 9 filtered out", false),
+        ("pytest -q", "10 passed in 0.12s", true),
+        ("pytest -q", "no tests ran in 0.01s", false),
+        ("npm test", "\u{2139} tests 10\n\u{2139} pass 10", true),
+        ("npm test", "Tests:       10 passed, 10 total", true),
+        ("npm test", "touched a.js, 10 tests green", true),
+    ] {
+        let config = json!({"commands": {"test": "none"}, "cells": {"cap_proof_mode": "enforce"}});
+        let project = Project::new(&config);
+        let cell = json!({
+            "id": "lab-1", "feature": "lab", "title": "t", "lane": "tiny", "role": "code", "status": "claimed",
+            "deps": [], "decisions": [], "files": ["a/one.txt"], "action": "a", "verify": verify,
+            "must_haves": {"truths": ["t"], "why": "w", "out_of_scope": [], "prohibitions": []},
+            "behavior_change": false, "trace": {"worker": "w1"},
+        });
+        project.write(".bee/cells/lab-1.json", &cell.to_string());
+        project.git(&["commit", "-q", "--allow-empty", "-m", "work\n\ncell: lab-1"]);
+        let report = json!({
+            "outcome": "o", "commit": "c", "files": ["a/one.txt"], "deviations": [],
+            "tests": format!("{verify} \u{2014} green:unit \u{2014} {proof}"),
+        });
+        let said = project.bee(&[
+            "cells", "finish", "--id", "lab-1", "--outcome", "o", "--files", "a/one.txt", "--no-principle-used",
+            "--no-knowledge-used", "--report", &report.to_string(),
+        ]);
+        assert_eq!(said.code == 0, capped, "{verify}, {proof}: {}", said.all());
+        assert_eq!(said.all().contains("0 tests run"), !capped, "{verify}, {proof}: {}", said.all());
+    }
+}
+
+#[test]
 fn affected_documents_and_a_dry_run_run_nothing_and_write_no_record() {
     let project = Project::new(&two_areas());
     project.write("docs/note.txt", "note\n");
@@ -366,6 +418,68 @@ fn deep_run_goes_from_never_started_to_due_to_quiet_and_the_risk_mark_needs_its_
     let (code, item) = project.deep_due();
     assert_eq!((code, &item["reasons"], &item["info"]), (0, &json!([]), &json!([])));
     assert_eq!(project.bee(&["deep-verify", "check"]).code, 0);
+}
+
+#[test]
+fn deep_a_run_of_an_equal_range_is_accepted_and_never_quiets_the_due_signal() {
+    let project = Project::new(&deep(None));
+    assert_eq!(project.bee(&["deep-verify", "start"]).code, 0);
+    let from = project.head();
+    let to = project.commit("a/one.txt", "changed\n");
+    for same in [&from, &to] {
+        let marks = project.record(same, same, "all", "clean", "0", "0");
+        assert_eq!(marks["schedule"], json!(from), "{marks}");
+        let (code, item) = project.deep_due();
+        assert_eq!((code, codes(&item, "reasons")), (10, vec!["unverified_commits".to_string()]), "{item}");
+        assert_eq!(item["last_run"], Value::Null, "{item}");
+    }
+
+    project.record(&from, &to, "all", "clean", "0", "0");
+    let (code, real) = project.deep_due();
+    assert_eq!(code, 0, "{real}");
+    assert!(real["last_run"]["note"].as_str().unwrap().contains(&to), "{real}");
+    let next = project.commit("a/one.txt", "changed again\n");
+    project.record(&next, &next, "all", "clean", "0", "0");
+    let (_, after) = project.deep_due();
+    assert_eq!(after["last_run"], real["last_run"], "{after}");
+    assert_eq!(codes(&after, "info"), ["unverified_commits", "cadence_not_elapsed"]);
+}
+
+#[test]
+fn deep_record_refuses_a_from_that_is_on_a_side_branch() {
+    let project = Project::new(&deep(None));
+    let base = project.head();
+    project.git(&["switch", "-q", "-c", "side"]);
+    let side = project.commit("a/side.txt", "side\n");
+    project.git(&["switch", "-q", "main"]);
+    assert_eq!(project.bee(&["deep-verify", "start"]).code, 0);
+    let to = project.commit("a/one.txt", "changed\n");
+    let store = project.root.join(".bee/deep-verify.jsonl");
+    let before = std::fs::read(&store).unwrap();
+    project.write("docs/report.md", "report\n");
+    let said = project.bee(&[
+        "deep-verify", "record", "--from", &side, "--to", &to, "--scope", "all", "--outcome", "clean", "--faults", "0",
+        "--serious", "0", "--actor", "bot", "--report", "docs/report.md",
+    ]);
+    assert_eq!(said.code, 1, "{}", said.all());
+    assert!(said.err.contains("is not an ancestor of --to"), "{}", said.all());
+    assert_eq!(std::fs::read(&store).unwrap(), before);
+    assert_eq!(project.record(&base, &to, "all", "clean", "0", "0")["schedule"], json!(to));
+}
+
+#[test]
+fn deep_upkeep_warns_on_stderr_and_keeps_its_json_for_a_wrong_config_value() {
+    let project = Project::new(&json!({"deep_verify": {
+        "enabled": true, "cadence_hours": "24", "risk_paths": "risk/**",
+    }}));
+    let said = project.bee(&["upkeep", "due", "--kind", "deep", "--json"]);
+    assert_eq!(said.code, 10, "{}", said.all());
+    assert_eq!(codes(&said.json()["items"][0], "reasons"), ["never_started"]);
+    for key in ["deep_verify.risk_paths", "deep_verify.cadence_hours"] {
+        assert!(said.err.contains(key), "no {key} in {}", said.err);
+    }
+    let general = project.bee(&["upkeep", "due", "--json"]);
+    assert!(!general.err.contains("deep_verify"), "{}", general.err);
 }
 
 #[test]
