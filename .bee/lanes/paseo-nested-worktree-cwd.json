@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "2. **Các file `.opencode/` còn lại:** để nguyên hay xóa? Tôi đề nghị để nguyên. Nếu bạn không trả lời, tôi sẽ không động vào.",
-    "asked_at": "2026-12-23T23:34:51.076Z",
-    "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
+    "subject": "Bạn chưa cần làm gì thêm. Tôi sẽ báo khi bản mới ra và khi nâng cấp xong.",
+    "asked_at": "2026-12-24T02:04:28.471Z",
+    "session": "f04e2479-82f9-4353-94ee-12161569efd2"
   },
   "route": {
     "class": "bugfix",

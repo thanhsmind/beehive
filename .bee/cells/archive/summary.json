@@ -2968,5 +2968,10 @@
     "capped": 6,
     "dropped": 0,
     "archived_at": "2026-12-23T23:12:54.322Z"
+  },
+  "deep-verify-stage": {
+    "capped": 10,
+    "dropped": 0,
+    "archived_at": "2026-12-24T02:05:04.579Z"
   }
 }
