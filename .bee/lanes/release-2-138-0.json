@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "release-2-138-0",
   "mode": "tiny",
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"release-2-138-0\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"release-2-138-0\" (lane).",
+  "next_action": "bee close finished \"release-2-138-0\" — feature is closed.",
   "created_at": "2026-12-24T02:05:26.005Z",
-  "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "[2] `gh run view 51489225368 --json jobs`",
-    "asked_at": "2026-12-24T02:16:53.091Z",
-    "session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6"
-  },
+  "run_state": null,
+  "waiting_on": null,
   "route": {
     "class": "release",
     "lane": "small",
