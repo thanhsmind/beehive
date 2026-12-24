@@ -201,8 +201,72 @@ fn proof_reports_failed_tests(proof: &str) -> bool {
     })
 }
 
+fn go_tests_run(proof: &str) -> Option<u64> {
+    let (mut tagged, mut untagged, mut warnings, mut seen) = (0u64, 0u64, 0u64, false);
+    for line in proof.lines() {
+        if line.starts_with("testing: warning: no tests to run") {
+            warnings += 1;
+            continue;
+        }
+        let mut words = line.split_whitespace();
+        let status = words.next().filter(|w| line.starts_with(*w));
+        let (Some(status), Some(_package)) = (status, words.next()) else { continue };
+        match status {
+            "?" if line.trim_end().ends_with("[no test files]") => seen = true,
+            "ok" if words.next().is_some_and(is_go_duration) => {
+                seen = true;
+                if line.trim_end().ends_with("[no tests to run]") {
+                    tagged += 1;
+                } else {
+                    untagged += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    seen.then(|| untagged.saturating_sub(warnings.saturating_sub(tagged)))
+}
+
+fn is_go_duration(word: &str) -> bool {
+    word == "(cached)" || word.strip_suffix('s').is_some_and(|n| n.parse::<f64>().is_ok())
+}
+
+fn node_tests_run(proof: &str) -> Option<u64> {
+    proof
+        .lines()
+        .filter_map(|line| line.strip_prefix("\u{2139} tests ").or_else(|| line.strip_prefix("# tests ")))
+        .filter_map(|count| count.trim_end().parse::<u64>().ok())
+        .reduce(u64::saturating_add)
+}
+
+fn jest_or_vitest_tests_run(proof: &str) -> Option<u64> {
+    proof
+        .lines()
+        .map(str::trim)
+        .filter_map(|line| {
+            if line.starts_with("No tests found, exiting with code 0")
+                || line.starts_with("No test files found, exiting with code 0")
+            {
+                return Some(0);
+            }
+            let jest = line.starts_with("Tests:") && line.ends_with(" total");
+            let vitest = line.starts_with("Tests  ") && line.ends_with(')');
+            (jest || vitest).then(|| {
+                line.split([',', '|', '('])
+                    .flat_map(|part| [count_before(part, " passed"), count_before(part, " failed")])
+                    .flatten()
+                    .sum()
+            })
+        })
+        .reduce(u64::saturating_add)
+}
+
 pub(crate) fn proof_ran_zero_tests(verify: &str, proof: &str) -> bool {
-    if let Some(total) = libtest_tests_run(proof) {
+    let counted = [libtest_tests_run, go_tests_run, node_tests_run, jest_or_vitest_tests_run]
+        .iter()
+        .filter_map(|count| count(proof))
+        .reduce(u64::saturating_add);
+    if let Some(total) = counted {
         return total == 0;
     }
     if has_zero_count_phrase(proof, "0 passed") || has_zero_count_phrase(proof, "running 0 tests") {
