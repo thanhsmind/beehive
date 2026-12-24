@@ -36,13 +36,16 @@ plain() {
   printf '%s' "${text:0:$NAME_CHARS}"
 }
 
+is_version_tag() {
+  [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]*)?$ ]]
+}
+
 release_tag() {
   local candidate="$RUN_BRANCH"
-  if ! [[ "$candidate" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]*)?$ ]]; then
-    [ "$RUN_WORKFLOW" = "Release binaries" ] || return 0
+  if [ "$RUN_WORKFLOW" = "Release binaries" ] && is_version_tag "${RUN_TITLE##* }"; then
     candidate="${RUN_TITLE##* }"
-    [[ "$candidate" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]*)?$ ]] || return 0
   fi
+  is_version_tag "$candidate" || return 0
   printf '%s' "$candidate"
 }
 

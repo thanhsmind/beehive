@@ -381,6 +381,39 @@ fn a_green_manual_release_binaries_run_notes_the_release_of_its_tag_input() {
     assert!(notes.contains("- CI result, Release binaries: green ("), "{notes}");
 }
 
+fn run_with_a_start_tag_and_another_tag_input(conclusion: &'static str, result: &str) -> World {
+    let world = World::new();
+    world.run(&Run { conclusion, branch: "v1.2.0", ..MANUAL_BINARIES_RUN });
+    let calls = world.read("calls");
+    assert!(calls.contains("release edit v1.1.0"), "{calls}");
+    assert!(!calls.contains("v1.2.0"), "{calls}");
+    let notes = world.read("notes");
+    let line = format!("- CI result, Release binaries: {result} (");
+    assert!(notes.contains(&line), "{notes}");
+    world
+}
+
+#[test]
+fn the_tag_input_of_a_red_manual_release_binaries_run_wins_over_its_start_tag() {
+    let world = run_with_a_start_tag_and_another_tag_input("failure", "red");
+    assert_eq!(world.issues()[0]["title"], "verify-red: Release binaries is red on v1.1.0");
+}
+
+#[test]
+fn the_tag_input_of_a_green_manual_release_binaries_run_wins_over_its_start_tag() {
+    let world = run_with_a_start_tag_and_another_tag_input("success", "green");
+    assert_eq!(world.issues().len(), 0);
+}
+
+#[test]
+fn a_release_binaries_title_with_no_version_tag_keeps_the_tag_of_the_branch() {
+    let world = World::new();
+    world.run(&Run { name: "Release 1.2.0", title: "Release 1.2.0", ..BINARIES_RUN });
+    assert_eq!(world.issues()[0]["title"], "verify-red: Release binaries is red on v1.2.0");
+    let calls = world.read("calls");
+    assert!(calls.contains("release edit v1.2.0"), "{calls}");
+}
+
 #[test]
 fn a_manual_release_binaries_run_with_no_tag_in_its_title_touches_no_release() {
     let world = World::new();

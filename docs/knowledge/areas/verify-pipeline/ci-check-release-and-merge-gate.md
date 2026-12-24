@@ -58,6 +58,8 @@ Read when: a `verify-red` issue is missing, doubled, or names no test.
 
 `ci-result` knows a watched run by the path of its workflow file, never by its name. GitHub puts the `run-name` of a workflow in `workflow_run.name`, so the name of a Release binaries run holds the tag, and a match on the name stopped with `RUN_WORKFLOW is not a watched workflow` while the test fed the bare name and stayed green. The test therefore builds the environment from the `env` lines of `ci-result.yml` and a payload shaped as GitHub sends it.
 
+For a Release binaries run the version tag that ends `display_title` comes before the branch. A manual run can start on one tag and name another in its input; `head_branch` then holds the start tag, and reading it first put the result on the wrong release. The branch still counts when the title ends in no version tag, as on a run older than the `run-name`. CI and Windows never read the title, because theirs is free text. This holds only while the `run-name` of `release-binaries.yml` ends with the tag.
+
 Its concurrency group is per head branch with `queue: max`. The default queue keeps one pending run, so the three workflows of one tag would drop one of them and its bug. A wait for a release that is not there yet holds the group for up to 30 minutes.
 
 A run that is not a `v*` tag run, a nightly or a manual run files nothing. A `v*` push is taken as a tag run by the form of the name.
