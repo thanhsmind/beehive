@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"ci-result-run-name\" started at phase \"planning\" (lane).",
-  "next_action": "Continue bee-planning for \"ci-result-run-name\" (lane).",
+  "next_action": "Merged into main at 67f5ae8; capture what settled, then bee close --feature ci-result-run-name, then write the handoff and continue in this session.",
   "created_at": "2026-12-24T02:49:41.718Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -457,14 +457,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-24T03:04:05.911Z",
-    "branch": "wt/ci-result-run-name",
-    "worktree_id": "ci-result-run-name",
-    "uat": "pending",
-    "blocked_by": [
-      "scribing-debt"
-    ]
   }
 }
