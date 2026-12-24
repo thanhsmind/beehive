@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Bạn chưa cần làm gì. Đừng tự chạy lệnh nâng cấp trong lúc này.",
-    "asked_at": "2026-12-23T23:12:06.147Z",
+    "subject": "2. **Các file `.opencode/` còn lại:** để nguyên hay xóa? Tôi đề nghị để nguyên. Nếu bạn không trả lời, tôi sẽ không động vào.",
+    "asked_at": "2026-12-23T23:34:51.076Z",
     "session": "47bfb212-2488-45ba-9cba-99ace3847ec2"
   },
   "route": {

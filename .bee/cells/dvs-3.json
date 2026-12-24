@@ -56,20 +56,162 @@
     ]
   },
   "behavior_change": true,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "worker": "dvs-w3b",
+    "outcome": "Tester faults F3 and F4 are fixed",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/workflow-state/deep-verify.md"
+    ],
+    "deviations": [
+      "--from equal to --to is still accepted by record; it could quiet the due signal, so the cadence now ignores every run whose range is empty or swapped instead of refusing it at record, which also covers commits that arrive after the record; such a row no longer shows as last_run",
+      "upkeep due prints the config warnings on stderr only; its JSON is unchanged",
+      "Wrong types: release_gate was already named by check; enabled and cadence_hours were silent and now warn in upkeep due",
+      "Updated docs/knowledge/areas/workflow-state/deep-verify.md, outside the cell files",
+      "Advisor not consulted: no open question and no Agent tool",
+      "sync-ack: Narrow fix to deep_verify behavior; the owning concept deep-verify.md is updated in the same commit"
+    ],
     "friction": null,
-    "capped_at": null,
-    "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
-  }
+    "capped_at": "2026-12-24T00:39:38.553Z",
+    "behavior_change": true,
+    "verification_evidence": "98 passed; deep_verify_stage 15 passed; clippy -D warnings clean; built binary driven in a throwaway repo, output in .bee/tmp/dvs/evidence/dvs-3-f34-smoke.log; full suite not run",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- deep_verify upkeep_group audit",
+    "claimed_at": "2026-12-24T00:32:42.064Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/deep-verify.md"
+    ],
+    "sync_ack": "Narrow fix to deep_verify behavior; the owning concept deep-verify.md is updated in the same commit",
+    "mistakes": [
+      {
+        "wrong": "The test repo helper in deep_verify.rs ran git add -A, which committed the store to a side branch and removed it on switch",
+        "better": "the helper should add only the named paths",
+        "fix_at": "none"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/eval-upkeep.md",
+        "changed": "deep follows the eval kind and its cadence, but reads its last run from the store and stays outside the default list"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "a wrong config type is named by pure functions at the read edge, so check, range and upkeep due report one message"
+      }
+    ],
+    "changed_lines": 156,
+    "report": {
+      "outcome": "A wrong deep_verify value now warns or refuses, record refuses a --from after --to, and an empty or swapped run range delays no due signal",
+      "commit": "715959a8b09ed8531287f42b34788c017b99656d",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/workflow-state/deep-verify.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- deep_verify upkeep_group audit — green:live — 98 passed; deep_verify_stage 15 passed; clippy -D warnings clean; built binary driven in a throwaway repo, output in .bee/tmp/dvs/evidence/dvs-3-f34-smoke.log; full suite not run",
+      "deviations": [
+        "--from equal to --to is still accepted by record; it could quiet the due signal, so the cadence now ignores every run whose range is empty or swapped instead of refusing it at record, which also covers commits that arrive after the record; such a row no longer shows as last_run",
+        "upkeep due prints the config warnings on stderr only; its JSON is unchanged",
+        "Wrong types: release_gate was already named by check; enabled and cadence_hours were silent and now warn in upkeep due",
+        "Updated docs/knowledge/areas/workflow-state/deep-verify.md, outside the cell files",
+        "Advisor not consulted: no open question and no Agent tool"
+      ],
+      "mistakes": [],
+      "patch_id": "93c986a6a0185c32402f8ccf8837a671f1a6068e"
+    },
+    "found": null,
+    "warnings": [
+      "advisory: this cap's commit changes 156 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-24T00:26:48.432Z",
+    "reopened_reason": "Tester faults F3 and F4: a risk_paths value that is not a list passes with no word, and record accepts a from after to. See reports/dvs-6.md.",
+    "no_mistakes": true,
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A finished all run moves the schedule mark, and the next range starts there",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs"
+          },
+          {
+            "requirement": "A risky path with no covering run stays in risk_first through any number of releases",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs"
+          },
+          {
+            "requirement": "A serious fault takes the risk mark back, and a clean risk run from range --risk moves it again",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs"
+          },
+          {
+            "requirement": "With the default gate check exits 0 and warns; with before_release it exits 1",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs"
+          },
+          {
+            "requirement": "A blocked run or a hole leaves the marks",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs"
+          },
+          {
+            "requirement": "upkeep due with no --kind does not list deep",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs"
+          }
+        ],
+        "recorded_at": "2026-12-24T01:15:04.541Z",
+        "recorded_by": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "marks-table",
+            "status": "PASS",
+            "evidence": "the deep_verify_* unit tests and deep_verify_stage (20 passed today) cover serious then clean, clean risk then serious, blocked, hole, void and rewritten history"
+          },
+          {
+            "id": "gate-exit-codes",
+            "status": "PASS",
+            "evidence": "deep_check_exit_code_follows_the_gate_with_and_without_a_baseline_and_writes_nothing, green today"
+          },
+          {
+            "id": "F3-F4",
+            "status": "PASS",
+            "evidence": "Recheck section of dvs-6.md: a wrong risk_paths value warns or refuses, and a --from after --to exits 1 with the store unchanged"
+          },
+          {
+            "id": "upkeep-list",
+            "status": "PASS",
+            "evidence": "deep_upkeep_is_absent_when_disabled_and_from_the_general_list, green today"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-24T01:15:04.826Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

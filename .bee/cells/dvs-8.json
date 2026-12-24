@@ -60,20 +60,233 @@
     ]
   },
   "behavior_change": true,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "worker": "dvs-w8b",
+    "outcome": "A cancelled run whose job passed its time limit now files a bug and writes red in the release line; a replaced run stays no result",
+    "files_changed": [
+      ".bee/config.json",
+      ".github/workflows/ci-result.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/release-binaries.yml",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "docs/knowledge/areas/verify-pipeline/index.md",
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/verify-pipeline/suite-topology-and-discovery.md",
+      "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md",
+      "docs/knowledge/patterns/20261218-a-release-tagged-while-required-ci-is-red-on-the-same-sha.md",
+      "packages/bee-rs/crates/bee/src/verbs/ci_group.rs",
+      "packages/bee-rs/crates/bee/tests/ci_result.rs",
+      "packages/bee-rs/crates/bee/tests/proof_gate.rs",
+      "packages/bee-rs/crates/bee/tests/publish_assets.rs",
+      "scripts/ci-result.sh",
+      "scripts/publish-assets.sh",
+      "scripts/release.sh"
+    ],
+    "deviations": [
+      "Rewrote the two release-order pin tests in verbs/ci_group.rs (outside the cell files): D8 (8c32a518) removes the CI wait they pinned",
+      "Leader extra work: test_impact rules gained hooks::cli_shape:: for skills and documents, a new rule for docs/**, README.md, LLM.md, INSTALL.md, and the two new test targets for scripts and workflows",
+      "The state read after the file check uses .bee/bin/bee, not RELEASE_BEE: it exists on every path including a resume, where RELEASE_BEE is not built",
+      "ci-result concurrency uses queue: max, because the default queue keeps one pending run and would drop a red run of the same tag",
+      "release-binaries.yml gained run-name so a manual run carries its tag to ci-result",
+      "A public release with no SHA256SUMS gets one computed from the files the release holds",
+      "The publish job checks out the workflow ref and fetches the tag, so a manual run of an old tag still has the publish script",
+      "Edited docs/config-reference.md and two pattern signature sources that this change made false",
+      "sync-ack: Rework of the timeout case only: the listed concepts were not reviewed and are not confirmed; another worker owns docs/knowledge at this time"
+    ],
     "friction": null,
-    "capped_at": null,
-    "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
-  }
+    "capped_at": "2026-12-24T00:09:29.140Z",
+    "behavior_change": true,
+    "verification_evidence": "18, 20 and 9 passed; clippy -D warnings clean on ci_result; fake gh only",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test proof_gate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test publish_assets",
+    "claimed_at": "2026-12-24T00:08:05.364Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+      "docs/knowledge/areas/project/overview.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "docs/knowledge/areas/verify-pipeline/index.md",
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/verify-pipeline/suite-topology-and-discovery.md",
+      "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md",
+      "docs/knowledge/patterns/20261218-a-release-tagged-while-required-ci-is-red-on-the-same-sha.md"
+    ],
+    "sync_ack": "Rework of the timeout case only: the listed concepts were not reviewed and are not confirmed; another worker owns docs/knowledge at this time",
+    "mistakes": [
+      {
+        "wrong": "Wrote the edit script under /tmp and the write guard denied the whole command",
+        "better": "keep scratch scripts in .bee/tmp of the worktree",
+        "fix_at": "none"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "changed": "rewrote its release order and kept the single CI reader for the state print"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 107,
+    "report": {
+      "outcome": "A cancelled run whose job passed its time limit now files a bug and writes red in the release line; a replaced run stays no result",
+      "commit": "cdccacd444747f2744bf8a3e2674cc21bc19a6cc",
+      "files": [
+        ".bee/config.json",
+        ".github/workflows/ci-result.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release-binaries.yml",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+        "docs/knowledge/areas/project/overview.md",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "docs/knowledge/areas/verify-pipeline/index.md",
+        "docs/knowledge/areas/verify-pipeline/overview.md",
+        "docs/knowledge/areas/verify-pipeline/suite-topology-and-discovery.md",
+        "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md",
+        "docs/knowledge/patterns/20261218-a-release-tagged-while-required-ci-is-red-on-the-same-sha.md",
+        "packages/bee-rs/crates/bee/src/verbs/ci_group.rs",
+        "packages/bee-rs/crates/bee/tests/ci_result.rs",
+        "packages/bee-rs/crates/bee/tests/proof_gate.rs",
+        "packages/bee-rs/crates/bee/tests/publish_assets.rs",
+        "scripts/ci-result.sh",
+        "scripts/publish-assets.sh",
+        "scripts/release.sh"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test proof_gate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test publish_assets — green:unit — 18, 20 and 9 passed; clippy -D warnings clean on ci_result; fake gh only",
+      "deviations": [
+        "Rewrote the two release-order pin tests in verbs/ci_group.rs (outside the cell files): D8 (8c32a518) removes the CI wait they pinned",
+        "Leader extra work: test_impact rules gained hooks::cli_shape:: for skills and documents, a new rule for docs/**, README.md, LLM.md, INSTALL.md, and the two new test targets for scripts and workflows",
+        "The state read after the file check uses .bee/bin/bee, not RELEASE_BEE: it exists on every path including a resume, where RELEASE_BEE is not built",
+        "ci-result concurrency uses queue: max, because the default queue keeps one pending run and would drop a red run of the same tag",
+        "release-binaries.yml gained run-name so a manual run carries its tag to ci-result",
+        "A public release with no SHA256SUMS gets one computed from the files the release holds",
+        "The publish job checks out the workflow ref and fetches the tag, so a manual run of an old tag still has the publish script",
+        "Edited docs/config-reference.md and two pattern signature sources that this change made false"
+      ],
+      "mistakes": [
+        "Wrote the edit script under /tmp and the write guard denied the whole command — keep scratch scripts in .bee/tmp of the worktree — none"
+      ],
+      "found": [
+        "knowledge_ratchet is red at HEAD before this change (dangling_code_path 348 over 347, not_canonical 66 over 65); a clean clone of 8fd23cd85 gives the same findings",
+        "critical_signatures doctrine test is red: commit 8fd23cd85 removed the sentence that pattern 20260818-a-green-count-is-not-evidence quotes from .bee/expertise/tests/patterns/proving-the-code-under-test-ran.md",
+        "hooks::cli_shape is red only on the known docs/history/deep-verify-stage/plan.md",
+        "test_impact does not select critical_signatures or knowledge_ratchet, which read scripts and documents",
+        "Not verified on GitHub: the three workflows have only a YAML parse and text pins; actionlint is not installed",
+        "Not verified: editing the notes of an older release is assumed to leave the Latest flag alone",
+        "Read only on GitHub: job 155111558646 of run 50288248033 matches the new annotation filter; the changed workflow did not run on GitHub",
+        "The rework changes no docs/knowledge file: another worker owns docs/knowledge at this time"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md — rewrote its release order and kept the single CI reader for the state print"
+      ],
+      "baseline": "the new tests on c90c26e9f: 13 passed, 5 failed",
+      "patch_id": "59f21697c9f6659c3d89100e41f5056141e7b9c2"
+    },
+    "found": [
+      "knowledge_ratchet is red at HEAD before this change (dangling_code_path 348 over 347, not_canonical 66 over 65); a clean clone of 8fd23cd85 gives the same findings",
+      "critical_signatures doctrine test is red: commit 8fd23cd85 removed the sentence that pattern 20260818-a-green-count-is-not-evidence quotes from .bee/expertise/tests/patterns/proving-the-code-under-test-ran.md",
+      "hooks::cli_shape is red only on the known docs/history/deep-verify-stage/plan.md",
+      "test_impact does not select critical_signatures or knowledge_ratchet, which read scripts and documents",
+      "Not verified on GitHub: the three workflows have only a YAML parse and text pins; actionlint is not installed",
+      "Not verified: editing the notes of an older release is assumed to leave the Latest flag alone",
+      "Read only on GitHub: job 155111558646 of run 50288248033 matches the new annotation filter; the changed workflow did not run on GitHub",
+      "The rework changes no docs/knowledge file: another worker owns docs/knowledge at this time"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": "the new tests on c90c26e9f: 13 passed, 5 failed",
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-24T00:08:04.676Z",
+    "reopened_reason": "A job that passes its time limit gives the run conclusion cancelled (Windows run 50288248033), and ci-result.sh files no bug for it. CONTEXT.md says a timeout failure is covered.",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The release tags with no CI read before it",
+            "artifact": ".github/workflows/release-binaries.yml"
+          },
+          {
+            "requirement": "The release output never shows an unfinished run as passed",
+            "artifact": ".github/workflows/ci-result.yml"
+          },
+          {
+            "requirement": "One set of failed tests has one open issue, with the version and the test names",
+            "artifact": ".github/workflows/ci-result.yml"
+          },
+          {
+            "requirement": "A failed build leaves the older release as Latest",
+            "artifact": ".github/workflows/release-binaries.yml"
+          },
+          {
+            "requirement": "A release is public while both Mac jobs still wait for a runner",
+            "artifact": ".github/workflows/release-binaries.yml"
+          },
+          {
+            "requirement": "A failed Mac build files a bug and leaves the release public",
+            "artifact": ".github/workflows/release-binaries.yml"
+          },
+          {
+            "requirement": "A rerun never changes a public Linux or Windows file or SHA256SUMS",
+            "artifact": ".github/workflows/release-binaries.yml"
+          },
+          {
+            "requirement": "A run for an older tag never takes Latest",
+            "artifact": ".github/workflows/release-binaries.yml"
+          },
+          {
+            "requirement": "A resume ends green when the release is already complete",
+            "artifact": ".github/workflows/release-binaries.yml"
+          }
+        ],
+        "recorded_at": "2026-12-24T01:15:04.731Z",
+        "recorded_by": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "no-ci-wait",
+            "status": "PASS",
+            "evidence": "ci_check_release_sh_reads_no_ci_before_it_pushes_the_tag, first report; the workflows were read against D8, D10 and D11"
+          },
+          {
+            "id": "one-bug-per-failure",
+            "status": "PASS",
+            "evidence": "ci_result: 18 passed today; the first report drove ci-result.sh against five real runs with the writes captured to a file"
+          },
+          {
+            "id": "publish-order",
+            "status": "PASS",
+            "evidence": "publish_assets 9 passed and proof_gate 20 passed in the first report; code not changed since. No real release ran"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-24T01:15:04.851Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

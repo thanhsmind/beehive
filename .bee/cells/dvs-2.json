@@ -47,20 +47,148 @@
     ]
   },
   "behavior_change": true,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "worker": "dvs-w2",
+    "outcome": "The merge door accepts a covering affected test record; a full selection still needs a full record",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+      "packages/bee-rs/crates/bee/tests/merge_full_suite.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs",
+      "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "deviations": [
+      "Edited hooks/compaction.rs and hooks/session_preamble/tests.rs outside the cell files: each pins the changed preamble string",
+      "is_bee_test_run in cells/validate.rs now also refuses bee test --affected without --dry-run, so the worker guard and the cell verify check refuse the affected run inside a cell",
+      "When the map of the worktree would select less than the map of the main checkout, the FIX line names bee test",
+      "Updated three knowledge concepts beside the merge gate concept, because they stated the old rule",
+      "The proof ran on a git archive of the commit under .bee/tmp/dvs/dvs2-proof, because uncommitted work of dvs-w3 in the shared worktree makes two command surface budget tests fail",
+      "sync-ack: cell dvs-2 changes the merge door and its refusal text only; the skill and rule text for the affected tests is the work of the skill and rules cell of this feature (deep-verify-stage plan)"
+    ],
     "friction": null,
-    "capped_at": null,
-    "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
-  }
+    "capped_at": "2026-12-23T23:38:55.714Z",
+    "behavior_change": true,
+    "verification_evidence": "cell verify on a clean export of commit e756b81ad: 513 bin tests and 18 merge tests passed, 3 ignored",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- worktree worker_guard budget validate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite",
+    "claimed_at": "2026-12-23T23:24:01.213Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+    ],
+    "sync_ack": "cell dvs-2 changes the merge door and its refusal text only; the skill and rule text for the affected tests is the work of the skill and rules cell of this feature (deep-verify-stage plan)",
+    "mistakes": [
+      {
+        "wrong": "Wrote an edit script to /tmp and the write guard denied the call",
+        "better": "feed the script to python on stdin",
+        "fix_at": "none"
+      },
+      {
+        "wrong": "Ran export BEE_AGENT_NAME before sed and the write guard read the write as another agent",
+        "better": "prefix each write command with the variable",
+        "fix_at": "doctrine"
+      }
+    ],
+    "changed_lines": 325,
+    "report": {
+      "outcome": "The merge door accepts a green affected record that covers the selection of the committed diff, requires a full record for a full selection, and leaves a project with no map unchanged",
+      "commit": "e756b81ad9884eecf0af56fa7a5584b8c5434a43",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+        "packages/bee-rs/crates/bee/tests/merge_full_suite.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs",
+        "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "docs/knowledge/areas/verify-pipeline/overview.md",
+        "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md",
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- worktree worker_guard budget validate && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test merge_full_suite — green:unit — cell verify on a clean export of commit e756b81ad: 513 bin tests and 18 merge tests passed, 3 ignored",
+      "deviations": [
+        "Edited hooks/compaction.rs and hooks/session_preamble/tests.rs outside the cell files: each pins the changed preamble string",
+        "is_bee_test_run in cells/validate.rs now also refuses bee test --affected without --dry-run, so the worker guard and the cell verify check refuse the affected run inside a cell",
+        "When the map of the worktree would select less than the map of the main checkout, the FIX line names bee test",
+        "Updated three knowledge concepts beside the merge gate concept, because they stated the old rule",
+        "The proof ran on a git archive of the commit under .bee/tmp/dvs/dvs2-proof, because uncommitted work of dvs-w3 in the shared worktree makes two command surface budget tests fail"
+      ],
+      "mistakes": [
+        "Wrote an edit script to /tmp and the write guard denied the call — feed the script to python on stdin — none",
+        "Ran export BEE_AGENT_NAME before sed and the write guard read the write as another agent — prefix each write command with the variable — doctrine"
+      ],
+      "patch_id": "57b17e44d2d1b6aded00bf8331233bee66df50d8"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A feature with a covering affected record merges",
+            "artifact": "packages/bee-rs/crates/bee/tests/merge_full_suite.rs"
+          },
+          {
+            "requirement": "A record for a smaller selection is refused with the exact command to run",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs"
+          },
+          {
+            "requirement": "A project with no test_impact map sees no change",
+            "artifact": "packages/bee-rs/crates/bee/tests/merge_full_suite.rs"
+          }
+        ],
+        "recorded_at": "2026-12-24T01:15:04.504Z",
+        "recorded_by": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "covering-record-merges",
+            "status": "PASS",
+            "evidence": "merge_full_suite: 21 passed today"
+          },
+          {
+            "id": "smaller-selection-refused",
+            "status": "PASS",
+            "evidence": "merge_full_suite.rs, with the cases malformed map, rename and a branch that narrows its own map; green today"
+          },
+          {
+            "id": "no-map-unchanged",
+            "status": "PASS",
+            "evidence": "merge door row of the contract table in dvs-6.md; code not changed since the first check"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-24T01:15:04.820Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

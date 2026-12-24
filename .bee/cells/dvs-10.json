@@ -114,7 +114,59 @@
       "patch_id": "9f190ad194dc261f0d1e3c542f068f255c7f7ff6"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Two checkouts with one target folder each run their own test program",
+            "artifact": "packages/bee-rs/crates/bee/tests/own_profile.rs"
+          },
+          {
+            "requirement": "CARGO_TARGET_DIR stays as the machine sets it",
+            "artifact": "scripts/own-profile.sh"
+          },
+          {
+            "requirement": "The declared test commands and the live smoke use the own profile",
+            "artifact": ".bee/config.json"
+          }
+        ],
+        "recorded_at": "2026-12-24T01:15:04.797Z",
+        "recorded_by": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "own-program",
+            "status": "PASS",
+            "evidence": "two_checkouts_with_one_target_folder_each_run_their_own_program_and_test; own_profile 5 of 5 in the first report"
+          },
+          {
+            "id": "target-dir-kept",
+            "status": "PASS",
+            "evidence": "the build of today went to profile wt-4b5f2820 inside the CARGO_TARGET_DIR of the machine"
+          },
+          {
+            "id": "declared-commands",
+            "status": "PASS",
+            "evidence": "the verify command of this cell ran through own-profile.sh today; proof_gate 20 passed in the first report and in the Recheck"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-24T01:15:04.863Z"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "herding job(s) named this cell but no readable session transcript (1 unreadable)"

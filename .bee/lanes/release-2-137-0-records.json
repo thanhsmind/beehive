@@ -14,7 +14,12 @@
   "next_action": "Continue bee-exploring for \"release-2-137-0-records\" (lane).",
   "created_at": "2026-12-23T23:13:12.831Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "[6] `git rev-parse HEAD origin/main`: cùng `f38a2a471`; `git diff --name-only v2.137.0 HEAD`: chỉ có `.bee/` và `docs/`",
+    "asked_at": "2026-12-23T23:14:00.345Z",
+    "session": "cfa65efd-c747-47d8-b1ae-5a7c9d15461d"
+  },
   "route": {
     "class": "release",
     "lane": "tiny",

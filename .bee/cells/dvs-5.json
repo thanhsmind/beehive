@@ -70,20 +70,237 @@
     ]
   },
   "behavior_change": true,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "worker": "dvs-w5",
+    "outcome": "The skill bee-deep-verify with schedule.sh exists, and the rule texts state the affected tests, one light tester per feature and a separate deep run",
+    "files_changed": [
+      "skills/bee-deep-verify/SKILL.md",
+      "skills/bee-deep-verify/CREATION-LOG.md",
+      "skills/bee-deep-verify/scripts/schedule.sh",
+      "packages/bee/LEADER.md",
+      "packages/bee/playbooks/leader-detail.md",
+      "packages/bee/playbooks/verb-shapes.md",
+      "skills/bee-planning/SKILL.md",
+      "skills/bee-planning/references/cells.md",
+      "skills/bee-planning/playbooks/release/release.md",
+      "skills/bee-swarming/SKILL.md",
+      "skills/bee-swarming/references/execute.md",
+      "skills/bee-swarming/references/swarming-reference.md",
+      "skills/bee-swarming/references/worker-details.md",
+      "skills/bee-hive/references/routing-and-contracts.md",
+      "skills/bee-hive/references/gates-and-delegation.md",
+      "skills/bee-hive/references/go-mode.md",
+      "skills/bee-hive/references/scout-and-ticks.md",
+      "skills/bee-shaping/references/implement-plan-template.md",
+      "skills/bee-tdd/SKILL.md",
+      "skills/bee-herding/references/role-merge.md",
+      "skills/bee-deploying/SKILL.md",
+      "skills/bee-evolving/SKILL.md",
+      "expertise/tests/patterns/proving-the-code-under-test-ran.md",
+      "packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "LEADER.md",
+      "LLM.md"
+    ],
+    "deviations": [
+      "Changed eight files outside the cell list that stated the old rule, each reserved first: worker-details.md, implement-plan-template.md, scout-and-ticks.md, playbooks/release/release.md, bee-evolving SKILL.md, go-mode.md, verb-shapes.md and LLM.md",
+      "bee-writing-skills is not fully met: no pressure scenario ran with a fresh agent, because the worker guard refuses a helper; an executed red and green of the range order stands in, and CREATION-LOG.md holds three scenarios for the leader",
+      "Advisor not consulted: this worker had no Agent tool, and the guard refuses headless claude",
+      "The regen also updated the verify-app control-bee copies and the verify_skills hashes of .bee/onboarding.json that the profile commit left behind; kept so the record matches the installed files",
+      "The co-author line names Claude Sonnet 5.6, the model that did the work, not Claude Opus 5.6 as the leader note asked",
+      "The throwaway repository is in .bee/tmp/dvs5-lab, not in /tmp: the write guard refuses a write outside the worktree",
+      "Named guess: the skill uses --corr deep-verify-<to> for a run with no task; no mail was sent, so waggledance was not seen to accept it; the skill names the fault in the reply when the send fails",
+      "The first cap was refused by SYNC_DOOR, so the second cap used --sync-ack with the reason in the cell trace",
+      "sync-ack: The commit changes only rules agents-proof-at-cap and agents-never-zero-execution-workers in packages/bee/LEADER.md, so the applied_at files of the other rules in that home need no change. Of the applied_at skill files of the two rules, only mini-brief-template.md is untouched: it names the rule and states no old text. Their applied_at knowledge concepts and the concepts that anchor the touched paths are out of scope of dvs-5 and are for cell dvs-7. The cell has affects_skills empty, but its files list names the touched skills; the other touched skill files stated the old rule."
+    ],
     "friction": null,
-    "capped_at": null,
-    "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
-  }
+    "capped_at": "2026-12-24T00:04:22.675Z",
+    "behavior_change": true,
+    "verification_evidence": "rule text and one skill; pointer_integrity, rule_index_parity, instruction_laws, skill_command_refs and the other text-pin tests also green; documented_invocations red only on the known plan.md lines",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test verb_doctrine_home && .bee/bin/bee knowledge check && .bee/bin/bee dev release-manifest --check",
+    "claimed_at": "2026-12-23T23:42:13.418Z",
+    "knowledge_delta": [],
+    "sync_ack": "The commit changes only rules agents-proof-at-cap and agents-never-zero-execution-workers in packages/bee/LEADER.md, so the applied_at files of the other rules in that home need no change. Of the applied_at skill files of the two rules, only mini-brief-template.md is untouched: it names the rule and states no old text. Their applied_at knowledge concepts and the concepts that anchor the touched paths are out of scope of dvs-5 and are for cell dvs-7. The cell has affects_skills empty, but its files list names the touched skills; the other touched skill files stated the old rule.",
+    "mistakes": [
+      {
+        "wrong": "The first throwaway repository commands wrote outside the worktree and into a nested checkout, and the write guard refused three of them",
+        "better": "make the sample files before git init and change them with git mv",
+        "fix_at": "none"
+      },
+      {
+        "wrong": "git commit --pathspec-from-file was refused by the concurrent-worker git guard, which reads only a literal -- pathspec",
+        "better": "pass the paths after -- from the start",
+        "fix_at": "none"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/deep-verify.md",
+        "changed": "the skill takes the risk range first and records it with scope risk, because a hole moves no mark"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "the full rule lives in LEADER.md and leader-detail, and the skill texts state it short and name rule agents-proof-at-cap"
+      },
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "the skill points to .bee/expertise/review.md and does not restate the review method or the fold rules"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the naive single record in a throwaway repository, saw the risk mark stay, then wrote the range order of step 2 of the skill"
+      },
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "schedule.sh checks its arguments at the start and handles exit 0, exit 10 and each other exit apart"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "each item in found about a verb was run in the throwaway repository or read in its source"
+      }
+    ],
+    "changed_lines": 2661,
+    "report": {
+      "outcome": "The skill bee-deep-verify with schedule.sh exists, and the rule texts state the affected tests, one light tester per feature and a separate deep run",
+      "commit": "8fd23cd85",
+      "files": [
+        "skills/bee-deep-verify/SKILL.md",
+        "skills/bee-deep-verify/CREATION-LOG.md",
+        "skills/bee-deep-verify/scripts/schedule.sh",
+        "packages/bee/LEADER.md",
+        "packages/bee/playbooks/leader-detail.md",
+        "packages/bee/playbooks/verb-shapes.md",
+        "skills/bee-planning/SKILL.md",
+        "skills/bee-planning/references/cells.md",
+        "skills/bee-planning/playbooks/release/release.md",
+        "skills/bee-swarming/SKILL.md",
+        "skills/bee-swarming/references/execute.md",
+        "skills/bee-swarming/references/swarming-reference.md",
+        "skills/bee-swarming/references/worker-details.md",
+        "skills/bee-hive/references/routing-and-contracts.md",
+        "skills/bee-hive/references/gates-and-delegation.md",
+        "skills/bee-hive/references/go-mode.md",
+        "skills/bee-hive/references/scout-and-ticks.md",
+        "skills/bee-shaping/references/implement-plan-template.md",
+        "skills/bee-tdd/SKILL.md",
+        "skills/bee-herding/references/role-merge.md",
+        "skills/bee-deploying/SKILL.md",
+        "skills/bee-evolving/SKILL.md",
+        "expertise/tests/patterns/proving-the-code-under-test-ran.md",
+        "packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "LEADER.md",
+        "LLM.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test verb_doctrine_home && .bee/bin/bee knowledge check && .bee/bin/bee dev release-manifest --check — green:unit — rule text and one skill; pointer_integrity, rule_index_parity, instruction_laws, skill_command_refs and the other text-pin tests also green; documented_invocations red only on the known plan.md lines",
+      "deviations": [
+        "Changed eight files outside the cell list that stated the old rule, each reserved first: worker-details.md, implement-plan-template.md, scout-and-ticks.md, playbooks/release/release.md, bee-evolving SKILL.md, go-mode.md, verb-shapes.md and LLM.md",
+        "bee-writing-skills is not fully met: no pressure scenario ran with a fresh agent, because the worker guard refuses a helper; an executed red and green of the range order stands in, and CREATION-LOG.md holds three scenarios for the leader",
+        "Advisor not consulted: this worker had no Agent tool, and the guard refuses headless claude",
+        "The regen also updated the verify-app control-bee copies and the verify_skills hashes of .bee/onboarding.json that the profile commit left behind; kept so the record matches the installed files",
+        "The co-author line names Claude Sonnet 5.6, the model that did the work, not Claude Opus 5.6 as the leader note asked",
+        "The throwaway repository is in .bee/tmp/dvs5-lab, not in /tmp: the write guard refuses a write outside the worktree",
+        "Named guess: the skill uses --corr deep-verify-<to> for a run with no task; no mail was sent, so waggledance was not seen to accept it; the skill names the fault in the reply when the send fails",
+        "The first cap was refused by SYNC_DOOR, so the second cap used --sync-ack with the reason in the cell trace"
+      ],
+      "mistakes": [
+        "The first throwaway repository commands wrote outside the worktree and into a nested checkout, and the write guard refused three of them — make the sample files before git init and change them with git mv — none",
+        "git commit --pathspec-from-file was refused by the concurrent-worker git guard, which reads only a literal -- pathspec — pass the paths after -- from the start — none"
+      ],
+      "found": [
+        "WORKSPACE_PROTOCOL.md still says the full suite runs once per feature through bee test; the owner owns the file, so it is not edited",
+        "Root LEADER.md describes the release of cell dvs-8 (no CI wait, CI state on the OK line, verify-red bug for a red run); that code was not committed when this cell committed",
+        "bee deep-verify start --again moved a newer risk mark back to the newest v* tag in the throwaway repository; the help text and the deep-verify concept say it keeps the old mark when the history holds it",
+        "A blocked row moves no mark, also with serious faults, so after a clean risk row a serious fault in a blocked all range does not hold a before_release gate",
+        ".claude/skills/bee-deploying is a hub alias stub; the hub copy of bee-deploying needs a republish at release",
+        "Root LEADER.md build notes still name git clean -fd and cargo clean on the shared cache, which the machine policy does not allow",
+        "Left untracked and ignored: .bee/tmp/dvs5-lab, /tmp/dvs5.R8f5yF (empty), .bee/reservations.json of the worktree written by onboard",
+        "The spoken line of rule agents-never-zero-execution-workers in the concept router-triage-and-the-agents-md-duplication-boundary does not name the one light tester for each feature; the concept is for cell dvs-7"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/deep-verify.md — the skill takes the risk range first and records it with scope risk, because a hole moves no mark"
+      ],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — the full rule lives in LEADER.md and leader-detail, and the skill texts state it short and name rule agents-proof-at-cap",
+        "bee-principle-one-fact-one-home — the skill points to .bee/expertise/review.md and does not restate the review method or the fold rules",
+        "bee-principle-red-before-green — ran the naive single record in a throwaway repository, saw the risk mark stay, then wrote the range order of step 2 of the skill",
+        "bee-principle-boundary-discipline — schedule.sh checks its arguments at the start and handles exit 0, exit 10 and each other exit apart",
+        "bee-principle-verify-before-reporting — each item in found about a verb was run in the throwaway repository or read in its source"
+      ],
+      "patch_id": "57e43900c48eff96816e6b491daaf9e1c6cfa45d"
+    },
+    "found": [
+      "WORKSPACE_PROTOCOL.md still says the full suite runs once per feature through bee test; the owner owns the file, so it is not edited",
+      "Root LEADER.md describes the release of cell dvs-8 (no CI wait, CI state on the OK line, verify-red bug for a red run); that code was not committed when this cell committed",
+      "bee deep-verify start --again moved a newer risk mark back to the newest v* tag in the throwaway repository; the help text and the deep-verify concept say it keeps the old mark when the history holds it",
+      "A blocked row moves no mark, also with serious faults, so after a clean risk row a serious fault in a blocked all range does not hold a before_release gate",
+      ".claude/skills/bee-deploying is a hub alias stub; the hub copy of bee-deploying needs a republish at release",
+      "Root LEADER.md build notes still name git clean -fd and cargo clean on the shared cache, which the machine policy does not allow",
+      "Left untracked and ignored: .bee/tmp/dvs5-lab, /tmp/dvs5.R8f5yF (empty), .bee/reservations.json of the worktree written by onboard",
+      "The spoken line of rule agents-never-zero-execution-workers in the concept router-triage-and-the-agents-md-duplication-boundary does not name the one light tester for each feature; the concept is for cell dvs-7"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No rule text still demands a full local suite for each feature when a map exists",
+            "artifact": "packages/bee/LEADER.md"
+          },
+          {
+            "requirement": "The skill can run from a cold start by any bot",
+            "artifact": "skills/bee-deep-verify/SKILL.md"
+          },
+          {
+            "requirement": "Each rule id still exists",
+            "artifact": "packages/bee/playbooks/leader-detail.md"
+          }
+        ],
+        "recorded_at": "2026-12-24T01:15:04.614Z",
+        "recorded_by": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "no-full-suite-rule",
+            "status": "PASS",
+            "evidence": "Recheck section: no rule text asks for a full local suite when a map exists"
+          },
+          {
+            "id": "cold-start",
+            "status": "PASS",
+            "evidence": "Recheck section, by reading: the skill can start with no other session; the schedule_dispatches_* tests are green today. No fresh agent ran the skill and nothing was dispatched for real"
+          },
+          {
+            "id": "rule-ids",
+            "status": "PASS",
+            "evidence": "Recheck section: the 22 rule markers are the same before and after; rule_index_parity and skill_command_refs passed there"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-24T01:15:04.839Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

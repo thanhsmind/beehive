@@ -45,21 +45,124 @@
   },
   "behavior_change": true,
   "regen_obligation_ack": "wave-barrier: dvs-5 starts after this cell and writes and checks the release manifest",
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "dvs-w9",
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "outcome": "Mac installer names a missing macOS file and never installs a wrong one",
+    "files_changed": [
+      "scripts/install.sh",
+      "INSTALL.md",
+      "README.md",
+      "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
+      "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md"
+    ],
+    "deviations": [
+      "Edited docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md, outside the cell files, for the knowledge delta",
+      "Added one test beyond the cell list: a non-404 download error keeps its own reason",
+      "Continued from the uncommitted edits of the earlier dvs-w9 worker",
+      "Did not load the listed principle skills",
+      "sync-ack: The 12 named concepts anchor install.sh or the tests folder and were suspect before this cell. A search of them found no claim about the installer download or Mac checksum path, the only behavior changed. They were not re-verified in full, so none was stamped confirmed."
+    ],
     "friction": null,
-    "capped_at": null,
-    "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "capped_at": "2026-12-23T23:22:39.127Z",
+    "behavior_change": true,
+    "verification_evidence": "42 passed; the real install.sh runs with a fake uname, curl, git and cargo; 5 of the 7 new Mac tests fail on the HEAD script",
+    "verify_output": "green:unit",
+    "verify_passed": true,
     "claim_session": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
-    "verify_command": null,
-    "claimed_at": "2026-12-23T22:19:48.970Z"
-  }
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test installer_contracts",
+    "claimed_at": "2026-12-23T23:14:25.516Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md"
+    ],
+    "sync_ack": "The 12 named concepts anchor install.sh or the tests folder and were suspect before this cell. A search of them found no claim about the installer download or Mac checksum path, the only behavior changed. They were not re-verified in full, so none was stamped confirmed.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 346,
+    "report": {
+      "outcome": "install.sh on a Mac names a missing macOS file, builds the release tag from source or stops with three choices, and installs only a file with a matching checksum",
+      "commit": "76127ec13",
+      "files": [
+        "scripts/install.sh",
+        "INSTALL.md",
+        "README.md",
+        "packages/bee-rs/crates/bee/tests/installer_contracts.rs",
+        "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test installer_contracts — green:unit — 42 passed; the real install.sh runs with a fake uname, curl, git and cargo; 5 of the 7 new Mac tests fail on the HEAD script",
+      "deviations": [
+        "Edited docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md, outside the cell files, for the knowledge delta",
+        "Added one test beyond the cell list: a non-404 download error keeps its own reason",
+        "Continued from the uncommitted edits of the earlier dvs-w9 worker",
+        "Did not load the listed principle skills"
+      ],
+      "mistakes": [],
+      "patch_id": "2f5ad0510933064deef83837840f2f17befa693d"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A Mac with cargo and no published file gets a clear message and a source build of the same version",
+            "artifact": "scripts/install.sh"
+          },
+          {
+            "requirement": "A Mac with no cargo stops with three choices and an unchanged target",
+            "artifact": "packages/bee-rs/crates/bee/tests/installer_contracts.rs"
+          },
+          {
+            "requirement": "A file with a missing or different checksum is never installed",
+            "artifact": "scripts/install.sh"
+          }
+        ],
+        "recorded_at": "2026-12-24T01:15:04.763Z",
+        "recorded_by": "e4f8a412-a93d-4185-9d2d-0029a9f3b1f6",
+        "commit_diff": "checked"
+      }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "mac-with-cargo",
+            "status": "PASS",
+            "evidence": "a_mac_with_cargo_builds_the_same_version_while_the_file_is_not_published, first report"
+          },
+          {
+            "id": "mac-no-cargo",
+            "status": "PASS",
+            "evidence": "a_mac_with_no_cargo_stops_with_three_choices_before_any_write, and a run with a fake uname against the real releases, first report"
+          },
+          {
+            "id": "checksum",
+            "status": "PASS",
+            "evidence": "the tests for a different and a missing checksum refuse the file; installer_contracts 42 passed in the first report. No real Mac was used"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-24T01:15:04.857Z"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

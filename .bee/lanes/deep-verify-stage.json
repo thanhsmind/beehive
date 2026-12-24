@@ -1449,5 +1449,17 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-23T15:43:16.569Z"
+  },
+  "merge_ready": {
+    "since": "2026-12-24T01:12:44.755Z",
+    "branch": "wt/deep-verify-stage",
+    "worktree_id": "deep-verify-stage",
+    "uat": "pending",
+    "blocked_by": [
+      "scribing-debt",
+      "judge-debt",
+      "leader-check",
+      "doc-deferral"
+    ]
   }
 }
