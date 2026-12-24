@@ -27,7 +27,7 @@ earlier commit or a local run, never the tagged sha.
 
 ## Why it is retired for this repo
 
-The owner decided that a beehive release does not wait for CI, and that a red run becomes a bug to fix later (deep-verify-stage D8 and D10). So "a tag on a red sha" is no longer a fault of this repo. The facts above stay true. The rule below still holds for each CI claim and for a project that keeps a CI block. The signature stays, because `critical_signatures.rs` pins this pattern and older ledger rows carry the refusal text.
+The owner decided that a beehive release does not wait for CI, and that a red run becomes a `verify-red` bug (deep-verify-stage D8 and D10). So "a tag on a red sha" is no longer a fault of this repo. The facts above stay true. The rule below still holds for each CI claim and for a project that keeps a CI block. The signature stays, because `critical_signatures.rs` pins this pattern and older ledger rows carry the refusal text.
 
 ## The rule
 

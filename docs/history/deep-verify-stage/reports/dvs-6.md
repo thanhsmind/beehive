@@ -94,7 +94,7 @@ deep: not due (cadence 24h)
 - N3. A Windows run that does not compile gives the bug text `verify-windows: Verify chain (full suite, no exclusions)`. Two different compile errors then have one fingerprint and one bug. CONTEXT.md allows this.
 - N4. After a rewritten history with no `v*` tag in the new history, `start --again` puts the risk mark at HEAD. Risky code that waited before is then no longer listed. The table in CONTEXT.md says so, and the audit row shows it.
 - N5. After the tag exists, a resumed release does not run the deep check again, so its `OK` line has no deep warning. The first run printed it.
-- N6. The merge door ignores a later commit of a mapped `.md` file, as the plan says. The knowledge concept of the merge door names this limit.
+- N6. The merge door ignores a newer commit of a mapped `.md` file, as the plan says. The knowledge concept of the merge door names this limit.
 
 ## Live run in a throwaway repository
 

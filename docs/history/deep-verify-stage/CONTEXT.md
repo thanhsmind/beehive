@@ -68,7 +68,7 @@ Two marks come from one fold over the rows, in order:
 - `record --from <sha> --to <sha> --scope all|risk --outcome clean|filed|blocked --faults <n> --serious <n> --actor <name> --report <path>`: appends one row with an id. `clean` and `filed` need a report file that exists. `clean` needs 0 faults.
 - `void --id <row> --reason <text>`: the fold ignores that row. It writes an audit row.
 - There is no waive verb. With the default gate nothing blocks. A project with the block changes `release_gate` for an urgent patch.
-- `check [--base <ref>]`: the release check. It finds the paths that match `risk_paths` and changed after the risk mark. With none it exits 0. With `after_release` it prints a warning with the count, the names, the range and the text that a later deep run takes them first, and exits 0. With `before_release` it prints the same list as a refusal with the next command, and exits 1. An unreadable range is a warning with `after_release` and exit 2 with `before_release`. With no baseline the mark is `--base`. The globs are the union of the config at the mark and the config at HEAD. It writes nothing.
+- `check [--base <ref>]`: the release check. It finds the paths that match `risk_paths` and changed after the risk mark. With none it exits 0. With `after_release` it prints a warning with the count, the names, the range and the text that the next deep run takes them first, and exits 0. With `before_release` it prints the same list as a refusal with the next command, and exits 1. An unreadable range is a warning with `after_release` and exit 2 with `before_release`. With no baseline the mark is `--base`. The globs are the union of the config at the mark and the config at HEAD. It writes nothing.
 - With `before_release`, a run with ordinary faults only does not hold a release (D7). A serious fault does.
 
 **Release with no CI wait** (D8)
@@ -100,7 +100,7 @@ Two marks come from one fold over the rows, in order:
 - `scripts/ci-result.sh` does the work, so a test can run it with a fake `gh`. Values from the event go in through the environment, never into the script text.
 - The failed tests come from the log of the failed jobs, not from the last 60 lines. With no failed test, the failed job and step stand in.
 - Fingerprint: a hash of the sorted names. An open `verify-red` issue with the same fingerprint gets one comment for each run id, and no second issue. A closed issue with that fingerprint gives a new issue, because the fault came back.
-- For a tag run, green or red, the script writes one line for each workflow in the notes of the GitHub release, so the later state is on record. When the release is not there yet, it waits up to 30 minutes. GitHub gives `cancelled` also to a run whose job passed its time limit. The script reads the job annotations: a time limit is red and files a bug. A run that a newer run replaced shows as `no result`.
+- For a tag run, green or red, the script writes one line for each workflow in the notes of the GitHub release, so the final state is on record. When the release is not there yet, it waits up to 30 minutes. GitHub gives `cancelled` also to a run whose job passed its time limit. The script reads the job annotations: a time limit is red and files a bug. A run that a newer run replaced shows as `no result`.
 - The old step in `ci.yml` goes away.
 
 **Config `deep_verify`**: `{"enabled": false, "cadence_hours": 24, "release_gate": "after_release", "risk_paths": ["<glob>"]}`

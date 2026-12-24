@@ -74,7 +74,7 @@ The door computes its own selection from the committed diff and the config of th
 
 An affected record never satisfies a selection that needs the full suite. With a map, a diff that cannot be read needs the full suite; with no map the door passes it, as it did before the map existed. A change to a shared path needs a full record even when every changed path is bookkeeping.
 
-The later-commit check ignores bookkeeping paths. A later commit of a document that a rule maps is caught only when it changes the selected commands.
+The check for commits after the record ignores bookkeeping paths. A newer commit of a document that a rule maps is caught only when it changes the selected commands.
 
 ## Upkeep sees red CI (kind ci)
 
