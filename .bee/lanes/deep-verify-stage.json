@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"deep-verify-stage\" started at phase \"planning\" (lane).",
-  "next_action": "Dispatch dvs-1 when v2.136.2 is published",
+  "next_action": "Merged into main at 8d4bd5b; reload the product and test \"deep-verify-stage\", then either approve uat (\"bee gate --name uat --approved true --lane deep-verify-stage\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-23T14:49:13.401Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: deep-verify-stage",
+    "asked_at": "2026-12-24T01:15:19.194Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "high-risk",
@@ -1449,17 +1454,5 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-23T15:43:16.569Z"
-  },
-  "merge_ready": {
-    "since": "2026-12-24T01:12:44.755Z",
-    "branch": "wt/deep-verify-stage",
-    "worktree_id": "deep-verify-stage",
-    "uat": "pending",
-    "blocked_by": [
-      "scribing-debt",
-      "judge-debt",
-      "leader-check",
-      "doc-deferral"
-    ]
   }
 }
