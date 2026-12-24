@@ -14,7 +14,7 @@ bee:
   critical: true
   signature: "required CI is not green on \\S+ — nothing tagged"
   signature_sample: "required CI is not green on ${HEAD_SHA:0:8} — nothing tagged"
-  signature_source: "scripts/release.sh:381"
+  signature_source: body
 ---
 
 # A release tagged while required CI is red on the same sha
@@ -27,9 +27,14 @@ earlier commit or a local run, never the tagged sha.
 
 ## The rule
 
-- The release gate is the required workflows on the exact release sha. A green on a parent, a
-  branch tip that moved, or a local suite is a different claim.
-- A red, cancelled, missing or other-sha run is a refusal, never a retry-later.
+- A CI claim about a release is a claim about the required workflows on the exact release sha.
+  A green on a parent, a branch tip that moved, or a local suite is a different claim.
+- A red, cancelled, missing, unfinished or other-sha run is never reported as passed.
+- The beehive release no longer refuses on it: decision D8 of deep-verify-stage lets the tag go
+  out with no CI read, and a red run files a bug instead. The merge door with
+  `ci.merge_mode: enforce` still refuses.
+- Rows recorded before that change carry the old refusal of the release script:
+  `required CI is not green on ${HEAD_SHA:0:8} — nothing tagged`.
 - Recurrence shows in the error ledger as a row whose detail names a release tag, a red required
   workflow and the sha. Count it once per event: a duplicated row is one release, not two.
 

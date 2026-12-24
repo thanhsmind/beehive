@@ -402,7 +402,7 @@ as tooling noise and is in fact the door never having run at all.
 
 Notes:
 - A command that takes the changed-file list from git itself (jest `--onlyChanged`, testmon) is the best `test` value — it stays correct with zero per-change editing. Where the runner has no such mode (Go, Rust, PHP), record the *narrow invocation shape* and let the session substitute the changed package/crate/class per change — the doctrine cares that the door stays cheap enough to run at the boundary, not which selector you use.
-- CI should run `commands.test` verbatim (bee's own `ci.yml` does exactly that with `cargo test --release`, and files a deduped `verify-red` issue on red).
+- CI should run `commands.test` verbatim (bee's own `ci.yml` does exactly that with `cargo test --release`; its `ci-result` workflow files a deduped `verify-red` issue for a red tag, nightly or manual run).
 - Where the "which tests relate to this file" answer needs a lookup, use the language's native graph (Go: `go list -deps` reversed; Rust: the crate graph; Python: testmon's coverage map). bee's own repo used to ship a derived impact registry for this; it was retired at the R6 Node cutover, because its subject was the `.mjs` suite graph and the Rust suite that replaced it runs whole in ~20s.
 
 ## `test_impact` — which tests a change needs

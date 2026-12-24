@@ -15,8 +15,8 @@ bee:
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/proof_gate.rs, packages/bee-rs/crates/bee/tests/concurrency.rs]
   anchors: [.bee/config.json, packages/bee-rs/crates/bee/tests/test_impact_map.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/tests/full_suite_verify.rs, packages/bee-rs/crates/bee/tests/proof_gate.rs, packages/bee-rs/crates/bee/tests/concurrency.rs]
-  verified_at: 2026-11-26
-  verified_commit: de12976ded84b08514bcfb6f432672994ee35f35
+  verified_at: 2026-12-24
+  verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
 
 # Verify Pipeline — Purpose, Test Execution, and Proof Discipline

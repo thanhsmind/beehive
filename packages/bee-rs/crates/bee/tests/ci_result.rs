@@ -1,0 +1,370 @@
+#![cfg(unix)]
+
+use serde_json::{json, Value};
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::process::Command;
+
+const FAKE_GH: &str = r#"#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "$STATE/calls"
+body_file=""
+notes_file=""
+previous=""
+for word in "$@"; do
+  case "$previous" in
+    --body-file) body_file="$word" ;;
+    --notes-file) notes_file="$word" ;;
+  esac
+  previous="$word"
+done
+change() {
+  jq "$@" "$STATE/issues.json" > "$STATE/issues.next"
+  mv "$STATE/issues.next" "$STATE/issues.json"
+}
+case "$1 $2" in
+  "run view")
+    case "$*" in
+      *--log-failed*) cat "$STATE/log" ;;
+      *) cat "$STATE/jobs.json" ;;
+    esac
+    ;;
+  "label create") ;;
+  "issue list") jq '[.[] | select(.state == "open") | del(.state)]' "$STATE/issues.json" ;;
+  "issue create")
+    change --rawfile body "$body_file" --arg title "$4" \
+      '. + [{number: (length + 1), title: $title, state: "open", body: $body, comments: []}]'
+    ;;
+  "issue comment")
+    change --rawfile body "$body_file" --argjson number "$3" \
+      'map(if .number == $number then .comments += [{body: $body}] else . end)'
+    ;;
+  "release view")
+    left="$(cat "$STATE/absent" 2> /dev/null || echo 0)"
+    if [ "$left" -gt 0 ]; then
+      echo "$((left - 1))" > "$STATE/absent"
+      echo "release not found" >&2
+      exit 1
+    fi
+    [ -f "$STATE/notes" ] || { echo "release not found" >&2; exit 1; }
+    case "$*" in
+      *isDraft*) echo false ;;
+      *) cat "$STATE/notes" ;;
+    esac
+    ;;
+  "release edit") cp "$notes_file" "$STATE/notes" ;;
+  *) exit 9 ;;
+esac
+"#;
+
+fn script() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(4)
+        .unwrap()
+        .join("scripts/ci-result.sh")
+}
+
+fn red_log(names: &[&str]) -> String {
+    names
+        .iter()
+        .map(|n| format!("verify\tRun verify chain\t2026-01-01T00:00:00.0000000Z test {n} ... FAILED\r\n"))
+        .chain(["verify\tRun verify chain\t2026-01-01T00:00:01.0000000Z test fine ... ok\n".to_string()])
+        .collect()
+}
+
+#[derive(Clone)]
+struct Run {
+    id: u64,
+    event: &'static str,
+    conclusion: &'static str,
+    workflow: &'static str,
+    branch: &'static str,
+    title: &'static str,
+}
+
+const TAG_RUN: Run = Run {
+    id: 100,
+    event: "push",
+    conclusion: "failure",
+    workflow: "CI",
+    branch: "v1.2.0",
+    title: "Release 1.2.0",
+};
+
+struct World {
+    dir: tempfile::TempDir,
+}
+
+impl World {
+    fn new() -> World {
+        let world = World { dir: tempfile::tempdir().unwrap() };
+        world.write("bin/gh", FAKE_GH);
+        std::fs::set_permissions(world.path("bin/gh"), std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+        world.write(".claude-plugin/plugin.json", r#"{"version":"1.2.0"}"#);
+        world.write("issues.json", "[]");
+        world.write("notes", "the release notes\n");
+        world.write("log", &red_log(&["b::second", "a::first"]));
+        world.write(
+            "jobs.json",
+            &json!({"jobs": [
+                {"name": "verify", "conclusion": "failure", "steps": [
+                    {"name": "Build the binary", "conclusion": "success"},
+                    {"name": "Run verify chain", "conclusion": "failure"},
+                ]},
+                {"name": "other", "conclusion": "success", "steps": []},
+            ]})
+            .to_string(),
+        );
+        world
+    }
+
+    fn path(&self, rel: &str) -> PathBuf {
+        self.dir.path().join(rel)
+    }
+
+    fn write(&self, rel: &str, body: &str) {
+        let path = self.path(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    fn read(&self, rel: &str) -> String {
+        std::fs::read_to_string(self.path(rel)).unwrap_or_default()
+    }
+
+    fn issues(&self) -> Vec<Value> {
+        serde_json::from_str(&self.read("issues.json")).unwrap()
+    }
+
+    fn run(&self, run: &Run) -> String {
+        let path = format!("{}:{}", self.path("bin").display(), std::env::var("PATH").unwrap());
+        let out = Command::new("bash")
+            .arg(script())
+            .current_dir(self.dir.path())
+            .env("PATH", path)
+            .env("STATE", self.dir.path())
+            .env("CI_RESULT_WAIT_SECS", "1")
+            .env("CI_RESULT_POLL_SECS", "0")
+            .env("RUN_ID", run.id.to_string())
+            .env("RUN_EVENT", run.event)
+            .env("RUN_CONCLUSION", run.conclusion)
+            .env("RUN_WORKFLOW", run.workflow)
+            .env("RUN_BRANCH", run.branch)
+            .env("RUN_TITLE", run.title)
+            .env("RUN_SHA", "0123456789abcdef")
+            .env("RUN_URL", format!("https://example.invalid/runs/{}", run.id))
+            .output()
+            .expect("bash runs");
+        let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert!(out.status.success(), "{stderr}");
+        stderr
+    }
+}
+
+fn body(issue: &Value) -> &str {
+    issue["body"].as_str().unwrap()
+}
+
+#[test]
+fn a_red_run_with_tests_files_a_bug_with_the_version_the_workflow_and_the_sorted_names() {
+    let world = World::new();
+    world.run(&TAG_RUN);
+    let issues = world.issues();
+    assert_eq!(issues.len(), 1);
+    let text = body(&issues[0]);
+    assert!(text.contains("Version: v1.2.0\n"), "{text}");
+    assert!(text.contains("Workflow: CI\n"), "{text}");
+    assert!(text.contains("```text\na::first\nb::second\n```"), "{text}");
+    assert!(!text.contains("fine"), "{text}");
+    assert!(issues[0]["title"].as_str().unwrap().contains("v1.2.0"));
+    assert!(world.read("calls").contains("--label verify-red"));
+    let notes = world.read("notes");
+    assert!(notes.contains("the release notes"), "{notes}");
+    assert!(notes.contains("- CI result, CI: red (https://example.invalid/runs/100)"), "{notes}");
+}
+
+#[test]
+fn a_test_name_from_the_log_stays_inside_its_block_and_is_cut() {
+    let world = World::new();
+    let long = "x".repeat(400);
+    world.write("log", &red_log(&["a::```\u{20}@someone", &long, "$(touch pwned) --repo other"]));
+    world.run(&TAG_RUN);
+    let issues = world.issues();
+    let text = body(&issues[0]);
+    assert_eq!(text.matches("```").count(), 2, "{text}");
+    let inside = text.split("```").nth(1).unwrap();
+    assert!(inside.contains("@someone"), "{text}");
+    assert!(inside.contains("$(touch pwned) --repo other"), "{text}");
+    assert!(!text.contains(&"x".repeat(201)), "{text}");
+    assert!(!world.path("pwned").exists());
+    assert!(!world.read("calls").contains("--repo other"));
+}
+
+#[test]
+fn a_red_run_with_no_failed_test_names_the_failed_job_and_step() {
+    let world = World::new();
+    world.write("log", "verify\tBuild\t2026-01-01T00:00:00Z error: could not compile\n");
+    world.run(&TAG_RUN);
+    let text = body(&world.issues()[0]).to_string();
+    assert!(text.contains("verify: Run verify chain"), "{text}");
+    assert!(!text.contains("other:"), "{text}");
+}
+
+#[test]
+fn a_timed_out_run_files_a_bug() {
+    let world = World::new();
+    world.write("log", "");
+    world.write(
+        "jobs.json",
+        &json!({"jobs": [{"name": "verify-windows", "conclusion": "timed_out", "steps": []}]})
+            .to_string(),
+    );
+    world.run(&Run { conclusion: "timed_out", workflow: "Windows", ..TAG_RUN });
+    let text = body(&world.issues()[0]).to_string();
+    assert!(text.contains("Result: timed_out"), "{text}");
+    assert!(text.contains("verify-windows: no failed step"), "{text}");
+}
+
+#[test]
+fn the_same_failures_again_give_one_comment_for_each_run_id_and_no_second_issue() {
+    let world = World::new();
+    world.run(&TAG_RUN);
+    world.run(&TAG_RUN);
+    assert_eq!(world.issues()[0]["comments"].as_array().unwrap().len(), 0);
+    let windows = Run { id: 200, workflow: "Windows", ..TAG_RUN };
+    world.run(&windows);
+    world.run(&windows);
+    let issues = world.issues();
+    assert_eq!(issues.len(), 1);
+    let comments = issues[0]["comments"].as_array().unwrap();
+    assert_eq!(comments.len(), 1, "{comments:?}");
+    assert!(comments[0]["body"].as_str().unwrap().contains("Workflow: Windows"));
+
+    world.write("log", &red_log(&["c::other"]));
+    world.run(&Run { id: 300, ..TAG_RUN });
+    assert_eq!(world.issues().len(), 2);
+}
+
+#[test]
+fn a_closed_issue_with_the_same_failures_gives_a_new_issue() {
+    let world = World::new();
+    world.run(&TAG_RUN);
+    let mut issues = world.issues();
+    issues[0]["state"] = json!("closed");
+    world.write("issues.json", &Value::from(issues).to_string());
+    world.run(&Run { id: 101, ..TAG_RUN });
+    let issues = world.issues();
+    assert_eq!(issues.len(), 2);
+    assert_eq!(issues[0]["comments"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn a_normal_push_and_a_pull_request_file_nothing() {
+    let world = World::new();
+    world.run(&Run { branch: "main", ..TAG_RUN });
+    world.run(&Run { branch: "v2-rewrite", ..TAG_RUN });
+    world.run(&Run { event: "pull_request", ..TAG_RUN });
+    assert_eq!(world.read("calls"), "");
+}
+
+#[test]
+fn a_nightly_or_manual_run_files_a_bug_and_writes_no_release_note() {
+    for event in ["schedule", "workflow_dispatch"] {
+        let world = World::new();
+        world.run(&Run { event, branch: "main", ..TAG_RUN });
+        let text = body(&world.issues()[0]).to_string();
+        assert!(text.contains("Version: 1.2.0, not tagged (branch `main` at 01234567)"), "{text}");
+        assert!(!world.read("calls").contains("release "), "{}", world.read("calls"));
+    }
+}
+
+#[test]
+fn a_manual_release_binaries_run_takes_its_tag_from_the_run_name() {
+    let world = World::new();
+    world.run(&Run {
+        event: "workflow_dispatch",
+        workflow: "Release binaries",
+        branch: "main",
+        title: "Release binaries v1.1.0",
+        ..TAG_RUN
+    });
+    assert!(body(&world.issues()[0]).contains("Version: v1.1.0\n"));
+    assert!(world.read("calls").contains("release edit v1.1.0"));
+}
+
+#[test]
+fn a_green_tag_run_replaces_the_line_of_its_workflow_and_files_nothing() {
+    let world = World::new();
+    world.run(&TAG_RUN);
+    world.run(&Run { id: 200, workflow: "Windows", conclusion: "success", ..TAG_RUN });
+    world.write("issues.json", "[]");
+    world.run(&Run { id: 101, conclusion: "success", ..TAG_RUN });
+    assert_eq!(world.issues().len(), 0);
+    let notes = world.read("notes");
+    let lines: Vec<&str> = notes.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            "the release notes",
+            "- CI result, Windows: green (https://example.invalid/runs/200)",
+            "- CI result, CI: green (https://example.invalid/runs/101)",
+        ]
+    );
+}
+
+#[test]
+fn a_cancelled_tag_run_shows_as_no_result_and_files_nothing() {
+    let world = World::new();
+    world.run(&Run { conclusion: "cancelled", ..TAG_RUN });
+    assert_eq!(world.issues().len(), 0);
+    assert!(world.read("notes").contains("- CI result, CI: no result"));
+}
+
+#[test]
+fn a_release_that_is_not_there_yet_is_waited_for() {
+    let world = World::new();
+    world.write("absent", "3");
+    world.run(&Run { conclusion: "success", ..TAG_RUN });
+    assert!(world.read("notes").contains("- CI result, CI: green"));
+}
+
+#[test]
+fn a_release_that_never_comes_ends_the_wait_and_keeps_the_bug() {
+    let world = World::new();
+    std::fs::remove_file(world.path("notes")).unwrap();
+    let stderr = world.run(&TAG_RUN);
+    assert!(stderr.contains("no public release v1.2.0"), "{stderr}");
+    assert_eq!(world.issues().len(), 1);
+    assert!(!world.read("calls").contains("release edit"));
+}
+
+#[test]
+fn the_workflow_watches_the_three_workflows_and_checks_out_only_the_default_branch() {
+    let root = script().ancestors().nth(2).unwrap().to_path_buf();
+    let read = |rel: &str| std::fs::read_to_string(root.join(rel)).unwrap();
+    let workflow = read(".github/workflows/ci-result.yml");
+    for (file, name) in
+        [("ci.yml", "CI"), ("windows.yml", "Windows"), ("release-binaries.yml", "Release binaries")]
+    {
+        assert!(read(&format!(".github/workflows/{file}")).starts_with(&format!("name: {name}\n")));
+        assert!(workflow.contains(&format!("\n      - {name}\n")), "{name}");
+    }
+    for needle in [
+        "actions: read",
+        "issues: write",
+        "contents: write",
+        "group: ci-result-${{ github.event.workflow_run.head_branch }}",
+        "cancel-in-progress: false",
+        "queue: max",
+        "ref: ${{ github.event.repository.default_branch }}",
+        "run: bash scripts/ci-result.sh",
+    ] {
+        assert!(workflow.contains(needle), "{needle}");
+    }
+    assert_eq!(workflow.matches("actions/checkout").count(), 1);
+    assert_eq!(workflow.matches("\n        run: ").count(), 1);
+    let ci = read(".github/workflows/ci.yml");
+    assert!(!ci.contains("issues: write") && !ci.contains("gh issue"), "{ci}");
+}

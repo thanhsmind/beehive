@@ -575,25 +575,33 @@ mod tests {
     }
 
     #[test]
-    fn ci_check_release_sh_checks_ci_before_it_tags_and_pushes_the_tag() {
+    fn ci_check_release_sh_reads_no_ci_before_it_pushes_the_tag() {
         let push_main = command_lines("git push origin main");
-        let check = command_lines("CI_OUT=\"$(\"$BEE_BIN\" ci check --sha");
         let tag = command_lines("git tag ");
         let push_tag = command_lines("git push origin \"$TAG\"");
-        assert_eq!((push_main.len(), check.len(), tag.len(), push_tag.len()), (1, 1, 1, 1));
-        assert!(push_main[0] < check[0], "main must be pushed before CI is read");
-        assert!(check[0] < tag[0], "ci check must run before git tag");
+        assert_eq!((push_main.len(), tag.len(), push_tag.len()), (1, 1, 1));
+        assert!(push_main[0] < tag[0], "main is pushed before the tag is made");
         assert!(tag[0] < push_tag[0], "the tag is pushed only after it is made");
+        let before_the_tag = &RELEASE_SH[push_main[0]..push_tag[0]];
+        for read in ["ci check", "ci_state", "gh run", "CI_WAIT", "sleep"] {
+            assert!(!before_the_tag.contains(read), "{read:?} stands between the push and the tag");
+        }
+        assert!(!RELEASE_SH.contains("BEE_RELEASE_CI_"), "the CI wait settings are gone");
     }
 
     #[test]
-    fn ci_check_release_sh_refuses_to_tag_on_a_red_or_unfinished_wait() {
-        let loop_start = RELEASE_SH.find("CI_WAIT_SECS=").expect("the wait loop");
-        let tag_at = RELEASE_SH.find("git tag \"$TAG\"").expect("the tag command");
-        let wait = &RELEASE_SH[loop_start..tag_at];
-        assert!(wait.contains("cancelled|wrong_sha"), "red, cancelled and wrong_sha must stop the release");
-        assert!(wait.matches("fail \"").count() >= 2, "a red verdict and a timeout must both fail");
-        assert!(wait.contains("BEE_RELEASE_CI_WAIT_SECS:-2700"), "the wait is bounded at 45 minutes by default");
-        assert!(wait.contains("break"), "only a pass leaves the loop");
+    fn ci_check_release_sh_waits_for_the_publish_job_and_reads_ci_one_time_after_the_files() {
+        assert!(!RELEASE_SH.contains("gh run watch"), "the whole run also holds the Mac jobs");
+        let push_tag = command_lines("git push origin \"$TAG\"");
+        let finish = command_lines("finish_release\n");
+        assert_eq!(finish.len(), 1);
+        assert!(push_tag[0] < finish[0]);
+        let wait = command_lines("wait_for_publish \"$run_id\"");
+        let read = command_lines("state=\"$(ci_state \"$HEAD_SHA\")\"");
+        let ok = command_lines("log \"OK ");
+        assert_eq!((wait.len(), read.len(), ok.len()), (1, 1, 1));
+        assert!(wait[0] < read[0], "CI is read after the files are there");
+        assert!(read[0] < ok[0]);
+        assert!(RELEASE_SH[ok[0]..].lines().next().unwrap().contains("$state"), "the OK line carries the state");
     }
 }

@@ -110,7 +110,7 @@ The full routed list of every concept is `docs/knowledge/index.md`.
 | Build | `cargo build --release --manifest-path packages/bee-rs/Cargo.toml` |
 | Full suite | `bee test`, which runs the entries of `commands.test` in `.bee/config.json` in order: `cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`, then `cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml` |
 | CI | On every push and pull request, `.github/workflows/ci.yml` (Linux) runs clippy with `-D warnings` and then the cargo test suite, in one `verify` job; `.github/workflows/windows.yml` runs the cargo test suite. |
-| Release | `scripts/release.sh <VERSION>`. With no argument, it releases the version that is in `plugin.json` and bumps nothing. With a version, it bumps the manifests, regenerates, runs the suite and the live smoke, tags, and waits for `release-binaries.yml`. |
+| Release | `scripts/release.sh <VERSION>`. With no argument, it releases the version that is in `plugin.json` and bumps nothing. With a version, it bumps the manifests, regenerates, runs the suite and the live smoke, tags, and waits for the publish job of `release-binaries.yml`, not for CI or the macOS files. |
 
 ## Dependencies that matter
 

@@ -408,6 +408,254 @@ fn the_release_checks_the_deep_debt_before_it_writes_and_repeats_the_warning_at_
     assert!(at("printf '%s\\n' \"$DEEP_WARNING\"") < at("log \"OK "));
 }
 
+#[cfg(unix)]
+const FAKE_RELEASE_GH: &str = r#"#!/usr/bin/env bash
+printf '%s\n' "$*" >> calls
+filter=""
+previous=""
+for word in "$@"; do
+  if [ "$previous" = --jq ]; then filter="$word"; fi
+  previous="$word"
+done
+case "$1 $2" in
+  "release view")
+    [ -f release.json ] || { echo "release not found" >&2; exit 1; }
+    jq -r "$filter" release.json
+    ;;
+  "run list") echo '[{"databaseId":77}]' | jq -r "$filter" ;;
+  "run view")
+    jq -r "$filter" jobs.json
+    if [ -f after.json ]; then cp after.json release.json; fi
+    ;;
+  *) exit 9 ;;
+esac
+"#;
+
+#[cfg(unix)]
+const LINUX_AND_WINDOWS_FILES: [&str; 4] = [
+    "bee-x86_64-unknown-linux-gnu",
+    "bee-aarch64-unknown-linux-gnu",
+    "bee-x86_64-pc-windows-msvc.exe",
+    "SHA256SUMS",
+];
+
+#[cfg(unix)]
+const COUNTED_JOBS: [&str; 4] = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "Attach to the release",
+];
+
+#[cfg(unix)]
+struct Tail {
+    repo: ReleaseRepo,
+}
+
+#[cfg(unix)]
+impl Tail {
+    fn new() -> Tail {
+        use std::os::unix::fs::PermissionsExt;
+        let repo = ReleaseRepo::new(serde_json::json!({}));
+        repo.write("bin/gh", FAKE_RELEASE_GH);
+        let gh = repo.dir.path().join("bin/gh");
+        std::fs::set_permissions(gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let tail = Tail { repo };
+        tail.ci(&[("CI", "completed", "success"), ("Windows", "completed", "success")]);
+        tail
+    }
+
+    fn ci(&self, runs: &[(&str, &str, &str)]) {
+        let runs: Vec<serde_json::Value> = runs
+            .iter()
+            .enumerate()
+            .map(|(i, (name, status, conclusion))| {
+                serde_json::json!({"name": name, "headSha": "abc", "status": status,
+                    "conclusion": conclusion, "databaseId": i + 1, "event": "push"})
+            })
+            .collect();
+        self.repo.write("runs.json", &serde_json::Value::from(runs).to_string());
+    }
+
+    fn release(&self, file: &str, draft: bool, assets: &[&str]) {
+        let assets: Vec<serde_json::Value> =
+            assets.iter().map(|n| serde_json::json!({"name": n})).collect();
+        self.repo.write(file, &serde_json::json!({"isDraft": draft, "assets": assets}).to_string());
+    }
+
+    fn jobs(&self, jobs: &[(&str, &str, &str)]) {
+        let jobs: Vec<serde_json::Value> = jobs
+            .iter()
+            .map(|(name, status, conclusion)| {
+                serde_json::json!({"name": name, "status": status, "conclusion": conclusion})
+            })
+            .collect();
+        self.repo.write("jobs.json", &serde_json::json!({"jobs": jobs}).to_string());
+    }
+
+    fn run(&self) -> (bool, String) {
+        let script = read(&repo_root(), "scripts/release.sh");
+        let tail = release_lines(&script, "PUBLISH_JOB=", "\nfinish_release\n");
+        let body = format!(
+            "PATH=\"$PWD/bin:$PATH\"\nexport BEE_CI_RUNS_FILE=\"$PWD/runs.json\"\n\
+             BEE_BIN=\"$BEE\"\nTAG=v1.0.1\nVERSION=1.0.1\nHEAD_SHA=abc\nDEEP_WARNING=\"\"\n\
+             PUBLISH_WAIT_SECS=0\nPUBLISH_POLL_SECS=0\n{tail}\nfinish_release"
+        );
+        let (ok, _, stderr) = self.repo.run(&release_harness(&body), None);
+        (ok, stderr)
+    }
+
+    fn calls(&self) -> String {
+        std::fs::read_to_string(self.repo.dir.path().join("calls")).unwrap_or_default()
+    }
+}
+
+#[cfg(unix)]
+fn ok_line(stderr: &str) -> &str {
+    stderr
+        .lines()
+        .find(|l| l.starts_with("release  OK "))
+        .unwrap_or_else(|| panic!("no OK line: {stderr}"))
+}
+
+#[cfg(unix)]
+#[test]
+fn a_resume_of_a_public_and_complete_release_ends_green_with_no_poll() {
+    let tail = Tail::new();
+    let mut assets = LINUX_AND_WINDOWS_FILES.to_vec();
+    assets.push("bee-aarch64-apple-darwin");
+    assets.push("bee-x86_64-apple-darwin.sha256");
+    tail.release("release.json", false, &assets);
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(!tail.calls().contains("run "), "{}", tail.calls());
+    assert!(stderr.contains("bee-aarch64-apple-darwin: there"), "{stderr}");
+    assert!(stderr.contains("bee-x86_64-apple-darwin: not there yet"), "{stderr}");
+    assert!(ok_line(&stderr).ends_with("CI: CI green, Windows green"), "{stderr}");
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unfinished_red_or_unreadable_ci_run_is_never_printed_as_green() {
+    let tail = Tail::new();
+    tail.release("release.json", false, &LINUX_AND_WINDOWS_FILES);
+
+    tail.ci(&[("CI", "in_progress", "")]);
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(ok_line(&stderr).ends_with("CI: CI not finished, Windows not finished"), "{stderr}");
+
+    tail.ci(&[("CI", "completed", "failure"), ("Windows", "completed", "cancelled")]);
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(ok_line(&stderr).ends_with("CI: CI red, Windows cancelled"), "{stderr}");
+
+    tail.repo.write("runs.json", "not a run list");
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(ok_line(&stderr).ends_with("CI: unknown"), "{stderr}");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_release_waits_for_the_publish_job_and_not_for_a_mac_job() {
+    let tail = Tail::new();
+    let mut jobs: Vec<(&str, &str, &str)> =
+        COUNTED_JOBS.iter().map(|n| (*n, "completed", "success")).collect();
+    jobs.push(("macOS aarch64-apple-darwin", "queued", ""));
+    jobs.push(("macOS x86_64-apple-darwin", "completed", "failure"));
+    tail.jobs(&jobs);
+    tail.release("after.json", false, &LINUX_AND_WINDOWS_FILES);
+    let (ok, stderr) = tail.run();
+    assert!(ok, "{stderr}");
+    assert!(tail.calls().contains("run view 77 --json jobs"), "{}", tail.calls());
+    assert!(!tail.calls().contains("run watch"), "{}", tail.calls());
+    assert!(stderr.contains("bee-aarch64-apple-darwin: not there yet"), "{stderr}");
+    ok_line(&stderr);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_counted_job_that_did_not_succeed_ends_the_release_red() {
+    for (job, conclusion) in [
+        ("x86_64-pc-windows-msvc", "failure"),
+        ("aarch64-unknown-linux-gnu", "cancelled"),
+        ("Attach to the release", "skipped"),
+        ("Attach to the release", "timed_out"),
+    ] {
+        let tail = Tail::new();
+        tail.jobs(&[(job, "completed", conclusion)]);
+        let (ok, stderr) = tail.run();
+        assert!(!ok, "{job} {conclusion}: {stderr}");
+        assert!(stderr.contains(&format!("\"{job}\" ended {conclusion}")), "{stderr}");
+        assert!(stderr.contains("gh run rerun 77 --failed"), "{stderr}");
+        assert!(!stderr.contains("release  OK "), "{stderr}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_missing_publish_job_waits_until_the_time_limit_and_a_draft_is_not_complete() {
+    let tail = Tail::new();
+    tail.jobs(&[("x86_64-unknown-linux-gnu", "completed", "success")]);
+    let (ok, stderr) = tail.run();
+    assert!(!ok, "{stderr}");
+    assert!(stderr.contains("did not finish within 0s"), "{stderr}");
+
+    let jobs: Vec<(&str, &str, &str)> =
+        COUNTED_JOBS.iter().map(|n| (*n, "completed", "success")).collect();
+    tail.jobs(&jobs);
+    tail.release("release.json", true, &LINUX_AND_WINDOWS_FILES);
+    let (ok, stderr) = tail.run();
+    assert!(!ok, "{stderr}");
+    assert!(stderr.contains("is not a public release"), "{stderr}");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_poll_reads_the_job_names_of_the_release_workflow() {
+    let script = read(&repo_root(), "scripts/release.sh");
+    let value = |key: &str| {
+        script
+            .lines()
+            .find_map(|l| l.strip_prefix(key))
+            .unwrap_or_else(|| panic!("scripts/release.sh has no {key}"))
+            .trim_matches('"')
+            .to_string()
+    };
+    let workflow = read(&repo_root(), ".github/workflows/release-binaries.yml");
+    let job = |from: &str, to: &str| {
+        let start = workflow.find(from).unwrap_or_else(|| panic!("no {from:?}"));
+        let rest = &workflow[start..];
+        rest[..rest.find(to).unwrap_or_else(|| panic!("no {to:?}"))].to_string()
+    };
+    let targets = |block: &str| -> Vec<String> {
+        block
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("target: "))
+            .map(str::to_string)
+            .collect()
+    };
+    let build = job("\n  build:\n", "\n  publish:\n");
+    let publish = job("\n  publish:\n", "\n  mac:\n");
+    let mac = workflow[workflow.find("\n  mac:\n").expect("a mac job")..].to_string();
+
+    let mut counted: Vec<String> = value("BUILD_JOBS=").split(' ').map(str::to_string).collect();
+    let mut built = targets(&build);
+    counted.sort();
+    built.sort();
+    assert_eq!(counted, built);
+    assert!(build.contains("\n    name: ${{ matrix.target }}\n"), "{build}");
+    assert!(build.contains("fail-fast: false"), "{build}");
+    assert!(publish.contains(&format!("\n    name: {}\n", value("PUBLISH_JOB="))), "{publish}");
+    assert!(publish.contains("\n    needs: build\n"), "{publish}");
+    assert!(publish.contains("bash scripts/publish-assets.sh publish \"$TAG\" dist"), "{publish}");
+    assert!(mac.contains("\n    name: macOS ${{ matrix.target }}\n"), "{mac}");
+    assert!(mac.contains("\n    needs: publish\n"), "{mac}");
+    assert!(mac.contains("fail-fast: false"), "{mac}");
+    assert_eq!(targets(&mac), ["aarch64-apple-darwin", "x86_64-apple-darwin"]);
+}
+
 #[test]
 fn each_cargo_call_of_the_release_goes_through_the_profile_of_the_checkout() {
     let script = read(&repo_root(), "scripts/release.sh");
