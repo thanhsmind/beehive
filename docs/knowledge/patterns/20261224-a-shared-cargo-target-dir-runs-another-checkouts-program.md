@@ -8,7 +8,7 @@ bee:
   id: pattern-20261224-a-shared-cargo-target-dir-runs-another-checkouts-program
   lifecycle: active
   areas: [verify-pipeline, worktree-parallelism]
-  decisions: [3e91b1dd-608d-4136-937a-b2b4bf9c8eb2]
+  decisions: ["deep-verify-stage, one build profile for each checkout (docs/history/deep-verify-stage/CONTEXT.md)"]
   sources: ["deep-verify-stage cell dvs-10: probe with two small crates, 2026-12-24"]
   polarity: pitfall
   critical: true

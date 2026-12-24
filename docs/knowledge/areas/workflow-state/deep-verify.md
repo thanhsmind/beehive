@@ -9,7 +9,7 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/workflow-state/overview.md]
-  decisions: ["3e91b1dd, ba9ce6b8, eae6feb4, 09488a83, c34b9bb9, 10fdb241, d45be5cc, f725d98c (docs/history/deep-verify-stage/CONTEXT.md)"]
+  decisions: [deep-verify-stage D1 to D7 (docs/history/deep-verify-stage/CONTEXT.md)]
   sources: [docs/history/deep-verify-stage/CONTEXT.md, docs/history/deep-verify-stage/plan.md]
   authoritative_for: "workflow-state: the deep verify store, its two marks, the release check and the deep upkeep kind"
   anchors: [packages/bee-rs/crates/bee/src/verbs/deep_verify.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
