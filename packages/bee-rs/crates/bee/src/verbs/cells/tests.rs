@@ -15296,63 +15296,8 @@ use std::time::Instant;
         assert_eq!(capped["status"], json!("capped"));
     }
 
-    fn assert_zero_verdicts(verify: &str, expected: bool, proofs: &[&str]) {
-        for proof in proofs {
-            let got = crate::verbs::cells::finish_support::proof_ran_zero_tests(verify, proof);
-            assert_eq!(got, expected, "{verify}: {proof:?}");
-        }
-    }
-
     #[test]
-    fn zero_tests_reads_the_go_package_lines() {
-        assert_zero_verdicts("go test ./...", true, &[
-            "ok  \tx\t0.002s [no tests to run]\n",
-            "ok  x  0.002s [no tests to run]",
-            "?   \tx/c\t[no test files]\n",
-            "ok  \tx/a\t(cached) [no tests to run]\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]\n",
-            "ok  \tx/a\t0.002s coverage: 0.0% of statements [no tests to run]\n",
-            "testing: warning: no tests to run\nPASS\nok  \tx/a\t0.002s\n",
-            "testing: warning: no tests to run\nPASS\nok  \tx/a\t0.002s [no tests to run]\n",
-        ]);
-        assert_zero_verdicts("go test ./...", false, &[
-            "ok  \tx/a\t0.002s\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]\n",
-            "=== RUN   TestOne\n--- PASS: TestOne (0.00s)\nPASS\nok  \tx/a\t0.001s\ntesting: warning: no tests to run\nPASS\nok  \tx/b\t0.002s [no tests to run]\n",
-            "ran 0 migrations, 0 passed\nok  \tx/a\t(cached)\n",
-            "PASS\nok  \tx/a\t0.002s\n",
-        ]);
-    }
-
-    #[test]
-    fn zero_tests_reads_the_node_summary_lines() {
-        assert_zero_verdicts("node --test", true, &[
-            "ℹ tests 0\nℹ suites 0\nℹ pass 0\nℹ fail 0\n",
-            "TAP version 13\n1..0\n# tests 0\n# pass 0\n",
-        ]);
-        assert_zero_verdicts("npm test", true, &["ℹ tests 0\nℹ pass 0\n"]);
-        assert_zero_verdicts("node --test", false, &[
-            "ℹ tests 10\nℹ pass 10\n",
-            "# tests 1\n# pass 1\n",
-            "# tests 0\nℹ tests 4\n",
-            "ok 1 - prints # tests 0\n# tests 2\n",
-        ]);
-        assert_zero_verdicts("go test ./... && node --test", false, &[
-            "ok  \tx\t0.002s [no tests to run]\nℹ tests 3\n",
-        ]);
-    }
-
-    #[test]
-    fn zero_tests_reads_the_jest_and_vitest_summaries() {
-        assert_zero_verdicts("npx jest", true, &[
-            "No tests found, exiting with code 0\n",
-            "Tests:       3 skipped, 3 total\n",
-        ]);
-        assert_zero_verdicts("npx vitest run", true, &[
-            "No test files found, exiting with code 0\n",
-            " Test Files  1 skipped (1)\n      Tests  3 skipped (3)\n",
-        ]);
-        assert_zero_verdicts("npm test", false, &[
-            "Tests:       2 skipped, 1 passed, 3 total\n",
-            "      Tests  1 failed | 2 passed (3)\n",
-            "No tests found, exiting with code 0\nTests:       5 passed, 5 total\n",
-        ]);
+    fn the_finish_check_reads_a_one_line_go_proof_as_it_did_before() {
+        let proof = "go test ./... \u{2014} green:unit \u{2014} ok  \tx/a\t0.002s\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]";
+        assert!(!crate::verbs::cells::finish_support::proof_ran_zero_tests("go test ./...", proof));
     }

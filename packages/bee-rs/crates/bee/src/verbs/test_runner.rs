@@ -47,7 +47,7 @@ use crate::roots::{resolve_store_root_any as resolve_store_root, Roots};
 use crate::state::read_config_raw;
 #[cfg(test)]
 use crate::textutil::truncate_chars_tail;
-use crate::verbs::cells::finish_support::proof_ran_zero_tests;
+use crate::verbs::cells::finish_support::{count_before, libtest_tests_run, proof_ran_zero_tests};
 use crate::verbs::test_impact::{changed_files, select, Change, Selection};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{Map, Value};
@@ -460,6 +460,132 @@ fn posix_shell() -> Option<&'static str> {
     crate::shell::posix_shell()
 }
 
+fn go_tests_run(proof: &str) -> Option<u64> {
+    let (mut tagged, mut untagged, mut warnings, mut seen) = (0u64, 0u64, 0u64, false);
+    for line in proof.lines() {
+        if is_go_cover_line_without_tests(line) {
+            seen = true;
+            continue;
+        }
+        if line.starts_with("testing: warning: no tests to run") {
+            warnings += 1;
+            continue;
+        }
+        let mut words = line.split_whitespace();
+        let status = words.next().filter(|w| line.starts_with(*w));
+        let (Some(status), Some(_package)) = (status, words.next()) else { continue };
+        match status {
+            "?" if line.trim_end().ends_with("[no test files]") => seen = true,
+            "ok" if words.next().is_some_and(is_go_duration) => {
+                seen = true;
+                if line.trim_end().ends_with("[no tests to run]") {
+                    tagged += 1;
+                } else {
+                    untagged += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    seen.then(|| untagged.saturating_sub(warnings.saturating_sub(tagged)))
+}
+
+fn is_go_duration(word: &str) -> bool {
+    word == "(cached)" || word.strip_suffix('s').is_some_and(|n| n.parse::<f64>().is_ok())
+}
+
+fn node_tests_run(proof: &str) -> Option<u64> {
+    proof
+        .lines()
+        .filter_map(|line| line.strip_prefix("\u{2139} tests ").or_else(|| line.strip_prefix("# tests ")))
+        .filter_map(|count| count.trim_end().parse::<u64>().ok())
+        .reduce(u64::saturating_add)
+}
+
+fn jest_or_vitest_tests_run(proof: &str) -> Option<u64> {
+    proof
+        .lines()
+        .map(str::trim)
+        .filter_map(|line| {
+            if line.starts_with("No tests found, exiting with code 0")
+                || line.starts_with("No test files found, exiting with code 0")
+            {
+                return Some(0);
+            }
+            let jest = line.starts_with("Tests:") && line.ends_with(" total");
+            let vitest = line.starts_with("Tests  ") && line.ends_with(')');
+            (jest || vitest).then(|| {
+                line.split([',', '|', '('])
+                    .flat_map(|part| [count_before(part, " passed"), count_before(part, " failed")])
+                    .flatten()
+                    .sum()
+            })
+        })
+        .reduce(u64::saturating_add)
+}
+
+fn is_go_cover_line_without_tests(line: &str) -> bool {
+    let columns: Vec<&str> = line.trim_end().split('\t').collect();
+    matches!(columns[..], ["", package, "", coverage]
+        if !package.is_empty() && coverage.starts_with("coverage: ") && coverage.ends_with("% of statements"))
+}
+
+fn pytest_tests_run(output: &str) -> Option<u64> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let summary = line.trim().trim_matches(['=', ' ']);
+            let (counts, duration) = summary.rsplit_once(" in ")?;
+            duration.split_whitespace().next()?.strip_suffix('s')?.parse::<f64>().ok()?;
+            if counts == "no tests ran" {
+                return Some(0);
+            }
+            let mut ran = None;
+            for part in counts.split(", ") {
+                let (number, word) = part.split_once(' ')?;
+                let number = number.parse::<u64>().ok()?;
+                if matches!(word, "passed" | "failed") {
+                    ran = Some(ran.unwrap_or(0u64).saturating_add(number));
+                }
+            }
+            ran
+        })
+        .reduce(u64::saturating_add)
+}
+
+fn strip_ansi(text: &str) -> String {
+    let mut plain = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '\u{1b}' {
+            plain.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('[') => {
+                chars.find(|c| ('@'..='~').contains(c));
+            }
+            Some(' '..='/') => {
+                chars.find(|c| ('0'..='~').contains(c));
+            }
+            _ => {}
+        }
+    }
+    plain
+}
+
+fn output_ran_zero_tests(command: &str, output: &str) -> bool {
+    let plain = strip_ansi(output);
+    let counted = [libtest_tests_run, go_tests_run, node_tests_run, jest_or_vitest_tests_run, pytest_tests_run]
+        .iter()
+        .filter_map(|count| count(&plain))
+        .reduce(u64::saturating_add);
+    match counted {
+        Some(total) => total == 0,
+        None => proof_ran_zero_tests(command, &plain),
+    }
+}
+
 #[cfg(test)]
 fn run_declared_tests(root: &Path, commands: &[String], shell: &str) -> TestRun {
     run_recorded(root, commands, shell, &RecordScope::Declared)
@@ -496,7 +622,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
         let exited_clean = spawned.is_ok() && exit == Some(0);
         let ran_nothing = exited_clean
             && matches!(scope, RecordScope::Affected { .. })
-            && proof_ran_zero_tests(command, &output);
+            && output_ran_zero_tests(command, &output);
         let passed = exited_clean && !ran_nothing;
         if !passed {
             green = false;
@@ -943,5 +1069,106 @@ mod tests {
         let (_tmp, checkout, _other, target) = shared_target_dirs();
         let same = [checkout.to_string_lossy().into_owned()];
         assert_eq!(shared_target_warning(Some(&target.to_string_lossy()), &checkout, &same), None);
+    }
+
+    fn assert_zero_verdicts(verify: &str, expected: bool, proofs: &[&str]) {
+        for proof in proofs {
+            let got = output_ran_zero_tests(verify, proof);
+            assert_eq!(got, expected, "{verify}: {proof:?}");
+        }
+    }
+
+    #[test]
+    fn zero_tests_reads_the_go_package_lines() {
+        assert_zero_verdicts("go test ./...", true, &[
+            "ok  \tx\t0.002s [no tests to run]\n",
+            "ok  x  0.002s [no tests to run]",
+            "?   \tx/c\t[no test files]\n",
+            "ok  \tx/a\t(cached) [no tests to run]\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]\n",
+            "ok  \tx/a\t0.002s coverage: 0.0% of statements [no tests to run]\n",
+            "testing: warning: no tests to run\nPASS\nok  \tx/a\t0.002s\n",
+            "testing: warning: no tests to run\nPASS\nok  \tx/a\t0.002s [no tests to run]\n",
+        ]);
+        assert_zero_verdicts("go test ./...", false, &[
+            "ok  \tx/a\t0.002s\nok  \tx/b\t0.002s [no tests to run]\n?   \tx/c\t[no test files]\n",
+            "=== RUN   TestOne\n--- PASS: TestOne (0.00s)\nPASS\nok  \tx/a\t0.001s\ntesting: warning: no tests to run\nPASS\nok  \tx/b\t0.002s [no tests to run]\n",
+            "ran 0 migrations, 0 passed\nok  \tx/a\t(cached)\n",
+            "PASS\nok  \tx/a\t0.002s\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_reads_the_node_summary_lines() {
+        assert_zero_verdicts("node --test", true, &[
+            "ℹ tests 0\nℹ suites 0\nℹ pass 0\nℹ fail 0\n",
+            "TAP version 13\n1..0\n# tests 0\n# pass 0\n",
+        ]);
+        assert_zero_verdicts("npm test", true, &["ℹ tests 0\nℹ pass 0\n"]);
+        assert_zero_verdicts("node --test", false, &[
+            "ℹ tests 10\nℹ pass 10\n",
+            "# tests 1\n# pass 1\n",
+            "# tests 0\nℹ tests 4\n",
+            "ok 1 - prints # tests 0\n# tests 2\n",
+        ]);
+        assert_zero_verdicts("go test ./... && node --test", false, &[
+            "ok  \tx\t0.002s [no tests to run]\nℹ tests 3\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_reads_the_jest_and_vitest_summaries() {
+        assert_zero_verdicts("npx jest", true, &[
+            "No tests found, exiting with code 0\n",
+            "Tests:       3 skipped, 3 total\n",
+        ]);
+        assert_zero_verdicts("npx vitest run", true, &[
+            "No test files found, exiting with code 0\n",
+            " Test Files  1 skipped (1)\n      Tests  3 skipped (3)\n",
+        ]);
+        assert_zero_verdicts("npm test", false, &[
+            "Tests:       2 skipped, 1 passed, 3 total\n",
+            "      Tests  1 failed | 2 passed (3)\n",
+            "No tests found, exiting with code 0\nTests:       5 passed, 5 total\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_reads_the_go_cover_line_of_a_package_with_no_test_file() {
+        assert_zero_verdicts("go test -cover ./...", true, &[
+            "\tx/c\t\tcoverage: 0.0% of statements\n",
+            "\tx/c\t\tcoverage: 0.0% of statements\nok  \tx/a\t0.002s\tcoverage: 0.0% of statements [no tests to run]\n",
+        ]);
+        assert_zero_verdicts("go test -cover ./...", false, &[
+            "ok  \tx/a\t0.002s\tcoverage: 100.0% of statements\n\tx/c\t\tcoverage: 0.0% of statements\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_reads_a_coloured_output() {
+        assert_zero_verdicts("node --test", true, &[
+            "\u{1b}[34m\u{2139} tests 0\u{1b}[39m\n\u{1b}[34m\u{2139} pass 0\u{1b}[39m\n",
+        ]);
+        assert_zero_verdicts("node --test", false, &[
+            "\u{1b}[34m\u{2139} tests 4\u{1b}[39m\n",
+        ]);
+        assert_zero_verdicts("cargo test", false, &[
+            "test result: \u{1b}[32mok\u{1b}(B\u{1b}[m. 3 passed; 0 failed;\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_sums_the_pytest_summary_with_the_other_runners() {
+        let empty_go = "?   \tx/c\t[no test files]\n";
+        for summary in [
+            "============================== 3 passed in 0.12s ===============================\n",
+            "1 failed, 2 passed, 1 warning in 75.10s (0:01:15)\n",
+        ] {
+            assert_zero_verdicts("go test ./... && pytest", false, &[&format!("{empty_go}{summary}")]);
+        }
+        assert_zero_verdicts("go test ./... && pytest", true, &[
+            &format!("{empty_go}============================ no tests ran in 0.01s =============================\n"),
+        ]);
+        assert_zero_verdicts("pytest", true, &["no tests ran in 0.01s\n"]);
+        assert_zero_verdicts("pytest", false, &["\u{1b}[32m\u{1b}[1m3 passed\u{1b}[0m\u{1b}[32m in 0.01s\u{1b}[0m\n"]);
     }
 }
