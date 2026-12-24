@@ -53,6 +53,10 @@ case "$1 $2" in
     esac
     ;;
   "release edit") cp "$notes_file" "$STATE/notes" ;;
+  "api repos/"*)
+    job="${2#repos/owner/repo/check-runs/}"
+    cat "$STATE/annotations/${job%/annotations}.json" 2> /dev/null || { echo "HTTP 403" >&2; exit 1; }
+    ;;
   *) exit 9 ;;
 esac
 "#;
@@ -145,6 +149,7 @@ impl World {
             .current_dir(self.dir.path())
             .env("PATH", path)
             .env("STATE", self.dir.path())
+            .env("GH_REPO", "owner/repo")
             .env("CI_RESULT_WAIT_SECS", "1")
             .env("CI_RESULT_POLL_SECS", "0")
             .env("RUN_ID", run.id.to_string())
@@ -161,6 +166,32 @@ impl World {
         assert!(out.status.success(), "{stderr}");
         stderr
     }
+}
+
+const OUT_OF_TIME: &str = "The job has exceeded the maximum execution time of 40m0s";
+const REPLACED: &str =
+    "Canceling since a higher priority waiting request for ci-CI-refs/heads/main exists";
+
+fn cancelled_world(message: Option<&str>) -> World {
+    let world = World::new();
+    world.write("log", "");
+    world.write(
+        "jobs.json",
+        &json!({"jobs": [
+            {"databaseId": 11, "name": "lint", "conclusion": "success", "steps": []},
+            {"databaseId": 22, "name": "verify-windows", "conclusion": "cancelled", "steps": [
+                {"name": "Run the tests", "conclusion": "cancelled"},
+            ]},
+        ]})
+        .to_string(),
+    );
+    if let Some(message) = message {
+        world.write(
+            "annotations/22.json",
+            &json!([{"annotation_level": "failure", "message": message}]).to_string(),
+        );
+    }
+    world
 }
 
 fn body(issue: &Value) -> &str {
@@ -323,6 +354,53 @@ fn a_cancelled_tag_run_shows_as_no_result_and_files_nothing() {
 }
 
 #[test]
+fn a_job_that_ran_out_of_time_in_a_cancelled_tag_run_files_one_bug() {
+    let world = cancelled_world(Some(OUT_OF_TIME));
+    let run = Run { conclusion: "cancelled", workflow: "Windows", ..TAG_RUN };
+    world.run(&run);
+    world.run(&run);
+    let issues = world.issues();
+    assert_eq!(issues.len(), 1);
+    assert_eq!(issues[0]["comments"].as_array().unwrap().len(), 0);
+    let text = body(&issues[0]);
+    assert!(text.contains("Result: timed_out\n"), "{text}");
+    assert!(text.contains("verify-windows: Run the tests"), "{text}");
+    assert!(world.read("notes").contains("- CI result, Windows: red"));
+    assert!(!world.read("calls").contains("check-runs/11/"), "{}", world.read("calls"));
+}
+
+#[test]
+fn a_job_that_ran_out_of_time_in_a_cancelled_nightly_run_files_one_bug() {
+    let world = cancelled_world(Some(OUT_OF_TIME));
+    let run = Run { event: "schedule", branch: "main", conclusion: "cancelled", ..TAG_RUN };
+    world.run(&run);
+    world.run(&run);
+    let issues = world.issues();
+    assert_eq!(issues.len(), 1);
+    assert_eq!(issues[0]["comments"].as_array().unwrap().len(), 0);
+    assert!(body(&issues[0]).contains("Result: timed_out\n"));
+    assert!(!world.read("calls").contains("release "), "{}", world.read("calls"));
+}
+
+#[test]
+fn a_replaced_run_files_nothing_and_shows_as_no_result() {
+    let world = cancelled_world(Some(REPLACED));
+    world.run(&Run { conclusion: "cancelled", ..TAG_RUN });
+    assert_eq!(world.issues().len(), 0);
+    assert!(world.read("notes").contains("- CI result, CI: no result"));
+    assert!(world.read("calls").contains("check-runs/22/annotations"));
+}
+
+#[test]
+fn unreadable_annotations_file_nothing_and_say_so() {
+    let world = cancelled_world(None);
+    let stderr = world.run(&Run { conclusion: "cancelled", ..TAG_RUN });
+    assert!(stderr.contains("cannot read the annotations of job 22"), "{stderr}");
+    assert_eq!(world.issues().len(), 0);
+    assert!(world.read("notes").contains("- CI result, CI: no result"));
+}
+
+#[test]
 fn a_release_that_is_not_there_yet_is_waited_for() {
     let world = World::new();
     world.write("absent", "3");
@@ -353,6 +431,7 @@ fn the_workflow_watches_the_three_workflows_and_checks_out_only_the_default_bran
     }
     for needle in [
         "actions: read",
+        "checks: read",
         "issues: write",
         "contents: write",
         "group: ci-result-${{ github.event.workflow_run.head_branch }}",

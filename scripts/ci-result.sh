@@ -79,6 +79,26 @@ failed_steps() {
   ' <<< "$jobs" | LC_ALL=C sort -u
 }
 
+ran_out_of_time() {
+  local jobs ids id annotations
+  if ! jobs="$(gh run view "$RUN_ID" --json jobs)" \
+    || ! ids="$(jq -r '.jobs[] | select(.conclusion == "cancelled") | .databaseId' <<< "$jobs")"; then
+    say "cannot read the jobs of run $RUN_ID"
+    return 1
+  fi
+  for id in $ids; do
+    if ! annotations="$(gh api "repos/$GH_REPO/check-runs/$id/annotations" --paginate)"; then
+      say "cannot read the annotations of job $id"
+      continue
+    fi
+    if jq -e -s 'add | any(.[]?; .message // "" | contains("exceeded the maximum execution time"))' \
+      <<< "$annotations" > /dev/null; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 block() {
   local line count=0 total=0
   printf '```text\n'
@@ -189,6 +209,13 @@ esac
 case "$RUN_CONCLUSION" in
   success) result="green" ;;
   failure | timed_out | startup_failure) result="red" ;;
+  cancelled)
+    result="no result"
+    if ran_out_of_time; then
+      RUN_CONCLUSION="timed_out"
+      result="red"
+    fi
+    ;;
   *) result="no result" ;;
 esac
 
