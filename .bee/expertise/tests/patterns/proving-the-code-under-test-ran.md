@@ -55,8 +55,11 @@ test $? -ne 42 || { echo "FAIL: fell back to the old path"; exit 1; }
 The same blindness has a milder form worth checking for: a test that would
 pass even if the feature were deleted. When an assertion is weak enough to
 hold on an empty result, a default value, or an unrelated code path, it is
-measuring nothing. Break the production code on purpose once and watch the
-test go red — if it stays green, the test never tested it.
+measuring nothing. To show that a test can fail, break the production code on
+purpose and watch the test go red — if it stays green, the test never tested
+it. Do this in two places: the red-first proof of a bug fix, and the deep
+verify run (`bee-deep-verify`), which breaks each contract in a copy. The
+tester of a feature does not do it.
 
 Keep the tripwire out of the shipped default path. It is armed by an
 environment variable the product never sets, and it must never be able to

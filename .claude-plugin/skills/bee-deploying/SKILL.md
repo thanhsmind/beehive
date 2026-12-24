@@ -123,6 +123,11 @@ a real run removes that mark.
    waits for an explicit yes.
    ```
 
+When the project runs bee, the test step of the record is
+`bee test --affected --base <last release tag>`, and `bee deep-verify check`
+is a step that warns about risky code with no deep run. Put no deep check in a
+deploy unless the user asks, because it runs apart (`bee-deep-verify`).
+
 Report the paths. Do not commit them unless the user asks.
 
 ### Nightly drive

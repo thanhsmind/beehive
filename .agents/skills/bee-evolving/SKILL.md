@@ -107,7 +107,7 @@ a body line must change agent behavior, or it belongs in `references/`.
 Required green before Gate B:
 
 ```bash
-.bee/bin/bee test
+.bee/bin/bee test --affected --base <the commit the fix started from>
 ```
 
 A red suite returns the loop to step 3. Never weaken an existing assertion to get green.

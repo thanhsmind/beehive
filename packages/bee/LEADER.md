@@ -157,10 +157,18 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   the cap as a proof line `<command> — <result> — <scope reason>`.
   `bee close` and `bee worktree merge` check that recorded proof; they
   run nothing themselves.
-  A cell proves itself with its related tests only; the full declared
-  suite (`commands.test`) runs once per feature, at its end, via `bee test`
-  in the worktree. Never run the full suite per cell, and never re-run a
-  worker's recorded proof. Detail: leader-detail § agents-proof-at-cap.
+  A cell proves itself with its related tests only. Before a merge and a
+  release, local tests cover the affected code: once per feature, run
+  `bee test --affected --base <ref>` in the worktree. It runs the full
+  `commands.test` when the project has no `test_impact` map, a code file
+  matches no rule, a shared path changed or the base cannot be read. CI
+  keeps the full suite, so set `test_impact` only when the CI of the
+  project runs it. Never run the full suite per cell, and never re-run a
+  worker's recorded proof. No deep check runs before a release by default:
+  the release warns about risky code with no deep run, and the next
+  `bee-deep-verify` pass takes that code first. Fix a `deep-verify:` backlog
+  item before new work, and tell the owner of a serious one at once.
+  Detail: leader-detail § agents-proof-at-cap.
 <!-- /rule -->
 <!-- rule: agents-never-build-on-red -->
 - A red proof refuses the cap — never build on a red base, in every
@@ -219,12 +227,15 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 <!-- rule: agents-never-zero-execution-workers -->
 - Every code cell runs through dispatched workers in every lane, `tiny`
   included — never zero *execution* workers, and never one worker for
-  both halves: a dispatched implementer writes the code, then a separate
+  both halves: a dispatched implementer writes the code, and a separate
   dispatched tester, sharing no context with it, verifies the result and
-  adds the new tests. A code cell never certifies itself, and nothing
-  runs inline. A docs-only cell needs no tester. This rule counts execution
-  workers only: the "zero subagents" of a small lane means zero
-  *ceremony* helpers, and I/O helpers are exempt from both counts.
+  adds the missing tests. One light tester serves one feature: a
+  `role: test` cell that depends on each code cell. It tests the affected
+  code only, does not break the code on purpose and never runs the full
+  suite. A code cell never certifies itself, and nothing runs inline. A
+  docs-only cell needs no tester. This rule counts execution workers only:
+  the "zero subagents" of a small lane means zero *ceremony* helpers, and
+  I/O helpers are exempt from both counts.
 <!-- /rule -->
 - A leader watches a worker through `bee herding status --job <id>`
   (one line), never by reading its transcript, pane log or activity

@@ -27,8 +27,12 @@
       "sha256": "6566d572357d568d80ec9fac7f42f2f7f711cc6c444b7d1b3dcc65ef4c506e4b"
     },
     {
+      "name": "bee-deep-verify",
+      "sha256": "a0a14b8674e3a2544358a546b9b1c297309bdddff3e8268c9d3c771c968c2b6f"
+    },
+    {
       "name": "bee-deploying",
-      "sha256": "0ea13e21113d8a77a1ae29468536ed8bfd92f4ca04c667b3727d7b5e9d2f8a94"
+      "sha256": "3ff778892e2250ab5e3763c1c32edb3555cc222cd7df3440d4afba115439e942"
     },
     {
       "name": "bee-eval-upkeep",
@@ -36,7 +40,7 @@
     },
     {
       "name": "bee-evolving",
-      "sha256": "7538f6f373a79a2ae492d0155fc5e7b722278557464f912962ecfd84d93dcea1"
+      "sha256": "642301eeb66f4cdc3d8b44389fe893004b849762c4c728abb2e9663fbf89abff"
     },
     {
       "name": "bee-fanout",
@@ -60,7 +64,7 @@
     },
     {
       "name": "bee-herding",
-      "sha256": "2a34c095d7284b81676b3483eff25e76d5b70f9a5cb4f5f052127c5aed5838d1"
+      "sha256": "da29d70de194bcc1cdff9191c244f66e6aeae10580dc8933a7a195b6f9c2fb09"
     },
     {
       "name": "bee-herdr",
@@ -68,7 +72,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "8633e40f051bbc190fdcb8b417317dfc968917eb22d11b9b24799e0083aec18f"
+      "sha256": "b8fe65442ec5a55848475c70185ef0e6d02b2e07839f76baedd0e199b792de10"
     },
     {
       "name": "bee-how",
@@ -88,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "366320edcaea14e0d0b2aaacd7301537612e813bccd7fe9df00c67137aae0ff2"
+      "sha256": "991ea03b495f0ffde4ff93305c02d1562134193e832082295e2b2884ec15bb0b"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -260,7 +264,7 @@
     },
     {
       "name": "bee-shaping",
-      "sha256": "e7349b3378cf9b8ebfeecf469f56fcb44350206f25d0006e2cb636dcc5ca7be5"
+      "sha256": "a8b81636a5a7630d94156ed47f3b279f0147b19263f690053a597d2417260a0b"
     },
     {
       "name": "bee-show-me-your-work",
@@ -268,11 +272,11 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "90dee46ad450448feeb6df96bccb57c688ad6087d72f8fdceb967c1e6bf01d5c"
+      "sha256": "77edcb5ebc20ef016f55e5a172680014dc1f989e259f87d9a2b5c82f8a286666"
     },
     {
       "name": "bee-tdd",
-      "sha256": "5db627096fe7303722ae224fd7e003f3c5c0ebfc9cf7a79c355b00549c184a4a"
+      "sha256": "b1a81ee561bad966b632145d95e52973a36d1fad7e7c76eba54e6df6f544b349"
     },
     {
       "name": "bee-teach",

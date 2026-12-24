@@ -58,7 +58,7 @@ From two cells up, state the one-line concurrency plan before dispatching.
    `cell: <id>` commit and a green proof line; any other done row stays
    uncapped — settle it with `bee cells finish --id <cell> --from-job
    <job_id>`. The default loop is `bee dispatch wave --rolling --run`:
-   code cells, their testers, the judge record and the caps run without a
+   code cells, the tester, the judge record and the caps run without a
    leader call between them. A tester's judge blocks are recorded by the
    run itself, and each row shows `capped` and `judged`. You review the
    diffs and run `bee cells leader-check` once per wave. One cell, or a cell
@@ -99,8 +99,8 @@ From two cells up, state the one-line concurrency plan before dispatching.
    `standard`/`high-risk`, every `behavior_change` cell owes a
    `bee cells judge-record` verdict or `bee close` refuses (`judge-debt`) —
    except at `standard`, where a cell whose cap commit changed fewer than 30
-   lines owes none. A code cell's tester returns the judge block for the cell
-   it tested, and you record it with `bee cells judge-record`; the tier table
+   lines owes none. The tester returns one judge block for each code cell
+   it tested, and you record them with `bee cells judge-record`; the tier table
    is `bee-hive/references/gates-and-delegation.md`. Run the slice judge
    before you reach for close.
 6. Slice clean: `bee close --feature <slug> --dry-run` names every

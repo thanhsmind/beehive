@@ -4,7 +4,7 @@
   "managed": {
     "agents_block": "90f6f6e911eb9c9b34db3ad051fbe1359084f43aa799b299ad10d25f767ef815",
     "gitignore_block": "1538eb63de3a0c069dffe752c5a2f834b71622288be00524cfd100990a976772",
-    "gitattributes_block": "bf8af2a075bfc5b44b2679bf03258aadcb6b3d40424ffa31427f00e7e971369b",
+    "gitattributes_block": "fa8225074440b32beb1e4876ec40b0d3b7c0bc09ed04e98a9c344b3bc9e8414d",
     "helpers": {},
     "lib": {},
     "expertise": {
@@ -34,7 +34,7 @@
       "tests/patterns/differential-testing.md": "2c089b719275b401ae62c5f6f6af4cdcdfc7e5a2528fc64ce16eff8a1d0b6add",
       "tests/patterns/environment-limited-tests.md": "b55575b8822948848f355abe62508388c3a3f2d50ba59a6d06bfedf8aafcc72e",
       "tests/patterns/pinning-against-a-live-oracle.md": "c6251f5fd518cdc1ef7d323ddc7e2b5b6ae9a6cda810cb15cc76d2c43e3a2928",
-      "tests/patterns/proving-the-code-under-test-ran.md": "6e9e895c3c83a726dd6f5f3c86bc686513db460491cbf51804c4a990d747c9da",
+      "tests/patterns/proving-the-code-under-test-ran.md": "68b69e814577c42997d4da80782fa6d2a21abd0a98ccc6054803657ff90376e0",
       "thinking.md": "ac4ffabd9c2222f2fa27ac2953a3ba08914aa641775669550c85201f1746a5ab"
     },
     "prompts": {
@@ -45,18 +45,18 @@
       "worker-cell.md": "ee384078b5081e41bc65c8f23cdf68c975b0363364816d2494d0b44cd26a25e7"
     },
     "leader": {
-      "LEADER.md": "f11fbd1b704bb6c2746f103f771c32159194aaa62b3d54cfd0040e5ed648ed15"
+      "LEADER.md": "2474047f858ddf6d6e1ba875f3602e8cdfa16e10421e9a1f5e54c23a1fd29f30"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "968b6109484fa6a8d303787ad94378a3f7ba9e8c37344ad83d9eebfe5e678540",
+      "leader-detail.md": "963d0f8ffa9dae0ccaa98c7459cda8c73fcfce15256b82ede8c760739b8baa23",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
-      "verb-shapes.md": "1955b77b0bf3975da021f4ac2cda0fbff9154a4d0f48ea981b4adc2a8de9bedd"
+      "verb-shapes.md": "b2f610a0fc1654330de1f31d54001483b9324f16a015a109e73834a10bb9a66e"
     },
     "repo_hooks": {
       ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
@@ -66,22 +66,22 @@
     },
     "verify_skills": {
       ".claude/skills/verify-app": {
-        "SKILL.md": "6fd6309f03efc58b70cfc87ba0b1d4fcd959a65a97687f1d513fd14a26292a82",
-        "control-bee": "6d6966733b083dfa0c9ffb1402bd076c9a3169f0d146b6f16260380997d584fc",
-        "features/README.md": "4b155ef64bdb3fd3cfe5fc621ab1de3d17041da96be2ab0d856c62dd6c6031c9",
+        "SKILL.md": "a47516a1d23746d5b12f3fc8ff7c959c584151f33055ee6c532991d9a14574b4",
+        "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
+        "features/README.md": "2649abe27aaace0c2778687d9fa3ace85bc3812ee4f80a2af3e29e8ba4b4ecab",
         "features/cells-and-proof.md": "d4c2daa2f7fd483d0dc5b1d0a228ab22c5d346d47057cb81c92a00e8a3cd6ff8",
         "features/codex-runtime.md": "8179d0be60bcb2d5c86c6778d7105db4487b6ddd730a144a1617b11967f25eb2",
         "features/comment-guard.md": "094ade9d518c1011b445d705e08642e16cac6d36bb9442c7af387078489da268",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
         "features/feature-gates.md": "182eaf829987e5bf5e898ea11f0cd9488579405233a7c6dfcaf229e0409369cf",
-        "features/onboard.md": "ed84fea790356c6ddd1b2676ff4545e85196859889d9bad075883ef1d6841502",
+        "features/onboard.md": "ac6ccac2822d5d4934fb8420ebfe0f031eaaebce15f7c3b816a2a92cef600407",
         "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
         "features/pi-runtime.md": "e1996360951af97cb864452cb409eb736996db05f015551df379df093e2426cc",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
-        "features/worker-outward-guard.md": "759d6490742863994dbe5ebc51ab2b93e6876d5b458eba5314fde7ef42357f0f",
-        "features/worktree-and-close.md": "4ca5190e84c83cead34b15014e09e92af58beec40c0c789a9a528b6310508f35",
+        "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
+        "features/worktree-and-close.md": "bf64eb95078565eb70d7f4b224090839fbd06461ee4238936ecd1038ac68907f",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
@@ -89,22 +89,22 @@
         "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
       },
       ".agents/skills/verify-app": {
-        "SKILL.md": "6fd6309f03efc58b70cfc87ba0b1d4fcd959a65a97687f1d513fd14a26292a82",
-        "control-bee": "6d6966733b083dfa0c9ffb1402bd076c9a3169f0d146b6f16260380997d584fc",
-        "features/README.md": "4b155ef64bdb3fd3cfe5fc621ab1de3d17041da96be2ab0d856c62dd6c6031c9",
+        "SKILL.md": "a47516a1d23746d5b12f3fc8ff7c959c584151f33055ee6c532991d9a14574b4",
+        "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
+        "features/README.md": "2649abe27aaace0c2778687d9fa3ace85bc3812ee4f80a2af3e29e8ba4b4ecab",
         "features/cells-and-proof.md": "d4c2daa2f7fd483d0dc5b1d0a228ab22c5d346d47057cb81c92a00e8a3cd6ff8",
         "features/codex-runtime.md": "8179d0be60bcb2d5c86c6778d7105db4487b6ddd730a144a1617b11967f25eb2",
         "features/comment-guard.md": "094ade9d518c1011b445d705e08642e16cac6d36bb9442c7af387078489da268",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
         "features/feature-gates.md": "182eaf829987e5bf5e898ea11f0cd9488579405233a7c6dfcaf229e0409369cf",
-        "features/onboard.md": "ed84fea790356c6ddd1b2676ff4545e85196859889d9bad075883ef1d6841502",
+        "features/onboard.md": "ac6ccac2822d5d4934fb8420ebfe0f031eaaebce15f7c3b816a2a92cef600407",
         "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
         "features/pi-runtime.md": "e1996360951af97cb864452cb409eb736996db05f015551df379df093e2426cc",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
-        "features/worker-outward-guard.md": "759d6490742863994dbe5ebc51ab2b93e6876d5b458eba5314fde7ef42357f0f",
-        "features/worktree-and-close.md": "4ca5190e84c83cead34b15014e09e92af58beec40c0c789a9a528b6310508f35",
+        "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
+        "features/worktree-and-close.md": "bf64eb95078565eb70d7f4b224090839fbd06461ee4238936ecd1038ac68907f",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
@@ -166,5 +166,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-23T22:30:51.487Z"
+  "updated_at": "2026-12-23T23:54:17.923Z"
 }

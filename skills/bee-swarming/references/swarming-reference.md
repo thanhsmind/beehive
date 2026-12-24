@@ -354,19 +354,21 @@ supersedes the boundary-auto-run half of test-cadence-boundary, decision
 > The agent owns test scope: pick proof, record on cap, doors check and run nothing (rule: agents-proof-at-cap).
 
 - **Declaration:** `.bee/config.json` `commands.test` names the
-  project's one declared suite — what CI runs on every push and what runs
-  once per feature before merge. No boundary door runs it.
+  project's one declared suite — what CI runs on every push. Config
+  `test_impact` picks the part of it that the changed files need. No boundary
+  door runs it.
 - **Runner:** `bee test` runs the declared commands in order and writes
   ONE normalized record, `.bee/logs/test-results.json` — `{ran_at, green,
-  head, commands: [{command, exit, duration_ms, failure_excerpt,
-  failure_log}]}`. The runner is a program; an agent's word is never the
+  head, scope, base, files, full_reason, commands: [{command, exit,
+  duration_ms, failure_excerpt, failure_log}]}`. The runner is a program; an agent's word is never the
   record.
 - **Once per feature:** a cell proves itself with its related tests; the
-  full suite runs at the feature's end, as `bee test` in the worktree. A
-  code-touching feature merges only on a fresh green record at the current
-  head — `bee worktree merge` reads it and spawns nothing; a refusal ends
-  with a `FIX:` line, and `--full-suite-waiver "<reason>"` is the audited
-  escape.
+  affected tests run at the feature's end, as `bee test --affected --base
+  <ref>` in the worktree, which takes the full suite when the project has no
+  `test_impact` map or the map cannot bound the change. A code-touching
+  feature merges only on a fresh green record at the current head — `bee
+  worktree merge` reads it and spawns nothing; a refusal ends with a `FIX:`
+  line, and `--full-suite-waiver "<reason>"` is the audited escape.
 - **The proof line:** required on every `cells finish --report`,
   `<command> — <result> — <scope reason>` — three non-empty segments
   (split on the first two ` — ` separators, so the reason may itself

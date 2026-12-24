@@ -73,8 +73,9 @@ edit looks.
    the blockers, and the next skill. A plain question needs neither step.
 3. If `.bee/HANDOFF.json` exists, surface it and **wait** — never auto-resume a pause handoff.
 4. Never build on red: a known-red base is its own fix-first cell. A cell proves itself with its
-   related tests only. The full suite (`commands.test`) runs once per feature, at its end, with
-   `bee test` in the worktree — never before a claim and never per cell.
+   related tests only. The affected tests run once per feature, at its end, with
+   `bee test --affected --base <ref>` in the worktree — never before a claim and never per cell.
+   It takes the full `commands.test` when config `test_impact` cannot bound the change.
 5. Read `docs/history/learnings/critical-patterns.md` before any planning or execution.
 
 You run the machinery, not the human. The only human actions in bee are gate approvals,
@@ -131,7 +132,7 @@ Before your first edit, you can honestly say **all** of these:
 
 - [ ] I routed through `bee-hive` and know the mode/lane for this work.
 - [ ] The merged shape+execution gate is approved (or `gate_bypass` is explicitly set).
-- [ ] I will not build on red, and I will run the full suite with `bee test` once at the end of the feature.
+- [ ] I will not build on red, and I will run `bee test --affected` once at the end of the feature.
 - [ ] I will record real verify output before capping, and put a `cell: <id>` trailer on the last line of the commit body.
 - [ ] I am talking to the human in work language, not bee vocabulary.
 
