@@ -371,6 +371,36 @@ fn a_manual_release_binaries_run_takes_its_tag_from_the_run_name() {
 }
 
 #[test]
+fn a_green_manual_release_binaries_run_notes_the_release_of_its_tag_input() {
+    let world = World::new();
+    world.run(&Run { conclusion: "success", ..MANUAL_BINARIES_RUN });
+    assert_eq!(world.issues().len(), 0);
+    let calls = world.read("calls");
+    assert!(calls.contains("release edit v1.1.0"), "{calls}");
+    let notes = world.read("notes");
+    assert!(notes.contains("- CI result, Release binaries: green ("), "{notes}");
+}
+
+#[test]
+fn a_manual_release_binaries_run_with_no_tag_in_its_title_touches_no_release() {
+    let world = World::new();
+    world.run(&Run {
+        name: "Release binaries main",
+        title: "Release binaries main",
+        ..MANUAL_BINARIES_RUN
+    });
+    let issues = world.issues();
+    assert_eq!(issues.len(), 1);
+    assert_eq!(
+        issues[0]["title"],
+        "verify-red: Release binaries is red on a workflow_dispatch run"
+    );
+    let text = body(&issues[0]);
+    assert!(text.contains("not tagged (branch `main` at 01234567)"), "{text}");
+    assert!(!world.read("calls").contains("release "), "{}", world.read("calls"));
+}
+
+#[test]
 fn a_red_release_binaries_tag_run_files_one_bug_under_the_fixed_name() {
     let world = World::new();
     world.run(&BINARIES_RUN);
@@ -404,20 +434,38 @@ fn ci_and_windows_tag_runs_keep_their_names() {
 
 #[test]
 fn a_path_with_a_ref_suffix_is_accepted() {
-    let world = World::new();
-    world.run(&Run {
-        path: ".github/workflows/release-binaries.yml@refs/heads/main",
-        ..BINARIES_RUN
-    });
-    assert!(body(&world.issues()[0]).contains("Workflow: Release binaries\n"));
+    for (run, path, name) in [
+        (TAG_RUN, ".github/workflows/ci.yml@refs/heads/main", "CI"),
+        (WINDOWS_RUN, ".github/workflows/windows.yml@refs/heads/main", "Windows"),
+        (
+            BINARIES_RUN,
+            ".github/workflows/release-binaries.yml@refs/tags/v1.2.0",
+            "Release binaries",
+        ),
+    ] {
+        let world = World::new();
+        world.run(&Run { path, ..run });
+        let text = body(&world.issues()[0]).to_string();
+        assert!(text.contains(&format!("Workflow: {name}\n")), "{text}");
+    }
 }
 
 #[test]
-fn an_unknown_path_stops_the_script_before_any_gh_call() {
-    let world = World::new();
-    let out = world.output(&Run { path: ".github/workflows/other.yml", ..TAG_RUN });
-    assert_eq!(out.status.code(), Some(1));
-    assert_eq!(world.read("calls"), "");
+fn an_unknown_or_empty_path_stops_the_script_before_any_gh_call() {
+    for path in [
+        "",
+        "@refs/heads/main",
+        "CI",
+        ".github/workflows/other.yml",
+        "other/.github/workflows/ci.yml",
+    ] {
+        let world = World::new();
+        let out = world.output(&Run { path, ..TAG_RUN });
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{path}: {stderr}");
+        assert!(stderr.contains("RUN_PATH"), "{path}: {stderr}");
+        assert_eq!(world.read("calls"), "", "{path}");
+    }
 }
 
 #[test]
