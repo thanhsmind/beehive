@@ -47,7 +47,7 @@ use crate::roots::{resolve_store_root_any as resolve_store_root, Roots};
 use crate::state::read_config_raw;
 #[cfg(test)]
 use crate::textutil::truncate_chars_tail;
-use crate::verbs::cells::finish_support::{count_before, libtest_tests_run, proof_ran_zero_tests};
+use crate::verbs::cells::finish_support::{count_before, libtest_tests_run};
 use crate::verbs::test_impact::{changed_files, select, Change, Selection};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{Map, Value};
@@ -574,16 +574,13 @@ fn strip_ansi(text: &str) -> String {
     plain
 }
 
-fn output_ran_zero_tests(command: &str, output: &str) -> bool {
+fn output_ran_zero_tests(output: &str) -> bool {
     let plain = strip_ansi(output);
-    let counted = [libtest_tests_run, go_tests_run, node_tests_run, jest_or_vitest_tests_run, pytest_tests_run]
+    [libtest_tests_run, go_tests_run, node_tests_run, jest_or_vitest_tests_run, pytest_tests_run]
         .iter()
         .filter_map(|count| count(&plain))
-        .reduce(u64::saturating_add);
-    match counted {
-        Some(total) => total == 0,
-        None => proof_ran_zero_tests(command, &plain),
-    }
+        .reduce(u64::saturating_add)
+        == Some(0)
 }
 
 #[cfg(test)]
@@ -622,7 +619,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
         let exited_clean = spawned.is_ok() && exit == Some(0);
         let ran_nothing = exited_clean
             && matches!(scope, RecordScope::Affected { .. })
-            && output_ran_zero_tests(command, &output);
+            && output_ran_zero_tests(&output);
         let passed = exited_clean && !ran_nothing;
         if !passed {
             green = false;
@@ -1073,7 +1070,7 @@ mod tests {
 
     fn assert_zero_verdicts(verify: &str, expected: bool, proofs: &[&str]) {
         for proof in proofs {
-            let got = output_ran_zero_tests(verify, proof);
+            let got = output_ran_zero_tests(proof);
             assert_eq!(got, expected, "{verify}: {proof:?}");
         }
     }
@@ -1140,6 +1137,14 @@ mod tests {
         ]);
         assert_zero_verdicts("go test -cover ./...", false, &[
             "ok  \tx/a\t0.002s\tcoverage: 100.0% of statements\n\tx/c\t\tcoverage: 0.0% of statements\n",
+        ]);
+    }
+
+    #[test]
+    fn zero_tests_is_never_read_from_a_runner_with_no_counter() {
+        assert_zero_verdicts("npm test", false, &[
+            "bun test v1.4.5 (a7733435c)\nRan 0 migrations\n 1 pass\n 0 fail\nRan 1 test across 1 file. [3.00ms]\n",
+            "  counts 0 tests of an empty list\n0 tests left\n  1 passing (3ms)\n",
         ]);
     }
 
