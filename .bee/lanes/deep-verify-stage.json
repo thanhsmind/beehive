@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "deep-verify-stage",
   "mode": "high-risk",
-  "phase": "swarming",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"deep-verify-stage\" started at phase \"planning\" (lane).",
-  "next_action": "Merged into main at 8d4bd5b; reload the product and test \"deep-verify-stage\", then either approve uat (\"bee gate --name uat --approved true --lane deep-verify-stage\") or fix it in the worktree and merge again.",
+  "next_action": "Ask the owner for the release of deep-verify-stage",
   "created_at": "2026-12-23T14:49:13.401Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: deep-verify-stage",
-    "asked_at": "2026-12-24T01:15:19.194Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "high-risk",
@@ -1454,5 +1449,19 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-23T15:43:16.569Z"
+  },
+  "last_scribing_run": {
+    "feature": "deep-verify-stage",
+    "date": "2026-12-24",
+    "at": "2026-12-24T01:15:41.378Z",
+    "areas_synced": [
+      "verify-pipeline",
+      "workflow-state",
+      "worktree-parallelism",
+      "doctrine-layer",
+      "onboarding",
+      "hook-runtime"
+    ],
+    "next_action": "Ask the owner for the release of deep-verify-stage"
   }
 }
