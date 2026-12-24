@@ -426,3 +426,40 @@ I added no test and removed none. The unit tests of `test_runner.rs` and `cells/
 | `--test test_impact_map` | 6 passed |
 
 Not run: the full suite. Not on this machine: jest, vitest, pytest, mocha, Playwright and Deno. The other cells did not change, so their results stay as in the two reports above.
+
+## Third recheck
+
+Date: 2026-12-24. Checked commit: `dc05e19b8` only.
+
+**Result: accepted.** F8 is closed. F1 to F7 stay closed. No new fault.
+
+The program is a new build of this commit. Go, Node, cargo and bun are real. The lab is in `.bee/tmp/dvs6-lab4/`. Git does not track it.
+
+The change removes the call of `proof_ran_zero_tests` from `output_ran_zero_tests`. The answer is now "zero" only when at least one counter finds a count and the sum is 0. The finish check of a cell does not change.
+
+| Fault | Command | Now |
+|---|---|---|
+| F8 | `npm test` and `bun test t`, the output holds `Ran 0 migrations` | green |
+| F8 | `npm test`, a test logs `0 tests left` | green |
+| F8 | text sample of mocha with `0 tests`, `ran 0 tests` and `0 passed` | green |
+| F1 | `go test ./... -run Nothing`, `node --test 'nothing/*.test.mjs'` | red, `this command ran 0 tests` |
+| F6 | `go test -cover ./...` with no test file | red |
+| F7 | `FORCE_COLOR=1 node --test 'nothing/*.test.mjs'` | red |
+
+- All 24 commands of the zero-test lab give the correct result: 12 red and 12 green.
+- 26 of the 30 commands of the false-red lab give the correct result. The other 4 are the known forms N12 (two commands), N13 and N14. They are still red.
+- N15 is closed: the text `running 0 tests` with 3 passed tests is green.
+- A bun test that fails is red. `bun test t -t nothing_here` is red too, because bun itself exits 1.
+- Known limit, by decision: a runner with no counter that exits 0 with no test is green. The knowledge concept says so.
+
+I added no test. The fix has its own test, `zero_tests_is_never_read_from_a_runner_with_no_counter`.
+
+| Command | Result |
+|---|---|
+| `--bin bee -- test_impact deep_verify upkeep_group worktree` | 504 passed, 0 failed, 3 ignored |
+| `--test deep_verify_stage` | 20 passed |
+| `--test merge_full_suite` | 21 passed |
+| `--test ci_result` | 18 passed |
+| `--bin bee -- verbs::cells:: test_runner` | 591 passed, 0 failed, 10 ignored |
+
+Not run: the full suite. Mocha and Deno are not on this machine, so those two are text samples. I did not run F5 again, because its code did not change. The other cells did not change, so their results stay as in the reports above.
