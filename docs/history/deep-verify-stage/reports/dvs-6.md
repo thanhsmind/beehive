@@ -350,3 +350,79 @@ All are in `packages/bee-rs/crates/bee/tests/deep_verify_stage.rs` and use the b
 - The full suite. The leader runs it.
 - The code of dvs-2, dvs-8, dvs-9 and dvs-10 did not change after the first check. For these I use the first report, and I ran only `merge_full_suite` and `ci_result` again.
 - Real jest, vitest and pytest. They are not on this machine, so only text samples show those forms.
+
+## Second recheck
+
+Date: 2026-12-24. Checked commit: `3a39cb45c` only.
+
+**Result: not accepted yet.** F5, F6 and F7 are closed. Reading the new code found one false red (F8). It is in dvs-1.
+
+The program is a new build of this commit. Go 1.27.4, Node 26.13.1, cargo and bun 1.4.5 are real. The lab is in `.bee/tmp/dvs6-lab3/`. Git does not track it.
+
+### F1 and F5 to F7 again
+
+| Fault | Command | Now |
+|---|---|---|
+| F1 | `go test ./... -run Nothing`, `node --test 'nothing/*.test.mjs'` | red, `this command ran 0 tests` |
+| F5 | `cells finish` with the Go proof of F5, `enforce` | capped, exit 0 |
+| F5 | the same with `observe` | capped, no wrong audit row |
+| F6 | `go test -cover ./...` with no test file | red |
+| F7 | `FORCE_COLOR=1 node --test 'nothing/*.test.mjs'` | red |
+
+- All 24 commands of the last zero-test lab give the correct result.
+- All 15 lab proofs of the finish check get the same answer as from 2.137.0. So a Go or Node proof with zero tests caps again, as in 2.137.0. The knowledge concept says so.
+- `finish_support.rs` is equal to its state before `1050f1eae`. The one difference is `pub(crate)` on `count_before` and `libtest_tests_run`.
+
+The opposite direction. Each of these is green, as it must be:
+
+- `go test -cover` with one package that ran tests and one with no test file. Also with `-coverpkg` and with `-coverprofile`.
+- `go test`, also with `-v` and with `-json`, on packages with a benchmark, an example, a fuzz test, a `TestMain` and no test file.
+- `FORCE_COLOR=1 node --test` with 10 tests. Also a Node file whose test names and output hold `0 tests`, `# tests 0` and a broken colour code.
+- `cargo test` with a library, a program, three test files (one is empty) and a doc test. Also with colour and with `--nocapture`.
+
+### F8: a line in the output can make a green run red
+
+File: `packages/bee-rs/crates/bee/src/verbs/test_runner.rs:577-587` (`output_ran_zero_tests`). When no counter finds a count, the function gives the raw output to `proof_ran_zero_tests`. That function looks for `0 tests`, `ran 0`, `0 passed` and more, at any place in the text. In a one-line proof that is safe. In raw output, a log line or a test name can hold these words.
+
+This occurs with a runner that has no counter, for example bun, mocha or Playwright behind `npm test`. Only bun is on this machine.
+
+```
+$ npm test
+bun test v1.4.5 (a7733435c)
+Ran 0 migrations
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [3.00ms]
+[exit 0]
+$ bee test --affected --base HEAD
+✗ npm test (0.1s, exit 0)
+next: bee test: this command ran 0 tests, so it proves nothing — fix its filter in test_impact
+```
+
+A test with the name `counts 0 tests of an empty list` that logs `0 tests left` gives the same red. Without such a line the same project is green.
+
+The record is red, and the text tells the user to correct a filter that is not wrong. The way out is a plain `bee test`, which has no zero check and was green in the lab. The code before this commit has the same fallback, and my two earlier checks did not find it. This repo uses only cargo, which always prints a count, so its own releases do not meet F8.
+
+Proposal: when no counter finds a count, the answer is "not zero". No existing test sample needs the fallback, because each red sample has a counter. The cost is a missed zero for a runner with no counter. That is one more known limit for the concept.
+
+### Notes that are not blockers
+
+- N12. `go test -v ./...` is red when one package starts its own test program two times with a filter that matches nothing, and only one other package ran tests. The `warnings` count in `go_tests_run` takes that package away. In this lab Go always printed `[no tests to run]` on the `ok` line itself, so that count is possibly not necessary. The form is rare.
+- N13. In the same project, `go test ./a` alone is red, because Go itself prints `[no tests to run]` for a package that ran two tests.
+- N14. `cargo test` is red when the library has no tests and the only test target has `harness = false` and its own output. `cargo test --test <name>` is green. The rule "one command names one test target" covers this.
+- N15. The text `running 0 tests` makes an output red for each runner. As far as I know, Deno prints it for a file with no match. Deno is not on this machine, so I tried only a text sample. The proposal for F8 removes this too.
+
+### Tests and commands
+
+I added no test and removed none. The unit tests of `test_runner.rs` and `cells/tests.rs` hold F5, F6 and F7. A test for F8 is red now, so it must come with the fix.
+
+| Command | Result |
+|---|---|
+| `--bin bee -- test_impact deep_verify upkeep_group worktree` | 504 passed, 0 failed, 3 ignored |
+| `--test deep_verify_stage` | 20 passed |
+| `--test merge_full_suite` | 21 passed |
+| `--test ci_result` | 18 passed |
+| `--bin bee -- verbs::cells:: test_runner` | 590 passed, 0 failed, 10 ignored |
+| `--test test_impact_map` | 6 passed |
+
+Not run: the full suite. Not on this machine: jest, vitest, pytest, mocha, Playwright and Deno. The other cells did not change, so their results stay as in the two reports above.
