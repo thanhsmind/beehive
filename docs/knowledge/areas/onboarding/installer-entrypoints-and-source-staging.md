@@ -113,7 +113,7 @@ D5). Find the current flag list with `scripts/install.sh --help`.
 
 - A non-interactive install run (no usable terminal) without the explicit accept-all option fails safe: it stops with guidance naming that option, never a crash — the terminal probe performs a real open, not a permission-bit check.
 
-- Read this when a Mac install says the macOS file is not published yet, or builds from source right after a release. A release is public before its macOS files, so an HTTP 404 for a Darwin file is an expected state (decision 21d422f7). `install.sh` knows a 404 only from the words of curl or wget. An empty reason is not a sign of a missing file, because a quiet transport gives no words for any failure. The stop for a Mac with no `cargo` comes before the clone, so it cannot write into the target. A test must run the script from standard input, because a script file inside a checkout builds that checkout and downloads nothing.
+- Read this when a Mac install says the macOS file is not published yet, or builds from source right after a release. A release is public before its macOS files, so an HTTP 404 for a Darwin file is an expected state (deep-verify-stage D11). `install.sh` knows a 404 only from the words of curl or wget. An empty reason is not a sign of a missing file, because a quiet transport gives no words for any failure. The stop for a Mac with no `cargo` comes before the clone, so it cannot write into the target. A test must run the script from standard input, because a script file inside a checkout builds that checkout and downloads nothing.
 
 **A shim's own banner is stdout, and stdout is what a script parses.** `mise`
 writes an activation line before the real tool's output. In `release.sh` that
