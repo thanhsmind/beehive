@@ -100,7 +100,7 @@ Two marks come from one fold over the rows, in order:
 - `scripts/ci-result.sh` does the work, so a test can run it with a fake `gh`. Values from the event go in through the environment, never into the script text.
 - The failed tests come from the log of the failed jobs, not from the last 60 lines. With no failed test, the failed job and step stand in.
 - Fingerprint: a hash of the sorted names. An open `verify-red` issue with the same fingerprint gets one comment for each run id, and no second issue. A closed issue with that fingerprint gives a new issue, because the fault came back.
-- For a tag run, green or red, the script writes one line for each workflow in the notes of the GitHub release, so the later state is on record. When the release is not there yet, it waits up to 30 minutes. A cancelled run shows as `no result`.
+- For a tag run, green or red, the script writes one line for each workflow in the notes of the GitHub release, so the later state is on record. When the release is not there yet, it waits up to 30 minutes. GitHub gives `cancelled` also to a run whose job passed its time limit. The script reads the job annotations: a time limit is red and files a bug. A run that a newer run replaced shows as `no result`.
 - The old step in `ci.yml` goes away.
 
 **Config `deep_verify`**: `{"enabled": false, "cadence_hours": 24, "release_gate": "after_release", "risk_paths": ["<glob>"]}`
