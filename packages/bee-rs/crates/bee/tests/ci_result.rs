@@ -3,7 +3,7 @@
 use serde_json::{json, Value};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Command, Output};
 
 const FAKE_GH: &str = r#"#!/usr/bin/env bash
 set -euo pipefail
@@ -61,12 +61,30 @@ case "$1 $2" in
 esac
 "#;
 
+fn repo_file(rel: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(rel)
+}
+
 fn script() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(4)
-        .unwrap()
-        .join("scripts/ci-result.sh")
+    repo_file("scripts/ci-result.sh")
+}
+
+fn workflow_env(payload: &Value) -> Vec<(String, String)> {
+    let workflow =
+        std::fs::read_to_string(repo_file(".github/workflows/ci-result.yml")).unwrap();
+    workflow
+        .lines()
+        .filter_map(|line| {
+            let (key, rest) = line.trim().split_once(": ${{ github.event.workflow_run.")?;
+            let field = rest.strip_suffix(" }}")?;
+            let value = match &payload[field] {
+                Value::String(text) => text.clone(),
+                Value::Number(number) => number.to_string(),
+                _ => panic!("the workflow_run payload has no field {field}"),
+            };
+            Some((key.to_string(), value))
+        })
+        .collect()
 }
 
 fn red_log(names: &[&str]) -> String {
@@ -82,7 +100,8 @@ struct Run {
     id: u64,
     event: &'static str,
     conclusion: &'static str,
-    workflow: &'static str,
+    name: &'static str,
+    path: &'static str,
     branch: &'static str,
     title: &'static str,
 }
@@ -91,9 +110,28 @@ const TAG_RUN: Run = Run {
     id: 100,
     event: "push",
     conclusion: "failure",
-    workflow: "CI",
+    name: "CI",
+    path: ".github/workflows/ci.yml",
     branch: "v1.2.0",
     title: "Release 1.2.0",
+};
+
+const WINDOWS_RUN: Run =
+    Run { name: "Windows", path: ".github/workflows/windows.yml", ..TAG_RUN };
+
+const BINARIES_RUN: Run = Run {
+    name: "Release binaries v1.2.0",
+    path: ".github/workflows/release-binaries.yml",
+    title: "Release binaries v1.2.0",
+    ..TAG_RUN
+};
+
+const MANUAL_BINARIES_RUN: Run = Run {
+    event: "workflow_dispatch",
+    name: "Release binaries v1.1.0",
+    branch: "main",
+    title: "Release binaries v1.1.0",
+    ..BINARIES_RUN
 };
 
 struct World {
@@ -142,9 +180,20 @@ impl World {
         serde_json::from_str(&self.read("issues.json")).unwrap()
     }
 
-    fn run(&self, run: &Run) -> String {
+    fn output(&self, run: &Run) -> Output {
         let path = format!("{}:{}", self.path("bin").display(), std::env::var("PATH").unwrap());
-        let out = Command::new("bash")
+        let payload = json!({
+            "id": run.id,
+            "event": run.event,
+            "conclusion": run.conclusion,
+            "name": run.name,
+            "path": run.path,
+            "head_branch": run.branch,
+            "display_title": run.title,
+            "head_sha": "0123456789abcdef",
+            "html_url": format!("https://example.invalid/runs/{}", run.id),
+        });
+        Command::new("bash")
             .arg(script())
             .current_dir(self.dir.path())
             .env("PATH", path)
@@ -152,16 +201,13 @@ impl World {
             .env("GH_REPO", "owner/repo")
             .env("CI_RESULT_WAIT_SECS", "1")
             .env("CI_RESULT_POLL_SECS", "0")
-            .env("RUN_ID", run.id.to_string())
-            .env("RUN_EVENT", run.event)
-            .env("RUN_CONCLUSION", run.conclusion)
-            .env("RUN_WORKFLOW", run.workflow)
-            .env("RUN_BRANCH", run.branch)
-            .env("RUN_TITLE", run.title)
-            .env("RUN_SHA", "0123456789abcdef")
-            .env("RUN_URL", format!("https://example.invalid/runs/{}", run.id))
+            .envs(workflow_env(&payload))
             .output()
-            .expect("bash runs");
+            .expect("bash runs")
+    }
+
+    fn run(&self, run: &Run) -> String {
+        let out = self.output(run);
         let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
         assert!(out.status.success(), "{stderr}");
         stderr
@@ -252,7 +298,7 @@ fn a_timed_out_run_files_a_bug() {
         &json!({"jobs": [{"name": "verify-windows", "conclusion": "timed_out", "steps": []}]})
             .to_string(),
     );
-    world.run(&Run { conclusion: "timed_out", workflow: "Windows", ..TAG_RUN });
+    world.run(&Run { conclusion: "timed_out", ..WINDOWS_RUN });
     let text = body(&world.issues()[0]).to_string();
     assert!(text.contains("Result: timed_out"), "{text}");
     assert!(text.contains("verify-windows: no failed step"), "{text}");
@@ -264,7 +310,7 @@ fn the_same_failures_again_give_one_comment_for_each_run_id_and_no_second_issue(
     world.run(&TAG_RUN);
     world.run(&TAG_RUN);
     assert_eq!(world.issues()[0]["comments"].as_array().unwrap().len(), 0);
-    let windows = Run { id: 200, workflow: "Windows", ..TAG_RUN };
+    let windows = Run { id: 200, ..WINDOWS_RUN };
     world.run(&windows);
     world.run(&windows);
     let issues = world.issues();
@@ -314,22 +360,172 @@ fn a_nightly_or_manual_run_files_a_bug_and_writes_no_release_note() {
 #[test]
 fn a_manual_release_binaries_run_takes_its_tag_from_the_run_name() {
     let world = World::new();
-    world.run(&Run {
-        event: "workflow_dispatch",
-        workflow: "Release binaries",
-        branch: "main",
-        title: "Release binaries v1.1.0",
-        ..TAG_RUN
-    });
-    assert!(body(&world.issues()[0]).contains("Version: v1.1.0\n"));
+    world.run(&MANUAL_BINARIES_RUN);
+    let issues = world.issues();
+    let text = body(&issues[0]);
+    assert!(text.contains("Version: v1.1.0\n"), "{text}");
+    assert!(text.contains("Workflow: Release binaries\n"), "{text}");
+    assert_eq!(issues[0]["title"], "verify-red: Release binaries is red on v1.1.0");
     assert!(world.read("calls").contains("release edit v1.1.0"));
+    assert!(world.read("notes").contains("- CI result, Release binaries: red ("));
+}
+
+#[test]
+fn a_green_manual_release_binaries_run_notes_the_release_of_its_tag_input() {
+    let world = World::new();
+    world.run(&Run { conclusion: "success", ..MANUAL_BINARIES_RUN });
+    assert_eq!(world.issues().len(), 0);
+    let calls = world.read("calls");
+    assert!(calls.contains("release edit v1.1.0"), "{calls}");
+    let notes = world.read("notes");
+    assert!(notes.contains("- CI result, Release binaries: green ("), "{notes}");
+}
+
+fn run_with_a_start_tag_and_another_tag_input(conclusion: &'static str, result: &str) -> World {
+    let world = World::new();
+    world.run(&Run { conclusion, branch: "v1.2.0", ..MANUAL_BINARIES_RUN });
+    let calls = world.read("calls");
+    assert!(calls.contains("release edit v1.1.0"), "{calls}");
+    assert!(!calls.contains("v1.2.0"), "{calls}");
+    let notes = world.read("notes");
+    let line = format!("- CI result, Release binaries: {result} (");
+    assert!(notes.contains(&line), "{notes}");
+    world
+}
+
+#[test]
+fn the_tag_input_of_a_red_manual_release_binaries_run_wins_over_its_start_tag() {
+    let world = run_with_a_start_tag_and_another_tag_input("failure", "red");
+    assert_eq!(world.issues()[0]["title"], "verify-red: Release binaries is red on v1.1.0");
+}
+
+#[test]
+fn the_tag_input_of_a_green_manual_release_binaries_run_wins_over_its_start_tag() {
+    let world = run_with_a_start_tag_and_another_tag_input("success", "green");
+    assert_eq!(world.issues().len(), 0);
+}
+
+#[test]
+fn a_release_binaries_title_with_no_version_tag_keeps_the_tag_of_the_branch() {
+    let world = World::new();
+    world.run(&Run { name: "Release 1.2.0", title: "Release 1.2.0", ..BINARIES_RUN });
+    assert_eq!(world.issues()[0]["title"], "verify-red: Release binaries is red on v1.2.0");
+    let calls = world.read("calls");
+    assert!(calls.contains("release edit v1.2.0"), "{calls}");
+}
+
+#[test]
+fn a_manual_release_binaries_run_with_no_tag_in_its_title_touches_no_release() {
+    let world = World::new();
+    world.run(&Run {
+        name: "Release binaries main",
+        title: "Release binaries main",
+        ..MANUAL_BINARIES_RUN
+    });
+    let issues = world.issues();
+    assert_eq!(issues.len(), 1);
+    assert_eq!(
+        issues[0]["title"],
+        "verify-red: Release binaries is red on a workflow_dispatch run"
+    );
+    let text = body(&issues[0]);
+    assert!(text.contains("not tagged (branch `main` at 01234567)"), "{text}");
+    assert!(!world.read("calls").contains("release "), "{}", world.read("calls"));
+}
+
+#[test]
+fn a_red_release_binaries_tag_run_files_one_bug_under_the_fixed_name() {
+    let world = World::new();
+    world.run(&BINARIES_RUN);
+    let issues = world.issues();
+    assert_eq!(issues.len(), 1);
+    let text = body(&issues[0]);
+    assert!(text.contains("Workflow: Release binaries\n"), "{text}");
+    assert_eq!(issues[0]["title"], "verify-red: Release binaries is red on v1.2.0");
+    let notes = world.read("notes");
+    assert!(notes.contains("- CI result, Release binaries: red ("), "{notes}");
+}
+
+#[test]
+fn a_green_release_binaries_tag_run_writes_the_green_line_and_files_nothing() {
+    let world = World::new();
+    world.run(&Run { conclusion: "success", ..BINARIES_RUN });
+    assert_eq!(world.issues().len(), 0);
+    let notes = world.read("notes");
+    assert!(notes.contains("- CI result, Release binaries: green ("), "{notes}");
+}
+
+#[test]
+fn ci_and_windows_tag_runs_keep_their_names() {
+    let world = World::new();
+    world.run(&Run { conclusion: "success", ..TAG_RUN });
+    world.run(&Run { conclusion: "success", ..WINDOWS_RUN });
+    let notes = world.read("notes");
+    assert!(notes.contains("- CI result, CI: green ("), "{notes}");
+    assert!(notes.contains("- CI result, Windows: green ("), "{notes}");
+}
+
+#[test]
+fn a_ci_or_windows_title_that_ends_in_a_tag_names_no_release() {
+    let title = "Prepare v1.1.0";
+    for run in [TAG_RUN, WINDOWS_RUN] {
+        let world = World::new();
+        world.run(&Run { branch: "main", title, ..run.clone() });
+        assert_eq!(world.read("calls"), "");
+
+        world.run(&Run { event: "schedule", branch: "main", title, ..run.clone() });
+        let issue_title = world.issues()[0]["title"].as_str().unwrap().to_string();
+        assert!(issue_title.ends_with(" is red on a schedule run"), "{issue_title}");
+        assert!(!world.read("calls").contains("release "), "{}", world.read("calls"));
+
+        world.run(&Run { id: 101, title, ..run });
+        let calls = world.read("calls");
+        assert!(calls.contains("release edit v1.2.0"), "{calls}");
+        assert!(!calls.contains("v1.1.0"), "{calls}");
+    }
+}
+
+#[test]
+fn a_path_with_a_ref_suffix_is_accepted() {
+    for (run, path, name) in [
+        (TAG_RUN, ".github/workflows/ci.yml@refs/heads/main", "CI"),
+        (WINDOWS_RUN, ".github/workflows/windows.yml@refs/heads/main", "Windows"),
+        (
+            BINARIES_RUN,
+            ".github/workflows/release-binaries.yml@refs/tags/v1.2.0",
+            "Release binaries",
+        ),
+    ] {
+        let world = World::new();
+        world.run(&Run { path, ..run });
+        let text = body(&world.issues()[0]).to_string();
+        assert!(text.contains(&format!("Workflow: {name}\n")), "{text}");
+    }
+}
+
+#[test]
+fn an_unknown_or_empty_path_stops_the_script_before_any_gh_call() {
+    for path in [
+        "",
+        "@refs/heads/main",
+        "CI",
+        ".github/workflows/other.yml",
+        "other/.github/workflows/ci.yml",
+    ] {
+        let world = World::new();
+        let out = world.output(&Run { path, ..TAG_RUN });
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{path}: {stderr}");
+        assert!(stderr.contains("RUN_PATH"), "{path}: {stderr}");
+        assert_eq!(world.read("calls"), "", "{path}");
+    }
 }
 
 #[test]
 fn a_green_tag_run_replaces_the_line_of_its_workflow_and_files_nothing() {
     let world = World::new();
     world.run(&TAG_RUN);
-    world.run(&Run { id: 200, workflow: "Windows", conclusion: "success", ..TAG_RUN });
+    world.run(&Run { id: 200, conclusion: "success", ..WINDOWS_RUN });
     world.write("issues.json", "[]");
     world.run(&Run { id: 101, conclusion: "success", ..TAG_RUN });
     assert_eq!(world.issues().len(), 0);
@@ -356,7 +552,7 @@ fn a_cancelled_tag_run_shows_as_no_result_and_files_nothing() {
 #[test]
 fn a_job_that_ran_out_of_time_in_a_cancelled_tag_run_files_one_bug() {
     let world = cancelled_world(Some(OUT_OF_TIME));
-    let run = Run { conclusion: "cancelled", workflow: "Windows", ..TAG_RUN };
+    let run = Run { conclusion: "cancelled", ..WINDOWS_RUN };
     world.run(&run);
     world.run(&run);
     let issues = world.issues();

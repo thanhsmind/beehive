@@ -14,7 +14,7 @@ die() {
   exit 1
 }
 
-: "${RUN_ID:?}" "${RUN_EVENT:?}" "${RUN_CONCLUSION:?}" "${RUN_WORKFLOW:?}" "${RUN_URL:?}"
+: "${RUN_ID:?}" "${RUN_EVENT:?}" "${RUN_CONCLUSION:?}" "${RUN_PATH:?}" "${RUN_URL:?}"
 RUN_BRANCH="${RUN_BRANCH:-}"
 RUN_TITLE="${RUN_TITLE:-}"
 RUN_SHA="${RUN_SHA:-}"
@@ -36,13 +36,16 @@ plain() {
   printf '%s' "${text:0:$NAME_CHARS}"
 }
 
+is_version_tag() {
+  [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]*)?$ ]]
+}
+
 release_tag() {
   local candidate="$RUN_BRANCH"
-  if ! [[ "$candidate" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]*)?$ ]]; then
-    [ "$RUN_WORKFLOW" = "Release binaries" ] || return 0
+  if [ "$RUN_WORKFLOW" = "Release binaries" ] && is_version_tag "${RUN_TITLE##* }"; then
     candidate="${RUN_TITLE##* }"
-    [[ "$candidate" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]*)?$ ]] || return 0
   fi
+  is_version_tag "$candidate" || return 0
   printf '%s' "$candidate"
 }
 
@@ -185,9 +188,11 @@ note_release() {
   gh release edit "$TAG" --notes-file "$notes"
 }
 
-case "$RUN_WORKFLOW" in
-  CI | Windows | "Release binaries") ;;
-  *) die 'RUN_WORKFLOW is not a watched workflow' ;;
+case "${RUN_PATH%%@*}" in
+  .github/workflows/ci.yml) RUN_WORKFLOW="CI" ;;
+  .github/workflows/windows.yml) RUN_WORKFLOW="Windows" ;;
+  .github/workflows/release-binaries.yml) RUN_WORKFLOW="Release binaries" ;;
+  *) die 'RUN_PATH is not a watched workflow' ;;
 esac
 
 TAG="$(release_tag)"
