@@ -2988,5 +2988,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-25T03:13:01.282Z"
+  },
+  "ci-green-rust-1101": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-25T05:33:51.120Z"
   }
 }

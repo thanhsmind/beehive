@@ -1,0 +1,150 @@
+{
+  "id": "bac-9",
+  "feature": "behavior-acceptance",
+  "title": "Prepare the isolated web trial with a real browser",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [],
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "files": [
+    ".bee/verify/acceptance-web/**"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/plan.md",
+    "docs/history/behavior-acceptance/PRD.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Prepare wave 2 of the PRD as an isolated sample (D13). Under .bee/verify/acceptance-web write a small web application with the Python standard library and sqlite: an employee submits work, the CEO returns it, the employee submits again, the CEO approves. It has two test accounts, a login, versions, an approval history and an outbox that stores each notice and sends nothing. Listen on 127.0.0.1 and a free port only. Write the journey in Node with no package install: drive /usr/bin/google-chrome-stable headless through its debugging port, click the real page, reload, and read the person, the version, the state and the history back from the page and from the database. Add three seeded faults behind a start flag: the approval lands on the old version, the employee can approve, and the state is lost after a reload. Write plan.json in the form bee-acceptance-plan/1 and append the result lines of the contract when BEE_ACCEPTANCE_RESULTS is set. The script `run-web-journey --out <dir> [--fault <name>]` ends 0 only when all cases pass; each seeded fault must fail its own case. Save screenshots and the read-back text. The README says what a real application project must supply (test accounts, a test address, blocked notices, the owner who approves) and that this sample is no proof about that project. If the browser cannot start in this sandbox, report the exact error and mark the browser part as not run; never replace it with plain HTTP and call it passed.",
+  "verify": "bash .bee/verify/acceptance-web/run-web-journey --self-check --out .bee/tmp/ba9",
+  "must_haves": {
+    "why": "Wave 2 needs a journey that is ready before a real project lends its accounts.",
+    "truths": [
+      "The good build passes all web cases in a real browser",
+      "Each of the three seeded faults fails its own case",
+      "No request leaves this machine"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/verify/acceptance-web/**",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "Any other project",
+      "A new dependency"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-9",
+    "outcome": "The isolated web sample passes 10 of 10 cases in real Chrome and each of 3 seeded faults fails its own case",
+    "files_changed": [
+      ".bee/verify/acceptance-web/README.md",
+      ".bee/verify/acceptance-web/app/server.py",
+      ".bee/verify/acceptance-web/journey/application.mjs",
+      ".bee/verify/acceptance-web/journey/browser.mjs",
+      ".bee/verify/acceptance-web/journey/journey.mjs",
+      ".bee/verify/acceptance-web/journey/processes.mjs",
+      ".bee/verify/acceptance-web/journey/self-check.mjs",
+      ".bee/verify/acceptance-web/journey/walk.mjs",
+      ".bee/verify/acceptance-web/plan.json",
+      ".bee/verify/acceptance-web/run-web-journey"
+    ],
+    "deviations": [
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T04:16:25.916Z",
+    "behavior_change": false,
+    "verification_evidence": "drove the sample in Chrome; evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/ba9/self-check.json",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "bash .bee/verify/acceptance-web/run-web-journey --self-check --out .bee/tmp/ba9",
+    "claimed_at": "2026-12-25T03:58:53.550Z",
+    "knowledge_delta": [],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "mistakes": [
+      {
+        "wrong": "early runs wrote scratch folders into /tmp, which the delete guard does not let a worker remove",
+        "better": "use .bee/tmp of the worktree for scratch",
+        "fix_at": "doctrine"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "altered copies of the sample showed that the first network case could not fail, so it now reads page requests and name lookups too"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "each case compares what the page and the database show after a reload, never internal calls"
+      }
+    ],
+    "changed_lines": 1320,
+    "report": {
+      "outcome": "The isolated web sample passes 10 of 10 cases in real Chrome and each of 3 seeded faults fails its own case",
+      "commit": "666b9723dd169d1b2d641449cba59907cc780cb0",
+      "files": [
+        ".bee/verify/acceptance-web/README.md",
+        ".bee/verify/acceptance-web/app/server.py",
+        ".bee/verify/acceptance-web/journey/application.mjs",
+        ".bee/verify/acceptance-web/journey/browser.mjs",
+        ".bee/verify/acceptance-web/journey/journey.mjs",
+        ".bee/verify/acceptance-web/journey/processes.mjs",
+        ".bee/verify/acceptance-web/journey/self-check.mjs",
+        ".bee/verify/acceptance-web/journey/walk.mjs",
+        ".bee/verify/acceptance-web/plan.json",
+        ".bee/verify/acceptance-web/run-web-journey"
+      ],
+      "tests": "bash .bee/verify/acceptance-web/run-web-journey --self-check --out .bee/tmp/ba9 — green:live — drove the sample in Chrome; evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/ba9/self-check.json",
+      "deviations": [],
+      "mistakes": [
+        "early runs wrote scratch folders into /tmp, which the delete guard does not let a worker remove — use .bee/tmp of the worktree for scratch — doctrine"
+      ],
+      "principles_used": [
+        "bee-principle-prove-it-works — altered copies of the sample showed that the first network case could not fail, so it now reads page requests and name lookups too",
+        "bee-principle-test-behavior-not-structure — each case compares what the page and the database show after a reload, never internal calls"
+      ],
+      "knowledge_used": [],
+      "patch_id": "a97ad12c561df17ddf6e150284d98f3a1f75ec8f"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 159939,
+    "cached": 1453360,
+    "total": 1613299,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 159939,
+        "cached": 1453360,
+        "total": 1613299
+      }
+    },
+    "jobs": [
+      "job-1798171134154-3515-1"
+    ]
+  }
+}

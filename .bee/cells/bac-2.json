@@ -1,0 +1,228 @@
+{
+  "id": "bac-2",
+  "feature": "behavior-acceptance",
+  "title": "Lock an acceptance plan, submit a build and run its journeys",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "bac-1",
+    "bac-5"
+  ],
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+    "packages/bee-rs/crates/bee/src/catalog.rs",
+    "docs/config-reference.md",
+    ".gitignore"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+    "packages/bee-rs/crates/bee/src/errors.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-make-illegal-states-unrepresentable",
+    "bee-principle-boundary-discipline"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Build config `acceptance.mode` and the verbs `verdict plan lock`, `verdict submit` and `verdict run` exactly as the section Contract: acceptance-cli of CONTEXT.md states (D1 to D5, D10). Parse the plan once into types that cannot hold an invalid plan. Take the detached worktree from TempWorktree in evidence.rs; do not write a second one. A journey that passes its time limit is killed with its whole process group. Results of one journey are read only for the criteria it covers. Evidence paths stay inside the evidence directory; a path that leaves it is dropped and named. Replace text that looks like a secret before a log or a result is stored: use the detector `has_secret` of feedback.rs word by word and keep all line breaks. Do not use redact_detail of errors.rs, because it cuts the text to 200 characters. Write the run event only after run.json is complete. Overlay the locked harness bytes before a journey starts. Appends to the store take the lock that other stores use. Register each verb in registry_payload.json with description and examples, and let the parser of mod.rs accept them. Put `.bee/verdict-runs/` in .gitignore. Document `acceptance` in docs/config-reference.md. Do not write a test for each function: the journeys of bac-5 and the contract fixtures of bac-8 prove this cell. Drive the three verbs by hand in a temp repository and put the output in the proof. Repair an existing test only when this change forces it.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+  "must_haves": {
+    "why": "Today no bee record says which user journey ran on which build, so a verdict can stand on a file of another build.",
+    "truths": [
+      "A plan lock, a submit and a run give the outputs and store rows of the contract",
+      "A changed plan with no reason and approver is refused and writes nothing",
+      "A run executes in a clean checkout of the exact commit and leaves no worktree behind",
+      "With the mode off the new verbs write nothing and `verdict check` acts as before"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "The decision verbs",
+      "The merge door",
+      "Any daemon or schedule"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-2",
+    "outcome": "bee locks an acceptance plan, takes a submitted build and runs its journeys on that exact commit",
+    "files_changed": [
+      ".gitignore",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+    ],
+    "deviations": [
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T04:35:10.584Z",
+    "behavior_change": true,
+    "verification_evidence": "103 verdict tests and the whole suite (7676 passed, 0 failed, 37 ignored) ran in the cell; the three verbs were also driven by hand on the sample builds A and J",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict",
+    "claimed_at": "2026-12-25T04:17:46.340Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "changed": "extended verdict with the same store and worktree helper"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "Proof, Testing and NonEmpty types: a case criterion cannot have zero cases and a journey plan cannot lack a harness"
+      },
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "the plan, commit and result words are parsed once at the edge; runner code trusts them"
+      }
+    ],
+    "changed_lines": 1184,
+    "report": {
+      "outcome": "bee locks an acceptance plan, takes a submitted build and runs its journeys on that exact commit",
+      "commit": "0ef4627522a8b4bc0e741c0ad785ef877f26594a",
+      "files": [
+        ".gitignore",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/workflow-state/index.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verdict — green:unit — 103 verdict tests and the whole suite (7676 passed, 0 failed, 37 ignored) ran in the cell; the three verbs were also driven by hand on the sample builds A and J",
+      "deviations": [],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-make-illegal-states-unrepresentable — Proof, Testing and NonEmpty types: a case criterion cannot have zero cases and a journey plan cannot lack a harness",
+        "bee-principle-boundary-discipline — the plan, commit and result words are parsed once at the edge; runner code trusts them"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md — extended verdict with the same store and worktree helper"
+      ],
+      "patch_id": "6c5178a832ce25d0373037b1b1fda2d69f9d8ff9"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "outputs-and-rows",
+            "status": "PASS",
+            "evidence": "Hand drive .bee/tmp/bac-8-judge.log: plan lock, submit and run print the contract keys; the digest of run.json equals run_sha256 in verdict-events.jsonl; no_plan, no_candidate and unknown_revision exit 2; the same lock and the same submit give unchanged true"
+          },
+          {
+            "id": "changed-plan-refused",
+            "status": "PASS",
+            "evidence": "P03 gives exit 2 plan_change_needs_approval; with only one of the two flags the sha256 of the event file does not change"
+          },
+          {
+            "id": "clean-checkout-no-worktree-left",
+            "status": "PASS",
+            "evidence": "Build J was judged by the locked journey (harness_replaced journeys/resume.sh); git worktree list shows one entry after a normal run and after a timeout; the child of a timed out journey was stopped"
+          },
+          {
+            "id": "mode-off",
+            "status": "PASS",
+            "evidence": "E06: the new verbs exit 2 with acceptance_off and the three store files are byte-equal; verdict check gives the old results"
+          },
+          {
+            "id": "plan-refusals",
+            "status": "PASS",
+            "evidence": "16 invalid plans exit 2 with invalid_plan, no event and no copy, in verdict_acceptance_contract.rs"
+          },
+          {
+            "id": "evidence-and-redaction",
+            "status": "PASS",
+            "evidence": "A parent path, a full path and a link are not stored and are named in the record; a key-shaped word in a log became [redacted] and the line breaks stayed"
+          },
+          {
+            "id": "prohibitions",
+            "status": "PASS",
+            "evidence": "git show 0ef462752: no assert line removed, no fixture touched, one SAFETY comment, no workflow file changed"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-25T05:21:12.954Z"
+      }
+    ]
+  },
+  "usage": {
+    "new": 250057,
+    "cached": 3637065,
+    "total": 3887122,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 250057,
+        "cached": 3637065,
+        "total": 3887122
+      }
+    },
+    "jobs": [
+      "job-1798172267085-8750-1"
+    ]
+  }
+}

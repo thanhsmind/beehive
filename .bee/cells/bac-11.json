@@ -1,0 +1,85 @@
+{
+  "feature": "behavior-acceptance",
+  "lane": "high-risk",
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "id": "bac-11",
+  "title": "Close the four gaps that the Verifier found in the runner and the report",
+  "role": "code",
+  "deps": [
+    "bac-8"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+    "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "expertise/behavior-acceptance.md",
+    ".bee/expertise/behavior-acceptance.md"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/reports/e01-e06.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-single-source-of-truth"
+  ],
+  "action": "The section Findings of e01-e06.md names four gaps. Close them. (1) A case that reports `pass` while the runner dropped one or more of its evidence paths does not pass: its criterion is missing with the present reason `dangling_evidence`, and the verdict is never verified. The run record already names the dropped paths under `dropped_evidence`. A `pass` that names no evidence path at all keeps its present result. (2) In the report, the line for `uat_pending` on a build that is rejected or unverified does not ask the user to try it or approve it, and prints no uat command. It says that acceptance comes after the build is verified. A verified build keeps the present text and command. Do not touch the line and the context gate command for `criteria_change_unconfirmed`: it is the only way out of that state. (3) The section Where of the report names the environment of the newest run of the current build (os, arch, bee version, run id, start time) and each required CI check with its state and its run reference when one is stored; it says `not read` when there is none, and never a guess. (4) `bee_version` in the run record and in the verdict is crate::version::BEE_VERSION. The fixtures F01 to F15 stay green with no edit; when one compares that field, stop with [BLOCKED]. Add one line for (1) to decision D5 in CONTEXT.md and to the verdict concept, and name there the open limit: a journey that names no evidence at all still passes. Add one sentence to expertise/behavior-acceptance.md and its copy .bee/expertise/behavior-acceptance.md: each case names its evidence, and a path that leaves the evidence folder fails the case. Do not write a test for each function; the Verifier cell bac-12 adds the contract case. When a journey or a contract case differs, stop with [BLOCKED]; never edit one.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --only E01,E02,E03,E04,E05,P03,P05 --out .bee/tmp/bac-11-journeys",
+  "must_haves": {
+    "why": "A person who reads the report must not be asked to approve a faulty build, and proof that cannot be opened is no proof.",
+    "truths": [
+      "A pass with a dropped evidence path is not verified",
+      "The report of a rejected build asks for no approval",
+      "The report names the environment and the CI checks",
+      "The run record names the real bee version",
+      "F01 to F15 pass with no edit"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "The merge door",
+      "Old requests with no plan"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow"
+    ]
+  },
+  "behavior_change": true,
+  "status": "claimed",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-11",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": null,
+    "claimed_at": "2026-12-25T05:26:03.556Z"
+  }
+}

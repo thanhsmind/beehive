@@ -1,0 +1,236 @@
+{
+  "id": "bac-3",
+  "feature": "behavior-acceptance",
+  "title": "Decide, show, revoke and report from the runner record",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "bac-2"
+  ],
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/request.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+    "packages/bee-rs/crates/bee/src/catalog.rs"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/request.rs",
+    "packages/bee-rs/crates/bee/src/uat.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-single-source-of-truth",
+    "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Build `verdict decide`, `revoke` and `report`, and change `check`, `show` and `criteria lock` for a planned request id, exactly as the section Contract: acceptance-cli states (D4, D6 to D9). There is one decision path: decide builds a request and calls the function that check calls. When the build is done, run `.bee/verify/acceptance/run-journeys --only E01,E02,E03,E04,E05,P03` on it. When a journey differs from the contract, stop with [BLOCKED]; never edit a journey. For a planned request the plan supplies the criteria, the CI block and the UAT rule, the request supplies none of them. A verdict on a build that is not the current candidate is stored stale with `superseded_candidate`. A run record whose digest differs from its index row gives `run_record_changed`. UAT acceptance and the approval of a late criteria change need a gate record with actor user. The bool reader of uat.rs has no actor: read `gates.<name>.actor` and its time from the workflow record of the feature, and refuse when it is absent. Write one plain sentence and one next step for each reason code in report.rs, in one table that the compiler keeps complete. Every r3 field and each result for a request id with no plan stay as they are: fixtures F01 to F15 stay green with no edit. Do not write a test for each function. A run record with `journeys[].unreadable_lines` above 0 gives `runner_error` for each criterion that the journey covers and never verified: a broken results line can hide a failed case. Extend the plan type of plan.rs with the fields that decide reads (criterion text and required, ci, uat_required, feature); parse them once. `verdict criteria lock` for a planned request id is refused as the contract states. The report of bac-2 is commit 0ef462752.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && bash .bee/verify/acceptance/run-journeys --build --only E01,E02,E03,E04,E05,P03 --out .bee/tmp/bac-3-journeys",
+  "must_haves": {
+    "why": "The owner needs a decision that a worker report, an old result or a skipped case cannot turn green.",
+    "truths": [
+      "Each reason code of the contract is reachable from the CLI",
+      "A late or repeated event of an old build never changes the current verdict",
+      "A verified build with a pending UAT shows release state blocked",
+      "The fixtures F01 to F15 pass with no edit"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "The merge door",
+      "waggledance code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-3",
+    "outcome": "bee decides, shows, withdraws and reports a planned request only from the run record of that exact build",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "packages/bee-rs/crates/bee/src/catalog.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/request.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+    ],
+    "deviations": [
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T04:55:33.448Z",
+    "behavior_change": true,
+    "verification_evidence": "journeys E01 to E05 and P03 pass 6 of 6 on the program built from the tree of this commit, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-3-journeys/run-20261225-115407-204975; whole suite 7676 passed, 0 failed, 37 ignored",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && bash .bee/verify/acceptance/run-journeys --build --only E01,E02,E03,E04,E05,P03 --out .bee/tmp/bac-3-journeys",
+    "claimed_at": "2026-12-25T04:35:20.730Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "changed": "kept one decision path and left the r3 rules unchanged"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "reason codes come from one macro, and history, refused results and the report are derived from the event and run records"
+      },
+      {
+        "slug": "bee-principle-make-operations-idempotent",
+        "changed": "duplicate check and append run under one lock, and a second revoke reports unchanged"
+      },
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "run records and events are parsed once into typed values"
+      },
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "the reason table and case outcomes are matched with no catch-all"
+      }
+    ],
+    "changed_lines": 1219,
+    "report": {
+      "outcome": "bee decides, shows, withdraws and reports a planned request only from the run record of that exact build",
+      "commit": "033e6d48cbdcac6638cf7c4e0e9ba534245a6c0a",
+      "files": [
+        "docs/knowledge/areas/workflow-state/index.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "packages/bee-rs/crates/bee/src/catalog.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/request.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && bash .bee/verify/acceptance/run-journeys --build --only E01,E02,E03,E04,E05,P03 --out .bee/tmp/bac-3-journeys — green:live — journeys E01 to E05 and P03 pass 6 of 6 on the program built from the tree of this commit, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-3-journeys/run-20261225-115407-204975; whole suite 7676 passed, 0 failed, 37 ignored",
+      "deviations": [],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — reason codes come from one macro, and history, refused results and the report are derived from the event and run records",
+        "bee-principle-make-operations-idempotent — duplicate check and append run under one lock, and a second revoke reports unchanged",
+        "bee-principle-boundary-discipline — run records and events are parsed once into typed values",
+        "bee-principle-make-illegal-states-unrepresentable — the reason table and case outcomes are matched with no catch-all"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md — kept one decision path and left the r3 rules unchanged"
+      ],
+      "patch_id": "f389180dba2b0c740175872806859170995f58d0"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "reason-codes-reachable",
+            "status": "PASS",
+            "evidence": "All 15 added codes and the 3 release codes were seen from the CLI: journeys E01 to E05 and P03 to P05, the contract cases (wrong_criteria_revision, runner_timeout, unstable_result, run_record_changed, run_record_missing) and the hand drive (no_candidate, runner_error, uat_declined)"
+          },
+          {
+            "id": "old-event-never-wins",
+            "status": "PASS",
+            "evidence": "E04: two old events of B add no row and show stays on C; a reused event id does not judge the new build in verdict_acceptance_contract.rs"
+          },
+          {
+            "id": "uat-pending-blocks-release",
+            "status": "PASS",
+            "evidence": "E01 and P03: verified with release blocked, uat_pending; only the gate entered by the user gives eligible"
+          },
+          {
+            "id": "fixtures-f01-f15",
+            "status": "PASS",
+            "evidence": "verdict_protocol 10 of 10 pass; no change under tests/fixtures/verdict since 508a72df0"
+          },
+          {
+            "id": "decision-table",
+            "status": "PASS",
+            "evidence": "A failure beside a gap is rejected with both reasons; an empty commit does not clear unstable_result; CI failed, cancelled and missing give rejected, unverified, unverified"
+          },
+          {
+            "id": "report-and-revoke",
+            "status": "PASS",
+            "evidence": "The report has Done, Proof, Left and Where, and a sentence for each reason; a revoked build is unverified until a later run"
+          },
+          {
+            "id": "prohibitions",
+            "status": "PASS",
+            "evidence": "git show 033e6d48c: no assert line removed, no fixture touched, no workflow file changed"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-25T05:21:12.961Z"
+      }
+    ]
+  },
+  "usage": {
+    "new": 299794,
+    "cached": 4305211,
+    "total": 4605005,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 299794,
+        "cached": 4305211,
+        "total": 4605005
+      }
+    },
+    "jobs": [
+      "job-1798173321965-10803-1"
+    ]
+  }
+}

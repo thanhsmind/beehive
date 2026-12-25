@@ -1,0 +1,150 @@
+{
+  "id": "bac-10",
+  "feature": "behavior-acceptance",
+  "title": "Write the knowledge and the delivery",
+  "lane": "high-risk",
+  "role": "writer",
+  "deps": [
+    "bac-1",
+    "bac-2",
+    "bac-3",
+    "bac-4",
+    "bac-5",
+    "bac-6",
+    "bac-7",
+    "bac-9"
+  ],
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "files": [
+    "docs/knowledge/**",
+    "docs/history/behavior-acceptance/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Run `bee knowledge consolidate --feature behavior-acceptance`. Bring docs/knowledge/areas/workflow-state/verdict-protocol.md up to date with the acceptance policy, the runner and the reason codes, and link the deep-verify concept where the tester rule changed. Anchor each concept to code and never restate code. Write delivery.md with the concepts that changed and why, one line each.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "docs/knowledge is the state layer; a concept that lags the code misleads the next reader.",
+    "truths": [
+      "The verdict concept describes the planned request path",
+      "delivery.md lists each changed concept"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/knowledge/**",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "code",
+      "skills/"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-10",
+    "outcome": "The verdict and tester concepts describe the acceptance policy and delivery.md lists each changed concept",
+    "files_changed": [
+      "docs/history/behavior-acceptance/delivery.md",
+      "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "deviations": [
+      "the worker guard refused the full suite and clippy for this docs cell; they did not run here",
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T05:10:49.665Z",
+    "behavior_change": false,
+    "verification_evidence": "docs only: 0 OKF errors, 0 profile errors; the leader ran the check again on the commit",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-25T05:08:35.917Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "changed": "extended it instead of filing a new concept"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "the tester change extends its owning concept and points to R43"
+      },
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "reason codes are pointed to, not listed"
+      }
+    ],
+    "changed_lines": 52,
+    "report": {
+      "outcome": "The verdict and tester concepts describe the acceptance policy and delivery.md lists each changed concept",
+      "commit": "8869b65745d08bb8641b29dfd3b6480074285a11",
+      "files": [
+        "docs/history/behavior-acceptance/delivery.md",
+        "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+        "docs/knowledge/areas/workflow-state/index.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs only: 0 OKF errors, 0 profile errors; the leader ran the check again on the commit",
+      "deviations": [
+        "the worker guard refused the full suite and clippy for this docs cell; they did not run here"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — the tester change extends its owning concept and points to R43",
+        "bee-principle-single-source-of-truth — reason codes are pointed to, not listed"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md — extended it instead of filing a new concept"
+      ],
+      "patch_id": "56f54d01159ec92e9e3a49b27ab1c07b128127a2"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 96719,
+    "cached": 619517,
+    "total": 716236,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 96719,
+        "cached": 619517,
+        "total": 716236
+      }
+    },
+    "jobs": [
+      "job-1798175317014-12056-1"
+    ]
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "id": "bac-4",
+  "feature": "behavior-acceptance",
+  "title": "Observe or enforce the verdict at the merge, and guard the store",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "bac-3"
+  ],
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+    ".bee/config.json",
+    "docs/config-reference.md"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Add the merge door of the contract beside ci_door.rs and use one pure decide function and one thin check. Two arms differ from ci_door: enforce refuses when the worktree, the head or the store cannot be read, and a row that cannot be written is only a warning in observe. In observe, look before the full suite door and the CI door, and write the row with their result, also when they refuse. In enforce, refuse after them. The old doors keep their force in each mode. In direct_edit_verb of guards.rs, name the verdict verbs as the owner of .bee/verdict-events.jsonl, .bee/verdicts.jsonl, .bee/verdict-criteria.jsonl and of each file under .bee/verdict-runs/ and .bee/verdict-plans/. Set acceptance.mode of this repo to observe with `bee config set`; when the installed binary refuses, stop and report. Do not touch ci.merge_mode.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ci_door write_guard && bash .bee/verify/acceptance/run-journeys --build --only E06,P05 --out .bee/tmp/bac-4-journeys",
+  "must_haves": {
+    "why": "The observe mode must show where the new policy and the old rules differ before the owner decides about the merge right.",
+    "truths": [
+      "In observe a merge goes through and one audit row names the verdict and the head",
+      "In enforce a merge with no verified verdict on the exact head is refused with WORKTREE_MERGE_ACCEPTANCE",
+      "With the mode off the merge acts as before",
+      "A merge that an old door refuses still leaves the observe row",
+      "A failed audit write never stops a merge in observe",
+      "A direct edit of a verdict store file is refused and names the verb"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "ci.merge_mode",
+      "scripts/release.sh",
+      "Branch protection"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-4",
+    "outcome": "A merge in observe records what the acceptance policy would do and never stops; enforce refuses without a verified verdict on the exact head",
+    "files_changed": [
+      ".bee/config.json",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs"
+    ],
+    "deviations": [
+      "verdict/acceptance.rs, mod.rs and store.rs changed outside the file list, because the door needs the verdict of a feature and the module was private",
+      "the write guard refused one hand drive of the enforce merge; it was not run again and bac-8 covers it",
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T05:08:02.622Z",
+    "behavior_change": true,
+    "verification_evidence": "journeys E06 and P05 pass on the program built from the tree of this commit, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-4-journeys/run-20261225-120625-70582; whole suite green",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ci_door write_guard && bash .bee/verify/acceptance/run-journeys --build --only E06,P05 --out .bee/tmp/bac-4-journeys",
+    "claimed_at": "2026-12-25T04:55:38.037Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "changed": "the door reuses the judged-again view so revoked and stale verdicts do not pass"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "one pure decide behind a thin check; the store is read strictly at the door"
+      },
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "Sight is a sum of planned, no plan and blind"
+      }
+    ],
+    "changed_lines": 257,
+    "report": {
+      "outcome": "A merge in observe records what the acceptance policy would do and never stops; enforce refuses without a verified verdict on the exact head",
+      "commit": "ac4853d205bc06003b77599a03ab1b3d0cc7eabc",
+      "files": [
+        ".bee/config.json",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ci_door write_guard && bash .bee/verify/acceptance/run-journeys --build --only E06,P05 --out .bee/tmp/bac-4-journeys — green:live — journeys E06 and P05 pass on the program built from the tree of this commit, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-4-journeys/run-20261225-120625-70582; whole suite green",
+      "deviations": [
+        "verdict/acceptance.rs, mod.rs and store.rs changed outside the file list, because the door needs the verdict of a feature and the module was private",
+        "the write guard refused one hand drive of the enforce merge; it was not run again and bac-8 covers it"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-boundary-discipline — one pure decide behind a thin check; the store is read strictly at the door",
+        "bee-principle-make-illegal-states-unrepresentable — Sight is a sum of planned, no plan and blind"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md — the door reuses the judged-again view so revoked and stale verdicts do not pass"
+      ],
+      "patch_id": "72c82da4f47cbc223ab277e5876f3af9c3092e53"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 257 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "observe-row",
+            "status": "PASS",
+            "evidence": "E06: the merge lands and one audit row names unverified and the head"
+          },
+          {
+            "id": "enforce-refuses",
+            "status": "PASS",
+            "evidence": "P05 and the contract case: refused with WORKTREE_MERGE_ACCEPTANCE for no verdict, for no plan and for a head after the verified one, and main does not move; the verified head merges"
+          },
+          {
+            "id": "mode-off-merge",
+            "status": "PASS",
+            "evidence": "E06 and P05: with the mode off the old test door still refuses, the merge lands with a green record and no acceptance row is added"
+          },
+          {
+            "id": "row-when-old-door-refuses",
+            "status": "PASS",
+            "evidence": "E06: WORKTREE_MERGE_FULL_SUITE_MISSING and one row added"
+          },
+          {
+            "id": "failed-audit-write",
+            "status": "PASS",
+            "evidence": "Hand drive with a folder in the place of audit.jsonl: a warning, merge exit 0, main holds the head"
+          },
+          {
+            "id": "store-edit-refused",
+            "status": "PASS",
+            "evidence": "The write-guard hook exits 2 for the three store files, a run record and a plan copy, and names the owner verb each time"
+          },
+          {
+            "id": "prohibitions",
+            "status": "PASS",
+            "evidence": "git show ac4853d20: no assert line removed, ci.merge_mode not touched, acceptance.mode is observe"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-25T05:21:12.967Z"
+      }
+    ]
+  },
+  "usage": {
+    "new": 176803,
+    "cached": 3052510,
+    "total": 3229313,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 176803,
+        "cached": 3052510,
+        "total": 3229313
+      }
+    },
+    "jobs": [
+      "job-1798174538714-11497-1"
+    ]
+  }
+}

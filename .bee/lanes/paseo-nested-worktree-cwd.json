@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `python3 -I .bee/tmp/crw_prompt.py crw-2 crw-t1`",
-    "asked_at": "2026-12-25T03:07:59.531Z",
-    "session": "1bd11a90-c151-4724-9a17-cf14d0d29e19"
+    "subject": "Trên board vẫn còn báo cáo cũ \"đã push nhưng CI đỏ\". Tôi để đó đến khi `main` xanh rồi mới hỏi bạn nghiệm thu cả yêu cầu. **Bạn chưa cần làm",
+    "asked_at": "2026-12-25T05:33:40.983Z",
+    "session": "675762ed-1a28-4c5d-a8c0-263fe28c383f"
   },
   "route": {
     "class": "bugfix",

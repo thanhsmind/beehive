@@ -1,0 +1,73 @@
+{
+  "feature": "behavior-acceptance",
+  "lane": "high-risk",
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "id": "bac-12",
+  "title": "Plan the four sample tasks from the template alone and prove the repaired build",
+  "role": "test",
+  "deps": [
+    "bac-11"
+  ],
+  "files": [
+    "docs/history/behavior-acceptance/reports/p01-fresh/**",
+    "docs/history/behavior-acceptance/reports/e01-e06.md",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+  ],
+  "read_first": [
+    ".bee/expertise/behavior-acceptance.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "action": "Do part 1 before you read any other file of this feature. PART 1 (P0-01, decision D14): you are a fresh agent. Read only .bee/expertise/behavior-acceptance.md and the folder .bee/verify/acceptance/sample/base (the sample application and the journeys it has). The four requests, in the words of the owner: FEATURE: `I want to see all my tasks and their state with one command.` BUG: `When I resume a stopped task two times, I get two results. I want one.` REFACTOR: `Store each result in its own file. Nobody who uses the tool may see a difference.` DOCUMENT: `Write a guide so that a new operator can finish an interrupted task alone.` Fill in the task template yourself and choose the way of proof yourself. Do not read reports/p01 (it holds an older answer), the reports, CONTEXT.md, the PRD or the Rust code. Write reports/p01-fresh/<task>/task.md and plan.json for each task and the journey files that a plan needs. Write reports/p01-fresh/NOTES.md at once: which files you read, which way of proof you chose for each task and why, which user entry each journey drives, and where the template was not clear. Commit nothing yet, and do not change these plans later except for a refusal of the lock, which NOTES.md then names with the old and the new text. PART 2: read the rest. Build the program and lock the four plans with it in a throwaway project under .bee/tmp (reports/p01/lock-plans.sh shows how). The lock itself refuses other evidence kinds, so say what the plans choose, not only that they lock. Claim no more than one agent and one run. Compare your choices with reports/p01 in NOTES.md. PART 3: check the repair of bac-11, which another worker wrote, by driving the real program: a pass with a dropped evidence path, the report of a rejected build, the report of a verified build, the environment and CI lines, and bee_version. Add one contract case for the dropped path. Run the whole journey set again on the new commit. Update e01-e06.md, also the Vietnamese summary: the new commit, the new run ids, the closed findings, the fresh P0-01 result. Keep each number true to the run that you name. Judge bac-11: give one fenced block with the info string `json bac-11` in your report, shape judge-verdict/1 with checks, as docs/history/behavior-acceptance needs it (see cells/judge.rs for the words). Never change an expected value to match the code; a difference is a finding and you return [BLOCKED]. The branch is not pushed: no real CI run exists, say so.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/bac-12-journeys",
+  "must_haves": {
+    "why": "P0-01 needs proof that an agent with only the template chooses behavior proof.",
+    "truths": [
+      "Four plans written from the template alone lock with the new program",
+      "NOTES.md names the user entry that each journey drives and the reason of each choice",
+      "E01 to E06, P03, P04 and P05 pass on the repaired commit",
+      "The report names the new commit, the run ids and what did not run"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/behavior-acceptance/reports/p01-fresh/NOTES.md",
+        "substantive": "names the files read before the plans"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "Product code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow"
+    ]
+  },
+  "behavior_change": false,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

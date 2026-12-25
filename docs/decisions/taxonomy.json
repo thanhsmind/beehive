@@ -1189,6 +1189,7 @@
     "contract:ci-result-identity",
     "contract:worker-skills-block",
     "contract:principle-load",
-    "contract:ci-result-wait"
+    "contract:ci-result-wait",
+    "contract:acceptance-cli"
   ]
 }
