@@ -224,9 +224,10 @@ Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`,
 
 - Windows CI run 34709805168 failed three activity mailbox tests because the
   test fixture changed the job ID before the ambient cache first read it.
-  `HerdedEnv::set` now initializes that cache before changing the environment.
-  A fresh child forces the non-Linux fallback on Linux and checks all three
-  mailbox tests plus an inherited-job control. This change affects tests only.
+  `HerdedEnv::set` then initialized that cache before it changed the environment.
+  A fresh child forced the non-Linux fallback on Linux and checked all three
+  mailbox tests plus an inherited-job control. The change affected tests only, and
+  those tests and `HerdedEnv` were removed on 2026-12-25.
   `docs/history/codex-reliability-closeout/windows-activity.md` records the
   failing reproduction and repair. `followup-suite.log` in that directory
   records 3,930 passed, zero failed, and 20 ignored across 36 targets. A Windows

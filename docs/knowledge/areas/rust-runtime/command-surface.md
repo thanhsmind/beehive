@@ -192,7 +192,8 @@ bought a smaller help output at the price of a blind guard.
   prints its flags and the CLI-shape guard checks them. The five names grew
   the preamble command surface to 2947 characters, and
   `COMMAND_SURFACE_BUDGET_CHARS` moved from 2900 to 3000 in the same feature
-  (scheduled-curator D4, scur-2, scur-5, 2026-11-22).
+  (scheduled-curator D4, scur-2, scur-5, 2026-11-22). That constant was removed
+  on 2026-12-25.
 
 <!-- /bee:not-a-deferral -->
 

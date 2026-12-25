@@ -58,8 +58,9 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   roughly a seventh of what a description-per-flag variant would, and that
   variant was priced and declined: the cost falls on every session of every
   project, including the many that never touch the command surface. A size
-  budget guards the section, so a future growth in commands is caught rather
-  than silently paid for at every startup.
+  budget for this section caught a growth in commands. It was removed on
+  2026-12-25, so nothing catches that growth now. The byte budget of the whole
+  preamble stays: when the preamble is over it, this section can be left out.
 
 - **R3 — Honesty is inherited, not asserted.** The required marker reflects what
   the catalog DECLARES, which is not always what a handler ENFORCES: most
@@ -100,8 +101,9 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   bare name. There is no empty flag list and no trailing separator.
 
 - The section's placement is fixed between the project's declared commands and
-  the documentation links. The briefing's closing bytes are asserted elsewhere,
-  so nothing may be appended after them.
+  the documentation links. Nothing may be appended after the
+  closing bytes of the briefing. The test that held them was removed on
+  2026-12-25, and no automatic check holds them now.
 
 ## Open Gaps
 

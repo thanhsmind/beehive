@@ -914,7 +914,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   `verbs/workflow_store/record.rs` (`base_workflow_defaults`), deliberately
   unseeded. Help text for both spellings lives in
   `packages/bee-rs/crates/bee/src/generated/registry_payload.json` (hand-edited — no generator exists in
-  this repo, decision `3358743e`), with `catalog.rs`'s `PINNED_FLAG_COUNT` at
+  this repo, decision `3358743e`), with `catalog.rs`'s `PINNED_FLAG_COUNT` (removed on 2026-12-25) then at
   180 for the one new flag name `--verdict`. Proof: the six
   `plan-conflicts` rows in the removed `state_group` unit tests, plus
   the removed `registry_contracts.rs` and the removed `registry_dispatch.rs`; core `K6-gates` runs `plan-conflicts derive` once and reads no row of it, so no automatic check covers the conflict rows now. Hygiene note:
@@ -934,8 +934,8 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   `write_through_projection` and the durable gate stamp already take: there
   is no `plan_rev` to compare and no record a derive could have written to,
   so the precondition does not apply. Help text for both `gate` spellings is
-  hand-edited in `packages/bee-rs/crates/bee/src/generated/registry_payload.json`; koh-9 adds no flag
-  name, so `catalog.rs`'s `PINNED_FLAG_COUNT` stays 180. Proof: the ten
+  hand-edited in `packages/bee-rs/crates/bee/src/generated/registry_payload.json`; koh-9 added no flag
+  name, so `catalog.rs`'s `PINNED_FLAG_COUNT` stayed 180 (removed on 2026-12-25). Proof: the ten
   `koh9-*` rows in `verbs/state_group/set_gate.rs`'s own test module, beside
   the advisor-precondition cases they are modelled on. That module was removed on 2026-12-25.
 - Approvals-map shape coercion (B53/R104): `spread_gates` in

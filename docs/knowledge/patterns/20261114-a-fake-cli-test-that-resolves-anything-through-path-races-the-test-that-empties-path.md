@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
 title: A test that replaces the process PATH races every parallel test that spawns a program by name
-description: "No test may replace the process-wide PATH with one that drops the system directories: parallel tests that spawn git or sh fail with NotFound at random. The onboard absent-CLI test used a cfg(test) thread-local program override instead, until both went on 2026-12-25; a new verb also trips the session-preamble command-surface character budget."
+description: "No test may replace the process-wide PATH with one that drops the system directories: parallel tests that spawn git or sh fail with NotFound at random. The onboard absent-CLI test used a cfg(test) thread-local program override instead, until both went on 2026-12-25; a new verb also lengthens the command-surface section of the session preamble."
 tags: [tests, path, skillstation, fake-cli, registry, budget]
 timestamp: 2026-11-14
 bee:
@@ -26,4 +26,4 @@ Rule: no test replaces the process-wide `PATH` with one that drops the system di
 
 Rejected: putting the fake first on `PATH` (the plan's first shape) — it needs the same global mutation and loses to the other test. Chosen: the verb's core takes the runner as a parameter; the production caller passes `run_skillstation`, the test passes a closure that runs the fake script as `/bin/sh <script>` and whose script sets its own `PATH`. Also run a freshly written script through the interpreter, not by exec: exec of a just-written file can fail with "text file busy" while other threads fork.
 
-Separately, every registry entry counts toward the command-surface section of the session preamble. Adding a group can cross the character budget; the budget constant is the place to raise it, deliberately. The removed budget test named the section it measured.
+Separately, every registry entry counts toward the command-surface section of the session preamble. Before 2026-12-25 that section had its own character budget, and a test held it. Both are gone. Only the byte budget of the whole preamble is left: when the preamble is over it, optional sections are left out, and the command surface can be one of them.

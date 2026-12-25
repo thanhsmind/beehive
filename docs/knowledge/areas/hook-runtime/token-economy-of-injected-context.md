@@ -35,8 +35,8 @@ more than 10,000 characters out of the context. It saves that output to a
 file and shows a 2 KB preview. Thus an injection over the limit costs tokens
 and the agent still does not read most of it. Before this feature, the
 session preamble on this repo was 11,041 to 11,161 bytes, and the old budget
-was 14,336 bytes. The constant `HOST_INLINE_LIMIT_CHARS` (10,000) records the
-host limit. `PREAMBLE_BUDGET_BYTES` is 9500. The budget counts bytes. A byte
+was 14,336 bytes. The constant `HOST_INLINE_LIMIT_CHARS` (10,000) recorded the
+host limit; it was removed on 2026-12-25. `PREAMBLE_BUDGET_BYTES` is 9500. The budget counts bytes. A byte
 count is never smaller than the character count of the same text, so a
 render under 9500 bytes is always under 10,000 characters. No automatic check
 asserts that the budget stays below the limit since 2026-12-25.
@@ -261,9 +261,9 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
 
 ## Pointers (implementation)
 
-- Budget, host limit, drop order and Omitted line:
+- Budget, drop order and Omitted line:
   `packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs`
-  (`HOST_INLINE_LIMIT_CHARS`, `PREAMBLE_BUDGET_BYTES`, `DROPPABLE`,
+  (`PREAMBLE_BUDGET_BYTES`, `DROPPABLE`,
   `fit_blocks`, `compose_with_drops`, `build_session_preamble_within`,
   `open_maps_lines`). The stdout budget: `compose_output_budgeted` in
   `packages/bee-rs/crates/bee/src/hooks/session_init.rs`. Tests:
