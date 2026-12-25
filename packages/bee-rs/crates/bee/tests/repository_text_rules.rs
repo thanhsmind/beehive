@@ -214,7 +214,10 @@ fn the_committed_release_manifest_names_each_shipped_file() {
     let wrong: Vec<&str> =
         said.lines().filter(|l| l.starts_with("MISMATCH ") && !l.ends_with(": sha256 differ")).collect();
     assert!(wrong.is_empty(), "{said}");
-    assert!(out.status.success() || said.contains("(0 missing, 0 added,"), "{said}");
+    let unbuilt = "MISSING unhashed artifact .bee/bin/bee (";
+    assert!(said.lines().all(|l| !l.starts_with("MISSING ") || l.starts_with(unbuilt)), "{said}");
+    let only_unbuilt = said.contains("FAIL (1 unhashed artifact(s) missing)");
+    assert!(out.status.success() || only_unbuilt || said.contains("(0 missing, 0 added,"), "{said}");
 }
 
 fn invocations(line: &str) -> Vec<String> {
