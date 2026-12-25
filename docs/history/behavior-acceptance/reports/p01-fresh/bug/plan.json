@@ -1,0 +1,69 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "p01-fresh-bug",
+  "project": "task-runner",
+  "goal_id": "p01-fresh",
+  "task_id": "p01-fresh-bug",
+  "profile": "bug",
+  "goal": "A stopped task gives one result, also when the user resumes it two times.",
+  "author": "verifier-w-bac-12",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "Given a stopped task, when the user resumes it two times, `results` shows state done and one result.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "bug-resume-twice"
+      ]
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "Given a stopped task, when the user resumes it one time, `results` shows state done and one result.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "resume-once",
+        "resume-finishes"
+      ]
+    },
+    {
+      "criterion_id": "AC-03",
+      "text": "When one task is resumed two times, the result of a different finished task stays.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "other-task-keeps-result"
+      ]
+    }
+  ],
+  "harness": [
+    "journeys/resume-twice.sh",
+    "journeys/resume.sh",
+    "journeys/note.py"
+  ],
+  "journeys": [
+    {
+      "id": "J1",
+      "command": "bash journeys/resume-twice.sh",
+      "covers": [
+        "AC-01",
+        "AC-03"
+      ],
+      "timeout_secs": 120
+    },
+    {
+      "id": "J2",
+      "command": "bash journeys/resume.sh",
+      "covers": [
+        "AC-02"
+      ],
+      "timeout_secs": 120
+    }
+  ],
+  "ci": {
+    "required": false,
+    "checks": []
+  },
+  "uat_required": true
+}

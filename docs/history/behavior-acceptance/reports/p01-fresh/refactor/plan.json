@@ -1,0 +1,70 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "p01-fresh-refactor",
+  "project": "task-runner",
+  "goal_id": "p01-fresh",
+  "task_id": "p01-fresh-refactor",
+  "profile": "code",
+  "goal": "Each result is in its own file, and a user of the tool sees no difference.",
+  "author": "verifier-w-bac-12",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "The existing resume journey gives the same result as before: a stopped and resumed task has state done and one result.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "resume-once",
+        "resume-finishes"
+      ]
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "Given a store that the old build wrote, the new build gives the same answers, errors and exit codes as the old build.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "old-store-same-answers"
+      ]
+    },
+    {
+      "criterion_id": "AC-03",
+      "text": "When a second task finishes, the store has one more result file and the first result file does not change.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "one-file-per-result"
+      ]
+    }
+  ],
+  "harness": [
+    "journeys/resume.sh",
+    "journeys/old-store.sh",
+    "journeys/note.py",
+    "journeys/old-app"
+  ],
+  "journeys": [
+    {
+      "id": "J1",
+      "command": "bash journeys/resume.sh",
+      "covers": [
+        "AC-01"
+      ],
+      "timeout_secs": 120
+    },
+    {
+      "id": "J2",
+      "command": "bash journeys/old-store.sh",
+      "covers": [
+        "AC-02",
+        "AC-03"
+      ],
+      "timeout_secs": 120
+    }
+  ],
+  "ci": {
+    "required": false,
+    "checks": []
+  },
+  "uat_required": true
+}

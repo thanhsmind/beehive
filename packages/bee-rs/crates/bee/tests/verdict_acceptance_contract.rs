@@ -409,6 +409,40 @@ fn evidence_that_leaves_its_folder_is_never_stored() {
     }
 }
 
+#[test]
+fn a_pass_that_names_evidence_that_was_not_kept_does_not_count() {
+    for (what, evidence) in [
+        ("a file that the journey did not write", json!(["absent.txt"])),
+        ("a path that leaves the folder, beside a good file", json!(["note.txt", "../outside.txt"])),
+        ("an entry that is not a path", json!(["note.txt", 7])),
+    ] {
+        let p = Project::observed();
+        let a = build(&p.root, "a");
+        p.submit(&a);
+        let mut first = line("one", "pass");
+        first["evidence"] = evidence.clone();
+        let run = p.run_with(&a, &[first, line("two", "pass")], "");
+        assert_eq!(run["dropped_evidence"].as_array().unwrap().len(), 1, "{what}: {run:#}");
+        let verdict = p.decide();
+        expect(&verdict, "unverified", &["dangling_evidence"]);
+        assert_ne!(outcome(&verdict, "AC-01"), "pass", "{what}: {verdict:#}");
+        assert_eq!(outcome(&verdict, "AC-02"), "pass", "{what}: {verdict:#}");
+        expect(&p.check(&p.request("sent-by-hand", &a, run["run_id"].as_str().unwrap())), "unverified", &["dangling_evidence"]);
+
+        let b = build(&p.root, "b");
+        p.submit(&b);
+        let mut failed = line("one", "fail");
+        failed["evidence"] = evidence;
+        p.run_with(&b, &[failed, line("two", "pass")], "");
+        expect(&p.decide(), "rejected", &["case_failed"]);
+
+        let c = build(&p.root, "c");
+        p.submit(&c);
+        p.run(&c, PASS_BOTH);
+        expect(&p.decide(), "verified", &[]);
+    }
+}
+
 fn refused_merge(p: &Project, head: &str) -> String {
     let before = git(&p.root, &["rev-parse", "main"]);
     let (code, text) = p.text(&p.root, &["worktree", "merge", "--id", "repo--wt--demo", "--detached", "--no-cleanup"]);
