@@ -1,11 +1,12 @@
-use super::evidence::TempWorktree;
 use super::plan::{self, digest, HarnessFile, Journey, Locked, Testing};
-use super::policy::{Refusal, ACCEPTANCE_POLICY};
+use super::policy::{self, Refusal, ACCEPTANCE_POLICY};
+use super::scratch::{self, remove_any, Meter, Scratch};
 use super::{fields as f, store};
 use crate::verbs::feedback::has_secret;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fs::File;
+use std::io::{Read as _, Seek as _, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -14,6 +15,7 @@ pub(super) const RUN_DIR: &str = "verdict-runs";
 const RUN_SCHEMA: &str = "bee-acceptance-run/1";
 const EXECUTOR: &str = "runner:bee-acceptance";
 const HIDDEN: &str = "[redacted]";
+const LOG_TAIL: u64 = 64 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Commit(String);
@@ -123,22 +125,6 @@ fn failed(what: &str, e: std::io::Error) -> Refusal {
     Refusal::store(format!("{what}: {e}"))
 }
 
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-fn remove_any(path: &Path) -> std::io::Result<()> {
-    match std::fs::symlink_metadata(path) {
-        Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
-        Ok(_) => std::fs::remove_file(path),
-        Err(_) => Ok(()),
-    }
-}
-
 fn clear_way(tree: &Path, rel: &str) -> std::io::Result<PathBuf> {
     let mut path = tree.to_path_buf();
     let mut parts = rel.split('/').peekable();
@@ -215,6 +201,7 @@ fn overlay(root: &Path, tree: &Path, locked: &Locked, replaced: &mut BTreeSet<St
 struct Ended {
     exit_code: i32,
     timed_out: bool,
+    stopped: bool,
     duration_ms: u64,
 }
 
@@ -227,43 +214,50 @@ fn own_group(command: &mut Command) {
 #[cfg(not(unix))]
 fn own_group(_command: &mut Command) {}
 
-#[cfg(unix)]
-fn kill_group(pid: u32) {
-    // SAFETY: kill takes plain integers; a negative pid names the group that own_group made for this child.
-    unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
-}
-
-#[cfg(not(unix))]
-fn kill_group(_pid: u32) {}
-
-fn execute(mut command: Command, limit: Duration) -> std::io::Result<Ended> {
+fn execute(mut command: Command, limit: Duration, scratch: &mut Scratch, meter: &mut Meter) -> std::io::Result<Ended> {
     own_group(&mut command);
     let start = Instant::now();
     let mut child = command.spawn()?;
-    let (status, timed_out) = loop {
+    let recorded = scratch.journey(Some(child.id()));
+    let (status, timed_out, stopped) = loop {
         if let Some(status) = child.try_wait()? {
-            break (status, false);
+            break (status, false, false);
         }
-        if start.elapsed() >= limit {
-            kill_group(child.id());
+        let over = meter.sample_when_due(scratch.dir());
+        let late = start.elapsed() >= limit;
+        if over || late || recorded.is_err() {
+            scratch::kill_group(child.id());
             let _ = child.kill();
-            break (child.wait()?, true);
+            break (child.wait()?, late, over);
         }
         std::thread::sleep(Duration::from_millis(20));
     };
-    kill_group(child.id());
-    Ok(Ended { exit_code: status.code().unwrap_or(-1), timed_out, duration_ms: start.elapsed().as_millis() as u64 })
+    scratch::kill_group(child.id());
+    recorded?;
+    scratch.journey(None)?;
+    Ok(Ended { exit_code: status.code().unwrap_or(-1), timed_out, stopped, duration_ms: start.elapsed().as_millis() as u64 })
 }
 
-fn copy_redacted(from: &Path, to: &Path) -> std::io::Result<()> {
+fn log_bytes(path: &Path, tail: Option<u64>) -> std::io::Result<Vec<u8>> {
+    let mut file = File::open(path)?;
+    if let Some(tail) = tail {
+        let length = file.metadata()?.len();
+        file.seek(SeekFrom::Start(length.saturating_sub(tail)))?;
+    }
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+fn copy_redacted(from: &Path, to: &Path, max: Option<u64>) -> std::io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;
         let (source, target) = (entry.path(), to.join(entry.file_name()));
         let kind = entry.file_type()?;
         if kind.is_dir() {
-            copy_redacted(&source, &target)?;
-        } else if kind.is_file() {
+            copy_redacted(&source, &target, max)?;
+        } else if kind.is_file() && max.is_none_or(|max| entry.metadata().is_ok_and(|m| m.len() <= max)) {
             std::fs::write(target, redact_bytes(std::fs::read(source)?))?;
         }
     }
@@ -427,6 +421,9 @@ fn now() -> String {
 }
 
 pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&str>) -> Result<Value, Refusal> {
+    scratch::reclaim(root, None)?;
+    let config = crate::state::read_config_value(root);
+    let limits = policy::limits_from_config(&config).map_err(|why| Refusal::new("invalid_config", why))?;
     let locked = locked_plan(root, request_id)?;
     let revision = match revision {
         Some(named) => Commit::resolve(work, named)?,
@@ -436,12 +433,11 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
     };
     let tree_hash = rev_parse(work, &format!("{}^{{tree}}", revision.as_str())).ok_or_else(|| Refusal::store(format!("no git tree for {}", revision.as_str())))?;
     let run_id = format!("run-{}-{}", chrono::Utc::now().format("%Y%m%dT%H%M%S%6fZ"), std::process::id());
-    let runs = root.join(".bee").join(RUN_DIR);
-    let run_dir = runs.join(&run_id);
-    std::fs::create_dir_all(&runs).and_then(|()| std::fs::create_dir(&run_dir)).map_err(|e| failed("cannot make the run folder", e))?;
+    let mut scratch = Scratch::create(root, work, &run_id, limits.max_runs)?;
+    let run_dir = root.join(".bee").join(RUN_DIR).join(&run_id);
     std::fs::create_dir(run_dir.join("evidence")).map_err(|e| failed("cannot make the evidence folder", e))?;
-    let scratch = Scratch(std::env::temp_dir().join(format!("bee-acceptance-{run_id}")));
-    std::fs::create_dir_all(&scratch.0).map_err(|e| failed("cannot make a scratch folder", e))?;
+    let mut meter = Meter::new(limits.max_entries, limits.max_bytes);
+    let (mut prepare_ms, mut run_ms) = (0, 0);
 
     let mut collected = Collected::default();
     for criterion in locked.plan.criteria.iter() {
@@ -457,17 +453,33 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
     let mut replaced = BTreeSet::new();
     let mut ran = Vec::new();
     for journey in &journeys {
+        if meter.hit.is_some() {
+            break;
+        }
         let id = journey.id.as_str();
-        let tree = TempWorktree::add(work, revision.as_str()).ok_or_else(|| Refusal::store(format!("cannot check out {} in a temporary worktree", revision.as_str())))?;
-        overlay(root, tree.path(), &locked, &mut replaced)?;
-        let evidence = scratch.0.join("evidence").join(id);
-        std::fs::create_dir_all(&evidence).map_err(|e| failed("cannot make the evidence folder", e))?;
-        let [out, err, results] = ["stdout", "stderr", "results"].map(|kind| scratch.0.join(format!("{id}.{kind}")));
+        let preparing = Instant::now();
+        let folder = scratch.dir().join(format!("j-{id}"));
+        let [tree, temp, evidence] = ["tree", "tmp", "evidence"].map(|kind| folder.join(kind));
+        for made in [&temp, &evidence] {
+            std::fs::create_dir_all(made).map_err(|e| failed("cannot make a journey folder", e))?;
+        }
+        if !super::evidence::checkout(work, &tree, revision.as_str()) {
+            return Err(Refusal::store(format!("cannot check out {} in a temporary worktree", revision.as_str())));
+        }
+        overlay(root, &tree, &locked, &mut replaced)?;
+        prepare_ms += preparing.elapsed().as_millis() as u64;
+        if meter.sample(scratch.dir()) {
+            break;
+        }
+        let [out, err, results] = ["stdout", "stderr", "results"].map(|kind| folder.join(kind));
         let mut command = crate::shell::command().ok_or_else(|| Refusal::new("no_shell", "no shell to run a journey with"))?;
         command
             .arg("-c")
             .arg(&journey.command)
-            .current_dir(tree.path())
+            .current_dir(&tree)
+            .env("TMPDIR", &temp)
+            .env("TMP", &temp)
+            .env("TEMP", &temp)
             .env("BEE_ACCEPTANCE_RESULTS", &results)
             .env("BEE_ACCEPTANCE_EVIDENCE", &evidence)
             .env("BEE_ACCEPTANCE_REVISION", revision.as_str())
@@ -479,23 +491,27 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
             .stdin(Stdio::null())
             .stdout(File::create(&out).map_err(|e| failed("cannot make the stdout log", e))?)
             .stderr(File::create(&err).map_err(|e| failed("cannot make the stderr log", e))?);
-        let ended = execute(command, Duration::from_secs(journey.timeout_secs.get())).map_err(|e| failed(&format!("cannot run journey {id}"), e))?;
+        let ended = execute(command, Duration::from_secs(journey.timeout_secs.get()), &mut scratch, &mut meter).map_err(|e| failed(&format!("cannot run journey {id}"), e))?;
+        run_ms += ended.duration_ms;
+        let over = meter.sample(scratch.dir());
 
         for (source, kind) in [(&out, "stdout"), (&err, "stderr")] {
-            let bytes = std::fs::read(source).map_err(|e| failed("cannot read a journey log", e))?;
+            let bytes = log_bytes(source, over.then_some(LOG_TAIL)).map_err(|e| failed("cannot read a journey log", e))?;
             std::fs::write(run_dir.join(format!("{id}.{kind}.log")), redact_bytes(bytes)).map_err(|e| failed("cannot store a journey log", e))?;
         }
         let stored = run_dir.join("evidence").join(id);
-        if evidence.is_dir() {
-            copy_redacted(&evidence, &stored).map_err(|e| failed("cannot store the evidence", e))?;
+        if !over && evidence.is_dir() {
+            copy_redacted(&evidence, &stored, limits.evidence_max_bytes).map_err(|e| failed("cannot store the evidence", e))?;
         }
         let shown = format!(".bee/{RUN_DIR}/{run_id}/evidence/{id}");
         let results = String::from_utf8_lossy(&std::fs::read(&results).unwrap_or_default()).into_owned();
         let read = collected.read(journey, &results, &evidence, &stored, &shown);
+        scratch.discard(&folder);
         ran.push(json!({
             "id": id,
             (f::EXIT_CODE): ended.exit_code,
             "timed_out": ended.timed_out,
+            (f::LIMIT_STOPPED): ended.stopped,
             "duration_ms": ended.duration_ms,
             "stdout": format!(".bee/{RUN_DIR}/{run_id}/{id}.stdout.log"),
             "stderr": format!(".bee/{RUN_DIR}/{run_id}/{id}.stderr.log"),
@@ -525,6 +541,11 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
             })
         })
         .collect();
+    let reclaiming = Instant::now();
+    let folder = scratch.dir().to_path_buf();
+    let reclaimed = scratch.release();
+    let reclaim_ms = reclaiming.elapsed().as_millis() as u64;
+    let (entries_left, bytes_left) = scratch::measure(&folder);
     let record = json!({
         (f::SCHEMA): RUN_SCHEMA,
         "run_id": run_id,
@@ -545,6 +566,18 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
         "harness_replaced": replaced,
         "unknown_cases": collected.unknown,
         "dropped_evidence": collected.dropped,
+        "resources": {
+            "entries_peak": meter.entries_peak,
+            "bytes_peak": meter.bytes_peak,
+            "entries_left": entries_left,
+            "bytes_left": bytes_left,
+            "prepare_ms": prepare_ms,
+            "run_ms": run_ms,
+            "reclaim_ms": reclaim_ms,
+        },
+        "limits": config.pointer("/acceptance/limits").cloned().unwrap_or(Value::Null),
+        (f::LIMIT_HIT): meter.hit,
+        (f::NOT_RECLAIMED): !reclaimed,
     });
     let content = format!("{}\n", crate::jsjson::stringify_pretty(&record));
     crate::fsutil::write_text_atomic(&run_dir.join("run.json"), &content).map_err(|e| failed("cannot write run.json", e))?;

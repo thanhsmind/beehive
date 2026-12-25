@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Workflow State — bee verdict check, the bee-verdict/1 protocol, its criteria lock and the acceptance runner"
-description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced) and the decision from a run record (verdict decide, revoke, report; superseded_candidate, unstable_result, stale_result, criteria_change_unconfirmed, run_record_changed, uat_pending), the policy acceptance.mode off, observe, enforce, the plan scope and the lock that only adds (scope_not_planned, scope_unreadable, case_no_evidence, read_back_missing, state_not_reset, policy_changed), the reason codes (case_not_run, case_skipped, runner_error, runner_timeout) and the merge refusal WORKTREE_MERGE_ACCEPTANCE."
+description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced) and the decision from a run record (verdict decide, revoke, report; superseded_candidate, unstable_result, stale_result, criteria_change_unconfirmed, run_record_changed, uat_pending), the policy acceptance.mode off, observe, enforce, the plan scope and the lock that only adds (scope_not_planned, scope_unreadable, case_no_evidence, read_back_missing, state_not_reset, policy_changed), the runner scratch folder and bee verdict reclaim (run_active, not_owner, outside_scratch, not_reclaimed, limit_reached, too_many_runs), the reason codes (case_not_run, case_skipped, runner_error, runner_timeout) and the merge refusal WORKTREE_MERGE_ACCEPTANCE."
 timestamp: 2026-12-25
 bee:
   id: workflow-state-verdict-protocol
@@ -11,13 +11,13 @@ bee:
   decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, harness-v32 D1-D6, 9fd147c0 (contract acceptance-cli), e8c99f51 (three policy modes; only the owner enforces)]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md, docs/history/behavior-acceptance/CONTEXT.md, docs/history/harness-v32/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, .bee/verify/acceptance-web/run-web-journey]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, .bee/verify/acceptance-web/run-web-journey]
   verified_at: 2026-12-25
 ---
 
 # Workflow State — bee verdict check and the bee-verdict/1 protocol
 
-Read when: a waggledance verify request gets `unverified` and you need the reason, a planned request is `rejected` or `unverified`, a merge says `would block`, you add an evidence kind, profile or reason code, or you rename a protocol field.
+Read when: a waggledance verify request gets `unverified` and you need the reason, a planned request is `rejected` or `unverified`, a merge says `would block`, a killed run left a checkout or temp files behind, `bee verdict reclaim` keeps a folder, you add an evidence kind, profile or reason code, or you rename a protocol field.
 
 ## Why
 
@@ -75,6 +75,20 @@ The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: accepta
 - A feature has one scope item. With two items of one name there is no way to say which one a later lock changed.
 - A run of an older acceptance policy still counts where it failed. Only its passes are dropped, because a newer rule cannot turn a seen failure into a pass.
 - Open limit: a lock that only adds may add a journey that covers an old criterion, and that journey supplies its own command. It cannot wash out a failure, but it can report a case that no other journey ran.
+
+## Scratch folder, reclaim and limits
+
+The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: acceptance-v32, part Runner.
+
+- Only an owner record and a run id select what is removed. A sweep by folder name was rejected: it would remove a folder of another store or of a user.
+- One type owns the folder and its drop is the only removal of a run folder, so a normal end, an error and a reclaim cannot differ.
+- The marker file is removed last, so a removal that stops halfway can run again. An empty folder at the recorded path counts as owned, because a kill between the creation of the folder and of the marker leaves exactly that, and it holds nothing to lose.
+- Files go first and the git worktree entries after, by path, only for checkouts that are gone. So git never deletes through a path that a journey replaced with a link.
+- A bare `git worktree prune` is not used, because it also drops stale entries of the user.
+- A process is the same one only when pid and start time agree, so a reused pid is never signalled. When the first process of a journey is gone, its group cannot be proved and nothing is signalled, so a child of it can live on.
+- Limits are sampled while the journey runs, so a fast write can pass a limit before the stop, and a file that lives shorter than one sample is not counted in the peak.
+- `evidence_max_bytes` holds for each file, not for the sum.
+- A confirmed failure in a run that hit a limit or left its folder stays a failure. Only the other cases become missing.
 
 ## The decision of a planned request
 

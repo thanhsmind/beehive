@@ -677,3 +677,186 @@ fn a_pass_from_an_older_policy_must_run_again() {
     std::fs::write(p.root.join(".bee/verdicts.jsonl"), rows).unwrap();
     expect(&p.show(), "unverified", &["policy_changed"]);
 }
+
+struct Live {
+    bee: std::process::Child,
+    run_id: String,
+    scratch: PathBuf,
+    journey: String,
+}
+
+fn until(what: &str, mut ready: impl FnMut() -> bool) {
+    let began = Instant::now();
+    while !ready() {
+        assert!(began.elapsed() < Duration::from_secs(60), "waited too long for {what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn configure(p: &Project, limits: Value) {
+    let config = json!({"commands": {"test": "test -f app.txt"}, "uat_stop": "off", "acceptance": {"mode": "observe", "limits": limits}});
+    std::fs::write(p.root.join(".bee/config.json"), config.to_string()).unwrap();
+}
+
+fn checkouts(p: &Project) -> usize {
+    git(&p.root, &["worktree", "list", "--porcelain"]).lines().filter(|l| l.starts_with("worktree ")).count()
+}
+
+fn running(pid: &str) -> bool {
+    std::fs::read_to_string(format!("/proc/{pid}/stat")).map_or_else(
+        |_| Command::new("kill").args(["-0", pid]).output().is_ok_and(|o| o.status.success()) && !Path::new("/proc").is_dir(),
+        |stat| !stat.rsplit(')').next().unwrap().trim_start().starts_with('Z'),
+    )
+}
+
+fn start_long_run(p: &Project, sha: &str) -> Live {
+    let results = p.base.join("lines.jsonl");
+    std::fs::write(&results, format!("{}\n{}\n", line("one", "pass"), line("two", "pass"))).unwrap();
+    let seen = p.base.join("journey.pid");
+    let _ = std::fs::remove_file(&seen);
+    let then = format!("echo $$ > '{0}.tmp' && mv '{0}.tmp' '{0}'; sleep 45", seen.display());
+    let args = ["verdict", "run", "--request-id", "req-1", "--revision", sha, "--json"];
+    let bee = p.command(&p.root, &args).env("REPLAY_LINES", &results).env("REPLAY_THEN", then).stdout(std::process::Stdio::null()).spawn().unwrap();
+    until("the journey", || seen.is_file());
+    let runs = p.root.join(".bee/verdict-runs");
+    let pid = u64::from(bee.id());
+    let owner = std::fs::read_dir(runs)
+        .unwrap()
+        .filter_map(|e| std::fs::read_to_string(e.unwrap().path().join("owner.json")).ok())
+        .map(|raw| serde_json::from_str::<Value>(&raw).unwrap())
+        .find(|o| o["pid"] == pid)
+        .unwrap();
+    assert_eq!(owner["schema"], "bee-acceptance-owner/1");
+    Live {
+        bee,
+        run_id: owner["run_id"].as_str().unwrap().to_string(),
+        scratch: PathBuf::from(owner["scratch"].as_str().unwrap()),
+        journey: std::fs::read_to_string(&seen).unwrap().trim().to_string(),
+    }
+}
+
+fn kill_nine(live: &mut Live) {
+    live.bee.kill().unwrap();
+    live.bee.wait().unwrap();
+}
+
+fn refused(p: &Project, args: &[&str], kind: &str) {
+    let (code, value) = p.verdict(args);
+    assert_eq!((code, value["kind"].as_str()), (2, Some(kind)), "{value}");
+    assert!(value["next"].as_str().is_some_and(|n| !n.is_empty()), "{value}");
+}
+
+#[test]
+fn a_killed_run_is_reclaimed_only_by_its_owner_record_and_marker() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    let mut live = start_long_run(&p, &a);
+    let id = live.run_id.clone();
+    let reclaim = ["reclaim", "--run-id", id.as_str()];
+
+    refused(&p, &reclaim, "run_active");
+    assert!(live.scratch.join("bee-owner.json").is_file());
+    kill_nine(&mut live);
+    assert_eq!(checkouts(&p), 2);
+
+    let aside = p.base.join("aside");
+    std::fs::rename(&live.scratch, &aside).unwrap();
+    std::os::unix::fs::symlink(&aside, &live.scratch).unwrap();
+    refused(&p, &reclaim, "outside_scratch");
+    assert!(aside.join("bee-owner.json").is_file() && aside.join("j-J1/tree/app.txt").is_file());
+    std::fs::remove_file(&live.scratch).unwrap();
+    std::fs::rename(&aside, &live.scratch).unwrap();
+
+    let marker = live.scratch.join("bee-owner.json");
+    let written = std::fs::read(&marker).unwrap();
+    std::fs::write(&marker, json!({"run_id": id, "store": "/another/store"}).to_string()).unwrap();
+    refused(&p, &reclaim, "not_owner");
+    assert!(live.scratch.join("j-J1/tree/app.txt").is_file());
+    assert!(running(&live.journey), "a refusal ended the journey");
+    std::fs::write(&marker, written).unwrap();
+    refused(&p, &["reclaim", "--run-id", "run-of-nobody"], "not_owner");
+
+    std::fs::create_dir_all(p.root.join(".bee/verdict-runs/run-older")).unwrap();
+    let swept = p.ok(&["reclaim"]);
+    assert_eq!(swept["reclaimed"][0]["run_id"], id.as_str(), "{swept}");
+    assert!(swept["reclaimed"][0]["entries"].as_u64().unwrap() > 0, "{swept}");
+    assert_eq!((swept["kept"][0]["run_id"].as_str(), swept["kept"][0]["kind"].as_str()), (Some("run-older"), Some("not_owner")), "{swept}");
+    assert!(!live.scratch.exists());
+    assert_eq!(checkouts(&p), 1);
+    until("the journey group to end", || !running(&live.journey));
+    assert_eq!(p.ok(&["reclaim"])["reclaimed"], json!([]));
+}
+
+#[test]
+fn the_next_run_sweeps_a_dead_run_and_max_runs_counts_the_live_ones() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    configure(&p, json!({"max_runs": 1}));
+    let mut live = start_long_run(&p, &a);
+    refused(&p, &["run", "--request-id", "req-1", "--revision", &a], "too_many_runs");
+    assert_eq!(std::fs::read_dir(p.root.join(".bee/verdict-runs")).unwrap().count(), 1);
+    kill_nine(&mut live);
+
+    p.run(&a, PASS_BOTH);
+    assert!(!live.scratch.exists());
+    assert_eq!(checkouts(&p), 1);
+}
+
+#[test]
+fn a_run_is_measured_and_held_only_to_the_limits_of_the_config() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let lines = [line("one", "pass"), line("two", "pass")];
+    let temp = p.base.join("tmpdir.txt");
+    let free = p.run_with(&a, &lines, &format!("printf '%s %s %s' \"$TMPDIR\" \"$TMP\" \"$TEMP\" > '{}'", temp.display()));
+    let seen = std::fs::read_to_string(&temp).unwrap();
+    let folders: Vec<&str> = seen.split(' ').collect();
+    assert!(folders.iter().all(|f| *f == folders[0] && f.contains(&format!("bee-acceptance-{}/", free["run_id"].as_str().unwrap()))), "{seen}");
+    assert!(!Path::new(folders[0]).exists());
+    let used = &free["resources"];
+    assert!(used["entries_peak"].as_u64().unwrap() > 0 && used["bytes_peak"].as_u64().unwrap() > 0, "{free:#}");
+    assert_eq!((used["entries_left"].as_u64(), used["bytes_left"].as_u64()), (Some(0), Some(0)), "{free:#}");
+    assert!(free["limits"].is_null() && free["limit_hit"].is_null(), "{free:#}");
+    expect(&p.decide(), "verified", &[]);
+
+    configure(&p, json!({"max_bytes": 100_000}));
+    let big = p.run_with(&a, &lines, "head -c 400000 /dev/zero > \"$TMPDIR/big\"; sleep 45");
+    assert_eq!(big["limit_hit"]["name"], "max_bytes", "{big:#}");
+    assert!(big["limit_hit"]["seen"].as_u64().unwrap() > 100_000 && big["journeys"][0]["duration_ms"].as_u64().unwrap() < 40_000, "{big:#}");
+    assert_eq!(big["resources"]["entries_left"], 0);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["limit_reached"]);
+    assert!(!reasons(&verdict).contains(&"runner_error"), "{verdict:#}");
+
+    configure(&p, json!({"max_entries": 1}));
+    let many = p.run_with(&a, &lines, "");
+    assert_eq!(many["limit_hit"]["name"], "max_entries", "{many:#}");
+    assert_eq!(many["journeys"], json!([]));
+    expect(&p.decide(), "unverified", &["limit_reached"]);
+
+    configure(&p, json!({"evidence_max_bytes": 2}));
+    let heavy = p.run_with(&a, &lines, "");
+    assert_eq!(heavy["dropped_evidence"].as_array().unwrap().len(), 2, "{heavy:#}");
+    assert_ne!(p.decide()["verification"], "verified");
+
+    for limits in [json!({"max_files": 3}), json!({"max_runs": 0})] {
+        configure(&p, limits);
+        refused(&p, &["run", "--request-id", "req-1", "--revision", &a], "invalid_config");
+    }
+}
+
+#[test]
+fn a_folder_that_stays_is_named_and_no_case_of_the_run_passes() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let kept = p.base.join("kept.txt");
+    let lines = [line("one", "pass"), line("two", "pass")];
+    let run = p.run_with(&a, &lines, &format!("mkdir \"$TMPDIR/locked\" && touch \"$TMPDIR/locked/file\" && chmod 500 \"$TMPDIR/locked\" && printf '%s' \"$TMPDIR/locked\" > '{}'", kept.display()));
+    assert_eq!(run["not_reclaimed"], true, "{run:#}");
+    assert!(run["resources"]["entries_left"].as_u64().unwrap() > 0, "{run:#}");
+    expect(&p.decide(), "unverified", &["not_reclaimed"]);
+    std::fs::set_permissions(std::fs::read_to_string(&kept).unwrap(), std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    assert_eq!(checkouts(&p), 1);
+}

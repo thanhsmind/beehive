@@ -9,6 +9,7 @@ mod request;
 mod review;
 mod runner;
 mod scope;
+mod scratch;
 mod store;
 
 pub(crate) use acceptance::{standing, Standing};
@@ -37,6 +38,7 @@ enum Cmd {
     Planned { step: Step, json: bool },
     Revoke { request_id: String, revision: String, reason: String, by: String, json: bool },
     Report { request_id: String, json: bool },
+    Reclaim { run_id: Option<String>, json: bool },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -62,6 +64,7 @@ fn parse_step(verb: &str, rest: &[&str]) -> Option<Cmd> {
     let known: &[&str] = match verb {
         "lock" => &["file", "reason", "approved-by", "base"],
         "submit" => &["request-id", "revision", "worker"],
+        "reclaim" => &["run-id"],
         "decide" => &["request-id", "event-id"],
         "revoke" => &["request-id", "revision", "reason", "by"],
         "report" => &["request-id"],
@@ -78,6 +81,10 @@ fn parse_step(verb: &str, rest: &[&str]) -> Option<Cmd> {
             }
             _ => return None,
         }
+    }
+    if verb == "reclaim" {
+        let run_id = flags.remove("run-id");
+        return run_id.as_ref().is_none_or(|v| !v.trim().is_empty()).then_some(Cmd::Reclaim { run_id, json });
     }
     let mut take = |name: &str| flags.remove(name).filter(|v| !v.trim().is_empty());
     if verb == "report" {
@@ -104,6 +111,7 @@ fn parse(args: &[OsString]) -> Option<Cmd> {
         ["verdict", "decide", rest @ ..] => return parse_step("decide", rest),
         ["verdict", "revoke", rest @ ..] => return parse_step("revoke", rest),
         ["verdict", "report", rest @ ..] => return parse_step("report", rest),
+        ["verdict", "reclaim", rest @ ..] => return parse_step("reclaim", rest),
         ["verdict", "check", rest @ ..] => ("check", rest),
         ["verdict", "criteria", "lock", rest @ ..] => ("lock", rest),
         ["verdict", "show", rest @ ..] => ("show", rest),
@@ -303,9 +311,13 @@ fn emit(value: &Value, json: bool, text: impl FnOnce() -> String) {
     }
 }
 
-fn fail(msg: &str, json: bool) -> ExitCode {
+const NEXT_STORE: &str = "Run the command inside a project that has a .bee directory.";
+const NEXT_REQUEST: &str = "Correct the request file named by --request, then send it again.";
+const NEXT_WRITE: &str = "Make the .bee folder of the store writable, then run the command again.";
+
+fn fail(msg: &str, next: &str, json: bool) -> ExitCode {
     if json {
-        println!("{}", jsjson::stringify_pretty(&json!({(f::SCHEMA): f::VERDICT_SCHEMA, (f::ERROR): msg})));
+        println!("{}", jsjson::stringify_pretty(&json!({(f::SCHEMA): f::VERDICT_SCHEMA, (f::ERROR): msg, (f::NEXT): next})));
     } else {
         eprintln!("bee verdict: {msg}");
     }
@@ -321,7 +333,7 @@ fn summary(v: &Value) -> String {
 fn run_check(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, bool) {
     let raw = match read_request(cwd, request) {
         Ok(r) => r,
-        Err(why) => return (fail(&why, json), false),
+        Err(why) => return (fail(&why, NEXT_REQUEST, json), false),
     };
     let req = match request::parse(&raw) {
         Parsed::Request(r) => r,
@@ -330,7 +342,7 @@ fn run_check(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, b
             emit(&v, json, || summary(&v));
             return (ExitCode::from(EXIT_USAGE), true);
         }
-        Parsed::Invalid(why) => return (fail(&why, json), false),
+        Parsed::Invalid(why) => return (fail(&why, NEXT_REQUEST, json), false),
     };
     match acceptance::check(cwd, root, &req) {
         Ok(Some(verdict)) => {
@@ -348,7 +360,7 @@ fn run_check(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, b
     let verdict = decide_request(root, &req);
     let late = verdict[f::STALE].as_bool() == Some(true);
     if let Err(why) = store::append_verdict(root, &req, late, &verdict) {
-        return (fail(&why, json), false);
+        return (fail(&why, NEXT_WRITE, json), false);
     }
     emit(&verdict, json, || summary(&verdict));
     (ExitCode::SUCCESS, true)
@@ -357,12 +369,12 @@ fn run_check(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, b
 fn run_lock(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, bool) {
     let raw = match read_request(cwd, request) {
         Ok(r) => r,
-        Err(why) => return (fail(&why, json), false),
+        Err(why) => return (fail(&why, NEXT_REQUEST, json), false),
     };
     let req = match request::parse(&raw) {
         Parsed::Request(r) => r,
-        Parsed::UnknownSchema { schema, .. } => return (fail(&format!("{}: `{schema}` is not a supported request schema", f::R_UNKNOWN_SCHEMA), json), false),
-        Parsed::Invalid(why) => return (fail(&why, json), false),
+        Parsed::UnknownSchema { schema, .. } => return (fail(&format!("{}: `{schema}` is not a supported request schema", f::R_UNKNOWN_SCHEMA), NEXT_REQUEST, json), false),
+        Parsed::Invalid(why) => return (fail(&why, NEXT_REQUEST, json), false),
     };
     if let Err(refusal) = acceptance::refuse_criteria_lock(cwd, root, &req.request_id) {
         return (refuse(&refusal, json), false);
@@ -374,7 +386,7 @@ fn run_lock(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, bo
             emit(&out, json, || format!("criteria locked for {} at revision {}{}", lock.request_id, lock.revision, if unchanged { " (unchanged)" } else { "" }));
             (ExitCode::SUCCESS, true)
         }
-        Err(why) => (fail(&why, json), false),
+        Err(why) => (fail(&why, NEXT_WRITE, json), false),
     }
 }
 
@@ -387,7 +399,7 @@ fn run_show(root: &Path, request_id: &str, task_id: Option<&str>, json: bool) ->
         None => {
             let msg = format!("no stored verdict for request {request_id}");
             if json {
-                println!("{}", jsjson::stringify_pretty(&json!({(f::SCHEMA): f::VERDICT_SCHEMA, (f::ERROR): msg})));
+                println!("{}", jsjson::stringify_pretty(&json!({(f::SCHEMA): f::VERDICT_SCHEMA, (f::ERROR): msg, (f::NEXT): "Run bee verdict check for the request, or bee verdict decide for a planned one."})));
             } else {
                 eprintln!("bee verdict: {msg}");
             }
@@ -398,13 +410,13 @@ fn run_show(root: &Path, request_id: &str, task_id: Option<&str>, json: bool) ->
 
 fn refuse(refusal: &Refusal, json: bool) -> ExitCode {
     if json {
-        let mut out = json!({(f::ERROR): refusal.message, (f::KIND): refusal.kind});
+        let mut out = json!({(f::ERROR): refusal.message, (f::KIND): refusal.kind, (f::NEXT): policy::next_step(refusal.kind)});
         if !refusal.problems.is_empty() {
             out["problems"] = json!(refusal.problems);
         }
         println!("{}", jsjson::stringify_pretty(&out));
     } else {
-        eprintln!("bee verdict: {}", refusal.message);
+        eprintln!("bee verdict: {} Next: {}", refusal.message, policy::next_step(refusal.kind));
     }
     ExitCode::from(EXIT_USAGE)
 }
@@ -472,6 +484,18 @@ fn run_report(root: &Path, request_id: &str, json: bool) -> (ExitCode, bool) {
     }
 }
 
+fn run_reclaim(root: &Path, run_id: Option<&str>, json: bool) -> (ExitCode, bool) {
+    match scratch::reclaim(root, run_id) {
+        Ok(out) => {
+            let count = |key: &str| out[key].as_array().map_or(0, Vec::len);
+            let text = format!("reclaimed {} run(s), kept {}", count("reclaimed"), count("kept"));
+            emit(&out, json, || text);
+            (ExitCode::SUCCESS, true)
+        }
+        Err(refusal) => (refuse(&refusal, json), false),
+    }
+}
+
 fn run_step(cwd: &Path, root: &Path, work: &Path, step: &Step, json: bool) -> (ExitCode, bool) {
     match step_output(cwd, root, work, step) {
         Ok((out, text)) => {
@@ -493,13 +517,13 @@ fn acceptance_on(root: &Path) -> Result<(), Refusal> {
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     let cmd = parse(args)?;
     let json = match &cmd {
-        Cmd::Check { json, .. } | Cmd::Lock { json, .. } | Cmd::Show { json, .. } | Cmd::Planned { json, .. } | Cmd::Revoke { json, .. } | Cmd::Report { json, .. } => *json,
+        Cmd::Check { json, .. } | Cmd::Lock { json, .. } | Cmd::Show { json, .. } | Cmd::Planned { json, .. } | Cmd::Revoke { json, .. } | Cmd::Report { json, .. } | Cmd::Reclaim { json, .. } => *json,
     };
     let Ok(cwd) = std::env::current_dir() else {
-        return Some(fail("no current directory", json));
+        return Some(fail("no current directory", NEXT_STORE, json));
     };
     let RootsWt::Go(roots) = resolve_store_root_worktree(&cwd) else {
-        return Some(fail("no bee store here: run it inside a project with a .bee directory", json));
+        return Some(fail("no bee store here: run it inside a project with a .bee directory", NEXT_STORE, json));
     };
     let root = roots.root.clone();
     if let Cmd::Planned { .. } = cmd
@@ -512,6 +536,7 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         Cmd::Lock { request, json } => ("verdict criteria lock", run_lock(&cwd, &root, request, *json)),
         Cmd::Show { request_id, task_id, json } => ("verdict show", run_planned_show(&roots.main_root(), &root, request_id, task_id.as_deref(), *json)),
         Cmd::Revoke { request_id, revision, reason, by, json } => ("verdict revoke", run_revoke(&roots.main_root(), &roots.work_root, request_id, revision, reason, by, *json)),
+        Cmd::Reclaim { run_id, json } => ("verdict reclaim", run_reclaim(&roots.main_root(), run_id.as_deref(), *json)),
         Cmd::Report { request_id, json } => ("verdict report", run_report(&roots.main_root(), request_id, *json)),
         Cmd::Planned { step, json } => (step.label(), run_step(&cwd, &roots.main_root(), &roots.work_root, step, *json)),
     };

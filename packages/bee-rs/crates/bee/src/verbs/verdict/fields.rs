@@ -140,6 +140,8 @@ reason_codes! {
     R_POLICY_CHANGED => PolicyChanged "policy_changed",
     R_SCOPE_NOT_PLANNED => ScopeNotPlanned "scope_not_planned",
     R_SCOPE_UNREADABLE => ScopeUnreadable "scope_unreadable",
+    R_LIMIT_REACHED => LimitReached "limit_reached",
+    R_NOT_RECLAIMED => NotReclaimed "not_reclaimed",
 }
 
 pub const REF_RUN: &str = "acceptance-run:";
@@ -166,3 +168,7 @@ pub const ENTRY_POINT: &str = "entry_point";
 pub const UNPLANNED_FILES: &str = "unplanned_files";
 pub const UNRESET: &str = "state_not_reset";
 pub const RESET_FAILURES: &str = "reset_failures";
+pub const LIMIT_HIT: &str = "limit_hit";
+pub const LIMIT_STOPPED: &str = "limit_stopped";
+pub const NOT_RECLAIMED: &str = "not_reclaimed";
+pub const NEXT: &str = "next";

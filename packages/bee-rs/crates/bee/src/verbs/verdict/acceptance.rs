@@ -53,6 +53,7 @@ pub(super) struct JourneyRun {
     exit_code: i64,
     timed_out: bool,
     unreadable: u64,
+    limit_stopped: bool,
 }
 
 pub(super) struct CaseRun {
@@ -71,6 +72,7 @@ pub(super) struct Record {
     pub environment: Value,
     pub started_at: Value,
     current_policy: bool,
+    void: Vec<&'static str>,
     journeys: Vec<JourneyRun>,
     cases: Vec<CaseRun>,
 }
@@ -88,6 +90,7 @@ impl Record {
                     exit_code: j.get(f::EXIT_CODE)?.as_i64()?,
                     timed_out: j.get("timed_out")?.as_bool()?,
                     unreadable: j.get("unreadable_lines").and_then(Value::as_u64).unwrap_or(0),
+                    limit_stopped: j.get(f::LIMIT_STOPPED) == Some(&Value::Bool(true)),
                 })
             })
             .collect::<Option<_>>()?;
@@ -117,13 +120,16 @@ impl Record {
             .collect::<Option<_>>()?;
         let kept = |key: &str| v.get(key).cloned().unwrap_or(Value::Null);
         let current_policy = v.get(f::POLICY).and_then(Value::as_str) == Some(ACCEPTANCE_POLICY);
-        Some(Record { environment: kept("environment"), started_at: kept("started_at"), current_policy, journeys, cases })
+        let limited = v.get(f::LIMIT_HIT).is_some_and(Value::is_object).then_some(f::R_LIMIT_REACHED);
+        let left = (v.get(f::NOT_RECLAIMED) == Some(&Value::Bool(true))).then_some(f::R_NOT_RECLAIMED);
+        let void = limited.into_iter().chain(left).collect();
+        Some(Record { environment: kept("environment"), started_at: kept("started_at"), current_policy, void, journeys, cases })
     }
 
     pub fn outcome(&self) -> &'static str {
         if self.cases.iter().any(|c| c.outcome == CaseOutcome::Fail && !c.unreset) {
             "fail"
-        } else if self.cases.iter().all(|c| c.outcome == CaseOutcome::Pass && !c.lost_evidence && !c.unreset && c.has_evidence) && self.journeys.iter().all(|j| j.exit_code == 0 && !j.timed_out && j.unreadable == 0) {
+        } else if self.void.is_empty() && self.cases.iter().all(|c| c.outcome == CaseOutcome::Pass && !c.lost_evidence && !c.unreset && c.has_evidence) && self.journeys.iter().all(|j| j.exit_code == 0 && !j.timed_out && j.unreadable == 0) {
             "pass"
         } else {
             "incomplete"
@@ -351,6 +357,9 @@ fn from_run(ledger: &Ledger, c: &Criterion, ev: &Evidence, planned: &plan::Crite
             mine.insert(f::R_UNSTABLE);
         } else {
             match case.outcome {
+                CaseOutcome::Pass | CaseOutcome::Skip | CaseOutcome::NotRun | CaseOutcome::Conflict if !record.void.is_empty() => {
+                    mine.extend(&record.void);
+                }
                 CaseOutcome::Pass if !record.current_policy => {
                     mine.insert(f::R_POLICY_CHANGED);
                 }
@@ -387,7 +396,8 @@ fn from_run(ledger: &Ledger, c: &Criterion, ev: &Evidence, planned: &plan::Crite
     for journey in record.journeys.iter().filter(|j| covering.contains(j.id.as_str())) {
         let explained = record.cases.iter().any(|x| x.journey_id == journey.id && x.outcome == CaseOutcome::Fail);
         let mut broke = None;
-        if journey.timed_out {
+        if journey.limit_stopped {
+        } else if journey.timed_out {
             broke = Some(f::R_RUNNER_TIMEOUT);
         } else if journey.exit_code != 0 && !explained {
             broke = Some(f::R_RUNNER_ERROR);
