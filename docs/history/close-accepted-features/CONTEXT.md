@@ -20,3 +20,9 @@ The two accepted features `remove-old-tests` and `behavior-acceptance` are close
 ## Read set
 
 <!-- bee:no-read-set: documents only; the cell names them -->
+
+## Check rounds
+
+Round 1 of caf-2 refused the change. It found two wrong sentences and ten live places that still counted on a removed test. The repairs are in the commits "Correct the places that the checker found" and "Bound the claim about the corrected documents". All commits of caf-1 carry the trailer `cell: caf-1`; the base of the branch is `b77249fe2`.
+
+Round 2 reads those two commits first. It checks that each new sentence is true, above all where it names a kept check (`rule_index_parity.rs`, `agents_block_render_parity.rs`, `principle_index_parity.rs`, core `K1-role-guards`), and that a test it calls removed was in the tree at `1352cf61a~1` or went with the Node runtime. The report of round 1 is `report-1.md` in the mailbox of job `job-1798237027795-8914-1`.
