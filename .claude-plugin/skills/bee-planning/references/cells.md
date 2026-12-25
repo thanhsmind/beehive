@@ -126,7 +126,7 @@ history.
     letters, digits and dashes, and occurs one time. An id that starts with
     `bee-principle-` must name a principle that bee holds. A skill that bee
     cannot read does not stop the dispatch: the prompt and the record name it.
-    How to choose the ids: `bee-planning/SKILL.md` ("Prep").
+    How to choose the ids: `bee-planning/SKILL.md` ("Shape").
 
 ## Example cell JSON
 

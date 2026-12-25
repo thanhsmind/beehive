@@ -706,7 +706,7 @@ One slice.
 
 ## Open Questions
 
-- The default share of the summary arm: 50 or 0. The owner decides. The constant stays 10 until the answer. The merge waits for it.
+- None. The owner set the share of the summary arm to 50 (D5).
 
 ## Out of scope
 
