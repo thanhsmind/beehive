@@ -3021,7 +3021,7 @@ pub(crate) fn health_metrics(control: &Path, win: &PresenceWindow) -> HealthMetr
         Unit::Rate,
         BAND_ESCALATIONS_LOW,
         BAND_ESCALATIONS_HIGH,
-        (!capped.is_empty()).then(|| escalations as f64 / capped.len() as f64),
+        (!capped.is_empty()).then_some(escalations as f64 / capped.len() as f64),
         capped.len(),
         None,
     );
@@ -3039,7 +3039,7 @@ pub(crate) fn health_metrics(control: &Path, win: &PresenceWindow) -> HealthMetr
         Unit::Rate,
         BAND_BLOCKED_LOW,
         BAND_BLOCKED_HIGH,
-        (worked > 0).then(|| blocked as f64 / worked as f64),
+        (worked > 0).then_some(blocked as f64 / worked as f64),
         worked,
         None,
     );
@@ -3072,7 +3072,7 @@ pub(crate) fn health_metrics(control: &Path, win: &PresenceWindow) -> HealthMetr
         Unit::Rate,
         BAND_WRONG_ASSUMPTION_LOW,
         BAND_WRONG_ASSUMPTION_HIGH,
-        (decided_in_window > 0).then(|| later_superseded as f64 / decided_in_window as f64),
+        (decided_in_window > 0).then_some(later_superseded as f64 / decided_in_window as f64),
         decided_in_window,
         None,
     );
@@ -3088,7 +3088,7 @@ pub(crate) fn health_metrics(control: &Path, win: &PresenceWindow) -> HealthMetr
         Unit::Rate,
         BAND_SELF_ANSWERED_LOW,
         BAND_SELF_ANSWERED_HIGH,
-        (!seen.is_empty()).then(|| silent as f64 / seen.len() as f64),
+        (!seen.is_empty()).then_some(silent as f64 / seen.len() as f64),
         seen.len(),
         None,
     );
