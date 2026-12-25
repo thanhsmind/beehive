@@ -3013,5 +3013,10 @@
     "capped": 10,
     "dropped": 0,
     "archived_at": "2026-12-25T23:33:38.348Z"
+  },
+  "behavior-acceptance": {
+    "capped": 12,
+    "dropped": 0,
+    "archived_at": "2026-12-25T23:33:43.317Z"
   }
 }
