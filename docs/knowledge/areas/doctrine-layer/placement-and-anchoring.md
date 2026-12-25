@@ -262,8 +262,9 @@ rule. It says nothing whatever about whether the rule was then obeyed
   worked examples" as the unreachable every-turn section.
 - Size-law regression guard (R6): `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_instruction_size_law.mjs) —
   fails the build if any byte or line ceiling on instruction text reappears
-  anywhere under `scripts/`, and separately proves the two surviving meaning
-  guards still exit non-zero on a seeded violation. It matches on the shape of
+  in `packages/bee-rs/crates`. The Node original read `scripts/` too, and it
+  proved that the two surviving meaning guards exit non-zero on a seeded
+  violation; neither part was ported. It matches on the shape of
   a size law, not on the names of the deleted files, so the same rule under a
   new identifier is still caught; its own negative controls prove that.
 - Standing-sheet meaning guard (R5): `AGENTS.md` is rendered from

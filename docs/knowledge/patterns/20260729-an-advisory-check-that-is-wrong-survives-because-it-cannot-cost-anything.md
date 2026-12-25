@@ -48,8 +48,9 @@ only while its findings are trusted, and the moment one is knowingly stepped ove
 check has stopped working regardless of what it prints. Fix it or delete it; a check
 nobody acts on is worse than no check, because it occupies the slot where a real one
 would go. And when a rule genuinely must not regress, the enforcement has to be able to
-turn a build red — that is what `test_always_loaded_rules.mjs` does for the class of
-failure this pattern describes, and why raising `skill_lint` to blocking was deferred
+turn a build red — that is what `test_always_loaded_rules.mjs` did for the class of
+failure this pattern describes, until it went with the Node runtime on 2026-08-02,
+and why raising `skill_lint` to blocking was deferred
 rather than skipped: it still carries other findings, and flipping it red before those
 are cleared would just be a louder way of teaching people to ignore it.
 

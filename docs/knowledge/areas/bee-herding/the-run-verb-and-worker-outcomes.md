@@ -853,10 +853,10 @@ verb's own default ceiling of 21600 s is far too loose to serve as one.
   directory reads as busy until the wait budget ends and the caller fails open
   as it does for any busy lock (ci-green-fixes D1, cf294aef).
 - `run`'s own module — pane split/start, the native poll loop, and pane-lifecycle
-  decisions, each seam-tested with a fake so no test needs a real multiplexer on
-  PATH — is `packages/bee-rs/crates/bee/src/herding/run.rs`; the mailbox contract
+  decisions, each with a seam so that a test can use a fake and needs no real
+  multiplexer on PATH (those tests were removed on 2026-12-25) — is `packages/bee-rs/crates/bee/src/herding/run.rs`; the mailbox contract
   it writes and reads is `packages/bee-rs/crates/bee/src/herding/mailbox.rs`
-  (including marks via `read_mark`/`write_mark`, orphan sweep via `mark_orphans`,
+  (including marks via `read_mark`/`write_mark`, orphan sweep via `mark_orphans_with_paseo`,
   `transition_status`, and `ACTIVITY_FRESHNESS_SECS = 120`).
 - Control verbs `bee herding interrupt` and `bee herding cancel` are implemented in
   `packages/bee-rs/crates/bee/src/herding/job_verbs.rs`.

@@ -66,9 +66,15 @@ closed list; historical skill wording that used other names (e.g.
 "exploring-complete", "validated") is invalid at the record layer.
 
 **B2a — The hand-copied terminal-phase memberships must match the
-vocabulary.** No automatic check compares them since 2026-12-25, so compare
-them by hand when a phase changes. The removed check worked as follows.
-Trigger: the verification chain ran. What it checked: the set of phases meaning no work is in flight is written out by
+vocabulary.** No automatic check compares them now, so compare them by hand
+when a phase changes. There are four copies: `packages/bee-rs/crates/bee/src/hooks/compaction.rs`,
+`packages/bee-rs/crates/bee/src/hooks/prompt_context.rs`,
+`packages/bee-rs/crates/bee/src/hooks/session_preamble/mod.rs` and
+`packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs`. Two
+checks did this before. A Node check went with the Node runtime on 2026-08-02,
+and a Rust test with a fixed list of the four copies was removed on 2026-12-25.
+The rest of this entry tells how the Node check worked, when there were six
+copies. Trigger: the verification chain ran. What it checked: the set of phases meaning no work is in flight is written out by
 hand in six places under three different names, each place layering its own
 semantics on the shared list, and every one of those copies is asserted to
 agree with every other and with the closed vocabulary itself — the canonical
@@ -627,8 +633,9 @@ a malformed record has earned none.
 - R79 — Every hand-written copy of the terminal-phase membership must agree
   with every other copy and with the closed phase vocabulary; drift failed the
   Node verification chain, which named the place and line. That check went with
-  the Node runtime on 2026-08-02, and no automatic check compares the copies now.
-  It discovered the copies by the shape of their declaration, never from a maintained list
+  the Node runtime on 2026-08-02. A Rust test of four copies followed it and was
+  removed on 2026-12-25, so no automatic check compares the copies now (B2a).
+  The Node check discovered the copies by the shape of their declaration, never from a maintained list
   of locations, so that it could not go blind to a copy nobody registered
   (derived-check-hardening E5).
 - R80 — `bee close`'s promote proposal is computed after the tests and
@@ -891,7 +898,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   commit `c8d25dff`.
 - Plan-time conflict check (R136/R137, knowledge-one-home D5):
   `packages/bee-rs/crates/bee/src/verbs/state_group/plan_conflicts.rs` — the
-  two handlers plus `derive_candidates` / `build_conflict_review` /
+  two handlers plus `derive_from_cells` / `build_conflict_review` /
   `apply_conflict_verdict`, routed from `set_gate.rs`'s `try_native` table
   beside `plan-rev bump` and sharing its lock order verbatim. Nothing here is
   a new scorer: it calls `decisions::read`'s own `conflict_candidates` and

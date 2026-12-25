@@ -22,7 +22,7 @@ bee/
     lib/validate-args.mjs         ← validates parsed CLI args against a registry entry's schema; shared by bee and bee-write-guard.mjs
     scripts/
       bee onboard             ← installer: AGENTS.md block, .bee/, bee + lib
-      test_bee onboard
+      test_onboard_bee.mjs    ← gone with the Node runtime, 2026-08-02
   AGENTS.template.md             ← Codex bootstrap block (installed into repo AGENTS.md, BEE:START/END markers)
   skills/
     bee-hive/        ← bootstrap + routing meta-skill, incl. gates and gate-bypass levels (instructions only; the onboarding engine lives at packages/bee/scripts/ above)

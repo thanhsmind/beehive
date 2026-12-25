@@ -367,7 +367,7 @@ execution workers only after the session itself has entered the worktree.
   documented above.
 - Onboarding migration: `detectWorktreeMigration`/`applyWorktreeMigration` in
   `packages/bee-rs/crates/bee/src/main.rs onboard` (formerly packages/bee/scripts/bee); five fixture scenarios in
-  `test_bee onboard` (happy path, conflict abort with zero mutations,
+  `test_onboard_bee.mjs`, gone with the Node runtime on 2026-08-02 (happy path, conflict abort with zero mutations,
   re-run idempotency, identical-content dedup, zero footprint on an
   ordinary/main checkout).
 - Workspace registry: `workspace-store.mjs`

@@ -84,7 +84,7 @@ ledger exists to prevent.
 
 **The orphan sweep in occupancy and status.** Before computing slot occupancy,
 `bee herding occupancy` (and `bee herding status`) executes an orphan sweep
-(`mark_orphans`; herding-cockpit-completeness d5a1f7e1, 9895e008). Any job in
+(`mark_orphans_with_paseo`; herding-cockpit-completeness d5a1f7e1, 9895e008). Any job in
 `.bee/mailbox/*/job.json` that has a recorded `pane_id` absent from the live pane
 list, with no `result-*.json` file and no prior mark, is marked with
 `mark: "interrupted"` and `mark_reason: "process_restarted"`. The sweep writes
