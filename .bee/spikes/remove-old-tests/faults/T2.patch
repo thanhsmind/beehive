@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/deep_verify.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/deep_verify.rs
+@@ -280,7 +280,7 @@
+ }
+ 
+ fn apply_run(marks: &mut Marks, run: &Run, ancestor: &dyn Fn(&Sha, &Sha) -> bool) {
+-    if run.outcome == Outcome::Blocked {
++    if run.outcome == Outcome::Blocked && run.serious > 0 {
+         return;
+     }
+     let covers = |mark: &Sha| ancestor(&run.from, mark) && ancestor(mark, &run.to);

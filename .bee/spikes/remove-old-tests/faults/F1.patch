@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs
+@@ -143,7 +143,7 @@
+             ))
+         }
+     };
+-    match changed_between(main_root, head, worktree_head) {
++    match changed_between(main_root, worktree_head, worktree_head) {
+         Some(paths) => first_code_path(&paths).map(|path| {
+             (
+                 "WORKTREE_MERGE_FULL_SUITE_STALE",

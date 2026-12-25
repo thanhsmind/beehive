@@ -1,0 +1,11 @@
+--- a/.pi/extensions/bee-guard/tool-map.ts
++++ b/.pi/extensions/bee-guard/tool-map.ts
+@@ -123,7 +123,7 @@
+         hook: "write-guard",
+         tool_name: "MultiEdit",
+         tool_input: {
+-          file_path: args.path,
++          file_path: args.file,
+           edits: Array.isArray(args.edits)
+             ? args.edits.map((edit: any) => ({
+                 old_string: edit?.oldText,

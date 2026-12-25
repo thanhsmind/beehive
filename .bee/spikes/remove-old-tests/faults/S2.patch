@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs
++++ b/packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs
+@@ -1286,7 +1286,7 @@
+ 
+ fn gh_api_method(rest: &[String]) -> Option<&str> {
+     for (i, token) in rest.iter().enumerate() {
+-        if token == "-X" || token == "--method" {
++        if token == "--method" {
+             return rest.get(i + 1).map(String::as_str);
+         }
+         if let Some(glued) = token.strip_prefix("-X")

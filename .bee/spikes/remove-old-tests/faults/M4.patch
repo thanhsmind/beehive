@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs
+@@ -434,7 +434,7 @@
+     if let Some(feature) = identity.feature.as_deref() {
+         let parked = crate::verbs::cells::feature_parked_cells(main_root, feature)
+             .map_err(|_: crate::verbs::drivers::Delegate| MErr::Ex)?;
+-        if !parked.is_empty() {
++        if parked.len() > 1 {
+             return Err(refuse_merge(
+                 "WORKTREE_MERGE_PARKED_CELL",
+                 format!(

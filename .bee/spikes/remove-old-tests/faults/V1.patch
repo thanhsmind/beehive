@@ -1,0 +1,13 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/verdict/store.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/verdict/store.rs
+@@ -196,8 +196,8 @@
+     read_rows(root, f::VERDICT_FILE)
+         .iter()
+         .filter(|r| r.get(f::REQUEST_ID).and_then(Value::as_str) == Some(req.request_id.as_str()) && r.get(f::STALE).and_then(Value::as_bool) != Some(true))
+-        .filter_map(issued)
+-        .any(|at| at > req.issued_at)
++        .find_map(issued)
++        .is_some_and(|at| at > req.issued_at)
+ }
+ 
+ pub fn append_verdict(root: &Path, req: &Request, stale: bool, verdict: &Value) -> Result<(), String> {

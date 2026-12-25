@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/tmp_group.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/tmp_group.rs
+@@ -172,7 +172,7 @@
+         return Ok(true);
+     }
+     match read_lane_phase(root, name)? {
+-        Some(phase) => Ok(!is_terminal_phase(&phase)),
++        Some(phase) => Ok(is_terminal_phase(&phase)),
+         None => Ok(false),
+     }
+ }

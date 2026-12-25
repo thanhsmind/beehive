@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/fsutil.rs
++++ b/packages/bee-rs/crates/bee/src/fsutil.rs
+@@ -150,7 +150,7 @@
+         ensure_dir(dir)?;
+     }
+     let tmp = tmp_path_for(file);
+-    let result = write_synced(&tmp, content.as_bytes()).and_then(|()| std::fs::rename(&tmp, file));
++    let result = write_synced(file, content.as_bytes());
+     if result.is_err() {
+         let _ = std::fs::remove_file(&tmp);
+         return result;

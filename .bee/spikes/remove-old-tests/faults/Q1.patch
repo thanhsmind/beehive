@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/lock.rs
++++ b/packages/bee-rs/crates/bee/src/lock.rs
+@@ -233,7 +233,7 @@
+             .as_ref()
+             .and_then(|h| h.get("pid"))
+             .and_then(Value::as_f64);
+-        if is_pid_alive(pid) {
++        if !is_pid_alive(pid) {
+             return None; // live holder — legitimately long-running, never stolen
+         }
+     }

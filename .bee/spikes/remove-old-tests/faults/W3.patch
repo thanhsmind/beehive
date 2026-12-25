@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs
+@@ -155,7 +155,7 @@
+     if stubs.is_subset(&flushed) {
+         return None;
+     }
+-    let main_queue = main_root.join(".bee").join("capture-queue.jsonl");
++    let main_queue = worktree_root.join(".bee").join("capture-queue.jsonl");
+     let main_lines = match read_queue_lines(&main_queue) {
+         Ok(lines) => lines,
+         Err(reason) => return Some(reason),

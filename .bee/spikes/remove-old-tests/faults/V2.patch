@@ -1,0 +1,13 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs
+@@ -27,9 +27,7 @@
+         return None;
+     }
+     let joined = root.join(rel_path);
+-    let real = joined.canonicalize().ok()?;
+-    let real_root = root.canonicalize().ok()?;
+-    real.starts_with(real_root).then_some(real)
++    joined.exists().then_some(joined)
+ }
+ 
+ fn trusted(executor: &Executor, prefix: &str) -> bool {

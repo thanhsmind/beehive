@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/ci_group.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/ci_group.rs
+@@ -175,7 +175,7 @@
+ 
+ pub fn evaluate(sha: &str, required: &[String], runs: &[Run]) -> Report {
+     let rows: Vec<Row> = required.iter().map(|name| row_of(name, sha, runs)).collect();
+-    let blocked = rows.iter().any(|r| matches!(r.verdict, Verdict::Red | Verdict::Cancelled | Verdict::Missing | Verdict::WrongSha));
++    let blocked = rows.iter().any(|r| matches!(r.verdict, Verdict::Red | Verdict::Cancelled | Verdict::Missing));
+     let pending = rows.iter().any(|r| r.verdict == Verdict::Pending);
+     let overall = if required.is_empty() || blocked {
+         Overall::Fail

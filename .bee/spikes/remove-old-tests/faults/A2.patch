@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs
+@@ -347,7 +347,7 @@
+         }
+     }
+     for journey in record.journeys.iter().filter(|j| covering.contains(j.id.as_str())) {
+-        let explained = record.cases.iter().any(|x| x.journey_id == journey.id && x.outcome == CaseOutcome::Fail);
++        let explained = record.cases.iter().any(|x| x.journey_id == journey.id);
+         if journey.timed_out {
+             gaps.insert(f::R_RUNNER_TIMEOUT);
+         } else if journey.exit_code != 0 && !explained {

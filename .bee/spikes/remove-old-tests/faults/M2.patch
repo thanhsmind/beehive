@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/uat.rs
++++ b/packages/bee-rs/crates/bee/src/uat.rs
+@@ -56,7 +56,7 @@
+ /// unclassified feature is exactly the case a silent skip would be most
+ /// dangerous for.
+ pub(crate) fn uat_gate_applies_to_lane(mode: Option<&str>) -> bool {
+-    !matches!(mode, Some("tiny") | Some("small") | Some("docs") | Some("spike"))
++    matches!(mode, Some("standard") | Some("high-risk"))
+ }
+ 
+ /// docs/history/uat-approval-reaches-the-door/plan.md R1-R3: the single

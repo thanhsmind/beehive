@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/onboard/merge.rs
++++ b/packages/bee-rs/crates/bee/src/onboard/merge.rs
+@@ -186,7 +186,7 @@
+             end += 1;
+         }
+         return MergeResult {
+-            text: format!("{}{rendered_block}{}", &existing[..start], &existing[end..]),
++            text: format!("{}{rendered_block}", &existing[..start]),
+             status: "updated",
+         };
+     }

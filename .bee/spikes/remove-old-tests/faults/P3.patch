@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/reservations/leases.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/reservations/leases.rs
+@@ -83,7 +83,7 @@
+     if lb.is_empty() || rb.is_empty() {
+         return true; // bare "*" covers everything
+     }
+-    lb.starts_with(&format!("{}/", rb)) || rb.starts_with(&format!("{}/", lb))
++    lb.starts_with(&format!("{}/", rb))
+ }
+ 
+ pub(crate) fn sha256_hex(s: &str) -> String {

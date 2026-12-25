@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/test_impact.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/test_impact.rs
+@@ -151,7 +151,7 @@
+         listings.push(git_stdout(root, &[&diff[..], &["HEAD", "--"]].concat())?);
+         listings.push(git_stdout(
+             root,
+-            &["ls-files", "--others", "--exclude-standard", "--full-name", "-z", "--", ":/"],
++            &["ls-files", "--modified", "--exclude-standard", "--full-name", "-z", "--", ":/"],
+         )?);
+     }
+     let files: BTreeSet<&str> = listings.iter().flat_map(|l| l.split('\0')).filter(|p| !p.is_empty()).collect();

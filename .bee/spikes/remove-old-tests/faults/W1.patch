@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs
+@@ -293,7 +293,7 @@
+ 
+         let fresh = match record.get("last_heartbeat") {
+             Some(Value::String(s)) => match parse_iso_ms(s) {
+-                Some(ms) => now_ms - ms <= liveness_seconds * 1000.0,
++                Some(ms) => now_ms - ms <= liveness_seconds,
+                 None => true, // unparseable timestamp: fail closed as fresh.
+             },
+             _ => true, // no heartbeat at all: fail closed as fresh.

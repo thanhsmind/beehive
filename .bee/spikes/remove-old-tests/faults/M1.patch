@@ -1,0 +1,26 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/cap_landing.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/cap_landing.rs
+@@ -88,13 +88,16 @@
+                 });
+                 continue;
+             }
+-            Placement::Nowhere => out.warnings.push(Note {
+-                cell: cell.id.clone(),
+-                reason: format!(
+-                    "recorded commit {} is on neither main nor the branch (a rebase or an amend can do this)",
+-                    cell.commit
+-                ),
+-            }),
++            Placement::Nowhere => {
++                out.warnings.push(Note {
++                    cell: cell.id.clone(),
++                    reason: format!(
++                        "recorded commit {} is on neither main nor the branch (a rebase or an amend can do this)",
++                        cell.commit
++                    ),
++                });
++                continue;
++            }
+             Placement::OnBranch => {}
+         }
+         let mut missing = Vec::new();

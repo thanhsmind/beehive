@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/cells/claims.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/cells/claims.rs
+@@ -99,7 +99,7 @@
+     }
+     match rsv::date_parse_val(claim.get("claimed_at")).map_err(|_| Fail::Delegate)? {
+         None => Ok(false),
+-        Some(ms) => Ok(ms + ttl * 1000.0 <= now),
++        Some(ms) => Ok(ms + ttl <= now),
+     }
+ }
+ 

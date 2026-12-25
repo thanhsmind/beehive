@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs
++++ b/packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs
+@@ -234,7 +234,7 @@
+         if let Some(body) = token_body(token) {
+             if body.starts_with('/') || body.starts_with('~') || Path::new(body).is_absolute() {
+                 out.push(body.to_string());
+-            } else if Path::new(body).components().any(|c| c == Component::ParentDir) {
++            } else if Path::new(body).components().next() == Some(Component::ParentDir) {
+                 out.push(base.join(body).to_string_lossy().into_owned());
+             }
+         }

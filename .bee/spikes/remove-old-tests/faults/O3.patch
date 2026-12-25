@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs
++++ b/packages/bee-rs/crates/bee/src/onboard/retired_opencode.rs
+@@ -560,7 +560,7 @@
+             let Ok(disk) = std::fs::read(at(self.repo_root, file)) else {
+                 return Check::Keep(Keep::Edited);
+             };
+-            if head.get(file).and_then(Option::as_ref) != Some(&disk) {
++            if head.get(file).and_then(Option::as_ref).is_none() || disk.is_empty() {
+                 return Check::Keep(Keep::Uncommitted);
+             }
+         }
