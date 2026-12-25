@@ -1,3 +1,5 @@
+mod agent_context_surface;
+
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::io::Write;
