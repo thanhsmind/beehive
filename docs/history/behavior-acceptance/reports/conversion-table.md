@@ -1,6 +1,6 @@
 # Conversion table: present tests of packages/bee-rs
 
-Counted on commit `508a72df0`, before the code of this feature. This table decides nothing and removes nothing. It is the input for the owner's decision on CI and old tests.
+Counted on commit `508a72df0`, before the code of this feature. The two acceptance rows came later, with the code of this feature; the counts below do not have them. This table decides nothing and removes nothing. It is the input for the owner's decision on CI and old tests.
 
 Check it with:
 
@@ -22,6 +22,8 @@ The check reads the working tree. It fails when a file under a `tests/` folder, 
 
 | group | path globs | behavior it protects | risk | target | replacement evidence | owner |
 |---|---|---|---|---|---|---|
+| acceptance decision contract | `bee/tests/verdict_acceptance_contract.rs` `bee/tests/fixtures/verdict-acceptance/**` | evidence of one build gives the right decision in combinations that E01 to E06 do not reach | high | contract | none | Verifier |
+| acceptance merge door | `bee/src/verbs/worktree/acceptance_door.rs` | observe never stops a merge, enforce lands only a verified exact head | high | journey | none | Verifier |
 | verdict protocol | `bee/tests/verdict_protocol.rs` `bee/tests/fixtures/verdict/**` | `bee-verify-request/1` gives the agreed `bee-verdict/1` (fixtures F01 to F15, shared with waggledance) | high | contract | none | Verifier |
 | verdict internals | `bee/src/verbs/verdict/**` | decision table, evidence resolution, path confinement, criteria lock, late and duplicate results | high | contract | none | Verifier |
 | merge landing and lifecycle doors | `bee/src/verbs/worktree/tests.rs` `bee/src/verbs/worktree/cap_landing.rs` `bee/src/verbs/workflow_store/merge_ready.rs` `bee/src/integration_queue.rs` `bee/src/verbs/staging/**` | a merge is refused for unlanded work, debt, missing UAT or a dirty tree, and lands and cleans up without losing files | high | journey | none | leader |
