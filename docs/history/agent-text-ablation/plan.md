@@ -11,7 +11,7 @@ Programs refuse three faults that only text forbids today. Dead copies of text g
 
 Mode: `standard` — 2 risk flags: covered-contract-change, multi-domain.
 Why this is the least workflow that protects the work: one code cell, one text cell and one tester; the evaluation runs outside the tree.
-Playbook: skills/bee-planning/playbooks/refactor.md.
+Playbook: skills/bee-planning/playbooks/refactor/refactoring.md.
 architect skipped: each guard is one function in a file that exists or one test file.
 tutorial skipped: no new command.
 
@@ -32,7 +32,7 @@ A `read` row quotes the line at its anchor.
 
 | # | Claim | Label | Anchor | Verbatim evidence |
 |---|-------|-------|--------|-------------------|
-| 1 | No guard stops a plain cargo call in a shared target folder. | read | docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md:18 | signature_kind: unguarded |
+| 1 | The build step watches the variable of the shared folder. | read | packages/bee-rs/crates/bee/build.rs:55 | CARGO_TARGET_DIR |
 | 2 | A size limit on instruction text is forbidden. | read | packages/bee-rs/crates/bee/tests/instruction_laws.rs:592 | fn no_size_ceiling_on_instruction_text_survives_in_any_shipped_tooling_tree() { |
 
 ## Discovery
