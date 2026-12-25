@@ -1,0 +1,82 @@
+# Core journeys K5 to K9: install, gates, test records, CI states and secrets
+
+These cases drive the real `bee` program through the CLI, a hook event on stdin, or `scripts/install.sh`. No case calls an internal function. Each case file makes its own projects, its own home folder and its own global config folder inside `CORE_OUT`.
+
+    bash .bee/verify/core/run-core --build --only K5,K6,K7,K8,K9 --out <dir>
+
+`cases/K5_shared.py` is the shared part of these cases, not a case. It writes `transcript.txt`: each command, its input, its output, its exit code and each check. The result line names every wrong check.
+
+A case leaves its `work` folder in place, pass or fail, and deletes nothing. One run of the six files writes about 15,000 files and folders and 400 MB, so give `--out` a place with room for it. To stay small, the sample projects of K6 to K9 and the installer come from a light copy of this checkout with only one skill; `K5-onboard` uses the full one.
+
+The cases follow the scenarios of `installer_contracts.rs`, `gate_preview.rs`, `workflow_verbs.rs`, `deep_verify_stage.rs` and `merge_full_suite.rs`, and add new ones for the gaps. They do not call `control-bee`, because it drives only the program of its own checkout and cannot take `CORE_BEE`.
+
+## What each case proves
+
+| Case | Must be refused, or must not change | Allowed side |
+|---|---|---|
+| `K5-onboard` | A plan writes nothing. Onboard and upgrade keep the files of the user, their settings, their text around the BEE block, an edited skill, and the decisions, the backlog and the config. A second run changes no file. A broken settings file, an older release and a file that cannot be written each stop with an error. | The first onboard installs bee. The upgrade renews the block, the unedited skills and the version. |
+| `K5-installer` | A wrong checksum, half a file, no checksum, a server error, a missing file and no release page install nothing, for the Linux and the macOS file. The bad file never runs. A link in place of the program does not lead to a write outside the project. | A file with the right checksum is installed. With cargo, the release tag is built from source. |
+| `K6-gates` | The agent cannot give the user acceptance, cannot approve owner-first work at any level, and cannot approve with no level or reason. A cell is not added or claimed before the gate. The approval of one feature opens nothing for another. A Paseo worker cannot run `bee gate`. | The user can approve each of these, and the claim then works. An approval by the agent is stored as `auto`, one by the user as `user`. |
+| `K7-test-records` | A red command, a missing program and green words with a red exit are red in the record. A selected command that ran no test is red. A shared path, an unknown code file, a broken map and a changed map run the full suite. The merge refuses a record that is red, old, or made with a narrowed map. | A green run is green. A mapped change runs only its own tests. A fair green record merges. |
+| `K8-ci-states` | See below. | A green newest run of each required workflow passes, and an enforced merge lands. |
+| `K9-secrets` | Six secret shapes are refused in a decision, a capture and a public report. They are hidden in the prompt record, removed from the error log and dropped from the digest. | Text with near-secret words is stored as written in the decisions, the captures, the backlog and the mailbox. |
+
+K8 covers only what the acceptance journeys do not: they use `verdict decide` for a green, red, cancelled, missing and waiting run. K8 uses `bee ci check` and the merge door. It adds a wrong commit, a newer run beside an older one, each other conclusion of GitHub, each waiting status, an answer of `gh` that cannot be read, `gh` with no login, and the modes `enforce`, `observe`, `off` and a misspelled one.
+
+## Seeded faults
+
+Each fault was put alone in its own source file of a scratch clone, at most one fault per case in each of three builds. The case then ran against that build, or against the script of that clone for the installer. All 16 runs ended with the outcome `fail`, none with `error`.
+
+| Case | Seeded fault | Wrong checks | The check that names the fault | What it saw |
+|---|---|---|---|---|
+| `K5-onboard` | `onboard/unmarked.rs`: an upgrade writes over a skill that the user edited | 5 of 34 | no file of the user and no edit of the user changes | the edited `bee-why/SKILL.md` changed and `MINE.md` was gone |
+| `K5-onboard` | `onboard/merge.rs`, `merge_agents_content`: the text after the BEE block is dropped | 1 of 34 | the rules of the user after the block stay | `AGENTS.md` ended at the END marker |
+| `K5-installer` | `scripts/install.sh`: the checksum is not compared | 14 of 79 | Linux with a wrong checksum: the bad file never ran | the bad file ran, after the words "checksum verified"; the same for macOS |
+| `K5-installer` | `scripts/install.sh`: the program is written through a link in its place | 3 of 79 | a link: the file behind it stays | the file outside the project held the new program; the same for a hard link |
+| `K6-gates` | `state_group/set_gate.rs`: the agent can give the user acceptance | 8 of 52 | an agent for the user acceptance at level off is refused | exit 0 and `uat` true; the same at the other levels |
+| `K6-gates` | `state_group/set_gate.rs`: an approval by the agent is recorded as `user` | 3 of 52 | the shape gate says that auto approved it | `user` instead of `auto`; the same for the execution gate |
+| `K6-gates` | `cells/handlers_write.rs`: a claim does not wait for the gate | 4 of 52 | claim before the gate leaves the cell open | the cell was claimed by `w1` |
+| `K7-test-records` | `verbs/test_runner.rs`: a red exit code counts as green | 23 of 75 | one red command: green in the record | true instead of false, and `bee test` ended with exit 0 |
+| `K7-test-records` | `worktree/full_suite.rs`: the merge accepts a record that misses a selected test | 6 of 75 | a record from a map that the branch narrowed: the merge is refused with WORKTREE_MERGE_FULL_SUITE_STALE | the merge landed |
+| `K7-test-records` | `verbs/test_impact.rs`: a change of the test map does not run the full suite | 2 of 75 | a change that rewrites the map runs the full suite | only the affected tests ran |
+| `K8-ci-states` | `verbs/ci_group.rs`: a skipped or neutral run counts as green | 6 of 103 | a finished run with the conclusion 'skipped': the verdict | `pass` instead of `fail`; the same for 'neutral' |
+| `K8-ci-states` | `verbs/ci_group.rs`: an old green run hides a newer one | 6 of 103 | a green run before a red one: the verdict | `pass` instead of `fail` |
+| `K8-ci-states` | `worktree/ci_door.rs`: an enforced merge lands when `gh` gives no answer | 3 of 103 | merge mode enforce with CI broken: the merge is refused | the merge landed and main moved |
+| `K9-secrets` | `decisions/verbs_read.rs`: the rationale of a decision is not checked | 19 of 153 | an AWS key in rationale is refused | exit 0 and the key was stored |
+| `K9-secrets` | `hooks/activity.rs`: a prompt with a secret is not hidden | 12 of 153 | an AWS key in a prompt: the prompt is hidden | the prompt stood in `.bee/sessions/` as typed |
+| `K9-secrets` | `src/errors.rs`: a secret word is not removed from a tool error | 6 of 153 | an AWS key in a tool error: no file holds it | `.bee/logs/errors.jsonl` held it |
+
+## What is not proved
+
+| Case | Not covered | Windows |
+|---|---|---|
+| `K5-onboard` | `--skillstation`, design packs, global skills, plugin-first. The next release is this checkout with a higher version and small changes, not a real release. | Able by design, never run there |
+| `K5-installer` | `install.ps1`, and a real download: `curl`, `uname`, `git clone` and `cargo` are fakes. | No: it needs bash and shell fakes |
+| `K6-gates` | An agent that says it is the user. `bee gate` has no way to know who types, so only the worker guard stops a Paseo worker. The merge that waits for a user acceptance is in K2. | Able by design, never run there |
+| `K7-test-records` | `deep-verify`, and the test counts of pytest, go, node and jest. | Able by design when `bash` is there, never run there |
+| `K8-ci-states` | GitHub itself: `gh` is a fake. | No: the fake `gh` is a shell script |
+| `K9-secrets` | The redaction of journey logs in `verdict run`, the notes of a worker, and the three gaps below. | Able by design, never run there |
+
+## Gaps of the present program
+
+The cases do not assert these, because the present program does not do them. No case turns red for them. Run the commands in a throwaway project. `<aws-key>` stands for a text with the shape of an AWS key and `<word>` for any password; never use a real one.
+
+1. The backlog and the mailbox store a secret as typed. The plan expected both to remove it. K9 proves only that an ordinary row comes back as written, and that the digest drops a row with a secret in its title.
+
+       bee backlog add --type friction --title "leak <aws-key> here" --severity P2 --layer cli --detail "detail password=<word> tail" --json
+       bee mailbox reflect --wrong "I pasted <aws-key> into README.md" --better "keep token=<word> out" --fix-at check --json
+
+   Both end with exit 0. The text is then in `.bee/backlog.jsonl`, which git tracks, so it can reach a commit, and in `.bee/human-mailbox/entries/<session>.jsonl`, which git ignores.
+
+2. The error log hides a secret only when it is one word. A password after a space and the first line of a private key stay.
+
+       echo '{"session_id":"s","cwd":"<project>","hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_use_id":"t","error":"failed with password: <word> end"}' | bee hook activity
+
+   It ends with exit 0, and the word is in `.bee/logs/errors.jsonl`, which git ignores.
+
+3. The agent can open the gate by itself while the config has `gate_bypass` off.
+
+       bee config get --key gate_bypass --json
+       bee gate --merge --approved true --actor auto --bypass-level normal --reason "agent says so" --json
+
+   The first shows `false`. The second ends with exit 0 and opens shape and execution. The record says `auto`, so it does not read as an approval of the user.
