@@ -31,7 +31,7 @@ The samples are small. They show no loss of behavior. They do not prove that the
 - P03: H23 gives `unverified` with one entry point missing, and H24 gives `verified` with both and a read-back.
 - P04: H13 and H14 pass. The verdict reads no prompt. No agent with a shortened prompt ran.
 - P06: an upgrade keeps the cells, gives the new prompts and replaces the old default role descriptions. Codex is not logged in here, so only its rendered prompt was checked.
-- H31: the program part passes. No live agent ran its agent part.
+- H31: the program part passes. No separate agent case ran for it. In P01, each agent used the control script of the project, changed no driver or feature page and added no file.
 
 These live runs used the build `152029622`. Later commits changed verdict code, onboarding, the acceptance guide and rule 8, not the worker prompt.
 
