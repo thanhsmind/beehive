@@ -71,3 +71,7 @@ The journeys accept each of these, because the contract does not fix them:
     0 of 9 cases pass; 0 not asked for
 
 This red run stops before the first case, so it does not test the cases. The Verifier tested them on a stand-in program that follows the text of the contract. It is not in this repository and proves nothing about bee. On it all nine cases passed, and each of nine seeded faults failed the cases it should fail: a run of any build counts, zero cases pass, an old event replaces the verdict, a plan changes with no approver, the build brings its own journey, a worker names itself, a file passes as proof, the policy stays on when it is off, and a withdrawn verdict stays valid.
+
+## The green run on the code
+
+2026-12-25, on commit 8869b6574, with `run-journeys --build --out <dir>`. Exit code 0, 9 of 9 cases pass. No journey and no expected value was changed. The results, the figures and what did not run are in `docs/history/behavior-acceptance/reports/e01-e06.md`.

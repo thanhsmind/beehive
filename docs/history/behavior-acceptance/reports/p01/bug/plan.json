@@ -1,0 +1,38 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "p01-bug",
+  "project": "sample",
+  "goal_id": "p01",
+  "task_id": "p01-bug",
+  "feature": "p01-bug",
+  "profile": "bug",
+  "goal": "A person who resumes an interrupted task gets one result, not two",
+  "author": "verifier-1",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "BUG-17: after an interrupted task is resumed two times, it has exactly one result",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["bug-17-one-result"]
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "The resume of a task that does not exist ends with exit code 3 and creates no result",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["resume-of-an-absent-task"]
+    }
+  ],
+  "harness": ["journeys/bug-17.sh", "journeys/note.py"],
+  "journeys": [{ "id": "J1", "command": "bash journeys/bug-17.sh", "covers": ["AC-01", "AC-02"], "timeout_secs": 60 }],
+  "uat_required": true,
+  "e2e_not_applicable": null,
+  "rollout": {
+    "off_switch": "go back to the previous build",
+    "metric": "tasks with more than one result",
+    "alert": "one such task",
+    "owner": "sample owner",
+    "recovery": "go back to the previous build and remove the second result by hand"
+  }
+}

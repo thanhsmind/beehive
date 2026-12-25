@@ -1,0 +1,496 @@
+#![cfg(unix)]
+
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::time::{Duration, Instant};
+
+const RUNNER: &str = "runner:bee-acceptance";
+const PASS_BOTH: &[(&str, &str)] = &[("one", "pass"), ("two", "pass")];
+const FIRST_FAILS: &[(&str, &str)] = &[("one", "fail"), ("two", "pass")];
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/verdict-acceptance")
+}
+
+fn plan() -> Value {
+    serde_json::from_str(&std::fs::read_to_string(fixtures().join("plan.json")).unwrap()).unwrap()
+}
+
+fn git(dir: &Path, args: &[&str]) -> String {
+    let out = Command::new("git").args(args).current_dir(dir).output().unwrap();
+    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+fn build(dir: &Path, text: &str) -> String {
+    std::fs::write(dir.join("app.txt"), text).unwrap();
+    git(dir, &["add", "app.txt"]);
+    git(dir, &["commit", "-q", "-m", text]);
+    git(dir, &["rev-parse", "HEAD"])
+}
+
+fn empty_commit(dir: &Path) -> String {
+    git(dir, &["commit", "-q", "--allow-empty", "-m", "nothing changed"]);
+    git(dir, &["rev-parse", "HEAD"])
+}
+
+fn line(case: &str, outcome: &str) -> Value {
+    json!({"case": case, "outcome": outcome, "expected": "right", "actual": outcome, "evidence": ["note.txt"], "reproduce": "sh journeys/replay.sh"})
+}
+
+struct Project {
+    _tmp: tempfile::TempDir,
+    base: PathBuf,
+    root: PathBuf,
+}
+
+impl Project {
+    fn new(mode: &str) -> Project {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path().canonicalize().unwrap();
+        let root = base.join("repo");
+        std::fs::create_dir_all(root.join("journeys")).unwrap();
+        std::fs::create_dir_all(root.join(".bee")).unwrap();
+        std::fs::copy(fixtures().join("journeys/replay.sh"), root.join("journeys/replay.sh")).unwrap();
+        std::fs::write(root.join(".bee/onboarding.json"), r#"{"version":1,"completed":true}"#).unwrap();
+        let config = json!({"commands": {"test": "test -f app.txt"}, "uat_stop": "off", "acceptance": {"mode": mode}});
+        std::fs::write(root.join(".bee/config.json"), config.to_string()).unwrap();
+        std::fs::write(root.join(".gitignore"), ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n").unwrap();
+        std::fs::write(root.join("app.txt"), "seed").unwrap();
+        git(&root, &["init", "-q", "-b", "main"]);
+        git(&root, &["config", "user.email", "verifier@example.invalid"]);
+        git(&root, &["config", "user.name", "verifier"]);
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "seed"]);
+        Project { _tmp: tmp, base, root }
+    }
+
+    fn observed() -> Project {
+        let p = Project::new("observe");
+        p.lock(&plan());
+        p
+    }
+
+    fn command(&self, dir: &Path, args: &[&str]) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+        for (name, _) in std::env::vars_os() {
+            let name = name.to_string_lossy().into_owned();
+            if ["BEE_", "PASEO_", "PI_", "GIT_", "REPLAY_"].iter().any(|prefix| name.starts_with(prefix)) {
+                command.env_remove(name);
+            }
+        }
+        command.args(args).current_dir(dir).env("BEEHIVE_CONFIG_DIR", self.base.join("global"));
+        command
+    }
+
+    fn text(&self, dir: &Path, args: &[&str]) -> (i32, String) {
+        let out = self.command(dir, args).output().unwrap();
+        (out.status.code().unwrap_or(-1), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+    }
+
+    fn json(&self, out: Output, what: &str) -> (i32, Value) {
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        let parsed = serde_json::from_str(stdout.trim()).unwrap_or_else(|e| panic!("{what} printed no JSON ({e}): {stdout}\n{}", String::from_utf8_lossy(&out.stderr)));
+        (out.status.code().unwrap_or(-1), parsed)
+    }
+
+    fn verdict(&self, args: &[&str]) -> (i32, Value) {
+        let mut all = vec!["verdict"];
+        all.extend_from_slice(args);
+        all.push("--json");
+        self.json(self.command(&self.root, &all).output().unwrap(), &all.join(" "))
+    }
+
+    fn ok(&self, args: &[&str]) -> Value {
+        let (code, value) = self.verdict(args);
+        assert_eq!(code, 0, "{args:?}: {value}");
+        value
+    }
+
+    fn file(&self, name: &str, body: &Value) -> String {
+        let path = self.base.join(name);
+        std::fs::write(&path, body.to_string()).unwrap();
+        path.to_str().unwrap().to_string()
+    }
+
+    fn try_lock(&self, plan: &Value) -> (i32, Value) {
+        self.verdict(&["plan", "lock", "--file", &self.file("plan.json", plan)])
+    }
+
+    fn lock(&self, plan: &Value) -> Value {
+        let (code, locked) = self.try_lock(plan);
+        assert_eq!(code, 0, "{locked}");
+        locked
+    }
+
+    fn submit(&self, sha: &str) {
+        self.ok(&["submit", "--request-id", "req-1", "--revision", sha, "--worker", "worker-1"]);
+    }
+
+    fn run_with(&self, sha: &str, lines: &[Value], then: &str) -> Value {
+        let results = self.base.join("lines.jsonl");
+        std::fs::write(&results, lines.iter().map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+        let args = ["verdict", "run", "--request-id", "req-1", "--revision", sha, "--json"];
+        let out = self.command(&self.root, &args).env("REPLAY_LINES", &results).env("REPLAY_THEN", then).output().unwrap();
+        let (code, run) = self.json(out, "verdict run");
+        assert_eq!(code, 0, "{run}");
+        assert_eq!(run["revision"], sha);
+        run
+    }
+
+    fn run(&self, sha: &str, outcomes: &[(&str, &str)]) -> String {
+        let lines: Vec<Value> = outcomes.iter().map(|(case, outcome)| line(case, outcome)).collect();
+        self.run_with(sha, &lines, "")["run_id"].as_str().unwrap().to_string()
+    }
+
+    fn decide(&self) -> Value {
+        self.ok(&["decide", "--request-id", "req-1"])
+    }
+
+    fn show(&self) -> Value {
+        self.ok(&["show", "--request-id", "req-1"])
+    }
+
+    fn request(&self, event: &str, sha: &str, run_id: &str) -> Value {
+        let evidence: Vec<Value> =
+            ["AC-01", "AC-02"].iter().map(|id| json!({"criterion_id": id, "evidence_ref": format!("acceptance-run:{run_id}@{sha}"), "executor": RUNNER})).collect();
+        json!({
+            "schema": "bee-verify-request/1", "request_id": "req-1", "event_id": event, "project": "sample",
+            "goal_id": "goal-1", "task_id": "task-1", "profile": "code", "expected_revision": sha,
+            "criteria": [
+                {"criterion_id": "AC-01", "text": "The first result is right", "required": true, "evidence_kind": "e2e"},
+                {"criterion_id": "AC-02", "text": "The second result is right", "required": true, "evidence_kind": "contract"},
+            ],
+            "evidence": evidence, "issued_at": "2026-12-25T00:00:00Z",
+        })
+    }
+
+    fn check(&self, request: &Value) -> Value {
+        self.ok(&["check", "--request", &self.file("request.json", request)])
+    }
+
+    fn record(&self, run_id: &str) -> PathBuf {
+        self.root.join(".bee/verdict-runs").join(run_id).join("run.json")
+    }
+
+    fn stored(&self, name: &str) -> String {
+        std::fs::read_to_string(self.root.join(".bee").join(name)).unwrap_or_default()
+    }
+}
+
+fn reasons(verdict: &Value) -> Vec<&str> {
+    verdict["reasons"].as_array().unwrap().iter().map(|r| r.as_str().unwrap()).collect()
+}
+
+fn expect(verdict: &Value, verification: &str, wanted: &[&str]) {
+    assert_eq!(verdict["verification"], verification, "{verdict:#}");
+    for reason in wanted {
+        assert!(reasons(verdict).contains(reason), "{reason} is not in the reasons: {verdict:#}");
+    }
+}
+
+fn outcome<'a>(verdict: &'a Value, criterion: &str) -> &'a str {
+    let rows = verdict["criteria"].as_array().unwrap();
+    rows.iter().find(|c| c["criterion_id"] == criterion).unwrap()["outcome"].as_str().unwrap()
+}
+
+fn times_in_history(verdict: &Value, run_id: &str) -> usize {
+    verdict["history"].as_array().unwrap().iter().filter(|r| r["run_id"] == run_id).count()
+}
+
+#[test]
+fn the_right_build_with_another_criteria_revision_is_unverified() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    let old_run = p.run(&a, PASS_BOTH);
+    let mut changed = plan();
+    changed["criteria"][0]["text"] = json!("The first result is right and there is only one");
+    let file = p.file("changed.json", &changed);
+    let locked = p.ok(&["plan", "lock", "--file", &file, "--reason", "the text was not complete", "--approved-by", "owner"]);
+    assert_eq!(locked["criteria_revision"], 2);
+    p.submit(&a);
+
+    let old = p.check(&p.request("old-run", &a, &old_run));
+    expect(&old, "unverified", &["wrong_criteria_revision"]);
+    assert_ne!(outcome(&old, "AC-01"), "pass", "{old:#}");
+    expect(&p.decide(), "unverified", &["wrong_criteria_revision"]);
+
+    let new_run = p.run(&a, PASS_BOTH);
+    let mut asked = p.request("asks-for-1", &a, &new_run);
+    asked["criteria_revision"] = json!(1);
+    expect(&p.check(&asked), "unverified", &["wrong_criteria_revision"]);
+    asked["event_id"] = json!("asks-for-2");
+    asked["criteria_revision"] = json!(2);
+    expect(&p.check(&asked), "verified", &[]);
+}
+
+#[test]
+fn a_real_run_from_an_unregistered_executor_is_unverified() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let run = p.run(&a, PASS_BOTH);
+    for executor in ["runner:other", "runner:bee-acceptance-2", "bee-test", "reviewer"] {
+        let mut request = p.request(&format!("from-{executor}"), &a, &run);
+        for row in request["evidence"].as_array_mut().unwrap() {
+            row["executor"] = json!(executor);
+        }
+        let verdict = p.check(&request);
+        expect(&verdict, "unverified", &["untrusted_executor"]);
+        assert_ne!(outcome(&verdict, "AC-01"), "pass", "{executor}: {verdict:#}");
+    }
+    expect(&p.check(&p.request("from-the-runner", &a, &run)), "verified", &[]);
+}
+
+#[test]
+fn a_failure_beside_a_gap_is_rejected_and_lists_both() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, &[("one", "fail")]);
+    let verdict = p.decide();
+    expect(&verdict, "rejected", &["case_failed", "case_not_run"]);
+    assert_eq!(outcome(&verdict, "AC-01"), "fail");
+    assert_ne!(outcome(&verdict, "AC-02"), "pass");
+
+    let p = Project::new("observe");
+    let mut two_cases = plan();
+    two_cases["criteria"][0]["cases"] = json!(["one", "three"]);
+    p.lock(&two_cases);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, &[("three", "skip"), ("one", "fail"), ("two", "pass")]);
+    expect(&p.decide(), "rejected", &["case_failed", "case_skipped"]);
+}
+
+#[test]
+fn a_run_that_is_sent_again_counts_once() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let run = p.run(&a, FIRST_FAILS);
+    expect(&p.check(&p.request("first", &a, &run)), "rejected", &["case_failed"]);
+    let second = p.check(&p.request("second", &a, &run));
+    expect(&second, "rejected", &["case_failed"]);
+    assert!(!reasons(&second).contains(&"unstable_result"), "{second:#}");
+    assert_eq!(times_in_history(&second, &run), 1, "{second:#}");
+
+    let rows = p.stored("verdicts.jsonl");
+    let again = p.check(&p.request("first", &a, &run));
+    assert_eq!(again["duplicate"], true, "{again:#}");
+    expect(&again, "rejected", &["case_failed"]);
+    assert_eq!(p.stored("verdicts.jsonl"), rows);
+}
+
+#[test]
+fn an_event_id_that_was_used_for_an_old_build_does_not_judge_the_new_one() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let run_a = p.run(&a, PASS_BOTH);
+    expect(&p.check(&p.request("event", &a, &run_a)), "verified", &[]);
+    let b = build(&p.root, "b");
+    p.submit(&b);
+    let run_b = p.run(&b, PASS_BOTH);
+
+    let rows = p.stored("verdicts.jsonl");
+    let reused = p.check(&p.request("event", &b, &run_b));
+    expect(&reused, "unverified", &["superseded_candidate"]);
+    assert_eq!((&reused["duplicate"], &reused["stale"]), (&json!(true), &json!(true)), "{reused:#}");
+    assert_eq!(reused["current_candidate"], b.as_str());
+    assert_eq!(p.stored("verdicts.jsonl"), rows);
+    expect(&p.show(), "unverified", &["evidence_missing"]);
+
+    expect(&p.check(&p.request("event-for-b", &b, &run_b)), "verified", &[]);
+    assert_eq!(p.show()["expected_revision"], b.as_str());
+}
+
+#[test]
+fn a_run_record_that_was_edited_never_verifies() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let run = p.run(&a, FIRST_FAILS);
+    let record = std::fs::read_to_string(p.record(&run)).unwrap();
+    let edited = record.replace("\"fail\"", "\"pass\"");
+    assert_ne!(edited, record);
+    std::fs::write(p.record(&run), edited).unwrap();
+    expect(&p.decide(), "unverified", &["run_record_changed"]);
+    expect(&p.check(&p.request("cites-it", &a, &run)), "unverified", &["run_record_changed"]);
+}
+
+#[test]
+fn a_verdict_falls_when_its_run_record_changes_or_goes() {
+    for (reason, remove) in [("run_record_changed", false), ("run_record_missing", true)] {
+        let p = Project::observed();
+        let a = build(&p.root, "a");
+        p.submit(&a);
+        let run = p.run(&a, PASS_BOTH);
+        expect(&p.decide(), "verified", &[]);
+        if remove {
+            std::fs::remove_file(p.record(&run)).unwrap();
+        } else {
+            let record = std::fs::read_to_string(p.record(&run)).unwrap();
+            std::fs::write(p.record(&run), format!("{record}\n")).unwrap();
+        }
+        expect(&p.show(), "unverified", &[reason]);
+        expect(&p.decide(), "unverified", &[reason]);
+    }
+}
+
+#[test]
+fn an_unstable_case_stays_unverified_until_the_files_of_the_build_change() {
+    for order in [[FIRST_FAILS, PASS_BOTH], [PASS_BOTH, FIRST_FAILS]] {
+        let p = Project::observed();
+        let a = build(&p.root, "a");
+        p.submit(&a);
+        let runs = order.map(|outcomes| p.run(&a, outcomes));
+        let verdict = p.decide();
+        expect(&verdict, "unverified", &["unstable_result"]);
+        for run in &runs {
+            assert_eq!(times_in_history(&verdict, run), 1, "{verdict:#}");
+        }
+
+        let same_files = empty_commit(&p.root);
+        p.submit(&same_files);
+        p.run(&same_files, PASS_BOTH);
+        expect(&p.decide(), "unverified", &["unstable_result"]);
+
+        let repaired = build(&p.root, "b");
+        p.submit(&repaired);
+        p.run(&repaired, PASS_BOTH);
+        expect(&p.decide(), "verified", &[]);
+    }
+}
+
+#[test]
+fn a_journey_that_passes_its_time_limit_is_stopped_and_proves_nothing() {
+    let p = Project::new("observe");
+    let mut short = plan();
+    short["journeys"][0]["timeout_secs"] = json!(1);
+    p.lock(&short);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let survivor = p.base.join("survivor");
+    let then = format!("(sleep 4; touch '{}') & sleep 60", survivor.display());
+    let start = Instant::now();
+    let run = p.run_with(&a, &[line("one", "pass"), line("two", "pass")], &then);
+    assert!(start.elapsed() < Duration::from_secs(30), "the run waited {:?}", start.elapsed());
+    assert_eq!(run["journeys"][0]["timed_out"], true, "{run:#}");
+    expect(&p.decide(), "unverified", &["runner_timeout"]);
+    assert_eq!(git(&p.root, &["worktree", "list"]).lines().count(), 1);
+    std::thread::sleep(Duration::from_secs(6).saturating_sub(start.elapsed()));
+    assert!(!survivor.exists(), "a child of the journey outlived the time limit");
+}
+
+#[test]
+fn evidence_that_leaves_its_folder_is_never_stored() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let outside = p.base.join("outside.txt");
+    std::fs::write(&outside, "text-of-another-place").unwrap();
+    let mut first = line("one", "pass");
+    first["evidence"] = json!(["note.txt", "../outside.txt", outside.to_str().unwrap(), "link.txt"]);
+    let then = format!("ln -s '{0}' \"$BEE_ACCEPTANCE_EVIDENCE/link.txt\"; cp '{0}' \"$BEE_ACCEPTANCE_EVIDENCE/../outside.txt\"", outside.display());
+    let run = p.run_with(&a, &[first, line("two", "pass")], &then);
+
+    let kept: Vec<&str> = run["cases"][0]["evidence"].as_array().unwrap().iter().map(|e| e["path"].as_str().unwrap()).collect();
+    assert_eq!(kept.len(), 1, "{run:#}");
+    assert!(kept[0].ends_with("/note.txt"), "{run:#}");
+    let folder = p.record(run["run_id"].as_str().unwrap()).parent().unwrap().to_path_buf();
+    assert!(p.root.join(kept[0]).canonicalize().unwrap().starts_with(folder.join("evidence")), "{run:#}");
+    let found = Command::new("grep").args(["-rl", "text-of-another-place"]).arg(&folder).output().unwrap();
+    assert!(found.stdout.is_empty(), "{}", String::from_utf8_lossy(&found.stdout));
+    let record = std::fs::read_to_string(folder.join("run.json")).unwrap();
+    for name in ["../outside.txt", outside.to_str().unwrap(), "link.txt"] {
+        assert!(record.contains(name), "the record does not name {name}: {record}");
+    }
+}
+
+fn refused_merge(p: &Project, head: &str) -> String {
+    let before = git(&p.root, &["rev-parse", "main"]);
+    let (code, text) = p.text(&p.root, &["worktree", "merge", "--id", "repo--wt--demo", "--detached", "--no-cleanup"]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("WORKTREE_MERGE_ACCEPTANCE"), "{text}");
+    assert!(text.contains(head), "the refusal does not name {head}: {text}");
+    assert_eq!(git(&p.root, &["rev-parse", "main"]), before, "{text}");
+    text
+}
+
+#[test]
+fn enforce_merges_only_a_head_that_has_its_own_verified_verdict() {
+    let p = Project::new("enforce");
+    let (code, text) = p.text(&p.root, &["worktree", "new", "--feature", "demo"]);
+    assert_eq!(code, 0, "{text}");
+    let tree = p.base.join("repo--wt--demo");
+    let test = |head: &str| {
+        let (code, text) = p.text(&tree, &["test"]);
+        assert_eq!(code, 0, "{head}: {text}");
+    };
+
+    let a = build(&tree, "a");
+    test(&a);
+    refused_merge(&p, &a);
+
+    p.lock(&plan());
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    expect(&p.decide(), "verified", &[]);
+    let b = build(&tree, "b");
+    test(&b);
+    refused_merge(&p, &b);
+
+    p.submit(&b);
+    p.run(&b, PASS_BOTH);
+    expect(&p.decide(), "verified", &[]);
+    let (code, text) = p.text(&p.root, &["worktree", "merge", "--id", "repo--wt--demo", "--detached", "--no-cleanup"]);
+    assert_eq!(code, 0, "{text}");
+    git(&p.root, &["merge-base", "--is-ancestor", &b, "main"]);
+}
+
+#[test]
+fn plan_lock_refuses_a_plan_that_cannot_prove_its_criteria() {
+    let p = Project::new("observe");
+    std::fs::write(p.base.join("outside.sh"), "true\n").unwrap();
+    std::os::unix::fs::symlink(p.base.join("outside.sh"), p.root.join("linked.sh")).unwrap();
+    let set = |pointer: &str, value: Value| {
+        let mut changed = plan();
+        *changed.pointer_mut(pointer).unwrap() = value;
+        changed
+    };
+    let refused = [
+        ("a unit test as proof", set("/criteria/0/evidence_kind", json!("unit"))),
+        ("an integration test as proof", set("/criteria/0/evidence_kind", json!("integration"))),
+        ("coverage as proof", set("/criteria/0/evidence_kind", json!("coverage"))),
+        ("a file as proof of code", set("/criteria/0/evidence_kind", json!("artifact"))),
+        ("a contract with no impact", set("/criteria/1/contract_reason/impact", json!(""))),
+        ("a contract with no complexity", set("/criteria/1/contract_reason/complexity", json!(" "))),
+        ("a contract with no stable interface", set("/criteria/1/contract_reason/stable_interface", Value::Null)),
+        ("a contract with no reason", set("/criteria/1/contract_reason", Value::Null)),
+        ("a criterion with no case", set("/criteria/0/cases", json!([]))),
+        ("a case id that is used twice", set("/criteria/1/cases", json!(["one"]))),
+        ("a criterion that no journey covers", set("/journeys/0/covers", json!(["AC-01"]))),
+        ("a harness path that does not exist", set("/harness", json!(["journeys", "absent"]))),
+        ("a harness path that leaves the project", set("/harness", json!(["../outside.sh"]))),
+        ("a harness link that leaves the project", set("/harness", json!(["linked.sh"]))),
+        ("a journey with no harness", set("/harness", json!([]))),
+        ("no journey and no reason", {
+            let mut none = set("/journeys", json!([]));
+            none["profile"] = json!("docs");
+            for i in 0..2 {
+                none["criteria"][i]["evidence_kind"] = json!("artifact");
+            }
+            none
+        }),
+    ];
+    for (what, body) in &refused {
+        let (code, answer) = p.try_lock(body);
+        assert_eq!((code, answer["kind"].as_str()), (2, Some("invalid_plan")), "{what}: {answer}");
+        assert!(answer["problems"].as_array().is_some_and(|list| !list.is_empty()), "{what}: {answer}");
+        assert!(p.stored("verdict-events.jsonl").is_empty(), "{what} left an event");
+        assert!(!p.root.join(".bee/verdict-plans").exists(), "{what} left a copy");
+    }
+    assert_eq!(p.lock(&plan())["criteria_revision"], 1);
+}

@@ -1,0 +1,38 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "p01-feature",
+  "project": "sample",
+  "goal_id": "p01",
+  "task_id": "p01-feature",
+  "feature": "p01-feature",
+  "profile": "code",
+  "goal": "A person can see all tasks and the state of each one with one command",
+  "author": "verifier-1",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "Given two finished tasks and one interrupted task, list shows three rows, each with the task name and its state",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["list-shows-each-task"]
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "With no task in the store, list shows an empty list and ends with exit code 0",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["list-of-an-empty-store"]
+    }
+  ],
+  "harness": ["journeys/list.sh", "journeys/note.py"],
+  "journeys": [{ "id": "J1", "command": "bash journeys/list.sh", "covers": ["AC-01", "AC-02"], "timeout_secs": 60 }],
+  "uat_required": true,
+  "e2e_not_applicable": null,
+  "rollout": {
+    "off_switch": "go back to the previous build",
+    "metric": "list commands that end with an error",
+    "alert": "one error",
+    "owner": "sample owner",
+    "recovery": "go back to the previous build; list writes no data"
+  }
+}
