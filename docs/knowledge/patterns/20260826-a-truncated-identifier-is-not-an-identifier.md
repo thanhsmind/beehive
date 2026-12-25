@@ -13,8 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "wherever an id is shortened to make a filename or a key, ask what happens when two ids share the surviving prefix — if the answer is 'they collide', the shortening needs a hash tail, not a longer prefix"
-  regression_test: two_long_run_ids_sharing_a_prefix_never_collapse_onto_one_name
-  signature_kind: behavioral
+  signature_kind: unguarded
+  unguarded_reason: "the test of two long run ids with one shared prefix was removed, and no core case starts such runs"
 ---
 
 # A truncated identifier is not an identifier

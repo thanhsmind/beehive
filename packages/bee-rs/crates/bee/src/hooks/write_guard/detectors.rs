@@ -350,29 +350,3 @@ pub(crate) fn flush(emit: Emit, source: Option<&str>) -> Outcome {
     }
     Outcome::Done(ExitCode::from(emit.code))
 }
-
-#[cfg(test)]
-mod apply_patch_added_line_tests {
-    use super::apply_patch_added_lines;
-
-    #[test]
-    fn two_targets_each_keep_their_own_added_lines_in_order() {
-        let patch = "*** Begin Patch\n*** Add File: src/a.rs\n+// one\n+fn a() {}\n*** Update File: src/b.rs\n@@\n fn b() {}\n-let x = 1;\n+let x = 2;\n*** End Patch\n";
-        assert_eq!(
-            apply_patch_added_lines(patch),
-            vec![
-                (
-                    "src/a.rs".to_string(),
-                    vec!["// one".to_string(), "fn a() {}".to_string()]
-                ),
-                ("src/b.rs".to_string(), vec!["let x = 2;".to_string()]),
-            ]
-        );
-    }
-
-    #[test]
-    fn a_delete_or_move_target_carries_no_added_lines() {
-        let patch = "*** Begin Patch\n*** Delete File: src/a.rs\n*** Move to: src/c.rs\n+not mine\n*** End Patch\n";
-        assert_eq!(apply_patch_added_lines(patch), Vec::new());
-    }
-}

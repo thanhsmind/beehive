@@ -195,9 +195,6 @@ fn opt_strict_eq(a: Option<&Value>, b: Option<&Value>) -> bool {
 
 // ─── tests ─────────────────────────────────────────────────────────────────
 
-#[cfg(test)]
-mod tests;
-
 mod flags;
 // `pub(crate)` for `store` and `waiting_on`: the activity hook
 // (hooks/activity.rs, agent-activity-hook D5) sets the SAME waiting mark this

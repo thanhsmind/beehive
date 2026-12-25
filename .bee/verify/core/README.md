@@ -19,6 +19,8 @@ These cases drive the real `bee` program the way a user or a runtime does: throu
 
 Results are in `<dir>/run-<time>-<pid>/results.jsonl`, and `<dir>/latest` names the last run. The runner never deletes a run.
 
+`cargo test` runs the cases too, through `packages/bee-rs/crates/bee/tests/core_journeys.rs`. There `<dir>` is `bee-core-journeys-<process id>` in the system temp folder. Each run of the test makes one such folder and nothing deletes it, so it stays until the system clears its temp folder. A failed test prints the path.
+
 This file covers the runner and K1 to K4. K5 to K9 are in `README-install-and-gates.md`.
 
 ## One project for the whole run

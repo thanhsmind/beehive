@@ -13,8 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "before trusting a red from a binary-deriving test, run `file $(command -v <tool>)` — a shell script or a shim means the test read wrapper bytes, not the tool"
-  regression_test: paseo_ready_contract_doctor_paseo_cli_a79e3edc_appimage_wrapper_script_fails
-  signature_kind: behavioral
+  signature_kind: unguarded
+  unguarded_reason: "the test of a wrapper script in front of the agent program was removed, and no core case runs the readiness check of the doctor"
 ---
 
 # A wrapper on PATH is not the binary a derivation reads
@@ -25,7 +25,7 @@ shim.
 
 The story below is history: bee no longer supports OpenCode, and its contract
 suite and resolver are removed. The lesson holds for any tool. The test that
-holds it now is in `doctor/tests.rs`: `bee doctor` reads a `paseo` wrapper
+holds it now is in the removed `doctor` unit tests: `bee doctor` reads a `paseo` wrapper
 script on PATH and fails the row with a named remedy.
 
 The release test gate went red on this machine while CI stayed green. Two

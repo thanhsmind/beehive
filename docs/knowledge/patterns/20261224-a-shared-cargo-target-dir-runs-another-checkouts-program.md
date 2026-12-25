@@ -12,11 +12,11 @@ bee:
   sources: ["deep-verify-stage cell dvs-10: probe with two small crates, 2026-12-24"]
   polarity: pitfall
   critical: true
-  anchors: [scripts/own-profile.sh, packages/bee-rs/crates/bee/tests/own_profile.rs, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
+  anchors: [scripts/own-profile.sh, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
   evidence: wired
-  evidence_ref: "packages/bee-rs/crates/bee/tests/own_profile.rs: with one profile name for both checkouts, the run in checkout b prints the test of checkout a"
-  regression_test: two_checkouts_with_one_target_folder_each_run_their_own_program_and_test
-  signature_kind: behavioral
+  evidence_ref: "own_profile.rs (removed): with one profile name for both checkouts, the run in checkout b prints the test of checkout a"
+  signature_kind: unguarded
+  unguarded_reason: "the test with two checkouts and one target folder was removed, and no core case builds a second checkout"
 ---
 
 # A shared CARGO_TARGET_DIR runs the test program of another checkout and passes

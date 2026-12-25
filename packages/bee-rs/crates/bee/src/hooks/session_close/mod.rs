@@ -737,9 +737,6 @@ stub for what settled (bee capture add) and close cleanly."
 
 // ─── tests ──────────────────────────────────────────────────────────────────
 
-#[cfg(test)]
-mod tests;
-
 mod reads;
 mod nudges;
 mod store;

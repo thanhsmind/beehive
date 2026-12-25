@@ -11,7 +11,7 @@ bee:
   decisions: [talos-guards D5-D11a, talos-guards D15]
   sources: ["talos-guards cells tg-5, tg-6, tg-9, tg-10, tg-11, tg-12, tg-13 (docs/history/talos-guards/delivery.md)"]
   authoritative_for: "hook-runtime: the supply-chain hook and its persistence audit"
-  anchors: [packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/persist.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/persist.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs]
   verified_at: 2026-12-11
 ---
 

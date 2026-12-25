@@ -8,7 +8,7 @@ bee:
   id: pattern-20260826-a-rule-living-in-n-places-needs-one-test-that-reads-all-n
   lifecycle: active
   areas: [verify-pipeline, doctrine-layer]
-  sources: ["role-surface-cleanup rsc-2, 2026-08-25 — proof_gate's parity test went red the moment CI gained --no-fail-fast without commands.test moving in the same change", "packages/bee-rs/crates/bee/tests/proof_gate.rs (ci_runs_the_declared_test_command_and_adds_no_flags_to_it)"]
+  sources: ["role-surface-cleanup rsc-2, 2026-08-25 — proof_gate's parity test went red the moment CI gained --no-fail-fast without commands.test moving in the same change"]
   polarity: practice
   critical: false
   evidence: exercised

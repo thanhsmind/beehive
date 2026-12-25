@@ -11,7 +11,7 @@ bee:
   decisions: ["D2 8cd4c84e, 9880542e, c45d0fb3", D 9157d074, D1 backlog-auto-commit, D2 backlog-auto-commit]
   sources: ["docs/history/evolving-loop/ (cells evolving-1 … evolving-11, capped)", docs/history/evolving-loop/reports/review-slice-a.md, docs/history/evolving-loop/reports/review-slice-b.md, "docs/history/cli-mutations/ (cell cli-mutations-2, capped; walkthrough.md)", "docs/specs/feedback-digest.md#R2", "docs/specs/feedback-digest.md#R7", "docs/specs/feedback-digest.md#R8", "docs/specs/feedback-digest.md#R9", "docs/specs/feedback-digest.md#E4", "docs/specs/feedback-digest.md#P8", "docs/history/backlog-auto-commit/ (cell backlog-auto-commit-1, capped)", "docs/history/backlog-auto-commit/ (cell backlog-auto-commit-2, capped)"]
   authoritative_for: "feedback-digest: data model"
-  anchors: [packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/verbs/cells/tests.rs]
+  anchors: [packages/bee-rs/crates/bee/src/main.rs]
   verified_at: 2026-11-15
   verified_commit: a963c71a41249647b5aa15a64118f007f39c4c67
 ---
@@ -179,5 +179,5 @@ itself a signal worth reading.
   the commit. `lib/command-registry.mjs`'s `backlog.add` entry documents the flag. Example
   coverage in packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02) (`backlog.add` example, run
   against a directory with no version control to prove the silent-skip path) and the real-git
-  fixture tests in `packages/bee-rs/crates/bee/src/verbs/cells/tests.rs` (formerly packages/bee/tests/test_cli_cells.mjs) (queue-submit
+  fixture tests in the removed `cells` unit tests (formerly packages/bee/tests/test_cli_cells.mjs) (queue-submit
   omitted/true, and the merge-in-progress skip).

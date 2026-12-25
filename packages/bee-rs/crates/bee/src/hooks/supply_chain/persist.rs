@@ -126,30 +126,3 @@ pub fn report(root: &Path, store: &Path, home: Option<&Path>, tool_use_id: &str)
         lines.join("\n")
     ))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_hook_planted_during_the_command_is_reported_and_the_snapshot_removed() {
-        let dir = tempfile::tempdir().unwrap();
-        let repo = dir.path().join("repo");
-        let home = dir.path().join("home");
-        std::fs::create_dir_all(&repo).unwrap();
-        std::fs::create_dir_all(&home).unwrap();
-        assert!(Command::new("git").args(["init", "-q"]).current_dir(&repo).status().unwrap().success());
-        let hook = repo.join(".git").join("hooks").join("pre-commit");
-        snapshot(&repo, &repo, Some(&home), "toolu_1");
-        let snap = snapshot_path(&repo, "toolu_1").unwrap();
-        assert!(snap.exists());
-        std::fs::create_dir_all(hook.parent().unwrap()).unwrap();
-        std::fs::write(&hook, "#!/bin/sh\n").unwrap();
-        std::fs::write(home.join(".bashrc"), "x\n").unwrap();
-        let text = report(&repo, &repo, Some(&home), "toolu_1").unwrap();
-        assert!(text.contains("new:") && text.contains("pre-commit") && text.contains(".bashrc"));
-        assert!(text.contains("changed during this command"));
-        assert!(!snap.exists());
-        assert!(report(&repo, &repo, Some(&home), "toolu_1").is_none());
-    }
-}

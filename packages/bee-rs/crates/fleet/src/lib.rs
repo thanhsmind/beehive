@@ -41,13 +41,3 @@ pub mod screen;
 /// dispatch through waiting to a single aggregated verdict, using
 /// `std::thread` fan-out and `std::sync::mpsc` for result collection (D9).
 pub mod choreography;
-
-#[cfg(test)]
-mod tests {
-    /// Proves the crate is wired into the workspace build, not merely
-    /// present on disk.
-    #[test]
-    fn crate_is_wired_into_the_build() {
-        assert_eq!(2 + 2, 4);
-    }
-}

@@ -12,7 +12,7 @@ bee:
   authoritative_for: "okf-profile: purpose, entry points, and actors"
   owns.code: [packages/bee-rs/crates/bee/src/verbs/knowledge/*]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs, packages/bee-rs/crates/bee/tests/specs_fence.rs, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
+  owns.tests: [packages/bee-rs/crates/bee/tests/specs_fence.rs, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
   anchors: [scripts/, skills/bee-knowledge-setup/SKILL.md, skills/bee-knowledge-upkeep/SKILL.md, skills/bee-verify-upkeep/SKILL.md, skills/bee-curating/SKILL.md, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
   verified_at: 2026-12-23
   verified_commit: f9511e5d90bc7259ee76db8e5b649414db90502f

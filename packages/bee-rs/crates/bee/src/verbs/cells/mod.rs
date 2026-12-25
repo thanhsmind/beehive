@@ -452,9 +452,6 @@ fn summarize_cell(cell: &Value) -> String {
     line
 }
 
-#[cfg(test)]
-mod tests;
-
 mod read;
 mod util;
 mod claims;

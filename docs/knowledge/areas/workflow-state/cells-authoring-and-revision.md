@@ -477,4 +477,4 @@ has been seen to go RED for the right reason.
   `standard` and `high-risk` lanes rather than `cells add` so pre-existing
   approved plans still add their cells; a typed `MustHaves` struct was rejected
   to avoid rewriting every untyped reader. Evidence: 9 `why_and_out_of_scope`
-  tests in `plan_packets.rs` and `drivers/tests.rs` (cells `biw-1`/`biw-1t`).
+  tests in `plan_packets.rs` and the removed `drivers` unit tests (cells `biw-1`/`biw-1t`).

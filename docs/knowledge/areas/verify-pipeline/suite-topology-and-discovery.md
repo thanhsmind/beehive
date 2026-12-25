@@ -236,7 +236,7 @@ concurrency-safe and hermetic is `concurrency-and-hermetic-runs.md`.
   timings (`.bee/logs/timings.jsonl`) runs inside a temp root, never with the crate folder as its working
   directory, and the timings log is not tracked in git. The pin is
   `dispatch_authorize_timings_land_under_the_temp_root_not_the_crate_dir` in
-  `src/verbs/drivers/tests.rs`: it fails when the timings land in the crate folder (test-ci-hygiene D1).
+  the removed `drivers` unit tests: it fails when the timings land in the crate folder (test-ci-hygiene D1).
 
 ## Edge Cases Settled
 

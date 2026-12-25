@@ -103,10 +103,10 @@ fn each_command_of_the_map_names_one_existing_test_target_and_existing_modules()
 #[test]
 fn a_dead_filter_a_dead_target_and_two_targets_are_each_a_fault() {
     let fault = |tail: &str| test_target_faults(&format!("x cargo test -p bee {tail}")).len();
-    assert_eq!(fault("--bin bee -- verbs::cells:: onboard::"), 0);
+    assert_eq!(fault("--bin bee -- devtools::comment_baseline devtools::"), 0);
     assert_eq!(fault("--bin bee -- verbs::nothing::"), 1);
     assert_eq!(fault("--test nothing"), 1);
-    assert_eq!(fault("--test proof_gate --test own_profile"), 1);
+    assert_eq!(fault("--test specs_fence --test skill_triggers"), 1);
     assert!(!tracked("packages/bee-rs/crates/bee/src/nothing/**"));
 }
 
@@ -204,17 +204,24 @@ fn the_binary_reads_the_map_and_selects_from_it() {
     write(".bee/config.json", &map.to_string());
     git(&["add", "-A"]);
     git(&["commit", "-q", "-m", "base"]);
-    write("packages/bee-rs/crates/bee/src/verbs/cells/sample.rs", "\n");
+    let select = || {
+        let out = Command::new(env!("CARGO_BIN_EXE_bee"))
+            .args(["test", "--affected", "--base", "HEAD", "--dry-run", "--json"])
+            .current_dir(dir.path())
+            .output()
+            .expect("bee runs");
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        serde_json::from_slice::<Value>(&out.stdout).expect("dry run prints JSON")
+    };
 
-    let out = Command::new(env!("CARGO_BIN_EXE_bee"))
-        .args(["test", "--affected", "--base", "HEAD", "--dry-run", "--json"])
-        .current_dir(dir.path())
-        .output()
-        .expect("bee runs");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    let report: Value = serde_json::from_slice(&out.stdout).expect("dry run prints JSON");
-    assert_eq!(report["scope"], "affected", "{report}");
-    let selected = strings(&report["commands"]);
-    assert!(selected.iter().any(|c| c.ends_with("-- verbs::cells::")), "{selected:?}");
-    assert!(selected.len() < commands(&map["test_impact"]).len(), "{selected:?}");
+    write("packages/bee-rs/crates/bee/src/verbs/cells/sample.rs", "\n");
+    let product = select();
+    assert_eq!(product["scope"], "affected", "{product}");
+    let selected = strings(&product["commands"]);
+    assert!(selected.iter().any(|c| c.ends_with("--test core_journeys")), "{selected:?}");
+    assert_eq!(selected.len(), commands(&map["test_impact"]).len(), "{selected:?}");
+
+    write("notes.txt", "\n");
+    let unmatched = select();
+    assert_eq!(unmatched["scope"], "full", "{unmatched}");
 }

@@ -12,9 +12,9 @@ bee:
   polarity: pitfall
   critical: true
   evidence: wired
-  evidence_ref: "packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs (a_green_merge_of_a_tracked_lane_file_emits_no_mutated_tracked_files_warning — the fixture force-tracks its lane file, because an untracked one is invisible to the guard)"
-  signature_kind: "behavioral"
-  regression_test: "a_green_merge_of_a_tracked_lane_file_emits_no_mutated_tracked_files_warning"
+  evidence_ref: "tests.rs (removed, worktree) (a_green_merge_of_a_tracked_lane_file_emits_no_mutated_tracked_files_warning — the fixture force-tracks its lane file, because an untracked one is invisible to the guard)"
+  signature_kind: unguarded
+  unguarded_reason: "the merge test of a tracked lane file was removed, and no core merge case carries such a file"
 ---
 
 # A write placed before a self-check makes the check accuse itself

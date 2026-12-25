@@ -11,7 +11,7 @@ bee:
   sources: ["proof-strength-and-expiry D4 as first locked (e77c93d6, 2026-09-01) and its correction (d1cce18d, superseding it the same day)", "cell pse-2, commit 5c90f37c — the worker measured the direction against this repo's own commits before implementing it", "measured 2026-09-01: merge base e2072df5, cap commit 9ad04c73; the locked direction flagged all three of the feature's own clean caps"]
   polarity: pitfall
   evidence: wired
-  evidence_ref: "worktree/tests.rs — one test proves a non-ancestor base fires the advisory while the merge still lands, one proves an ancestor base stays silent; the pair fails if the direction is swapped back"
+  evidence_ref: "tests.rs (removed, worktree) — one test proves a non-ancestor base fires the advisory while the merge still lands, one proves an ancestor base stays silent; the pair fails if the direction is swapped back"
 ---
 
 # A stated ancestry direction is a coin flip until it is measured

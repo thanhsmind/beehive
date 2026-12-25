@@ -11,11 +11,11 @@ bee:
   sources: ["doctor-probe-honesty cell dph-1 (the product bug the flake was truthfully reporting, 2026-08-25)", "test-exec-race cell ter-1 (the mechanism fix, commit acc479c9, merged 88c0b7f)", docs/history/doctor-probe-honesty/CONTEXT.md (the reproduction and the five-row matrix), "paseo-live-count cell plc-2 (the inode correction, 2026-12-23)", "paseo-0224-support cell p24-4 (the start failure that passed as None, 2026-12-23)"]
   polarity: pitfall
   critical: true
-  anchors: [packages/bee-rs/crates/bee/src/doctor/tests.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
+  anchors: [packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
   evidence: wired
   evidence_ref: "before deciding a red test is noise, ask what it asserted and whether the product could actually produce that value — a hermetic test that fails is reporting something real until proven otherwise"
-  regression_test: binary_freshness_reports_not_ok_on_a_version_mismatch
-  signature_kind: behavioral
+  signature_kind: unguarded
+  unguarded_reason: "the binary freshness test that this pattern named was removed, and no core case compares the program version with its source"
 ---
 
 # A flake is a defect in the test's mechanism, not noise to retry past

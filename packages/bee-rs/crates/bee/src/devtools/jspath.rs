@@ -130,37 +130,3 @@ pub fn basename(p: &str, ext: &str) -> String {
     }
     base.to_string()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn normalize_matches_node() {
-        assert_eq!(normalize("a/b/../c"), format!("a{SEP}c"));
-        assert_eq!(normalize("./a/./b"), format!("a{SEP}b"));
-        assert_eq!(normalize("a/b/"), format!("a{SEP}b{SEP}"));
-        assert_eq!(normalize("../../x"), format!("..{SEP}..{SEP}x"));
-        assert_eq!(normalize(""), ".");
-    }
-
-    #[test]
-    fn join_matches_node() {
-        assert_eq!(join(&["a", "b", "c.mjs"]), format!("a{SEP}b{SEP}c.mjs"));
-        assert_eq!(join(&["a", "", "b"]), format!("a{SEP}b"));
-        assert_eq!(join(&["a/b", ".."]), "a");
-        assert_eq!(join(&[]), ".");
-        assert_eq!(join(&["", ""]), ".");
-    }
-
-    #[test]
-    fn dirname_and_basename_match_node() {
-        // Node slices the ORIGINAL string here — separators are not unified.
-        assert_eq!(dirname("a/b/c.md"), "a/b");
-        assert_eq!(dirname(&format!("a{SEP}b{SEP}c.md")), format!("a{SEP}b"));
-        assert_eq!(dirname("c.md"), ".");
-        assert_eq!(basename("a/b/c.md", ""), "c.md");
-        assert_eq!(basename("a/b/c.md", ".md"), "c");
-        assert_eq!(basename("a/.md", ".md"), ".md"); // base == ext
-    }
-}

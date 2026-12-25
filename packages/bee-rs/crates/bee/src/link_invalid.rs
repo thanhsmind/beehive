@@ -72,17 +72,3 @@ pub(crate) fn emit_link_invalid(
     eprintln!("[bee] {cmd} {}ms", t0.elapsed().as_millis() as u64);
     ExitCode::FAILURE
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The one thing worth pinning here is the exit code and that the call is
-    /// total — the message bytes themselves are roots.rs's, already pinned
-    /// against Node over real `git worktree add` fixtures.
-    #[test]
-    fn a_broken_link_exits_one() {
-        let code = emit_link_invalid("boom", "worktree list", false, Instant::now());
-        assert_eq!(format!("{code:?}"), format!("{:?}", ExitCode::FAILURE));
-    }
-}

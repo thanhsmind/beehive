@@ -13,7 +13,7 @@ bee:
   authoritative_for: "worktree-parallelism: purpose, the two kinds of parallelism, and the area boundary"
   owns.code: ["packages/bee-rs/crates/bee/src/verbs/worktree/*", "packages/bee-rs/crates/bee/src/verbs/staging/*"]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs]
+  owns.tests: []
 ---
 
 # Worktree Parallelism — Purpose and Boundary

@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/verbs/backlog.rs]
   owns.skills: [skills/bee-shaping/*, skills/bee-grooming/*]
   owns.tests: []
-  anchors: [packages/bee-rs/crates/bee/src/verbs/backlog.rs, packages/bee-rs/crates/bee/src/registry.rs, packages/bee-rs/crates/bee/src/main.rs, packages/bee-rs/crates/bee/src/verbs/cells/tests.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/backlog.rs, packages/bee-rs/crates/bee/src/registry.rs, packages/bee-rs/crates/bee/src/main.rs]
   verified_at: 2026-11-15
   verified_commit: a963c71a41249647b5aa15a64118f007f39c4c67
 ---
@@ -136,7 +136,7 @@ project.
   (`backlog.propose` entry); CLI: `bee backlog propose --story "<s>" --cos "<c>"
   [--feature <slug>]`. Mirrored to `.bee/bin/**` and the plugin/skill trees via
   `packages/bee-rs/crates/bee/src/main.rs onboard --apply` (formerly packages/bee/scripts/bee). Tests:
-  `packages/bee-rs/crates/bee/src/verbs/cells/tests.rs` (formerly packages/bee/tests/test_cli_cells.mjs),
+  the removed `cells` unit tests (formerly packages/bee/tests/test_cli_cells.mjs),
   packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02).
 - **P3** — Known counting defect (Open Gaps, first bullet):
   `packages/bee-rs/crates/bee/src/verbs/backlog.rs` (formerly packages/bee/lib/backlog.mjs) `normalizeStatus`/

@@ -12,7 +12,7 @@ bee:
   sources: ["bee-footprint D2 (cell footprint-2, 2026-07-12)", "docs/specs/hook-runtime.md#B11", "docs/specs/hook-runtime.md#B12", "docs/specs/hook-runtime.md#R11", "docs/specs/hook-runtime.md#R12", "docs/specs/hook-runtime.md#P8", "validation-diet cells vd-1/vd-2 (traces in .bee/cells/, reports docs/history/validation-diet/reports/vd-1.md,vd-2.md, 2026-07-28 — the gated phase set narrowed to two, the write guard's unrecognized-phase fall-through flipped from silently allowing to refusing, and a saved value left by the retired phase translated on read)", "hook-teeth cell bh-1 (trace .bee/cells/archive/hook-teeth/bh-1.json, 2026-08-04 — plan-document freeze deny, feature resolved from the path, lane-aware gate state; write_guard slice 93 passed)", "traceable-runs cell trun-5 (trace .bee/cells/archive/traceable-runs/trun-5.json, capped 2026-08-14 — guards.rs/checks.rs/paths.rs/hook_local.rs/tests.rs, red-first retargeting two pre-existing tests that pinned the old shared-list behavior)", "slp-followup-gaps cell sfg-1 (commit 9809d34e, 2026-08-29 — write_guard/checks.rs claim-derived record plus the shared lane_record_from helper, store.rs session_claimed_features, paths.rs session_bind_remedy_line, write_guard/tests.rs)", "slp-followup-gaps cell sfg-3 (commit 113093a1, 2026-08-29 — write_guard/store.rs claim readers made infallible by signature, checks.rs claim_derived_lane_record, and the ownership guard's claim-derived phase pinned in both directions)", "slp-followup-gaps cell sfg-4 (commit b98f03ab, 2026-08-29 — store.rs heartbeat_stale and control_root_for_state made infallible, the product_root check deleted, checks.rs check_workspace_ownership)", "slp-followup-gaps cell sfg-5 (commit 77fbdfd5, 2026-08-29 — store.rs lease/hold expiry readers, hook_local.rs unreadable_session_refusal and the SharedNested answers, jspath.rs queue_guard_warning_once, the corrected docs/tiny gate comments)", "slp-followup-gaps cell sfg-6 (commits d502e845 and 85ead065, 2026-08-29 — hook_local.rs CompanionMount and unreadable_companion_marker_refusal, and mod.rs's header carrying the rule, the two answer shapes, and the completed delegate list)"]
   authoritative_for: "hook-runtime: which write targets are governed and which are always writable"
   applied_at: [skills/bee-hive/references/routing-and-contracts.md]
-  anchors: [plans/, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/stage_tools.rs, .pi/extensions/bee-guard/, packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs]
+  anchors: [plans/, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/stage_tools.rs, .pi/extensions/bee-guard/, packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -583,7 +583,7 @@ permitted write is the commoner one.
   sites via `harness_allowlisted_target`. Tests:
   `gh1_the_uid_suffixed_scratchpad_is_exempt_and_a_sibling_uid_is_not`,
   `gh1_harness_scratchpad_write_is_exempt_for_write_and_bash` in
-  `write_guard/tests.rs`. Provenance: cell `hsa-1`, commit 2857bc8d.
+  the removed `write_guard` unit tests. Provenance: cell `hsa-1`, commit 2857bc8d.
 
 - Plan-document freeze (B27/R26): `plan_freeze_feature` and
   `plan_freeze_shape_approved` in
@@ -608,7 +608,7 @@ permitted write is the commoner one.
   emitted from `write_guard/main.rs`. Lockout warning:
   `warn_unreadable_heartbeat` (store.rs) through `queue_guard_warning_once`
   (`write_guard/jspath.rs`). Tests: the `sfg3_*`/`sfg4_*`/`sfg5_*`/`sfg6_*`
-  cases in `write_guard/tests.rs`, every one of them red first on "expected a
+  cases in the removed `write_guard` unit tests, every one of them red first on "expected a
   native verdict, got Delegate".
 
 - Pre-gate main source denial across active phases (B40/R40):
@@ -617,9 +617,9 @@ permitted write is the commoner one.
   every active code phase (`exploring`, `planning`, `swarming`, `reviewing`,
   `scribing`, `compounding`) on the no-grant arm. Tests:
   `pre_gate_main_write_denied_for_code_features_on_main_during_exploring_and_planning`
-  in `write_guard/tests.rs` and
+  in the removed `write_guard` unit tests and
   `pre_gate_main_write_pi_extension_blocks_early_source_writes` in
-  `packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs`.
+  the removed `pi_plugin_contracts.rs`.
 
 ## Skill projection staging and shell write heads
 

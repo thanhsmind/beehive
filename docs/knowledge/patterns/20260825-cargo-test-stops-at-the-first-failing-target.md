@@ -13,8 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "compare the per-target `test result:` lines against the number of targets the workspace has — a run that stops early prints fewer; `cargo test --no-fail-fast` prints them all"
-  regression_test: every_ci_lane_runs_the_suite_with_no_fail_fast
-  signature_kind: behavioral
+  signature_kind: unguarded
+  unguarded_reason: "the test that read every CI lane for the no fail fast flag was removed, and no kept rule reads the workflow files for it"
 ---
 
 # One red hides the rest — cargo test stops at the first failing target

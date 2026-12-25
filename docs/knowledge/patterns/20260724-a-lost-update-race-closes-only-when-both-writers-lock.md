@@ -11,7 +11,7 @@ bee:
   sources: ["multisession-native cell multisession-native-1 (trace .bee/cells/multisession-native-1.json, commit c794eda, 2026-07-24)", "advisor consult finding C1, docs/history/multisession-native/CONTEXT.md D10a"]
   polarity: pitfall
   critical: true
-  regression_test: store_lock_serializes_concurrent_state_mutators_with_no_lost_update
+  regression_test: "core:K4-claims-and-caps"
   signature_kind: behavioral
 ---
 

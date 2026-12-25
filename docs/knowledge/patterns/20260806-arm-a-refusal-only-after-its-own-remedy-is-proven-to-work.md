@@ -13,9 +13,9 @@ bee:
   polarity: practice
   critical: true
   evidence: wired
-  evidence_ref: "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs (the_lane_guard_holds_git_and_writes_but_never_the_unbind_that_escapes_it — the FIX command is run through the guard under the broken state and asserted allowed; proved red against the pre-fix ordering), and the `--help` exemption ahead of validation in packages/bee-rs/crates/bee/src/hooks/cli_shape.rs"
-  signature_kind: "behavioral"
-  regression_test: "the_lane_guard_holds_git_and_writes_but_never_the_unbind_that_escapes_it"
+  evidence_ref: "tests.rs (removed, write_guard) (the_lane_guard_holds_git_and_writes_but_never_the_unbind_that_escapes_it — the FIX command is run through the guard under the broken state and asserted allowed; proved red against the pre-fix ordering), and the `--help` exemption ahead of validation in packages/bee-rs/crates/bee/src/hooks/cli_shape.rs"
+  signature_kind: unguarded
+  unguarded_reason: "the lane guard test with its unbind escape was removed, and no core case drives a bound lane through that guard"
 ---
 
 # Arm a refusal only after its own remedy is proven to work

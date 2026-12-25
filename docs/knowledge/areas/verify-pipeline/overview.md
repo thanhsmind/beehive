@@ -13,8 +13,8 @@ bee:
   authoritative_for: "verify-pipeline: purpose, test execution, and proof discipline"
   owns.code: [packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/tests/proof_gate.rs, packages/bee-rs/crates/bee/tests/concurrency.rs]
-  anchors: [.bee/config.json, .bee/verify/core/run-core, .bee/verify/core/lib.sh, .bee/verify/core/cases/K1_sandbox.py, packages/bee-rs/crates/bee/tests/test_impact_map.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/tests/full_suite_verify.rs, packages/bee-rs/crates/bee/tests/proof_gate.rs, packages/bee-rs/crates/bee/tests/concurrency.rs]
+  owns.tests: []
+  anchors: [.bee/config.json, .bee/verify/core/run-core, .bee/verify/core/lib.sh, .bee/verify/core/cases/K1_sandbox.py, packages/bee-rs/crates/bee/tests/test_impact_map.rs, packages/bee-rs/crates/bee/tests/core_journeys.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs]
   verified_at: 2026-12-24
   verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
@@ -41,6 +41,8 @@ The core journeys replace old tests that called internal functions, so a case ma
 - In a shared worktree, one dangerous state can hide the next: check the reason of each refusal, not only that the worktree stayed.
 - A run folder inside a checkout is inside a real repository. On 2026-12-25 the installer case ran there with a fake `git clone` and a real `git fetch --depth 1`; git walked up and made the shared repository shallow. The runner now puts a `.git` file that points to nothing in the run folder. Rejected: `GIT_CEILING_DIRECTORIES`, because the K5 cases pass on only a fixed list of variables.
 - The runner keeps its runs and deletes nothing, because the machine policy forbids a script to delete a whole folder.
+- `cargo test` runs the journeys through `core_journeys.rs`, so CI runs them with no change of a workflow (remove-old-tests, decision 3c8f8828). Each run writes to its own folder `bee-core-journeys-<process id>` in the system temp folder and the test deletes nothing, so the machine or its CI host has to clear that folder. Rejected: the temp folder of cargo, which is on disk, is never cleared and grew by one whole run for each `cargo test`. On Windows it runs only the cases that the READMEs mark as able; no Windows run has proved that list.
+- A rule about repository text that lived beside a unit test now runs through the program in `repository_text_rules.rs`. Rules that only a direct function call could check went with the tests.
 
 ## Purpose
 
@@ -95,14 +97,12 @@ lifecycle.
 
 - Test runner invocation: `packages/bee-rs/crates/bee/src/verbs/test_runner.rs`.
 - Selection of the tests of a change: `select` in `packages/bee-rs/crates/bee/src/verbs/test_impact.rs`; the config key is in `docs/config-reference.md`.
-- Cell plan check: `full_suite_verify_problem` in `packages/bee-rs/crates/bee/src/verbs/cells/validate.rs`; tests in `packages/bee-rs/crates/bee/tests/full_suite_verify.rs`.
+- Cell plan check: `full_suite_verify_problem` in `packages/bee-rs/crates/bee/src/verbs/cells/validate.rs`.
 - beehive drive: the `drive` subcommand in `.bee/verify/verify-app/control-bee`, one recipe per file under `.bee/verify/verify-app/features/`.
 - The map test: `packages/bee-rs/crates/bee/tests/test_impact_map.rs`; the map itself is the key `test_impact` in `.bee/config.json`.
 - Core journeys: `.bee/verify/core/run-core`, cases in `.bee/verify/core/cases/`; faults and limits in `.bee/verify/core/README.md`.
 - Release smoke: `cmd_smoke` in `.bee/verify/verify-app/control-bee`, called from the test gate block of `scripts/release.sh`.
 - Host full drive: the script `scripts/nightly-drive.sh` that `bee-deploying` writes runs `drive --full` on the project's `control-*` each evening, not before a deploy; exit 0 passes, 1 is red, 2 means no entry point (nightly-product-drive D2; nightly-product-drive D7). The deploy script only prints the last result line and continues (nightly-product-drive D4). Contract in `skills/bee-verifying/SKILL.md`, script in `skills/bee-deploying/references/nightly-drive.sh.template`.
-- Proof gate tests: `packages/bee-rs/crates/bee/tests/proof_gate.rs`.
-- Concurrency tests: `packages/bee-rs/crates/bee/tests/concurrency.rs`.
 
 ## Concepts in this area
 

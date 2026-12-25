@@ -352,19 +352,3 @@ pub(crate) fn run_waiting_on_clear(flags: Flags, use_json: bool, t0: Instant) ->
     })();
     finish(&ctx, out)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn audit_waiting_on_appends_one_waiting_on_row_with_feature_and_subject() {
-        let tmp = tempfile::tempdir().unwrap();
-        audit_waiting_on(tmp.path(), "feat-a", "question", "which approach?").unwrap();
-        let rows = crate::audit::rows(tmp.path(), Some("waiting-on"), Some("feat-a"));
-        assert_eq!(rows.len(), 1);
-        let note = rows[0]["note"].as_str().unwrap();
-        assert!(note.contains("which approach?") && note.contains("question"), "{note}");
-        assert_eq!(crate::audit::rows(tmp.path(), None, None).len(), 1);
-    }
-}

@@ -8,7 +8,7 @@ bee:
   id: pattern-20261114-fake-cli-test-races-the-path-emptying-test
   lifecycle: active
   areas: [rust-runtime]
-  anchors: [packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/onboard/tests.rs, packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
+  anchors: [packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
   sources: ["skillstation-aliases cell ssa-1 (2026-11-14)"]
   polarity: pitfall
   critical: false

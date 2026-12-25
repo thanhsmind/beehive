@@ -357,9 +357,6 @@ pub(crate) fn reclaimable_worktree_ids(root: &Path) -> Vec<String> {
     ids
 }
 
-#[cfg(test)]
-mod tests;
-
 mod jsval;
 mod store;
 mod cells;

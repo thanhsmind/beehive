@@ -11,7 +11,7 @@ bee:
   decisions: ["agy-runtime D1-D8 (docs/history/agy-runtime/CONTEXT.md)"]
   sources: [docs/history/agy-runtime/CONTEXT.md, docs/history/agy-runtime/discovery.md]
   authoritative_for: "hook-runtime: the agy belt translation, tool map, and onboarding merge"
-  anchors: [packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/session_identity.rs, packages/bee-rs/crates/bee/src/onboard/templates.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/hooks/agy_belt.rs, .agents/hooks.json, packages/bee-rs/crates/bee/src/onboard/agy_belt.rs, packages/bee-rs/crates/bee/tests/session_release.rs]
+  anchors: [packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/session_identity.rs, packages/bee-rs/crates/bee/src/onboard/templates.rs, packages/bee-rs/crates/bee/src/onboard/apply.rs, packages/bee-rs/crates/bee/src/hooks/agy_belt.rs, .agents/hooks.json, packages/bee-rs/crates/bee/src/onboard/agy_belt.rs]
   verified_at: 2026-11-25
 ---
 

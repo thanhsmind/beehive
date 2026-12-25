@@ -11,7 +11,7 @@ bee:
   decisions: ["codex-runtime-parity D1, D2", "bbc6bcea (shim-retire D3: dual command-shape recognition, retired form transitional)", "ask-guard-autofix D1/D2 (fixable question violations repaired + announced, deny wins, 2026-07-23)", "d4182ff1 (blanket-staging-guard: git add -A/-u and git commit -a count as broad writes, 2026-07-26)", "5bd08e53 (ask-guard verdict correction: a repaired question escalates with \"ask\", an advisory reservation notice carries no verdict at all, 2026-08-03)", "761515d4 (guard-parser-depth Gate 2: close the compound-command and shell-wrapper bypasses in one parse every guard consumer shares, depth-bounded with truncation marked — cell gpd-1, 2026-08-05)", "js-parity-cleanup D3 as corrected by jp-9 (docs/history/js-parity-cleanup/CONTEXT.md, 2026-08-04 — display caps count characters, but the question-heading limit keeps the platform validator's own counting unit; judge finding bc2e2d44)", "38e323d6 (no-code-comments D1: no comment in a code file, in any language; three exceptions only)", "80ec3cd1 (no-code-comments D2: the ratchet — a committed per-file baseline that only ever goes down)", "0add770d (no-code-comments D2b, touches D2: the baseline is seeded from the per-file maximum over main and every unmerged wt/* branch)", "c2477366 (no-code-comments D3: the write guard refuses a write that adds a comment line to a code file, naming file, line and remedy)", "0ee8248d (no-code-comments D4: the why has two homes — a docs/knowledge concept or a bee decisions log entry — and no third)", "002a935d (no-code-comments D5: the rule lands in packages/bee/AGENTS.block.md and packages/bee/prompts/worker-cell.md)", "69326d15 (no-code-comments D6: removing the existing comments is separate, batched grooming work)", "owner-rules-enforced D6 (a feedback memory note with no Home: line is refused, cell ore-3)", "e3bf4a57 (no-code-comments D7: one config key no_code_comments, default false; this repo sets it true, hosts opt in)"]
   sources: ["codex-runtime-parity repo-fallback capture 2026-07-12 — cells codex-parity-6a, 6b", "dispatcher-unify du-2 (2026-07-12, flushed capture stub 9e68432b)", "shim-retire D3 transition guard (cell shim-retire-3, 2026-07-14)", "ask-guard-autofix cell ag-1 (2026-07-23, commit 52dad26)", "blanket-staging-guard cell bsg-1 (2026-07-26, commit b240110)", "docs/specs/hook-runtime.md#B3", "docs/specs/hook-runtime.md#B3a", "docs/specs/hook-runtime.md#R3", "docs/specs/hook-runtime.md#R14a", "docs/specs/hook-runtime.md#E1", "docs/specs/hook-runtime.md#P6", "docs/specs/hook-runtime.md#P7", "guard-parser-depth cell gpd-1 (trace .bee/cells/archive/guard-parser-depth/gpd-1.json, commit 98888896, plan docs/history/guard-parser-depth/plan.md, capped 2026-08-05)", "js-parity-cleanup cell jp-9 (heading guard restored to the platform's counting unit, the ASCII-only repair and its fall-through named; trace .bee/cells/archive/js-parity-cleanup/jp-9.json, 2026-08-04 — full suite 1006 passed, 0 failed)"]
   authoritative_for: "hook-runtime: write-guard request-shape recognition and per-target decisions"
-  anchors: [packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/src/state.rs, scripts/, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/session_close/html.rs, packages/bee-rs/crates/bee/tests/hook_contracts.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/src/hooks/cli_shape.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs, packages/bee-rs/crates/bee/src/textutil.rs, packages/bee-rs/crates/bee/src/comments.rs, packages/bee-rs/crates/bee/src/devtools/comment_baseline.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs]
+  anchors: [packages/bee-rs/crates/bee/src/config_layers.rs, packages/bee-rs/crates/bee/src/state.rs, scripts/, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/session_close/html.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/src/hooks/cli_shape.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs, packages/bee-rs/crates/bee/src/textutil.rs, packages/bee-rs/crates/bee/src/comments.rs, packages/bee-rs/crates/bee/src/devtools/comment_baseline.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/cross_project.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs]
   verified_at: 2026-12-18
   verified_commit: 644ca78d31f5294f89f470e4d229940807ff106b
 ---
@@ -321,7 +321,7 @@ fence as the bin unit test
 `devtools::comment_baseline::tests::every_code_file_is_at_or_below_its_comment_baseline`,
 and the end-to-end refusal as
 `a_comment_guard_deny_reaches_the_host_as_exit_two_on_stderr`
-(`packages/bee-rs/crates/bee/tests/hook_contracts.rs`). The baseline and its test are this repository's own
+(the removed `hook_contracts.rs`). The baseline and its test are this repository's own
 and never ship to a host.
 
 <!-- bee:not-a-deferral: D6 records the batched cleanup as separate grooming work; nothing here promises a date -->
@@ -362,7 +362,7 @@ lowers the baseline (69326d15).
   `is_wrapper_shell_name` in
   `packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs`, consumed by
   `find_git_invocations` (`paths.rs`), `checks.rs`, and `detectors.rs`. Tests:
-  `write_guard/tests.rs` (`sh_bash_eval_wrapper_around_a_git_verb_is_now_refused`,
+  the removed `write_guard` unit tests (`sh_bash_eval_wrapper_around_a_git_verb_is_now_refused`,
   `nested_wrapper_still_refuses`, `tokenize_deep_never_expands_a_quoted_span_that_is_not_a_wrapper_payload`,
   `tokenize_deep_bounds_recursion_and_flags_truncation`). Provenance:
   `.bee/cells/archive/guard-parser-depth/gpd-1.json`, commit 98888896. HEREDOC bodies are fenced BEFORE
@@ -382,7 +382,7 @@ lowers the baseline (69326d15).
   `main.rs` (`fixed_ask` branch — stdout JSON `hookSpecificOutput` with
   `permissionDecision: "ask"` + `updatedInput`, exit 0; deny path unchanged,
   exit 2 + stderr). The advisory reservation branch below it emits
-  `additionalContext` only, no verdict. Tests: `write_guard/tests.rs`
+  `additionalContext` only, no verdict. Tests: the removed `write_guard` unit tests
   (`ask_long_header_is_auto_fixed`, `intent_reservation_allows_with_warning`).
   Provenance: cell ag-1 (trace purged from .bee/cells/), commit 52dad26 (Node original).
 - Heading counting unit and the ASCII-only repair (B28/R27):
@@ -406,8 +406,8 @@ lowers the baseline (69326d15).
   `reconstruct_target_text` (same file), `heredoc_writes`
   (`write_guard/guards.rs`) and `apply_patch_added_lines`
   (`write_guard/detectors.rs`). Tests: the `comment_guard_*` cases in
-  `write_guard/tests.rs`, `a_comment_guard_deny_reaches_the_host_as_exit_two_on_stderr`
-  (`packages/bee-rs/crates/bee/tests/hook_contracts.rs`), and the ratchet in `comment_baseline.rs`'s own
+  the removed `write_guard` unit tests, `a_comment_guard_deny_reaches_the_host_as_exit_two_on_stderr`
+  (the removed `hook_contracts.rs`), and the ratchet in `comment_baseline.rs`'s own
   test module. Provenance: feature `no-code-comments`, cells ncc-1 through ncc-4
   (`docs/history/no-code-comments/CONTEXT.md`).
 
@@ -481,7 +481,7 @@ containment.
   `docs/history/waggledance-cli-first/CONTEXT.md`); the research sentence names the temp clone route first (clone into a fresh `mktemp -d` dir and read it
   there, contract dd5fe2a7, xia-temp-rollout D1-D3: the xia skill port-protocol step 2 and the shared cross-project playbook teach the same route); only a repo that must be read in place needs the user to add its
   path to `guards.cross_project_allow`. Tests: the `cross_project_*` cases in
-  `write_guard/tests.rs` and `verbs/config.rs`; the Windows path forms are
+  the removed `write_guard` unit tests and `verbs/config.rs`; the Windows path forms are
   pinned by `cross_project_allow_honors_native_absolute_entry`,
   `cross_project_allow_filters_out_relative_entries` and
   `cross_project_denial_for_absolute_path_never_carries_verbatim_prefix`.
@@ -522,7 +522,7 @@ waggledance, or you are changing what that grant opens. Rules are supervisor-rea
   `sqlite3` and `sort` run programs and a `/x/bee` head runs any binary, so none is granted.
 - Refusal text (D7): with the key, the refusal adds the rule that tripped and the readable surface, or that
   the registry was unreadable, or that the project is unmanaged; without it, byte-identical to before.
-- Tests: `cross_project_supervisor_*` in `write_guard/tests.rs`, `verbs/config.rs` and `hook_contracts.rs`.
+- Tests: `cross_project_supervisor_*` in the removed `write_guard` unit tests, `verbs/config.rs` and `hook_contracts.rs`.
 
 Owner setup, in order: hand-edit `guards.supervises` into the supervising repo's `.bee/config.json` (the
 guard refuses `bee config set` and agent edits to it); refresh that repo's `.bee/bin/bee` to the release
@@ -557,4 +557,4 @@ Owner feedback saved as a private memory note never reached the framework (owner
 - The scan follows symlinked directories under `memory/` with a visited set of canonical paths (each real dir once, a loop ends), reads bytes and judges lossy UTF-8 so a non-UTF-8 note is never skipped, and counts a note as changed, when the session has no snapshot, when the latest of its mtime and status-change time (ctime on Unix, `created()` elsewhere), for the link and for its target, is at or after the session start: `mv`, `cp -p`, `ln` and `tar x` keep an old mtime and still move ctime. A test cannot backdate ctime, so an "older than the session" test seeds a session start in the future. Only the session's own project scope is scanned (point above). Guard and scan share one predicate, `is_note_relative` in `write_guard/memory_note.rs`; keep them in step.
 - A note counts as changed since the session started by a start-of-session snapshot, not by times alone: `session_init` stores every note's path with a (dev, inode, size, mtime, ctime) stamp in the session record (`memory_notes_snapshot`; `.bee/sessions/` is untracked), and a note whose path is absent or whose stamp differs is changed. Rejected: carrying directory touch times down the walk (rounds 4-5) — a moved old directory and a new file in a subdirectory both bump the directory's times, so no carry rule named the first without also naming the second's old siblings. The snapshot covers only the own-project scope, and the mtime/ctime rule is only the fallback for a session with no snapshot (the `activity` fallback record, `started_at` of the session record read before the hook writes it, ten minutes back when none exists): the first scan judges each note by its own max(mtime, ctime) against `started_at`, then writes the snapshot; the Stop scan never writes it. Snapshot keys are the path itself when it is valid UTF-8 and `hex:` plus the hex of the path bytes (UTF-16 units on Windows) otherwise, never `to_string_lossy`: two non-UTF-8 names such as `\xff.md` and `\xfe.md` lossy-match and one stamp would overwrite the other, naming an untouched note. Holds on Unix, where ctime cannot be set from userland; elsewhere the stamp falls back to size and mtime.
 - Named notes persist: each PostToolUse, PostToolUseFailure or Stop scan stores the paths it names in the session record (`memory_notes_named`), and the next scan re-checks that list first, naming a listed note while it sits under an in-scope project memory dir (the same scope as the scans, so another project's note is dropped from the list) and has no `Home:` line, whatever its touch time (a path with a `..` segment is never in scope), and dropping it once it has `Home:`, is gone or is out of scope. Why: a session whose first event is a PostToolUse gets a fallback record from `activity::minimal_record` with `started_at` of now, and without the list Stop would judge the note older than the session and stay quiet. PostToolUseFailure reuses the existing activity registration.
-- Test pitfall: the scan reads the process `HOME`, resolved once at each hook entry through `activity::harness_home`. A unit test that runs the Stop or activity entry must hold `hooks::ScratchHome` (a scratch `HOME` under `herding_env_lock`), or it reads the real `~/.claude` or another test's scratch notes. `ScratchHome::ensure` skips the lock when the thread already holds one, because the lock is not reentrant. An integration test that spawns a hook sets `HOME` to a scratch dir (`tests/hook_contracts.rs` `run_hook`, `tests/pi_plugin_contracts.rs` `real_bee`).
+- Test pitfall: the scan reads the process `HOME`, resolved once at each hook entry through `activity::harness_home`. A unit test that runs the Stop or activity entry must hold `hooks::ScratchHome` (a scratch `HOME` under `herding_env_lock`), or it reads the real `~/.claude` or another test's scratch notes. `ScratchHome::ensure` skips the lock when the thread already holds one, because the lock is not reentrant. An integration test that spawns a hook sets `HOME` to a scratch dir (the removed `hook_contracts.rs` `run_hook`, the removed `pi_plugin_contracts.rs` `real_bee`).

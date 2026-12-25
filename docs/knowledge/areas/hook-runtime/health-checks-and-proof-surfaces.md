@@ -11,7 +11,7 @@ bee:
   decisions: [a83a3613 (shared isolated runner for nested Node entrypoints; real Git/Bash/Codex integration remains external), "codex-runtime-parity D1, D2", "pi-parity-review-fixes D5, D6"]
   sources: ["codex-sandbox-baseline cells codex-sandbox-baseline-2/codex-sandbox-baseline-4 (nested test entrypoints use the shared isolated runner; external integration keeps real status/output grading, 2026-07-16)", "codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", codex-native-runtime-v2 cnr2-13/cnr2-14 (read-only doctor rows; conformance suite over real binaries with negative-state assertions), gh22-completion g22-3/g22-4/g22-6 (three-state doctor verdict and static attestation; deep skill-inventory audit; scripted real-CLI canary), pre-162-fixes p162-1 (doctor resolves hook handlers at host topology), "docs/specs/hook-runtime.md#E2", "docs/specs/hook-runtime.md#E3", "docs/specs/hook-runtime.md#E9", "docs/specs/hook-runtime.md#E10", "docs/specs/hook-runtime.md#E11", "docs/specs/hook-runtime.md#E12", "docs/specs/hook-runtime.md#E13", "docs/specs/hook-runtime.md#E14", "docs/specs/hook-runtime.md#P1", "docs/specs/hook-runtime.md#P2", "docs/specs/hook-runtime.md#P9"]
   authoritative_for: "hook-runtime: health reporting and the proof surfaces behind the guardrails"
-  anchors: [packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/doctor.rs, .pi/extensions/bee-guard/, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/src/hooks/, packages/bee-rs/crates/bee/src/hooks/session_init.rs, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/tests/instruction_laws.rs, packages/bee-rs/crates/bee/tests/hook_contracts.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/tests/]
+  anchors: [packages/bee-rs/Cargo.toml, packages/bee-rs/crates/bee/src/doctor.rs, .pi/extensions/bee-guard/, .claude-plugin/plugin.json, packages/bee-rs/crates/bee/src/hooks/, packages/bee-rs/crates/bee/src/hooks/session_init.rs, .pi/extensions/bee-guard/events.ts, packages/bee-rs/crates/bee/tests/instruction_laws.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/tests/]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -193,12 +193,12 @@ Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`,
 - scripts/lib/run-module-worker.mjs (retired with the Node runtime, 2026-08-02) — shared isolated runner for nested test
   entrypoints used by the hook, command, onboarding, and metadata suites.
 
-- `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_portable_paths.mjs) and `packages/bee-rs/crates/bee/tests/hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) — real
+- `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_portable_paths.mjs) and the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) — real
   external integration remains external; assertions grade concrete exit status,
   stdout, and stderr even when the execution environment adds a launch warning.
 
-- Suites: `packages/bee-rs/crates/bee/tests/hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) (modes: default, `--baseline`,
-  `--catalog-only`, `--repo-route-only`), `packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs` (formerly hooks/test_write_guard.mjs),
+- Suites: the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) (modes: default, `--baseline`,
+  `--catalog-only`, `--repo-route-only`), the removed `write_guard` unit tests (formerly hooks/test_write_guard.mjs),
   `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs); parity check in
   `packages/bee-rs/crates/bee/tests/ onboard` (formerly packages/bee/scripts/tests/test_bee).
 

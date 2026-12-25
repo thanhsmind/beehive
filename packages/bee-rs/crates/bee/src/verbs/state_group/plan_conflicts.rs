@@ -321,14 +321,6 @@ fn rule_intersects(rule: &RuleHome, plan_paths: &[String]) -> bool {
     false
 }
 
-/// D5's candidate list for one feature: active decisions the plan's terms
-/// select, then rule homes the plan's paths touch. Ids are unique — the first
-/// occurrence wins — so a rule declared in two homes contributes one row.
-#[cfg(test)]
-pub(crate) fn derive_candidates(root: &Path, feature: &str) -> Result<Vec<Value>, Err2> {
-    Ok(derive_from_cells(root, feature, &plan_cells(root, feature)?)?.0)
-}
-
 /// `derive_candidates` over a given cell set, plus D4's second half: how many decision candidates
 /// the cap dropped (0 when nothing was truncated). Returned rather than
 /// swallowed, because a list that silently hides a real conflict is worse

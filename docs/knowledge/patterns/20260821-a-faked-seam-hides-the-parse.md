@@ -14,8 +14,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/herding/run.rs (extract_agent_wait_status, pinned to a captured live reply in extract_agent_wait_status_reads_the_captured_live_reply)"
-  regression_test: extract_agent_wait_status_reads_the_captured_live_reply
-  signature_kind: behavioral
+  signature_kind: unguarded
+  unguarded_reason: "the test that parsed a captured live reply was removed, and every core case uses a fake for the agent service"
 ---
 
 # A faked seam hides the parse

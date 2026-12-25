@@ -13,8 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/uat.rs (uat_lane_mode, the one shared lane-classification read); packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs (uat_merge_precheck and merge_finish's uat_wait_set, both reading uat_lane_mode); packages/bee-rs/crates/bee/src/verbs/drivers/close.rs (the uat door, reading uat_lane_mode instead of feature_route)"
-  signature_kind: "behavioral"
-  regression_test: "uat_door_reads_route_lane_and_is_exempt_when_mode_disagrees_toward_standard"
+  signature_kind: unguarded
+  unguarded_reason: "the test of the acceptance door reading the route lane was removed, and no core case makes lane and mode disagree"
 ---
 
 # A rule checked at two points needs one shared read — a fixture that cannot diverge proves nothing

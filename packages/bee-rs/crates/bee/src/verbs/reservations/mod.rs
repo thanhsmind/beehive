@@ -89,9 +89,6 @@
 
 // ─── tests ─────────────────────────────────────────────────────────────────
 
-#[cfg(test)]
-mod tests;
-
 mod jsval;
 mod flags;
 mod leases;

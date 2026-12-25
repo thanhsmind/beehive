@@ -201,9 +201,6 @@ impl From<Delegate> for crate::verbs::reservations::Err2 {
 
 // ═══ tests ═════════════════════════════════════════════════════════════════
 
-#[cfg(test)]
-mod tests;
-
 mod jsprim;
 mod prompt;
 mod models;

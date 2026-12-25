@@ -13,7 +13,7 @@ bee:
   authoritative_for: "workflow-state: purpose, entry points, the record's vocabulary, and actor access"
   owns.code: ["packages/bee-rs/crates/bee/src/verbs/cells/*", "packages/bee-rs/crates/bee/src/verbs/state_group/*", "packages/bee-rs/crates/bee/src/verbs/workflow_store/*", "packages/bee-rs/crates/bee/src/verbs/reservations/*", packages/bee-rs/crates/bee/src/verbs/capture.rs, packages/bee-rs/crates/bee/src/verbs/deferred_queue.rs, packages/bee-rs/crates/bee/src/verbs/reviews.rs, packages/bee-rs/crates/bee/src/verbs/intent_group.rs, packages/bee-rs/crates/bee/src/verbs/tmp_group.rs, packages/bee-rs/crates/bee/src/verbs/workspace_store.rs]
   owns.skills: ["skills/bee-planning/*", "skills/bee-swarming/*", "skills/bee-reviewing/*", "skills/bee-capturing/*"]
-  owns.tests: [packages/bee-rs/crates/bee/src/verbs/cells/tests.rs, packages/bee-rs/crates/bee/src/verbs/state_group/tests.rs, packages/bee-rs/crates/bee/src/verbs/workflow_store/tests.rs, packages/bee-rs/crates/bee/src/verbs/reservations/tests.rs, packages/bee-rs/crates/bee/tests/workflow_verbs.rs, packages/bee-rs/crates/bee/tests/route_lane_targeting.rs, packages/bee-rs/crates/bee/tests/cells_archive_sweep.rs, packages/bee-rs/crates/bee/tests/session_release.rs, packages/bee-rs/crates/bee/tests/revision_deadlock_visibility.rs]
+  owns.tests: []
 ---
 
 # Workflow State — purpose, entry points, vocabulary, and who may touch the record

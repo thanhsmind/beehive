@@ -14,7 +14,7 @@ bee:
   signature: "does not count, and a marker in any other field is ignored"
   signature_kind: signature
   signature_sample: "start of the message does not count, and a marker in any other field is ignored"
-  signature_source: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs:989"
+  signature_source: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs:947"
 ---
 
 # A control token in free text is injectable by construction; a fail-open contract needs malformed-input rows

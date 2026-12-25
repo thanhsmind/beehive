@@ -13,7 +13,7 @@ bee:
   polarity: practice
   critical: false
   evidence: exercised
-  evidence_ref: packages/bee-rs/crates/bee/src/verbs/cells/tests.rs (no_route_claim_count_is_per_feature_and_session_and_monotonic)
+  evidence_ref: "tests.rs (removed, cells) (no_route_claim_count_is_per_feature_and_session_and_monotonic)"
 ---
 
 # Scope a gating counter to the actor who can clear the fault

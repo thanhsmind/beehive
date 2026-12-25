@@ -17,7 +17,7 @@ bee:
   signature_kind: "signature"
   signature: "close stops at the scribing-debt door: \\d+ behavior_change cell\\(s\\) uncaptured"
   signature_sample: "close stops at the scribing-debt door: 2 behavior_change cell(s) uncaptured (demo-4, demo-5)."
-  signature_source: "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs:5989"
+  signature_source: body
 ---
 
 # A drifted phase record is caught by the guard that counts things, never by the guard that reads state
@@ -82,3 +82,5 @@ for its whole life, and the refusal that finally named the drift was itself a
 phase check doing its job. The point is narrower: a phase field is a good
 narrator and a poor gatekeeper, and the difference matters exactly when someone
 forgets to update it.
+
+The refusal read: `close stops at the scribing-debt door: 2 behavior_change cell(s) uncaptured (demo-4, demo-5).`

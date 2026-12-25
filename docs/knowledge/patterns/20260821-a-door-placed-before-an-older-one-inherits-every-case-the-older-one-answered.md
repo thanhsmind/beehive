@@ -12,9 +12,9 @@ bee:
   polarity: pitfall
   critical: true
   evidence: wired
-  evidence_ref: "packages/bee-rs/crates/bee/tests/route_lane_targeting.rs — a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect asserts the ABSENCE of the shadowed door's false sentence, not merely the presence of the new one"
-  regression_test: a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect
-  signature_kind: behavioral
+  evidence_ref: "route_lane_targeting.rs (removed) — a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect asserts the ABSENCE of the shadowed door's false sentence, not merely the presence of the new one"
+  signature_kind: unguarded
+  unguarded_reason: "the test of the featureless default record was removed, and no core case drives that record through both doors"
 ---
 
 # A door placed before an older one inherits every case the older one answered

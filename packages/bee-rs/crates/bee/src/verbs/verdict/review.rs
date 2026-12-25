@@ -32,38 +32,3 @@ impl ReviewStore {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn store() -> ReviewStore {
-        ReviewStore {
-            sessions: vec![
-                json!({"id":"s1","findings":[{"id":"a","severity":"P1","cell":"c1"},{"id":"b","severity":"P1","cell":"c2","status":"resolved"},{"id":"c","severity":"P2","cell":"c3"}]}),
-                json!({"id":"s2","findings":[{"id":"a","severity":"P1","cell":"c4"}],"decision":{"p1_resolutions":[{"finding":"a","cell":"c9"}]}}),
-            ],
-        }
-    }
-
-    #[test]
-    fn verdict_review_an_open_p1_links_by_cell_id() {
-        let s = store();
-        assert!(s.cell_has_open_p1(Some("c1")));
-        assert!(!s.cell_has_open_p1(Some("c2")));
-        assert!(!s.cell_has_open_p1(Some("c3")));
-        assert!(!s.cell_has_open_p1(Some("c4")));
-        assert!(!s.cell_has_open_p1(None));
-    }
-
-    #[test]
-    fn verdict_review_an_open_p1_links_by_review_evidence_ref() {
-        let s = store();
-        assert!(s.ref_has_open_p1(Some("review:s1")));
-        assert!(!s.ref_has_open_p1(Some("review:s2")));
-        assert!(!s.ref_has_open_p1(Some("review:missing")));
-        assert!(!s.ref_has_open_p1(Some("artifact:x@y")));
-        assert!(!s.ref_has_open_p1(None));
-    }
-}

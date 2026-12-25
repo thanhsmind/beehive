@@ -13,8 +13,8 @@ bee:
   critical: true
   evidence: wired
   evidence_ref: "before re-dispatching a dead worker's cell, run the cell's own verify against the working tree; then diff the cell's new surface against every declaration file it must appear in (for a new bee verb: `packages/bee-rs/crates/bee/src/generated/registry_payload.json`) — the registry contract tests only walk what IS declared, so an undeclared verb is green"
-  regression_test: every_namespace_the_dispatcher_serves_is_declared_in_the_registry
-  signature_kind: behavioral
+  signature_kind: unguarded
+  unguarded_reason: "the test that compared dispatcher namespaces with the registry was removed, and no core case lists them"
 ---
 
 # A dead worker has the code and is missing the last mechanical step

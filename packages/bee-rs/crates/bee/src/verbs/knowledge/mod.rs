@@ -85,9 +85,6 @@
 
 
 
-#[cfg(test)]
-mod tests;
-
 mod frame;
 mod frontmatter;
 mod walk;

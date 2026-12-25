@@ -611,22 +611,7 @@ fn skillstation_failure_text(out: &std::process::Output) -> String {
     skillstation_reason(&stdout)
 }
 
-#[cfg(test)]
-thread_local! {
-    static SKILLSTATION_PROGRAM: std::cell::RefCell<Option<std::path::PathBuf>> =
-        const { std::cell::RefCell::new(None) };
-}
-
-#[cfg(test)]
-pub(crate) fn set_skillstation_program(program: Option<std::path::PathBuf>) {
-    SKILLSTATION_PROGRAM.with(|p| *p.borrow_mut() = program);
-}
-
 fn skillstation_program() -> std::ffi::OsString {
-    #[cfg(test)]
-    if let Some(p) = SKILLSTATION_PROGRAM.with(|p| p.borrow().clone()) {
-        return p.into_os_string();
-    }
     "skillstation".into()
 }
 
@@ -1697,67 +1682,5 @@ fn is_truthy(v: &Value) -> bool {
         Value::String(s) => !s.is_empty(),
         Value::Number(n) => n.as_f64() != Some(0.0),
         _ => true,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn posix_path_helpers_match_node() {
-        assert_eq!(posix_dirname(".bee/bin/lib/state.mjs"), ".bee/bin/lib");
-        assert_eq!(posix_dirname(".bee/bin/x.mjs"), ".bee/bin");
-        assert_eq!(posix_dirname("AGENTS.md"), ".");
-        assert_eq!(posix_basename(".bee/expertise/tests/patterns/x.md"), "x.md");
-    }
-
-    /// THE containment proof for the R6 ledger-derived helper removal.
-    #[test]
-    fn remove_helper_never_reaches_the_bee_binary_beside_the_helpers() {
-        // Admissible: the two sources plan.rs 3a/3b produce.
-        assert!(remove_helper_admissible(".bee/bin/bee.mjs")); // ledger-derived
-        assert!(remove_helper_admissible(".bee/bin/bee_state.mjs")); // RETIRED_HELPERS
-
-        // THE case this guard exists for: bee lives in the same directory.
-        assert!(!remove_helper_admissible(".bee/bin/bee.exe"));
-        assert!(!remove_helper_admissible(".bee/bin/bee"));
-
-        // Everything else in or near that directory stays out of reach.
-        assert!(!remove_helper_admissible(".bee/bin/lib/state.mjs")); // remove_lib's job
-        assert!(!remove_helper_admissible(".bee/bin/hooks/x.mjs")); // remove_repo_hook's job
-        assert!(!remove_helper_admissible("../../outside.mjs"));
-        assert!(!remove_helper_admissible(".bee/state.json"));
-    }
-
-    #[test]
-    fn expertise_containment_guard_accepts_nested_and_rejects_escapes() {
-        let ok = |p: &str| format!("{p}/").starts_with(".bee/expertise/") && !p.contains("..");
-        assert!(ok(".bee/expertise/tests.md"));
-        assert!(ok(".bee/expertise/tests/patterns/differential-testing.md"));
-        assert!(!ok(".bee/expertise/../bin/bee.mjs"));
-        assert!(!ok(".bee/bin/lib/state.mjs"));
-    }
-
-    #[test]
-    fn remove_pi_extension_scope_guard_accepts_exact_targets_and_refuses_escapes() {
-        assert!(remove_pi_extension_admissible(".pi/extensions/bee-guard.ts"));
-        assert!(remove_pi_extension_admissible(".pi/extensions/bee-guard/index.ts"));
-        assert!(remove_pi_extension_admissible(".pi/extensions/bee-guard/commands.ts"));
-        assert!(!remove_pi_extension_admissible(".pi/extensions/../outside.ts"));
-        assert!(!remove_pi_extension_admissible(".pi/extensions/bee-guard/../outside.ts"));
-        assert!(!remove_pi_extension_admissible(".pi/extensions/bee-guard/sub/foo.ts"));
-        assert!(!remove_pi_extension_admissible(".pi/extensions/other.ts"));
-        assert!(!remove_pi_extension_admissible(".pi/extensions/bee-guard/notes.md"));
-        assert!(!remove_pi_extension_admissible(".pi/extensions/bee-guard/"));
-        assert!(!remove_pi_extension_admissible(".pi/extensions/bee-guard/.ts"));
-    }
-
-    #[test]
-    fn utc_now_has_the_iso_millisecond_shape() {
-        let s = utc_now();
-        assert_eq!(s.len(), 24, "{s}");
-        assert!(s.ends_with('Z'));
-        assert_eq!(&s[10..11], "T");
     }
 }

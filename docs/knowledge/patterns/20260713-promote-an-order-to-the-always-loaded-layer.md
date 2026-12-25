@@ -13,7 +13,7 @@ bee:
   polarity: pitfall
   critical: true
   doctrine_quote: Every subagent/worker dispatch starts with `.bee/bin/bee dispatch prepare
-  doctrine_ref: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs:548"
+  doctrine_ref: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs:506"
   signature_kind: doctrine
 ---
 

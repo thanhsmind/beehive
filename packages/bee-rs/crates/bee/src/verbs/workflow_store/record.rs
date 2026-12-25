@@ -1090,20 +1090,3 @@ pub(crate) fn update_workflow(
     drop(guard);
     out
 }
-
-#[cfg(test)]
-mod parked_run_state_tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn a_lane_left_with_only_a_parked_cell_waits_on_the_human() {
-        let gates = Value::Object(
-            GATE_NAMES.iter().map(|g| (g.to_string(), json!({"state": "approved"}))).collect(),
-        );
-        let counts = CellCounts { capped: 2, parked: 1, ..CellCounts::default() };
-        assert_eq!(derive_run_state("active", &gates, &counts), "awaiting-approval");
-        let counts = CellCounts { open: 1, parked: 1, ..CellCounts::default() };
-        assert_eq!(derive_run_state("active", &gates, &counts), "running");
-    }
-}

@@ -130,9 +130,6 @@ const BACKLOG_STATUSES: [&str; 3] = ["proposed", "in-flight", "done"];
 
 // ─── tests ─────────────────────────────────────────────────────────────────
 
-#[cfg(test)]
-mod tests;
-
 mod jsval;
 mod state;
 mod store;

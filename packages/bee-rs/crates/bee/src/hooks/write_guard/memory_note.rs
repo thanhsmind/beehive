@@ -172,8 +172,6 @@ pub(crate) fn memory_scope(roots: &[&Path]) -> Vec<String> {
             }
         }
     }
-    #[cfg(test)]
-    keys.extend(crate::hooks::extra_scope_keys());
     keys
 }
 
@@ -247,11 +245,6 @@ fn changed_since(path: &Path, meta: &std::fs::Metadata, since: SystemTime, snaps
         Some(snap) => snap.get(&note_key(path)) != Some(&note_stamp(path, meta)),
         None => touch_of(path, meta).is_some_and(|t| t >= since),
     }
-}
-
-#[cfg(test)]
-pub(crate) fn unhomed_memory_notes(home: &Path, since: SystemTime, scope: &[String]) -> Vec<String> {
-    unhomed_memory_notes_listed(home, since, None, &[], scope)
 }
 
 pub(crate) fn unhomed_memory_notes_listed(
