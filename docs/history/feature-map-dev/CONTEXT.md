@@ -59,14 +59,15 @@ A page `.bee/verify/verify-app/features/<feature>.md` has at most one fence with
 - `line` is the text of an entry point below `How to get to it`. `criteria`, `result`, `risk` (`low`, `medium`, `high`) and `observe` are text for the plan and the prompt.
 - `method` is `command`, `request`, `ui`, `contract`, `static` or `e2e`.
 - `cost.starts` holds words of `install`, `clone`, `build`, `stack`, `worker`, `e2e`, `full_suite`, `network`. A `cost` needs `secs` and `starts`; without both the cost is unknown.
-- `ready` is a probe command for an app that must already run. Bee never starts the app for it.
+- `ready` is a probe command for an app that must already run. Bee never starts the app for it. The cost scan covers `run` and `ready`.
+- `reset` is text for the agent. Bee never runs it; the scratch folder is its own reset.
 - `stage` is `affected` (default) or `full`. A check with `full` runs only in full.
-- `expect` items: `{"exit":n}`; `{"json":"<pointer>","equals":v}` on stdout; `{"contains":"text"}`; `{"absent":"text"}`; `{"same_as":"<file in the project>"}`, equal to stdout. With no `exit` item, exit 0 is expected.
+- `expect` items: `{"exit":n}`; `{"json":"<pointer>","equals":v}` on stdout; `{"contains":"text"}`; `{"absent":"text"}`; `{"same_as":"<file in the project>"}`, equal to stdout. With no `exit` item, exit 0 is expected. A pass needs one held `json`, `contains` or `same_as` item, or a `pass` result line. An `exit` or `absent` item alone gives `unjudged`, except for the method `static`, whose contract is the exit code.
 - An unknown key, method, stage or `starts` word, a double id, or a bad glob makes the page `invalid`, and the result names the page and the cause. The other pages stay usable.
 
 ### Project config
 
-`verify` in `.bee/config.json`, all optional: `budget.quick_secs` (default 30), `budget.affected_secs` (default 180), and `required`: a list of `{"id","stage","run","expect","cost","timeout_secs","when"}`. `stage` is `quick`, `affected` or `full`. `when` holds globs; without it the item applies to each change with a code file. Another key or value is `invalid_config`. A required item with no `expect` passes on exit 0, because the exit code is its contract, but not when its output shows zero tests.
+`verify` in `.bee/config.json`, all optional: `budget.quick_secs` (default 30), `budget.affected_secs` (default 180), and `required`: a list of `{"id","stage","run","expect","cost","timeout_secs","when"}`. `stage` is `quick`, `affected` or `full`. `when` holds globs; without it the item applies to each change with a code file. Another key or value is `invalid_config`. A required item states its `expect`; a stated `{"exit":0}` is sufficient for it, because the owner says so. Without `expect` it is `unjudged`. Output that shows zero tests is never a pass.
 
 ### Plan
 
@@ -78,9 +79,9 @@ A changed code file (the rule of `is_code_path`) that hits nothing is in `unmapp
 
 Gap kinds: `map_missing` (no page with a block), `page_invalid`, `no_data` (a page without a block), `stale_path` (a glob of a hit page matches no file at the candidate and the base), `unmapped`, `no_check`, `no_cost`, `no_e2e_check`, `map_weakened`.
 
-Quick selects from each hit behavior the checks that D4 permits, direct hits first, then the lowest `secs`, while the sum stays in the budget. Each other check is in `deferred` with one reason: `needs_e2e`, `cost_unknown`, `cost_high`, `cost_contradicted`, `over_budget`, `not_ready`, `full_only`.
+Quick selects from each hit behavior the checks that D4 permits, direct hits first, then the lowest `secs`, while the sum stays in the budget. Each other check is in `deferred` with one reason: `needs_e2e`, `cost_unknown`, `cost_high`, `cost_contradicted`, `over_budget`, `not_ready`, `full_only`. `cost_high` means a word of `starts` other than `build`, or a `secs` above the whole budget. The time limit of a quick check is the lower one of `timeout_secs` and the budget that is left. In affected and full a check with no `timeout_secs` has 900 seconds.
 
-Affected and full select all duties. The duties of affected for a hit behavior are its checks of the stage `affected` whose method is not `e2e`, and its `e2e` checks when a changed file matches `e2e.when`, or when `e2e.when` is absent and `risk` is `high`. When `e2e.when` matches and there is no `e2e` check, the gap is `no_e2e_check`. An `e2e` check that is not selected is listed with `e2e_not_needed`. Full selects each check of each page.
+Affected and full select all duties. The duties of affected for a hit behavior are its checks of the stage `affected` whose method is not `e2e`, and its `e2e` checks when a changed file matches `e2e.when`, or when `e2e.when` is absent, `risk` is `high` and the hit is `direct`. When `e2e.when` matches and there is no `e2e` check, the gap is `no_e2e_check`. An `e2e` check that is not selected is listed with `e2e_not_needed`. Full selects each check of each page.
 
 D10: when a behavior, a check, an `expect` item or an `e2e` rule of the base map is absent or different at the candidate, the plan keeps the duty of the base and adds the gap `map_weakened`, except when no file at the candidate matches the paths of that behavior. A block that only adds is no weakening. In affected the gap needs `--accept-map-change "<reason>" --approved-by <name>`; the result records both.
 
@@ -100,7 +101,7 @@ The scan reads the command and follows, to a depth of 5: shell scripts, `package
 
 All accept `--json`. `--base` defaults to the main branch in impact and quick. Exit 0: `local_pass` or `verified` or `clean`. Exit 1: `local_fail`, `rejected` or `regression`. Exit 3: `local_incomplete`, `unverified` or `changes_needed`. Exit 2: usage or config. `impact` exits 0 when it can print a plan.
 
-`affected` needs a checkout with no uncommitted file outside `.bee/`; otherwise the result is `unverified` with `dirty_candidate` and nothing runs. When a check changes the checkout, bee stops with `candidate_changed`. It makes no clone and no install by itself. It runs the tests that `bee test --affected` selects through the same code and writes the same record. When that selection is the full suite only because the project has no usable `test_impact`, the full suite does not start: the duty `tests` is missing with `full_suite_not_requested`, the cause and the command. `--with-full-tests` starts it. With `--request-id`, bee also runs `verdict run` and `verdict decide` for HEAD; a duty whose behavior id is an entry point with cases in the locked scope is proven by those cases and does not run twice; the conclusion is the lower one of both.
+`affected` needs a checkout with no uncommitted file outside `.bee/`; otherwise the result is `unverified` with `dirty_candidate` and nothing runs. When a check changes the checkout, bee stops with `candidate_changed`. Outside `verdict run`, which has its own checkout, it makes no clone and no install. It runs the tests that `bee test --affected` selects through the same code and writes the same record. When the project itself asks for the full suite, because a path of `test_impact.shared` or the config changed, it starts and the reason is printed. When the full suite is only the fallback (no map, a malformed map, a code file with no rule, an unreadable base), it does not start: the duty `tests` is missing with `full_suite_not_requested`, the cause and the command. `--with-full-tests` starts it. With `--request-id`, bee also runs `verdict run` and `verdict decide` for HEAD; a duty whose behavior id is an entry point with cases in the locked scope is proven by those cases and does not run twice; the conclusion is the lower one of both.
 
 ### Result `bee-verify/1`
 
@@ -123,18 +124,19 @@ A run uses `.bee/verdict-runs/<run_id>/` of the main store with the owner record
 ### Cap, verdict, merge
 
 - `cells finish` and `cells cap` of a cell with code files store `trace.verify`: `{acceptance:"unverified", duties:[{feature,behavior,check,reason}], quick:{run_id,conclusion}|null}`, and print one line with the number of open duties and `bee verify affected`. When the map has no data, `duties` is empty and `gap` names the cause. This never refuses a cap by itself. A `green:live` proof whose evidence path is a `record.json` of `bee-verify/1` is refused when its conclusion is not `local_pass` or `verified`.
-- The verdict of a locked plan adds `duties` from the plan of affected. A duty that no entry point with cases covers and that no passed item of a `bee verify affected` run of that commit covers gives `unverified` with the reason `duty_missing`. A confirmed failure of such a run gives `rejected` with `duty_failed`. A gap that is open gives `unverified` with `map_gap` only when one page or more has a block. Files under a `no_effect` item of the locked scope are no gap.
+- The verdict of a locked plan adds `duties` from the plan of affected. A duty that no entry point with cases covers and that no passed item of a `bee verify affected` run of that commit covers gives `unverified` with the reason `duty_missing`. A confirmed failure of such a run gives `rejected` with `duty_failed`. A gap that is open gives `unverified` with `map_gap` only when one page or more has a block. The verdict plans from the locked `base` with the changed files of the verdict, and matches an item by commit, feature, behavior and check. A file that an item of the locked scope matches is no gap.
 - `bee worktree merge` in the mode `off` prints one line with the open duties when the map has data. It does not stop.
 
 ### Worker prompt
 
-`dispatch prepare` puts one block `verify_plan` in the worker prompt of a cell, from the `files` of the cell: the stage (`quick` for each role except `test`, `affected` for `test`), each selected check with its command and what to observe, each deferred duty with its reason, and each gap. It has at most 12 items and then the number of the others with the `impact` command. With no map data it is one sentence that tells the agent to select a cheap real command and to name the gap.
+`dispatch prepare` puts one block `verify_plan` in the worker prompt of a cell, from the `files` of the cell: the stage (`quick` for each role except `test`, `affected` for `test`, because the one tester of a feature works on the committed candidate after the implementers), each selected check with its command and what to observe, each deferred duty with its reason, and each gap. It has at most 12 items and then the number of the others with the `impact` command. With no map data it is one sentence that tells the agent to select a cheap real command and to name the gap.
 
 ### Limits that the report must state
 
 - Bee and the worker are one system user. A worker can write past each record.
 - The cost scan knows the signs of a list. A program that starts a stack in compiled code is seen only while it runs, and only on Linux.
 - The package graph knows JavaScript and Rust manifests.
+- The snapshot does not hold ignored build output. A check on a built program must build it or name `build`; `--fresh` runs it again.
 
 ## Read set
 
