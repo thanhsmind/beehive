@@ -12,7 +12,7 @@
       "README.md": "1909579c938dbcdda01d2c0dac770f5e6fddc5b240b0d9684a06ac5ddbfea6b9",
       "apis.md": "b7350c145f4442d4d0cf0f58a4e21e118ab4bb96654256a6837e10ccd5a070a8",
       "architecture.md": "acace3dc7a8d839e3058607df4bd4816ea125807e3c0f20d7b30d6da3f212ca6",
-      "behavior-acceptance.md": "1ac9e7b1f5b346b67cf452dc86eced307e64a58508eaa1bcf39f9230560738c9",
+      "behavior-acceptance.md": "6f0c1539c221b04775dcd3bb0800e398f093978b7a01bdaf7b6e1e68d754b9e0",
       "data.md": "799000e64e6c274447e94571ec8b78dfeba8df015a3d566e7b9afc7ea7ef7785",
       "debugging.md": "114908df761eaec4a1bb1152fbb508aeba1aa226b21d097af8edeb9fca90735c",
       "decisions.md": "47542962c99424bbcf3ff214bba46a6c5d7e2a96ed9517c3f158b7832822fa61",
@@ -237,5 +237,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-25T13:56:08.788Z"
+  "updated_at": "2026-12-25T14:14:58.639Z"
 }

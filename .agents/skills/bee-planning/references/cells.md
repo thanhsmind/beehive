@@ -101,7 +101,11 @@ history.
 8. **Evidence lives in the trace — never manufacture evidence artifacts.**
    `artifacts` are the product the cell builds (a source file, a spec, a
    migration), never a report that the cell ran; verification evidence
-   belongs in the cell trace, its single source.
+   belongs in the cell trace, its single source. A tester cell (`role: test`)
+   builds no product: it lists as its artifact the feature page or the check
+   that it runs. It lists a test path in `files` only as a scope that it may
+   use, never as a change that must be there, because a tester that reads
+   `tests/*` as a real change adds a test that nobody needs.
 9. **Predicted affects_skills and affects_specs.** Every cell carries flat arrays
    `affects_skills` and `affects_specs` (repo-relative paths; `[]` when none are
    affected) required on every lane.
