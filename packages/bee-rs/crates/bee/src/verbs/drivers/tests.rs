@@ -236,6 +236,7 @@ use std::time::Instant;
             None,
             None,
             false,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -269,6 +270,7 @@ use std::time::Instant;
             None,
             None,
             false,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -298,6 +300,7 @@ use std::time::Instant;
             None,
             None,
             false,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -324,6 +327,7 @@ use std::time::Instant;
             None,
             None,
             false,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -349,6 +353,7 @@ use std::time::Instant;
             None,
             None,
             true,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -377,6 +382,7 @@ use std::time::Instant;
             None,
             None,
             is_herding,
+            None,
         )
         .unwrap()
         .unwrap()
@@ -565,6 +571,7 @@ use std::time::Instant;
             None,
             None,
             false,
+            None,
         ).unwrap().unwrap();
         assert!(rendered.contains(&format!("- w0 blocked: {block_reason}")));
         assert!(rendered.contains(&format!("- (orchestrator) reopened: {reopen_reason}")));
@@ -11165,6 +11172,7 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
             None,
             None,
             false,
+            None,
         ).unwrap().unwrap();
         assert_eq!(rendered, GOLDEN_NATIVE_CELL_PROMPT);
     }
@@ -11194,6 +11202,7 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
             None,
             None,
             false,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -13398,16 +13407,35 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
     #[test]
     fn a_principles_arm_cell_prompt_carries_the_class_principles() {
         let (prompt, record) = dispatch_principles_cell("0", "c-1", "code", "[]");
-        assert_eq!(record["principles_arm"], json!("principles"));
+        assert_eq!(record["principles_arm"], json!("full"));
         assert!(prompt.contains(PRINCIPLES_HEADER), "{prompt}");
         assert!(prompt.contains("- Principles (class=bugfix)"), "{prompt}");
+        let full = record["skills_full"].as_array().unwrap();
+        let listed = record["skills_listed"].as_array().unwrap();
+        assert_eq!(full.len(), crate::principles::PRINCIPLES_CAP_DEFAULT, "{record}");
+        assert!(!listed.is_empty(), "{record}");
+        assert_eq!(record["skills_missing"], json!([]));
+        for id in full {
+            let id = id.as_str().unwrap();
+            let body = crate::principles::principle_text(id).unwrap().body;
+            assert!(prompt.contains(&format!("### `{id}` (full text)\n\n{body}")), "{id}");
+        }
+        for id in listed {
+            let id = id.as_str().unwrap();
+            let when = crate::principles::principle_text(id).unwrap().apply_when;
+            assert!(prompt.contains(&format!("  - `{id}` — {when}")), "{id}");
+        }
+        assert!(prompt.contains("/.bee/bin/bee' principle show <id> --cell c-1`"), "{prompt}");
     }
 
     #[test]
-    fn a_principles_holdout_cell_prompt_carries_none_and_keeps_learned_context() {
+    fn a_principles_summary_cell_prompt_lists_each_principle_and_keeps_learned_context() {
         let (prompt, record) = dispatch_principles_cell("100", "c-2", "code", "[]");
-        assert_eq!(record["principles_arm"], json!("holdout"));
-        assert!(!prompt.contains(PRINCIPLES_HEADER), "{prompt}");
+        assert_eq!(record["principles_arm"], json!("summary"));
+        assert_eq!(record["skills_full"], json!([]));
+        assert!(!record["skills_listed"].as_array().unwrap().is_empty(), "{record}");
+        assert!(prompt.contains(PRINCIPLES_HEADER), "{prompt}");
+        assert!(!prompt.contains("(full text)"), "{prompt}");
         assert!(!prompt.contains("{{"), "{prompt}");
         assert_eq!(record["knowledge_arm"], json!("knowledge"));
     }
@@ -13440,7 +13468,7 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
     }
 
     fn principles_arm_of(root: &Path, cell: Value) -> &'static str {
-        cell_principles(root, root, &cell).0
+        cell_principles(root, root, &cell).arm.as_str()
     }
 
     fn signalled_principles_root(tmp: &tempfile::TempDir) -> PathBuf {
@@ -13453,19 +13481,19 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
         root
     }
 
-    fn first_principle(lines: &[String]) -> String {
-        lines.get(1).cloned().unwrap_or_default()
+    fn first_principle(block: &SkillsBlock) -> String {
+        block.listed.first().cloned().unwrap_or_default()
     }
 
     #[test]
     fn the_worker_principles_arm_ranks_by_the_cells_own_files() {
         let tmp = tempfile::tempdir().unwrap();
         let root = signalled_principles_root(&tmp);
-        let (arm, plain) = cell_principles(&root, &root, &json!({"id": "c-1", "feature": "demo", "files": ["docs/a.md"]}));
-        assert_eq!(arm, "principles");
-        assert!(first_principle(&plain).contains("`bee-principle-plain`"), "{plain:?}");
-        let (_, rust) = cell_principles(&root, &root, &json!({"id": "c-1", "feature": "demo", "files": ["src/verbs/cap.rs"]}));
-        assert!(first_principle(&rust).contains("`bee-principle-rust`"), "{rust:?}");
+        let plain = cell_principles(&root, &root, &json!({"id": "c-1", "feature": "demo", "files": ["docs/a.md"]}));
+        assert_eq!(plain.arm.as_str(), "full");
+        assert!(first_principle(&plain).contains("bee-principle-plain"), "{plain:?}");
+        let rust = cell_principles(&root, &root, &json!({"id": "c-1", "feature": "demo", "files": ["src/verbs/cap.rs"]}));
+        assert!(first_principle(&rust).contains("bee-principle-rust"), "{rust:?}");
     }
 
     #[test]
@@ -13473,11 +13501,101 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
         let tmp = tempfile::tempdir().unwrap();
         let root = signalled_principles_root(&tmp);
         let cell = json!({"id": "c-1", "feature": "demo", "lane": "standard", "files": []});
-        let (_, unrouted) = cell_principles(&root, &root, &cell);
-        assert!(first_principle(&unrouted).contains("`bee-principle-plain`"), "{unrouted:?}");
+        let unrouted = cell_principles(&root, &root, &cell);
+        assert!(first_principle(&unrouted).contains("bee-principle-plain"), "{unrouted:?}");
         w(&root, ".bee/lanes/demo.json", r#"{"feature":"demo","route":{"class":"bugfix","lane":"standard"}}"#);
-        let (_, routed) = cell_principles(&root, &root, &cell);
-        assert!(first_principle(&routed).contains("`bee-principle-lane`"), "{routed:?}");
+        let routed = cell_principles(&root, &root, &cell);
+        assert!(first_principle(&routed).contains("bee-principle-lane"), "{routed:?}");
+    }
+
+    fn skills_cell(tmp: &tempfile::TempDir, percent: &str, skills: &str) -> PathBuf {
+        let root = principles_root(tmp, Some(percent));
+        w(
+            &root,
+            ".bee/cells/c-1.json",
+            &format!(
+                r#"{{"id":"c-1","feature":"demo","status":"claimed","trace":{{"worker":"w"}},"lane":"small","role":"code","skills":{skills}}}"#
+            ),
+        );
+        root
+    }
+
+    fn prepare_skills_cell(root: &Path) -> (String, Value, Value) {
+        let Prepared::Value(v) =
+            prepare_dispatch(root, "claude", "cell", Some("c-1"), Some("w"), false, None, None, true, None).unwrap()
+        else {
+            panic!("expected an envelope")
+        };
+        let prompt = v["payload"]["prompt"].as_str().unwrap().to_string();
+        let log = std::fs::read_to_string(root.join(".bee/logs/dispatch.jsonl")).unwrap();
+        (prompt, serde_json::from_str(log.lines().last().unwrap()).unwrap(), v)
+    }
+
+    #[test]
+    fn chosen_skills_are_full_in_the_summary_arm_and_an_unreadable_one_warns_without_a_stop() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = skills_cell(&tmp, "100", r#"["local-one","bee-principle-the-deletion-test","gone-one"]"#);
+        w(&root, "skills/local-one/SKILL.md", "---\nname: local-one\n---\n\nLocal body {{braces}}.\n");
+        w(&root, "skills/local-one/references/more.md", "more");
+        let (prompt, record, envelope) = prepare_skills_cell(&root);
+        assert!(prompt.contains("### `local-one` (full text)\n\nLocal body {{braces}}.\n\nThis skill has more files in "), "{prompt}");
+        assert!(prompt.contains("### `bee-principle-the-deletion-test` (full text)"), "{prompt}");
+        assert!(prompt.contains("  - `gone-one` — not in this prompt: skillstation is not on PATH"), "{prompt}");
+        assert_eq!(record["skills_full"], json!(["local-one", "bee-principle-the-deletion-test"]));
+        assert_eq!(record["skills_missing"], json!(["gone-one"]));
+        assert!(!record["skills_listed"].as_array().unwrap().contains(&json!("bee-principle-the-deletion-test")));
+        assert!(envelope["warnings"][0].as_str().unwrap().contains("gone-one"), "{envelope}");
+    }
+
+    #[test]
+    fn a_hub_link_is_not_a_local_text_and_the_hub_is_read_once_for_both_passes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = skills_cell(&tmp, "0", r#"["far-one"]"#);
+        w(&root, ".claude/skills/far-one/SKILL.md", "---\nmetadata:\n  skillstation_alias: far-one\n---\nalias stub\n");
+        let reads = std::rc::Rc::new(std::cell::Cell::new(0));
+        let counted = reads.clone();
+        crate::verbs::skillstation_group::set_test_hub(Some(std::rc::Rc::new(move |_: &[&str]| {
+            counted.set(counted.get() + 1);
+            Ok(json!({"manifest": {"status": "active"}, "content": "---\nname: far-one\n---\n\nHub body.\n"}))
+        })));
+        let first = prepare_skills_cell(&root).0;
+        let second = prepare_skills_cell(&root).0;
+        crate::verbs::skillstation_group::set_test_hub(None);
+        for prompt in [first, second] {
+            assert!(prompt.contains("### `far-one` (full text)\n\nHub body."), "{prompt}");
+            assert!(!prompt.contains("alias stub"), "{prompt}");
+        }
+        assert_eq!(reads.get(), 1);
+    }
+
+    #[test]
+    fn a_cell_with_no_route_and_no_skill_has_no_block_and_the_arm_none() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = skills_cell(&tmp, "0", "[]");
+        std::fs::remove_file(root.join(".bee/lanes/demo.json")).unwrap();
+        let (prompt, record, envelope) = prepare_skills_cell(&root);
+        assert_eq!(record["principles_arm"], json!("none"));
+        assert!(!prompt.contains("(machine-assembled):\n- Principles"), "{prompt}");
+        assert!(!prompt.contains("Skills of this cell"), "{prompt}");
+        assert!(envelope.get("warnings").is_none());
+    }
+
+    #[test]
+    fn a_test_role_ranks_the_rows_signalled_for_it_first() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = principles_root(&tmp, Some("0"));
+        let cell = json!({"id": "c-1", "feature": "demo", "role": "test", "lane": "standard"});
+        let block = cell_principles(&root, &root, &cell);
+        let mut first: Vec<&str> = block.full.iter().take(3).map(String::as_str).collect();
+        first.sort();
+        assert_eq!(
+            first,
+            [
+                "bee-principle-prove-it-works",
+                "bee-principle-red-before-green",
+                "bee-principle-test-behavior-not-structure"
+            ]
+        );
     }
 
     const PRINCIPLES_USED_ASK: &str = "When a Principles block appears above, the result file also carries `principles_used`";
@@ -13487,7 +13605,7 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
         let root = principles_root(&tmp, Some("0"));
         let cell = json!({"id": "c-1", "feature": "demo", "status": "claimed"});
         let rendered = prompt_body_for(
-            &root, "cell", Some(&cell), Some("w1"), None, None, None, None, None, None, None, is_herding,
+            &root, "cell", Some(&cell), Some("w1"), None, None, None, None, None, None, None, is_herding, Some(&cell_principles(&root, &root, &cell)),
         )
         .unwrap()
         .unwrap();
@@ -13510,27 +13628,27 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
     }
 
     #[test]
-    fn an_absent_principles_holdout_percent_holds_out_the_ten_percent_bucket() {
+    fn an_absent_principles_holdout_percent_puts_the_fifty_percent_bucket_in_summary() {
         let tmp = tempfile::tempdir().unwrap();
         let root = principles_root(&tmp, None);
         let mut held = 0;
         for n in 0..200 {
             let id = format!("p-{n}");
-            let expected = if principles_bucket_held(&id, 10) { "holdout" } else { "principles" };
-            held += usize::from(expected == "holdout");
+            let expected = if principles_bucket_held(&id, 50) { "summary" } else { "full" };
+            held += usize::from(expected == "summary");
             assert_eq!(principles_arm_of(&root, json!({"id": id, "feature": "demo"})), expected, "{id}");
         }
         assert!(held > 0 && held < 200, "{held}");
     }
 
     #[test]
-    fn an_invalid_principles_holdout_percent_falls_back_to_ten() {
+    fn an_invalid_principles_holdout_percent_falls_back_to_fifty() {
         for bad in ["\"50\"", "-1", "101", "5.5", "null", "true"] {
             let tmp = tempfile::tempdir().unwrap();
             let root = principles_root(&tmp, Some(bad));
             for n in 0..60 {
                 let id = format!("p-{n}");
-                let expected = if principles_bucket_held(&id, 10) { "holdout" } else { "principles" };
+                let expected = if principles_bucket_held(&id, 50) { "summary" } else { "full" };
                 assert_eq!(principles_arm_of(&root, json!({"id": id, "feature": "demo"})), expected, "{bad} {id}");
             }
         }
@@ -13540,7 +13658,7 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
     fn a_tester_hashes_its_first_dependency_and_every_other_cell_hashes_itself() {
         let tmp = tempfile::tempdir().unwrap();
         let root = principles_root(&tmp, Some("50"));
-        let arm = |held: bool| if held { "holdout" } else { "principles" };
+        let arm = |held: bool| if held { "summary" } else { "full" };
         let mut split = 0;
         for n in 0..60 {
             let own = format!("t-{n}");
@@ -13573,9 +13691,10 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
             &tmp,
             r#"{"models":{"claude":{"generation":"sonnet"}},"principles_holdout_percent":100,"knowledge_holdout_percent":0}"#,
         );
+        w(&root, ".bee/lanes/demo.json", r#"{"feature":"demo","route":{"class":"bugfix"}}"#);
         for n in 0..40 {
             let id = format!("k-{n}");
-            assert_eq!(principles_arm_of(&root, json!({"id": id})), "holdout", "{id}");
+            assert_eq!(principles_arm_of(&root, json!({"id": id, "feature": "demo"})), "summary", "{id}");
             assert_eq!(knowledge_arm(&root, &id), "knowledge", "{id}");
         }
         let (prompt, record) = {
@@ -13597,27 +13716,34 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
             (v["payload"]["prompt"].as_str().unwrap().to_string(), serde_json::from_str::<Value>(log.lines().last().unwrap()).unwrap())
         };
         assert_eq!(record["knowledge_arm"], json!("holdout"));
-        assert_eq!(record["principles_arm"], json!("principles"));
+        assert_eq!(record["principles_arm"], json!("full"));
         assert!(prompt.contains(PRINCIPLES_HEADER), "{prompt}");
         assert!(!prompt.contains(LEARNED_HEADER), "{prompt}");
     }
 
     #[test]
-    fn the_principles_block_is_the_class_names_and_one_line_rules_only() {
-        let (prompt, _) = dispatch_principles_cell("0", "c-1", "code", "[]");
-        let tmp = tempfile::tempdir().unwrap();
-        let expected = crate::principles::principle_lines(&principles_root(&tmp, Some("0")), Some("bugfix"), &crate::principles::Hints::default());
-        assert!(expected.len() > 1, "{expected:?}");
+    fn the_summary_block_is_the_header_one_command_and_one_line_per_class_principle() {
+        let (prompt, record) = dispatch_principles_cell("100", "c-1", "code", "[]");
         let after = prompt.split_once(&format!("{PRINCIPLES_HEADER} (machine-assembled):\n")).expect("block").1;
-        let block: Vec<&str> = after.lines().take_while(|l| !l.is_empty()).collect();
-        assert_eq!(block, expected.iter().map(String::as_str).collect::<Vec<_>>());
-        for rule in block[1..].iter().filter(|r| !r.contains(" more of this class")) {
-            assert!(rule.starts_with("  - `") && rule.contains("` — "), "{rule}");
-        }
+        let mut parts = after.split("\n\n");
+        assert!(parts.next().unwrap().starts_with("- Principles (class=bugfix)"), "{after}");
+        let mut listed = parts.next().unwrap().lines();
+        assert!(listed.next().unwrap().contains("principle show <id> --cell c-1"), "{after}");
+        let expected: Vec<String> = record["skills_listed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|id| {
+                let id = id.as_str().unwrap();
+                format!("  - `{id}` — {}", crate::principles::principle_text(id).unwrap().apply_when)
+            })
+            .collect();
+        assert!(expected.len() > crate::principles::PRINCIPLES_CAP_DEFAULT, "{expected:?}");
+        assert_eq!(listed.take_while(|l| !l.is_empty()).collect::<Vec<_>>(), expected);
     }
 
     #[test]
-    fn a_classless_lane_gets_the_principles_arm_and_no_empty_block() {
+    fn a_classless_lane_gets_the_arm_none_and_no_empty_block() {
         let tmp = tempfile::tempdir().unwrap();
         let root = repo(&tmp, r#"{"models":{"claude":{"generation":"sonnet"}},"principles_holdout_percent":0}"#);
         bundle_fixture(&root);
@@ -13631,7 +13757,7 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
         let prompt = v["payload"]["prompt"].as_str().unwrap();
         let log = std::fs::read_to_string(root.join(".bee/logs/dispatch.jsonl")).unwrap();
         let record: Value = serde_json::from_str(log.lines().last().unwrap()).unwrap();
-        assert_eq!(record["principles_arm"], json!("principles"));
+        assert_eq!(record["principles_arm"], json!("none"));
         assert!(!prompt.contains(PRINCIPLES_HEADER), "{prompt}");
         assert!(!prompt.contains("{{"), "{prompt}");
     }

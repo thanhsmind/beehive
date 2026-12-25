@@ -12,7 +12,7 @@ bee:
   decisions: [router-cost D5, router-cost D6, router-cost D7, "pstack-gaps D4/D5 (docs/history/pstack-gaps/CONTEXT.md, 2026-09-01 — every rule id gains a spoken line here and a spoken rule obliges the reply to name what it changed)", "pstack-gaps D6 (docs/history/pstack-gaps/CONTEXT.md, 2026-09-01 — tests/rule_index_parity.rs pins the markers, the index rows and the spoken lines against each other)"]
   sources: [docs/history/router-cost/CONTEXT.md, "docs/history/router-cost/ (cells rc-3, rc-4, capped)"]
   authoritative_for: "doctrine-layer: router triage and the duplication boundary"
-  anchors: [packages/bee-rs/crates/bee/src/hooks/session_role.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/build.rs, packages/bee-rs/crates/bee/src/verbs/principle_group.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/tests/rule_index_parity.rs, packages/bee/AGENTS.block.md, packages/bee/playbooks/supervisor.md, packages/bee/playbooks/project-supervisor.md, .bee/verify/supervisor-haiku/run.sh, plans/cutover-readiness.md, packages/bee/LEADER.md, packages/bee/playbooks/, skills/bee-hive/references/gates-and-delegation.md, skills/bee-planning/SKILL.md, skills/bee-planning/references/cells.md, skills/bee-shaping/references/mini-brief-template.md, skills/bee-shaping/references/implement-plan-template.md, skills/bee-swarming/references/swarming-reference.md, skills/bee-hive/SKILL.md, skills/bee-swarming/SKILL.md, skills/bee-hive/references/routing-and-contracts.md, skills/bee-hive/references/scout-and-ticks.md, skills/bee-capturing/SKILL.md, skills/bee-hive/references/go-mode.md, skills/bee-swarming/references/worker-details.md, skills/bee-herding/README.md, skills/bee-herding/references/role-dispatch.md, packages/bee/prompts/worker-cell.md, skills/bee-evolving/SKILL.md, expertise/, skills/, skills/bee-principle-red-before-green/SKILL.md, skills/bee-principle-chestertons-fence/SKILL.md, skills/bee-principle-smallest-honest-shape/SKILL.md, skills/bee-principle-split-never-shrink/SKILL.md, skills/bee-principle-the-deletion-test/SKILL.md, skills/bee-principle-single-source-of-truth/SKILL.md, skills/bee-principle-record-at-the-moment-of-settlement/SKILL.md, skills/bee-principle-test-behavior-not-structure/SKILL.md, skills/bee-principle-verify-before-reporting/SKILL.md, skills/bee-principle-the-rebuild-test/SKILL.md, skills/bee-principle-one-fact-one-home/SKILL.md, skills/bee-principle-reproduce-first/SKILL.md, skills/bee-principle-crash-site-versus-fault-site/SKILL.md, skills/bee-principle-never-invent-behavior-neither-side-has/SKILL.md, skills/bee-principle-attack-the-premise/SKILL.md, skills/bee-principle-build-the-lever/SKILL.md, skills/bee-principle-lock-the-contract/SKILL.md, skills/bee-principle-split-on-a-real-dependency/SKILL.md, skills/bee-principle-encode-lessons-in-structure/SKILL.md, skills/bee-principle-subtract-before-you-add/SKILL.md, skills/bee-principle-migrate-callers-then-delete/SKILL.md, skills/bee-principle-boundary-discipline/SKILL.md, skills/bee-principle-make-illegal-states-unrepresentable/SKILL.md, skills/bee-principle-separate-before-serializing-shared-state/SKILL.md, skills/bee-principle-foundational-thinking/SKILL.md, skills/bee-principle-redesign-from-first-principles/SKILL.md, skills/bee-principle-outcome-oriented-execution/SKILL.md, skills/bee-principle-laziness-protocol/SKILL.md, skills/bee-principle-minimize-reader-load/SKILL.md, skills/bee-principle-model-the-domain/SKILL.md, skills/bee-principle-explain-the-number/SKILL.md, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/session_role.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/build.rs, packages/bee-rs/crates/bee/src/verbs/principle_group.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs, packages/bee-rs/crates/bee/tests/rule_index_parity.rs, packages/bee/AGENTS.block.md, packages/bee/playbooks/supervisor.md, packages/bee/playbooks/project-supervisor.md, .bee/verify/supervisor-haiku/run.sh, plans/cutover-readiness.md, packages/bee/LEADER.md, packages/bee/playbooks/, skills/bee-hive/references/gates-and-delegation.md, skills/bee-planning/SKILL.md, skills/bee-planning/references/cells.md, skills/bee-shaping/references/mini-brief-template.md, skills/bee-shaping/references/implement-plan-template.md, skills/bee-swarming/references/swarming-reference.md, skills/bee-hive/SKILL.md, skills/bee-swarming/SKILL.md, skills/bee-hive/references/routing-and-contracts.md, skills/bee-hive/references/scout-and-ticks.md, skills/bee-capturing/SKILL.md, skills/bee-hive/references/go-mode.md, skills/bee-swarming/references/worker-details.md, skills/bee-herding/README.md, skills/bee-herding/references/role-dispatch.md, packages/bee/prompts/worker-cell.md, skills/bee-evolving/SKILL.md, expertise/, skills/, skills/bee-principle-red-before-green/SKILL.md, skills/bee-principle-chestertons-fence/SKILL.md, skills/bee-principle-smallest-honest-shape/SKILL.md, skills/bee-principle-split-never-shrink/SKILL.md, skills/bee-principle-the-deletion-test/SKILL.md, skills/bee-principle-single-source-of-truth/SKILL.md, skills/bee-principle-record-at-the-moment-of-settlement/SKILL.md, skills/bee-principle-test-behavior-not-structure/SKILL.md, skills/bee-principle-verify-before-reporting/SKILL.md, skills/bee-principle-the-rebuild-test/SKILL.md, skills/bee-principle-one-fact-one-home/SKILL.md, skills/bee-principle-reproduce-first/SKILL.md, skills/bee-principle-crash-site-versus-fault-site/SKILL.md, skills/bee-principle-never-invent-behavior-neither-side-has/SKILL.md, skills/bee-principle-attack-the-premise/SKILL.md, skills/bee-principle-build-the-lever/SKILL.md, skills/bee-principle-lock-the-contract/SKILL.md, skills/bee-principle-split-on-a-real-dependency/SKILL.md, skills/bee-principle-encode-lessons-in-structure/SKILL.md, skills/bee-principle-subtract-before-you-add/SKILL.md, skills/bee-principle-migrate-callers-then-delete/SKILL.md, skills/bee-principle-boundary-discipline/SKILL.md, skills/bee-principle-make-illegal-states-unrepresentable/SKILL.md, skills/bee-principle-separate-before-serializing-shared-state/SKILL.md, skills/bee-principle-foundational-thinking/SKILL.md, skills/bee-principle-redesign-from-first-principles/SKILL.md, skills/bee-principle-outcome-oriented-execution/SKILL.md, skills/bee-principle-laziness-protocol/SKILL.md, skills/bee-principle-minimize-reader-load/SKILL.md, skills/bee-principle-model-the-domain/SKILL.md, skills/bee-principle-explain-the-number/SKILL.md, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
   verified_at: 2026-12-18
   verified_commit: 644ca78d31f5294f89f470e4d229940807ff106b
 ---
@@ -383,7 +383,7 @@ Where the Claude runtime fetches a principle body from is a config choice, not p
 - `bee-principle-red-before-green` (expertise/tests.md § Red before green):
   spoken: reproduce the bug as a failing test and watch it fail for the reported reason before you fix it — a never-red test proves nothing
   classes: feature, bugfix, refactor
-  signals: packages/**, *.rs, small, standard
+  signals: packages/**, *.rs, small, standard, role:test
   - applied_at:
     - `skills/bee-principle-red-before-green/SKILL.md`
 
@@ -432,7 +432,7 @@ Where the Claude runtime fetches a principle body from is a config choice, not p
 - `bee-principle-test-behavior-not-structure` (expertise/tests.md § Test behavior, not structure):
   spoken: assert what the code observably does, never its choreography — a refactor that preserves behavior must not turn the suite red
   classes: feature, bugfix, refactor
-  signals: packages/**, *.rs, small, standard
+  signals: packages/**, *.rs, small, standard, role:test
   - applied_at:
     - `skills/bee-principle-test-behavior-not-structure/SKILL.md`
 
@@ -612,7 +612,7 @@ Slice 4 (pstack-playbook-port D5, cell ppb-28): classes follow each pstack
 - `bee-principle-prove-it-works` (expertise/tests.md § Prove it works):
   spoken: before you call a task done, check the real artifact — run the feature, read the actual value, inspect the diff — never a proxy, a self-report or "it compiles"; when a check fails, suspect how you observed before you suspect the system
   classes: feature, bugfix, refactor, perf, release, docs
-  signals: packages/**, skills/**, small, standard
+  signals: packages/**, skills/**, small, standard, role:test
   - applied_at:
     - `skills/bee-principle-prove-it-works/SKILL.md`
 
@@ -701,11 +701,15 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
 - scripts/tests/test_gate_bypass_doctrine.mjs (retired with the Node runtime, 2026-08-02), packages/bee/tests/test_misc.mjs (retired with the Node runtime, 2026-08-02) — the
   suites enforcing the pinned wording.
 - `packages/bee-rs/crates/bee/tests/pointer_integrity.rs` (formerly scripts/tests/test_skill_pointers.mjs) — the gate required by R8.
-- `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` — `cell_principles` hands a cell worker the principles of its lane route class
-  (names and one-line rules) under its own holdout key, `principles_holdout_percent`, and records `principles_arm` on the prepare line.
-  Read when a worker prompt shows no Principles block: a holdout arm, or a feature with no recorded route class, renders none. The arm
-  hashes `principles:<id>`, with a `role: test` cell hashing its first dependency's id, so an implementer and its tester share an arm;
-  the Learned context holdout keeps its own key and is unaffected.
+- `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` — `cell_principles` builds the one typed block of a cell (principles-full-text
+  D1, D2, D5); the prompt and the prepare record both read that value, so they cannot disagree. Read when a worker prompt holds no full
+  principle text: the cell is in the `summary` arm, or its feature has no recorded route class (arm `none`, never asked at cap). The
+  control arm keeps one line for each principle and every chosen skill in full, so no cell loses its principles. The arm hashes
+  `principles:<id>`, with a `role: test` cell hashing its first dependency's id, so an implementer and its tester share an arm; the
+  Learned context holdout keeps its own key. The config key kept its old name, `principles_holdout_percent`.
+- `packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs` — Read when: a chosen skill is "not in this prompt", or an edited hub
+  skill does not reach a long-running process. A hub link in `.claude/skills` is not a text and is skipped; the hub read has a time
+  limit, and its answer is kept for the life of the process because prepare builds each dispatch twice.
 - `packages/bee-rs/crates/bee/src/verbs/principle_group.rs` — Read when: a principle load is missing from the report. The load row
   goes to the control root's dispatch log, also from a linked worktree, and a failed write is silent on purpose, so the worker
   still gets the text.

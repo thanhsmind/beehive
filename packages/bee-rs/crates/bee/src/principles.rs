@@ -48,7 +48,10 @@ pub(crate) struct Hints {
     pub(crate) lane: Option<String>,
     pub(crate) flags: Vec<String>,
     pub(crate) files: Vec<String>,
+    pub(crate) role: Option<String>,
 }
+
+const ROLE_SIGNAL: &str = "role:";
 
 impl Hints {
     pub(crate) fn from_route(route: &serde_json::Value) -> Self {
@@ -59,13 +62,16 @@ impl Hints {
             }
             _ => Vec::new(),
         };
-        Hints { lane, flags, files: Vec::new() }
+        Hints { lane, flags, files: Vec::new(), role: None }
     }
 
     fn matches(&self, token: &str) -> bool {
         let token = token.trim();
         if token.is_empty() {
             return false;
+        }
+        if let Some(role) = token.strip_prefix(ROLE_SIGNAL) {
+            return self.role.as_deref().is_some_and(|r| r.eq_ignore_ascii_case(role));
         }
         self.lane.as_deref().is_some_and(|l| l.eq_ignore_ascii_case(token))
             || self.flags.iter().any(|f| f.eq_ignore_ascii_case(token))
@@ -216,12 +222,13 @@ pub(crate) fn principle_ids() -> impl Iterator<Item = &'static str> {
     PRINCIPLE_FILES.iter().map(|(id, _)| *id)
 }
 
+pub(crate) fn split_front_matter(text: &str) -> (&str, &str) {
+    text.strip_prefix("---\n").and_then(|rest| rest.split_once("\n---\n")).unwrap_or(("", text))
+}
+
 fn parse_text(raw: &str) -> PrincipleText {
     let text = raw.replace("\r\n", "\n");
-    let (front, body) = text
-        .strip_prefix("---\n")
-        .and_then(|rest| rest.split_once("\n---\n"))
-        .unwrap_or(("", &text));
+    let (front, body) = split_front_matter(&text);
     let description = front
         .lines()
         .find_map(|l| l.strip_prefix("description:"))
@@ -260,20 +267,27 @@ pub(crate) fn principle_lines(root: &Path, class: Option<&str>, hints: &Hints) -
 /// `principle_lines` with the index text already in hand — the seam the unit
 /// tests drive, so they never need a repo tree on disk.
 fn ranked_rows(body: &str, class: &str, hints: &Hints) -> Vec<Principle> {
-    let mut matched: Vec<(usize, Principle)> = parse_principles(body)
+    let mut matched: Vec<((bool, usize), Principle)> = parse_principles(body)
         .into_iter()
         .filter(|p| p.classes.iter().any(|c| c.eq_ignore_ascii_case(class)))
-        .map(|p| (p.signals.iter().filter(|t| hints.matches(t)).count(), p))
+        .map(|p| {
+            let role = p.signals.iter().any(|t| t.starts_with(ROLE_SIGNAL) && hints.matches(t));
+            ((role, p.signals.iter().filter(|t| hints.matches(t)).count()), p)
+        })
         .collect();
     matched.sort_by(|(a, pa), (b, pb)| b.cmp(a).then(pa.classes.len().cmp(&pb.classes.len())));
     matched.into_iter().map(|(_, p)| p).collect()
 }
 
-pub(crate) fn routed_slugs(root: &Path, class: Option<&str>, hints: &Hints) -> Vec<String> {
+pub(crate) fn ranked_principles(root: &Path, class: Option<&str>, hints: &Hints) -> Vec<Principle> {
     let Some(class) = class.map(str::trim).filter(|c| !c.is_empty()) else {
         return Vec::new();
     };
-    ranked_rows(&index_body(root), class, hints).into_iter().map(|p| p.slug).collect()
+    ranked_rows(&index_body(root), class, hints)
+}
+
+pub(crate) fn routed_slugs(root: &Path, class: Option<&str>, hints: &Hints) -> Vec<String> {
+    ranked_principles(root, class, hints).into_iter().map(|p| p.slug).collect()
 }
 
 fn render_lines(body: &str, class: &str, hub: bool, hints: &Hints, cap: usize) -> Vec<String> {

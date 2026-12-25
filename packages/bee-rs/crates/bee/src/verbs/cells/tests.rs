@@ -6811,6 +6811,50 @@ use std::time::Instant;
         assert!(cap_cell_from_flags(root, &cap_flags_report("fl-2", Some(&report)), false).is_ok());
     }
 
+    #[test]
+    fn every_arm_with_principles_asks_at_cap_and_the_arm_none_does_not() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}}));
+        std::fs::create_dir_all(root.join(".bee/logs")).unwrap();
+        let report = floor_report("echo ok — green:unit — fixture");
+        for (arm, asks) in [("full", true), ("summary", true), ("principles", true), ("none", false), ("holdout", false)] {
+            std::fs::write(
+                root.join(".bee/logs/dispatch.jsonl"),
+                format!("{{\"cell\":\"fl-1\",\"principles_arm\":\"{arm}\"}}\n"),
+            )
+            .unwrap();
+            floor_cell(root, "code", json!(["src/a.rs"]));
+            let capped = cap_cell_from_flags(root, &cap_flags_report("fl-1", Some(&report)), false);
+            if asks {
+                assert!(thrown(capped).contains("--principle-used"), "{arm}");
+            } else {
+                assert!(capped.is_ok(), "{arm}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_chosen_skill_of_the_cell_is_never_off_route() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}}));
+        floor_lane(root, Some("bugfix"));
+        let idx = root.join(crate::principles::PRINCIPLE_INDEX);
+        std::fs::create_dir_all(idx.parent().unwrap()).unwrap();
+        std::fs::write(&idx, crate::principles::TEST_INDEX).unwrap();
+        let mut chosen = cell("fl-1", "claimed", "f", json!([]));
+        chosen["role"] = json!("code");
+        chosen["skills"] = json!(["bee-principle-one-home"]);
+        write_cell_fixture(root, "fl-1", &chosen);
+        let report = json!({"outcome":"o","commit":"c","files":[],"tests":"echo ok — green:unit — fixture","deviations":[],"principles_used":["bee-principle-one-home — kept one copy"]});
+        let capped = cap_cell_from_flags(root, &cap_flags_report("fl-1", Some(&report.to_string())), false).unwrap();
+        assert_eq!(
+            capped["trace"]["principles_used"],
+            json!([{"slug": "bee-principle-one-home", "changed": "kept one copy"}])
+        );
+    }
+
     fn principle_cap_with(root: &Path, entries: Value) -> MR<Value> {
         let idx = root.join(crate::principles::PRINCIPLE_INDEX);
         std::fs::create_dir_all(idx.parent().unwrap()).unwrap();

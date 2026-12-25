@@ -2,10 +2,14 @@ use crate::onboard::apply::run_skillstation;
 use crate::onboard::unmarked::{record_link, Links};
 use crate::verbs::knowledge::{g_prelude, pre_json_scan, GPre};
 use serde_json::{json, Value};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ffi::OsString;
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
-use std::time::Instant;
+use std::process::{ExitCode, Stdio};
+use std::sync::mpsc::{channel, Receiver};
+use std::time::{Duration, Instant};
 
 pub(crate) fn principles_on_hub(root: &Path) -> bool {
     crate::state::read_config_raw(root)
@@ -43,6 +47,129 @@ pub(crate) fn hub_runner(_root: &Path) -> Box<dyn Fn(&[&str]) -> Result<Value, S
     }
 }
 
+#[cfg(not(test))]
+const HUB_READ_LIMIT: Duration = Duration::from_secs(10);
+
+fn bounded_json(program: &str, cwd: &Path, args: &[&str], limit: Duration) -> Result<Value, String> {
+    let mut child = std::process::Command::new(program)
+        .args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                format!("{program} is not on PATH")
+            } else {
+                format!("{program} could not be started - {e}")
+            }
+        })?;
+    let deadline = Instant::now() + limit;
+    let late = || format!("{program} gave no answer in {} seconds", limit.as_secs());
+    let out = drain(child.stdout.take());
+    let err = drain(child.stderr.take());
+    let read = |from: Receiver<String>| from.recv_timeout(deadline.saturating_duration_since(Instant::now()));
+    let answer = read(out).and_then(|out| read(err).map(|err| (out, err)));
+    let Ok((out, err)) = answer else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(late());
+    };
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(5)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(late());
+            }
+        }
+    };
+    if !status.success() {
+        let said = format!("{err} {out}").split_whitespace().collect::<Vec<_>>().join(" ");
+        return Err(if said.is_empty() { format!("{program} exited {status}") } else { said });
+    }
+    serde_json::from_str(&out).map_err(|_| format!("{program} printed no JSON"))
+}
+
+fn drain(pipe: Option<impl Read + Send + 'static>) -> Receiver<String> {
+    let (send, receive) = channel();
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut pipe) = pipe {
+            let _ = pipe.read_to_end(&mut bytes);
+        }
+        let _ = send.send(String::from_utf8_lossy(&bytes).into_owned());
+    });
+    receive
+}
+
+#[derive(Clone)]
+pub(crate) struct SkillText {
+    pub(crate) body: String,
+    pub(crate) more_files: Option<String>,
+}
+
+thread_local! {
+    static HUB_READS: RefCell<HashMap<(PathBuf, String), Result<SkillText, String>>> =
+        RefCell::new(HashMap::new());
+}
+
+pub(crate) fn skill_text(tree: &Path, id: &str) -> Result<SkillText, String> {
+    if !valid_skill_id(id) {
+        return Err("not a valid skill id".to_string());
+    }
+    for dir in [tree.join(".claude").join("skills").join(id), tree.join("skills").join(id)] {
+        let Ok(raw) = std::fs::read_to_string(dir.join("SKILL.md")) else { continue };
+        if carries_alias_marker(&raw, id) {
+            continue;
+        }
+        let has_more = std::fs::read_dir(&dir)
+            .is_ok_and(|entries| entries.flatten().any(|e| e.file_name() != "SKILL.md"));
+        let more_files = has_more.then(|| format!("This skill has more files in {}; open the ones it names.", dir.display()));
+        return Ok(SkillText { body: skill_body(&raw), more_files });
+    }
+    let key = (tree.to_path_buf(), id.to_string());
+    if let Some(read) = HUB_READS.with(|reads| reads.borrow().get(&key).cloned()) {
+        return read;
+    }
+    let read = hub_skill_text(tree, id);
+    HUB_READS.with(|reads| reads.borrow_mut().insert(key, read.clone()));
+    read
+}
+
+fn hub_skill_text(tree: &Path, id: &str) -> Result<SkillText, String> {
+    #[cfg(not(test))]
+    let run: HubRunner = {
+        let tree = tree.to_path_buf();
+        Box::new(move |args| bounded_json("skillstation", &tree, args, HUB_READ_LIMIT))
+    };
+    #[cfg(test)]
+    let run = hub_runner(tree);
+    let hub = hub_show(&*run, id).map_err(|e| match e {
+        HubErr::Missing => "not in the project folder and not on the hub".to_string(),
+        HubErr::Skip(reason) => reason,
+    })?;
+    if hub.status != "active" {
+        return Err(format!("it is {} on the hub, not active", hub.status));
+    }
+    let body = skill_body(&hub.content);
+    if body.is_empty() {
+        return Err("the hub returned no text".to_string());
+    }
+    let more_files = hub.files.iter().any(|(path, _)| path != "SKILL.md").then(|| {
+        format!("This skill has more files; open them with the skillstation MCP tool `skill_get`, skill_id `{id}`.")
+    });
+    Ok(SkillText { body, more_files })
+}
+
+fn skill_body(raw: &str) -> String {
+    let text = raw.replace("\r\n", "\n");
+    crate::principles::split_front_matter(&text).1.trim().to_string()
+}
+
 pub(crate) struct Related {
     pub(crate) id: &'static str,
     pub(crate) repo: &'static str,
@@ -72,6 +199,7 @@ pub(crate) struct Hub {
     pub(crate) description: String,
     pub(crate) disable_model: bool,
     pub(crate) files: Vec<(String, String)>,
+    pub(crate) content: String,
 }
 
 pub(crate) enum HubErr {
@@ -116,10 +244,8 @@ pub(crate) fn hub_show(run: Run, id: &str) -> Result<Hub, HubErr> {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");
-    let disable_model = v
-        .get("content")
-        .and_then(Value::as_str)
-        .is_some_and(frontmatter_disables_model);
+    let content = v.get("content").and_then(Value::as_str).unwrap_or("").to_string();
+    let disable_model = frontmatter_disables_model(&content);
     let files = v
         .pointer("/manifest/resources")
         .and_then(Value::as_array)
@@ -135,7 +261,7 @@ pub(crate) fn hub_show(run: Run, id: &str) -> Result<Hub, HubErr> {
                 .collect()
         })
         .unwrap_or_default();
-    Ok(Hub { status, description, disable_model, files })
+    Ok(Hub { status, description, disable_model, files, content })
 }
 
 pub(crate) fn render_alias(id: &str, description: &str, disable_model: bool) -> String {
@@ -404,6 +530,16 @@ mod tests {
         if let Some(l) = local {
             std::fs::write(root.join(".bee/config.local.json"), l).unwrap();
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_hub_read_past_its_limit_ends_with_the_reason() {
+        let tmp = tempfile::tempdir().unwrap();
+        let started = Instant::now();
+        let read = bounded_json("sleep", tmp.path(), &["30"], Duration::from_millis(200));
+        assert!(read.unwrap_err().contains("gave no answer"));
+        assert!(started.elapsed() < Duration::from_secs(10));
     }
 
     #[test]

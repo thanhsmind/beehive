@@ -46,7 +46,6 @@ Learned context (machine-assembled — read before implementing):
 {{/if}}
 {{#if principles}}
 
-Principles of this cell's class (machine-assembled):
 {{principles}}
 {{/if}}
 {{#if expertise}}
