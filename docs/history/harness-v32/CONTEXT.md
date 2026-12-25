@@ -31,6 +31,7 @@ A project that installs bee gets the same proof policy in the prompts and in the
 | D10 | The rule about unlikely risks has one home: `expertise/behavior-acceptance.md` ("Which risks count"). Other texts give one line and a pointer. The worker, tester and reviewer prompts carry the short rule itself, because a worker can skip a pointer. | PRD 6.1, 6.3; H27 to H30. |
 | D11 | A cap line `green:live <feature>@<entry> — <path>` whose path does not exist is refused. | PRD 5; H31. |
 | D13 | In a bug fix, a test cell can cap with `green:live` or `green:red-first`. | Baseline P02: a tester with sufficient live proof cannot cap today, because the floor of the class bugfix asks for a red that the tester has no build to show. |
+| D14 | A test cell can cap with an empty file list and no commit, in every lane, when its proof meets the floor. Each other cell still needs a file. | Baseline P02 and the worker of hv32-4: the cap refuses `files_changed` that is empty, so a tester with sufficient proof must make a file. |
 | D12 | The acceptance matrix lives outside the repository tree that ships. No check runs it. Only narrow contract cases enter `verdict_acceptance_contract.rs`. | The owner decision of 2026-12-25 on light core journeys. |
 
 ## Contract: acceptance-v32
@@ -81,6 +82,8 @@ All fields are additions. `bee-verdict/1`, `bee-verify-request/1`, `bee-acceptan
 - Each refusal of `bee verdict` in JSON has `next`: the correct way, or what is missing.
 
 **Cap.** `cells finish` and `cells cap` refuse a `green:live <feature>@<entry> — <path>` proof when the path is not a URL and does not exist in the worktree or the main checkout. The refusal gives the path and the way to correct it. A `green:live` line of another form stays as it is. Where the floor is `green:red-first`, a cell with the role `test` also caps with `green:live` in the form `<feature>@<entry> — <path>`, where the path is a file that is not empty, never a URL. The floor of the implementer and all other floors stay.
+
+**Cap with no file (D14).** For `role: test` the cap accepts an empty `files_changed` when the proof meets the floor and no commit carries the trailer of the cell. When such a commit exists, the empty list is refused and the refusal names the commit. The registered worker rule, the proof floor and the live evidence rule do not change.
 
 ## Limits that the report must state
 
