@@ -102,6 +102,8 @@ pub const PORTED: &[&str] = &[
     "upkeep due [--kind knowledge|verify|fix-at|curator|eval|ci|deep] [--root <path>] [--json]",
     "deep-verify start|range|record|void|check",
     "plan check [--feature <slug>] [--json]",
+    "verify impact [--stage quick|affected|full] [--base <ref>] [--files <a,b>] [--json]",
+    "verify upkeep [--base <ref>] [--json]",
     "design gate [--write] [--json]",
     // R3 wave 3
     "close (incl. --dry-run; lane and non-lane features alike)",

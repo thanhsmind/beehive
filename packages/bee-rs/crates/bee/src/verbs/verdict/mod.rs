@@ -13,6 +13,7 @@ mod scratch;
 mod store;
 
 pub(crate) use acceptance::{standing, Standing};
+pub(crate) use scope::{git, page_items, Glob, History, PAGE_DIR};
 
 use self::decide::{CritResult, Outcome, Verification};
 use self::fields as f;
