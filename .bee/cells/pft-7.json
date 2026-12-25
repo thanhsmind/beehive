@@ -1,0 +1,168 @@
+{
+  "id": "pft-7",
+  "feature": "principles-full-text",
+  "title": "Write the knowledge and the delivery",
+  "lane": "standard",
+  "role": "writer",
+  "deps": [
+    "pft-6"
+  ],
+  "decisions": [
+    "01c1ff26-bb61-4363-8cd3-912106ab91bd",
+    "d03030f3-58ff-40db-bdd3-4dcd7443e71d",
+    "e21fed32-858f-4ab7-b6c6-2e622e8ed739",
+    "86f5f282-05a9-42cd-9ef7-8a7793d2063a"
+  ],
+  "files": [
+    "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+    "docs/knowledge/areas/workflow-state/dispatch.md",
+    "docs/knowledge/areas/okf-profile/critical-bar.md",
+    "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+    "docs/history/principles-full-text/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/principles-full-text/CONTEXT.md",
+    "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run bee knowledge consolidate --feature principles-full-text. Correct each concept that states the old Principles block, the old holdout or the old report arms. Keep each rule in one home. Write delivery.md: what changed, the proof, and what is not covered.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "A concept that lags the code misleads the next reader.",
+    "truths": [
+      "No active concept describes the old block or the old arms as current"
+    ],
+    "out_of_scope": [
+      "Code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite"
+    ]
+  },
+  "behavior_change": false,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pft-w7",
+    "outcome": "Concepts corrected and delivery.md written; a guard refused removing my /tmp script, left in place; 8291b5338",
+    "files_changed": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+      "docs/knowledge/areas/workflow-state/dispatch.md",
+      "docs/history/principles-full-text/delivery.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-25T02:00:58.900Z",
+    "behavior_change": false,
+    "verification_evidence": "docs only: exit 0, 0 OKF errors, 0 profile errors, 924 profile warnings",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-25T01:59:10.742Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+      "docs/knowledge/areas/workflow-state/dispatch.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+        "changed": "replaced its stale block paragraph with pointers to one home"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "the block and cap rules live in one concept each and the others point to them"
+      },
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "left critical-bar unchanged because it already stated the report arms"
+      }
+    ],
+    "changed_lines": 71,
+    "report": {
+      "outcome": "Concepts corrected and delivery.md written; a guard refused removing my /tmp script, left in place; 8291b5338",
+      "commit": "8291b533804628dfa82a9611eb8d084aa335e303",
+      "files": [
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+        "docs/knowledge/areas/workflow-state/dispatch.md",
+        "docs/history/principles-full-text/delivery.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs only: exit 0, 0 OKF errors, 0 profile errors, 924 profile warnings",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md — replaced its stale block paragraph with pointers to one home"
+      ],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — the block and cap rules live in one concept each and the others point to them",
+        "bee-principle-one-fact-one-home — left critical-bar unchanged because it already stated the report arms"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full test suite from the brief's proof command — the cell prohibits it",
+        "advisor consult — the session rule forbids starting agents"
+      ],
+      "found": [
+        "guard SAFE-RM refused removing /tmp/pft7-edit.py; the file is still there",
+        "router-triage and completion-judge concepts are far past 300 lines",
+        "pft-6 asked for a lane route repair before pft-7; not checked here"
+      ],
+      "patch_id": "1482db673bf77e9cf9d52a7a1daea9adaeff1543"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full test suite from the brief's proof command — the cell prohibits it",
+      "advisor consult — the session rule forbids starting agents"
+    ],
+    "found": [
+      "guard SAFE-RM refused removing /tmp/pft7-edit.py; the file is still there",
+      "router-triage and completion-judge concepts are far past 300 lines",
+      "pft-6 asked for a lane route repair before pft-7; not checked here"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No active concept describes the old block or the old arms as current",
+            "artifact": "docs/history/principles-full-text/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T02:08:54.776Z",
+        "recorded_by": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 116142,
+    "cached": 948563,
+    "total": 1064705,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 116142,
+        "cached": 948563,
+        "total": 1064705
+      }
+    },
+    "jobs": [
+      "job-1798163951415-6622-1"
+    ]
+  }
+}

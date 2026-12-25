@@ -1186,6 +1186,8 @@
     "contract:release-2-138-0-published",
     "ci-result",
     "workflow-identity",
-    "contract:ci-result-identity"
+    "contract:ci-result-identity",
+    "contract:worker-skills-block",
+    "contract:principle-load"
   ]
 }

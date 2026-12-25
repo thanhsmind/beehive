@@ -1,0 +1,196 @@
+{
+  "id": "pft-4",
+  "feature": "principles-full-text",
+  "title": "Show which principles were given, loaded and used",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "pft-3"
+  ],
+  "decisions": [
+    "86f5f282-05a9-42cd-9ef7-8a7793d2063a",
+    "5e3551d9-2e5a-44c7-865f-7ba7d30d0d42"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs",
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/tests.rs",
+    "packages/bee-rs/crates/bee/tests/knowledge_outcomes.rs",
+    "packages/bee-rs/crates/bee/tests/knowledge_in_the_flow_e2e.rs"
+  ],
+  "read_first": [
+    "docs/history/principles-full-text/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "In bee knowledge report compare the arms full and summary in principles_outcomes. Count the cells of the old arms principles and holdout in a separate earlier block and one text line, never in the comparison. Add principle_delivery: for each id the number of cells that got it in full, that had it only listed, that loaded it (distinct cell and skill pairs, and loads with no cell apart), and that used it by trace.principles_used. The text shows the totals and at most ten principles that were given in full and never used. Update the existing tests that the change forces.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- knowledge:: && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_outcomes && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_in_the_flow_e2e",
+  "must_haves": {
+    "why": "The owner wants a real measure, not a text match on transcripts.",
+    "truths": [
+      "The report shows given, listed, loaded and used counts for each principle",
+      "The old arms are never mixed with the new arms"
+    ],
+    "out_of_scope": [
+      "The use count of the hub"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pft-w4",
+    "outcome": "Report now compares full/summary, keeps old arms apart and adds principle_delivery; commit 78166e732a5e871c3e968902dd31ff59eafc4eba",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs",
+      "packages/bee-rs/crates/bee/tests/knowledge_outcomes.rs",
+      "docs/knowledge/areas/okf-profile/critical-bar.md"
+    ],
+    "deviations": [
+      "sync-ack: The named concepts anchor files that cell pft-5 changed in the same worktree at that time; pft-7 updates the knowledge of this feature"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T01:47:48.853Z",
+    "behavior_change": true,
+    "verification_evidence": "cargo test --release -p bee --bin bee -- knowledge:: && --test knowledge_outcomes && --test knowledge_in_the_flow_e2e (each through scripts/own-profile.sh) — green:unit — touched knowledge/report.rs; 221+10+2 passed, clippy -D warnings clean",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- knowledge:: && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_outcomes && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_in_the_flow_e2e",
+    "claimed_at": "2026-12-25T01:41:48.684Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/okf-profile/critical-bar.md"
+    ],
+    "sync_ack": "The named concepts anchor files that cell pft-5 changed in the same worktree at that time; pft-7 updates the knowledge of this feature",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/okf-profile/critical-bar.md",
+        "changed": "the principle outcomes text described the old arms, so it was rewritten in place"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-model-the-domain",
+        "changed": "the delivery counts are one Delivery struct of cell sets per id, so distinct-cell counting needs no flags"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "wrote the new tests and saw them fail before the implementation"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "added a test that runs the real binary and asserts its JSON and text"
+      }
+    ],
+    "changed_lines": 334,
+    "report": {
+      "outcome": "Report now compares full/summary, keeps old arms apart and adds principle_delivery; commit 78166e732a5e871c3e968902dd31ff59eafc4eba",
+      "commit": "78166e732a5e871c3e968902dd31ff59eafc4eba",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs",
+        "packages/bee-rs/crates/bee/tests/knowledge_outcomes.rs",
+        "docs/knowledge/areas/okf-profile/critical-bar.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- knowledge:: && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_outcomes && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_in_the_flow_e2e — green:unit — cargo test --release -p bee --bin bee -- knowledge:: && --test knowledge_outcomes && --test knowledge_in_the_flow_e2e (each through scripts/own-profile.sh) — green:unit — touched knowledge/report.rs; 221+10+2 passed, clippy -D warnings clean",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/okf-profile/critical-bar.md — the principle outcomes text described the old arms, so it was rewritten in place"
+      ],
+      "principles_used": [
+        "bee-principle-model-the-domain — the delivery counts are one Delivery struct of cell sets per id, so distinct-cell counting needs no flags",
+        "bee-principle-red-before-green — wrote the new tests and saw them fail before the implementation",
+        "bee-principle-test-behavior-not-structure — added a test that runs the real binary and asserts its JSON and text"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full cargo test suite from the brief's proof command — the cell prohibits the full suite",
+        "advisor consult — the session start rule says never start agents"
+      ],
+      "found": [
+        "another worker has uncommitted docs and skill changes in this same worktree; left as they are"
+      ],
+      "patch_id": "a02b1fb871fb0fba16cd02dc5952a0b955684cbc"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full cargo test suite from the brief's proof command — the cell prohibits the full suite",
+      "advisor consult — the session start rule says never start agents"
+    ],
+    "found": [
+      "another worker has uncommitted docs and skill changes in this same worktree; left as they are"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "report.rs build_principle_delivery returns id, given, listed, loaded, loaded_no_cell and used for each id, counting distinct cells; repeated prepares and loads do not inflate a count, and listed leaves out cells that were given the text. used reads trace.principles_used of closed cells, archive included (report.rs:331). principle_delivery_counts_distinct_cells_for_each_id and report_shows_principle_delivery_and_keeps_the_old_arms_apart passed; worker_skills_block checks rows with the real program. The counts for each id are in --json; the text has totals and the never-used list."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "report.rs:390-391 keeps the names full/summary apart from principles/holdout. build_principle_outcomes takes the first new-arm row of a cell; a cell with only old arms goes to earlier and is removed before the comparison. principle_outcomes_keep_the_old_arms_out_of_the_comparison covers old only, old then new, none then full, and none only. A cell with both kinds counts once, in its new arm, as contract 5e3551d9 rules."
+          },
+          {
+            "id": "defects",
+            "status": "PASS",
+            "evidence": "Looked for: double counts, division by zero, a cell in both earlier and unrecorded, a non-principle skill in the never-used list, a changed knowledge outcomes section. None found. existing_report_sections_are_unchanged and principle_delivery_prints_at_most_ten_never_used_principles_and_no_other_skill passed; knowledge_outcomes 10 passed."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-25T02:08:50.537Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The report shows given, listed, loaded and used counts for each principle",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs"
+          },
+          {
+            "requirement": "The old arms are never mixed with the new arms",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T02:08:54.712Z",
+        "recorded_by": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 98036,
+    "cached": 800244,
+    "total": 898280,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 98036,
+        "cached": 800244,
+        "total": 898280
+      }
+    },
+    "jobs": [
+      "job-1798162908868-4877-1"
+    ]
+  }
+}

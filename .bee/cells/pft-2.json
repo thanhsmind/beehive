@@ -1,0 +1,210 @@
+{
+  "id": "pft-2",
+  "feature": "principles-full-text",
+  "title": "Let the leader name the skills of a cell",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "pft-1"
+  ],
+  "decisions": [
+    "d03030f3-58ff-40db-bdd3-4dcd7443e71d",
+    "8e3dd289-f2b5-41fc-b64d-65c000c93d5a"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/principles-full-text/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Add the optional cell field skills, an array of skill ids. bee cells add, bee cells update and the plan packet parser accept it. They refuse a value that is not an array of strings, a repeated id, an id with a character outside lowercase letters, digits and dash, and an id that starts with bee-principle- and is no known principle; the refusal names the closest ids. An id of any other skill gets no lookup here. A cell with no field stays valid and keeps its bytes. In plan_packets.rs, render_preview_text prints the skills of a cell beside its files when the field is present, and check_cell_matches_approved_preview compares skills too. Update the existing tests that the change forces.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cells:: plan_packets preview",
+  "must_haves": {
+    "why": "The leader knows the work of a cell better than a rank by class.",
+    "truths": [
+      "A cell with skills is stored and can be updated",
+      "An unknown principle id is refused with the closest ids",
+      "The gate preview shows the skills of each cell",
+      "A cell added with other skills than the approved plan is refused"
+    ],
+    "out_of_scope": [
+      "The worker prompt"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pft-w2",
+    "outcome": "Cells now accept an optional skills field in add, update and the plan packet; preview shows and compares it; commit a7566c22f",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+      "packages/bee-rs/crates/bee/src/verbs/principle_group.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md"
+    ],
+    "deviations": [
+      "sync-ack: Cell pft-5 of this feature updates the planning and swarming skills for the skills field"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T01:28:00.992Z",
+    "behavior_change": true,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cells:: plan_packets preview — green:unit — 607 passed; clippy -D warnings exit 0; registry_contracts 14 passed; touched cells and plan packets",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cells:: plan_packets preview",
+    "claimed_at": "2026-12-25T01:22:20.378Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md"
+    ],
+    "sync_ack": "Cell pft-5 of this feature updates the planning and swarming skills for the skills field",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "wrote the tests and saw them fail before the implementation"
+      },
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "one validator for all three doors and reuse of the closest-id ranking"
+      }
+    ],
+    "changed_lines": 125,
+    "report": {
+      "outcome": "Cells now accept an optional skills field in add, update and the plan packet; preview shows and compares it; commit a7566c22f",
+      "commit": "a7566c22fa84d16fbc95975423f18e5f262ae3d8",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+        "packages/bee-rs/crates/bee/src/verbs/principle_group.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cells:: plan_packets preview — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cells:: plan_packets preview — green:unit — 607 passed; clippy -D warnings exit 0; registry_contracts 14 passed; touched cells and plan packets",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — wrote the tests and saw them fail before the implementation",
+        "bee-principle-single-source-of-truth — one validator for all three doors and reuse of the closest-id ranking"
+      ],
+      "skipped": [
+        "full test suite from the brief's proof command — the cell prohibits it"
+      ],
+      "found": [
+        "principle_group.rs outside the cell file list: closest made pub(crate)"
+      ],
+      "patch_id": "efdd188989f3ce7729d83fde96b2ac4374b483fb"
+    },
+    "skipped": [
+      "full test suite from the brief's proof command — the cell prohibits it"
+    ],
+    "found": [
+      "principle_group.rs outside the cell file list: closest made pub(crate)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "Stored: tests/worker_skills_block.rs:184 adds cells with skills through the real `bee cells add --stdin`, and prepare then reads the chosen ids from the stored cell. Updated: handlers_write.rs:432 lists skills in UPDATE_FIELDS, :459 validates it, :648 merges the patch and :692 writes the cell. Unit test a_cell_with_skills_is_accepted_and_kept_and_one_without_gains_no_field: ok. The update was judged by code and unit test, not by a run of the command."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "validate.rs:292 skills_problem refuses an unknown bee-principle- id with the closest ids; it is called by add (validate.rs:365), update (handlers_write.rs:459) and the plan parser (plan_packets.rs:153). Tests a_bad_skills_value_is_refused_by_add_and_update and plan_packet_refuses_a_bad_skills_value: ok."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "plan_packets.rs:503 prints a skills line after files for each cell that has the field, and the gate preview uses that renderer (:640). Test preview_shows_the_skills_of_a_cell_beside_its_files: ok."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "plan_packets.rs:886 refuses when skills differ, also when only one side has the field. Both add paths call the check (handlers_write.rs:232 and :398). Test test_preview_mismatch_refusals_name_field_and_plan_path has a skills case: ok."
+          },
+          {
+            "id": "defects",
+            "status": "PASS",
+            "evidence": "No defect found. A cell with no skills gains no field and is still accepted; a repeated id, a non-string, null, an empty id and bad characters are refused by add and update (tests ok). A skill that is no principle gets no lookup at authoring, as the cell action states."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-25T02:08:50.497Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A cell with skills is stored and can be updated",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs"
+          },
+          {
+            "requirement": "An unknown principle id is refused with the closest ids",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs"
+          },
+          {
+            "requirement": "The gate preview shows the skills of each cell",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs"
+          },
+          {
+            "requirement": "A cell added with other skills than the approved plan is refused",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T02:08:54.670Z",
+        "recorded_by": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 84162,
+    "cached": 542402,
+    "total": 626564,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 84162,
+        "cached": 542402,
+        "total": 626564
+      }
+    },
+    "jobs": [
+      "job-1798161741018-3969-1"
+    ]
+  }
+}

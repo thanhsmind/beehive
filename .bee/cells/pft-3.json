@@ -1,0 +1,265 @@
+{
+  "id": "pft-3",
+  "feature": "principles-full-text",
+  "title": "Put the full texts in the worker prompt and record them",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "pft-2"
+  ],
+  "decisions": [
+    "01c1ff26-bb61-4363-8cd3-912106ab91bd",
+    "d03030f3-58ff-40db-bdd3-4dcd7443e71d",
+    "e21fed32-858f-4ab7-b6c6-2e622e8ed739",
+    "86f5f282-05a9-42cd-9ef7-8a7793d2063a",
+    "8e3dd289-f2b5-41fc-b64d-65c000c93d5a",
+    "ae9a0b13-0911-44fe-abd0-b0a11754cc1a"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+    "packages/bee-rs/crates/bee/src/principles.rs",
+    "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee/prompts/worker-cell.md",
+    ".bee/bin/prompts/worker-cell.md",
+    "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+  ],
+  "read_first": [
+    "docs/history/principles-full-text/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/principles.rs",
+    "packages/bee/prompts/worker-cell.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build contract:worker-skills-block. Change cell_principles in prepare.rs so that it returns one typed value with the arm, the rendered block, and the lists full, listed and missing; compute it one time for each dispatch and use it for the prompt and for the record. Keep ranked_rows as the rank. Leave principle_lines unchanged, because bee orient and the preamble use it. Prepare builds each dispatch two times, a probe and the real pass, so resolve the skills one time for the command. Use carries_alias_marker to find a hub link, and extend hub_show to keep the content; do not write a second reader. The hub read of prepare gets a time limit. The command line in the block uses the absolute bee path of the control root. Put the default share of the summary arm in its own constant with value 50 (D5), apart from the knowledge share, which stays 10. The config key principles_holdout_percent stays and now sets the summary arm. prepare_put_in_principles_arm accepts full, summary and the old value principles. Update the existing tests that the change forces; tests of the old holdout now assert the summary arm by contract. Add the role of the cell to Hints as the token role:<role>, and add role:test to the signals of red-before-green, test-behavior-not-structure and prove-it-works in the principle index. In the cap, an id of cell.skills is not off_route.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- drivers:: principle cells:: every_template",
+  "must_haves": {
+    "why": "Workers did not open the texts when the prompt only asked them to.",
+    "truths": [
+      "A cell of arm full has the full text of its chosen skills and of the first principles of its class in the prompt",
+      "A cell of arm summary has its chosen skills in full and one line for each other principle",
+      "The prepare record names the skills that are full, listed and missing",
+      "A machine with no hub gives the same principle text",
+      "A cell with no principle in its prompt is never asked for principles_used",
+      "With no config, half of the cells are in arm summary, and the knowledge share stays 10"
+    ],
+    "out_of_scope": [
+      "bee orient and the preamble"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pft-w3",
+    "outcome": "Worker prompt now carries full principle and skill texts and prepare records them; commit 3b80e58c0d77fff785e3344b2cecbd914a2f055e",
+    "files_changed": [
+      ".bee/bin/prompts/worker-cell.md",
+      "packages/bee/prompts/worker-cell.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "packages/bee-rs/crates/bee/src/principles.rs",
+      "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: Cell pft-5 of this feature updates the planning and swarming skills for this block"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T01:41:43.500Z",
+    "behavior_change": true,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- drivers:: principle cells:: every_template — green:unit — cell verify, 1285 passed 0 failed; plus rule_index_parity, pointer_integrity and clippy -D warnings exit 0",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- drivers:: principle cells:: every_template",
+    "claimed_at": "2026-12-25T01:28:02.592Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "Cell pft-5 of this feature updates the planning and swarming skills for this block",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+        "changed": "ran every cargo command through scripts/own-profile.sh"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-model-the-domain",
+        "changed": "one typed block with an arm enum replaced the arm-and-lines pair"
+      },
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "prompt, record and warnings read the same block value"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "new tests assert the prepare envelope, record and cap answer"
+      }
+    ],
+    "changed_lines": 645,
+    "report": {
+      "outcome": "Worker prompt now carries full principle and skill texts and prepare records them; commit 3b80e58c0d77fff785e3344b2cecbd914a2f055e",
+      "commit": "3b80e58c0d77fff785e3344b2cecbd914a2f055e",
+      "files": [
+        ".bee/bin/prompts/worker-cell.md",
+        "packages/bee/prompts/worker-cell.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "packages/bee-rs/crates/bee/src/principles.rs",
+        "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- drivers:: principle cells:: every_template — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- drivers:: principle cells:: every_template — green:unit — cell verify, 1285 passed 0 failed; plus rule_index_parity, pointer_integrity and clippy -D warnings exit 0",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md — ran every cargo command through scripts/own-profile.sh"
+      ],
+      "principles_used": [
+        "bee-principle-model-the-domain — one typed block with an arm enum replaced the arm-and-lines pair",
+        "bee-principle-single-source-of-truth — prompt, record and warnings read the same block value",
+        "bee-principle-test-behavior-not-structure — new tests assert the prepare envelope, record and cap answer"
+      ],
+      "skipped": [
+        "full-suite proof command of the brief — the cell prohibits running the full suite",
+        "live dispatch with a built program — unit proof only",
+        "advisor consult — worker rules forbid starting agents"
+      ],
+      "found": [
+        "herding/mailbox.rs brief still forbids `bee principle show`, which the prompt now asks for",
+        "knowledge/report.rs still compares arms principles/holdout",
+        "cells-completion-judge-and-archive.md and critical-bar.md still name the old arms"
+      ],
+      "patch_id": "4ab551eb1da71b0cf39325a5a2915eb5322faf5e"
+    },
+    "skipped": [
+      "full-suite proof command of the brief — the cell prohibits running the full suite",
+      "live dispatch with a built program — unit proof only",
+      "advisor consult — worker rules forbid starting agents"
+    ],
+    "found": [
+      "herding/mailbox.rs brief still forbids `bee principle show`, which the prompt now asks for",
+      "knowledge/report.rs still compares arms principles/holdout",
+      "cells-completion-judge-and-archive.md and critical-bar.md still name the old arms"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "t1",
+            "status": "PASS",
+            "evidence": "prepare.rs:1298 cell_principles puts every readable chosen skill in full first, then ranked principles until principles_cap (prepare.rs:1331). worker_skills_block both_arms_give_the_chosen_principle_in_full_and_go_on_past_an_unreadable_skill ran the real program: arm full has 7 full texts, each equal to its SKILL.md body. Counter-case of 9 chosen principles above the cap: all 9 stay in full (drivers tests, chosen_principles_above_the_cap_all_stay_in_full_and_leave_no_room_for_a_ranked_one). An unreadable chosen skill is named as missing, as contract 8e3dd289 rules."
+          },
+          {
+            "id": "t2",
+            "status": "PASS",
+            "evidence": "prepare.rs:1331 blocks a ranked full text when summary is true; the other branch adds one line and one listed id (prepare.rs:1342). worker_skills_block at 100 percent: 1 full text (the chosen one) and one Apply line for each listed principle. I read the Apply text of all 38 descriptions: each one is usable."
+          },
+          {
+            "id": "t3",
+            "status": "PASS",
+            "evidence": "prepare.rs:3752-3756 writes principles_arm, skills_full, skills_listed and skills_missing from the same SkillsBlock value that the prompt uses (prepare.rs:2992). assert_prompt_shows_what_the_record_names in tests/worker_skills_block.rs compares prompt and record; skills_missing equals [ghost-skill]."
+          },
+          {
+            "id": "t4",
+            "status": "PASS",
+            "evidence": "principles.rs principle_text reads the embedded PRINCIPLE_FILES and never calls the hub; cell_principles tries it before skill_text. worker_skills_block removes skillstation from PATH and the texts equal the SKILL.md files. a_project_with_no_index_and_no_config_gets_the_full_texts passed too."
+          },
+          {
+            "id": "t5",
+            "status": "PASS",
+            "evidence": "The arm is none when has_principle is false (prepare.rs:1346). handlers_close.rs:1354 prepare_put_in_principles_arm asks only when the latest arm is full, summary or principles. Tests passed: every_arm_with_principles_asks_at_cap_and_the_arm_none_does_not, a_cell_with_no_route_and_no_skill_has_no_block_and_the_arm_none, with_no_route_only_a_chosen_principle_gives_an_arm_and_another_skill_gives_none. Unit level only; no live cap run."
+          },
+          {
+            "id": "t6",
+            "status": "PASS",
+            "evidence": "prepare.rs:1225-1226: KNOWLEDGE_HOLDOUT_DEFAULT_PERCENT = 10 and PRINCIPLES_SUMMARY_DEFAULT_PERCENT = 50, each passed to its own in_holdout call. an_absent_principles_holdout_percent_puts_the_fifty_percent_bucket_in_summary passed over 200 ids. Half is the expected hash share, not an exact count; a test cell follows its first dependency."
+          },
+          {
+            "id": "defects",
+            "status": "PASS",
+            "evidence": "Looked for: a prompt and record that disagree, braces in a skill body rendered as template variables, a hub alias stub taken as text, a hub that hangs, two hub reads for the two passes, role:test ranking, off_route on a chosen id. Each is handled in code and has a test in the passing runs. drivers:: cells:: every_template: 1189 passed, 0 failed. See minor notes 1 and 3."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-25T02:08:50.531Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A cell of arm full has the full text of its chosen skills and of the first principles of its class in the prompt",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "A cell of arm summary has its chosen skills in full and one line for each other principle",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "The prepare record names the skills that are full, listed and missing",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "A machine with no hub gives the same principle text",
+            "artifact": "packages/bee-rs/crates/bee/src/principles.rs"
+          },
+          {
+            "requirement": "A cell with no principle in its prompt is never asked for principles_used",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs"
+          },
+          {
+            "requirement": "With no config, half of the cells are in arm summary, and the knowledge share stays 10",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T02:08:54.691Z",
+        "recorded_by": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 176741,
+    "cached": 1978904,
+    "total": 2155645,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 176741,
+        "cached": 1978904,
+        "total": 2155645
+      }
+    },
+    "jobs": [
+      "job-1798162083301-4362-1"
+    ]
+  }
+}

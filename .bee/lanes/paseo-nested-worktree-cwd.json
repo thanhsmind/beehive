@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Tôi sẽ báo khi có kết quả hoặc câu hỏi. Việc xóa 12 mục worktree cũ trong sổ của bee không nằm trong yêu cầu này và vẫn chưa giao.",
-    "asked_at": "2026-12-24T02:48:51.079Z",
-    "session": "f04e2479-82f9-4353-94ee-12161569efd2"
+    "subject": "Hiện không còn gì chờ bạn trả lời. Khi leader có câu hỏi mới hoặc báo kết quả, tôi sẽ chuyển cho bạn.",
+    "asked_at": "2026-12-25T01:11:15.911Z",
+    "session": "675762ed-1a28-4c5d-a8c0-263fe28c383f"
   },
   "route": {
     "class": "bugfix",

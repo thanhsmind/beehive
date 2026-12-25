@@ -1,0 +1,273 @@
+{
+  "id": "pft-8",
+  "feature": "principles-full-text",
+  "title": "Check the knowledge and the pointers",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "pft-7",
+    "pft-9"
+  ],
+  "decisions": [
+    "8e3dd289-f2b5-41fc-b64d-65c000c93d5a",
+    "5e3551d9-2e5a-44c7-865f-7ba7d30d0d42"
+  ],
+  "files": [
+    "docs/history/principles-full-text/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/principles-full-text/CONTEXT.md",
+    "docs/history/principles-full-text/delivery.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write these files. Compare each changed concept and the changed rules of pft-5 with the code and the two contracts. Check each pointer, each config default and each command name against the program. Correct nothing: report a wrong statement as [BLOCKED] with the file and the line. Also check the work of pft-9: run its verify, and give the exact command line of the summary arm to the guard of the built program and see that the guard accepts it.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "The writer does not certify the text.",
+    "truths": [
+      "Each changed concept agrees with the code"
+    ],
+    "out_of_scope": [
+      "Product code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite"
+    ]
+  },
+  "behavior_change": false,
+  "regen_obligation_ack": "wave-barrier",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "pft-c10",
+    "outcome": "Changed concepts, pft-5 rules and delivery.md agree with the code; pft-9 verify green and the built guard accepts the principle line; nothing changed, no commit; checked at 45194bbd08bd12c7e7e5bc576680e0a2b2e61b65",
+    "files_changed": [
+      ".agents/skills/.bee-render.json",
+      ".agents/skills/bee-planning/SKILL.md",
+      ".agents/skills/bee-planning/references/cells.md",
+      ".agents/skills/bee-swarming/references/execute.md",
+      ".bee/bin/prompts/worker-cell.md",
+      ".bee/config.json",
+      ".bee/onboarding.json",
+      ".bee/playbooks/verb-shapes.md",
+      ".claude-plugin/skills/.bee-render.json",
+      ".claude-plugin/skills/bee-planning/SKILL.md",
+      ".claude-plugin/skills/bee-planning/references/cells.md",
+      ".claude-plugin/skills/bee-swarming/references/execute.md",
+      ".claude/skills/.bee-render.json",
+      ".claude/skills/bee-planning/SKILL.md",
+      ".claude/skills/bee-planning/references/cells.md",
+      ".claude/skills/bee-swarming/references/execute.md",
+      ".codex-plugin/skills/.bee-render.json",
+      ".codex-plugin/skills/bee-planning/SKILL.md",
+      ".codex-plugin/skills/bee-planning/references/cells.md",
+      ".codex-plugin/skills/bee-swarming/references/execute.md",
+      "docs/config-reference.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/history/principles-full-text/CONTEXT.md",
+      "docs/history/principles-full-text/delivery.md",
+      "docs/history/principles-full-text/plan.md",
+      "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/okf-profile/critical-bar.md",
+      "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+      "docs/knowledge/areas/workflow-state/dispatch.md",
+      "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md",
+      "docs/knowledge/patterns/20260825-a-guard-that-cannot-pass-teaches-agents-to-ack-it.md",
+      "packages/bee-rs/crates/bee/build.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+      "packages/bee-rs/crates/bee/src/hooks/cli_shape.rs",
+      "packages/bee-rs/crates/bee/src/principles.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/principle_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+      "packages/bee-rs/crates/bee/tests/knowledge_outcomes.rs",
+      "packages/bee-rs/crates/bee/tests/worker_skills_block.rs",
+      "packages/bee/playbooks/verb-shapes.md",
+      "packages/bee/prompts/worker-cell.md",
+      "skills/bee-planning/SKILL.md",
+      "skills/bee-planning/references/cells.md",
+      "skills/bee-swarming/references/execute.md"
+    ],
+    "deviations": [
+      "sync-ack: Read-only check cell: it changes no file and no behavior."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T02:28:48.010Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check — green:static — docs check only, exit 0, 0 OKF errors, 0 profile errors, 922 warnings",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-25T02:23:43.496Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "full suite and clippy of the brief proof command — the cell prohibits the full suite; the worktree record shows it green at 45194bbd0",
+      "scratch-repo run of a prepared summary prompt — the write guard refused the script (bee config guard); worker_skills_block and a direct guard check cover it",
+      "advisor consult — the session rule forbids starting agents"
+    ],
+    "unknowns": [
+      "the green suite result at 574b37a8a that delivery.md states; its record was replaced by the green one of 45194bbd0 before I read it",
+      "a principles_cap in the control root local overlay does not reach a worktree cell: read in the code, not run"
+    ],
+    "found": [
+      "the pft-9 action asked for a test that the guard refuses an unknown flag; no such test exists and the guard skips unknown flags for every command (hooks/cli_shape.rs:353)",
+      "the brief proof command contradicts the cell prohibition on the full suite"
+    ],
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/okf-profile/critical-bar.md",
+      "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+      "docs/knowledge/areas/workflow-state/dispatch.md",
+      "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md",
+      "docs/knowledge/patterns/20260825-a-guard-that-cannot-pass-teaches-agents-to-ack-it.md"
+    ],
+    "sync_ack": "Read-only check cell: it changes no file and no behavior.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "the first guard run also accepted a bad control, so I repeated it in full form with a control that must be refused"
+      }
+    ],
+    "commit_pending": "Read-only check cell: it changes no file, so it has no commit.",
+    "changed_lines": 40,
+    "report": {
+      "outcome": "Changed concepts, pft-5 rules and delivery.md agree with the code; pft-9 verify green and the built guard accepts the principle line; nothing changed, no commit; checked at 45194bbd08bd12c7e7e5bc576680e0a2b2e61b65",
+      "commit": "45194bbd08bd12c7e7e5bc576680e0a2b2e61b65",
+      "files": [
+        ".agents/skills/.bee-render.json",
+        ".agents/skills/bee-planning/SKILL.md",
+        ".agents/skills/bee-planning/references/cells.md",
+        ".agents/skills/bee-swarming/references/execute.md",
+        ".bee/bin/prompts/worker-cell.md",
+        ".bee/config.json",
+        ".bee/onboarding.json",
+        ".bee/playbooks/verb-shapes.md",
+        ".claude-plugin/skills/.bee-render.json",
+        ".claude-plugin/skills/bee-planning/SKILL.md",
+        ".claude-plugin/skills/bee-planning/references/cells.md",
+        ".claude-plugin/skills/bee-swarming/references/execute.md",
+        ".claude/skills/.bee-render.json",
+        ".claude/skills/bee-planning/SKILL.md",
+        ".claude/skills/bee-planning/references/cells.md",
+        ".claude/skills/bee-swarming/references/execute.md",
+        ".codex-plugin/skills/.bee-render.json",
+        ".codex-plugin/skills/bee-planning/SKILL.md",
+        ".codex-plugin/skills/bee-planning/references/cells.md",
+        ".codex-plugin/skills/bee-swarming/references/execute.md",
+        "docs/config-reference.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/history/principles-full-text/CONTEXT.md",
+        "docs/history/principles-full-text/delivery.md",
+        "docs/history/principles-full-text/plan.md",
+        "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/okf-profile/critical-bar.md",
+        "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md",
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+        "docs/knowledge/areas/workflow-state/dispatch.md",
+        "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md",
+        "docs/knowledge/patterns/20260825-a-guard-that-cannot-pass-teaches-agents-to-ack-it.md",
+        "packages/bee-rs/crates/bee/build.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+        "packages/bee-rs/crates/bee/src/hooks/cli_shape.rs",
+        "packages/bee-rs/crates/bee/src/principles.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/principle_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+        "packages/bee-rs/crates/bee/tests/knowledge_outcomes.rs",
+        "packages/bee-rs/crates/bee/tests/worker_skills_block.rs",
+        "packages/bee/playbooks/verb-shapes.md",
+        "packages/bee/prompts/worker-cell.md",
+        "skills/bee-planning/SKILL.md",
+        "skills/bee-planning/references/cells.md",
+        "skills/bee-swarming/references/execute.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — .bee/bin/bee knowledge check — green:static — docs check only, exit 0, 0 OKF errors, 0 profile errors, 922 warnings",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — the first guard run also accepted a bad control, so I repeated it in full form with a control that must be refused"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite and clippy of the brief proof command — the cell prohibits the full suite; the worktree record shows it green at 45194bbd0",
+        "scratch-repo run of a prepared summary prompt — the write guard refused the script (bee config guard); worker_skills_block and a direct guard check cover it",
+        "advisor consult — the session rule forbids starting agents"
+      ],
+      "unknowns": [
+        "the green suite result at 574b37a8a that delivery.md states; its record was replaced by the green one of 45194bbd0 before I read it",
+        "a principles_cap in the control root local overlay does not reach a worktree cell: read in the code, not run"
+      ],
+      "found": [
+        "the pft-9 action asked for a test that the guard refuses an unknown flag; no such test exists and the guard skips unknown flags for every command (hooks/cli_shape.rs:353)",
+        "the brief proof command contradicts the cell prohibition on the full suite"
+      ],
+      "patch_id": "0addf5c5fe8c0ddadd60c9f70bfc6a2e3f16f00d"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each changed concept agrees with the code",
+            "artifact": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T02:30:17.890Z",
+        "recorded_by": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 475726,
+    "cached": 3089763,
+    "total": 3565489,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 475726,
+        "cached": 3089763,
+        "total": 3565489
+      }
+    },
+    "jobs": [
+      "job-1798164066866-7369-1",
+      "job-1798165049741-79079-1",
+      "job-1798165424111-150064-1"
+    ]
+  }
+}
