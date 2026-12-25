@@ -73,17 +73,17 @@ A page `.bee/verify/verify-app/features/<feature>.md` has at most one fence with
 
 Input: the changed files since the merge base of `--base` and HEAD, with both names of a renamed file and each deleted file; in quick also the files that are not committed. Files in `.bee/` do not count, except `.bee/verify/`.
 
-A behavior is hit when a changed file matches its `paths` (`direct`), the `depends_on` of its page (`dependency`), or belongs to a package that a package with one of its files needs, through one step or more (`consumer`, with the path of packages). The package graph comes from `package.json` names with `dependencies`, `devDependencies` and `peerDependencies`, and from `path` dependencies of `Cargo.toml`. Another ecosystem uses `depends_on`.
+A behavior is hit when a changed file matches its `paths` (`direct`), the `depends_on` of its page or its own `e2e.when` (`dependency`), or belongs to a package that a package with one of its files needs, through one step or more (`consumer`, with the path of packages). The package graph comes from `package.json` names with `dependencies`, `devDependencies` and `peerDependencies`, and from `path` dependencies of `Cargo.toml`. Another ecosystem uses `depends_on`.
 
 A changed code file (the rule of `is_code_path`) that hits nothing is in `unmapped`.
 
-Gap kinds: `map_missing` (no page with a block), `page_invalid`, `no_data` (a page without a block), `stale_path` (a glob of a hit page matches no file at the candidate and the base), `unmapped`, `no_check`, `no_cost`, `no_e2e_check`, `map_weakened`.
+Gap kinds: `map_missing` (no page with a block), `page_invalid`, `no_data` (a page without a block), `stale_path` (a glob of a hit page matches no file at the candidate and the base), `unmapped`, `no_check`, `no_cost`, `no_e2e_check`, `map_weakened`. A gap is `{kind, feature, behavior, file, detail, open}`. `open` is false for `no_data`, for `no_cost`, and for `map_missing` when no code file changed; these are advice for upkeep. Each other gap is open.
 
 Quick selects from each hit behavior the checks that D4 permits, direct hits first, then the lowest `secs`, while the sum stays in the budget. Each other check is in `deferred` with one reason: `needs_e2e`, `cost_unknown`, `cost_high`, `cost_contradicted`, `over_budget`, `not_ready`, `full_only`. `cost_high` means a word of `starts` other than `build`, or a `secs` above the whole budget. The time limit of a quick check is the lower one of `timeout_secs` and the budget that is left. In affected and full a check with no `timeout_secs` has 900 seconds.
 
 Affected and full select all duties. The duties of affected for a hit behavior are its checks of the stage `affected` whose method is not `e2e`, and its `e2e` checks when a changed file matches `e2e.when`, or when `e2e.when` is absent, `risk` is `high` and the hit is `direct`. When `e2e.when` matches and there is no `e2e` check, the gap is `no_e2e_check`. An `e2e` check that is not selected is listed with `e2e_not_needed`. Full selects each check of each page.
 
-D10: when a behavior, a check, an `expect` item or an `e2e` rule of the base map is absent or different at the candidate, the plan keeps the duty of the base and adds the gap `map_weakened`, except when no file at the candidate matches the paths of that behavior. A block that only adds is no weakening. In affected the gap needs `--accept-map-change "<reason>" --approved-by <name>`; the result records both.
+D10: when a behavior, a check, an `expect` item or an `e2e` rule of the base map is absent or different at the candidate, the plan keeps the duty of the base and adds the gap `map_weakened`, except when no file at the candidate matches the paths of that behavior. A block that only adds is no weakening. In affected the gap needs `--accept-map-change "<reason>" --approved-by <name>`; the result records both, and the approval also drops the kept duty of the base. The same rule holds for a `verify.required` item of the config at the base that is absent or different at the candidate. Full uses `--base` with the main branch as the default.
 
 ### Cost scan
 
@@ -96,7 +96,7 @@ The scan reads the command and follows, to a depth of 5: shell scripts, `package
 | `bee verify impact [--stage quick\|affected\|full] [--base <ref>] [--files <a,b>]` | Prints the plan. Runs nothing and writes nothing. |
 | `bee verify quick [--base <ref>] [--files <a,b>] [--check <feature>/<check> --reason <text>]` | Runs the selected cheap checks in the present checkout. |
 | `bee verify affected --base <ref> [--request-id <id>] [--with-full-tests <reason>] [--fresh]` | Runs the missing duties on the committed candidate. |
-| `bee verify full [--fresh]` | Runs each check of each page, and `drive --full` of the one `control-*` script for the pages with no block. |
+| `bee verify full [--base <ref>] [--fresh]` | Runs each check of each page, and `drive --full` of the one `control-*` script for the pages with no block. |
 | `bee verify upkeep` | Reads the map and the newest full result. Writes nothing. |
 
 All accept `--json`. `--base` defaults to the main branch in impact and quick. Exit 0: `local_pass` or `verified` or `clean`. Exit 1: `local_fail`, `rejected` or `regression`. Exit 3: `local_incomplete`, `unverified` or `changes_needed`. Exit 2: usage or config. `impact` exits 0 when it can print a plan.
@@ -107,7 +107,7 @@ All accept `--json`. `--base` defaults to the main branch in impact and quick. E
 
 `{schema, stage, run_id, project, base, commit, snapshot, files, map:{state,gaps}, planned:[item], deferred:[item], tests, missing:[item], cost:{planned_secs, actual_ms, environments}, conclusion, reasons, next, resources, limits, policy, bee_version}`.
 
-An item: `{feature, behavior, entry, criteria, check, method, run, observe, why, cost:{secs,starts,basis}, state, reason, actual_ms, exit, evidence:[{path,sha256}], reused_from}`. `state` is `planned`, `passed`, `failed`, `unjudged`, `missing` or `deferred`.
+A required item of the config has `feature` null and its id in `behavior` and `check`. An item: `{feature, behavior, entry, criteria, check, method, run, observe, why, cost:{secs,starts,basis}, state, reason, actual_ms, exit, evidence:[{path,sha256}], reused_from}`. `state` is `planned`, `passed`, `failed`, `unjudged`, `missing` or `deferred`.
 
 - `failed` needs a stated expectation that did not hold, or a `fail` result line. A timeout, a cancel, a signal, a start error or a missing program is `missing`. For an item whose contract is the exit code, a nonzero exit is `failed`.
 - A check can also write result lines to `BEE_ACCEPTANCE_RESULTS` with evidence in `BEE_ACCEPTANCE_EVIDENCE`, in the form of harness-v32, with the behavior id as `case`. Then these lines count together with `expect`.
@@ -136,6 +136,7 @@ A run uses `.bee/verdict-runs/<run_id>/` of the main store with the owner record
 - Bee and the worker are one system user. A worker can write past each record.
 - The cost scan knows the signs of a list. A program that starts a stack in compiled code is seen only while it runs, and only on Linux.
 - The package graph knows JavaScript and Rust manifests.
+- A project that ignores `.bee/verify/` in git has no map at the base, so bee cannot see that its map got weaker.
 - The snapshot does not hold ignored build output. A check on a built program must build it or name `build`; `--fresh` runs it again.
 
 ## Read set
