@@ -43,6 +43,7 @@ The core journeys replace old tests that called internal functions, so a case ma
 - The runner keeps its runs and deletes nothing, because the machine policy forbids a script to delete a whole folder.
 - `cargo test` runs the journeys through `core_journeys.rs`, so CI runs them with no change of a workflow (remove-old-tests, decision 3c8f8828). Each run writes to its own folder `bee-core-journeys-<process id>` in the system temp folder and the test deletes nothing, so the machine or its CI host has to clear that folder. Rejected: the temp folder of cargo, which is on disk, is never cleared and grew by one whole run for each `cargo test`. On Windows it runs only the cases that the READMEs mark as able; no Windows run has proved that list.
 - A rule about repository text that lived beside a unit test now runs through the program in `repository_text_rules.rs`. Rules that only a direct function call could check went with the tests.
+- The release manifest rule accepts a checkout whose only defect is the unbuilt `.bee/bin/bee`, because git ignores that file and CI has none. While it accepted this only beside changed hashes, each release commit, where the hashes match, turned CI red.
 
 ## Purpose
 

@@ -91,7 +91,7 @@ pub(super) fn kill_group(_pid: u32) {}
 
 pub(super) fn remove_any(path: &Path) -> std::io::Result<()> {
     let done = match std::fs::symlink_metadata(path) {
-        Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
+        Ok(m) if m.is_dir() => std::fs::remove_dir_all(path).or_else(|_| remove_entries(path, None).and_then(|()| std::fs::remove_dir(path))),
         Ok(_) => std::fs::remove_file(path),
         Err(e) => Err(e),
     };
@@ -99,6 +99,15 @@ pub(super) fn remove_any(path: &Path) -> std::io::Result<()> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         other => other,
     }
+}
+
+fn remove_entries(dir: &Path, keep: Option<&str>) -> std::io::Result<()> {
+    let mut first = Ok(());
+    for entry in std::fs::read_dir(dir)? {
+        let done = entry.and_then(|entry| if keep.is_some_and(|name| entry.file_name() == name) { Ok(()) } else { remove_any(&entry.path()) });
+        first = first.and(done);
+    }
+    first
 }
 
 fn git(repo: &Path, args: &[&std::ffi::OsStr]) -> Option<String> {
@@ -291,12 +300,7 @@ fn run_ids(root: &Path) -> Vec<String> {
 }
 
 fn empty_out(dir: &Path) -> std::io::Result<()> {
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
-        if entry.file_name() != MARKER {
-            remove_any(&entry.path())?;
-        }
-    }
+    remove_entries(dir, Some(MARKER))?;
     remove_any(&dir.join(MARKER))?;
     std::fs::remove_dir(dir)
 }

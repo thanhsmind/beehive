@@ -896,7 +896,7 @@ fn a_live_run_is_known_by_its_lock_and_not_by_the_process_table() {
     assert!(!live.scratch.exists());
     assert_eq!(checkouts(&p), 1);
     assert!(running(&live.journey), "a process of another namespace was signalled");
-    assert!(Command::new("kill").args(["-KILL", "--", &format!("-{}", live.journey)]).status().unwrap().success());
+    assert!(Command::new("bash").args(["-c", "kill -s KILL -- \"-$1\"", "bash", &live.journey]).status().unwrap().success());
 }
 
 #[test]
@@ -950,11 +950,28 @@ fn a_folder_that_stays_is_named_and_no_case_of_the_run_passes() {
     p.submit(&a);
     let kept = p.base.join("kept.txt");
     let lines = [line("one", "pass"), line("two", "pass")];
-    let run = p.run_with(&a, &lines, &format!("mkdir \"$TMPDIR/locked\" && touch \"$TMPDIR/locked/file\" && chmod 500 \"$TMPDIR/locked\" && printf '%s' \"$TMPDIR/locked\" > '{}'", kept.display()));
+    let free = |name: &str| format!("for i in $(seq 40); do : > \"$TMPDIR/{name}-$i\"; done");
+    let run = p.run_with(&a, &lines, &format!("{} && mkdir \"$TMPDIR/locked\" && touch \"$TMPDIR/locked/file\" && {} && chmod 500 \"$TMPDIR/locked\" && printf '%s' \"$TMPDIR/locked\" > '{}'", free("before"), free("after"), kept.display()));
     assert_eq!(run["not_reclaimed"], true, "{run:#}");
     assert!(run["resources"]["entries_left"].as_u64().unwrap() > 0, "{run:#}");
     expect(&p.decide(), "unverified", &["not_reclaimed"]);
-    std::fs::set_permissions(std::fs::read_to_string(&kept).unwrap(), std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    let locked = PathBuf::from(std::fs::read_to_string(&kept).unwrap());
+    let scratch = locked.ancestors().find(|d| d.file_name().unwrap().to_string_lossy().starts_with("bee-acceptance-")).unwrap();
+    let mut left = Vec::new();
+    let mut open = vec![scratch.to_path_buf()];
+    while let Some(dir) = open.pop() {
+        for entry in std::fs::read_dir(dir).unwrap().map(Result::unwrap) {
+            if entry.file_type().unwrap().is_dir() {
+                open.push(entry.path());
+            }
+            left.push(entry.path());
+        }
+    }
+    left.sort();
+    let mut expected: Vec<PathBuf> = locked.ancestors().take_while(|d| *d != scratch).map(Path::to_path_buf).chain([locked.join("file"), scratch.join("bee-owner.json")]).collect();
+    expected.sort();
+    std::fs::set_permissions(&locked, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    assert_eq!(left, expected);
     assert_eq!(checkouts(&p), 1);
 }
 
