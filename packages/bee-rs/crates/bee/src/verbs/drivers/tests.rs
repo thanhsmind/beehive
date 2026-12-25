@@ -13581,6 +13581,48 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
     }
 
     #[test]
+    fn chosen_principles_above_the_cap_all_stay_in_full_and_leave_no_room_for_a_ranked_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = principles_root(&tmp, Some("0"));
+        let chosen: Vec<&str> = crate::principles::principle_ids().take(9).collect();
+        assert!(chosen.len() > crate::principles::PRINCIPLES_CAP_DEFAULT);
+        let block = cell_principles(&root, &root, &json!({"id": "c-1", "feature": "demo", "skills": chosen}));
+        assert_eq!(block.full, chosen);
+        assert!(!block.listed.is_empty(), "{block:?}");
+        assert!(block.listed.iter().all(|id| !chosen.contains(&id.as_str())), "{block:?}");
+    }
+
+    #[test]
+    fn an_index_row_with_no_embedded_text_is_listed_by_its_spoken_rule_in_the_full_arm() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = signalled_principles_root(&tmp);
+        let block = cell_principles(&root, &root, &json!({"id": "c-1", "feature": "demo"}));
+        assert_eq!(block.arm.as_str(), "full");
+        assert!(block.full.is_empty(), "{block:?}");
+        assert!(block.listed.contains(&"bee-principle-plain".to_string()), "{block:?}");
+        assert!(block.text.contains("  - `bee-principle-plain` — plain rule"), "{}", block.text);
+    }
+
+    #[test]
+    fn with_no_route_only_a_chosen_principle_gives_an_arm_and_another_skill_gives_none() {
+        for (id, arm, header) in [
+            ("bee-principle-the-deletion-test", "full", PRINCIPLES_HEADER),
+            ("local-one", "none", "Skills of this cell"),
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = skills_cell(&tmp, "0", &format!(r#"["{id}"]"#));
+            std::fs::remove_file(root.join(".bee/lanes/demo.json")).unwrap();
+            w(&root, "skills/local-one/SKILL.md", "---\nname: local-one\n---\n\nLocal body.\n");
+            let (prompt, record, _) = prepare_skills_cell(&root);
+            assert_eq!(record["principles_arm"], json!(arm), "{id}");
+            assert_eq!(record["skills_full"], json!([id]));
+            assert!(prompt.contains(&format!("### `{id}` (full text)")), "{prompt}");
+            assert!(prompt.contains(header), "{prompt}");
+            assert_eq!(prompt.contains(PRINCIPLES_HEADER), arm != "none", "{prompt}");
+        }
+    }
+
+    #[test]
     fn a_test_role_ranks_the_rows_signalled_for_it_first() {
         let tmp = tempfile::tempdir().unwrap();
         let root = principles_root(&tmp, Some("0"));
