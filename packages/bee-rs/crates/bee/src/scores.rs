@@ -234,8 +234,8 @@ impl Scorer {
             }
             labels.push(Label { value, description: field("description")?, score });
         }
-        let passing_score = number(&map, "passing_score").map_err(&fail)?;
-        let sampling_rate = number(&map, "sampling_rate").map_err(&fail)?;
+        let passing_score = number(&map, "passing_score").map_err(fail)?;
+        let sampling_rate = number(&map, "sampling_rate").map_err(fail)?;
         let self_improvement = match map.get("self_improvement") {
             None => false,
             Some(Node::Scalar(s)) if s == "true" || s == "false" => s == "true",
