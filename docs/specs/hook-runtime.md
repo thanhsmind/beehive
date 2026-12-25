@@ -133,7 +133,7 @@ the anchor whose block it sits in.
 | P6 | [docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md](../knowledge/areas/hook-runtime/write-guard-request-shapes.md) | batch guard — `extractApplyPatchTargets` |
 | P7 | [docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md](../knowledge/areas/hook-runtime/write-guard-request-shapes.md) | CLI-shape guard including 3-token verb resolution |
 | P8 | [docs/knowledge/areas/hook-runtime/governed-paths-and-the-intake-gate.md](../knowledge/areas/hook-runtime/governed-paths-and-the-intake-gate.md) | always-writable set — `GATE_ALLOWED_PREFIXES` and the close-time nudge's mirror |
-| P9 | [docs/knowledge/areas/hook-runtime/health-checks-and-proof-surfaces.md](../knowledge/areas/hook-runtime/health-checks-and-proof-surfaces.md) | hook-contract, write-guard and model-guard suites plus the parity check |
+| P9 | [docs/knowledge/areas/hook-runtime/health-checks-and-proof-surfaces.md](../knowledge/areas/hook-runtime/health-checks-and-proof-surfaces.md) | hook-contract, write-guard and model-guard suites plus the parity check (gone) |
 | P10 | [docs/knowledge/areas/hook-runtime/delivery-targets-and-the-fallback-command.md](../knowledge/areas/hook-runtime/delivery-targets-and-the-fallback-command.md) | package/fallback distribution proof |
 | P11 | [docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md](../knowledge/areas/hook-runtime/hook-source-exclusivity.md) | parity evidence — codex-hook-state-parity cells and reports |
 | P12 | [docs/knowledge/areas/hook-runtime/hook-source-exclusivity.md](../knowledge/areas/hook-runtime/hook-source-exclusivity.md) | evidence — codex-runtime-parity red baseline, cell reports, commits |

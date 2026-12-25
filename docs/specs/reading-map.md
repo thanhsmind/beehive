@@ -149,9 +149,9 @@ before this file when you do not yet know which area you are in.
 
 - The workflow's skills themselves (`skills/bee-*`) have no area
   specs by convention. Their contracts live in `docs/07-contracts.md` and in each skill's own
-  `SKILL.md` (creation logs under `docs/decisions/skills/`); `scripts/render_openai_metadata.mjs`
+  `SKILL.md` (creation logs under `docs/decisions/skills/`); `skills/bee-writing-skills/scripts/render_openai_metadata.mjs`
   projects each canonical frontmatter identity into `agents/openai.yaml` for Codex, and its
-  `--check` mode guards drift. The self-improvement loop itself is a maintainer guide,
+  `--check` mode compares them when a person runs it; no automatic check runs it. The self-improvement loop itself is a maintainer guide,
   `docs/handbook/evolving.md`. The self-improvement *process* behavior is specced in
   `docs/knowledge/areas/feedback-digest/ranking-and-self-improvement.md` (B5).
 - `docs/specs/system-overview.md` exists only as a fenced, empty placeholder: the overview is not written, and it

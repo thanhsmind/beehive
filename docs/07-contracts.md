@@ -244,7 +244,7 @@ Common prologue for every hook: read stdin fully (may be empty), `findRepoRoot(c
 
 ### OpenAI skill metadata projection
 
-`skills/bee-*/SKILL.md` frontmatter is the canonical identity and trigger-description source for both runtimes. `scripts/render_openai_metadata.mjs` deterministically projects each live bee skill to `skills/bee-*/agents/openai.yaml`: `interface.display_name` comes from the hyphenated `name`, `interface.short_description` comes from the folded `description`, and `policy.allow_implicit_invocation` is always `true`. Independent descriptions, default prompts, and workflow prose in the projection are prohibited.
+`skills/bee-*/SKILL.md` frontmatter is the canonical identity and trigger-description source for both runtimes. `skills/bee-writing-skills/scripts/render_openai_metadata.mjs` deterministically projects each live bee skill to `skills/bee-*/agents/openai.yaml`: `interface.display_name` comes from the hyphenated `name`, `interface.short_description` comes from the folded `description`, and `policy.allow_implicit_invocation` is always `true`. Independent descriptions, default prompts, and workflow prose in the projection are prohibited.
 
 Run the renderer without arguments to regenerate every projection and with `--check` to verify the tree. Check mode exits non-zero and names the first class of drift as `MISSING`, `STALE`, `ORPHAN`, or `MALFORMED`; the canonical library suite invoked this check until the Node runtime went on 2026-08-02; no automatic check compares the projections now.
 

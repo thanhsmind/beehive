@@ -11,11 +11,11 @@ This area's current truth now lives in the knowledge bundle:
 (okf-foundation D20/D29/D37). Two concepts, split by TOPIC rather than the old
 spec's headings: `suite-topology-and-discovery.md` owns how suites are shaped
 and found — per-module suites with no monolith, the shared fixture helper,
-convention-based discovery, the loud deletion guard, and Windows CI proving
-the real suites through that same discovery mechanism; `concurrency-and-
+convention-based discovery, the loud deletion guard, and how Windows CI once
+proved the real suites through that discovery (those suites are gone); `concurrency-and-
 hermetic-runs.md` owns how a run itself stays safe — locked atomic-swapped
-regeneration, multi-worker checkout etiquette, and hermetic construction
-proven by deterministic race and isolation suites. This path stays alive as a
+regeneration, multi-worker checkout etiquette, and hermetic construction,
+once proven by race and isolation suites that are gone. This path stays alive as a
 pointer stub — it is never deleted in this feature (D20) — and the anchor map
 below sends every numbered anchor the old spec exposed to the concept that now
 owns it, so existing citations keep resolving.
