@@ -136,11 +136,12 @@ const MANUAL_BINARIES_RUN: Run = Run {
 
 struct World {
     dir: tempfile::TempDir,
+    wait_secs: &'static str,
 }
 
 impl World {
     fn new() -> World {
-        let world = World { dir: tempfile::tempdir().unwrap() };
+        let world = World { dir: tempfile::tempdir().unwrap(), wait_secs: "60" };
         world.write("bin/gh", FAKE_GH);
         std::fs::set_permissions(world.path("bin/gh"), std::fs::Permissions::from_mode(0o755))
             .unwrap();
@@ -199,7 +200,7 @@ impl World {
             .env("PATH", path)
             .env("STATE", self.dir.path())
             .env("GH_REPO", "owner/repo")
-            .env("CI_RESULT_WAIT_SECS", "1")
+            .env("CI_RESULT_WAIT_SECS", self.wait_secs)
             .env("CI_RESULT_POLL_SECS", "0")
             .envs(workflow_env(&payload))
             .output()
@@ -606,7 +607,7 @@ fn a_release_that_is_not_there_yet_is_waited_for() {
 
 #[test]
 fn a_release_that_never_comes_ends_the_wait_and_keeps_the_bug() {
-    let world = World::new();
+    let world = World { wait_secs: "1", ..World::new() };
     std::fs::remove_file(world.path("notes")).unwrap();
     let stderr = world.run(&TAG_RUN);
     assert!(stderr.contains("no public release v1.2.0"), "{stderr}");

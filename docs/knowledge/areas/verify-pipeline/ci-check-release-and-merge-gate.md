@@ -62,6 +62,8 @@ For a Release binaries run the version tag that ends `display_title` comes befor
 
 Its concurrency group is per head branch with `queue: max`. The default queue keeps one pending run, so the three workflows of one tag would drop one of them and its bug. A wait for a release that is not there yet holds the group for up to 30 minutes.
 
+The wait limit is counted in whole clock seconds, so a limit of N seconds can end after little more than N-1. A test that expects the release to appear therefore sets a limit far above its run time; only the test of a release that never comes sets one second. With one second in every run, `a_release_that_is_not_there_yet_is_waited_for` failed now and then, when the clock changed second right after the start.
+
 A run that is not a `v*` tag run, a nightly or a manual run files nothing. A `v*` push is taken as a tag run by the form of the name.
 
 GitHub gives `cancelled` to a run whose job passed its time limit, the same word as for a run that a newer run replaced. Only the annotations of the job tell them apart. So `ci-result` reads them: a time limit counts as red and files a bug, and a replaced run stays `no result`. When the annotations cannot be read, the script says so in its log. Not verified on GitHub: the text of the annotation that the script looks for.
