@@ -2,7 +2,7 @@
   "feature": "ci-red-2-139",
   "lane": "small",
   "decisions": [
-    "a67cd370-df31-4cae-a0f4-d7d45e6e27c5"
+    "2cd346ab-c094-4ea4-b98f-b5684057513d"
   ],
   "affects_skills": [],
   "affects_specs": [],
@@ -10,13 +10,15 @@
   "regen_obligation_ack": "wave-barrier",
   "behavior_change": false,
   "id": "cir-1",
-  "title": "Remove each entry that can go and make the red tests independent of the machine",
+  "title": "Take back the new cleanup and make the red tests independent of the machine",
   "role": "code",
   "deps": [],
   "files": [
     "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
     "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
-    "packages/bee-rs/crates/bee/tests/repository_text_rules.rs"
+    "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+    "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+    "docs/history/ci-red-2-139/CONTEXT.md"
   ],
   "read_first": [
     "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
@@ -24,36 +26,157 @@
     "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
     "docs/history/ci-red-2-139/CONTEXT.md"
   ],
-  "action": "Three repairs. (1) scratch.rs: remove_any and empty_out stop at the first entry that they cannot remove, so a checkout can stay because of a locked neighbour. Make them go on with the other entries and give back the first error at the end. Follow no symbolic link: remove the link itself. Keep the marker file of empty_out until all other entries are gone. Keep the meaning of NotFound. Keep the code small. (2) verdict_acceptance_contract.rs: make a_folder_that_stays_is_named_and_no_case_of_the_run_passes fail on the old code in each folder order, for example with many free files beside the locked folder, and check that only the locked folder, its file and its parents stay. Show the red run on the old code first. In a_live_run_is_known_by_its_lock_and_not_by_the_process_table send the signal to the process group in a form that works with util-linux and with procps, for example the built-in kill of bash with `-s KILL -- -<group>`; still check that it succeeded. (3) repository_text_rules.rs: the manifest test must pass when the stored manifest matches and only the file .bee/bin/bee is not in the checkout, as in CI. It must still fail for each missing or added shipped file and for each other MISSING line. Prove (3) with a run in which .bee/bin/bee is not visible, for example a git archive or a clone of the tree under .bee/tmp. Write no code comments. Commit with the trailer cell: cir-1. Never push.",
+  "action": "Rework of commit 2150cbbd4 in a new commit on top. (1) scratch.rs: take back the change, so that the file is equal to the file of tag v2.139.0. The walk by path deleted files outside the scratch folder in 22 of 800 runs. (2) verdict_acceptance_contract.rs, a_folder_that_stays_is_named_and_no_case_of_the_run_passes: keep the many free files and the checks of not_reclaimed, entries_left and the unverified verdict. Remove the check of the exact list of entries that stay and the direct check of the checkouts, because the order of the folder decides them. After the locked folder is free again, run `bee verdict reclaim --run-id <run>` and check that the run is in reclaimed, the scratch folder is gone and one checkout is left. (3) a_live_run_is_known_by_its_lock_and_not_by_the_process_table: CI still fails at the last kill. The test names the group with the pid that the script prints ($$). On Ubuntu sh is dash and can start the script as a child of the group leader, so that pid is not a group. Take the group from journey.pid of the owner record, which is the pid of the started child. Read it before the record is changed. Check that no other line of the file uses the script pid as a group. This machine has no dash: to prove the cause, start the journey in a way that makes the script a child, for example a temporary command `sh journeys/replay.sh; true` in the plan of a scratch copy, show the red run with the old line and the green run with the new line. (4) repository_text_rules.rs stays as it is in 2150cbbd4. (5) verdict-protocol.md: replace the line of ci-red-2-139 C1 with the rule C2: why the cleanup does not go on by path after an error, with the numbers, and that reclaim takes the rest. CONTEXT.md: change the row C1 to C2 and add the new causes. Write no code comments. Commit with the trailer cell: cir-1. Never push.",
   "must_haves": {
     "truths": [
-      "A locked entry does not keep a free neighbour or a git checkout",
-      "The manifest test passes in a checkout with no .bee/bin/bee and a matching manifest",
-      "The stricter folder test fails on the old code"
+      "scratch.rs is equal to the file of v2.139.0",
+      "The folder test does not depend on the order of the folder",
+      "The lock test passes when the script is a child of the group leader",
+      "The manifest test passes in a checkout with no .bee/bin/bee and a matching manifest"
     ],
-    "why": "CI is red on the release commit.",
+    "why": "CI is red on the release commit, and the first repair could delete user files.",
     "prohibitions": [
       "No code comment",
-      "No assertion weakened",
+      "No product code change against v2.139.0",
       "No push"
     ],
     "out_of_scope": []
   },
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": "cir-w1",
+    "worker": "cir-w3",
     "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+      "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "docs/history/ci-red-2-139/CONTEXT.md"
+    ],
+    "deviations": [
+      "sync-ack: The two concepts that own the changed rules are updated in the commits of this cell; the others state nothing that changed"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-25T15:19:20.930Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "the leader ran it on a7a2f5c67, 4 and 30 passed; the worker ran the full suite and clippy, 141 passed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
     "claim_session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
-    "verify_command": null,
-    "claimed_at": "2026-12-25T14:55:20.261Z"
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract --test repository_text_rules",
+    "claimed_at": "2026-12-25T15:12:58.314Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "The two concepts that own the changed rules are updated in the commits of this cell; the others state nothing that changed",
+    "mistakes": [
+      {
+        "wrong": "The leader named the kill program as the cause of the red lock test with no proof",
+        "better": "make the test print the reason of the failure first",
+        "fix_at": "none"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-reproduce-first",
+        "changed": "made the script a child of the group leader to show the red lock test before the edit"
+      }
+    ],
+    "changed_lines": 47,
+    "report": {
+      "outcome": "The cleanup is again the code of v2.139.0, and the three red tests do not depend on the machine",
+      "commit": "a7a2f5c67",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+        "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "docs/history/ci-red-2-139/CONTEXT.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract --test repository_text_rules — green:unit — the leader ran it on a7a2f5c67, 4 and 30 passed; the worker ran the full suite and clippy, 141 passed",
+      "deviations": [],
+      "patch_id": "388b3360cc0173d2c44af0568b8216e11bfb7121"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-25T15:12:57.222Z",
+    "reopened_reason": "cir-2 proved that the new cleanup can delete files outside the scratch folder, and CI shows a second cause for the lock test",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "scratch.rs is equal to the file of v2.139.0",
+            "artifact": "git diff v2.139.0 a7a2f5c67 -- packages shows no product file; packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs"
+          },
+          {
+            "requirement": "The folder test does not depend on the order of the folder",
+            "artifact": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+          },
+          {
+            "requirement": "The lock test passes when the script is a child of the group leader",
+            "artifact": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+          },
+          {
+            "requirement": "The manifest test passes in a checkout with no .bee/bin/bee and a matching manifest",
+            "artifact": "packages/bee-rs/crates/bee/tests/repository_text_rules.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T15:24:45.345Z",
+        "recorded_by": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+        "commit_diff": "checked"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "scratch.rs is equal to the file of v2.139.0",
+            "artifact": "git diff v2.139.0 a7a2f5c67 -- packages shows no product file; packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs"
+          },
+          {
+            "requirement": "The folder test does not depend on the order of the folder",
+            "artifact": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+          },
+          {
+            "requirement": "The lock test passes when the script is a child of the group leader",
+            "artifact": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+          },
+          {
+            "requirement": "The manifest test passes in a checkout with no .bee/bin/bee and a matching manifest",
+            "artifact": "packages/bee-rs/crates/bee/tests/repository_text_rules.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T15:25:54.864Z",
+        "recorded_by": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 158841,
+    "cached": 1756831,
+    "total": 1915672,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 158841,
+        "cached": 1756831,
+        "total": 1915672
+      }
+    },
+    "jobs": [
+      "job-1798210524124-78353-1",
+      "job-1798211581623-87061-1"
+    ]
   }
 }

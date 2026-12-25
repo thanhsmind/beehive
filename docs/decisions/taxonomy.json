@@ -1194,6 +1194,7 @@
     "contract:core-journeys",
     "remove-old-tests",
     "contract:acceptance-v32",
-    "contract:release-2-139-0-published"
+    "contract:release-2-139-0-published",
+    "contract:ci-red-2-139-repair"
   ]
 }

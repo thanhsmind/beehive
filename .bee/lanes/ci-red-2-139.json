@@ -14,12 +14,7 @@
   "next_action": "Continue bee-exploring for \"ci-red-2-139\" (lane).",
   "created_at": "2026-12-25T14:54:59.836Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "[7] packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
-    "asked_at": "2026-12-25T14:55:35.747Z",
-    "session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7"
-  },
+  "waiting_on": null,
   "route": {
     "class": "bugfix",
     "lane": "small",
@@ -472,5 +467,14 @@
         }
       ]
     }
+  },
+  "merge_ready": {
+    "since": "2026-12-25T15:25:54.754Z",
+    "branch": "wt/ci-red-2-139",
+    "worktree_id": "ci-red-2-139",
+    "uat": "pending",
+    "blocked_by": [
+      "leader-check"
+    ]
   }
 }

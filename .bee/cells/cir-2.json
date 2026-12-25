@@ -2,7 +2,7 @@
   "feature": "ci-red-2-139",
   "lane": "small",
   "decisions": [
-    "a67cd370-df31-4cae-a0f4-d7d45e6e27c5"
+    "2cd346ab-c094-4ea4-b98f-b5684057513d"
   ],
   "affects_skills": [],
   "affects_specs": [],
@@ -24,11 +24,12 @@
     "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
     "docs/history/ci-red-2-139/CONTEXT.md"
   ],
-  "action": "You did not write the change. Read CONTEXT.md and the diff of cir-1. Check that the cleanup cannot leave the scratch folder: a symbolic link to a folder outside is removed as a link and its target stays; a missing entry is no error; the marker stays while an entry stays; the first error comes back. Check that the manifest test still fails for a missing or an added shipped file. Run the cell verify one time, and then the test verdict_acceptance_contract three more times to look for an unstable result. Run also a check in a copy with no .bee/bin/bee. Report a gap as [BLOCKED]. Change no product code. You may add a contract test only for a material gap. Write no code comments. Never push.",
+  "action": "You did not write the change. Read CONTEXT.md and the diff from v2.139.0 to HEAD. Check that scratch.rs is equal to the file of v2.139.0 and that no other product code changed. Check that the folder test checks not_reclaimed, the unverified verdict and the later reclaim, and does not depend on the folder order. Check that the lock test passes when the script is a child of the group leader (for example `sh journeys/replay.sh; true` in a scratch copy) and that it still finds a run that reclaims a live run. Check that the manifest test still fails for a missing or an added shipped file and passes in a copy with no .bee/bin/bee. Run the cell verify one time, then the test verdict_acceptance_contract three more times. Report a gap as [BLOCKED]. Change no product code. Write no code comments. Never push.",
   "must_haves": {
     "truths": [
-      "The cleanup never follows a link out of the scratch folder",
-      "The repeated runs give the same result"
+      "No product code differs from v2.139.0",
+      "The repeated runs give the same result",
+      "The lock test does not depend on the shell of the machine"
     ],
     "why": "The writer does not certify the change.",
     "prohibitions": [
@@ -37,20 +38,84 @@
     ],
     "out_of_scope": []
   },
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
+    "worker": "cir-w4",
     "outcome": null,
     "files_changed": [],
-    "deviations": [],
+    "deviations": [
+      "No commit: the check changed no file",
+      "sync-ack: The check changed no file"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-25T15:25:54.724Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
+    "verification_evidence": "each of the three old tests is red in the same setup and the new ones are green; 4 and 30 passed, and 3 repeats; CI 51805908637 and Windows 51805908598 are green on a7a2f5c67",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract --test repository_text_rules",
+    "claimed_at": "2026-12-25T15:19:21.509Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "The check changed no file",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "report": {
+      "outcome": "No gap: the product code equals v2.139.0 and the three tests hold in each setup",
+      "files": [],
+      "commit": "none",
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract --test repository_text_rules — green:red-first — each of the three old tests is red in the same setup and the new ones are green; 4 and 30 passed, and 3 repeats; CI 51805908637 and Windows 51805908598 are green on a7a2f5c67",
+      "deviations": [
+        "No commit: the check changed no file"
+      ]
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No product code differs from v2.139.0",
+            "artifact": "git diff v2.139.0 a7a2f5c67 names no file under packages/bee-rs/crates/bee/src"
+          },
+          {
+            "requirement": "The repeated runs give the same result",
+            "artifact": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+          },
+          {
+            "requirement": "The lock test does not depend on the shell of the machine",
+            "artifact": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T15:26:02.586Z",
+        "recorded_by": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7"
+      }
+    ]
+  },
+  "usage": {
+    "new": 154474,
+    "cached": 977777,
+    "total": 1132251,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 154474,
+        "cached": 977777,
+        "total": 1132251
+      }
+    },
+    "jobs": [
+      "job-1798211289511-85808-1",
+      "job-1798211964677-92041-1"
+    ]
   }
 }
