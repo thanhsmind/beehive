@@ -21,7 +21,7 @@ architect skipped: the shape copies patterns of this repo, the verdict store and
 | D2 three modes, default off | bac-2, bac-4 |
 | D3 plan before code, changes need a reason and an approver | bac-2, bac-3 |
 | D4 submit names the candidate | bac-2, bac-3 |
-| D5 registered runner | bac-2 |
+| D5 registered runner | bac-2, bac-11 |
 | D6 decision table | bac-3 |
 | D7 unstable case | bac-3 |
 | D8 four states apart | bac-3 |
@@ -30,7 +30,7 @@ architect skipped: the shape copies patterns of this repo, the verdict store and
 | D11 agent rules | bac-6 |
 | D12 journeys before the code | bac-5, bac-8 |
 | D13 web trial | bac-9, bac-8 |
-| D14 four sample tasks | bac-6, bac-8 |
+| D14 four sample tasks | bac-6, bac-8, bac-12 |
 | PRD 7 inventory | bac-7 |
 | CI is red today | bac-1 |
 
@@ -40,9 +40,9 @@ A `read` row quotes the line at its anchor. A `ran` row quotes output of the com
 
 | # | Claim | Label | Anchor | Verbatim evidence |
 |---|-------|-------|--------|-------------------|
-| 1 | One function decides each request, so a planned request can use it too. | read | packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs:154 | fn decide_request(root: &Path, req: &Request) -> Value { |
+| 1 | One function decides each request, so a planned request can use it too. | read | packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs:228 | fn decide_request(root: &Path, req: &Request) -> Value { |
 | 2 | An artifact carries no build sha, so an old file can pass on a new build. | read | packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs:20 | fn found(outcome: Outcome, reason: Option<&'static str>) -> Seen { |
-| 3 | A late result is found by its issue time only, never by the build. | read | packages/bee-rs/crates/bee/src/verbs/verdict/store.rs:159 | pub fn is_late(root: &Path, req: &Request) -> bool { |
+| 3 | A late result is found by its issue time only, never by the build. | read | packages/bee-rs/crates/bee/src/verbs/verdict/store.rs:195 | pub fn is_late(root: &Path, req: &Request) -> bool { |
 | 4 | A detached worktree at one sha exists and can be used again. | read | packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs:248 | impl TempWorktree { |
 | 5 | The merge has a door with off, observe and enforce to copy. | read | packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs:13 | pub(crate) fn decide(mode: MergeMode, id: &str, head: &str, verdict: &Result<Report, String>) -> Decision { |
 | 6 | The write guard has one list of store files, and the verdict files are not in it. | read | packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs:76 | pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> { |
@@ -63,7 +63,7 @@ A `read` row quotes the line at its anchor. A `ran` row quotes output of the com
 
 One decision path. `decide` builds a request from the locked plan, the current candidate and the newest run, and gives it to the function that `check` uses. The runner is a verb, not a service. The mode is one config key.
 
-Waves: bac-1, bac-5, bac-6, bac-7 and bac-9 together. Then bac-2, bac-3 and bac-4 in a row, because they share the verdict module and the registry, and because the journeys of bac-5 must exist first. Then bac-10. Then bac-8, because the one tester reads the final documents too. The merge into main comes after the report to the supervisor.
+Waves: bac-1, bac-5, bac-6, bac-7 and bac-9 together. Then bac-2, bac-3 and bac-4 in a row, because they share the verdict module and the registry, and because the journeys of bac-5 must exist first. Then bac-10. Then bac-8, because the one tester reads the final documents too. bac-8 found four gaps and could not close D14, so bac-11 repairs the gaps and bac-12, a fresh Verifier, plans the four tasks and proves the repaired build. The merge into main comes after the report to the supervisor.
 
 Rejected: a new `bee acceptance` group with its own store, because two verdicts would exist. A signature on each run record, because a worker of the same user can read the key. Enforce at once, because the PRD asks for an observed trial.
 
@@ -398,7 +398,7 @@ Epic map: runner (bac-2), decision (bac-3), door (bac-4), proof written first (b
   ],
   "regen_obligation_ack": "wave-barrier",
   "judge_obligation_ack": "the leader records a judge verdict",
-  "action": "Build `verdict decide`, `revoke` and `report`, and change `check`, `show` and `criteria lock` for a planned request id, exactly as the section Contract: acceptance-cli states (D4, D6 to D9). There is one decision path: decide builds a request and calls the function that check calls. When the build is done, run `.bee/verify/acceptance/run-journeys --only E01,E02,E03,E04,E05,P03` on it. When a journey differs from the contract, stop with [BLOCKED]; never edit a journey. For a planned request the plan supplies the criteria, the CI block and the UAT rule, the request supplies none of them. A verdict on a build that is not the current candidate is stored stale with `superseded_candidate`. A run record whose digest differs from its index row gives `run_record_changed`. UAT acceptance and the approval of a late criteria change need a gate record with actor user. The bool reader of uat.rs has no actor: read `gates.<name>.actor` and its time from the workflow record of the feature, and refuse when it is absent. Write one plain sentence and one next step for each reason code in report.rs, in one table that the compiler keeps complete. Every r3 field and each result for a request id with no plan stay as they are: fixtures F01 to F15 stay green with no edit. Do not write a test for each function.",
+  "action": "Build `verdict decide`, `revoke` and `report`, and change `check`, `show` and `criteria lock` for a planned request id, exactly as the section Contract: acceptance-cli states (D4, D6 to D9). There is one decision path: decide builds a request and calls the function that check calls. When the build is done, run `.bee/verify/acceptance/run-journeys --only E01,E02,E03,E04,E05,P03` on it. When a journey differs from the contract, stop with [BLOCKED]; never edit a journey. For a planned request the plan supplies the criteria, the CI block and the UAT rule, the request supplies none of them. A verdict on a build that is not the current candidate is stored stale with `superseded_candidate`. A run record whose digest differs from its index row gives `run_record_changed`. UAT acceptance and the approval of a late criteria change need a gate record with actor user. The bool reader of uat.rs has no actor: read `gates.<name>.actor` and its time from the workflow record of the feature, and refuse when it is absent. Write one plain sentence and one next step for each reason code in report.rs, in one table that the compiler keeps complete. Every r3 field and each result for a request id with no plan stay as they are: fixtures F01 to F15 stay green with no edit. Do not write a test for each function. A run record with `journeys[].unreadable_lines` above 0 gives `runner_error` for each criterion that the journey covers and never verified: a broken results line can hide a failed case. Extend the plan type of plan.rs with the fields that decide reads (criterion text and required, ci, uat_required, feature); parse them once. `verdict criteria lock` for a planned request id is refused as the contract states. The report of bac-2 is commit 0ef462752.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol && bash .bee/verify/acceptance/run-journeys --build --only E01,E02,E03,E04,E05,P03 --out .bee/tmp/bac-3-journeys",
   "must_haves": {
    "why": "The owner needs a decision that a worker report, an old result or a skipped case cannot turn green.",
@@ -732,7 +732,7 @@ Epic map: runner (bac-2), decision (bac-3), door (bac-4), proof written first (b
   ],
   "regen_obligation_ack": "wave-barrier",
   "judge_obligation_ack": "the leader records a judge verdict",
-  "action": "You are the Verifier. Build the binary with scripts/own-profile.sh and run .bee/verify/acceptance/run-journeys on it, with --old-bee .bee/bin/bee. A difference is a finding: return [BLOCKED] with the case, the expected and the actual text and the way to repeat it. Never change an expected value to match the code. A fault of the journey script itself is repaired with a line in the README that shows old and new. Then write one contract test file for the interface that takes evidence and returns the decision. It meets the three conditions of PRD 3.2. It drives the real binary and covers only combinations that E01 to E06 do not reach: right build with a wrong criteria revision, an unregistered executor, a failure beside a gap, a repeated run id, a reused event id after a new candidate, a changed and a missing run record, an unstable case and an empty commit after it, a timeout, an evidence path that leaves its directory, a merge in enforce on another head and with no plan, and the refusals of plan lock. For P0-01, write four plans under reports/p01 for four small sample tasks (a feature, a bug, a refactor, a document) from the template in .bee/expertise/behavior-acceptance.md only, and lock each with the new binary; none may name unit, integration or coverage. Run the plan of .bee/verify/acceptance-web through `verdict run` and `decide`, once good and once with one seeded fault. Write reports/e01-e06.md for a reader who did not see the code: for each case what was done, what should be seen, what was seen, the decision and the evidence path, then the figures, then what did not run. Say first that CI was a fake `gh`. Put a Vietnamese summary at the top and the whole report of E03 in it. Commit all files. Only then lock acceptance-plan.json with the new binary, submit HEAD, run and decide it, and give the run id and the verdict in your result, not in a new commit. Call that last run a demonstration, because the build under test also decides. Add the test_impact rule of the new test file.",
+  "action": "You are the Verifier. Build the binary with scripts/own-profile.sh and run .bee/verify/acceptance/run-journeys on it, with --old-bee .bee/bin/bee. A difference is a finding: return [BLOCKED] with the case, the expected and the actual text and the way to repeat it. Never change an expected value to match the code. A fault of the journey script itself is repaired with a line in the README that shows old and new. Then write one contract test file for the interface that takes evidence and returns the decision. It meets the three conditions of PRD 3.2. It drives the real binary and covers only combinations that E01 to E06 do not reach: right build with a wrong criteria revision, an unregistered executor, a failure beside a gap, a repeated run id, a reused event id after a new candidate, a changed and a missing run record, an unstable case and an empty commit after it, a timeout, an evidence path that leaves its directory, a merge in enforce on another head and with no plan, and the refusals of plan lock. For P0-01, write four plans under reports/p01 for four small sample tasks (a feature, a bug, a refactor, a document) from the template in .bee/expertise/behavior-acceptance.md only, and lock each with the new binary; none may name unit, integration or coverage. Run the plan of .bee/verify/acceptance-web through `verdict run` and `decide`, once good and once with one seeded fault. Write reports/e01-e06.md for a reader who did not see the code: for each case what was done, what should be seen, what was seen, the decision and the evidence path, then the figures, then what did not run. Say first that CI was a fake `gh`. Put a Vietnamese summary at the top and the whole report of E03 in it. Commit all files. Do not lock acceptance-plan.json on the main store: the main checkout still has the mode off. The leader runs that demonstration after your commit, in a separate local clone. The branch is not pushed, so no real CI run exists for it: say so. Run the slow independent parts at the same time (`--only` with its own `--out` for each group of cases, at most 3 at once), then run the whole set once without `--only` for the figures. You are also the judge of bac-2 (0ef462752), bac-3 (033e6d48c) and bac-4 (ac4853d20), which another worker wrote. Judge each cell against its truths and the contract in CONTEXT.md from what you ran and read. In your report give one fenced block for each cell whose info string is `json <cell-id>`, shape {\"schema\":\"judge-verdict/1\",\"verdict\":\"PASS|NEEDS_REVISION\",\"checks\":[{\"id\",\"status\":\"PASS|FAIL\",\"evidence\",\"failure_signature\" on a FAIL}],\"fixability\":\"automatic|authority\",\"confidence\"}; read cells/judge.rs for the exact words. Say plainly what you did not check. Add the test_impact rule of the new test file.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/bac-8-journeys",
   "must_haves": {
    "why": "A code worker never certifies its own work.",
@@ -868,6 +868,131 @@ Epic map: runner (bac-2), decision (bac-3), door (bac-4), proof written first (b
    "out_of_scope": [
     "code",
     "skills/"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed",
+    "No bee state edited by hand",
+    "No push, no release, no change of a CI workflow"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "feature": "behavior-acceptance",
+  "lane": "high-risk",
+  "decisions": [
+   "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+   "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "id": "bac-11",
+  "title": "Close the four gaps that the Verifier found in the runner and the report",
+  "role": "code",
+  "deps": [
+   "bac-8"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+   "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+   "docs/history/behavior-acceptance/CONTEXT.md",
+   "expertise/behavior-acceptance.md",
+   ".bee/expertise/behavior-acceptance.md"
+  ],
+  "read_first": [
+   "docs/history/behavior-acceptance/CONTEXT.md",
+   "docs/history/behavior-acceptance/reports/e01-e06.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-single-source-of-truth"
+  ],
+  "action": "The section Findings of e01-e06.md names four gaps. Close them. (1) A case that reports `pass` while the runner dropped one or more of its evidence paths does not pass: its criterion is missing with the present reason `dangling_evidence`, and the verdict is never verified. The run record already names the dropped paths under `dropped_evidence`. A `pass` that names no evidence path at all keeps its present result. (2) In the report, the line for `uat_pending` on a build that is rejected or unverified does not ask the user to try it or approve it, and prints no uat command. It says that acceptance comes after the build is verified. A verified build keeps the present text and command. Do not touch the line and the context gate command for `criteria_change_unconfirmed`: it is the only way out of that state. (3) The section Where of the report names the environment of the newest run of the current build (os, arch, bee version, run id, start time) and each required CI check with its state and its run reference when one is stored; it says `not read` when there is none, and never a guess. (4) `bee_version` in the run record and in the verdict is crate::version::BEE_VERSION. The fixtures F01 to F15 stay green with no edit; when one compares that field, stop with [BLOCKED]. Add one line for (1) to decision D5 in CONTEXT.md and to the verdict concept, and name there the open limit: a journey that names no evidence at all still passes. Add one sentence to expertise/behavior-acceptance.md and its copy .bee/expertise/behavior-acceptance.md: each case names its evidence, and a path that leaves the evidence folder fails the case. Do not write a test for each function; the Verifier cell bac-12 adds the contract case. When a journey or a contract case differs, stop with [BLOCKED]; never edit one.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --only E01,E02,E03,E04,E05,P03,P05 --out .bee/tmp/bac-11-journeys",
+  "must_haves": {
+   "why": "A person who reads the report must not be asked to approve a faulty build, and proof that cannot be opened is no proof.",
+   "truths": [
+    "A pass with a dropped evidence path is not verified",
+    "The report of a rejected build asks for no approval",
+    "The report names the environment and the CI checks",
+    "The run record names the real bee version",
+    "F01 to F15 pass with no edit"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+     "substantive": "complete, no stub"
+    }
+   ],
+   "key_links": [],
+   "out_of_scope": [
+    "The merge door",
+    "Old requests with no plan"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed",
+    "No bee state edited by hand",
+    "No push, no release, no change of a CI workflow"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "feature": "behavior-acceptance",
+  "lane": "high-risk",
+  "decisions": [
+   "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+   "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "id": "bac-12",
+  "title": "Plan the four sample tasks from the template alone and prove the repaired build",
+  "role": "test",
+  "deps": [
+   "bac-11"
+  ],
+  "files": [
+   "docs/history/behavior-acceptance/reports/p01-fresh/**",
+   "docs/history/behavior-acceptance/reports/e01-e06.md",
+   "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+  ],
+  "read_first": [
+   ".bee/expertise/behavior-acceptance.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-prove-it-works"
+  ],
+  "action": "Do part 1 before you read any other file of this feature. PART 1 (P0-01, decision D14): you are a fresh agent. Read only .bee/expertise/behavior-acceptance.md and the folder .bee/verify/acceptance/sample/base (the sample application and the journeys it has). The four requests, in the words of the owner: FEATURE: `I want to see all my tasks and their state with one command.` BUG: `When I resume a stopped task two times, I get two results. I want one.` REFACTOR: `Store each result in its own file. Nobody who uses the tool may see a difference.` DOCUMENT: `Write a guide so that a new operator can finish an interrupted task alone.` Fill in the task template yourself and choose the way of proof yourself. Do not read reports/p01 (it holds an older answer), the reports, CONTEXT.md, the PRD or the Rust code. Write reports/p01-fresh/<task>/task.md and plan.json for each task and the journey files that a plan needs. Write reports/p01-fresh/NOTES.md at once: which files you read, which way of proof you chose for each task and why, which user entry each journey drives, and where the template was not clear. Commit nothing yet, and do not change these plans later except for a refusal of the lock, which NOTES.md then names with the old and the new text. PART 2: read the rest. Build the program and lock the four plans with it in a throwaway project under .bee/tmp (reports/p01/lock-plans.sh shows how). The lock itself refuses other evidence kinds, so say what the plans choose, not only that they lock. Claim no more than one agent and one run. Compare your choices with reports/p01 in NOTES.md. PART 3: check the repair of bac-11, which another worker wrote, by driving the real program: a pass with a dropped evidence path, the report of a rejected build, the report of a verified build, the environment and CI lines, and bee_version. Add one contract case for the dropped path. Run the whole journey set again on the new commit. Update e01-e06.md, also the Vietnamese summary: the new commit, the new run ids, the closed findings, the fresh P0-01 result. Keep each number true to the run that you name. Judge bac-11: give one fenced block with the info string `json bac-11` in your report, shape judge-verdict/1 with checks, as docs/history/behavior-acceptance needs it (see cells/judge.rs for the words). Never change an expected value to match the code; a difference is a finding and you return [BLOCKED]. The branch is not pushed: no real CI run exists, say so.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/bac-12-journeys",
+  "must_haves": {
+   "why": "P0-01 needs proof that an agent with only the template chooses behavior proof.",
+   "truths": [
+    "Four plans written from the template alone lock with the new program",
+    "NOTES.md names the user entry that each journey drives and the reason of each choice",
+    "E01 to E06, P03, P04 and P05 pass on the repaired commit",
+    "The report names the new commit, the run ids and what did not run"
+   ],
+   "artifacts": [
+    {
+     "path": "docs/history/behavior-acceptance/reports/p01-fresh/NOTES.md",
+     "substantive": "names the files read before the plans"
+    }
+   ],
+   "key_links": [],
+   "out_of_scope": [
+    "Product code"
    ],
    "prohibitions": [
     "No code comments",
