@@ -26,6 +26,7 @@ architect skipped: no new shape; code only goes away.
 | D7 no workflow file changes | rot-2 |
 | D8 the owner sees the loss before the merge | rot-3, rot-4 |
 | D9 one commit to undo | rot-2 |
+| D10 the acceptance journeys leave | rot-7, rot-8 |
 
 ## Load-bearing claims
 
@@ -73,7 +74,7 @@ Replacement first, removal second, measure third. The removal is one commit, so 
    "stage": "independent-test",
    "classification": "required",
    "role": "test",
-   "reason": "rot-1 and rot-5 write the core journeys, rot-6 measures them, rot-4 proves the result."
+   "reason": "rot-1 and rot-5 write the core journeys, rot-6 measures them, rot-7 and rot-8 end the acceptance journeys, rot-4 proves the result."
   },
   {
    "stage": "rules-and-records",
@@ -198,7 +199,7 @@ Replacement first, removal second, measure third. The removal is one commit, so 
 
 ## Shape
 
-Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), records (rot-3), last measure (rot-4). One slice.
+Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptance journeys (rot-7, rot-8), removal (rot-2), records (rot-3), last measure (rot-4). One slice.
 
 ## Cells (current slice)
 
@@ -389,16 +390,145 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
   "behavior_change": false
  },
  {
+  "id": "rot-7",
+  "feature": "remove-old-tests",
+  "title": "Make the core runner stand alone and turn the first install on",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+   "rot-1",
+   "rot-5"
+  ],
+  "decisions": [
+   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+   "d8610532-f870-419a-b495-26d3c44fa12d",
+   "c716efa4-1329-4c89-8988-b6c47a593522"
+  ],
+  "files": [
+   ".bee/verify/core/run-core",
+   ".bee/verify/core/lib.sh",
+   ".bee/verify/core/README.md",
+   ".bee/verify/core/README-install-and-gates.md",
+   ".bee/verify/core/exceptions/**",
+   "docs/history/remove-old-tests/reports/acceptance-removal.md"
+  ],
+  "read_first": [
+   "docs/history/remove-old-tests/CONTEXT.md",
+   "docs/history/remove-old-tests/plan.md",
+   ".bee/verify/core/README.md",
+   ".bee/verify/acceptance/README.md",
+   ".bee/verify/acceptance/lib.sh",
+   "docs/history/behavior-acceptance/reports/conversion-table.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Two parts, one commit. (1) `run-core` loads .bee/verify/acceptance/lib.sh. Move what it needs (`clean_environment`, `isolate_global_config`, `build_bee`) into .bee/verify/core/lib.sh and drop that line, so that the core journeys run when the acceptance folder is gone. The owner allowed one extra small project for K5-first-onboard: run each case of exceptions/ by default, and replace `--with-exceptions` by `--without-exceptions`, which keeps exit 3. Correct both READMEs. (2) Write reports/acceptance-removal.md: name each file outside .bee/verify/acceptance that uses it or names it (product text, docs, contract tests, config, scripts, plans), and what must change with the removal. Then one row for each of E01 to E06, P03, P04 and P05: what it proves, which kept check proves the same (`verdict_protocol.rs`, `verdict_acceptance_contract.rs`, a core case; name the test and quote what it asserts), and what nothing else proves, with the harm for a user. Do not remove the folder in this cell and do not run the acceptance journeys.",
+  "verify": "bash .bee/verify/core/run-core --build --out .bee/tmp/rot-7-core",
+  "must_haves": {
+   "why": "The acceptance journeys leave, and the core journeys must not break with them.",
+   "truths": [
+    "No file of .bee/verify/core reads a file of .bee/verify/acceptance",
+    "A run with no option runs K5-first-onboard and gives exit 0",
+    "The report names for each of E01 to E06, P03, P04 and P05 what no other check proves"
+   ],
+   "artifacts": [
+    {
+     "path": "docs/history/remove-old-tests/reports/acceptance-removal.md",
+     "substantive": "complete, no stub"
+    }
+   ],
+   "key_links": [],
+   "out_of_scope": [
+    "The removal of the acceptance folder"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "No push, no release, no change of a CI workflow",
+    "No change of product behavior"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "rot-8",
+  "feature": "remove-old-tests",
+  "title": "Remove the acceptance journeys",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+   "rot-7"
+  ],
+  "decisions": [
+   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+   "d8610532-f870-419a-b495-26d3c44fa12d",
+   "c716efa4-1329-4c89-8988-b6c47a593522"
+  ],
+  "files": [
+   ".bee/verify/acceptance/**",
+   ".bee/verify/core/README-install-and-gates.md",
+   "docs/knowledge/**"
+  ],
+  "read_first": [
+   "docs/history/remove-old-tests/CONTEXT.md",
+   "docs/history/remove-old-tests/plan.md",
+   "docs/history/remove-old-tests/reports/acceptance-removal.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Remove each tracked file of .bee/verify/acceptance in one commit of its own, so that one `git revert` brings the folder back. In the same commit make only the edits that the removal forces: the lines that reports/acceptance-removal.md names in live documents. A line that pointed to a journey says that no automatic check covers the behavior, or names the kept check. Keep .bee/verify/acceptance-web, the product feature `acceptance`, its config block and each dated history file. Remove with `git rm` on named paths. Prove the undo in a scratch index or with `git revert --no-commit` in an existing clone, never by a change of this branch.",
+  "verify": "test -z \"$(git ls-files .bee/verify/acceptance)\" && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-8-core",
+  "must_haves": {
+   "why": "The owner wants this kind of journey gone, because one run makes too many files for daily work.",
+   "truths": [
+    "No tracked file is left in .bee/verify/acceptance",
+    "The core journeys pass without the folder",
+    "One revert of this commit brings the folder back"
+   ],
+   "artifacts": [
+    {
+     "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+     "substantive": "complete, no stub"
+    }
+   ],
+   "key_links": [],
+   "out_of_scope": [
+    ".bee/verify/acceptance-web",
+    "Product code",
+    "The branch wt/behavior-acceptance"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "No push, no release, no change of a CI workflow",
+    "No change of product behavior"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
   "id": "rot-2",
   "feature": "remove-old-tests",
   "title": "Remove the unit tests and the ordinary integration tests",
   "lane": "high-risk",
   "role": "code",
   "deps": [
-   "rot-6"
+   "rot-6",
+   "rot-8"
   ],
   "decisions": [
-   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b"
+   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+   "c716efa4-1329-4c89-8988-b6c47a593522"
   ],
   "files": [
    "packages/bee-rs/crates/**",
@@ -419,13 +549,13 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
   ],
   "regen_obligation_ack": "wave-barrier",
   "judge_obligation_ack": "the leader records a judge verdict",
-  "action": "Do D1, D2, D6 and D9. Write a small tool under .bee/spikes/remove-old-tests/ that finds each `#[cfg(test)]` item with its full extent. Use the `syn` parser, never a hand-written reader. The tool keeps the one inline rule of D4, the comment baseline. Run it, then review what it did: `git diff` may hold only removals, plus the edits that a removal forces. Where the product has a pair `cfg(test)` and `cfg(not(test))`, keep the product side and remove the attribute. Remove files that only a removed module loads, fixtures that nothing reads, dev-dependencies that nothing uses, and helpers that only tests used. `tests/fixtures/preamble_probes.json` is read by product code and stays. After the removal clippy names product functions that only tests called: remove a function only when `rg` shows no other use, also in macros and other cfg targets such as Windows; list each one in your report. Never add `allow(dead_code)`. Work in two local steps, tests first and product functions second, review the second step line by line, then make one commit of both. In critical_signatures the clause that needs an old regression test loses its subject: a pattern now names `core:<case>` when a core case covers it, the rule checks that this case file exists, and the field goes where nothing covers it. Repair the three patterns that quote a removed tests.rs file. Where hook_manifests.rs, release_manifest.rs or cli_shape.rs hold a rule about repository text, move it to a file under tests/ when it can run through the program, and name it as lost when it cannot. Add `tests/core_journeys.rs`: one test that runs `run-core --bee` on the built program, so that CI runs the journeys with no change of a workflow; on Windows it runs the cases that the READMEs mark as able, and prints the names of the others. When a rule of D4 loses its subject, remove that rule and name it in the report; when a rule is still about something, repair it, never weaken it. In `.bee/config.json` make `commands.test` run clippy, the remaining `cargo test` (it holds the core journeys) and the acceptance journeys, and rewrite `test_impact` with one product-path rule for the journeys and the remaining targets under `always`; no removed target name stays. Keep the removal in one commit. Prove that the product did not change: build the release program before and after, and compare the output of a list of read-only commands and hook events, and run the core and the acceptance journeys on the new one. This machine has no Windows and no macOS target and no rustup. So keep each product function that code under a Windows or macOS cfg names, and list in the report each removed function with the search that shows no use on any system.",
-  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-2-core && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/rot-2-acceptance",
+  "action": "Do D1, D2, D6 and D9. Write a small tool under .bee/spikes/remove-old-tests/ that finds each `#[cfg(test)]` item with its full extent. Use the `syn` parser, never a hand-written reader. The tool keeps the one inline rule of D4, the comment baseline. Run it, then review what it did: `git diff` may hold only removals, plus the edits that a removal forces. Where the product has a pair `cfg(test)` and `cfg(not(test))`, keep the product side and remove the attribute. Remove files that only a removed module loads, fixtures that nothing reads, dev-dependencies that nothing uses, and helpers that only tests used. `tests/fixtures/preamble_probes.json` is read by product code and stays. After the removal clippy names product functions that only tests called: remove a function only when `rg` shows no other use, also in macros and other cfg targets such as Windows; list each one in your report. Never add `allow(dead_code)`. Work in two local steps, tests first and product functions second, review the second step line by line, then make one commit of both. In critical_signatures the clause that needs an old regression test loses its subject: a pattern now names `core:<case>` when a core case covers it, the rule checks that this case file exists, and the field goes where nothing covers it. Repair the three patterns that quote a removed tests.rs file. Where hook_manifests.rs, release_manifest.rs or cli_shape.rs hold a rule about repository text, move it to a file under tests/ when it can run through the program, and name it as lost when it cannot. Add `tests/core_journeys.rs`: one test that runs `run-core --bee` on the built program, so that CI runs the journeys with no change of a workflow; on Windows it runs the cases that the READMEs mark as able, and prints the names of the others. When a rule of D4 loses its subject, remove that rule and name it in the report; when a rule is still about something, repair it, never weaken it. In `.bee/config.json` make `commands.test` run clippy and the remaining `cargo test` (it holds the core journeys), and rewrite `test_impact` with one product-path rule for the journeys and the remaining targets under `always`; no removed target name stays. Keep the removal in one commit. Prove that the product did not change: build the release program before and after, and compare the output of a list of read-only commands and hook events, and run the core journeys on the new one. This machine has no Windows and no macOS target and no rustup. So keep each product function that code under a Windows or macOS cfg names, and list in the report each removed function with the search that shows no use on any system.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-2-core",
   "must_haves": {
    "why": "The owner orders that both old test levels go.",
    "truths": [
     "No `#[test]` is left outside the files of D3 and D4",
-    "Clippy, the remaining tests, the core journeys and the acceptance journeys pass",
+    "Clippy, the remaining tests, and the core journeys pass",
     "The diff of product code holds only removals of test-only code and the edits that they force",
     "One commit can bring all old tests back"
    ],
@@ -460,7 +590,8 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
    "rot-2"
   ],
   "decisions": [
-   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b"
+   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+   "c716efa4-1329-4c89-8988-b6c47a593522"
   ],
   "files": [
    "docs/knowledge/**",
@@ -474,7 +605,9 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
    "docs/history/remove-old-tests/CONTEXT.md",
    "docs/history/remove-old-tests/plan.md",
    "docs/history/behavior-acceptance/reports/conversion-table.md",
-   ".bee/verify/core/README.md"
+   ".bee/verify/core/README.md",
+   "docs/history/remove-old-tests/reports/faults-before.md",
+   "docs/history/remove-old-tests/reports/acceptance-removal.md"
   ],
   "affects_skills": [],
   "affects_specs": [],
@@ -483,7 +616,7 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
   ],
   "regen_obligation_ack": "wave-barrier",
   "judge_obligation_ack": "the leader records a judge verdict",
-  "action": "Repair each live document that names a removed test file, or tells an agent to run one. Point to the journey that covers the behavior, or say that no automatic check covers it. Do not change a dated history file. Change shipped guides only where they are wrong for this repository; other projects keep their own policy. Write delivery.md: one table with one row for each group of the conversion table. The cover column holds `yes`, `partly` or `no automatic check`, with the case that gives it; the next column names what is no longer checked and the harm for a user. State first what a green CI run means now. Say how to bring the old tests back.",
+  "action": "Repair each live document that names a removed test file, or tells an agent to run one. Point to the journey that covers the behavior, or say that no automatic check covers it. Do not change a dated history file. Change shipped guides only where they are wrong for this repository; other projects keep their own policy. Write delivery.md: one table with one row for each group of the conversion table. The cover column holds `yes`, `partly` or `no automatic check`, with the case that gives it; the next column names what is no longer checked and the harm for a user. Give the verdict and acceptance groups the cover that is left without the acceptance journeys. State first what a green CI run means now. Say how to bring the old tests back.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test instruction_laws",
   "must_haves": {
    "why": "The owner decides about the merge from this table.",
@@ -522,10 +655,14 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
    "rot-5",
    "rot-6",
    "rot-2",
-   "rot-3"
+   "rot-3",
+   "rot-7",
+   "rot-8"
   ],
   "decisions": [
-   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b"
+   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+   "d8610532-f870-419a-b495-26d3c44fa12d",
+   "c716efa4-1329-4c89-8988-b6c47a593522"
   ],
   "files": [
    "docs/history/remove-old-tests/reports/after-removal.md",
@@ -544,8 +681,8 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
   ],
   "regen_obligation_ack": "wave-barrier",
   "judge_obligation_ack": "the leader records a judge verdict",
-  "action": "You wrote none of this. On the exact commit, in a clean checkout: count each `#[test]` that is left and check it against D3 and D4. Take each removed line outside a test item and say if the product used it. Build the program before and after, and compare both on the core and the acceptance journeys, the web sample and at least 40 read-only commands and hook events of your own choice. Run the stored faults of rot-6 again, now against the checks of CI, one row per fault. This machine cannot build for Windows or macOS: check by reading that no removed item has a use under a Windows or macOS cfg, and say that the build there is not checked. Run the commands of ci.yml by hand, and `bee test --affected --committed` against the last v* tag. In a scratch clone revert the removal commit on the present head: the old tests must build and pass; give the command. Correct delivery.md where a fault shows that `yes` is not true. Write reports/after-removal.md: one Vietnamese page for the owner first. Its first line says what a green CI run means now. Then what is gone, the fault rows, the groups with partial and with no cover, Windows and macOS as not checked, the time of the old and the new check, the tested undo command and that undo gets harder as code changes. End with the choice: merge, add named journeys first, or hold. Link delivery.md, do not copy its table. Change no product code. A product difference is [BLOCKED]. Judge rot-2 with one fenced block `json rot-2` of shape judge-verdict/1 in your report.",
-  "verify": "bash .bee/verify/core/run-core --build --out .bee/tmp/rot-4-core && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/rot-4-acceptance",
+  "action": "You wrote none of this. On the exact commit, in a clean checkout: count each `#[test]` that is left and check it against D3 and D4. Take each removed line outside a test item and say if the product used it. Build the program before and after, and compare both on the core journeys and at least 40 read-only commands and hook events of your own choice. Run the stored faults of rot-6 again, now against the checks of CI, one row per fault. Do not run the acceptance journeys or the web sample; name both as not run. This machine cannot build for Windows or macOS: check by reading that no removed item has a use under a Windows or macOS cfg, and say that the build there is not checked. Run the commands of ci.yml by hand, and `bee test --affected --committed` against the last v* tag. In a scratch clone revert the removal commit on the present head: the old tests must build and pass; give the command. Try the revert of the acceptance removal in the same clone. Use the clones that are there, make no new one. Correct delivery.md where a fault shows that `yes` is not true. Write reports/after-removal.md: one Vietnamese page for the owner first. Its first line says what a green CI run means now. Then what is gone, the fault rows, the groups with partial and with no cover, Windows and macOS as not checked, the time of the old and the new check, the tested undo command and that undo gets harder as code changes. End with the choice: merge, add named journeys first, or hold. Link delivery.md, do not copy its table. Change no product code. A product difference is [BLOCKED]. Judge rot-2 with one fenced block `json rot-2` of shape judge-verdict/1 in your report.",
+  "verify": "bash .bee/verify/core/run-core --build --out .bee/tmp/rot-4-core",
   "must_haves": {
    "why": "A green run proves little when the red ones were removed, so the loss must be measured.",
    "truths": [
@@ -589,6 +726,7 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
 
 ## Open Questions
 
+- Do the core journeys stay? The supervisor asks the owner. They stay as long as there is no answer.
 - Does the owner accept the groups with no automatic check? Known today: herding, session hooks, reports, status, knowledge and fleet get no journey. The owner decides after rot-4.
 - May the leader push the branch, so that real CI and Windows run before the merge?
 
