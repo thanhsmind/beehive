@@ -332,7 +332,8 @@ red.
 - Multi-session hardening (B11/B21-B24, R36-R40): coordination lock primitive
   `withStoreLock` in `packages/bee-rs/crates/bee/src/lock.rs` (formerly packages/bee/lib/lock.mjs) (byte-mirrored
   to `.bee/bin/lib/` (the Node-era vendored mirror, retired 2026-08-02; the single `.bee/bin/bee` binary replaces it)), O_EXCL acquire with stale-holder takeover by atomic
-  rename, forked-racer suite `packages/bee-rs/crates/bee/src/lock.rs` (formerly scripts/tests/test_store_lock.mjs); `cells claim --id`
+  rename, forked-racer suite scripts/tests/test_store_lock.mjs (gone with the Node runtime, 2026-08-02); the Rust tests in
+  `packages/bee-rs/crates/bee/src/lock.rs` were removed on 2026-12-25; `cells claim --id`
   re-backed by the same claim-file gate `claim-next` uses
   (`claimCellCrossSession` in `lib/cells.mjs`), forked-racer suite
   the removed `concurrency.rs` (formerly scripts/tests/test_claim_race.mjs); session id self-derivation `resolveSessionId`

@@ -151,7 +151,7 @@ each call site.
 - scripts/lib/run-module-worker.mjs (retired with the Node runtime, 2026-08-02) — shared isolated test-entrypoint runner;
   preserves arguments, environment, stdout, stderr, and exit status without
   changing the production entrypoint.
-- packages/bee/scripts/tests/test_bee — the complete onboarding suite of the
+- packages/bee/scripts/test_onboard_bee.mjs — the complete onboarding suite of the
   Node runtime, gone since 2026-08-02. The Rust onboarding tests that followed it
   were removed on 2026-12-25; the core `K5` cases cover the critical part now.
 - `scripts/install.sh`, `scripts/install.ps1`, `.codex-plugin/plugin.json`,

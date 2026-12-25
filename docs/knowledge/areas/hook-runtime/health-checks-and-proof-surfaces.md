@@ -200,8 +200,7 @@ Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`,
 
 - Suites: the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) (modes: default, `--baseline`,
   `--catalog-only`, `--repo-route-only`), the removed `write_guard` unit tests (formerly hooks/test_write_guard.mjs),
-  `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs); parity check in
-  `packages/bee-rs/crates/bee/tests/ onboard` (formerly packages/bee/scripts/tests/test_bee).
+  `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs); parity check in the onboarding tests (formerly packages/bee/scripts/test_onboard_bee.mjs).
   These suites were removed on 2026-12-25. Core `K1-write-guard`, `K1-role-guards` and `K5-onboard` cover
   parts of them; no automatic check runs the hook contract modes.
 

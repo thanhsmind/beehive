@@ -418,7 +418,7 @@ gap:
 - A caller with no resolvable session identity (no `BEE_SESSION_ID`, no live session
   record) still gets a stable sessionless lease identity rather than a refusal — merge
   has never required session identity to run solo, and this cell does not change that.
-- Tests: `test_integration_queue.mjs` (14 checks, deterministic seams — a virtual `now`
+- Tests (the Node suites went on 2026-08-02): `test_integration_queue.mjs` (14 checks, deterministic seams — a virtual `now`
   drives dead-processor takeover, no real sleeps), `test_worktree_store.mjs` (+4, the
   `checkProcessorLease`/`onVerifyTick` wiring), and the removed `worktree` unit tests (formerly scripts/tests/test_worktree_merge_queue.mjs)
   (15 checks, real two-OS-process CLI dispatch proving serialization, no-lock-held-

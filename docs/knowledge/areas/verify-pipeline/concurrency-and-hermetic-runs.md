@@ -88,12 +88,12 @@ place is `suite-topology-and-discovery.md`.
   — when the suite itself is running as root, since root ignores the
   permission bits a chmod-based simulation depends on (hardening-1-7-10). Both
   proofs are gone; core `K4-claims-and-caps` races claims now.
-- **E4** — A nested-clone isolation regression pins down a scoping requirement that
+- **E4** — A nested-clone isolation regression, gone now, pinned down a scoping requirement that
   worktree/root-resolution code must hold everywhere: cloning the repository
   into a nested directory and running root resolution or a worktree operation
   from inside that nested clone must never read or write the PARENT
-  repository's own git configuration. Without this pin, a root-resolution bug
-  could silently walk past the nested clone's own `.git` and act on the
+  repository's own git configuration. No automatic check pins this now, so a
+  root-resolution bug could silently walk past the nested clone's own `.git` and act on the
   outer repository instead (hardening-1-7-10).
 
 ## Pointers (implementation)

@@ -79,8 +79,8 @@ capable of denial).
 
 - R7 — The source-repository fallback checkpoint file is generated from the
   catalog of record at an explicit rendering target and is never
-  hand-authored; the installation suite reproduces the rendering and fails on
-  any byte drift (codex-runtime-parity cell 6a).
+  hand-authored; `repository_text_rules.rs` runs `bee dev render-hook-manifests
+  --check`, which fails on any byte drift (codex-runtime-parity cell 6a).
 
 - R8 — A source-repository fallback checkpoint command must not depend on
   environment that only the packaged delivery location provides; it resolves
@@ -161,8 +161,8 @@ capable of denial).
 
 ## Pointers (implementation)
 
-- Package/fallback distribution proof: `packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs` (formerly packages/bee/scripts/plugin_distribution.mjs)
-  and `packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs` (formerly packages/bee/scripts/tests/test_plugin_distribution.mjs). The checked-in
+- Package/fallback distribution proof: `packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs` (formerly packages/bee/scripts/plugin_distribution.mjs).
+  Its tests were removed on 2026-12-25. The checked-in
   `.codex/hooks.json` is a development/fallback snapshot, not package proof.
 
 - Codex source-repository fallback: `.codex/hooks.json`, generated only by

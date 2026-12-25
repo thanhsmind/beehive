@@ -163,12 +163,15 @@ bee:
 
 - **P3 —** Read-only validation: `validateModelsConfig` (advice-class token
   blocklist) + `validateAgentFilesDrift`, same lib; suite
-  `packages/bee-rs/crates/bee/src/verbs/config.rs` (formerly scripts/tests/test_config_validate.mjs).
+  scripts/tests/test_config_validate.mjs (gone with the Node runtime, 2026-08-02); the Rust tests that
+  followed it in `packages/bee-rs/crates/bee/src/verbs/config.rs` were removed on 2026-12-25.
 - **P4 —** Guard allowlist fold (E6, cnt-7): `configuredModelSet` in
   `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly packages/bee/lib/dispatch-guard.mjs) (mirrored in
   `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly .bee/bin/lib/dispatch-guard.mjs)) calls `resolveAdvisor(root, 'claude')`
   directly, since the adviser slot is deliberately not a `CONFIGURABLE_SLOTS`
-  member. Canary rows: `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs) rows 21-22.
+  member. Canary rows: rows 21-22 of
+  hooks/test_model_guard.mjs (gone with the Node runtime, 2026-08-02); the Rust tests that
+  followed them were removed on 2026-12-25.
 - **P5 —** Resolution: `resolveAdvisor` (state.mjs); external gather contract:
   `skills/bee-hive/references/routing-and-contracts.md` (cli gather branch)
   and `docs/knowledge/areas/doctrine-layer/helper-classes-and-transports.md`

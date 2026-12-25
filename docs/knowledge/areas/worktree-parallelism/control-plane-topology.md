@@ -373,17 +373,18 @@ execution workers only after the session itself has entered the worktree.
 - Workspace registry: `workspace-store.mjs`
   (`registerWorkspace`/`unregisterWorkspace`/`claimWriteOwnership`/
   `attachWorkspace`); wiring in `worktree-store.mjs` and `claims.mjs`;
-  `packages/bee-rs/crates/bee/src/hooks/session_init.rs` (formerly packages/bee/hooks/bee-session-init.mjs). Tests: `test_workspace_store.mjs`,
+  `packages/bee-rs/crates/bee/src/hooks/session_init.rs` (formerly packages/bee/hooks/bee-session-init.mjs). Tests, gone with the Node runtime
+  on 2026-08-02: `test_workspace_store.mjs`,
   `test_worktree_store.mjs`, plus 3 rows in `test_claims.mjs` — including a
   real exactly-one-owner race proven through the lock.
 - Write policy: `applyWritePolicy` in `state.mjs`; `startFeature`'s default
-  path in `bee`. Tests: `test_write_policy.mjs` (11), two rewritten +
+  path in `bee`. Tests, gone with the Node runtime on 2026-08-02: `test_write_policy.mjs` (11), two rewritten +
   one new CLI-level test in `test_cli_state.mjs` (the retired "any live
   heartbeat blocks a start" test replaced by two tests distinguishing that
   from the new actually-live-owner behavior).
 - Unified write guard: `resolveWriteTopology`/`checkWrite` in `guards.mjs`;
-  `ctx.controlRoot` threaded from `packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs` (formerly packages/bee/hooks/bee-write-guard.mjs). 7 new tests in
-  `test_guards.mjs` (same-workspace lease scoping, ownership deny + its exact
+  `ctx.controlRoot` threaded from `packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs` (formerly packages/bee/hooks/bee-write-guard.mjs). 7 tests, gone
+  with the Node runtime on 2026-08-02, were in `test_guards.mjs` (same-workspace lease scoping, ownership deny + its exact
   scoping boundaries, legacy no-records byte-identical, corrupt-workspace
   fail-closed, linked-worktree topology, never-waits regression).
 - Route recording under a grant (the third un-ported arm): `route_worktree_block`

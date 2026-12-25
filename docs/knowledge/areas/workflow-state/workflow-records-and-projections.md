@@ -238,7 +238,7 @@ branch of `withMutationLock` — default-record **and** lane mutations alike —
 in `'state'`: a lane mutation never writes `.bee/state.json`
 (`state.mjs:1704` writes only `lanePath`), so that wrap protected nothing for
 lanes while it forced every lane mutation to queue behind unrelated
-default-record work, turning `test_cli_state.mjs`'s live invariant — a lane
+default-record work, turning the invariant that `test_cli_state.mjs` then held — a lane
 mutation with a live workflow record never needs the shared `'state'`
 lock — from near-instant to the ~5 s lock timeout (D12/D13; see
 `pattern-20260727-a-lock-scoped-to-the-wrong-record-buys-nothing`).
@@ -872,11 +872,11 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   cell multisession-native-5 (trace purged from .bee/cells/), commit 1e7b538.
 - Feature-start workflow creation: `seedLegacyWorkflows`,
   `checkNoLiveWorkflowForFeature`, `checkNoSameFeatureClaimedCells` in
-  `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs). New msn-6 concurrency test proves
-  two different features' workflow-record creation never share a lock; new
-  msn-6 C1 test proves a mid-flight legacy `state.json` survives as a
+  `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs). An msn-6 concurrency test proved that
+  two different features' workflow-record creation never share a lock, and an
+  msn-6 C1 test proved that a mid-flight legacy `state.json` survives as a
   workflow record after an unrelated feature's lane start and is never
-  duplicated on a later start. Evidence: trace
+  duplicated on the next start; both went with the Node runtime on 2026-08-02. Evidence: trace
   cell multisession-native-6 (trace purged from .bee/cells/), commit f4fe163.
 - Projections: `rebuildStateProjection`/`rebuildLaneProjection`/
   `rebuildAllProjections` in packages/bee/lib/state-projection.mjs (retired with the Node runtime, 2026-08-02);

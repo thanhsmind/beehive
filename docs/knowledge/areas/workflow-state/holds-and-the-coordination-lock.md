@@ -406,7 +406,7 @@ drift from it.
   lock_wait_ms, holder_session, caller_session, workflow_id, workspace_id,
   resource, result}` written to `.bee/logs/contention.jsonl` via a plain
   `fs.appendFileSync`, mirroring `bee`'s own `timings.jsonl`
-  `recordTiming`. Evidence: `packages/bee-rs/crates/bee/src/lock.rs` (formerly scripts/tests/test_store_lock.mjs) scenario (i);
+  `recordTiming`. Evidence: scripts/tests/test_store_lock.mjs (gone with the Node runtime, 2026-08-02) scenario (i);
   trace cell multisession-native-3 (trace purged from .bee/cells/), commit 2d66ccc.
 - Status contention summary: `buildContentionSummary` in `bee`, reading
   through `readTranscriptTail` (`lib/recovery.mjs`) for the bounded,
@@ -428,7 +428,7 @@ drift from it.
   builtins, `fsutil.mjs`, and `lock.mjs` — proven never to import
   `claims.mjs`/`state.mjs`/`reservations.mjs` by a static source-scan test,
   mirroring `workflow-store.mjs`'s own C4 proof). 12 tests in
-  `test_lease_store.mjs` cover the round-trip, partial-acquire rollback (zero
+  `test_lease_store.mjs` (gone with the Node runtime, 2026-08-02) covered the round-trip, partial-acquire rollback (zero
   residue), disjoint-resource non-contention, hash-sort determinism under
   reversed request order, and TTL never-expires semantics. Evidence: trace
   cell multisession-native-11 (trace purged from .bee/cells/), commit ad19826.

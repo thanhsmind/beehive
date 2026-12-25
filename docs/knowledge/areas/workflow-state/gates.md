@@ -625,10 +625,11 @@ a malformed record has earned none.
   giv-1 (2026-08-10) added the five regression pins after PBI p-94ecc5a2
   suspected the validation missing.
 - R79 — Every hand-written copy of the terminal-phase membership must agree
-  with every other copy and with the closed phase vocabulary; drift fails the
-  verification chain naming the offending place and line. The copies are
-  discovered by the shape of their declaration, never from a maintained list
-  of locations, so the check cannot go blind to a copy nobody registered
+  with every other copy and with the closed phase vocabulary; drift failed the
+  Node verification chain, which named the place and line. That check went with
+  the Node runtime on 2026-08-02, and no automatic check compares the copies now.
+  It discovered the copies by the shape of their declaration, never from a maintained list
+  of locations, so that it could not go blind to a copy nobody registered
   (derived-check-hardening E5).
 - R80 — `bee close`'s promote proposal is computed after the tests and
   scribing-debt doors pass, but before the feature's cells are retired. It is
@@ -835,7 +836,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   `planning`). Review stays local to its review
   record. Proof: state/CLI suites, cell codex-hook-state-parity-1 (trace purged from .bee/cells/),
   and `docs/history/codex-hook-state-parity/reports/codex-hook-state-parity-1.md`.
-- Tests: 15 start-feature rows in packages/bee/tests/test_lib.mjs (retired with the Node runtime, 2026-08-02).
+- Tests: 15 start-feature rows in test_lib.mjs (split into other Node suites on 2026-07-20; those went on 2026-08-02).
 - Evidence: commit `928abf1`; trace cell codex-parity-5 (trace purged from .bee/cells/).
 - Workflow-record creation on start (D1) and plan-rev-scoped gates (D7,
   widened by validation-diet D15): see `workflow-records-and-projections.md`
@@ -858,11 +859,11 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   `--name` approval is byte-for-byte unchanged. `handleStateGate` in
   `the bee binary` + `.bee/bin/bee`. Evidence: trace
   cell vd-3 (trace purged from .bee/cells/); `test_cli_state.mjs`, `test_state_projection.mjs`,
-  `test_bee_cli.mjs` all green.
+  `test_bee_cli.mjs` all green at that time.
 - Terminal-phase parity (B2a/R79): scripts/tests/test_terminal_phase_parity.mjs (retired with the Node runtime, 2026-08-02)
-  — scans `packages/bee-rs/crates/bee/src/` (formerly packages/bee/lib) and `packages/bee-rs/crates/bee/src/` (formerly .bee/bin/lib) for top-level
+  — scanned `packages/bee-rs/crates/bee/src/` (formerly packages/bee/lib) and `packages/bee-rs/crates/bee/src/` (formerly .bee/bin/lib) for top-level
   `const <NAME> = new Set([...])` under `TERMINAL_PHASES` / `NO_WORK_PHASES` /
-  `TERMINAL_LANE_PHASES`, and compares all 12 discovered declarations (6
+  `TERMINAL_LANE_PHASES`, and compared all 12 discovered declarations (6
   canonical + their 6 mirrored twins) against `KNOWN_PHASES` in
   `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs). The six canonical sites: `lib/guards.mjs:151`,
   `lib/compaction.mjs:81`, `lib/scratch.mjs:62` (`TERMINAL_PHASES`);

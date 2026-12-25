@@ -229,7 +229,7 @@ rule. It says nothing whatever about whether the rule was then obeyed
   `<!-- BEE:END -->` markers in each host's root `AGENTS.md`.
 - B1's copy-into-project step: `packages/bee-rs/crates/bee/src/main.rs onboard` (formerly packages/bee/scripts/bee)
   (`update_agents_block` plan item).
-- Anchor tests (B4/R2): packages/bee/tests/test_lib.mjs (retired with the Node runtime, 2026-08-02) — the
+- Anchor tests (B4/R2): test_lib.mjs (split into other Node suites on 2026-07-20; those went on 2026-08-02) — the
   `census:` checks, including the delegation-layer anchor and the on-demand
   review anchors, plus the native Codex empty-wait anchor across the master,
   root, canonical procedure, and writable `.claude` surfaces.
@@ -271,7 +271,7 @@ rule. It says nothing whatever about whether the rule was then obeyed
   `packages/bee-rs/crates/bee/tests/agents_block_render_parity.rs` pins the
   byte-identical render, so an edit made to `AGENTS.md` alone is dropped by the
   next regen. The Node suite that first held this guard,
-  `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_agents_budget.mjs), was deleted by the Rust port. It
+  scripts/tests/test_agents_budget.mjs, was deleted by the Rust port. It
   guarded the 17-rule roster and the same render, with no size threshold;
   `EXPECTED_RULE_COUNT` moved 16→17 by appending, so
   `TERMINAL_HOME_RULES [1, 5, 6, 11]` was unaffected. The rule cost ~1,850 bytes
