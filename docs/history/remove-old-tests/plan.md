@@ -21,7 +21,7 @@ architect skipped: no new shape; code only goes away.
 | D2 integration tests go | rot-2 |
 | D3 contract tests stay | rot-2, rot-4 |
 | D4 static rules stay | rot-2, rot-4 |
-| D5 core journeys first | rot-1, rot-5, rot-6 |
+| D5 core journeys first | rot-1, rot-5, rot-6, rot-9, rot-10 |
 | D6 the product acts the same | rot-2, rot-4 |
 | D7 no workflow file changes | rot-2 |
 | D8 the owner sees the loss before the merge | rot-3, rot-4 |
@@ -74,7 +74,7 @@ Replacement first, removal second, measure third. The removal is one commit, so 
    "stage": "independent-test",
    "classification": "required",
    "role": "test",
-   "reason": "rot-1 and rot-5 write the core journeys, rot-6 measures them, rot-7 and rot-8 end the acceptance journeys, rot-4 proves the result."
+   "reason": "rot-1 and rot-5 write the core journeys, rot-6 measures them, rot-7 and rot-8 end the acceptance journeys, rot-9 and rot-10 add the missing checks, rot-4 proves the result."
   },
   {
    "stage": "rules-and-records",
@@ -199,7 +199,7 @@ Replacement first, removal second, measure third. The removal is one commit, so 
 
 ## Shape
 
-Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptance journeys (rot-7, rot-8), removal (rot-2), records (rot-3), last measure (rot-4). One slice.
+Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptance journeys (rot-7, rot-8), missing checks (rot-9, rot-10), removal (rot-2), records (rot-3), last measure (rot-4). One slice.
 
 ## Cells (current slice)
 
@@ -518,6 +518,137 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptan
   "behavior_change": false
  },
  {
+  "id": "rot-9",
+  "feature": "remove-old-tests",
+  "title": "Add the missing core checks for guards, merges, worktrees, cells and locks",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+   "rot-6",
+   "rot-7"
+  ],
+  "decisions": [
+   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+   "d8610532-f870-419a-b495-26d3c44fa12d",
+   "c716efa4-1329-4c89-8988-b6c47a593522"
+  ],
+  "files": [
+   ".bee/verify/core/cases/K1*",
+   ".bee/verify/core/cases/K2*",
+   ".bee/verify/core/cases/K3*",
+   ".bee/verify/core/cases/K4*",
+   ".bee/verify/core/README.md"
+  ],
+  "read_first": [
+   "docs/history/remove-old-tests/CONTEXT.md",
+   "docs/history/remove-old-tests/plan.md",
+   "docs/history/remove-old-tests/reports/faults-before.md",
+   ".bee/verify/core/README.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Close the gaps M2, M5, P3, X1, S4, B3, Q1, Q2 and Q3 of list 1 in reports/faults-before.md: an old test catches each one today, and nothing catches it after the removal. Add a check to the core case file that list 3 names for the fault. The steps are in .bee/spikes/remove-old-tests/faults/scenarios/; bring them into the shared project and add no new project. Each check drives the real program through an entry of the user and has an allowed side. Prove each one: it is green on the clean program and red, by its own name, on the program with the stored patch of that fault. For Q1 use a lock of a program that died, and do not wait 30 seconds for the live side. Do not close the old gaps of list 2; the removal does not lose them. A fault that no user entry can show in a stable way is reported with the reason and gets no weak check. Bring the README tables up to date.",
+  "verify": "bash .bee/verify/core/run-core --build --only K1,K2,K3,K4 --out .bee/tmp/rot-9-core",
+  "must_haves": {
+   "why": "The old tests may go only when a harmful fault that they catch today has another check.",
+   "truths": [
+    "Each of M2, M5, P3, X1, S4, B3, Q1, Q2 and Q3 turns a named core check red, or the report says why it cannot",
+    "K1 to K4 pass on the clean program",
+    "No case makes a new project"
+   ],
+   "artifacts": [
+    {
+     "path": ".bee/verify/core/cases/K2-merge.py",
+     "substantive": "complete, no stub"
+    }
+   ],
+   "key_links": [],
+   "out_of_scope": [
+    "Product code",
+    "The old gaps of list 2"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "No push, no release, no change of a CI workflow",
+    "No change of product behavior"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "rot-10",
+  "feature": "remove-old-tests",
+  "title": "Add the missing core checks for upgrades, gates and records, and the skipped-case contract",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+   "rot-6",
+   "rot-7",
+   "rot-8"
+  ],
+  "decisions": [
+   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+   "d8610532-f870-419a-b495-26d3c44fa12d",
+   "c716efa4-1329-4c89-8988-b6c47a593522"
+  ],
+  "files": [
+   ".bee/verify/core/cases/K5*",
+   ".bee/verify/core/cases/K6*",
+   ".bee/verify/core/cases/K7*",
+   ".bee/verify/core/README-install-and-gates.md",
+   "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+   "packages/bee-rs/crates/bee/tests/fixtures/verdict-acceptance/**"
+  ],
+  "read_first": [
+   "docs/history/remove-old-tests/CONTEXT.md",
+   "docs/history/remove-old-tests/plan.md",
+   "docs/history/remove-old-tests/reports/faults-before.md",
+   ".bee/verify/core/README.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Close the gaps O1, O3, G1, G3, G4 and T2 of list 1 in reports/faults-before.md: an old test catches each one today, and nothing catches it after the removal. Add a check to the core case file that list 3 names for the fault. The steps are in .bee/spikes/remove-old-tests/faults/scenarios/; bring them into the shared project and add no new project. Each check drives the real program through an entry of the user and has an allowed side. Prove each one: it is green on the clean program and red, by its own name, on the program with the stored patch of that fault. Add also the small contract cases that reports/acceptance-removal.md proposes for E05 to verdict_acceptance_contract.rs: a skipped case, and zero cases, with no failure beside it stay `unverified`. They meet the three conditions of D3 and copy no project. Do not close the old gaps of list 2; the removal does not lose them. A fault that no user entry can show in a stable way is reported with the reason and gets no weak check. Bring the README tables up to date.",
+  "verify": "bash .bee/verify/core/run-core --build --only K5,K6,K7 --out .bee/tmp/rot-10-core && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "must_haves": {
+   "why": "The old tests may go only when a harmful fault that they catch today has another check.",
+   "truths": [
+    "Each of O1, O3, G1, G3, G4 and T2 turns a named core check red, or the report says why it cannot",
+    "A skipped case and zero cases stay unverified in a contract test",
+    "K5 to K7 pass on the clean program",
+    "No case makes a new project"
+   ],
+   "artifacts": [
+    {
+     "path": ".bee/verify/core/cases/K6-gates.py",
+     "substantive": "complete, no stub"
+    }
+   ],
+   "key_links": [],
+   "out_of_scope": [
+    "Product code",
+    "The old gaps of list 2"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "No push, no release, no change of a CI workflow",
+    "No change of product behavior"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
   "id": "rot-2",
   "feature": "remove-old-tests",
   "title": "Remove the unit tests and the ordinary integration tests",
@@ -525,7 +656,9 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptan
   "role": "code",
   "deps": [
    "rot-6",
-   "rot-8"
+   "rot-8",
+   "rot-9",
+   "rot-10"
   ],
   "decisions": [
    "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
@@ -658,7 +791,9 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptan
    "rot-2",
    "rot-3",
    "rot-7",
-   "rot-8"
+   "rot-8",
+   "rot-9",
+   "rot-10"
   ],
   "decisions": [
    "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
