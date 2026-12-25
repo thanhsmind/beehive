@@ -55,7 +55,7 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::ScopeNotPlanned => ("A changed file is outside the planned paths.", "Add the file and its proof to the scope with bee verdict plan lock, or take the change out."),
         Reason::LimitReached => ("The run passed a size limit of the project and was stopped.", "Make the journey write less or raise acceptance.limits, then run bee verdict run."),
         Reason::NotReclaimed => ("The scratch folder of the run could not be removed.", "Run bee verdict reclaim, repair what keeps the folder, then run bee verdict run."),
-        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that comes after the commit of the first lock; a plan with no such commit is locked with --base."),
+        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit is locked with --base <commit>, --reason <text> and --approved-by <name>."),
     }
 }
 

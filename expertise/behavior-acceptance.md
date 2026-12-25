@@ -194,7 +194,8 @@ journeys.
 - A case that passes and fails on the same build gives `unverified`. Keep both
   runs and find the cause. Do not run it again until it passes and then drop the
   history. An empty commit does not clear this state. Only a changed build or a
-  new criteria revision clears it.
+  new criteria revision from a lock that needs approval clears it. A lock that
+  only adds does not.
 - Accept evidence only from the registered runner, or from a new independent run
   by the leader.
 - A late result for an old commit goes into the history only.
@@ -350,8 +351,10 @@ shell. A journey that tests a built program builds it from that worktree.
 - When the journey cannot reset the state, it writes
   `{"reset":"failed","after":"<case>","reason":"<text>"}`. Each case on a later
   line of the same journey is then missing, also a `fail`.
-- Each case names its evidence, and a path that leaves the evidence folder fails
-  the case.
+- Each case names its evidence. Bee does not keep a path that leaves the evidence
+  folder, or a file that is not there. A `pass` that names one does not count:
+  the criterion is missing with `dangling_evidence`, and also with
+  `case_no_evidence` when no other file was kept. A `fail` stays a failure.
 - A line for a case that the plan does not name proves nothing.
 - Do not put secrets or personal data into logs or evidence.
 
