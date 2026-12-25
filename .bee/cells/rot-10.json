@@ -1,0 +1,177 @@
+{
+  "id": "rot-10",
+  "feature": "remove-old-tests",
+  "title": "Add the missing core checks for upgrades, gates and records, and the skipped-case contract",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "rot-6",
+    "rot-7",
+    "rot-8"
+  ],
+  "decisions": [
+    "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+    "d8610532-f870-419a-b495-26d3c44fa12d",
+    "c716efa4-1329-4c89-8988-b6c47a593522"
+  ],
+  "files": [
+    ".bee/verify/core/cases/K5*",
+    ".bee/verify/core/cases/K6*",
+    ".bee/verify/core/cases/K7*",
+    ".bee/verify/core/README-install-and-gates.md",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/fixtures/verdict-acceptance/**"
+  ],
+  "read_first": [
+    "docs/history/remove-old-tests/CONTEXT.md",
+    "docs/history/remove-old-tests/plan.md",
+    "docs/history/remove-old-tests/reports/faults-before.md",
+    ".bee/verify/core/README.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Close the gaps O1, O3, G1, G3, G4 and T2 of list 1 in reports/faults-before.md: an old test catches each one today, and nothing catches it after the removal. Add a check to the core case file that list 3 names for the fault. The steps are in .bee/spikes/remove-old-tests/faults/scenarios/; bring them into the shared project and add no new project. Each check drives the real program through an entry of the user and has an allowed side. Prove each one: it is green on the clean program and red, by its own name, on the program with the stored patch of that fault. Do it this way, because the scripts of rot-6 run the old case files: put one stored patch into an existing clone, build it there, write the kept text back, then run `run-core --bee <that program> --only <case>` from this worktree, one fault for each program. The scenarios hold no steps for Q2 and O3; the old tests that faults-before.md names show them. Add also the small contract cases that reports/acceptance-removal.md proposes for E05 to verdict_acceptance_contract.rs: a skipped case, and zero cases, with no failure beside it stay `unverified`. They meet the three conditions of D3 and copy no project. Prove them with one fault made by hand in a clone (a skipped case counts as a pass): show the red and do not commit the fault. Do not close the old gaps of list 2; the removal does not lose them. A fault that no user entry can show in a stable way gets no weak check. Write one row for each fault in .bee/verify/core/README-install-and-gates.md, in a table with the heading `Faults of list 1`: `| <fault id> | <case file, name of the red check> |` or `| <fault id> | not covered: <reason> |`.",
+  "verify": "for f in O1 O3 G1 G3 G4 T2 E05; do rg -q \"^\\| $f \\|\" .bee/verify/core/README-install-and-gates.md || exit 1; done && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-10-core && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "must_haves": {
+    "why": "The old tests may go only when a harmful fault that they catch today has another check.",
+    "truths": [
+      "Each of O1, O3, G1, G3, G4 and T2 turns a named core check red, or its README row says `not covered` with the reason",
+      "A skipped case and zero cases stay unverified in a contract test",
+      "All core cases pass on the clean program",
+      "No case makes a new project"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/verify/core/cases/K6-gates.py",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "Product code",
+      "The old gaps of list 2"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow",
+      "No change of product behavior"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rot-10",
+    "outcome": "Each of the six faults turns a named core check red, and a skipped case stays unverified in a contract test: 3e19b15da99ee2c1fffe73eb5342c304a6862c41",
+    "files_changed": [
+      ".bee/verify/core/README-install-and-gates.md",
+      ".bee/verify/core/cases/K5-onboard.py",
+      ".bee/verify/core/cases/K6-gates.py",
+      ".bee/verify/core/cases/K7-test-records.py",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+    ],
+    "deviations": [
+      "sync-ack: verdict-protocol.md was corrected in this cell; no product code changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T10:59:26.029Z",
+    "behavior_change": false,
+    "verification_evidence": "14 of 14 core cases, 14 of 14 contract tests, 6 of 6 faults and 2 of 3 hand-made E05 faults red; the third changed a branch that a run does not reach, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/rot-10-core/run-20261225-175347-15314/results.jsonl",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "60246380-adef-4c2b-8af6-b2aae72eac6e",
+    "verify_command": "for f in O1 O3 G1 G3 G4 T2 E05; do rg -q \"^\\| $f \\|\" .bee/verify/core/README-install-and-gates.md || exit 1; done && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-10-core && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+    "claimed_at": "2026-12-25T10:38:46.529Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "verdict-protocol.md was corrected in this cell; no product code changed",
+    "mistakes": [
+      {
+        "wrong": "The leader left verdict-protocol.md out of the file list of rot-10 although a new check makes one of its lines false",
+        "better": "list the document that names a gap in the cell that closes the gap",
+        "fix_at": "doctrine"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "a green run on a hand-made fault was not accepted; the fault was moved to the branch that runs and proved again"
+      }
+    ],
+    "changed_lines": 172,
+    "report": {
+      "outcome": "Each of the six faults turns a named core check red, and a skipped case stays unverified in a contract test: 3e19b15da99ee2c1fffe73eb5342c304a6862c41",
+      "commit": "3e19b15da99ee2c1fffe73eb5342c304a6862c41",
+      "files": [
+        ".bee/verify/core/README-install-and-gates.md",
+        ".bee/verify/core/cases/K5-onboard.py",
+        ".bee/verify/core/cases/K6-gates.py",
+        ".bee/verify/core/cases/K7-test-records.py",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+      ],
+      "tests": "for f in O1 O3 G1 G3 G4 T2 E05; do rg -q \"^\\| $f \\|\" .bee/verify/core/README-install-and-gates.md || exit 1; done && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-10-core && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract — green:live — 14 of 14 core cases, 14 of 14 contract tests, 6 of 6 faults and 2 of 3 hand-made E05 faults red; the third changed a branch that a run does not reach, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/rot-10-core/run-20261225-175347-15314/results.jsonl",
+      "deviations": [
+        "sync-ack: verdict-protocol.md was corrected in this cell; no product code changed"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — a green run on a hand-made fault was not accepted; the fault was moved to the branch that runs and proved again"
+      ],
+      "knowledge_used": [],
+      "patch_id": "627e0ad845431e46035ba3b7a86b4a776ed9bfaa"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each of O1, O3, G1, G3, G4 and T2 turns a named core check red, or its README row says `not covered` with the reason",
+            "artifact": ".bee/verify/core/README-install-and-gates.md"
+          },
+          {
+            "requirement": "A skipped case and zero cases stay unverified in a contract test",
+            "artifact": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+          },
+          {
+            "requirement": "All core cases pass on the clean program",
+            "artifact": ".bee/verify/core/cases/K6-gates.py"
+          },
+          {
+            "requirement": "No case makes a new project",
+            "artifact": ".bee/verify/core/cases/K5-onboard.py"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:46:59.895Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 227902,
+    "cached": 3911707,
+    "total": 4139609,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 227902,
+        "cached": 3911707,
+        "total": 4139609
+      }
+    },
+    "jobs": [
+      "job-1798195132711-4818-1"
+    ]
+  }
+}

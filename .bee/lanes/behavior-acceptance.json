@@ -1879,6 +1879,9 @@
     "branch": "wt/behavior-acceptance",
     "worktree_id": "behavior-acceptance",
     "uat": "pending",
-    "blocked_by": []
+    "blocked_by": [
+      "scribing-debt",
+      "leader-check"
+    ]
   }
 }

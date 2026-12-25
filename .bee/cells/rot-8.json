@@ -1,0 +1,216 @@
+{
+  "id": "rot-8",
+  "feature": "remove-old-tests",
+  "title": "Remove the acceptance journeys",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "rot-6",
+    "rot-7"
+  ],
+  "decisions": [
+    "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+    "d8610532-f870-419a-b495-26d3c44fa12d",
+    "c716efa4-1329-4c89-8988-b6c47a593522"
+  ],
+  "files": [
+    ".bee/verify/acceptance/**",
+    ".bee/verify/core/README-install-and-gates.md",
+    "docs/knowledge/**"
+  ],
+  "read_first": [
+    "docs/history/remove-old-tests/CONTEXT.md",
+    "docs/history/remove-old-tests/plan.md",
+    "docs/history/remove-old-tests/reports/acceptance-removal.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Remove each tracked file of .bee/verify/acceptance in one commit of its own, so that one `git revert` brings the folder back. That commit holds only the `git rm`. A second commit holds only the edits that the removal forces: the lines that reports/acceptance-removal.md names in live documents. A line that pointed to a journey says that no automatic check covers the behavior, or names the kept check. Keep .bee/verify/acceptance-web, the product feature `acceptance`, its config block and each dated history file. Remove with `git rm` on named paths. Both commits carry the trailer `cell: rot-8`. Prove the undo of the first in a scratch index or with `git revert --no-commit` in an existing clone, never by a change of this branch.",
+  "verify": "test -z \"$(git ls-files .bee/verify/acceptance)\" && git diff --quiet HEAD -- .bee/verify docs/knowledge && ! rg -q 'verify/acceptance([^-]|$)' docs/knowledge .bee/verify/core && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-8-core",
+  "must_haves": {
+    "why": "The owner wants this kind of journey gone, because one run makes too many files for daily work.",
+    "truths": [
+      "No tracked file is left in .bee/verify/acceptance",
+      "The core journeys pass without the folder",
+      "One revert of the removal commit brings the folder back"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      ".bee/verify/acceptance-web",
+      "Product code",
+      "The branch wt/behavior-acceptance"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow",
+      "No change of product behavior"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rot-8",
+    "outcome": "The acceptance journeys are removed in one commit, and the live documents name the gaps: 50562e0a89f153d7485a83ee4a0f20019942f8ad",
+    "files_changed": [
+      ".bee/verify/acceptance/README.md",
+      ".bee/verify/acceptance/journeys/cases.py",
+      ".bee/verify/acceptance/journeys/drive.py",
+      ".bee/verify/acceptance/journeys/expected.json",
+      ".bee/verify/acceptance/journeys/figures.py",
+      ".bee/verify/acceptance/journeys/sandbox.py",
+      ".bee/verify/acceptance/lib.sh",
+      ".bee/verify/acceptance/run-journeys",
+      ".bee/verify/acceptance/sample/base/.gitignore",
+      ".bee/verify/acceptance/sample/base/README.md",
+      ".bee/verify/acceptance/sample/base/app/selftest.py",
+      ".bee/verify/acceptance/sample/base/app/tasks.py",
+      ".bee/verify/acceptance/sample/base/journeys/blind.sh",
+      ".bee/verify/acceptance/sample/base/journeys/double.sh",
+      ".bee/verify/acceptance/sample/base/journeys/no-service.sh",
+      ".bee/verify/acceptance/sample/base/journeys/note.py",
+      ".bee/verify/acceptance/sample/base/journeys/resume.sh",
+      ".bee/verify/acceptance/sample/base/journeys/skip.sh",
+      ".bee/verify/acceptance/sample/base/journeys/zero.sh",
+      ".bee/verify/acceptance/sample/builds/A/app/ledger.py",
+      ".bee/verify/acceptance/sample/builds/B/app/ledger.py",
+      ".bee/verify/acceptance/sample/builds/C/app/ledger.py",
+      ".bee/verify/acceptance/sample/builds/J/app/ledger.py",
+      ".bee/verify/acceptance/sample/builds/J/journeys/resume.sh",
+      ".bee/verify/acceptance/sample/check_sample.py",
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "deviations": [
+      "sync-ack: the two concepts that name the folder were corrected in this cell; no product code changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T10:38:44.597Z",
+    "behavior_change": false,
+    "verification_evidence": "14 of 14 core cases pass without the folder, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/rot-8-core/run-20261225-173634-12058/results.jsonl",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "60246380-adef-4c2b-8af6-b2aae72eac6e",
+    "verify_command": "test -z \"$(git ls-files .bee/verify/acceptance)\" && git diff --quiet HEAD -- .bee/verify docs/knowledge && ! rg -q 'verify/acceptance([^-]|$)' docs/knowledge .bee/verify/core && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-8-core",
+    "claimed_at": "2026-12-25T10:33:42.627Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "the two concepts that name the folder were corrected in this cell; no product code changed",
+    "mistakes": [
+      {
+        "wrong": "rot-1 wrote a relative path in overview.md and left knowledge_ratchet red, because its proof ran only the core journeys",
+        "better": "run knowledge_ratchet in each cell that edits docs/knowledge",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "the undo was compared by file mode and content id, not only by the exit code of the patch"
+      },
+      {
+        "slug": "bee-principle-chestertons-fence",
+        "changed": "each lost check is named in the live text, the skipped case first"
+      }
+    ],
+    "changed_lines": 12,
+    "report": {
+      "outcome": "The acceptance journeys are removed in one commit, and the live documents name the gaps: 50562e0a89f153d7485a83ee4a0f20019942f8ad",
+      "commit": "50562e0a89f153d7485a83ee4a0f20019942f8ad",
+      "files": [
+        ".bee/verify/acceptance/README.md",
+        ".bee/verify/acceptance/journeys/cases.py",
+        ".bee/verify/acceptance/journeys/drive.py",
+        ".bee/verify/acceptance/journeys/expected.json",
+        ".bee/verify/acceptance/journeys/figures.py",
+        ".bee/verify/acceptance/journeys/sandbox.py",
+        ".bee/verify/acceptance/lib.sh",
+        ".bee/verify/acceptance/run-journeys",
+        ".bee/verify/acceptance/sample/base/.gitignore",
+        ".bee/verify/acceptance/sample/base/README.md",
+        ".bee/verify/acceptance/sample/base/app/selftest.py",
+        ".bee/verify/acceptance/sample/base/app/tasks.py",
+        ".bee/verify/acceptance/sample/base/journeys/blind.sh",
+        ".bee/verify/acceptance/sample/base/journeys/double.sh",
+        ".bee/verify/acceptance/sample/base/journeys/no-service.sh",
+        ".bee/verify/acceptance/sample/base/journeys/note.py",
+        ".bee/verify/acceptance/sample/base/journeys/resume.sh",
+        ".bee/verify/acceptance/sample/base/journeys/skip.sh",
+        ".bee/verify/acceptance/sample/base/journeys/zero.sh",
+        ".bee/verify/acceptance/sample/builds/A/app/ledger.py",
+        ".bee/verify/acceptance/sample/builds/B/app/ledger.py",
+        ".bee/verify/acceptance/sample/builds/C/app/ledger.py",
+        ".bee/verify/acceptance/sample/builds/J/app/ledger.py",
+        ".bee/verify/acceptance/sample/builds/J/journeys/resume.sh",
+        ".bee/verify/acceptance/sample/check_sample.py",
+        "docs/knowledge/areas/verify-pipeline/overview.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+      ],
+      "tests": "test -z \"$(git ls-files .bee/verify/acceptance)\" && git diff --quiet HEAD -- .bee/verify docs/knowledge && ! rg -q 'verify/acceptance([^-]|$)' docs/knowledge .bee/verify/core && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-8-core — green:live — 14 of 14 core cases pass without the folder, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/rot-8-core/run-20261225-173634-12058/results.jsonl",
+      "deviations": [
+        "sync-ack: the two concepts that name the folder were corrected in this cell; no product code changed"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — the undo was compared by file mode and content id, not only by the exit code of the patch",
+        "bee-principle-chestertons-fence — each lost check is named in the live text, the skipped case first"
+      ],
+      "knowledge_used": [],
+      "patch_id": "5a1d9c1e604d86c5c696043405688b748f4847aa"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No tracked file is left in .bee/verify/acceptance",
+            "artifact": "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+          },
+          {
+            "requirement": "The core journeys pass without the folder",
+            "artifact": "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+          },
+          {
+            "requirement": "One revert of the removal commit brings the folder back",
+            "artifact": "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:46:59.850Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 96055,
+    "cached": 1144119,
+    "total": 1240174,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 96055,
+        "cached": 1144119,
+        "total": 1240174
+      }
+    },
+    "jobs": [
+      "job-1798194847177-3806-1"
+    ]
+  }
+}

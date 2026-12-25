@@ -1190,6 +1190,8 @@
     "contract:worker-skills-block",
     "contract:principle-load",
     "contract:ci-result-wait",
-    "contract:acceptance-cli"
+    "contract:acceptance-cli",
+    "contract:core-journeys",
+    "remove-old-tests"
   ]
 }

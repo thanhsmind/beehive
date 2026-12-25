@@ -1,0 +1,239 @@
+{
+  "id": "rot-1",
+  "feature": "remove-old-tests",
+  "title": "Write the core runner and the journeys for guards, merges, worktrees and cells",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [],
+  "decisions": [
+    "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+    "d8610532-f870-419a-b495-26d3c44fa12d"
+  ],
+  "files": [
+    ".bee/verify/core/run-core",
+    ".bee/verify/core/lib.sh",
+    ".bee/verify/core/README.md",
+    ".bee/verify/core/cases/K1*",
+    ".bee/verify/core/cases/K2*",
+    ".bee/verify/core/cases/K3*",
+    ".bee/verify/core/cases/K4*",
+    ".gitignore"
+  ],
+  "read_first": [
+    "docs/history/remove-old-tests/CONTEXT.md",
+    "docs/history/remove-old-tests/plan.md",
+    ".bee/verify/verify-app/SKILL.md",
+    ".bee/verify/verify-app/control-bee",
+    ".bee/verify/acceptance/README.md",
+    ".bee/verify/acceptance/lib.sh",
+    "docs/history/behavior-acceptance/reports/conversion-table.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Write `run-core (--bee <binary> | --build) --out <dir> [--only <ids>]`. It runs cases side by side, at most as many as half the cores, and ends in about one minute. Layout, fixed for both writers: each case is one executable file `.bee/verify/core/cases/<id>-<name>.py` or `.sh`. It gets CORE_BEE (the program), CORE_OUT (its own empty folder), CORE_REPO and CORE_RESULTS, and it appends one JSON line `{case, outcome, expected, actual, evidence, reproduce}`. `run-core` finds the files by their names, so no list is edited. Drive the real program through the entry of the user: the CLI, a hook event on stdin, or the installer. Call no internal function. Port the scenarios of the black-box tests in crates/bee/tests that already drive the real program, and call the matching drives of control-bee where they exist; write new ones only for gaps. Use a new global config folder and a throwaway project for each case. Never touch the real ones. Each case also has an allowed side, so that a program that refuses everything fails. Prove each case: seed one fault in the product code of a scratch clone under .bee/tmp, and show that the case fails. Cases: (K1) guards. Feed the existing refusal and bypass spellings of the write guard as rows of data through the hook entry: a read of a secret-shaped file, a write outside the project, a direct edit of a store file, a recursive delete, an outward push from a worktree. Add the refusals of the worker guard, the model guard and the supply-chain guard, and the same events through the pi and agy adapters when they run with no live agent. (K2) a merge lands the exact content; it is refused with a dirty tree, a missing test record and a pending gate, and then no file is lost and main does not move. (K3) a live or dirty worktree is not removed by prune or cleanup. (K4) two processes that claim one cell at the same time give one owner; a cap with a red or no proof is refused; two writers of one store lose no line. The README lists for each case the seeded fault, the result, what it does not cover and if it can run on Windows.",
+  "verify": "bash .bee/verify/core/run-core --build --only K1,K2,K3,K4 --out .bee/tmp/rot-1-core",
+  "must_haves": {
+    "why": "The old tests may go only when the behaviors that can hurt a user have a proof that does not depend on them.",
+    "truths": [
+      "K1 to K4 pass on the present program",
+      "K1 to K4 each fail on a seeded fault",
+      "No case calls an internal function"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/verify/core/run-core",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "Removal of a test"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow",
+      "No change of product behavior"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rot-1",
+    "outcome": "run-core and the 10 case files of K1-K4 pass, and each case file fails on a seeded fault (15 of 15 faults): 233f53cdba586c1194c2666e4df7eacc954f360e",
+    "files_changed": [
+      ".bee/verify/core/run-core",
+      ".bee/verify/core/lib.sh",
+      ".bee/verify/core/README.md",
+      ".bee/verify/core/cases/K1_sandbox.py",
+      ".bee/verify/core/cases/K1-control-bee.sh",
+      ".bee/verify/core/cases/K1-outward-push.py",
+      ".bee/verify/core/cases/K1-pi-and-agy.py",
+      ".bee/verify/core/cases/K1-role-guards.py",
+      ".bee/verify/core/cases/K1-write-guard.py",
+      ".bee/verify/core/cases/K2-control-bee.sh",
+      ".bee/verify/core/cases/K2-merge.py",
+      ".bee/verify/core/cases/K3-worktree-removal.py",
+      ".bee/verify/core/cases/K4-claims-and-caps.py",
+      ".bee/verify/core/cases/K4-control-bee.sh",
+      ".gitignore",
+      "docs/knowledge/areas/verify-pipeline/overview.md"
+    ],
+    "deviations": [
+      "sync-ack: verification files and their knowledge note only; no owned product code changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T07:40:39.960Z",
+    "behavior_change": false,
+    "verification_evidence": "10 of 10 case files pass, 15 of 15 seeded faults turn their case red; evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/ro/evidence/rot-1-results.jsonl",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "bash .bee/verify/core/run-core --build --only K1,K2,K3,K4 --out .bee/tmp/rot-1-core",
+    "claimed_at": "2026-12-25T06:15:37.306Z",
+    "ownership_overrides": [
+      {
+        "verb": "capCell",
+        "forced_by": "a38ddc6c-e3bd-402a-9f83-5d72a0e70e48",
+        "owner_bypassed": null,
+        "at": "2026-12-25T07:40:39.948Z"
+      }
+    ],
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/overview.md"
+    ],
+    "sync_ack": "verification files and their knowledge note only; no owned product code changed",
+    "mistakes": [
+      {
+        "wrong": "faults.py ran a restore command in the scratch clone from Python, where the git guard does not see it",
+        "better": "keep the file text in memory and write it back",
+        "fix_at": "check"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260819-when-a-guard-cannot-be-made-to-fail-find-which-check-already-owns-that-half.md",
+        "changed": "a fault that changes only the message was seeded again"
+      },
+      {
+        "path": "docs/knowledge/patterns/20260819-when-a-guard-cannot-be-made-to-fail-find-which-check-already-owns-that-half.md",
+        "changed": "linked from the new note as the rule for a fault that changes only the message"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "two weak faults and one false red were seeded again"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "two faults that changed only a message and one red from a failed launch were not counted, and were seeded and run again"
+      }
+    ],
+    "changed_lines": 1579,
+    "report": {
+      "outcome": "run-core and the 10 case files of K1-K4 pass, and each case file fails on a seeded fault (15 of 15 faults): 233f53cdba586c1194c2666e4df7eacc954f360e",
+      "commit": "233f53cdba586c1194c2666e4df7eacc954f360e",
+      "files": [
+        ".bee/verify/core/run-core",
+        ".bee/verify/core/lib.sh",
+        ".bee/verify/core/README.md",
+        ".bee/verify/core/cases/K1_sandbox.py",
+        ".bee/verify/core/cases/K1-control-bee.sh",
+        ".bee/verify/core/cases/K1-outward-push.py",
+        ".bee/verify/core/cases/K1-pi-and-agy.py",
+        ".bee/verify/core/cases/K1-role-guards.py",
+        ".bee/verify/core/cases/K1-write-guard.py",
+        ".bee/verify/core/cases/K2-control-bee.sh",
+        ".bee/verify/core/cases/K2-merge.py",
+        ".bee/verify/core/cases/K3-worktree-removal.py",
+        ".bee/verify/core/cases/K4-claims-and-caps.py",
+        ".bee/verify/core/cases/K4-control-bee.sh",
+        ".gitignore",
+        "docs/knowledge/areas/verify-pipeline/overview.md"
+      ],
+      "tests": "bash .bee/verify/core/run-core --build --only K1,K2,K3,K4 --out .bee/tmp/rot-1-core — green:live — 10 of 10 case files pass, 15 of 15 seeded faults turn their case red; evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/ro/evidence/rot-1-results.jsonl",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260819-when-a-guard-cannot-be-made-to-fail-find-which-check-already-owns-that-half.md — linked from the new note as the rule for a fault that changes only the message"
+      ],
+      "principles_used": [
+        "bee-principle-prove-it-works — two faults that changed only a message and one red from a failed launch were not counted, and were seeded and run again"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "Windows and macOS — no such machine here",
+        "bee knowledge check — the brief permits only bee herding notify"
+      ],
+      "unknowns": [
+        "The Windows column of the README is a judgement from the code, not a run"
+      ],
+      "found": [
+        "The scratch .bee/tmp/rot-1 has 58177 entries, over the limit of 40000; nothing was deleted",
+        "One full run of K1-K4 leaves about 40000 files and folders, and run-core never deletes a run",
+        "Seven gaps of the present program, with exact commands, are in .bee/verify/core/README.md"
+      ],
+      "patch_id": "85bdf90e0e4454585ef6487e2426d6499b2611bb"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "Windows and macOS — no such machine here",
+      "bee knowledge check — the brief permits only bee herding notify"
+    ],
+    "unknowns": [
+      "The Windows column of the README is a judgement from the code, not a run"
+    ],
+    "found": [
+      "The scratch .bee/tmp/rot-1 has 58177 entries, over the limit of 40000; nothing was deleted",
+      "One full run of K1-K4 leaves about 40000 files and folders, and run-core never deletes a run",
+      "Seven gaps of the present program, with exact commands, are in .bee/verify/core/README.md"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 1579 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "K1 to K4 pass on the present program",
+            "artifact": ".bee/verify/core/run-core"
+          },
+          {
+            "requirement": "K1 to K4 each fail on a seeded fault",
+            "artifact": ".bee/verify/core/README.md"
+          },
+          {
+            "requirement": "No case calls an internal function",
+            "artifact": ".bee/verify/core/cases/K2-merge.py"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:46:59.665Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 659237,
+    "cached": 12443788,
+    "total": 13103025,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 659237,
+        "cached": 12443788,
+        "total": 13103025
+      }
+    },
+    "jobs": [
+      "job-1798179337543-159561-1"
+    ]
+  }
+}

@@ -65,21 +65,181 @@
     ]
   },
   "behavior_change": true,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "w-bac-11",
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "outcome": "A pass with lost evidence no longer counts, a build that is not verified asks for no approval, and the report names the environment and the CI checks",
+    "files_changed": [
+      ".bee/expertise/behavior-acceptance.md",
+      "docs/history/behavior-acceptance/CONTEXT.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "expertise/behavior-acceptance.md",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+    ],
+    "deviations": [
+      "knowledge_ratchet was red in the full suite because of five paths of bac-10; the leader repaired them in the next commit and the test passes",
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
     "friction": null,
-    "capped_at": null,
-    "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "capped_at": "2026-12-25T05:45:26.873Z",
+    "behavior_change": true,
+    "verification_evidence": "journeys E01 to E05, P03 and P05 pass 7 of 7, 12 contract cases and the r3 fixtures pass on the program built from this commit, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-11-journeys/run-20261225-124223-71582",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
-    "verify_command": null,
-    "claimed_at": "2026-12-25T05:26:03.556Z"
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --only E01,E02,E03,E04,E05,P03,P05 --out .bee/tmp/bac-11-journeys",
+    "claimed_at": "2026-12-25T05:26:03.556Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "changed": "CI is read only by decide and check, so the report reads stored rows"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "the report's CI states are ci_group's own rows stored on the verdict, not a second mapping or a new CI call at report time"
+      }
+    ],
+    "changed_lines": 99,
+    "report": {
+      "outcome": "A pass with lost evidence no longer counts, a build that is not verified asks for no approval, and the report names the environment and the CI checks",
+      "commit": "7f50248064945503d05861af8a1d4affb2023abc",
+      "files": [
+        ".bee/expertise/behavior-acceptance.md",
+        "docs/history/behavior-acceptance/CONTEXT.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "expertise/behavior-acceptance.md",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --only E01,E02,E03,E04,E05,P03,P05 --out .bee/tmp/bac-11-journeys — green:live — journeys E01 to E05, P03 and P05 pass 7 of 7, 12 contract cases and the r3 fixtures pass on the program built from this commit, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-11-journeys/run-20261225-124223-71582",
+      "deviations": [
+        "knowledge_ratchet was red in the full suite because of five paths of bac-10; the leader repaired them in the next commit and the test passes"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — the report's CI states are ci_group's own rows stored on the verdict, not a second mapping or a new CI call at report time"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md — CI is read only by decide and check, so the report reads stored rows"
+      ],
+      "patch_id": "5c9dd3bea0cd259f2eaf17a5c973ff2595548952"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "dropped-evidence-does-not-count",
+            "status": "PASS",
+            "evidence": "Both cases said pass with the absent file gone.json: decide gave unverified with dangling_evidence; the program before the repair gave verified. The new contract case covers three shapes and fails on 8cc85a6b7."
+          },
+          {
+            "id": "failure-with-dropped-evidence-stays-rejected",
+            "status": "PASS",
+            "evidence": "The new contract case sends a fail with the same lost paths: rejected with case_failed. A later build with good evidence is verified."
+          },
+          {
+            "id": "rejected-report-asks-for-no-approval",
+            "status": "PASS",
+            "evidence": "Report of run-20261225T055041774118Z-6542: no bee gate command, no advice to try the build, and the text 'Acceptance comes after the build is verified.'"
+          },
+          {
+            "id": "verified-report-keeps-the-approval-command",
+            "status": "PASS",
+            "evidence": "Report of run-20261225T055042090316Z-6586: bee gate --lane verified --name uat --approved true, one time."
+          },
+          {
+            "id": "report-names-environment",
+            "status": "PASS",
+            "evidence": "The line has os, arch, bee version, run id and start time, equal to run.json for the rejected and the verified build. It says 'not read' in E02, where the build has no run."
+          },
+          {
+            "id": "report-names-ci-checks",
+            "status": "PASS",
+            "evidence": "With the fake gh: green with CI run 4101 and 4102, red with CI run 4103, and missing with no run. No real CI was read."
+          },
+          {
+            "id": "bee-version-is-real",
+            "status": "PASS",
+            "evidence": "run.json and the verdict say 2.138.0, equal to bee --version; the program before the repair wrote 0.1.0."
+          },
+          {
+            "id": "no-regression",
+            "status": "PASS",
+            "evidence": "E01 to E06, P03, P04 and P05 pass 9 of 9 on a39b297f9; the full suite has 7692 passed, 0 failed, 37 ignored; clippy exit 0."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-25T05:57:26.134Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A pass with a dropped evidence path is not verified",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs"
+          },
+          {
+            "requirement": "The report of a rejected build asks for no approval",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs"
+          },
+          {
+            "requirement": "The report names the environment and the CI checks",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs"
+          },
+          {
+            "requirement": "The run record names the real bee version",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+          },
+          {
+            "requirement": "F01 to F15 pass with no edit",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:47:00.153Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 151973,
+    "cached": 3019510,
+    "total": 3171483,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 151973,
+        "cached": 3019510,
+        "total": 3171483
+      }
+    },
+    "jobs": [
+      "job-1798176364261-13578-1"
+    ]
   }
 }

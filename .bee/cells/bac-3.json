@@ -216,6 +216,32 @@
         "model_independence": "unverified",
         "recorded_at": "2026-12-25T05:21:12.961Z"
       }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each reason code of the contract is reachable from the CLI",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs"
+          },
+          {
+            "requirement": "A late or repeated event of an old build never changes the current verdict",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs"
+          },
+          {
+            "requirement": "A verified build with a pending UAT shows release state blocked",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs"
+          },
+          {
+            "requirement": "The fixtures F01 to F15 pass with no edit",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:46:59.966Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
     ]
   },
   "usage": {

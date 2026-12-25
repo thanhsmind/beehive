@@ -1,0 +1,177 @@
+{
+  "id": "rot-4",
+  "feature": "remove-old-tests",
+  "title": "Prove the program after the removal",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "rot-1",
+    "rot-5",
+    "rot-6",
+    "rot-2",
+    "rot-3",
+    "rot-7",
+    "rot-8",
+    "rot-9",
+    "rot-10"
+  ],
+  "decisions": [
+    "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+    "d8610532-f870-419a-b495-26d3c44fa12d",
+    "c716efa4-1329-4c89-8988-b6c47a593522"
+  ],
+  "files": [
+    "docs/history/remove-old-tests/reports/after-removal.md",
+    "docs/history/remove-old-tests/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/remove-old-tests/CONTEXT.md",
+    "docs/history/remove-old-tests/plan.md",
+    ".bee/verify/core/README.md",
+    "docs/history/remove-old-tests/delivery.md",
+    ".bee/verify/core/README-install-and-gates.md",
+    "docs/history/remove-old-tests/reports/faults-before.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "You wrote none of this. On the exact commit, in a clean checkout: count each `#[test]` that is left and check it against D3 and D4. Take each removed line outside a test item and say if the product used it. Build the program before and after, and compare both on the core journeys and at least 40 read-only commands and hook events of your own choice. Run the stored faults of rot-6 again, now against the checks of CI, one row per fault. Do not run the acceptance journeys or the web sample; name both as not run. This machine cannot build for Windows or macOS: check by reading that no removed item has a use under a Windows or macOS cfg, and say that the build there is not checked. Run the commands of ci.yml by hand, and `bee test --affected --committed` against the last v* tag. In a scratch clone revert the removal commit on the present head: the old tests must build and pass; give the command. Try the revert of the acceptance removal in the same clone, write if it is clean, and run `sample/check_sample.py` there. For each fault that a check catches, name the check that fails; a usage error is no catch. Use the clones that are there, make no new one. Correct delivery.md where a fault shows that `yes` is not true. Write reports/after-removal.md: one Vietnamese page for the owner first. Its first line says what a green CI run means now. Then what is gone, the fault rows, the groups with partial and with no cover, Windows and macOS as not checked, the time of the old and the new check, the tested undo command and that undo gets harder as code changes. End with the choice: merge, add named journeys first, or hold. Link delivery.md, do not copy its table. Change no product code. A product difference is [BLOCKED]. Judge rot-2 with one fenced block `json rot-2` of shape judge-verdict/1 in your report.",
+  "verify": "bash .bee/verify/core/run-core --build --out .bee/tmp/rot-4-core",
+  "must_haves": {
+    "why": "A green run proves little when the red ones were removed, so the loss must be measured.",
+    "truths": [
+      "The report gives one row for each stored fault, before and after",
+      "The first line says what a green CI run means now",
+      "The undo was tried on the present head",
+      "The product acts the same on the compared commands",
+      "The report says how to undo the removal"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/remove-old-tests/reports/after-removal.md",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "Product code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow",
+      "No change of product behavior"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rot-4",
+    "outcome": "The faults, the program and the undo are measured after the removal; one rule for documents became weaker and goes back to rot-2: 1d83c3e92b4451742b218eb31f47489034e1dd16",
+    "files_changed": [
+      "docs/history/remove-old-tests/delivery.md",
+      "docs/history/remove-old-tests/reports/after-removal.md"
+    ],
+    "deviations": [
+      "sync-ack: reports only; no product code changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T12:22:59.895Z",
+    "behavior_change": false,
+    "verification_evidence": "14 of 14 core cases pass, 15 of 15 harmful faults red, 0 differences in 123 compared runs, the undo has no conflict, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/rot-4-core/run-20261225-192117-149415/results.jsonl",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "60246380-adef-4c2b-8af6-b2aae72eac6e",
+    "verify_command": "bash .bee/verify/core/run-core --build --out .bee/tmp/rot-4-core",
+    "claimed_at": "2026-12-25T11:52:29.495Z",
+    "knowledge_delta": [],
+    "sync_ack": "reports only; no product code changed",
+    "mistakes": [
+      {
+        "wrong": "The leader accepted the claim of rot-2 that a change of documents runs the full suite without a run of the command",
+        "better": "run the selection for each kind of file when a test map is rewritten",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "I ran the document selection with both maps instead of taking the rot-2 report, and ran one fault through cargo test itself"
+      }
+    ],
+    "changed_lines": 207,
+    "report": {
+      "outcome": "The faults, the program and the undo are measured after the removal; one rule for documents became weaker and goes back to rot-2: 1d83c3e92b4451742b218eb31f47489034e1dd16",
+      "commit": "1d83c3e92b4451742b218eb31f47489034e1dd16",
+      "files": [
+        "docs/history/remove-old-tests/delivery.md",
+        "docs/history/remove-old-tests/reports/after-removal.md"
+      ],
+      "tests": "bash .bee/verify/core/run-core --build --out .bee/tmp/rot-4-core — green:live — 14 of 14 core cases pass, 15 of 15 harmful faults red, 0 differences in 123 compared runs, the undo has no conflict, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/rot-4-core/run-20261225-192117-149415/results.jsonl",
+      "deviations": [
+        "sync-ack: reports only; no product code changed"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — I ran the document selection with both maps instead of taking the rot-2 report, and ran one fault through cargo test itself"
+      ],
+      "knowledge_used": [],
+      "patch_id": "c41caaa923690d6a41409c8fd60d5496e5dbf844"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 207 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The report gives one row for each stored fault, before and after",
+            "artifact": "docs/history/remove-old-tests/reports/after-removal.md"
+          },
+          {
+            "requirement": "The first line says what a green CI run means now",
+            "artifact": "docs/history/remove-old-tests/reports/after-removal.md"
+          },
+          {
+            "requirement": "The undo was tried on the present head",
+            "artifact": "docs/history/remove-old-tests/reports/after-removal.md"
+          },
+          {
+            "requirement": "The product acts the same on the compared commands",
+            "artifact": "docs/history/remove-old-tests/reports/after-removal.md"
+          },
+          {
+            "requirement": "The report says how to undo the removal",
+            "artifact": "docs/history/remove-old-tests/reports/after-removal.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:46:59.747Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 421892,
+    "cached": 16774563,
+    "total": 17196455,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 421892,
+        "cached": 16774563,
+        "total": 17196455
+      }
+    },
+    "jobs": [
+      "job-1798199554549-7931-1"
+    ]
+  }
+}

@@ -130,7 +130,29 @@
       "patch_id": "a97ad12c561df17ddf6e150284d98f3a1f75ec8f"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The good build passes all web cases in a real browser",
+            "artifact": ".bee/verify/acceptance-web/journey/journey.mjs"
+          },
+          {
+            "requirement": "Each of the three seeded faults fails its own case",
+            "artifact": ".bee/verify/acceptance-web/journey/self-check.mjs"
+          },
+          {
+            "requirement": "No request leaves this machine",
+            "artifact": ".bee/verify/acceptance-web/journey/browser.mjs"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:47:00.105Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 159939,

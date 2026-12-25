@@ -208,6 +208,32 @@
         "model_independence": "unverified",
         "recorded_at": "2026-12-25T05:21:12.954Z"
       }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A plan lock, a submit and a run give the outputs and store rows of the contract",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs"
+          },
+          {
+            "requirement": "A changed plan with no reason and approver is refused and writes nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs"
+          },
+          {
+            "requirement": "A run executes in a clean checkout of the exact commit and leaves no worktree behind",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+          },
+          {
+            "requirement": "With the mode off the new verbs write nothing and `verdict check` acts as before",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:46:59.943Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
     ]
   },
   "usage": {

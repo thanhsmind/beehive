@@ -177,7 +177,29 @@
       "patch_id": "2f7ad79acbb515f204db1510f773ae3003eee7d1"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "All of E01 to E06, P03, P04 and P05 give the decision of the PRD on a named build",
+            "artifact": "docs/history/behavior-acceptance/reports/e01-e06.md"
+          },
+          {
+            "requirement": "The contract cases pass through the real binary",
+            "artifact": "docs/history/behavior-acceptance/reports/e01-e06.md"
+          },
+          {
+            "requirement": "The report names the SHA, the run ids and what did not run",
+            "artifact": "docs/history/behavior-acceptance/reports/e01-e06.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:47:00.083Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 367721,

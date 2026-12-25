@@ -112,7 +112,29 @@
       "patch_id": "c7ebf309dfc8e1137b92164d49ec9068c1a8549e"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each file under packages/bee-rs/crates/bee/tests and each source module with tests matches exactly one row",
+            "artifact": "docs/history/behavior-acceptance/reports/conversion-table.md"
+          },
+          {
+            "requirement": "Each number has a source or says not measured",
+            "artifact": "docs/history/behavior-acceptance/reports/current-state.md"
+          },
+          {
+            "requirement": "No test is deleted",
+            "artifact": ".bee/spikes/behavior-acceptance/inventory.py"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:47:00.060Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 306864,

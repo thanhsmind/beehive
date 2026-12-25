@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Trên board vẫn còn báo cáo cũ \"đã push nhưng CI đỏ\". Tôi để đó đến khi `main` xanh rồi mới hỏi bạn nghiệm thu cả yêu cầu. **Bạn chưa cần làm",
-    "asked_at": "2026-12-25T05:33:40.983Z",
-    "session": "675762ed-1a28-4c5d-a8c0-263fe28c383f"
+    "subject": "[2] `gh run list --commit 9b181b042…`: cả hai `in_progress`",
+    "asked_at": "2026-12-25T12:41:03.907Z",
+    "session": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e"
   },
   "route": {
     "class": "bugfix",

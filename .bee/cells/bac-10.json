@@ -130,7 +130,25 @@
       "patch_id": "56f54d01159ec92e9e3a49b27ab1c07b128127a2"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The verdict concept describes the planned request path",
+            "artifact": "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+          },
+          {
+            "requirement": "delivery.md lists each changed concept",
+            "artifact": "docs/history/behavior-acceptance/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:47:00.129Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 96719,

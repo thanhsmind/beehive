@@ -1,0 +1,169 @@
+{
+  "id": "rot-7",
+  "feature": "remove-old-tests",
+  "title": "Make the core runner stand alone and turn the first install on",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "rot-1",
+    "rot-5"
+  ],
+  "decisions": [
+    "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b",
+    "d8610532-f870-419a-b495-26d3c44fa12d",
+    "c716efa4-1329-4c89-8988-b6c47a593522"
+  ],
+  "files": [
+    ".bee/verify/core/run-core",
+    ".bee/verify/core/lib.sh",
+    ".bee/verify/core/README.md",
+    ".bee/verify/core/README-install-and-gates.md",
+    ".bee/verify/core/exceptions/**",
+    "docs/history/remove-old-tests/reports/acceptance-removal.md"
+  ],
+  "read_first": [
+    "docs/history/remove-old-tests/CONTEXT.md",
+    "docs/history/remove-old-tests/plan.md",
+    ".bee/verify/core/README.md",
+    ".bee/verify/acceptance/README.md",
+    ".bee/verify/acceptance/lib.sh",
+    "docs/history/behavior-acceptance/reports/conversion-table.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Two parts, one commit. (1) `run-core` loads .bee/verify/acceptance/lib.sh. Move what it needs (`clean_environment`, `isolate_global_config`, `build_bee`) into .bee/verify/core/lib.sh and drop that line, so that the core journeys run when the acceptance folder is gone. The owner allowed one extra small project for K5-first-onboard: run each case of exceptions/ by default, and add `--without-exceptions`, which keeps exit 3. Keep `--with-exceptions` as an accepted word with no effect, because stored commands use it. Correct both READMEs. (2) Write reports/acceptance-removal.md: name each file outside .bee/verify/acceptance that uses it or names it (product text, docs, contract tests, config, scripts, plans), and what must change with the removal. Then one row for each of E01 to E06, P03, P04 and P05: what it proves, which kept check proves the same (`verdict_protocol.rs`, `verdict_acceptance_contract.rs`, a core case; name the test and quote what it asserts), and what nothing else proves, with the harm for a user. Do not remove the folder in this cell and do not run the acceptance journeys.",
+  "verify": "! rg -q 'verify/acceptance([^-]|$)' .bee/verify/core && test -s docs/history/remove-old-tests/reports/acceptance-removal.md && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-7-core",
+  "must_haves": {
+    "why": "The acceptance journeys leave, and the core journeys must not break with them.",
+    "truths": [
+      "No file of .bee/verify/core reads a file of .bee/verify/acceptance",
+      "A run with no option runs K5-first-onboard and gives exit 0",
+      "The report names for each of E01 to E06, P03, P04 and P05 what no other check proves"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/remove-old-tests/reports/acceptance-removal.md",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "The removal of the acceptance folder"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow",
+      "No change of product behavior"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rot-7",
+    "outcome": "run-core stands alone and runs the first install by default; 14 of 14 cases pass: 87e9bbc31843aafefc1856cbbabe07ac2f5ce333",
+    "files_changed": [
+      ".bee/verify/core/README-install-and-gates.md",
+      ".bee/verify/core/README.md",
+      ".bee/verify/core/lib.sh",
+      ".bee/verify/core/run-core",
+      "docs/history/remove-old-tests/reports/acceptance-removal.md"
+    ],
+    "deviations": [
+      "sync-ack: verification files and their report only; no owned product code changed",
+      "sync-ack: verification files and their report only; the concept was read and no product code changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T10:18:30.815Z",
+    "behavior_change": false,
+    "verification_evidence": "14 of 14 cases on a fresh build, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/rot-7-core/run-20261225-171631-3397/results.jsonl",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "60246380-adef-4c2b-8af6-b2aae72eac6e",
+    "verify_command": "! rg -q 'verify/acceptance([^-]|$)' .bee/verify/core && test -s docs/history/remove-old-tests/reports/acceptance-removal.md && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-7-core",
+    "claimed_at": "2026-12-25T10:09:49.519Z",
+    "knowledge_delta": [],
+    "sync_ack": "verification files and their report only; the concept was read and no product code changed",
+    "mistakes": [
+      {
+        "wrong": "The brief let the worker edit a guarded word through the shell and the guard stopped it",
+        "better": "name the Edit tool for files that hold config folder text",
+        "fix_at": "none"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "watched which files the runs open instead of a search alone"
+      }
+    ],
+    "changed_lines": 149,
+    "report": {
+      "outcome": "run-core stands alone and runs the first install by default; 14 of 14 cases pass: 87e9bbc31843aafefc1856cbbabe07ac2f5ce333",
+      "commit": "87e9bbc31843aafefc1856cbbabe07ac2f5ce333",
+      "files": [
+        ".bee/verify/core/README-install-and-gates.md",
+        ".bee/verify/core/README.md",
+        ".bee/verify/core/lib.sh",
+        ".bee/verify/core/run-core",
+        "docs/history/remove-old-tests/reports/acceptance-removal.md"
+      ],
+      "tests": "! rg -q 'verify/acceptance([^-]|$)' .bee/verify/core && test -s docs/history/remove-old-tests/reports/acceptance-removal.md && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-7-core — green:live — 14 of 14 cases on a fresh build, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/remove-old-tests/.bee/tmp/rot-7-core/run-20261225-171631-3397/results.jsonl",
+      "deviations": [
+        "sync-ack: verification files and their report only; no owned product code changed"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — watched which files the runs open instead of a search alone"
+      ],
+      "knowledge_used": [],
+      "patch_id": "6ece88aba90d3bb864fd33627102f0cd17a2f473"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No file of .bee/verify/core reads a file of .bee/verify/acceptance",
+            "artifact": ".bee/verify/core/lib.sh"
+          },
+          {
+            "requirement": "A run with no option runs K5-first-onboard and gives exit 0",
+            "artifact": ".bee/verify/core/run-core"
+          },
+          {
+            "requirement": "The report names for each of E01 to E06, P03, P04 and P05 what no other check proves",
+            "artifact": "docs/history/remove-old-tests/reports/acceptance-removal.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:46:59.819Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 244615,
+    "cached": 3242373,
+    "total": 3486988,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 244615,
+        "cached": 3242373,
+        "total": 3486988
+      }
+    },
+    "jobs": [
+      "job-1798193400061-2463-1"
+    ]
+  }
+}

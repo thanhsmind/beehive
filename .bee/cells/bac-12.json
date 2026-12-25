@@ -54,20 +54,141 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "worker": "w-bac-12",
+    "outcome": "A fresh agent chose behavior proof for the four sample tasks from the template alone, and the repaired build gives the decision of the PRD in all nine journeys",
+    "files_changed": [
+      "docs/history/behavior-acceptance/reports/e01-e06.md",
+      "docs/history/behavior-acceptance/reports/p01-fresh/NOTES.md",
+      "docs/history/behavior-acceptance/reports/p01-fresh/bug/journeys/resume-twice.sh",
+      "docs/history/behavior-acceptance/reports/p01-fresh/bug/plan.json",
+      "docs/history/behavior-acceptance/reports/p01-fresh/bug/task.md",
+      "docs/history/behavior-acceptance/reports/p01-fresh/document/journeys/follow-guide.sh",
+      "docs/history/behavior-acceptance/reports/p01-fresh/document/plan.json",
+      "docs/history/behavior-acceptance/reports/p01-fresh/document/task.md",
+      "docs/history/behavior-acceptance/reports/p01-fresh/feature/journeys/list.sh",
+      "docs/history/behavior-acceptance/reports/p01-fresh/feature/plan.json",
+      "docs/history/behavior-acceptance/reports/p01-fresh/feature/task.md",
+      "docs/history/behavior-acceptance/reports/p01-fresh/lock-plans.sh",
+      "docs/history/behavior-acceptance/reports/p01-fresh/probe-repair.sh",
+      "docs/history/behavior-acceptance/reports/p01-fresh/refactor/journeys/old-store.sh",
+      "docs/history/behavior-acceptance/reports/p01-fresh/refactor/plan.json",
+      "docs/history/behavior-acceptance/reports/p01-fresh/refactor/task.md",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+    ],
+    "deviations": [
+      "The web sample did not run again on the new commit",
+      "Real CI, Windows and a real application project did not run",
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-25T05:57:41.598Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
+    "verification_evidence": "9 of 9 journeys, 13 contract cases and the whole suite (7692 passed, 0 failed, 37 ignored) on a39b297f9, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-12-journeys/run-20261225-125135-8974",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/bac-12-journeys",
+    "claimed_at": "2026-12-25T05:45:30.335Z",
+    "knowledge_delta": [],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "the repair is checked by a script that drives the real program before and after it"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "the new contract case was run on the code before the repair and failed there"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the contract case asserts the decision and its reason, with a control build that verifies"
+      }
+    ],
+    "changed_lines": 943,
+    "report": {
+      "outcome": "A fresh agent chose behavior proof for the four sample tasks from the template alone, and the repaired build gives the decision of the PRD in all nine journeys",
+      "commit": "b3074d21a39479224dcad25f20db1a0f768846fd",
+      "files": [
+        "docs/history/behavior-acceptance/reports/e01-e06.md",
+        "docs/history/behavior-acceptance/reports/p01-fresh/NOTES.md",
+        "docs/history/behavior-acceptance/reports/p01-fresh/bug/journeys/resume-twice.sh",
+        "docs/history/behavior-acceptance/reports/p01-fresh/bug/plan.json",
+        "docs/history/behavior-acceptance/reports/p01-fresh/bug/task.md",
+        "docs/history/behavior-acceptance/reports/p01-fresh/document/journeys/follow-guide.sh",
+        "docs/history/behavior-acceptance/reports/p01-fresh/document/plan.json",
+        "docs/history/behavior-acceptance/reports/p01-fresh/document/task.md",
+        "docs/history/behavior-acceptance/reports/p01-fresh/feature/journeys/list.sh",
+        "docs/history/behavior-acceptance/reports/p01-fresh/feature/plan.json",
+        "docs/history/behavior-acceptance/reports/p01-fresh/feature/task.md",
+        "docs/history/behavior-acceptance/reports/p01-fresh/lock-plans.sh",
+        "docs/history/behavior-acceptance/reports/p01-fresh/probe-repair.sh",
+        "docs/history/behavior-acceptance/reports/p01-fresh/refactor/journeys/old-store.sh",
+        "docs/history/behavior-acceptance/reports/p01-fresh/refactor/plan.json",
+        "docs/history/behavior-acceptance/reports/p01-fresh/refactor/task.md",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/bac-12-journeys — green:live — 9 of 9 journeys, 13 contract cases and the whole suite (7692 passed, 0 failed, 37 ignored) on a39b297f9, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-12-journeys/run-20261225-125135-8974",
+      "deviations": [
+        "The web sample did not run again on the new commit",
+        "Real CI, Windows and a real application project did not run"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — the repair is checked by a script that drives the real program before and after it",
+        "bee-principle-red-before-green — the new contract case was run on the code before the repair and failed there",
+        "bee-principle-test-behavior-not-structure — the contract case asserts the decision and its reason, with a control build that verifies"
+      ],
+      "knowledge_used": [],
+      "patch_id": "632883dad5ed2891c7db317ccc6f6a2acdf9d917"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Four plans written from the template alone lock with the new program",
+            "artifact": "docs/history/behavior-acceptance/reports/p01-fresh/lock-plans.sh"
+          },
+          {
+            "requirement": "NOTES.md names the user entry that each journey drives and the reason of each choice",
+            "artifact": "docs/history/behavior-acceptance/reports/p01-fresh/NOTES.md"
+          },
+          {
+            "requirement": "E01 to E06, P03, P04 and P05 pass on the repaired commit",
+            "artifact": "docs/history/behavior-acceptance/reports/e01-e06.md"
+          },
+          {
+            "requirement": "The report names the new commit, the run ids and what did not run",
+            "artifact": "docs/history/behavior-acceptance/reports/e01-e06.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:47:00.177Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 226002,
+    "cached": 3006313,
+    "total": 3232315,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 226002,
+        "cached": 3006313,
+        "total": 3232315
+      }
+    },
+    "jobs": [
+      "job-1798177530978-15463-1"
+    ]
   }
 }

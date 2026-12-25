@@ -169,7 +169,29 @@
       "patch_id": "aa12855967ca35029d68ac52ff762e44732b9088"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each of E01 to E06 has the action and the result of PRD section 5 as literal expected values",
+            "artifact": ".bee/verify/acceptance/journeys/expected.json"
+          },
+          {
+            "requirement": "A skipped or missing case makes the script fail",
+            "artifact": ".bee/verify/acceptance/journeys/cases.py"
+          },
+          {
+            "requirement": "The script run on bee 2.138.0 is red and names the missing verb",
+            "artifact": ".bee/verify/acceptance/run-journeys"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:47:00.012Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 295789,

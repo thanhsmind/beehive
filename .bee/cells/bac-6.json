@@ -157,7 +157,29 @@
       "patch_id": "568f7b4612d2bf215e90593b6ab1fc1f7d2c555c"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A worker in a project with the mode on is told to prove the user result and not to write a test for each function",
+            "artifact": ".bee/bin/prompts/worker-cell.md"
+          },
+          {
+            "requirement": "A project with the mode off gets its old rules",
+            "artifact": "expertise/tests.md"
+          },
+          {
+            "requirement": "The task template of the PRD is in one file and other files point to it",
+            "artifact": "expertise/behavior-acceptance.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:47:00.035Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 252990,

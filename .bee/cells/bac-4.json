@@ -199,6 +199,40 @@
         "model_independence": "unverified",
         "recorded_at": "2026-12-25T05:21:12.967Z"
       }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "In observe a merge goes through and one audit row names the verdict and the head",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs"
+          },
+          {
+            "requirement": "In enforce a merge with no verified verdict on the exact head is refused with WORKTREE_MERGE_ACCEPTANCE",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs"
+          },
+          {
+            "requirement": "With the mode off the merge acts as before",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs"
+          },
+          {
+            "requirement": "A merge that an old door refuses still leaves the observe row",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs"
+          },
+          {
+            "requirement": "A failed audit write never stops a merge in observe",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs"
+          },
+          {
+            "requirement": "A direct edit of a verdict store file is refused and names the verb",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T12:46:59.989Z",
+        "recorded_by": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e",
+        "commit_diff": "checked"
+      }
     ]
   },
   "usage": {
