@@ -95,6 +95,15 @@ One line for each thing that can go wrong with no red check. A line says that th
 - `doctor` can miss an installed program that is older than its source.
 - 26 critical lessons of the knowledge base have no guard now. See `docs/history/verify-results/reports/vr-6-review.md`.
 
+## Rules that became weaker with the removal
+
+- 26 critical lessons lost their test and now say `unguarded`.
+- Three critical lessons quoted a line of a removed test file. They now quote their own text, so nothing checks that the program still prints that line.
+- The hook manifests are only compared with the catalog. Nothing checks any more that each hook fails open with a message, or that no hook starts `node`.
+- **A change of documents alone runs no test in `bee test --affected`.** Before, a change under `docs/knowledge` ran 10 commands and a change of `AGENTS.md` ran 19, the text rules among them. Now both run none, so a broken text rule shows only in CI. To repair: add a rule for the document paths to `test_impact` in `.bee/config.json`.
+- `bee test --affected` runs every remaining target for any change of the program. Before, it picked a part.
+- The comment baseline allows many more comment lines than the code has now. See the last section.
+
 ## Cover by group
 
 The groups come from `docs/history/behavior-acceptance/reports/conversion-table.md`. `yes` means that the kept checks hold the behavior of the group. `partly` means that they hold a part.
@@ -103,7 +112,7 @@ The groups come from `docs/history/behavior-acceptance/reports/conversion-table.
 |---|---|---|---|
 | acceptance decision contract | partly | `verdict_acceptance_contract.rs` | Release and `eligible`, a plan change with no approver, a changed journey, two results for one case, an approval typed in a request, missing CI, a second decision after CI turns green, and an old event after the repair. A build can count as accepted when it is not. Old gaps A1, A2. |
 | acceptance merge door | partly | contract case `enforce_merges_only_a_head_that_has_its_own_verified_verdict` | A merge in `observe`, the refusals of `off`, and `verdict revoke`. The mode switch can fail to do what you set. |
-| verdict protocol | yes | `verdict_protocol.rs`, fixtures F01 to F15 and X cases | Nothing that the old tests held. Old gap V1. A missing or waiting CI run in a verdict has no check. |
+| verdict protocol | partly | `verdict_protocol.rs`, fixtures F01 to F15 and X cases | Nothing that the old tests held. Old gap V1: with this fault in the program, CI stays green and a late result is not marked late. A missing or waiting CI run in a verdict has no check. |
 | verdict internals | partly | the two contract files | The unit tests of the decision table, evidence, request and store are gone. `verdict report` and `verdict revoke` have no check. A wrong verdict can pass in a combination that no fixture has. Old gaps V2, V3. |
 | merge landing and lifecycle doors | partly | `K2-merge` | Staging, the merge queue, the capped-commit rule, the bookkeeping commit, link refusals of a new worktree, and the other doors. A merge can lose files or land unfinished work. Old gaps M1, M3, M4. |
 | merge test-record door | partly | `K2-merge`, `K7-test-records` | The full-suite waiver and the rarer refusals. Untested code can land. Old gap F2. |
@@ -134,8 +143,8 @@ The acceptance journeys left the repository in their own commit. `reports/accept
 
 I take these from `reports/faults-before.md`. 41 faults went into the 16 high groups. No fault went into the 10 other groups, so their loss is not measured. The acceptance journeys were not measured on faults. A green row says that one change is not seen; it does not say that a module has no check.
 
-- List 1 has 16 faults that only an old test caught. 15 of them have a check now (M2, M5, P3, X1, S4, B3, Q1, Q2, Q3, O1, O3, G1, G3, G4, T2). The check of each one turned red on its fault. B2 has no check and does no harm today.
-- List 2 has 18 old gaps. No test caught them before, and none catches them now.
+- List 1 has 16 faults that only an old test caught. 15 of them have a check now (M2, M5, P3, X1, S4, B3, Q1, Q2, Q3, O1, O3, G1, G3, G4, T2). The check of each one turned red on its fault, in the work that added it and again after the removal, by a worker who wrote none of the checks. B2 has no check and does no harm today.
+- List 2 has 18 old gaps. No test caught them before, and none catches them now. After the removal all 18, and B2, went into one program: clippy and the full `cargo test` stayed green.
 
 | Old gap | What the fault does |
 |---|---|
@@ -197,26 +206,31 @@ One more, seen with no fault in the program: when the commit of a finished cell 
 
 ## Does the program act the same?
 
-The removal commit took out test code, three constants that only tests used and one test-only branch. The old and the new program gave the same output in 52 compared runs: 31 read-only commands and 21 hook events.
+The removal commit took out test code, three constants that only tests used and one test-only branch. The old and the new program gave the same output in 52 compared runs: 31 read-only commands and 21 hook events. A second worker, who wrote none of this, compared 84 other commands and 39 other hook events and found no difference. That worker also compared the product source of both commits word by word, for every system, with another tool: nothing else is missing.
 
 ## How to bring the old tests back
 
-The removal is one commit, `1352cf61a` (D9). The documents of the next commit (trailer `cell: rot-3`) say that the tests are gone, so revert that commit first:
+The removal is one commit, `1352cf61a` (D9). Two later commits hold documents that say the tests are gone, so they go first:
 
-    git revert <commit with "cell: rot-3">
-    git revert 1352cf61a
+    git revert --no-edit "$(git log -1 --format=%H --grep='^cell: rot-4$')"
+    git revert --no-edit 81f2a57b5
+    git revert --no-edit 1352cf61a
 
-The first revert also removes this file. I tested the second revert as a merge in memory on this branch, without the documents of `cell: rot-3`: no conflict. A revert of `1352cf61a` alone conflicts in the documents. Later commits on main can add conflicts. I did not build or run the restored tests.
+The second revert also removes this file. A revert of `1352cf61a` alone conflicts in 47 documents. Later commits can add conflicts, so the undo gets harder with each change of the code.
 
-The second revert also removes `core_journeys.rs`, so CI then stops running the core journeys. To keep them in CI, take that file back:
+This was tested in a scratch clone at `81f2a57b5`, with real reverts: no conflict, and the tree of files is the same as before the removal. The old tests build and pass there. 31 of them need the release tags of the repository, and they fail in a clone that has no tags.
+
+The last revert also removes `core_journeys.rs`, so CI then stops running the core journeys. To keep them in CI, take that file back:
 
     git checkout 1352cf61a -- packages/bee-rs/crates/bee/tests/core_journeys.rs
 
-I did not test that step. The acceptance journeys come back only with a revert of their own commit, `65245a07a`.
+This was tested in the same clone: the core journeys pass there beside the old tests.
+
+The acceptance journeys come back only with a revert of their own commit: `git revert --no-edit 65245a07a`. After the reverts above it had no conflict, and `sample/check_sample.py` passed its 12 checks. The journeys themselves were not run.
 
 ## Left to do
 
-- Say if you accept the groups with no automatic check.
+- Say if you accept the groups with no automatic check. `reports/after-removal.md` holds the fault table and the choice.
 - A code comment in `.pi/extensions/bee-guard/index.ts` still names `pi_plugin_contracts.rs`, a removed test. Code comments in 21 Rust source files name removed tests too. These files are product code, so this work did not change them.
 - Some documents outside this work still speak of removed tests as if they exist: `WORKSPACE_PROTOCOL.md`, `docs/specs/onboarding.md` (row P10), four files in `docs/product-description`, `docs/codebase-overview.md` (lines 85 and 86) and `docs/06-runtime-integration.md` (line 159). None of them gives a command that runs a removed test.
 - Record the new copies of six `verify-app` maps in `.bee/onboarding.json`. The copies in `.claude/skills` and `.agents/skills` were written by hand and equal their sources, but the file still holds the old hashes. If one of the six sources changes first, `bee onboard` skips that copy and calls it edited by hand. To repair: `git checkout 1352cf61a -- .claude/skills/verify-app/features .agents/skills/verify-app/features`, then `bee onboard --verify-only --apply`. I read this in the code and did not run it.
