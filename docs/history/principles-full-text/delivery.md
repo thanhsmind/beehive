@@ -23,7 +23,7 @@ Each line is the proof its cell recorded at cap; none was run again for this pag
 - pft-5: `instruction_laws` 10 passed, `principle_index_parity` 5 passed.
 - pft-6, by a tester that did not write the code, commit `9e0295db4`: the real program with no hub in both arms (`worker_skills_block`, 3 passed) and drivers unit tests, 618 passed.
 - pft-9: guard, principle, signature, ratchet, test map and rule tests passed.
-- Full suite: the first run, at `8291b5338`, was red in four tests. pft-9 repaired them. The next run, at `574b37a8a`, was green: clippy and all tests. A later commit changes only documents and rendered skill copies.
+- Full suite: the first run, at `8291b5338`, was red in four tests. pft-9 repaired them. The next run, at `574b37a8a`, was green: clippy and all tests. The commits after it change only documents and rendered skill copies, and the suite was green again on them.
 
 ## Concepts changed
 
