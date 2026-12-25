@@ -105,7 +105,7 @@ is not an action, and one line per map was a list that grew with the store.
 **The dispatch door prints one line per rendered target.** The door lists
 each distinct target once, as `- <target>: <role>, <role>, …`, in the order
 of first appearance. Each role appears on exactly one line, in full, with no
-`…` cut. In the test fixture, 18 roles print as 4 lines. Before, the door printed one
+`…` cut. In the removed test fixture, 18 roles printed as 4 lines. Before, the door printed one
 line per role and cut each line at 60 characters, so long herding agent
 names ended in `…`. The compaction re-inject reads the same function, so both
 surfaces print the same lines.

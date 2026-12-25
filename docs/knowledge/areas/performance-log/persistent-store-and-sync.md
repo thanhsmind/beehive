@@ -88,4 +88,5 @@ cross-project view built from this same store is `cross-project-matrix.md`.
 - **P5** — Global store: `~/.config/beehive/performance.jsonl` (manual
   sections), `~/.config/beehive/performance.html` (matrix report),
   `~/.config/beehive/cache/scan-cache.json` (per-transcript rollup cache).
-  `XDG_CONFIG_HOME` honored, `BEEHIVE_PERF_DIR` override for tests.
+  `XDG_CONFIG_HOME` honored, `BEEHIVE_PERF_DIR` replaces the whole directory; the
+  tests removed on 2026-12-25 used it, and a new test must set it.

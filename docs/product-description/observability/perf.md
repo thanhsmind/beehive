@@ -118,7 +118,7 @@ A separate, older machine of a different shape. Its store is one file for the wh
 | `~/.config/beehive/performance.jsonl` | The persistent log: one `bee-perf/v1` row per session, keyed by session id. |
 | `~/.config/beehive/performance.html` | The rendered cross-project matrix. |
 
-The location honors `XDG_CONFIG_HOME`, and `BEEHIVE_PERF_DIR` redirects the whole directory (the tests use it for isolation).
+The location honors `XDG_CONFIG_HOME`, and `BEEHIVE_PERF_DIR` redirects the whole directory (the tests removed on 2026-12-25 used it for isolation).
 
 A session row carries: `session_id`, `project` (the full path) and `project_name` (its last folder), `branch`, `started_at` / `ended_at`, `running_time_ms`, `parallel`, `subagent_count`, `models` and `subagent_models` (per model: `input`, `output`, `cache_write`, `cache_read`, and the derived `new` / `cached` / `total`), `event_count`, and `logged_at`.
 

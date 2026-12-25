@@ -373,10 +373,10 @@ recovery.
   refuses another destination now.
 <!-- /bee:not-a-deferral -->
 - Pi belt proofs:
-  the removed `pi_plugin_contracts.rs` holds the tool
+  the removed `pi_plugin_contracts.rs` held the tool
   routing and the deny, crash and missing-binary cases, and the fail-not-skip
-  opt-out (R28) is `BEE_PI_SUITE_ALLOW_SKIP`.
-  the removed `belt_parity_contracts.rs` holds the parity
+  opt-out (R28) was `BEE_PI_SUITE_ALLOW_SKIP`.
+  the removed `belt_parity_contracts.rs` held the parity
   run and the advisory-gap gate (R46). Both suites were removed on 2026-12-25.
   Core `K1-pi-and-agy` covers the deny and missing-binary cases; no automatic
   check covers the routing table, the parity run or the advisory-gap gate.
