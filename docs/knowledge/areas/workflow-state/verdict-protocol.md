@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/verify-pipeline/ci-check-release-and-merge-gate.md]
-  decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, "harness-v32 D1-D8, D12, D15", 9fd147c0 (contract acceptance-cli), e8c99f51 (three policy modes; only the owner enforces)]
+  decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, "harness-v32 D1-D8, D12, D15, D17", 9fd147c0 (contract acceptance-cli), e8c99f51 (three policy modes; only the owner enforces)]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md, docs/history/behavior-acceptance/CONTEXT.md, docs/history/harness-v32/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
   anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, .bee/verify/acceptance-web/run-web-journey]
@@ -17,7 +17,7 @@ bee:
 
 # Workflow State — bee verdict check and the bee-verdict/1 protocol
 
-Read when: a waggledance verify request gets `unverified` and you need the reason, a planned request is `rejected` or `unverified`, a right build reads `read_back_missing`, `scope_unreadable` or `limit_reached`, a merge says `would block`, a killed run left a checkout or temp files behind, `bee verdict reclaim` keeps a folder, you add an evidence kind, profile or reason code, or you rename a protocol field.
+Read when: a waggledance verify request gets `unverified` and you need the reason, a verdict that was `verified` now reads `dangling_evidence`, a planned request is `rejected` or `unverified`, a right build reads `read_back_missing`, `scope_unreadable` or `limit_reached`, a merge says `would block`, a killed run left a checkout or temp files behind, `bee verdict reclaim` keeps a folder, you add an evidence kind, profile or reason code, or you rename a protocol field.
 
 ## Why
 
@@ -56,10 +56,12 @@ The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract:
 
 - A second verdict system was rejected: plans and runs extend `bee verdict`, so there is one decision path.
 - Proof that cannot be opened is no proof, so a `pass` with a dropped evidence path leaves its criterion at `dangling_evidence` (D5). A `pass` that names no evidence, or only empty files, does not count either (harness-v32 D1).
+- A kept evidence or read-back file is compared with its recorded sha256 each time a verdict is made or shown, not only at the run (harness-v32 D17). A check in the run record alone was rejected: the record stays whole while the file it points at is edited or removed, and the verdict kept saying `verified`. A confirmed failure does not depend on the file, so it stays.
+- An `artifact` criterion is proven by a cited file and no run is read for it, so a new lock refuses `read_back` on it and a journey that covers it: both were accepted and ignored, which gave `verified` for a journey that never ran. The refusal is a rule of `lock`, never of `parse`, so a stored plan still loads.
 - A criterion about a write sets `read_back`, so a pass also needs a file from a read-only view after the write (harness-v32 D2). Bee compares content only, so it cannot tell when the view was taken or that it changed nothing; the journey owns that.
 - The comparison is on the bytes before redaction, against each `evidence` file. A refused write leaves the state equal, so a view before it and a view after it can be byte-equal, and a right build then reads `read_back_missing`. A label or the time of the view in each file keeps them apart. A read-back file over `evidence_max_bytes` is not stored and counts as absent.
 - The report reads CI states from the stored verdict and does not call CI again, so it shows what was read when the build was judged. That read is separate from the one that decides the `ci` criterion, so a check that changes between the two can show another state.
-- The build under test must not supply its own journey. The runner writes the locked bytes over the checkout, and also removes a file that the build added inside a locked harness folder. A planted module there could shadow an import of the journey. Cost: a helper that a later feature puts in that folder needs a new lock.
+- The build under test must not supply its own journey. The runner writes the locked bytes over the checkout, and also removes a file that the build added inside a locked harness folder. A planted module there could shadow an import of the journey. Cost: a helper that a later feature puts in that folder needs a new lock. A plan can name a product file as harness, and the run then judges the locked bytes instead of the file of the build. Bee does not refuse this; the verdict and the report name each replaced file so that a person can see it (harness-v32 D17).
 - Each journey gets its own checkout, results file and evidence folder, so one journey cannot write the results or evidence of another.
 - Logs, results and evidence are first written to a scratch folder outside the store, so unredacted text never lands under `.bee/`.
 - Redaction uses `has_secret` on each word, then on two and three words, and hides the last word of a match, because `password: value` is not one word. A private key is hidden as a block. It does not catch what `has_secret` does not catch.
@@ -70,6 +72,7 @@ The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract:
 The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: acceptance-v32.
 
 - The feature pages stay the only map. A plan quotes the line of a page item, so the page format does not change. A map in a second file was rejected because it would drift from the pages.
+- The changed files are read so that git settings cannot hide one (harness-v32 D17): submodules are never ignored, and the history is read both as git shows it and without replace refs and grafts, and the two lists are joined. Reading only the real history was rejected because the checkout follows replace refs, so a file that only the replacement changes would then be run and not listed.
 - Page items and `line` values match one to one. A short line that occurs in two items accounts for one of them only, so the plan cannot stay silent about the other (harness-v32 D3).
 - The need for `scope` is a rule of `lock`, never of `parse`, so a plan that an older bee stored still loads.
 - Later locks keep the first `base`, so a new lock cannot move the start of the compare past work already done.

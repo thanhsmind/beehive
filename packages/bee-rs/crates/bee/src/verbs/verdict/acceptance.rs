@@ -73,6 +73,7 @@ pub(super) struct Record {
     pub started_at: Value,
     current_policy: bool,
     void: Vec<&'static str>,
+    replaced: Vec<String>,
     journeys: Vec<JourneyRun>,
     cases: Vec<CaseRun>,
 }
@@ -123,7 +124,8 @@ impl Record {
         let limited = v.get(f::LIMIT_HIT).is_some_and(Value::is_object).then_some(f::R_LIMIT_REACHED);
         let left = (v.get(f::NOT_RECLAIMED) == Some(&Value::Bool(true))).then_some(f::R_NOT_RECLAIMED);
         let void = limited.into_iter().chain(left).collect();
-        Some(Record { environment: kept("environment"), started_at: kept("started_at"), current_policy, void, journeys, cases })
+        let replaced = strings(&kept(f::HARNESS_REPLACED));
+        Some(Record { environment: kept("environment"), started_at: kept("started_at"), current_policy, void, replaced, journeys, cases })
     }
 
     pub fn outcome(&self) -> &'static str {
@@ -525,6 +527,58 @@ fn entry_points(locked: &Locked, seen: BTreeMap<&String, &CaseSeen>) -> Vec<Valu
     rows
 }
 
+fn kept_as_recorded(root: &Path, entry: &Value) -> bool {
+    let (Some(path), Some(sha256)) = (entry["path"].as_str(), entry["sha256"].as_str()) else { return false };
+    std::fs::read(root.join(path)).is_ok_and(|bytes| digest(&bytes) == sha256)
+}
+
+fn lost_cases(root: &Path, row: &Value) -> BTreeSet<String> {
+    let passed = row[f::CASES].as_array().into_iter().flatten().filter(|case| case[f::OUTCOME] == CaseOutcome::Pass.as_str());
+    passed
+        .filter(|case| {
+            let read_back = Some(&case[f::READ_BACK]).filter(|entry| !entry.is_null());
+            !case[f::EVIDENCE].as_array().into_iter().flatten().chain(read_back).all(|entry| kept_as_recorded(root, entry))
+        })
+        .filter_map(|case| case[f::CASE].as_str().map(str::to_string))
+        .collect()
+}
+
+fn add_reason(holder: &mut Value, reason: &str) {
+    let mut reasons: BTreeSet<String> = strings(&holder[f::REASONS]).into_iter().collect();
+    reasons.insert(reason.to_string());
+    holder[f::REASONS] = json!(reasons);
+}
+
+fn drop_lost_evidence(root: &Path, verdict: &mut Value) {
+    let mut lost = BTreeSet::new();
+    let mut required = false;
+    for row in verdict[f::CRITERIA].as_array_mut().into_iter().flatten() {
+        let gone = lost_cases(root, row);
+        if gone.is_empty() {
+            continue;
+        }
+        lost.extend(gone);
+        required |= row[f::REQUIRED] == true;
+        add_reason(row, f::R_DANGLING_EVIDENCE);
+        if row[f::OUTCOME] == Outcome::Pass.as_str() {
+            row[f::OUTCOME] = json!(Outcome::Missing.as_str());
+            row[f::REASON] = json!(f::R_DANGLING_EVIDENCE);
+        }
+    }
+    for entry in verdict[f::ENTRY_POINTS].as_array_mut().into_iter().flatten() {
+        if entry[f::STATE] == "passed" && strings(&entry[f::CASES]).iter().any(|case| lost.contains(case)) {
+            entry[f::STATE] = json!("missing");
+            entry[f::REASON] = json!(f::R_DANGLING_EVIDENCE);
+        }
+    }
+    if required {
+        add_reason(verdict, f::R_DANGLING_EVIDENCE);
+        if verdict[f::VERIFICATION] == decide::Verification::Verified.as_str() {
+            verdict[f::VERIFICATION] = json!(decide::Verification::Unverified.as_str());
+        }
+    }
+}
+
 fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&Value>, ci: Ci) -> Assessed {
     let locked = &ledger.locked;
     let target = req.expected_revision.as_deref();
@@ -649,6 +703,10 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
     verdict[f::POLICY] = json!(ACCEPTANCE_POLICY);
     verdict[f::ENTRY_POINTS] = json!(entry_points(locked, judged.iter().flat_map(|(_, j)| &j.seen).collect()));
     verdict[f::UNPLANNED_FILES] = json!(unplanned);
+    let used = cited_by(&verdict);
+    let replaced: BTreeSet<&String> = ledger.runs.iter().filter(|r| used.contains(&r.id)).filter_map(|r| r.record.as_ref().ok()).flat_map(|r| &r.replaced).collect();
+    verdict[f::HARNESS_REPLACED] = json!(replaced);
+    drop_lost_evidence(ledger.root, &mut verdict);
     if let Some(report) = ci_checks {
         verdict[f::CI_CHECKS] = report.to_json()["workflows"].clone();
     }
@@ -749,6 +807,7 @@ fn view(ledger: &Ledger, mut verdict: Value) -> Value {
         }
     }
     verdict[f::REFUSED_RESULTS] = json!(refused.into_values().collect::<Vec<_>>());
+    drop_lost_evidence(ledger.root, &mut verdict);
     release(&mut verdict);
     verdict
 }

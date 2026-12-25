@@ -166,6 +166,7 @@ pub const READ_BACK: &str = "read_back";
 pub const ENTRY_POINTS: &str = "entry_points";
 pub const ENTRY_POINT: &str = "entry_point";
 pub const UNPLANNED_FILES: &str = "unplanned_files";
+pub const HARNESS_REPLACED: &str = "harness_replaced";
 pub const UNRESET: &str = "state_not_reset";
 pub const RESET_FAILURES: &str = "reset_failures";
 pub const LIMIT_HIT: &str = "limit_hit";

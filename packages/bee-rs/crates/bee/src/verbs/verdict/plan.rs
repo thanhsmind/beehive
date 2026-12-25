@@ -479,6 +479,21 @@ fn base_of(root: &Path, project: &Path, plan: &Plan, previous: Option<&Locked>, 
     Err(Refusal::new("scope_needs_base", format!("a build of {request_id} was already submitted; lock the scope with --base <commit>, --reason <text> and --approved-by <name>")))
 }
 
+fn unread_artifact_proof(plan: &Plan) -> Vec<String> {
+    let mut problems = Vec::new();
+    for c in plan.criteria.iter().filter(|c| matches!(c.proof, Proof::Artifact(_))) {
+        let covered = match &plan.testing {
+            Testing::Journeys { journeys, .. } => journeys.iter().any(|j| j.covers.iter().any(|id| *id == c.id)),
+            Testing::NotApplicable => false,
+        };
+        let asked = [(c.read_back, "asks for `read_back`"), (covered, "is covered by a journey")];
+        problems.extend(asked.into_iter().filter(|(asked, _)| *asked).map(|(_, what)| {
+            format!("criterion {}: an `artifact` criterion {what}, and no run is read for it; give it evidence_kind contract or e2e, or remove that", c.id)
+        }));
+    }
+    problems
+}
+
 pub(super) fn lock(root: &Path, project: &Path, raw: &str, approval: Option<Approval>, asked_base: Option<&str>) -> Result<LockOutcome, Refusal> {
     let invalid = |problems: Vec<String>| Refusal { kind: "invalid_plan", message: format!("the plan is invalid: {}", problems.join("; ")), problems };
     let value: Value = serde_json::from_str(raw).map_err(|e| invalid(vec![format!("the plan is not JSON: {e}")]))?;
@@ -493,6 +508,10 @@ pub(super) fn lock(root: &Path, project: &Path, raw: &str, approval: Option<Appr
     }
     if plan.profile.needs_human_acceptance() && matches!(plan.testing, Testing::Journeys { .. }) && plan.scope.is_empty() {
         return Err(invalid(vec![format!("a {} plan with a journey needs `scope`", plan.profile.as_str())]));
+    }
+    let unread = unread_artifact_proof(&plan);
+    if !unread.is_empty() {
+        return Err(invalid(unread));
     }
     let mapped = scope::check_pages(project, &plan.scope).map_err(invalid)?;
     let base = base_of(root, project, &plan, previous.as_ref(), asked_base)?;

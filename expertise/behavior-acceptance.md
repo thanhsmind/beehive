@@ -173,6 +173,10 @@ journeys.
   or `skipped`. `skipped` is only for `out_of_scope` and carries its reason.
 - A changed file that matches no `paths` is in `unplanned_files`. Files in
   `.bee/` do not count, except `.bee/verify/`, and harness files do not count.
+  A changed submodule counts, whatever the git settings say.
+- The locked harness files replace the files of the build. The verdict lists
+  each replaced or removed one in `harness_replaced`, and the report names it.
+  Read that list: a product file there was not the one that ran.
 - A `pass` from a run of another acceptance policy does not count; run again.
   A stored failure stays a failure.
 
@@ -251,7 +255,9 @@ builds that form.
   text in all three.
 - Each `e2e` or `contract` criterion has one case or more, and one journey or
   more that covers it. A case id occurs once in the plan. An `artifact`
-  criterion needs no case and no journey.
+  criterion needs no case. A new lock refuses `read_back` on it and a journey
+  that covers it, because no run is read for it: use `contract` or `e2e` for
+  that proof. A stored plan still loads.
 - `bee verdict decide` does not supply the evidence of an `artifact` criterion
   that has no case. The reviewer sends it with `bee verdict check`: the evidence
   reference is `artifact:<path>@<sha256>` and the executor is `reviewer`.
@@ -347,7 +353,10 @@ shell. A journey that tests a built program builds it from that worktree.
 - Write one line for each case that the plan names. A case with no line did not
   run. A case with two lines never passes.
 - A `pass` counts only with an evidence file that is not empty and that bee
-  kept.
+  kept. Each time a verdict is made or shown, bee compares the kept evidence
+  and read-back files with the recorded sha256. A changed or missing file makes
+  a `pass` missing with `dangling_evidence`; run the journeys again. A `fail`
+  stays a failure.
 - When the journey cannot reset the state, it writes
   `{"reset":"failed","after":"<case>","reason":"<text>"}`. Each case on a later
   line of the same journey is then missing, also a `fail`.

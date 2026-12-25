@@ -563,7 +563,7 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
         "finished_at": now(),
         "journeys": ran,
         "cases": cases,
-        "harness_replaced": replaced,
+        (f::HARNESS_REPLACED): replaced,
         "unknown_cases": collected.unknown,
         "dropped_evidence": collected.dropped,
         "resources": {

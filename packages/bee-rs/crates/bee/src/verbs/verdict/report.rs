@@ -10,7 +10,7 @@ use std::path::Path;
 fn advice(reason: Reason) -> (&'static str, &'static str) {
     match reason {
         Reason::UnknownSchema => ("The request uses a schema that this program does not know.", "Send a bee-verify-request/1 request."),
-        Reason::DanglingEvidence => ("A piece of evidence points at something that does not exist.", "Cite evidence that exists, or run the journeys again."),
+        Reason::DanglingEvidence => ("A piece of evidence is gone, changed or was never there.", "Run the journeys again, or cite evidence that exists."),
         Reason::EvidenceMissing => ("No result exists for this build yet.", "Run the journeys with bee verdict run, then bee verdict decide."),
         Reason::CriteriaChanged => ("The request asks for less than the locked criteria.", "Send the request with the locked criteria."),
         Reason::IdentityMismatch => ("The request names another project, goal or task than the plan.", "Send the project, goal and task of the plan."),
@@ -175,6 +175,9 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         let why = entry[f::REASON].as_str().map_or(String::new(), |r| format!(": {r}"));
         let page = if entry["mapped"] == true { "" } else { ", no feature page" };
         out.push(format!("- entry point {}@{} ({}{page}){why}", said(&entry["feature"]), said(&entry[f::ENTRY_POINT]), said(&entry[f::STATE])));
+    }
+    for file in strings(&verdict[f::HARNESS_REPLACED]) {
+        out.push(format!("- harness file that ran in place of the file of the build: `{file}`"));
     }
     for run in &ledger.runs {
         match candidate {

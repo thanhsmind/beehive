@@ -957,3 +957,107 @@ fn a_folder_that_stays_is_named_and_no_case_of_the_run_passes() {
     std::fs::set_permissions(std::fs::read_to_string(&kept).unwrap(), std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
     assert_eq!(checkouts(&p), 1);
 }
+
+#[test]
+fn a_changed_submodule_is_named_whatever_the_git_settings_say() {
+    let p = Project::new("observe");
+    let pin = |sha: &str| {
+        git(&p.root, &["update-index", "--add", "--cacheinfo", &format!("160000,{sha},mod")]);
+    };
+    let first = git(&p.root, &["rev-parse", "HEAD"]);
+    std::fs::create_dir(p.root.join("mod")).unwrap();
+    std::fs::write(p.root.join(".gitmodules"), "[submodule \"mod\"]\n\tpath = mod\n\turl = ./mod\n\tignore = all\n").unwrap();
+    git(&p.root, &["add", ".gitmodules"]);
+    pin(&first);
+    git(&p.root, &["commit", "-q", "-m", "a submodule"]);
+    git(&p.root, &["config", "diff.ignoreSubmodules", "all"]);
+    p.lock(&plan());
+    pin(&git(&p.root, &["rev-parse", "HEAD"]));
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["scope_not_planned"]);
+    assert_eq!(verdict["unplanned_files"], json!(["mod"]), "{verdict:#}");
+}
+
+#[test]
+fn a_new_lock_refuses_artifact_proof_that_no_run_is_read_for() {
+    let p = Project::new("observe");
+    let mut docs = plan();
+    docs["profile"] = json!("docs");
+    docs["criteria"][0]["evidence_kind"] = json!("artifact");
+    docs["criteria"][0]["cases"] = json!([]);
+    docs["journeys"][0]["covers"] = json!(["AC-02"]);
+    docs["scope"][0]["entry_points"][0]["cases"] = json!(["two"]);
+    let mut read_back = docs.clone();
+    read_back["criteria"][0]["read_back"] = json!(true);
+    let mut covered = docs.clone();
+    covered["journeys"][0]["covers"] = json!(["AC-01", "AC-02"]);
+    for refused in [read_back, covered] {
+        let (code, answer) = p.try_lock(&refused);
+        assert_eq!((code, answer["kind"].as_str()), (2, Some("invalid_plan")), "{answer}");
+        assert!(answer["problems"][0].as_str().is_some_and(|text| text.contains("contract or e2e")), "{answer}");
+    }
+    assert_eq!(p.lock(&docs)["criteria_revision"], 1);
+}
+
+#[test]
+fn a_pass_whose_kept_evidence_is_changed_or_gone_is_missing_and_a_failure_stays() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let run = p.run(&a, PASS_BOTH);
+    let stored = p.decide();
+    expect(&stored, "verified", &[]);
+    let kept = p.root.join(stored["criteria"][0]["cases"][0]["evidence"][0]["path"].as_str().unwrap());
+    std::fs::write(&kept, "edited").unwrap();
+    for verdict in [p.show(), p.decide(), p.check(&p.request("after-edit", &a, &run))] {
+        expect(&verdict, "unverified", &["dangling_evidence"]);
+        assert_eq!((outcome(&verdict, "AC-01"), outcome(&verdict, "AC-02")), ("missing", "missing"), "{verdict:#}");
+        assert_eq!(entry(&verdict, "main")["state"], "missing", "{verdict:#}");
+    }
+    std::fs::remove_file(&kept).unwrap();
+    expect(&p.show(), "unverified", &["dangling_evidence"]);
+    let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
+    assert!(report.contains("Run the journeys again"), "{report}");
+
+    let b = build(&p.root, "b");
+    p.submit(&b);
+    let mut second = line("two", "pass");
+    second["read_back"] = json!("view.txt");
+    p.run_with(&b, &[line("one", "pass"), second], "echo view > \"$BEE_ACCEPTANCE_EVIDENCE/view.txt\"");
+    let viewed = p.decide();
+    expect(&viewed, "verified", &[]);
+    let view = viewed["criteria"][1]["cases"][0]["read_back"]["path"].as_str().unwrap();
+    std::fs::write(p.root.join(view), "edited").unwrap();
+    let shown = p.show();
+    expect(&shown, "unverified", &["dangling_evidence"]);
+    assert_eq!((outcome(&shown, "AC-01"), outcome(&shown, "AC-02")), ("pass", "missing"), "{shown:#}");
+
+    let c = build(&p.root, "c");
+    p.submit(&c);
+    p.run(&c, FIRST_FAILS);
+    let failed = p.decide();
+    expect(&failed, "rejected", &["case_failed"]);
+    let shared = failed["criteria"][1]["cases"][0]["evidence"][0]["path"].as_str().unwrap();
+    std::fs::remove_file(p.root.join(shared)).unwrap();
+    let shown = p.show();
+    expect(&shown, "rejected", &["case_failed", "dangling_evidence"]);
+    assert_eq!((outcome(&shown, "AC-01"), outcome(&shown, "AC-02")), ("fail", "missing"), "{shown:#}");
+}
+
+#[test]
+fn a_harness_file_that_replaced_a_file_of_the_build_is_named() {
+    let p = Project::observed();
+    std::fs::write(p.root.join("journeys/replay.sh"), "exit 1\n").unwrap();
+    git(&p.root, &["add", "journeys/replay.sh"]);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "verified", &[]);
+    assert_eq!(verdict["harness_replaced"], json!(["journeys/replay.sh"]), "{verdict:#}");
+    let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
+    assert!(report.contains("in place of the file of the build: `journeys/replay.sh`"), "{report}");
+}

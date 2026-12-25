@@ -319,25 +319,42 @@ pub(super) fn check_pages(project: &Path, scope: &[Item]) -> Result<Vec<String>,
     }
 }
 
-fn git(dir: &Path, args: &[&str]) -> Option<Vec<u8>> {
-    let out = Command::new("git").current_dir(dir).args(args).stdin(Stdio::null()).output().ok()?;
+#[derive(Clone, Copy)]
+enum History {
+    AsShown,
+    AsCommitted,
+}
+
+impl History {
+    fn env(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            History::AsShown => &[],
+            History::AsCommitted => &[("GIT_NO_REPLACE_OBJECTS", "1"), ("GIT_GRAFT_FILE", "/dev/null")],
+        }
+    }
+}
+
+fn git(dir: &Path, history: History, args: &[&str]) -> Option<Vec<u8>> {
+    let out = Command::new("git").current_dir(dir).args(args).envs(history.env().iter().copied()).stdin(Stdio::null()).output().ok()?;
     out.status.success().then_some(out.stdout)
 }
 
 pub(super) fn exists_at(project: &Path, base: &str, path: &str) -> bool {
-    git(project, &["cat-file", "-e", &format!("{base}:./{path}")]).is_some()
+    git(project, History::AsShown, &["cat-file", "-e", &format!("{base}:./{path}")]).is_some()
 }
 
 pub(super) fn changed_files(project: &Path, base: &str, candidate: &str) -> Option<Vec<String>> {
     let candidate = super::runner::rev_parse(project, &format!("{candidate}^{{commit}}"))?;
-    let forks = git(project, &["merge-base", "--all", base, &candidate])?;
     let mut changed = BTreeSet::new();
-    for fork in String::from_utf8_lossy(&forks).split_whitespace() {
-        if fork == candidate {
-            return None;
+    for history in [History::AsShown, History::AsCommitted] {
+        let forks = git(project, history, &["merge-base", "--all", base, &candidate])?;
+        for fork in String::from_utf8_lossy(&forks).split_whitespace() {
+            if fork == candidate {
+                return None;
+            }
+            let out = git(project, history, &["diff", "--name-only", "--no-renames", "--relative", "--ignore-submodules=none", "-z", fork, &candidate, "--"])?;
+            changed.extend(out.split(|b| *b == 0).filter(|p| !p.is_empty()).map(|p| String::from_utf8_lossy(p).into_owned()));
         }
-        let out = git(project, &["diff", "--name-only", "--no-renames", "--relative", "-z", fork, &candidate, "--"])?;
-        changed.extend(out.split(|b| *b == 0).filter(|p| !p.is_empty()).map(|p| String::from_utf8_lossy(p).into_owned()));
     }
     Some(changed.into_iter().collect())
 }
