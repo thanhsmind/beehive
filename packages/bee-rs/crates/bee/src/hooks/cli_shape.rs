@@ -698,6 +698,12 @@ mod tests {
         allow("bee cells finish --help --brief");
     }
 
+    #[test]
+    fn the_principle_line_of_the_worker_prompt_passes() {
+        allow("'/repo/.bee/bin/bee' principle show bee-principle-red-before-green --cell pft-9");
+        allow("'/repo/.bee/bin/bee' principle show --id bee-principle-red-before-green --cell pft-9");
+    }
+
     // ── the registry is really there ───────────────────────────────────────
 
     #[test]

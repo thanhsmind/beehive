@@ -170,7 +170,9 @@ from `bee knowledge check --json` (D8a). The count feeds the first rank of the u
   (`knowledge-useful-rules` CONTEXT.md D5; the trace shape is written in
   `packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs`).
 - Principle arms and counts: `build_principle_outcomes` and `build_principle_delivery` in the same
-  `report.rs`; the rows come from `verbs/drivers/prepare.rs` and `verbs/principle_group.rs`.
+  `report.rs`; the rows come from
+  `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` and
+  `packages/bee-rs/crates/bee/src/verbs/principle_group.rs`.
 - The knowledge-wrong answer: `build_knowledge_wrong` in the same `report.rs`; the cap flag and the
   `--report` array are parsed in `packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs` and
   `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs`.

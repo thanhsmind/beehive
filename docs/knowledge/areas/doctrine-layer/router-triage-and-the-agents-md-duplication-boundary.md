@@ -352,15 +352,17 @@ prints no route at all, is owned by [per-task route, tester pairing and proof fl
 grammar as the section above: `spoken:`, `classes:`, and an optional `signals:`
 line all sit ABOVE `applied_at:`, because the indented block after `applied_at:`
 is read as paths. `signals:` is optional: a comma list of tokens, each matching the route lane, a route flag
-(both case-insensitive), the token `role:<role>` of a cell or, as a glob, a touched file. Rows of the class rank by
-signal matches, then fewer classes, then file order. `bee orient`, the session preamble and the worker prompt share
+(both case-insensitive), the token `role:<role>` of a cell or, as a glob, a touched file. Rows of the class rank in
+this order: a row with a matching `role:` signal first, then the number of signal matches, then fewer classes, then
+file order. `bee orient`, the session preamble and the worker prompt share
 that one ranking; only the worker prompt knows the cell, so only it passes files and role (pstack-guide-gaps D4, D5).
 `principles_cap` (repo config key, default 7, a value below 1 falls back to 7) cuts differently on the two sides. In
 `bee orient` and the preamble it is the number of rows printed, and the rest print as one extra line of slugs, still
 applicable by name. In the worker prompt it is the number of principles given as full text, and every other principle
 of the class has its own line (the block is described under Pointers, `prepare.rs`). `bee-principle-explain-the-number` and its benchmark checklist in `expertise/performance.md` § Measuring without lying to yourself come from pstack-guide-gaps D3.
 A cap or finish refuses a `principles_used` entry whose slug is no row here or whose changed part is empty; a
-known slug outside the routed list is accepted and recorded with `off_route: true` (same file, D5).
+known slug outside the routed list is accepted. It gets `off_route: true` unless the leader chose it in the `skills`
+field of the cell (same file, D5).
 
 Two rules complete the layer. The reply must name each principle it applied
 and the decision that principle changed, or say plainly that it changed
@@ -718,7 +720,9 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
   limit, and its answer is kept for the life of the process because prepare builds each dispatch twice.
 - `packages/bee-rs/crates/bee/src/verbs/principle_group.rs` — Read when: a principle load is missing from the report. The load row
   goes to the control root's dispatch log, also from a linked worktree, and a failed write is silent on purpose, so the worker
-  still gets the text.
+  still gets the text. Its registry entry marks no field `required`: the CLI-shape guard reads only flags, so a required
+  `id` made the guard refuse `bee principle show <id>`, the line the worker prompt prints. The command itself refuses a
+  call with no id.
 - `packages/bee-rs/crates/bee/tests/worker_skills_block.rs` — Read when: a set `principles_cap` has no effect on a worker prompt.
   The two principle keys are read from different checkouts: `principles_holdout_percent` from the control root, `principles_cap` from
   the checkout the worker works in. A cap that only the control root has, such as one in its git-ignored local overlay, does not reach

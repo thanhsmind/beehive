@@ -13,7 +13,7 @@ bee:
   critical: true
   signature: "predicted but untouched: \\S+"
   signature_sample: "predicted but untouched: bee-reviewing"
-  signature_source: "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs:10739"
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/cells/tests.rs:10831"
   evidence: wired
   evidence_ref: "count how often a door is answered with its own escape hatch rather than by satisfying it — three of three caps in one wave passing --sync-ack, or a blocker that has fired every session for weeks, is the measurement"
 ---

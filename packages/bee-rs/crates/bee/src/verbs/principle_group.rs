@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 const PREFIX: &str = "bee-principle-";
+const NO_ID: &str = "no principle id. Give one form: `bee principle show <id>` or `bee principle show --id <id>`.";
 
 struct Show<'a> {
     id: &'a str,
@@ -29,6 +30,10 @@ fn parse<'a>(toks: &[&'a str]) -> Option<Show<'a>> {
         }
     }
     Some(Show { id: id?, cell, json })
+}
+
+fn lacks_only_the_id(toks: &[&str]) -> bool {
+    parse(toks).is_none() && parse(&[toks, &["any-id"]].concat()).is_some()
 }
 
 pub(crate) fn closest(id: &str) -> Vec<&'static str> {
@@ -60,10 +65,17 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return None;
     }
     let toks: Vec<&str> = args[2..].iter().map(|a| a.to_str()).collect::<Option<Vec<_>>>()?;
-    let show = parse(&toks)?;
-    let ctx = match g_prelude("principle show", show.json, pre_json_scan(&toks), t0)? {
+    let show = parse(&toks);
+    if show.is_none() && !lacks_only_the_id(&toks) {
+        return None;
+    }
+    let json = pre_json_scan(&toks);
+    let ctx = match g_prelude("principle show", show.as_ref().map_or(json, |s| s.json), json, t0)? {
         GPre::Go(c) => c,
         GPre::Emitted(code) => return Some(code),
+    };
+    let Some(show) = show else {
+        return Some(ctx.fail(NO_ID));
     };
     Some(match load(&ctx.root, show.id, show.cell) {
         Ok(text) => {
@@ -112,6 +124,9 @@ mod tests {
         }
         assert!(parse(&[]).is_none());
         assert!(parse(&["x", "y"]).is_none());
+        assert!(parse(&["x", "--cell", "c", "--nope"]).is_none());
+        assert!(lacks_only_the_id(&[]) && lacks_only_the_id(&["--cell", "c", "--json"]));
+        assert!(!lacks_only_the_id(&["x"]) && !lacks_only_the_id(&["--nope"]));
     }
 
     #[test]
