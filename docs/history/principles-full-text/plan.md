@@ -54,7 +54,7 @@ Rejected:
 Architect skipped: the shape follows the present prepare code and one precedent in build.rs.
 Tutorial skipped: no outside code calls this.
 
-Waves: pft-1, then pft-2, then pft-3, because each one uses the code of the one before. pft-4 and pft-5 run together, because their files differ. Then pft-6, then pft-7, then pft-8.
+Waves: pft-1, then pft-2, then pft-3, because each one uses the code of the one before. pft-4 and pft-5 run together, because their files differ. Then pft-6, then pft-7, then pft-9, then pft-8. pft-9 came after the first full suite run, which was red in four tests. The summary arm has 50 percent of the cells (D5). The claims rows quote the code before the change, so their anchors moved when the cells landed.
 
 ## Role assignments
 
@@ -583,13 +583,68 @@ One slice.
   "regen_obligation_ack": "wave-barrier"
  },
  {
+  "id": "pft-9",
+  "feature": "principles-full-text",
+  "title": "Let the guard accept the principle command and repair the four suite failures",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+   "pft-7"
+  ],
+  "decisions": [
+   "d03030f3-58ff-40db-bdd3-4dcd7443e71d",
+   "e21fed32-858f-4ab7-b6c6-2e622e8ed739",
+   "8e3dd289-f2b5-41fc-b64d-65c000c93d5a"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/src/verbs/principle_group.rs",
+   "docs/knowledge/patterns/20260814-a-phase-record-that-drifts-is-caught-by-the-guard-that-counts-things-not-the-one-that-reads-state.md",
+   ".bee/config.json",
+   "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+   "docs/knowledge/areas/okf-profile/critical-bar.md",
+   "skills/bee-planning/SKILL.md"
+  ],
+  "read_first": [
+   "docs/history/principles-full-text/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/hooks/cli_shape.rs",
+   "packages/bee-rs/crates/bee/tests/test_impact_map.rs"
+  ],
+  "affects_skills": [
+   "skills/bee-planning/SKILL.md"
+  ],
+  "affects_specs": [],
+  "action": "The full suite is red. Repair each cause; do not weaken a test.\n1. The CLI-shape guard refuses `bee principle show <id>`, the form that the worker prompt prints, because the registry marks `id` as required and the guard reads only flags. Make the registry entry legal for the form with an argument and for `--id`: take `id` out of `required` and say in the description that one of the two forms is needed. Keep a clear error with exit non-zero when no id is given: run the built program with no id and see it. Add a test in cli_shape.rs or principle_group.rs that the guard accepts the exact line that prepare.rs prints with `--cell`, and still refuses an unknown flag.\n2. The pattern file names drivers/tests.rs:5982 as signature_source. The sample moved to line 5989. Correct the pointer after your last change of that file.\n3. In critical-bar.md write the two file paths of this feature (verbs/drivers/prepare.rs and verbs/principle_group.rs) from the repo root, so knowledge_ratchet passes. Never raise a baseline.\n4. In .bee/config.json, test_impact: add the command for `--test worker_skills_block` to the rule of verbs/drivers/** in the same form as the other commands of the rule, and map src/principles.rs and src/verbs/principle_group.rs to it when no rule runs it for them. Use `bee config set --key test_impact` with the whole new value, never an edit by hand.\n5. Two sentences of the router concept are wrong. Ranking: a matching `role:` signal comes first, then the number of signal matches, then fewer classes, then file order (principles.rs, ranked_rows). off_route: a known slug outside the routed list gets off_route true unless the leader chose it in the `skills` field of the cell (handlers_close.rs).\n6. In bee-planning/SKILL.md the paragraph `The leader names the skills of each cell` is under Prep, after approval, but the packet is frozen at approval. Move it to Shape, where the cells are drafted. Do not write it two times. Then run the regen command (`bee dev regen` with the built program, as pft-5 did) and commit all rendered copies.\nWrite docs in ASD-STE100 Simplified Technical English.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- hooks::cli_shape:: verbs::principle_group:: && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test test_impact_map && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test principle_index_parity",
+  "must_haves": {
+   "why": "The guard would refuse the command that opens a principle, so half of the cells could not load a full text.",
+   "truths": [
+    "The guard accepts the principle command line that the worker prompt prints",
+    "The four failed tests of the full suite pass with no weaker assertion",
+    "The two wrong sentences of the router concept agree with the code",
+    "The planning skill gives the skills rule before the plan is approved"
+   ],
+   "out_of_scope": [
+    "AGENTS.md"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite"
+   ]
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
   "id": "pft-8",
   "feature": "principles-full-text",
   "title": "Check the knowledge and the pointers",
   "lane": "standard",
   "role": "test",
   "deps": [
-   "pft-7"
+   "pft-7",
+   "pft-9"
   ],
   "decisions": [
    "8e3dd289-f2b5-41fc-b64d-65c000c93d5a",
@@ -604,7 +659,7 @@ One slice.
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "You did not write these files. Compare each changed concept and the changed rules of pft-5 with the code and the two contracts. Check each pointer, each config default and each command name against the program. Correct nothing: report a wrong statement as [BLOCKED] with the file and the line.",
+  "action": "You did not write these files. Compare each changed concept and the changed rules of pft-5 with the code and the two contracts. Check each pointer, each config default and each command name against the program. Correct nothing: report a wrong statement as [BLOCKED] with the file and the line. Also check the work of pft-9: run its verify, and give the exact command line of the summary arm to the guard of the built program and see that the guard accepts it.",
   "verify": ".bee/bin/bee knowledge check",
   "must_haves": {
    "why": "The writer does not certify the text.",
@@ -636,7 +691,8 @@ One slice.
 | pft-5 | Tell leaders and workers how to use the skills field | pft-3 | The planning skill tells the leader to name the skills of each cell |
 | pft-6 | Check the principle texts end to end | pft-1, pft-2, pft-3, pft-4, pft-5 | Both arms and the load row are proven with the real program and no hub |
 | pft-7 | Write the knowledge and the delivery | pft-6 | No active concept describes the old block or the old arms as current |
-| pft-8 | Check the knowledge and the pointers | pft-7 | Each changed concept agrees with the code |
+| pft-9 | Let the guard accept the principle command and repair the suite | pft-7 | The guard accepts the command line of the worker prompt, and the full suite is green |
+| pft-8 | Check the knowledge and the pointers | pft-7, pft-9 | Each changed concept agrees with the code |
 
 ## Test matrix
 
