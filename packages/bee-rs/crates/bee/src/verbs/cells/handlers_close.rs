@@ -401,6 +401,12 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         }
     }
 
+    if proof_result == "green:live"
+        && let Some(refusal) = false_record_refusal(root, id, existing_map.get("feature").and_then(Value::as_str), &proof_reason)
+    {
+        return Err(Fail::Thrown(refusal));
+    }
+
     // slp-advisor-nudge an-3 (9e5eda5b): the advisor-nudge response debt, at
     // the CAP. `bee close` and `bee worktree merge` carry the same arm, but
     // this one is the cell-level tooth — the obligation bites when the work
@@ -488,6 +494,9 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
             ));
         }
     }
+
+    let verify_tree = commit_trailer_history_root(root, existing_map.get("feature").and_then(Value::as_str));
+    let verify_state = cap_verify(root, &verify_tree, existing_map, &f.files_changed);
 
     // capCell (lib/cells.mjs) under the per-cell lock.
     let mut guard = acquire_named_lock(root, &format!("cells:{id}"))?;
@@ -890,6 +899,10 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
             }
         }
         trace.insert("warnings".into(), Value::Array(warnings));
+        match &verify_state {
+            Some(state) => trace.insert("verify".into(), state.clone()),
+            None => trace.remove("verify"),
+        };
         // D1a (cap record honesty): a cap never claims a test run it did not
         // perform. A declared-test repo records `boundary` — tests prove at
         // `bee close`/`bee worktree merge`, not here; the `undeclared`
@@ -1722,7 +1735,10 @@ pub(crate) fn cap_text(cell: &Value) -> String {
         }
         _ => "knowledge delta: none".to_string(),
     };
-    format!("{headline}\n{delta}")
+    match trace.and_then(|t| t.get("verify")) {
+        Some(verify) => format!("{headline}\n{delta}\n{}", cap_verify_line(verify)),
+        None => format!("{headline}\n{delta}"),
+    }
 }
 
 /// `cells cap` stays on the narrow door (`dispatch`, `resolve_store_root`):

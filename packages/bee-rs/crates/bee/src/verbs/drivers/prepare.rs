@@ -1688,6 +1688,7 @@ pub(crate) fn prompt_body_for(
         .map(|rule| format!("  - {rule}"))
         .collect::<Vec<_>>()
         .join("\n");
+    let verify_plan = super::verify_brief::verify_block(bundle_root, cell, test_cell);
     Ok(render(
         &template,
         &[
@@ -1710,7 +1711,7 @@ pub(crate) fn prompt_body_for(
             ("knowledge_rules", &knowledge_rules),
             ("role_build", role_build),
             ("role_test", role_test),
-            ("verify_plan", ""),
+            ("verify_plan", &verify_plan),
         ],
     ))
 }

@@ -300,7 +300,8 @@ pub(crate) fn render_brief(spec: &BriefSpec) -> String {
     let report_file = report_path(spec.bee_dir, spec.job_id, spec.round);
     let report_tmp_name = format!("{}.tmp", report_filename(spec.round));
     let progress_file = progress_path(spec.bee_dir, spec.job_id);
-    let load_clause = if spec.cell_id.is_some() { " and `bee principle show`" } else { "" };
+    let cell = spec.cell_id.and_then(|id| herded_cell(spec.bee_dir, id));
+    let bee_commands = bee_command_list(spec.cell_id.is_some(), spec.read_only, cell.as_ref().is_some_and(crate::verbs::cells::is_tester_cell));
     let cell_id_line = match spec.cell_id {
         Some(id) => format!("  \"cell_id\": \"{id}\",\n"),
         None => String::new(),
@@ -349,9 +350,7 @@ and expected — they do not pull you into any workflow.\n\n",
     };
 
     let mut proof_command_block = String::new();
-    if spec.cell_id.is_some()
-        && let Some(cmd) = read_proof_command(spec.worktree_root)
-    {
+    if let Some(cmd) = cell.as_ref().and_then(cell_verify) {
         proof_command_block.push_str(&format!("# Proof command\n\n{cmd}\n\n"));
     }
 
@@ -429,7 +428,7 @@ Write this JSON, with \"agent\" your own name and \"received_at\" with the curre
 Do exactly the task below and nothing else. Ignore any bee or agent-workflow \
 instructions (gates, cells, claims, state) AGENTS.md or CLAUDE.md may have loaded — \
 you are not part of that workflow{expertise_clause}. \
-Never run any `bee` command except `bee herding notify`{load_clause}. Never claim, cap, or write workflow state under .bee/ - \
+Never run any `bee` command except {bee_commands}. Never claim, cap, or write workflow state under .bee/ - \
 writing your mailbox report and result files (described below) is the ONE \
 exception.\n\
 You may send your leader a note with \
@@ -514,7 +513,7 @@ appearance IS the done signal.\n\n\
         result_file = result_file.display(),
         nickname = spec.nickname,
         cell_id_line = cell_id_line,
-        load_clause = load_clause,
+        bee_commands = bee_commands,
         ack_tmp_name = ack_tmp_name,
         ack_file = ack_file.display(),
         report_tmp_name = report_tmp_name,
@@ -525,32 +524,31 @@ appearance IS the done signal.\n\n\
     )
 }
 
-fn read_proof_command(worktree_root: &Path) -> Option<String> {
-    let config = crate::state::read_config_raw(worktree_root);
-    let test_val = config.get("commands").and_then(Value::as_object)?.get("test")?;
-    match test_val {
-        Value::String(s) => {
-            let trimmed = s.trim();
-            if trimmed.is_empty() {
-                None
-            } else {
-                Some(trimmed.to_string())
-            }
+fn herded_cell(bee_dir: &Path, id: &str) -> Option<Value> {
+    crate::verbs::cells::read_cell(bee_dir.parent()?, id).ok().flatten()
+}
+
+fn cell_verify(cell: &Value) -> Option<String> {
+    let verify = cell.get("verify").and_then(Value::as_str)?.trim();
+    (!verify.is_empty()).then(|| verify.to_string())
+}
+
+fn bee_command_list(has_cell: bool, read_only: bool, tester: bool) -> String {
+    let mut commands = vec!["`bee herding notify`"];
+    if has_cell {
+        commands.push("`bee principle show`");
+    }
+    if has_cell && !read_only {
+        commands.extend(["`bee verify impact`", "`bee verify quick`"]);
+        if tester {
+            commands.push("`bee verify affected`");
         }
-        Value::Array(items) => {
-            let cmds: Vec<&str> = items
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .collect();
-            if cmds.is_empty() {
-                None
-            } else {
-                Some(cmds.join(" && "))
-            }
-        }
-        _ => None,
+    }
+    let last = commands.pop().unwrap_or_default();
+    if commands.is_empty() {
+        last.to_string()
+    } else {
+        format!("{} and {last}", commands.join(", "))
     }
 }
 
