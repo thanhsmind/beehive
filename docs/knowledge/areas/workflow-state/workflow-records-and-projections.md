@@ -731,8 +731,9 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   here — the first re-read outright, the second re-read only when the
   rollup failed after its own read, while carrying a comment asserting that
   path had no caller. Both were caught by review, not by the suite that was
-  green at the time; the guard that holds now is a test counting reads, not
-  a reading of the call graph (auto-wait-mark, awm-2 rework 2).
+  green at the time; the guard that held then was a test counting reads, not
+  a reading of the call graph. It was removed on 2026-12-25, and no automatic
+  check counts the reads now (auto-wait-mark, awm-2 rework 2).
 - R133 — A gate approval against a lane whose feature has no live workflow
   record still writes the lane record exactly as before, but the reply
   gains a second line, never a replacement of the success line, naming

@@ -239,8 +239,8 @@ recovery.
   that goes green having proved nothing is worse than no proof at all. A
   named, explicit opt-out may still choose to degrade to a visible skip
   that states its own reason; the default is fail (opencode-support oc-9).
-  The rule now holds for the Pi suite, which needs a `node` that runs
-  TypeScript.
+  The rule now holds for core `K1-pi-and-agy`, which needs a `node` that runs
+  TypeScript and reports that it did not run when there is none.
 
 - R46 — When a runtime leaves bee, a test that also proves a rule for another
   runtime stays and runs (remove-opencode D2). The parity test lives in

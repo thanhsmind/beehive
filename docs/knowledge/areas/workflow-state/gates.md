@@ -75,7 +75,7 @@ declared as a constant: `packages/bee-rs/crates/bee/src/hooks/compaction.rs`,
 more are written inline. The first to compare is `is_terminal_phase` in
 `packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs`, because it
 governs write-denial. To find them all, run
-`rg -n -U '"idle"[^;{}]{0,120}"compounding-complete"' packages/bee-rs/crates/bee/src/`;
+`rg -n -U -g '*.rs' '"idle"[^;{}]{0,120}"compounding-complete"' packages/bee-rs/crates/bee/src/`;
 it also prints the full lists of phases, which are not copies. Two checks
 compared some of the copies before. A Node check went with the Node runtime on 2026-08-02,
 and a Rust test with a fixed list of the four copies was removed on 2026-12-25.
