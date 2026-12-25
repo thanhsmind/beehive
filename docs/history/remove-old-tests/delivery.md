@@ -100,7 +100,7 @@ One line for each thing that can go wrong with no red check. A line says that th
 - 26 critical lessons lost their test and now say `unguarded`.
 - Three critical lessons quoted a line of a removed test file. They now quote their own text, so nothing checks that the program still prints that line.
 - The hook manifests are only compared with the catalog. Nothing checks any more that each hook fails open with a message, or that no hook starts `node`.
-- **A change of documents alone runs no test in `bee test --affected`.** Before, a change under `docs/knowledge` ran 10 commands and a change of `AGENTS.md` ran 19, the text rules among them. Now both run none, so a broken text rule shows only in CI. To repair: add a rule for the document paths to `test_impact` in `.bee/config.json`.
+- A change of documents alone ran no test in `bee test --affected` after the removal. This was found and it is repaired: `test_impact` in `.bee/config.json` has a rule for the document paths, so the commands under `always` run for them.
 - `bee test --affected` runs every remaining target for any change of the program. Before, it picked a part.
 - The comment baseline allows many more comment lines than the code has now. See the last section.
 
@@ -210,13 +210,14 @@ The removal commit took out test code, three constants that only tests used and 
 
 ## How to bring the old tests back
 
-The removal is one commit, `1352cf61a` (D9). Two later commits hold documents that say the tests are gone, so they go first:
+The removal is one commit, `1352cf61a` (D9). Three later commits change files that say or check that the tests are gone, so they go first:
 
+    git revert --no-edit "$(git log -1 --format=%H --grep='^Run the text rules when only documents change$')"
     git revert --no-edit "$(git log -1 --format=%H --grep='^cell: rot-4$')"
     git revert --no-edit 81f2a57b5
     git revert --no-edit 1352cf61a
 
-The second revert also removes this file. A revert of `1352cf61a` alone conflicts in 47 documents. Later commits can add conflicts, so the undo gets harder with each change of the code.
+The third revert also removes this file. A revert of `1352cf61a` alone conflicts in 47 documents. Later commits can add conflicts, so the undo gets harder with each change of the code.
 
 This was tested in a scratch clone at `81f2a57b5`, with real reverts: no conflict, and the tree of files is the same as before the removal. The old tests build and pass there. 31 of them need the release tags of the repository, and they fail in a clone that has no tags.
 

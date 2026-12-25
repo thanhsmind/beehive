@@ -29,7 +29,7 @@ A `blocked` run moves no mark, also when it reports a serious fault. So with `be
 
 ## Why the map lives in the config
 
-The map from paths to test commands is the config key `test_impact`, written by the project. Rejected: a dependency graph from the compiler, because other projects use other languages. Rejected: a generated impact registry, which bee had and retired with the Node runtime. The map changes what counts as proof, so `.bee/config.json` is a shared path in code: a change of the map runs the full suite. The merge door reads the map of the main checkout, so a branch cannot narrow its own proof. A hole in the map costs run time and never a false green (D2).
+The map from paths to test commands is the config key `test_impact`, written by the project. Rejected: a dependency graph from the compiler, because other projects use other languages. Rejected: a generated impact registry, which bee had and retired with the Node runtime. The map changes what counts as proof, so `.bee/config.json` is a shared path in code: a change of the map runs the full suite. The merge door reads the map of the main checkout, so a branch cannot narrow its own proof. For a code file, a hole in the map costs run time and never a false green (D2). A document is not a code file: one that no rule names selects nothing, so the map must name each document that a test reads.
 
 ## Verbs
 

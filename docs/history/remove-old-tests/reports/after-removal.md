@@ -34,7 +34,7 @@ Có 26 nhóm hành vi. 1 nhóm được canh đủ (quyết định CI khi gộp
 
 - **Không có kiểm tra tự động nào:** việc gọi và quản lý worker (herding), và việc báo lỗi khi CI chạy đêm hoặc chạy phát hành bị đỏ.
 
-**Một chỗ yếu đi mà báo cáo trước nói sai.** Khi chỉ sửa tài liệu, lệnh `bee test --affected` bây giờ không chạy test nào. Trước kia, sửa một trang kiến thức thì chạy 10 lệnh, sửa `AGENTS.md` thì chạy 19 lệnh. Lỗi trong tài liệu vì thế chỉ lộ ra khi CI chạy. Sửa bằng một luật nhỏ trong tệp cấu hình.
+**Một chỗ yếu đi đã tìm thấy và đã sửa.** Sau lần bỏ test, khi chỉ sửa tài liệu thì lệnh `bee test --affected` không chạy test nào, và báo cáo trước đã nói sai về việc này. Trước đó, sửa một trang kiến thức thì chạy 10 lệnh, sửa `AGENTS.md` thì chạy 19 lệnh. Nay tệp cấu hình đã có thêm một luật: sửa tài liệu thì các luật kiểm tra văn bản chạy lại.
 
 Danh sách từng việc có thể hỏng mà không ai báo nằm ở [`delivery.md`](../delivery.md), mục "Behaviors with no automatic check":
 
@@ -59,8 +59,9 @@ Mỗi lần chạy bây giờ để lại khoảng 2.100 tệp và thư mục (1
 
 ## Muốn quay lại thì làm gì
 
-Chạy ba lệnh này, đúng thứ tự:
+Chạy bốn lệnh này, đúng thứ tự:
 
+    git revert --no-edit "$(git log -1 --format=%H --grep='^Run the text rules when only documents change$')"
     git revert --no-edit "$(git log -1 --format=%H --grep='^cell: rot-4$')"
     git revert --no-edit 81f2a57b5
     git revert --no-edit 1352cf61a
@@ -75,7 +76,7 @@ Tôi đã làm thử trong một bản sao: không có xung đột, và test cũ
 2. **Thêm hành trình rồi mới gộp.** Nên thêm trước: gộp nhánh khi thiếu phần việc của một cell đã xong hoặc khi một cell còn chờ anh/chị trả lời (M1, M4); đọc tệp bí mật có tên viết hoa như `.ENV` (S1); worker không chạy được hoặc mất kết quả (herding).
 3. **Giữ lại, chưa gộp.**
 
-**Tôi khuyên chọn 1, sau khi làm xong hai việc:** sửa luật cho tài liệu ở trên, và đẩy nhánh lên để CI chạy xanh trên cả Linux lẫn Windows. Việc đẩy nhánh cần anh/chị đồng ý. Lý do: các chỗ hở có hại mà tôi đo được đều đã có từ trước, lần bỏ này không tạo thêm. Điều chưa biết là 10 nhóm không được thử lỗi. Nếu chưa yên tâm về việc quản lý worker, hãy chọn 2.
+**Tôi khuyên chọn 1, sau khi làm xong một việc:** đẩy nhánh lên để CI chạy xanh trên cả Linux lẫn Windows. Việc đẩy nhánh cần anh/chị đồng ý. Luật cho tài liệu ở trên đã sửa xong. Lý do: các chỗ hở có hại mà tôi đo được đều đã có từ trước, lần bỏ này không tạo thêm. Điều chưa biết là 10 nhóm không được thử lỗi. Nếu chưa yên tâm về việc quản lý worker, hãy chọn 2.
 
 Nhánh này chứa cả nhánh `wt/behavior-acceptance`, nên gộp nhánh này là gộp luôn nhánh kia.
 
@@ -157,15 +158,15 @@ B2 and G2 do no harm today. The other rows with `no` are 17 old gaps: no test ca
 
 ## Rules that are weaker now
 
-- **A change of documents alone runs no test in `bee test --affected`.** Before, a change under `docs/knowledge` ran 10 commands and a change of `AGENTS.md` ran 19. CI still runs all text rules. The report of the removal said the opposite: that such a change runs the full suite.
+- **A change of documents alone ran no test in `bee test --affected`. This was found and it is repaired.** Before the removal, a change under `docs/knowledge` ran 10 commands and a change of `AGENTS.md` ran 19. After it, both ran none, although CI still ran all text rules. The report of the removal said the opposite: that such a change runs the full suite.
 
-  I added one line to each file and ran `bee test --affected --base HEAD --dry-run --json`. With the old map, the program of before and the program of now gave the same answer, so the map makes the difference and not the program:
+  I added one line to each file and ran `bee test --affected --base HEAD --dry-run --json`. With the old map, the program of before and the program after the removal gave the same answer, so the map made the difference and not the program:
 
-  | Changed file | Commands with the old map (`3e19b15da`) | Commands with the map of now |
+  | Changed file | Commands with the old map (`3e19b15da`) | Commands with the map after the removal (`1d83c3e92`) |
   |---|---|---|
   | a page under `docs/knowledge/areas/` | 10, with `knowledge_ratchet`, `specs_fence`, `critical_signatures` | 0 |
   | `AGENTS.md` | 19, with `pointer_integrity`, `rule_index_parity`, `skill_command_refs` | 0 |
   | `README.md` | 4, with `instruction_laws` | 0 |
 
-  Cause: the one rule that is left in `test_impact` names no document path, and `is_code_path` in `test_impact.rs` skips `docs/`, `.bee/` and each `.md` file. The commands under `always` run only when a rule matches. Repair: one more rule in `.bee/config.json` with the document paths and one command that is already under `always`. This cell may not change that file.
-- The other four are in [`delivery.md`](../delivery.md), under "Rules that became weaker with the removal".
+  Cause: the one rule that was left in `test_impact` named no document path, and `is_code_path` in `test_impact.rs` skips `docs/`, `.bee/` and each `.md` file. The commands under `always` run only when a rule matches. Repair: the commit `Run the text rules when only documents change` adds a rule for the document paths, so each command under `always` runs for them.
+- The other rules that became weaker are in [`delivery.md`](../delivery.md), under "Rules that became weaker with the removal".

@@ -181,9 +181,7 @@ fn each_script_that_can_write_a_release_is_a_risk_path() {
     assert!(missing.is_empty(), "release scripts outside deep_verify.risk_paths: {missing:?}");
 }
 
-#[test]
-fn the_binary_reads_the_map_and_selects_from_it() {
-    let map = config();
+fn selection_for(map: &Value, changed: &str) -> Value {
     let dir = tempfile::tempdir().unwrap();
     let git = |args: &[&str]| {
         let out = Command::new("git")
@@ -204,24 +202,48 @@ fn the_binary_reads_the_map_and_selects_from_it() {
     write(".bee/config.json", &map.to_string());
     git(&["add", "-A"]);
     git(&["commit", "-q", "-m", "base"]);
-    let select = || {
-        let out = Command::new(env!("CARGO_BIN_EXE_bee"))
-            .args(["test", "--affected", "--base", "HEAD", "--dry-run", "--json"])
-            .current_dir(dir.path())
-            .output()
-            .expect("bee runs");
-        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-        serde_json::from_slice::<Value>(&out.stdout).expect("dry run prints JSON")
-    };
+    write(changed, "\n");
+    let out = Command::new(env!("CARGO_BIN_EXE_bee"))
+        .args(["test", "--affected", "--base", "HEAD", "--dry-run", "--json"])
+        .current_dir(dir.path())
+        .output()
+        .expect("bee runs");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    serde_json::from_slice(&out.stdout).expect("dry run prints JSON")
+}
 
-    write("packages/bee-rs/crates/bee/src/verbs/cells/sample.rs", "\n");
-    let product = select();
+fn runs(selection: &Value, target: &str) -> bool {
+    let tail = format!("--test {target}");
+    selection["commands"].as_array().is_some_and(|all| all.iter().any(|c| c.as_str().is_some_and(|c| c.ends_with(&tail))))
+}
+
+#[test]
+fn the_binary_reads_the_map_and_selects_from_it() {
+    let map = config();
+    let product = selection_for(&map, "packages/bee-rs/crates/bee/src/verbs/cells/sample.rs");
     assert_eq!(product["scope"], "affected", "{product}");
-    let selected = strings(&product["commands"]);
-    assert!(selected.iter().any(|c| c.ends_with("--test core_journeys")), "{selected:?}");
-    assert_eq!(selected.len(), commands(&map["test_impact"]).len(), "{selected:?}");
+    assert!(runs(&product, "core_journeys"), "{product}");
+    let distinct: std::collections::BTreeSet<String> = commands(&map["test_impact"]).into_iter().collect();
+    assert_eq!(strings(&product["commands"]).len(), distinct.len(), "{product}");
 
-    write("notes.txt", "\n");
-    let unmatched = select();
+    let unmatched = selection_for(&map, "notes.txt");
     assert_eq!(unmatched["scope"], "full", "{unmatched}");
+}
+
+#[test]
+fn a_change_of_documents_alone_selects_the_text_rules() {
+    let map = config();
+    for page in ["docs/knowledge/areas/sample/overview.md", "AGENTS.md"] {
+        let selected = selection_for(&map, page);
+        assert_eq!(selected["scope"], "affected", "{page}: {selected}");
+        assert!(runs(&selected, "repository_text_rules"), "{page}: {selected}");
+        assert!(runs(&selected, "instruction_laws"), "{page}: {selected}");
+        assert!(!runs(&selected, "core_journeys"), "{page}: {selected}");
+    }
+    let compiled = selection_for(
+        &map,
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+    );
+    assert!(runs(&compiled, "repository_text_rules"), "{compiled}");
+    assert!(runs(&compiled, "core_journeys"), "{compiled}");
 }

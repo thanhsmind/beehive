@@ -104,10 +104,34 @@
           ".codex-plugin/plugin.json",
           ".agents/hooks.json",
           ".pi/**",
-          "docs/history/codex-harness-hardening/release-manifest.json"
+          "docs/history/codex-harness-hardening/release-manifest.json",
+          "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
         ],
         "commands": [
           "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test core_journeys"
+        ]
+      },
+      {
+        "paths": [
+          "docs/**",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "README.md",
+          "LEADER.md",
+          "WORKSPACE_PROTOCOL.md",
+          "INSTALL.md",
+          "LLM.md",
+          "expertise/**",
+          ".bee/expertise/**",
+          ".claude/skills/**",
+          ".claude/agents/**",
+          ".agents/skills/**",
+          ".claude-plugin/skills/**",
+          ".codex-plugin/skills/**",
+          ".codex/agents/**"
+        ],
+        "commands": [
+          "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules"
         ]
       }
     ]
