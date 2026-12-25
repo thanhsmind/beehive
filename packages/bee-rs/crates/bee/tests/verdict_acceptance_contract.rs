@@ -622,6 +622,65 @@ fn an_entry_point_that_did_not_run_and_a_file_that_was_not_planned_are_named() {
 }
 
 #[test]
+fn a_build_on_a_branch_older_than_the_locked_head_is_judged_by_its_own_changes() {
+    let p = Project::new("observe");
+    let seed = git(&p.root, &["rev-parse", "HEAD"]);
+    std::fs::write(p.root.join("main.txt"), "from main").unwrap();
+    git(&p.root, &["add", "main.txt"]);
+    git(&p.root, &["commit", "-q", "-m", "main moved"]);
+    p.lock(&plan());
+
+    git(&p.root, &["checkout", "-q", "-b", "old", &seed]);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    expect(&p.decide(), "verified", &[]);
+
+    std::fs::write(p.root.join("main.txt"), "from main").unwrap();
+    git(&p.root, &["add", "main.txt"]);
+    let same = build(&p.root, "b");
+    p.submit(&same);
+    p.run(&same, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["scope_not_planned"]);
+    assert_eq!(verdict["unplanned_files"], json!(["main.txt"]), "{verdict:#}");
+
+    git(&p.root, &["checkout", "-q", "--orphan", "lone"]);
+    let lone = build(&p.root, "c");
+    for unreadable in [&seed, &lone] {
+        p.submit(unreadable);
+        p.run(unreadable, PASS_BOTH);
+        expect(&p.decide(), "unverified", &["scope_unreadable"]);
+    }
+}
+
+#[test]
+fn a_build_on_branches_that_merged_each_other_hides_no_file_of_the_branch() {
+    let p = Project::new("observe");
+    git(&p.root, &["branch", "old"]);
+    let commit = |name: &str| {
+        std::fs::write(p.root.join(name), name).unwrap();
+        git(&p.root, &["add", name]);
+        git(&p.root, &["commit", "-q", "-m", name]);
+        git(&p.root, &["rev-parse", "HEAD"])
+    };
+    let main_only = commit("main.txt");
+    git(&p.root, &["checkout", "-q", "old"]);
+    commit("extra.txt");
+    git(&p.root, &["checkout", "-q", "main"]);
+    git(&p.root, &["merge", "-q", "--no-edit", "old"]);
+    p.lock(&plan());
+    git(&p.root, &["checkout", "-q", "old"]);
+    git(&p.root, &["merge", "-q", "--no-edit", &main_only]);
+    let crossed = git(&p.root, &["rev-parse", "HEAD"]);
+    p.submit(&crossed);
+    p.run(&crossed, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["scope_not_planned"]);
+    assert_eq!(verdict["unplanned_files"], json!(["extra.txt", "main.txt"]), "{verdict:#}");
+}
+
+#[test]
 fn a_lock_that_only_adds_needs_no_approval_and_keeps_the_history_of_the_build() {
     let p = Project::observed();
     let a = build(&p.root, "a");

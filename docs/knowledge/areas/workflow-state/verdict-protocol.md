@@ -71,7 +71,7 @@ The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: accepta
 - The need for `scope` is a rule of `lock`, never of `parse`, so a plan that an older bee stored still loads.
 - A lock that only adds keeps the case history of the earlier criteria revisions. Without that, a worker could add one trivial case, get a new revision with no approval, and rerun until a case that failed on this build passes. Only an approved change starts the history again.
 - The comparison for "only adds" reads the raw plan, so a key that bee does not know also needs approval.
-- The changed-file check compares two commits, so a merge of the main branch into the build after the first lock shows its files as unplanned.
+- The changed-file check compares the candidate with its merge base with the locked `base`, not with `base` itself. A compare that needed `base` as an ancestor left a build on a branch cut before main moved unverifiable for ever, because a later lock keeps `base`. A merge into the build of main commits that are newer than `base` shows their files as unplanned. When main and the branch merged each other there is more than one merge base, and bee unions the changed files of all of them, because the compare from one alone hides files.
 - A feature has one scope item. With two items of one name there is no way to say which one a later lock changed.
 - A run of an older acceptance policy still counts where it failed. Only its passes are dropped, because a newer rule cannot turn a seen failure into a pass.
 - Open limit: a lock that only adds may add a journey that covers an old criterion, and that journey supplies its own command. It cannot wash out a failure, but it can report a case that no other journey ran.

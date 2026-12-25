@@ -330,12 +330,16 @@ pub(super) fn exists_at(project: &Path, base: &str, path: &str) -> bool {
 
 pub(super) fn changed_files(project: &Path, base: &str, candidate: &str) -> Option<Vec<String>> {
     let candidate = super::runner::rev_parse(project, &format!("{candidate}^{{commit}}"))?;
-    if candidate == base {
-        return None;
+    let forks = git(project, &["merge-base", "--all", base, &candidate])?;
+    let mut changed = BTreeSet::new();
+    for fork in String::from_utf8_lossy(&forks).split_whitespace() {
+        if fork == candidate {
+            return None;
+        }
+        let out = git(project, &["diff", "--name-only", "--no-renames", "--relative", "-z", fork, &candidate, "--"])?;
+        changed.extend(out.split(|b| *b == 0).filter(|p| !p.is_empty()).map(|p| String::from_utf8_lossy(p).into_owned()));
     }
-    git(project, &["merge-base", "--is-ancestor", base, &candidate])?;
-    let out = git(project, &["diff", "--name-only", "--no-renames", "--relative", "-z", base, &candidate, "--"])?;
-    Some(out.split(|b| *b == 0).filter(|p| !p.is_empty()).map(|p| String::from_utf8_lossy(p).into_owned()).collect())
+    Some(changed.into_iter().collect())
 }
 
 fn within(path: &str, folder: &str) -> bool {
