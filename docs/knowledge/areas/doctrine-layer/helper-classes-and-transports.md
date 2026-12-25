@@ -127,5 +127,5 @@ route to the external path until it earns its own proof (decisions 34398e69,
   `{type:'refused', reason:'cli_tier_gather_only'}`); the cli gather branch +
   `<<<BEE_DIGEST … BEE_DIGEST>>>` delimiter contract in
   `skills/bee-hive/references/routing-and-contracts.md` § Delegation contract,
-  census-anchored at that time in templates/tests/test_lib.mjs (gone, no check now); feature
+  census-anchored at that time in `templates/tests/test_lib.mjs` (gone, no check now); feature
   advisor-and-orchestration Slice 2A-ii (cells ao-2aii-1/ao-2aii-2, 2026-07-17).
