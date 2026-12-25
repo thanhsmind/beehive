@@ -235,7 +235,8 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   suite. A code cell never certifies itself, and nothing runs inline. A
   docs-only cell needs no tester. This rule counts execution workers only:
   the "zero subagents" of a small lane means zero *ceremony* helpers, and
-  I/O helpers are exempt from both counts.
+  I/O helpers are exempt from both counts. With `acceptance.mode` `observe` or
+  `enforce`, that tester is the Verifier (`.bee/expertise/behavior-acceptance.md`).
 <!-- /rule -->
 - A leader watches a worker through `bee herding status --job <id>`
   (one line), never by reading its transcript, pane log or activity

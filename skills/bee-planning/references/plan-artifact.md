@@ -104,7 +104,9 @@ edge-dimensions.md, probes written per applicable dimension. Either way the
 tester cell judges existing coverage first and authors only what is not
 already pinned (`.bee/expertise/tests.md`). Every row ends with
 `Pass when <literal output or state>`. A cell that changes existing
-behavior adds one row that runs the same scenario on main and on head.>
+behavior adds one row that runs the same scenario on main and on head.
+With `acceptance.mode` `observe` or `enforce`, the rows are the journey and
+contract cases of the acceptance plan (`.bee/expertise/behavior-acceptance.md`).>
 
 ## Open Questions
 <what is still unknown, one line each — or "(none)". This is where a claim

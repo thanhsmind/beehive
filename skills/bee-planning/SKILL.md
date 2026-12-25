@@ -183,6 +183,9 @@ on the design role. A hard test cell or a substantial design cell is marked with
 `bee cells escalate` at plan time. Then
 `bee state set --owner planning --phase swarming --next-action "Invoke bee-swarming."`
 
+With `acceptance.mode` `observe` or `enforce`, a Verifier locks the acceptance
+plan before the code, and the tester works from it (`.bee/expertise/behavior-acceptance.md`).
+
 ## Scope integrity
 
 When the shape cannot fit the budget, never quietly shrink a locked decision

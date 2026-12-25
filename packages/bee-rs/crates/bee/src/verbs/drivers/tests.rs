@@ -11126,6 +11126,7 @@ Contract:
 - Read skills/bee-swarming/references/execute.md for the full worker contract.
 - At each meaningful step record one progress note: `.bee/bin/bee herding notify --kind progress --job c-golden --step <word> --text "<note, at most 120 characters>"`.
 - Execute only the assigned cell.
+- No self-certify. acceptance.mode on: journeys, not unit tests.
 - Never offer the leader a menu: choose inside the cell's scope and record it as a departure; a decision outside it is one yes/no question via `[PARKED]` or `[BLOCKED]`.
 - Never reinterpret a locked CONTEXT.md decision; architecture changes and package installs return [BLOCKED] with a proposal.
 - Prefer deletion, the smallest diff and the direct path over threading signals. Write no comment in code, in any language — the why goes to a docs/knowledge concept whose Pointers name the file, or to bee decisions log; where `no_code_comments` is on, the write guard refuses the rest.
