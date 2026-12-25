@@ -803,6 +803,44 @@ fn the_next_run_sweeps_a_dead_run_and_max_runs_counts_the_live_ones() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
+fn a_live_run_is_known_by_its_lock_and_not_by_the_process_table() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    configure(&p, json!({"max_runs": 1}));
+    let mut live = start_long_run(&p, &a);
+    let id = live.run_id.clone();
+    let reclaim = ["reclaim", "--run-id", id.as_str()];
+    let folder = p.root.join(".bee/verdict-runs").join(&id);
+    let record = folder.join("owner.json");
+    let owner = || serde_json::from_str::<Value>(&std::fs::read_to_string(&record).unwrap()).unwrap();
+    until("the journey in the owner record", || !owner()["journey"].is_null());
+    let mut foreign = owner();
+    foreign["pid_started"] = json!("0");
+    foreign["pid_namespace"] = json!("pid:[1]");
+    std::fs::write(&record, foreign.to_string()).unwrap();
+
+    refused(&p, &reclaim, "run_active");
+    refused(&p, &["run", "--request-id", "req-1", "--revision", &a], "too_many_runs");
+    assert!(live.scratch.join("j-J1/tree/app.txt").is_file());
+    assert_eq!(checkouts(&p), 2);
+    let inherited = std::fs::read_dir(format!("/proc/{}/fd", live.journey)).unwrap().filter_map(|e| std::fs::read_link(e.unwrap().path()).ok()).any(|to| to.ends_with("alive.lock"));
+    assert!(!inherited, "the journey holds the lock of the run");
+
+    std::fs::rename(folder.join("alive.lock"), folder.join("aside.lock")).unwrap();
+    kill_nine(&mut live);
+    refused(&p, &reclaim, "run_active");
+    assert!(live.scratch.is_dir());
+
+    std::fs::rename(folder.join("aside.lock"), folder.join("alive.lock")).unwrap();
+    assert_eq!(p.ok(&reclaim)["reclaimed"][0]["run_id"], id.as_str());
+    assert!(!live.scratch.exists());
+    assert_eq!(checkouts(&p), 1);
+    assert!(running(&live.journey), "a process of another namespace was signalled");
+    assert!(Command::new("kill").args(["-KILL", "--", &format!("-{}", live.journey)]).status().unwrap().success());
+}
+
+#[test]
 fn a_run_is_measured_and_held_only_to_the_limits_of_the_config() {
     let p = Project::observed();
     let a = build(&p.root, "a");

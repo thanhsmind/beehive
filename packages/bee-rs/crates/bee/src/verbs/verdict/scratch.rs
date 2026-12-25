@@ -2,6 +2,8 @@ use super::policy::Refusal;
 use super::runner::RUN_DIR;
 use super::{fields as f, store};
 use serde_json::{json, Value};
+use std::fs::File;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -9,6 +11,7 @@ use std::time::{Duration, Instant};
 const OWNER_SCHEMA: &str = "bee-acceptance-owner/1";
 const OWNER_FILE: &str = "owner.json";
 const MARKER: &str = "bee-owner.json";
+const LOCK_FILE: &str = "alive.lock";
 const PREFIX: &str = "bee-acceptance-";
 const SAMPLE_GAP: Duration = Duration::from_millis(100);
 
@@ -31,6 +34,21 @@ fn seen(pid: u32) -> Option<(char, String)> {
 #[cfg(not(unix))]
 fn seen(pid: u32) -> Option<(char, String)> {
     crate::lock::is_pid_alive(Some(f64::from(pid))).then(|| ('R', "unknown".to_string()))
+}
+
+#[cfg(target_os = "linux")]
+fn namespace() -> Option<String> {
+    let proc_is_mine = std::fs::read_link("/proc/self").ok()? == Path::new(&std::process::id().to_string());
+    std::fs::read_link("/proc/self/ns/pid").ok().filter(|_| proc_is_mine).map(|link| link.to_string_lossy().into_owned())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn namespace() -> Option<String> {
+    None
+}
+
+fn same_namespace(recorded: Option<&str>) -> bool {
+    !cfg!(target_os = "linux") || (recorded.is_some() && recorded == namespace().as_deref())
 }
 
 #[derive(Clone)]
@@ -57,7 +75,7 @@ impl Process {
     }
 
     fn parse(v: &Value) -> Option<Process> {
-        let pid = u32::try_from(v.get("pid")?.as_u64()?).ok().filter(|pid| *pid > 1 && i32::try_from(*pid).is_ok())?;
+        let pid = u32::try_from(v.get("pid")?.as_u64()?).ok().filter(|pid| *pid > 0 && i32::try_from(*pid).is_ok())?;
         Some(Process { pid, started: v.get("pid_started")?.as_str()?.to_string() })
     }
 }
@@ -160,6 +178,7 @@ impl Meter {
 struct Owner {
     run_id: String,
     process: Process,
+    namespace: Option<String>,
     store: PathBuf,
     repository: PathBuf,
     scratch: PathBuf,
@@ -173,6 +192,7 @@ impl Owner {
             (f::RUN_ID): self.run_id,
             "pid": self.process.pid,
             "pid_started": self.process.started,
+            "pid_namespace": self.namespace,
             "store": self.store.to_string_lossy(),
             "repository": self.repository.to_string_lossy(),
             "scratch": self.scratch.to_string_lossy(),
@@ -190,10 +210,11 @@ impl Owner {
         Some(Owner {
             run_id: run_id.to_string(),
             process: Process::parse(&v)?,
+            namespace: text("pid_namespace").map(str::to_string),
             store: PathBuf::from(text("store")?),
             repository: PathBuf::from(text("repository")?),
             scratch: PathBuf::from(text("scratch")?),
-            journey: v.get("journey").and_then(Process::parse),
+            journey: v.get("journey").and_then(Process::parse).filter(|journey| journey.pid > 1),
         })
     }
 
@@ -238,6 +259,30 @@ fn owner_file(root: &Path, run_id: &str) -> PathBuf {
     root.join(".bee").join(RUN_DIR).join(run_id).join(OWNER_FILE)
 }
 
+fn lock_file(root: &Path, run_id: &str) -> PathBuf {
+    root.join(".bee").join(RUN_DIR).join(run_id).join(LOCK_FILE)
+}
+
+fn lock(path: &Path, create: bool) -> std::io::Result<File> {
+    let file = File::options().write(true).create(create).truncate(false).open(path)?;
+    file.try_lock()?;
+    Ok(file)
+}
+
+fn claim(root: &Path, owner: &Owner) -> Result<File, String> {
+    let path = lock_file(root, &owner.run_id);
+    let held = match lock(&path, false) {
+        Err(e) if e.kind() == ErrorKind::NotFound && same_namespace(owner.namespace.as_deref()) && !owner.process.runs() => lock(&path, true),
+        other => other,
+    };
+    let (run_id, pid) = (&owner.run_id, owner.process.pid);
+    held.map_err(|e| match e.kind() {
+        ErrorKind::WouldBlock => format!("run {run_id} is live in process {pid}"),
+        ErrorKind::NotFound => format!("run {run_id} has no lock file and bee cannot prove that process {pid} ended"),
+        _ => format!("bee cannot tell that run {run_id} ended: {e}"),
+    })
+}
+
 fn run_ids(root: &Path) -> Vec<String> {
     let Ok(listing) = std::fs::read_dir(root.join(".bee").join(RUN_DIR)) else { return Vec::new() };
     let mut ids: Vec<String> = listing.flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
@@ -259,6 +304,7 @@ fn empty_out(dir: &Path) -> std::io::Result<()> {
 pub(super) struct Scratch {
     file: PathBuf,
     owner: Owner,
+    _alive: File,
 }
 
 impl Drop for Scratch {
@@ -283,7 +329,7 @@ impl Scratch {
         let failed = |what: &str, e: std::io::Error| Refusal::store(format!("{what}: {e}"));
         let _guard = store::lock_store(root).map_err(Refusal::store)?;
         if let Some(max) = max_runs {
-            let live = run_ids(root).iter().filter(|id| Owner::read(root, id).is_some_and(|o| o.process.runs())).count() as u64;
+            let live = run_ids(root).iter().filter(|id| Owner::read(root, id).is_some_and(|o| claim(root, &o).is_err())).count() as u64;
             if live >= max {
                 return Err(Refusal::new("too_many_runs", format!("{live} acceptance runs of this store are live and acceptance.limits.max_runs is {max}")));
             }
@@ -292,15 +338,17 @@ impl Scratch {
         let temp = std::fs::canonicalize(&temp).map_err(|e| failed("cannot read the temp folder", e))?;
         let runs = root.join(".bee").join(RUN_DIR);
         std::fs::create_dir_all(&runs).and_then(|()| std::fs::create_dir(runs.join(run_id))).map_err(|e| failed("cannot make the run folder", e))?;
+        let alive = lock(&lock_file(root, run_id), true).map_err(|e| failed("cannot lock the run folder", e))?;
         let owner = Owner {
             run_id: run_id.to_string(),
             process: Process::of(std::process::id()),
+            namespace: namespace(),
             store: canonical(root),
             repository: canonical(work),
             scratch: temp.join(format!("{PREFIX}{run_id}")),
             journey: None,
         };
-        let scratch = Scratch { file: owner_file(root, run_id), owner };
+        let scratch = Scratch { file: owner_file(root, run_id), owner, _alive: alive };
         scratch.write().map_err(|e| failed("cannot write the owner record", e))?;
         std::fs::create_dir(&scratch.owner.scratch).map_err(|e| failed("cannot make a scratch folder", e))?;
         let marker = json!({(f::RUN_ID): run_id, "store": scratch.owner.store.to_string_lossy()});
@@ -335,19 +383,17 @@ impl Scratch {
 }
 
 fn reclaim_one(root: &Path, run_id: &str) -> Result<Option<u64>, Refusal> {
-    let Some(owner) = Owner::read(root, run_id).filter(|_| run_ids(root).iter().any(|id| id == run_id)) else {
-        return Err(Refusal::new("not_owner", format!("this store has no owner record for run {run_id}")));
-    };
-    if owner.process.runs() {
-        return Err(Refusal::new("run_active", format!("run {run_id} is live in process {}", owner.process.pid)));
-    }
+    let unowned = || Refusal::new("not_owner", format!("this store has no owner record for run {run_id}"));
+    let found = Owner::read(root, run_id).filter(|_| run_ids(root).iter().any(|id| id == run_id)).ok_or_else(unowned)?;
+    let alive = claim(root, &found).map_err(|why| Refusal::new("run_active", why))?;
+    let owner = Owner::read(root, run_id).ok_or_else(unowned)?;
     let folder = owner.folder();
     match folder {
         Folder::Outside => return Err(Refusal::new("outside_scratch", format!("{} is a link or is not the scratch folder of run {run_id}", owner.scratch.display()))),
         Folder::Foreign => return Err(Refusal::new("not_owner", format!("{} has no marker of run {run_id} of this store", owner.scratch.display()))),
         Folder::Gone | Folder::Ours => {}
     }
-    let orphan = owner.journey.clone().filter(Process::holds_pid);
+    let orphan = owner.journey.clone().filter(|journey| same_namespace(owner.namespace.as_deref()) && journey.holds_pid());
     if folder == Folder::Gone && orphan.is_none() && checkouts_under(owner.repo(), &owner.scratch).is_empty() {
         return Ok(None);
     }
@@ -359,7 +405,7 @@ fn reclaim_one(root: &Path, run_id: &str) -> Result<Option<u64>, Refusal> {
         }
     }
     let entries = measure(&owner.scratch).0;
-    let scratch = Scratch { file: owner_file(root, run_id), owner };
+    let scratch = Scratch { file: owner_file(root, run_id), owner, _alive: alive };
     if !scratch.release() {
         return Err(Refusal::new("not_reclaimed", format!("the scratch folder of run {run_id} could not be removed")));
     }
