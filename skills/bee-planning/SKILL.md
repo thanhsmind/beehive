@@ -97,6 +97,11 @@ work endangers (decomposition, walking skeleton, dependency thinking:
 | `small` | logged scoping synthesis + 1–3 cells; `plan.md` only on request |
 | `standard`/`high-risk` | `docs/history/<feature>/plan.md` — `references/plan-artifact.md` ("Artifact: plan.md", "Phase plan vs epic map") |
 
+The leader names the skills of each cell when the cell is drafted, in the cell field
+`skills` (`references/cells.md` ("Cell quality rules")). Read the list that
+`bee orient --class <class>` prints. Choose by the work of the cell, not by the
+class alone. Add a skill that is not in that list only when the cell needs it.
+
 Once drafted, the SMALLER PATH check — every lane, one inline question, one
 line of evidence: *is there a cheaper shape that still honors every locked
 decision?* FAIL → redraft. That inline check is the ONE home for the SMALLER

@@ -177,8 +177,8 @@ is owned by
 `worker-cell.md` has one line under Inputs, outside every `{{#if}}`, so the native and the herding
 render both carry it: follow a principle's Depth line, or route `.bee/expertise/INDEX.md` and read
 only the one guide section it names. Rejected: injecting `tests.md` and `debugging.md` into every
-code cell (about 950 lines per brief, repeats the principle lines); `--expertise` stays the
-leader's explicit choice. The herding render also asks for a `principles_used` array in the result file whenever a Principles block is present (peer-brief-craft D4). The block is ranked and capped by the Principle homes rules, with the cell's files and lane as hints, and the cap refuses a slug that is no index row (pstack-guide-gaps D4, D5).
+code cell (about 950 lines per brief, repeats the principle texts); `--expertise` stays the
+leader's explicit choice. The herding render also asks for a `principles_used` array in the result file whenever a Principles block is present (peer-brief-craft D4). The block's content and ranking are owned by [router triage and the duplication boundary](../doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md), and the cap's answer by [completion teeth](cells-completion-judge-and-archive.md).
 
 **A cell may not run against an unsettled or retired contract decision
 (slp-contract-original-request, cell scor-4, 2026-08-29).** The cell's

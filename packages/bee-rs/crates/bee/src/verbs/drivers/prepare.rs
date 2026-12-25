@@ -1223,45 +1223,156 @@ pub(crate) fn learned_context_lines(root: &Path, cell: &Value) -> D<Vec<String>>
 }
 
 const KNOWLEDGE_HOLDOUT_DEFAULT_PERCENT: u64 = 10;
+const PRINCIPLES_SUMMARY_DEFAULT_PERCENT: u64 = 50;
 
-fn holdout_percent(root: &Path, key: &str) -> u64 {
+fn holdout_percent(root: &Path, key: &str, default: u64) -> u64 {
     match read_config_raw(root).get(key) {
-        Some(Value::Number(n)) => {
-            n.as_u64().filter(|p| *p <= 100).unwrap_or(KNOWLEDGE_HOLDOUT_DEFAULT_PERCENT)
-        }
-        _ => KNOWLEDGE_HOLDOUT_DEFAULT_PERCENT,
+        Some(Value::Number(n)) => n.as_u64().filter(|p| *p <= 100).unwrap_or(default),
+        _ => default,
     }
 }
 
-fn in_holdout(root: &Path, key: &str, config_key: &str) -> bool {
+fn in_holdout(root: &Path, key: &str, config_key: &str, default: u64) -> bool {
     let digest = crate::verbs::reservations::sha256_hex(key);
     let bucket = u32::from_str_radix(&digest[..8], 16).unwrap_or(0) % 100;
-    u64::from(bucket) < holdout_percent(root, config_key)
+    u64::from(bucket) < holdout_percent(root, config_key, default)
 }
 
 fn arm_of(root: &Path, key: &str) -> &'static str {
-    if in_holdout(root, key, "knowledge_holdout_percent") { "holdout" } else { "knowledge" }
+    let held = in_holdout(root, key, "knowledge_holdout_percent", KNOWLEDGE_HOLDOUT_DEFAULT_PERCENT);
+    if held { "holdout" } else { "knowledge" }
 }
 
-pub(crate) fn cell_principles(
-    root: &Path,
-    bundle_root: &Path,
-    cell: &Value,
-) -> (&'static str, Vec<String>) {
-    let own = tpl(vget(cell, "id"));
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SkillsArm {
+    Full,
+    Summary,
+    None,
+}
+
+impl SkillsArm {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            SkillsArm::Full => "full",
+            SkillsArm::Summary => "summary",
+            SkillsArm::None => "none",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SkillsBlock {
+    pub(crate) arm: SkillsArm,
+    pub(crate) text: String,
+    pub(crate) full: Vec<String>,
+    pub(crate) listed: Vec<String>,
+    pub(crate) missing: Vec<(String, String)>,
+}
+
+pub(crate) fn cell_skills(cell: &Value) -> Vec<String> {
+    match vget(cell, "skills") {
+        Some(Value::Array(ids)) => ids.iter().filter_map(|id| id.as_str().map(str::to_string)).collect(),
+        _ => Vec::new(),
+    }
+}
+
+const PRINCIPLE_ID_PREFIX: &str = "bee-principle-";
+
+fn summary_arm(root: &Path, cell: &Value) -> bool {
     let first_dep = match vget(cell, "deps") {
         Some(Value::Array(deps)) => deps.iter().find_map(|d| d.as_str().map(str::to_string)),
         _ => None,
     };
     let anchor = match (vget(cell, "role").and_then(Value::as_str), first_dep) {
         (Some("test"), Some(dep)) => dep,
-        _ => own,
+        _ => tpl(vget(cell, "id")),
     };
-    if in_holdout(root, &format!("principles:{anchor}"), "principles_holdout_percent") {
-        return ("holdout", Vec::new());
-    }
+    in_holdout(
+        root,
+        &format!("principles:{anchor}"),
+        "principles_holdout_percent",
+        PRINCIPLES_SUMMARY_DEFAULT_PERCENT,
+    )
+}
+
+pub(crate) fn cell_principles(root: &Path, bundle_root: &Path, cell: &Value) -> SkillsBlock {
+    let summary = summary_arm(root, cell);
     let (class, hints) = cell_route(root, cell);
-    ("principles", crate::principles::principle_lines(bundle_root, class.as_deref(), &hints))
+    let ranked = crate::principles::ranked_principles(bundle_root, class.as_deref(), &hints);
+    let chosen = cell_skills(cell);
+    let cap = crate::principles::principles_cap(bundle_root).max(1);
+    let (mut full, mut listed, mut missing) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut texts, mut lines) = (Vec::new(), Vec::new());
+    let mut principles_in_full = 0usize;
+    let mut has_principle = false;
+    for id in &chosen {
+        let read = match crate::principles::principle_text(id) {
+            Some(text) => Ok((text.body, None)),
+            None => crate::verbs::skillstation_group::skill_text(bundle_root, id)
+                .map(|text| (text.body, text.more_files)),
+        };
+        match read {
+            Ok((body, more_files)) => {
+                if id.starts_with(PRINCIPLE_ID_PREFIX) {
+                    has_principle = true;
+                    principles_in_full += 1;
+                }
+                let more = more_files.map(|line| format!("\n\n{line}")).unwrap_or_default();
+                texts.push(format!("### `{id}` (full text)\n\n{body}{more}"));
+                full.push(id.clone());
+            }
+            Err(reason) => missing.push((id.clone(), one_line(Some(&Value::String(reason)), 200))),
+        }
+    }
+    for row in ranked.iter().filter(|row| !chosen.contains(&row.slug)) {
+        has_principle = true;
+        let text = crate::principles::principle_text(&row.slug);
+        match text {
+            Some(text) if !summary && principles_in_full < cap => {
+                principles_in_full += 1;
+                texts.push(format!("### `{}` (full text)\n\n{}", row.slug, text.body));
+                full.push(row.slug.clone());
+            }
+            text => {
+                let when = text
+                    .map(|t| t.apply_when)
+                    .filter(|when| !when.is_empty())
+                    .unwrap_or_else(|| row.spoken.clone());
+                lines.push(format!("  - `{}` — {when}", row.slug));
+                listed.push(row.slug.clone());
+            }
+        }
+    }
+    let arm = match (has_principle, summary) {
+        (false, _) => SkillsArm::None,
+        (true, true) => SkillsArm::Summary,
+        (true, false) => SkillsArm::Full,
+    };
+
+    let mut parts = Vec::new();
+    if has_principle {
+        let class = class.map(|c| format!(" (class={c})")).unwrap_or_default();
+        parts.push(format!(
+            "Principles of this cell's class (machine-assembled):\n- Principles{class} — name each one you apply and the decision it changed. Name principles only, never another skill."
+        ));
+    } else if !texts.is_empty() || !missing.is_empty() {
+        parts.push("Skills of this cell (machine-assembled):".to_string());
+    }
+    parts.extend(texts);
+    if !lines.is_empty() {
+        let bee = shell_token(&root.join(".bee").join("bin").join("bee").to_string_lossy());
+        parts.push(format!(
+            "Open the full text of each principle below that applies: `{bee} principle show <id> --cell {}`\n{}",
+            tpl(vget(cell, "id")),
+            lines.join("\n")
+        ));
+    }
+    if !missing.is_empty() {
+        let rows: Vec<String> =
+            missing.iter().map(|(id, why)| format!("  - `{id}` — not in this prompt: {why}")).collect();
+        parts.push(format!("Skills bee could not read:\n{}", rows.join("\n")));
+    }
+    SkillsBlock { arm, text: parts.join("\n\n"), full, listed, missing }
 }
 
 pub(crate) fn cell_route(root: &Path, cell: &Value) -> (Option<String>, crate::principles::Hints) {
@@ -1271,6 +1382,7 @@ pub(crate) fn cell_route(root: &Path, cell: &Value) -> (Option<String>, crate::p
     if let Some(Value::Array(files)) = vget(cell, "files") {
         hints.files = files.iter().filter_map(|f| f.as_str().map(str::to_string)).collect();
     }
+    hints.role = vget(cell, "role").and_then(Value::as_str).map(str::to_string);
     (class, hints)
 }
 
@@ -1521,6 +1633,7 @@ pub(crate) fn prompt_body_for(
     // as, `None` for every other role. Only the advisor template reads it.
     seat: Option<&str>,
     is_herding: bool,
+    skills: Option<&SkillsBlock>,
 ) -> D<Result<String, String>> {
     if kind != "cell" {
         let Some(template) = load_prompt(kind) else { return Err(Delegate) };
@@ -1575,7 +1688,7 @@ pub(crate) fn prompt_body_for(
     // (possibly bundle-less, possibly stale) checkout.
     let bundle_root: &Path = if worktree_root.is_empty() { root } else { Path::new(worktree_root) };
     let learned = cell_learned_context(root, bundle_root, cell)?.1.join("\n");
-    let principles = cell_principles(root, bundle_root, cell).1.join("\n");
+    let principles = skills.map_or("", |block| block.text.as_str());
     let answered = crate::verbs::cells::park_answers(cell)
         .into_iter()
         .map(|(question, answer)| {
@@ -1610,7 +1723,7 @@ pub(crate) fn prompt_body_for(
             ("feature", &feature),
             ("cell_json", &cell_json),
             ("learned_context", &learned),
-            ("principles", &principles),
+            ("principles", principles),
             ("expertise", expertise.unwrap_or("")),
             ("advisor", advisor.unwrap_or("")),
             ("prior_rounds", &prior),
@@ -2870,6 +2983,16 @@ pub(crate) fn prepare_dispatch_wire_out(
     let claude_on_path = claude_session_candidate.is_some() && command_resolves_on_path(&claude_binary);
     let claude_session_model: Option<&str> = claude_session_candidate.as_deref().filter(|_| claude_on_path);
     let is_herding = matches!(resolved, Resolved::Herding { .. }) || claude_session_model.is_some();
+    let skills = match &cell {
+        Some(c) if kind == "cell" => {
+            let tree: &Path = match &worktree_location {
+                Some((w, _)) if !w.is_empty() => Path::new(w),
+                _ => root,
+            };
+            Some(cell_principles(root, tree, c))
+        }
+        _ => None,
+    };
     let prompt_body = match prompt_body_for(
         root,
         kind,
@@ -2883,6 +3006,7 @@ pub(crate) fn prepare_dispatch_wire_out(
         lane_feature.as_deref(),
         hat_seat,
         is_herding,
+        skills.as_ref(),
     )? {
         Ok(body) => body,
         Err(msg) => return Ok(Prepared::Thrown(msg)),
@@ -3623,10 +3747,16 @@ pub(crate) fn prepare_dispatch_wire_out(
         };
         let (arm, lines) = cell_learned_context(root, bundle_root, c)?;
         record.insert("knowledge_arm".into(), Value::String(arm.to_string()));
-        record.insert(
-            "principles_arm".into(),
-            Value::String(cell_principles(root, bundle_root, c).0.to_string()),
-        );
+        if let Some(block) = &skills {
+            let ids = |ids: &[String]| Value::Array(ids.iter().cloned().map(Value::String).collect());
+            record.insert("principles_arm".into(), Value::String(block.arm.as_str().to_string()));
+            record.insert("skills_full".into(), ids(&block.full));
+            record.insert("skills_listed".into(), ids(&block.listed));
+            record.insert(
+                "skills_missing".into(),
+                Value::Array(block.missing.iter().map(|(id, _)| Value::String(id.clone())).collect()),
+            );
+        }
         let (knowledge, code) = split_pack_lines(&lines);
         let paths = |listed: &[String]| {
             Value::Array(listed.iter().map(|l| Value::String(pack_line_path(l))).collect())
@@ -3669,6 +3799,14 @@ pub(crate) fn prepare_dispatch_wire_out(
         envelope.insert("brief_sha256".into(), Value::String(digest));
     }
     envelope.insert("economics".into(), Value::Object(economics));
+    if let Some(block) = skills.as_ref().filter(|block| !block.missing.is_empty()) {
+        let warnings = block
+            .missing
+            .iter()
+            .map(|(id, why)| Value::String(format!("skill {id} is not in the prompt: {why}")))
+            .collect();
+        envelope.insert("warnings".into(), Value::Array(warnings));
+    }
     // Present only when the cell's feature has a granted worktree — see
     // `worktree_location` above. A feature with no worktree split (or a
     // non-cell dispatch) omits both keys, so the envelope stays
@@ -7543,6 +7681,7 @@ mod park_answer_brief_tests {
             None,
             None,
             false,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -7576,6 +7715,7 @@ mod park_answer_brief_tests {
             None,
             None,
             false,
+            None,
         )
         .unwrap()
         .unwrap();

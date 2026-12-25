@@ -744,13 +744,14 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
                     &Value::Object(cell_map.clone()),
                 );
                 let routed = crate::principles::routed_slugs(root, class.as_deref(), &hints);
+                let chosen = crate::verbs::drivers::cell_skills(&Value::Object(cell_map.clone()));
                 trace.insert(
                     "principles_used".into(),
                     Value::Array(
                         list.iter()
                             .map(|(slug, changed)| {
                                 let mut entry = json!({"slug": slug, "changed": changed});
-                                if !routed.contains(slug) {
+                                if !routed.contains(slug) && !chosen.contains(slug) {
                                     entry["off_route"] = Value::Bool(true);
                                 }
                                 entry
@@ -1358,7 +1359,7 @@ pub(crate) fn prepare_put_in_principles_arm(root: &Path, id: &str) -> bool {
         .filter(|v| v.get("cell").and_then(Value::as_str) == Some(id))
         .filter_map(|v| v.get("principles_arm").and_then(Value::as_str).map(str::to_string))
         .next_back()
-        .is_some_and(|arm| arm == "principles")
+        .is_some_and(|arm| matches!(arm.as_str(), "full" | "summary" | "principles"))
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

@@ -289,6 +289,29 @@ pub(crate) fn affects_skills_path_problems(root: &Path, verb: &str, value: &Valu
         .collect()
 }
 
+pub(crate) fn skills_problem(value: &Value) -> Option<String> {
+    let not_strings = || Some("must be an array of strings".to_string());
+    let Value::Array(items) = value else { return not_strings() };
+    let mut seen: Vec<&str> = Vec::new();
+    for item in items {
+        let Value::String(id) = item else { return not_strings() };
+        if id.is_empty() || !id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') {
+            return Some(format!("holds the id \"{id}\", which may use only lowercase letters, digits and dash"));
+        }
+        if seen.contains(&id.as_str()) {
+            return Some(format!("repeats the id \"{id}\""));
+        }
+        if id.starts_with("bee-principle-") && crate::principles::principle_text(id).is_none() {
+            return Some(format!(
+                "names no known principle \"{id}\"; closest ids: {}",
+                crate::verbs::principle_group::closest(id).join(", ")
+            ));
+        }
+        seen.push(id);
+    }
+    None
+}
+
 /// lib/cells.mjs validateNewCell, as a collector — gathers EVERY schema
 /// problem (in the original check order) into one list instead of throwing
 /// on the first. A dependent check is skipped when its prerequisite already
@@ -338,6 +361,9 @@ pub(crate) fn validate_new_cell_problems(root: &Path, cell: &Value) -> MR<Vec<St
             }
             _ => {}
         }
+    }
+    if let Some(problem) = map.get("skills").and_then(skills_problem) {
+        problems.push(format!("addCell: \"skills\" {problem}."));
     }
     if nonblank_string(map.get("verify")) {
         match assert_verify_sentinel_allowed(root, "addCell", map.get("verify").unwrap()) {

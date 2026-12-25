@@ -20,6 +20,11 @@ The prompt carries the user's original request VERBATIM under a
 DO-NOT-PARAPHRASE header. No layer may replace or paraphrase it, yours
 included: add guidance beside those words, never over them.
 
+The prompt can have full texts of principles and skills, and one-line entries
+for other principles. Read each full text. Each entry says when its principle
+applies. When that case applies to your work, open the principle with the
+`bee principle show` command that the prompt prints, before you do that work.
+
 1. Read `AGENTS.md`, then the cell's `CONTEXT.md` and plan (paths in the
    prompt). Conform before you code: scout adjacent patterns, reuse
    existing helpers, match the codebase's idiom. Authoring tests? Judge

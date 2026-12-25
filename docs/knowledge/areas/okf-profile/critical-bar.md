@@ -88,13 +88,18 @@ friction signals (blocked, reopened, red rounds, with mistakes). In the Pull rat
 `knowledge pack` is counted alongside `search`, `context`, and `show` as an active knowledge pull
 contributing to feature-level and total pull rates.
 
-**Principle outcomes (peer-brief-craft D3).** The same report carries a `principles_outcomes` section and
-text lines prefixed `principle outcomes`, printed after the `outcomes` lines. It is the one arm-outcome
-builder run over a second key: the earliest prepare cell row's `principles_arm` (`principles`, or `holdout`
-with no Principles block; recorded by `prepare.rs` beside `knowledge_arm`, never assigned after the fact).
-The two keys are independent, so a cell can sit in the knowledge arm and the holdout principles arm. Cells,
-signals, rates, `unrecorded`, `min_per_arm` and `comparable` follow the rules above; a cell whose row has
-no `principles_arm` counts as unrecorded. The `outcomes` JSON and text stay byte-identical.
+**Principle outcomes and delivery (principles-full-text D4).** Read when: `bee knowledge report` shows old
+principle arms apart, or a principle reads as given and never used. `principles_outcomes` compares the arms
+`full` and `summary`, and a cell takes the first prepare row that carries one of the two, not the first row,
+so a cell dispatched before the change and again after it joins the new comparison. A cell that only ever
+had the old arms `principles` or `holdout` is counted in `earlier` and is not `unrecorded`. Rejected:
+mapping old names onto new ones, because the old arms gave a different prompt (summary lines, or nothing),
+so a mixed rate describes neither. `principle_delivery` is the measure the owner asked for in place of a
+text match on transcripts: it reads the dispatch log's own records and the cap's answer. It counts cells,
+not rows, so a repeated dispatch or load does not inflate a number; a load with no cell cannot be
+deduplicated and is counted apart. Low `used` against high `given` is not proof a principle did nothing:
+`used` comes only from a cap's own answer. The JSON keeps every delivered id, non-principle skills
+included, but the never-used list holds principles only, since the cap answer takes no other skill.
 
 **The use measure — which concepts answered, and which were loaded and never used (knowledge-useful-rules
 D5).** The outcome signals above say whether a brief helped; this section says which concept did. It reads
@@ -164,6 +169,10 @@ from `bee knowledge check --json` (D8a). The count feeds the first rank of the u
   `trace.no_knowledge_used` off closed cells and `learned_context` off cell prepare rows
   (`knowledge-useful-rules` CONTEXT.md D5; the trace shape is written in
   `packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs`).
+- Principle arms and counts: `build_principle_outcomes` and `build_principle_delivery` in the same
+  `report.rs`; the rows come from
+  `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` and
+  `packages/bee-rs/crates/bee/src/verbs/principle_group.rs`.
 - The knowledge-wrong answer: `build_knowledge_wrong` in the same `report.rs`; the cap flag and the
   `--report` array are parsed in `packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs` and
   `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs`.

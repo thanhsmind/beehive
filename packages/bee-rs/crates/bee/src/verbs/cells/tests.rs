@@ -5462,6 +5462,51 @@ use std::time::Instant;
         assert!(update_field_problem("title", &json!("updated title")).is_none());
     }
 
+    fn skills_cell(skills: Value) -> Value {
+        json!({
+            "id": "sk-1", "feature": "feat", "title": "t", "action": "a", "verify": "cargo test -p bee",
+            "lane": "tiny", "role": "code", "affects_skills": [], "affects_specs": [], "skills": skills,
+        })
+    }
+
+    #[test]
+    fn a_cell_with_skills_is_accepted_and_kept_and_one_without_gains_no_field() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cell = skills_cell(json!(["bee-principle-red-before-green", "some-other-skill-2"]));
+
+        validate_new_cell(tmp.path(), &cell).unwrap();
+        assert_eq!(normalize_new_cell(&cell).unwrap()["skills"], cell["skills"]);
+        assert_eq!(update_field_problem("skills", &cell["skills"]), None);
+
+        let mut bare = cell.clone();
+        bare.as_object_mut().unwrap().remove("skills");
+        validate_new_cell(tmp.path(), &bare).unwrap();
+        assert!(normalize_new_cell(&bare).unwrap().get("skills").is_none());
+    }
+
+    #[test]
+    fn a_bad_skills_value_is_refused_by_add_and_update() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cases = [
+            (json!("bee-hive"), "must be an array of strings"),
+            (json!(null), "must be an array of strings"),
+            (json!(["bee-hive", 1]), "must be an array of strings"),
+            (json!(["bee-hive", "bee-hive"]), "repeats the id \"bee-hive\""),
+            (json!(["Bee_Hive"]), "lowercase letters, digits and dash"),
+            (json!([""]), "lowercase letters, digits and dash"),
+            (json!(["bee-principle-red-before-gren"]), "closest ids: bee-principle-red-before-green"),
+        ];
+
+        for (value, expected) in cases {
+            let added = thrown(validate_new_cell(tmp.path(), &skills_cell(value.clone())));
+            assert!(added.contains("addCell: \"skills\" "), "{value}: {added}");
+            assert!(added.contains(expected), "{value}: {added}");
+            let updated = update_field_problem("skills", &value).unwrap_or_default();
+            assert!(updated.contains(expected), "{value}: {updated}");
+        }
+        assert!(UPDATE_FIELDS.contains(&"skills"));
+    }
+
     // wgg-1: `affects_skills` holds repo-relative PATHS. A bare skill name
     // used to sail past `cells add` and only explode at cap, inside the sync
     // door's check (c), where it can never be satisfied — the wrong format
@@ -6764,6 +6809,50 @@ use std::time::Instant;
         other["role"] = json!("code");
         write_cell_fixture(root, "fl-2", &other);
         assert!(cap_cell_from_flags(root, &cap_flags_report("fl-2", Some(&report)), false).is_ok());
+    }
+
+    #[test]
+    fn every_arm_with_principles_asks_at_cap_and_the_arm_none_does_not() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}}));
+        std::fs::create_dir_all(root.join(".bee/logs")).unwrap();
+        let report = floor_report("echo ok — green:unit — fixture");
+        for (arm, asks) in [("full", true), ("summary", true), ("principles", true), ("none", false), ("holdout", false)] {
+            std::fs::write(
+                root.join(".bee/logs/dispatch.jsonl"),
+                format!("{{\"cell\":\"fl-1\",\"principles_arm\":\"{arm}\"}}\n"),
+            )
+            .unwrap();
+            floor_cell(root, "code", json!(["src/a.rs"]));
+            let capped = cap_cell_from_flags(root, &cap_flags_report("fl-1", Some(&report)), false);
+            if asks {
+                assert!(thrown(capped).contains("--principle-used"), "{arm}");
+            } else {
+                assert!(capped.is_ok(), "{arm}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_chosen_skill_of_the_cell_is_never_off_route() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write_bee_config(root, &json!({"commands": {"test": "none"}}));
+        floor_lane(root, Some("bugfix"));
+        let idx = root.join(crate::principles::PRINCIPLE_INDEX);
+        std::fs::create_dir_all(idx.parent().unwrap()).unwrap();
+        std::fs::write(&idx, crate::principles::TEST_INDEX).unwrap();
+        let mut chosen = cell("fl-1", "claimed", "f", json!([]));
+        chosen["role"] = json!("code");
+        chosen["skills"] = json!(["bee-principle-one-home"]);
+        write_cell_fixture(root, "fl-1", &chosen);
+        let report = json!({"outcome":"o","commit":"c","files":[],"tests":"echo ok — green:unit — fixture","deviations":[],"principles_used":["bee-principle-one-home — kept one copy"]});
+        let capped = cap_cell_from_flags(root, &cap_flags_report("fl-1", Some(&report.to_string())), false).unwrap();
+        assert_eq!(
+            capped["trace"]["principles_used"],
+            json!([{"slug": "bee-principle-one-home", "changed": "kept one copy"}])
+        );
     }
 
     fn principle_cap_with(root: &Path, entries: Value) -> MR<Value> {
