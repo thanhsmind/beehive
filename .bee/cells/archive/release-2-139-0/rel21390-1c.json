@@ -1,0 +1,93 @@
+{
+  "id": "rel21390-1c",
+  "feature": "release-2-139-0",
+  "title": "Check the published 2.139.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21390-1"
+  ],
+  "decisions": [
+    "3f7f685a-2cd1-424d-90e1-03af08714dd4",
+    "1e9f1267-b022-443c-abc2-902466174500"
+  ],
+  "files": [
+    "docs/history/release-2-139-0/reports/rel21390-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-139-0/CONTEXT.md",
+    "docs/history/release-2-139-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: (1) both plugin manifests on main report 2.139.0; (2) tag v2.139.0 exists locally and on origin at the same commit (git ls-remote --tags origin v2.139.0); (3) the GitHub release v2.139.0 is public, is Latest, and lists bee-x86_64-unknown-linux-gnu, bee-aarch64-unknown-linux-gnu, bee-x86_64-pc-windows-msvc.exe and SHA256SUMS (gh release view v2.139.0 --json isDraft,assets and gh release view --json tagName); (4) download SHA256SUMS and the Linux x86_64 file into .bee/tmp/rel21390-check, compare the sha256, and run the file with --version; (5) name each macOS file and its .sha256 file as there or not there yet; (6) name each run of CI, Windows, Release binaries and CI result for the tag with its status and conclusion, and list open verify-red issues. A run that is not finished is written as not finished, never as passed, and does not fail this cell. Write each check with its command and output to docs/history/release-2-139-0/reports/rel21390-1c.md and commit it with the trailer cell: rel21390-1c. Do not push. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.139.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the six checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel139-check",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/release-2-139-0/reports/rel21390-1c.md"
+    ],
+    "deviations": [
+      "The leader capped the cell, because the worker brief forbids a cap",
+      "sync-ack: Report only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T14:55:59.918Z",
+    "behavior_change": false,
+    "verification_evidence": "printed 6; the cell reads the published release and changes no code; evidence in /srv/ai-workspaces/goglbe/beehive/docs/history/release-2-139-0/reports/rel21390-1c.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+    "verify_command": "gh release view v2.139.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-25T14:53:31.691Z",
+    "knowledge_delta": [],
+    "sync_ack": "Report only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 213,
+    "report": {
+      "outcome": "Published 2.139.0 checked: checks 1 to 4 pass; the macOS x86_64 file is not there yet; CI and Windows of the release commit are red (issues 199 and 200)",
+      "commit": "dafb30787",
+      "files": [
+        "docs/history/release-2-139-0/reports/rel21390-1c.md"
+      ],
+      "tests": "gh release view v2.139.0 --json assets --jq '.assets | length' — green:live — printed 6; the cell reads the published release and changes no code; evidence in /srv/ai-workspaces/goglbe/beehive/docs/history/release-2-139-0/reports/rel21390-1c.md",
+      "deviations": [
+        "The leader capped the cell, because the worker brief forbids a cap"
+      ],
+      "patch_id": "00e692470b0bdb2567e6c6b8098b4eb832f9220e"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 213 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 47550,
+    "cached": 271288,
+    "total": 318838,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 47550,
+        "cached": 271288,
+        "total": 318838
+      }
+    },
+    "jobs": [
+      "job-1798210437962-77567-1"
+    ]
+  }
+}

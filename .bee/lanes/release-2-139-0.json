@@ -21,13 +21,13 @@
     "flags": [],
     "product_files": 2,
     "rationale": "Two plugin manifests move; one sanctioned script",
-    "updated_at": "2026-12-25T14:43:09.734Z",
+    "updated_at": "2026-12-25T14:54:59.576Z",
     "feature": "release-2-139-0"
   },
   "gate_preview": {
     "feature": "release-2-139-0",
     "plan_sha256": "d0198e1f1b207b1025915ec99a2dd0ab54d87a7f9b07fa4826a1ba04bca573e8",
-    "previewed_at": "2026-12-25T14:43:09.897Z",
+    "previewed_at": "2026-12-25T14:54:50.795Z",
     "cells": [
       {
         "id": "rel21390-1",

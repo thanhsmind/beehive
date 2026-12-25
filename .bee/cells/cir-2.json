@@ -1,0 +1,56 @@
+{
+  "feature": "ci-red-2-139",
+  "lane": "small",
+  "decisions": [
+    "a67cd370-df31-4cae-a0f4-d7d45e6e27c5"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract --test repository_text_rules",
+  "regen_obligation_ack": "wave-barrier",
+  "behavior_change": false,
+  "id": "cir-2",
+  "title": "Check the CI repair independently",
+  "role": "test",
+  "deps": [
+    "cir-1"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+    "docs/history/ci-red-2-139/CONTEXT.md"
+  ],
+  "action": "You did not write the change. Read CONTEXT.md and the diff of cir-1. Check that the cleanup cannot leave the scratch folder: a symbolic link to a folder outside is removed as a link and its target stays; a missing entry is no error; the marker stays while an entry stays; the first error comes back. Check that the manifest test still fails for a missing or an added shipped file. Run the cell verify one time, and then the test verdict_acceptance_contract three more times to look for an unstable result. Run also a check in a copy with no .bee/bin/bee. Report a gap as [BLOCKED]. Change no product code. You may add a contract test only for a material gap. Write no code comments. Never push.",
+  "must_haves": {
+    "truths": [
+      "The cleanup never follows a link out of the scratch folder",
+      "The repeated runs give the same result"
+    ],
+    "why": "The writer does not certify the change.",
+    "prohibitions": [
+      "No product code change",
+      "No code comment"
+    ],
+    "out_of_scope": []
+  },
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

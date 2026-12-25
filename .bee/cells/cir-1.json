@@ -1,0 +1,59 @@
+{
+  "feature": "ci-red-2-139",
+  "lane": "small",
+  "decisions": [
+    "a67cd370-df31-4cae-a0f4-d7d45e6e27c5"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract --test repository_text_rules",
+  "regen_obligation_ack": "wave-barrier",
+  "behavior_change": false,
+  "id": "cir-1",
+  "title": "Remove each entry that can go and make the red tests independent of the machine",
+  "role": "code",
+  "deps": [],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/repository_text_rules.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+    "docs/history/ci-red-2-139/CONTEXT.md"
+  ],
+  "action": "Three repairs. (1) scratch.rs: remove_any and empty_out stop at the first entry that they cannot remove, so a checkout can stay because of a locked neighbour. Make them go on with the other entries and give back the first error at the end. Follow no symbolic link: remove the link itself. Keep the marker file of empty_out until all other entries are gone. Keep the meaning of NotFound. Keep the code small. (2) verdict_acceptance_contract.rs: make a_folder_that_stays_is_named_and_no_case_of_the_run_passes fail on the old code in each folder order, for example with many free files beside the locked folder, and check that only the locked folder, its file and its parents stay. Show the red run on the old code first. In a_live_run_is_known_by_its_lock_and_not_by_the_process_table send the signal to the process group in a form that works with util-linux and with procps, for example the built-in kill of bash with `-s KILL -- -<group>`; still check that it succeeded. (3) repository_text_rules.rs: the manifest test must pass when the stored manifest matches and only the file .bee/bin/bee is not in the checkout, as in CI. It must still fail for each missing or added shipped file and for each other MISSING line. Prove (3) with a run in which .bee/bin/bee is not visible, for example a git archive or a clone of the tree under .bee/tmp. Write no code comments. Commit with the trailer cell: cir-1. Never push.",
+  "must_haves": {
+    "truths": [
+      "A locked entry does not keep a free neighbour or a git checkout",
+      "The manifest test passes in a checkout with no .bee/bin/bee and a matching manifest",
+      "The stricter folder test fails on the old code"
+    ],
+    "why": "CI is red on the release commit.",
+    "prohibitions": [
+      "No code comment",
+      "No assertion weakened",
+      "No push"
+    ],
+    "out_of_scope": []
+  },
+  "status": "claimed",
+  "tester_rule": true,
+  "trace": {
+    "worker": "cir-w1",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+    "verify_command": null,
+    "claimed_at": "2026-12-25T14:55:20.261Z"
+  }
+}
