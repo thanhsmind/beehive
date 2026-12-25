@@ -1,0 +1,261 @@
+{
+  "id": "hv32-3",
+  "feature": "harness-v32",
+  "title": "Refuse a live proof with no file, and let a tester cap without a new test",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D11",
+    "D13",
+    "D14"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "skills/bee-verifying/SKILL.md",
+    "skills/bee-swarming/references/execute.md",
+    "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+    "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+  ],
+  "read_first": [
+    "docs/history/harness-v32/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs"
+  ],
+  "affects_skills": [
+    "skills/bee-verifying/SKILL.md",
+    "skills/bee-swarming/references/execute.md"
+  ],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Rework. This cell is capped at 8e62b7f93, but its first truth does not hold: the cap refuses a test cell with no changed file. Keep what that commit does and make the rest. Implement D14 and the paragraph \"Cap with no file (D14)\" of CONTEXT.md. The refusal is in handlers_close.rs, \"requires non-empty files_changed\". Follow the whole path of a tester with no change: the result file of the job, `bee herding run` that caps after the job, `cells finish --from-job` (it reads git; it must not credit uncommitted or committed files of other workers to this cell), `cells finish --report-file`, `cells cap`, and the close and merge proof door. Fix each place that still demands a file or a commit from a test cell. Also fix three small faults. (1) herding/run.rs `cell_settle_floor` proposes green:red-first to a tester that reported green:live with an evidence file; use the same rule as the cap, from one shared function. (2) skills/bee-verifying/SKILL.md line 164 and execute.md line 125 give `green:live <feature>@<entry> — <path>`; the parser accepts only `<command> — green:live — <feature>@<entry> — <path>`; correct both. (3) The concept per-task-route-tester-pairing-and-proof-floors.md says that a bugfix implementer must show green:red-first; read `cell_proof_floor` and state what the code does. Do not touch src/generated/registry_payload.json or src/verbs/verdict/: another worker edits them. Show both the accepted and the refused cases with real runs of the built program in a throwaway repository under /tmp, through `bee herding run` or `--from-job` too if you can. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place.",
+  "must_haves": {
+    "why": "A tester with sufficient proof has to make a file today, or it cannot finish.",
+    "out_of_scope": [
+      "The verdict module",
+      "The help text in registry_payload.json (hv32-7)",
+      "A new proof kind"
+    ],
+    "truths": [
+      "A test cell of lane high-risk, class bugfix, caps with green:live, an existing evidence file, no changed file and no commit",
+      "A code cell with no changed file is refused as before",
+      "A test cell with a commit that carries its trailer and an empty file list is refused and the commit is named",
+      "A test cell with no file and a proof under its floor is refused",
+      "The settle line for a tester with live evidence proposes green:live",
+      "A live proof that names a path that does not exist is still refused"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "substantive": "the rule of D14, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract acceptance-v32"
+    ],
+    "prohibitions": [
+      "No weaker rule for a cell of another role",
+      "No new flag",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash .bee/verify/core/run-core --build --only K4 --out .bee/tmp/hv/k4b",
+  "trace": {
+    "worker": "coder-e",
+    "outcome": "A tester caps with no changed file and no commit on every cap path, trailer commits and code cells are still refused; commit bb9e0ea54fc53a0feecaa954d07e0a3537eb39ee",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "skills/bee-verifying/SKILL.md",
+      "skills/bee-swarming/references/execute.md",
+      "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+    ],
+    "deviations": [
+      "sync-ack: The herding skills describe the cockpit roles; the settle line of bee herding run is not described there, so no herding skill text changes."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T13:37:24.131Z",
+    "behavior_change": true,
+    "verification_evidence": "bash .bee/verify/core/run-core --build --only K4 --out .bee/tmp/hv/k4b — green:live — K4 1/1, accepted and refused cases run with the built program in /tmp/hv32-3-demo, clippy clean and full release tests exit 0; results /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/harness-v32/.bee/tmp/hv/k4b/run-20261225-203531-13206/results.jsonl",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+    "verify_command": "bash .bee/verify/core/run-core --build --only K4 --out .bee/tmp/hv/k4b",
+    "claimed_at": "2026-12-25T13:29:08.061Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+    ],
+    "sync_ack": "The herding skills describe the cockpit roles; the settle line of bee herding run is not described there, so no herding skill text changes.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "put the floor rule in one function used by the cap and the settle line"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "drove herding run, from-job, report-file and close with the built program"
+      }
+    ],
+    "changed_lines": 133,
+    "report": {
+      "outcome": "A tester caps with no changed file and no commit on every cap path, trailer commits and code cells are still refused; commit bb9e0ea54fc53a0feecaa954d07e0a3537eb39ee",
+      "commit": "bb9e0ea54fc53a0feecaa954d07e0a3537eb39ee",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "skills/bee-verifying/SKILL.md",
+        "skills/bee-swarming/references/execute.md",
+        "docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md",
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+      ],
+      "tests": "bash .bee/verify/core/run-core --build --only K4 --out .bee/tmp/hv/k4b — green:live — bash .bee/verify/core/run-core --build --only K4 --out .bee/tmp/hv/k4b — green:live — K4 1/1, accepted and refused cases run with the built program in /tmp/hv32-3-demo, clippy clean and full release tests exit 0; results /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/harness-v32/.bee/tmp/hv/k4b/run-20261225-203531-13206/results.jsonl",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — put the floor rule in one function used by the cap and the settle line",
+        "bee-principle-prove-it-works — drove herding run, from-job, report-file and close with the built program"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee worktree merge — not run; it uses the same proof check as close",
+        "advisor consult — not run; the session's worker rule forbids starting agents"
+      ],
+      "unknowns": [
+        "the test runs included other workers' uncommitted verdict changes; my commit was not tested in isolation"
+      ],
+      "found": [
+        "cell_proof_floor gives a bugfix code cell green:unit, not green:red-first",
+        "--from-job without --proof-reason repeats the command and result inside trace.report.tests"
+      ],
+      "patch_id": "d16885383f1e380994a044c2a073965f418d50c6"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee worktree merge — not run; it uses the same proof check as close",
+      "advisor consult — not run; the session's worker rule forbids starting agents"
+    ],
+    "unknowns": [
+      "the test runs included other workers' uncommitted verdict changes; my commit was not tested in isolation"
+    ],
+    "found": [
+      "cell_proof_floor gives a bugfix code cell green:unit, not green:red-first",
+      "--from-job without --proof-reason repeats the command and result inside trace.report.tests"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-25T13:28:58.102Z",
+    "reopened_reason": "Truth 1 does not hold: handlers_close.rs refuses a test cell with no changed file (found by hv32-4)",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "high-risk-bugfix-tester",
+            "status": "PASS",
+            "evidence": "C2: caps with green:live, an evidence file, no changed file and no commit; /tmp/hv32-r2/cap.txt"
+          },
+          {
+            "id": "proof-under-the-floor",
+            "status": "PASS",
+            "evidence": "C2 and D01: green:unit is refused when files is not only .md"
+          },
+          {
+            "id": "trailer-commit-named",
+            "status": "PASS",
+            "evidence": "D01, D02: refused and the commit is named; /tmp/hv32-r2/attacks2-round1.txt"
+          },
+          {
+            "id": "missing-path-refused",
+            "status": "PASS",
+            "evidence": "H31 and C2: the refusal names the path and the correction"
+          },
+          {
+            "id": "code-cell-still-needs-a-file",
+            "status": "PASS",
+            "evidence": "C2, D01: refused in small, standard and high-risk; tiny caps as in the base program"
+          },
+          {
+            "id": "settle-line",
+            "status": "PASS",
+            "evidence": "read in herding/run.rs, not driven: the settle line and the cap use the same floor function"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": "sonnet",
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-25T14:28:19.615Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A test cell of lane high-risk, class bugfix, caps with green:live, an existing evidence file, no changed file and no commit",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs tester_without_file; independent round 2, report of job-1798208126893-41411-1: C2"
+          },
+          {
+            "requirement": "A code cell with no changed file is refused as before",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs requires non-empty files_changed; independent round 2, report of job-1798208126893-41411-1: C2 and D01"
+          },
+          {
+            "requirement": "A test cell with a commit that carries its trailer and an empty file list is refused and the commit is named",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs empty_tester_list_refusal; D01 and D02"
+          },
+          {
+            "requirement": "A test cell with no file and a proof under its floor is refused",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs proof_clears_floor; C2 and D01"
+          },
+          {
+            "requirement": "The settle line for a tester with live evidence proposes green:live",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/run.rs cell_settle_floor; driven by the worker, read by the tester"
+          },
+          {
+            "requirement": "A live proof that names a path that does not exist is still refused",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs path does not exist refusal; H31"
+          }
+        ],
+        "recorded_at": "2026-12-25T14:40:50.405Z",
+        "recorded_by": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 314118,
+    "cached": 5539892,
+    "total": 5854010,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 314118,
+        "cached": 5539892,
+        "total": 5854010
+      }
+    },
+    "jobs": [
+      "job-1798204236421-8077-1",
+      "job-1798205349644-13826-1"
+    ]
+  },
+  "regen_obligation_ack": "wave-barrier"
+}

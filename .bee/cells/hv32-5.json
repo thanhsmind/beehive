@@ -1,0 +1,201 @@
+{
+  "id": "hv32-5",
+  "feature": "harness-v32",
+  "title": "Write the H01 to H32 matrix from the contract, before the code",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D12",
+    "ecf61389-55a7-440c-8079-f4736f78127c"
+  ],
+  "files": [
+    ".bee/tmp/hv/matrix/*"
+  ],
+  "read_first": [
+    "docs/history/harness-v32/CONTEXT.md",
+    ".bee/tmp/hv/scenarios.json"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "action": "You are the Verifier. You write the acceptance matrix from CONTEXT.md and .bee/tmp/hv/scenarios.json (the owner's cases H01 to H32), before the code exists, and you never read the diff of the code cells. Read .bee/tmp/hv/matrix-brief.md in full: it gives the layout, the sample projects, the output form and the limits. Then run the matrix on the base program and keep that run as the before state. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place.",
+  "must_haves": {
+    "why": "The one who writes the code must not decide what counts as proof.",
+    "out_of_scope": [
+      "Product code",
+      "Live agent runs: the leader does those",
+      "A check in commands.test or CI"
+    ],
+    "truths": [
+      "run-matrix takes the program and an output folder and prints one line for each case",
+      "Each of H01 to H32 is driven, or is listed as agent-only with the reason",
+      "Each sample project has a correct build and a build with a planted fault",
+      "The base run is kept"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/hv/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract acceptance-v32"
+    ],
+    "prohibitions": [
+      "No product file changes",
+      "No assertion that repeats what the program printed as its own expectation"
+    ],
+    "open_choices": []
+  },
+  "verify": "python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-base --out /tmp/hv32-base",
+  "trace": {
+    "worker": "verifier-a",
+    "outcome": "The H01-H32 matrix is written and the base run is kept: 1 of 32 cases as expected on bee-base (exit 1, as the matrix brief expects), 14.3 s; no commit sha, because .bee/tmp is gitignored",
+    "files_changed": [
+      ".bee/tmp/hv/matrix/README.md",
+      ".bee/tmp/hv/matrix/run-matrix",
+      ".bee/tmp/hv/matrix/engine.py",
+      ".bee/tmp/hv/matrix/plans.py",
+      ".bee/tmp/hv/matrix/live.py",
+      ".bee/tmp/hv/matrix/cells.py",
+      ".bee/tmp/hv/matrix/cases_shared.py",
+      ".bee/tmp/hv/matrix/cases/*",
+      ".bee/tmp/hv/matrix/projects/*",
+      ".bee/tmp/hv/matrix-base/*"
+    ],
+    "deviations": [
+      "sync-ack: This cell wrote only gitignored files below .bee/tmp/hv; the named concepts belong to commits and edits of other cells in the same worktree."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T13:31:54.773Z",
+    "behavior_change": false,
+    "verification_evidence": "python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-base --out /tmp/hv32-base — green:live — the matrix ran all 32 cases; it exits 1 because 31 cases are not_ok on the base program, evidence .bee/tmp/hv/matrix-base/results.jsonl",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+    "verify_command": "python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-base --out /tmp/hv32-base",
+    "claimed_at": "2026-12-25T13:10:20.286Z",
+    "knowledge_delta": [],
+    "sync_ack": "This cell wrote only gitignored files below .bee/tmp/hv; the named concepts belong to commits and edits of other cells in the same worktree.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "each case reads the stored evidence of the app and not only the verdict"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the cases drive public commands and sample projects, not bee source"
+      }
+    ],
+    "commit_pending": "The matrix stays out of the shipped tree by D12 and lives in the gitignored .bee/tmp/hv/matrix, so there is no commit",
+    "changed_lines": 905,
+    "report": {
+      "outcome": "The H01-H32 matrix is written and the base run is kept: 1 of 32 cases as expected on bee-base (exit 1, as the matrix brief expects), 14.3 s; no commit sha, because .bee/tmp is gitignored",
+      "commit": "d280d206586d9306478afe10334e2d4a719509f2",
+      "files": [
+        ".bee/tmp/hv/matrix/README.md",
+        ".bee/tmp/hv/matrix/run-matrix",
+        ".bee/tmp/hv/matrix/engine.py",
+        ".bee/tmp/hv/matrix/plans.py",
+        ".bee/tmp/hv/matrix/live.py",
+        ".bee/tmp/hv/matrix/cells.py",
+        ".bee/tmp/hv/matrix/cases_shared.py",
+        ".bee/tmp/hv/matrix/cases/*",
+        ".bee/tmp/hv/matrix/projects/*",
+        ".bee/tmp/hv/matrix-base/*"
+      ],
+      "tests": "python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-base --out /tmp/hv32-base — green:live — python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-base --out /tmp/hv32-base — green:live — the matrix ran all 32 cases; it exits 1 because 31 cases are not_ok on the base program, evidence .bee/tmp/hv/matrix-base/results.jsonl",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — each case reads the stored evidence of the app and not only the verdict",
+        "bee-principle-test-behavior-not-structure — the cases drive public commands and sample projects, not bee source"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy and cargo test of the round's proof command — no product file changed here, and the checkout holds unfinished edits of the code cells",
+        "commit with the cell trailer — .bee/tmp/ is gitignored and D12 keeps the matrix out of the shipped tree",
+        "knowledge update — no docs/knowledge file is granted; hv32-7 owns it",
+        "--reverse after the last two edits (D14 checks, evidence lookup) — the full matrix was equal in both orders before them"
+      ],
+      "unknowns": [
+        "The green side of the new contract checks has not run, because no program with the contract was available",
+        "Installed sample projects take the prompt and skill text of this checkout, which the code cells still change"
+      ],
+      "found": [
+        "base verdict run calls git worktree prune and drops a stale worktree entry of the user (H17)",
+        "a read-back of a refused write can be byte-equal to the before state, so a right build gets read_back_missing unless the two files differ; the guide should say this",
+        "the write guard refused one exploratory shell command that set the bee config folder variable (d628826a); it was not repeated, run-matrix sets it for child processes as the matrix brief orders",
+        "1.7G of scratch folders stay in /tmp/hv32-*, which is in memory"
+      ],
+      "patch_id": "eca08613983961e7ced89aeef4a3413d4f562421"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy and cargo test of the round's proof command — no product file changed here, and the checkout holds unfinished edits of the code cells",
+      "commit with the cell trailer — .bee/tmp/ is gitignored and D12 keeps the matrix out of the shipped tree",
+      "knowledge update — no docs/knowledge file is granted; hv32-7 owns it",
+      "--reverse after the last two edits (D14 checks, evidence lookup) — the full matrix was equal in both orders before them"
+    ],
+    "unknowns": [
+      "The green side of the new contract checks has not run, because no program with the contract was available",
+      "Installed sample projects take the prompt and skill text of this checkout, which the code cells still change"
+    ],
+    "found": [
+      "base verdict run calls git worktree prune and drops a stale worktree entry of the user (H17)",
+      "a read-back of a refused write can be byte-equal to the before state, so a right build gets read_back_missing unless the two files differ; the guide should say this",
+      "the write guard refused one exploratory shell command that set the bee config folder variable (d628826a); it was not repeated, run-matrix sets it for child processes as the matrix brief orders",
+      "1.7G of scratch folders stay in /tmp/hv32-*, which is in memory"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "run-matrix takes the program and an output folder and prints one line for each case",
+            "artifact": ".bee/tmp/hv/matrix/run-matrix"
+          },
+          {
+            "requirement": "Each of H01 to H32 is driven, or is listed as agent-only with the reason",
+            "artifact": ".bee/tmp/hv/matrix/README.md agent_only rows are listed"
+          },
+          {
+            "requirement": "Each sample project has a correct build and a build with a planted fault",
+            "artifact": ".bee/tmp/hv/matrix/README.md table of builds"
+          },
+          {
+            "requirement": "The base run is kept",
+            "artifact": ".bee/tmp/hv/matrix-base/summary.txt"
+          }
+        ],
+        "recorded_at": "2026-12-25T14:40:50.449Z",
+        "recorded_by": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 495766,
+    "cached": 6640018,
+    "total": 7135784,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 495766,
+        "cached": 6640018,
+        "total": 7135784
+      }
+    },
+    "jobs": [
+      "job-1798204238187-8299-1"
+    ]
+  }
+}

@@ -11,14 +11,14 @@
     "uat": false
   },
   "summary": "Feature \"remove-old-tests\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 0034ab0; reload the product and test \"remove-old-tests\", then either approve uat (\"bee gate --name uat --approved true --lane remove-old-tests\") or fix it in the worktree and merge again.",
+  "next_action": "Continue bee-exploring for \"remove-old-tests\" (lane).",
   "created_at": "2026-12-25T06:08:47.385Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "gate",
-    "subject": "uat: remove-old-tests",
-    "asked_at": "2026-12-25T12:47:05.049Z",
-    "session": "bee-worktree-merge-sessionless"
+    "subject": "uat: accept remove-old-tests and behavior-acceptance on main 7c45c56b1",
+    "asked_at": "2026-12-25T12:54:56.059Z",
+    "session": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e"
   },
   "gate_preview": {
     "feature": "remove-old-tests",

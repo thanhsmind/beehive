@@ -1,0 +1,187 @@
+{
+  "id": "hv32-7",
+  "feature": "harness-v32",
+  "title": "Write the durable knowledge of the new policy",
+  "lane": "high-risk",
+  "role": "docs",
+  "status": "capped",
+  "deps": [
+    "hv32-1",
+    "hv32-2",
+    "hv32-3",
+    "hv32-4"
+  ],
+  "decisions": [
+    "D1",
+    "D7",
+    "D9",
+    "D10"
+  ],
+  "files": [
+    "docs/knowledge/*",
+    "expertise/behavior-acceptance.md",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+    "docs/history/harness-v32/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Run `bee knowledge consolidate --feature harness-v32` and write the deduped knowledge from the capped reports and the code. Also correct the help text in registry_payload.json for cells finish and cells cap: the text of --proof-result lists each proof result that handlers_close.rs accepts (green:red-first is missing), and the details say that a test cell with no file can cap (D14) and where the floor is. Text only, no schema change; check with the built program (`bash scripts/own-profile.sh cargo ...`). In expertise/behavior-acceptance.md correct two things only. Scope and entry points: say that Bee compares from the merge base of `base` and the build (D15). Read-back: a refused write leaves the state equal, so the view after it can be byte-equal to a view before it that is also in `evidence`, and a right build then gets `read_back_missing`; tell the journey to put a label or the time of the view in each file. Also compare each reason, refusal kind and limit name of that guide with the code. The leader renders the copies. The leader writes the delivery note after the test. Write no other file.",
+  "must_haves": {
+    "why": "The next session must find the policy without this chat.",
+    "out_of_scope": [
+      "Product code"
+    ],
+    "truths": [
+      "bee knowledge check is clean for the changed concepts",
+      "The verdict concept describes scope, read_back, reclaim and limits as the program does them"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/knowledge/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract acceptance-v32"
+    ],
+    "prohibitions": [
+      "No claim without a source"
+    ],
+    "open_choices": []
+  },
+  "verify": ".bee/bin/bee knowledge check && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet",
+  "trace": {
+    "worker": "writer-a",
+    "outcome": "Verdict concept, acceptance guide and cap help now match the v3.2 policy; verify and clippy plus full suite green; commit 35860493815ca3ade0485f6ab96abd5850b0183d",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "expertise/behavior-acceptance.md",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+    ],
+    "deviations": [
+      "sync-ack: Text only: help descriptions of two commands and two notes of the guide; the named concepts do not describe them."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T13:52:57.323Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet — green:unit — 11 passed, knowledge check 0 errors; brief proof command (clippy -D warnings, full suite) also exit 0 with 137 passed, 0 failed, 1 ignored",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+    "verify_command": ".bee/bin/bee knowledge check && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet",
+    "claimed_at": "2026-12-25T13:43:34.635Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "Text only: help descriptions of two commands and two notes of the guide; the named concepts do not describe them.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+        "changed": "the cap help says other cells need a file from lane small up, not in every lane"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "put read_back into the existing verdict concept, filed none of the five pattern candidates, and made cap help point to the finish floor table"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "confirmed the store-root compare limit in a scratch repo and reported the lock.rs suspicion as untested"
+      }
+    ],
+    "changed_lines": 27,
+    "report": {
+      "outcome": "Verdict concept, acceptance guide and cap help now match the v3.2 policy; verify and clippy plus full suite green; commit 35860493815ca3ade0485f6ab96abd5850b0183d",
+      "commit": "35860493815ca3ade0485f6ab96abd5850b0183d",
+      "files": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "expertise/behavior-acceptance.md",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+      ],
+      "tests": ".bee/bin/bee knowledge check && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet — green:unit — .bee/bin/bee knowledge check && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet — green:unit — 11 passed, knowledge check 0 errors; brief proof command (clippy -D warnings, full suite) also exit 0 with 137 passed, 0 failed, 1 ignored",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md — the cap help says other cells need a file from lane small up, not in every lane"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — put read_back into the existing verdict concept, filed none of the five pattern candidates, and made cap help point to the finish floor table",
+        "bee-principle-verify-before-reporting — confirmed the store-root compare limit in a scratch repo and reported the lock.rs suspicion as untested"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "advisor consult (fable) — peer rules forbid starting agents",
+        "rm of scratch repo /tmp/hv32-7.OIBVoE — refused by the SAFE-RM guard, not retried"
+      ],
+      "unknowns": [
+        "whether the pid probe in lock.rs takes over a live lock across PID namespaces — read from code, not tested",
+        "the limit_reached on a checkout larger than the limit is read from the code, not run"
+      ],
+      "found": [
+        "lock.rs stale takeover trusts kill(pid,0), which can read a live holder in another PID namespace as dead; pattern 20260721 lacks that condition, and editing it needs knowledge_ratchet.json lowered to 286",
+        "verdict/report.rs:58 scope_unreadable advice is stale under D15",
+        "expertise/behavior-acceptance.md:353 says a path outside the evidence folder fails the case; the code gives dangling_evidence (unverified)",
+        "the changed-file compare does not see files outside the store root",
+        "lane-and-working-discipline, router-triage and cells-completion concepts are past 300 lines and carry warnings that exist on base"
+      ],
+      "patch_id": "e3e80cc7b9a90a7ea5cff01d2fdd2554ea7f2b91"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "advisor consult (fable) — peer rules forbid starting agents",
+      "rm of scratch repo /tmp/hv32-7.OIBVoE — refused by the SAFE-RM guard, not retried"
+    ],
+    "unknowns": [
+      "whether the pid probe in lock.rs takes over a live lock across PID namespaces — read from code, not tested",
+      "the limit_reached on a checkout larger than the limit is read from the code, not run"
+    ],
+    "found": [
+      "lock.rs stale takeover trusts kill(pid,0), which can read a live holder in another PID namespace as dead; pattern 20260721 lacks that condition, and editing it needs knowledge_ratchet.json lowered to 286",
+      "verdict/report.rs:58 scope_unreadable advice is stale under D15",
+      "expertise/behavior-acceptance.md:353 says a path outside the evidence folder fails the case; the code gives dangling_evidence (unverified)",
+      "the changed-file compare does not see files outside the store root",
+      "lane-and-working-discipline, router-triage and cells-completion concepts are past 300 lines and carry warnings that exist on base"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee knowledge check is clean for the changed concepts",
+            "artifact": "docs/knowledge/areas/workflow-state/verdict-protocol.md no warning; older concepts of the feature keep their old size warnings"
+          },
+          {
+            "requirement": "The verdict concept describes scope, read_back, reclaim and limits as the program does them",
+            "artifact": "docs/knowledge/areas/workflow-state/verdict-protocol.md compared with scope.rs and scratch.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T14:40:50.491Z",
+        "recorded_by": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "regen_obligation_ack": "wave-barrier",
+  "usage": {
+    "new": 301303,
+    "cached": 10522125,
+    "total": 10823428,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 301303,
+        "cached": 10522125,
+        "total": 10823428
+      }
+    },
+    "jobs": [
+      "job-1798206217124-24204-1"
+    ]
+  }
+}

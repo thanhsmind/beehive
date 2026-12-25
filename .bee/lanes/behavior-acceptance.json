@@ -1881,7 +1881,9 @@
     "uat": "pending",
     "blocked_by": [
       "scribing-debt",
-      "leader-check"
+      "impact",
+      "routing",
+      "doc-deferral"
     ]
   }
 }

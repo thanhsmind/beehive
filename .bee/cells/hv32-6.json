@@ -1,0 +1,202 @@
+{
+  "id": "hv32-6",
+  "feature": "harness-v32",
+  "title": "Verify the built program against the matrix on projects outside this repo",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "hv32-1",
+    "hv32-2",
+    "hv32-3",
+    "hv32-4",
+    "hv32-5",
+    "hv32-7"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11",
+    "D12",
+    "ecf61389-55a7-440c-8079-f4736f78127c"
+  ],
+  "files": [
+    ".bee/tmp/hv/matrix/*",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+  ],
+  "read_first": [
+    "docs/history/harness-v32/CONTEXT.md",
+    ".bee/tmp/hv/matrix-brief.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "You are the independent tester of hv32-1 to hv32-4, second round. The build to judge is HEAD of this worktree (c3ac6247f). Build it and check that `.bee/tmp/hv/bee-new` is the same program. The first round is the newest report of this cell; its attack scripts are .bee/tmp/hv/matrix/attacks.py, attacks2.py and attacks3.py. Do not trust its conclusions or those of the workers. (1) Run the matrix forward once and read the evidence of the cases H04, H09, H10, H15 to H18, H23, H24, H29 and H31. (2) Judge the repair of R1, R2, R3 and P17 (D17 of CONTEXT.md) with your own cases: a hidden submodule; read_back on an artifact criterion; a journey that covers one; evidence and read-back files changed, emptied and removed after a verdict, seen by decide, show, report and the merge door of `bee worktree merge` under acceptance.mode enforce; a failure whose evidence is gone; a stored plan of the old form that is relocked unchanged. (3) Judge D16: upgrade a project made with .bee/tmp/hv/bee-base, with one description changed by hand, twice; and read rule 8 of skills/bee-planning/references/cells.md. (4) Look for a new way in which these repairs break a right build: a right build must still be verified after a second show, after `bee cells archive`-like upkeep of the store, and from a linked worktree. (5) Run the text parity tests and verdict_acceptance_contract once. A finding is red only when it breaks the contract text or a truth of a cell; name the others as limits. If the existing proof is enough, add no test. A red result is [BLOCKED] with the case, expected, actual and the evidence path. Return one judge block for each of the cells hv32-1 to hv32-4. Do not edit product code. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place.",
+  "must_haves": {
+    "why": "No code cell certifies itself.",
+    "out_of_scope": [
+      "Live agent runs: the leader does those",
+      "The full suite"
+    ],
+    "truths": [
+      "Each case H01 to H32 has a result with evidence on the built program",
+      "Each code cell has one judge block"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/hv/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract acceptance-v32"
+    ],
+    "prohibitions": [
+      "No product code change",
+      "No changed expectation to reach a pass"
+    ],
+    "open_choices": []
+  },
+  "verify": "python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-new --out /tmp/hv32-new",
+  "trace": {
+    "worker": "tester-b",
+    "outcome": "No red case: hv32-1 to hv32-4 pass on c3ac6247f; matrix 32 of 32, contract tests 30 of 30, D16 and D17 hold under 200 own checks; no tracked file changed, so no commit",
+    "files_changed": [
+      ".bee/tmp/hv/matrix/r2_attacks.py",
+      ".bee/tmp/hv/matrix/r2_doors.py",
+      ".bee/tmp/hv/matrix/r2_cap.py",
+      ".bee/tmp/hv/matrix/r2_descriptions.py"
+    ],
+    "deviations": [
+      "sync-ack: The tester changed no file; the named concepts belong to commits of the other cells."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T14:28:46.793Z",
+    "behavior_change": false,
+    "verification_evidence": "python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-new --out /tmp/hv32-new — green:live — verdict@matrix — /tmp/hv32-new/results.jsonl",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+    "verify_command": "python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-new --out /tmp/hv32-new",
+    "claimed_at": "2026-12-25T14:15:23.132Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "clippy and the full suite — the cell puts the full suite out of scope and no Rust file changed",
+      "the agent_only parts of H27, H30, H31 and H32 — the leader runs those",
+      "the settle line of a finished herding job — read in code, not driven",
+      "advisor consult — the session rules forbid starting agents"
+    ],
+    "unknowns": [
+      ".bee/tmp/hv/bee-probe, used to see my cases fail, is a program from before the repair; I did not build it and do not know its exact commit"
+    ],
+    "found": [
+      "A tester cell whose files are all .md has the floor green:static, so in a high-risk bug fix it capped with green:unit and no file; the floor rule is older, but rule 8 now points planners at the feature page",
+      "show does not check the file of an artifact criterion again after the verdict; a new check does",
+      "An artifact criterion with cases can be locked but never verified, because no journey may cover it"
+    ],
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "The tester changed no file; the named concepts belong to commits of the other cells.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "changed": "a changed artifact file is a limit and not a red, because only evidence that bee kept is compared again"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran my cases on a program from before the repair, where 90 checks fail, before I trusted the green"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "attacked the merge door and the upgrade on real projects and did not rely on the contract tests"
+      }
+    ],
+    "commit_pending": "The tester changed no tracked file, so there is no commit. The installed program is older than D14 and asks for one; a file list that it takes from git belongs to other cells.",
+    "changed_lines": 63,
+    "report": {
+      "outcome": "No red case: hv32-1 to hv32-4 pass on c3ac6247f; matrix 32 of 32, contract tests 30 of 30, D16 and D17 hold under 200 own checks; no tracked file changed, so no commit",
+      "commit": "c3ac6247f65e64dc7a2b59a995dca975e4f08e34",
+      "files": [
+        ".bee/tmp/hv/matrix/r2_attacks.py",
+        ".bee/tmp/hv/matrix/r2_doors.py",
+        ".bee/tmp/hv/matrix/r2_cap.py",
+        ".bee/tmp/hv/matrix/r2_descriptions.py"
+      ],
+      "tests": "python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-new --out /tmp/hv32-new — green:live — python3 .bee/tmp/hv/matrix/run-matrix --bee .bee/tmp/hv/bee-new --out /tmp/hv32-new — green:live — verdict@matrix — /tmp/hv32-new/results.jsonl",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md — a changed artifact file is a limit and not a red, because only evidence that bee kept is compared again"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — ran my cases on a program from before the repair, where 90 checks fail, before I trusted the green",
+        "bee-principle-prove-it-works — attacked the merge door and the upgrade on real projects and did not rely on the contract tests"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "clippy and the full suite — the cell puts the full suite out of scope and no Rust file changed",
+        "the agent_only parts of H27, H30, H31 and H32 — the leader runs those",
+        "the settle line of a finished herding job — read in code, not driven",
+        "advisor consult — the session rules forbid starting agents"
+      ],
+      "unknowns": [
+        ".bee/tmp/hv/bee-probe, used to see my cases fail, is a program from before the repair; I did not build it and do not know its exact commit"
+      ],
+      "found": [
+        "A tester cell whose files are all .md has the floor green:static, so in a high-risk bug fix it capped with green:unit and no file; the floor rule is older, but rule 8 now points planners at the feature page",
+        "show does not check the file of an artifact criterion again after the verdict; a new check does",
+        "An artifact criterion with cases can be locked but never verified, because no journey may cover it"
+      ],
+      "patch_id": "6393f495d3b8725931de80c65da1428e1803f5ea"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each case H01 to H32 has a result with evidence on the built program",
+            "artifact": ".bee/tmp/hv/evidence/matrix-final/results.jsonl 32 of 32"
+          },
+          {
+            "requirement": "Each code cell has one judge block",
+            "artifact": ".bee/tmp/hv/matrix/r2_attacks.py and the four judge blocks of the round 2 report"
+          }
+        ],
+        "recorded_at": "2026-12-25T14:40:50.469Z",
+        "recorded_by": "81727c4a-0ad6-45c7-a0a4-6bcf9e1707c7",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 674799,
+    "cached": 8734495,
+    "total": 9409294,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 674799,
+        "cached": 8734495,
+        "total": 9409294
+      }
+    },
+    "jobs": [
+      "job-1798206994575-27130-1",
+      "job-1798208126893-41411-1"
+    ]
+  }
+}

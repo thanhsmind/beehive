@@ -1192,6 +1192,7 @@
     "contract:ci-result-wait",
     "contract:acceptance-cli",
     "contract:core-journeys",
-    "remove-old-tests"
+    "remove-old-tests",
+    "contract:acceptance-v32"
   ]
 }

@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[2] `gh run list --commit 9b181b042…`: cả hai `in_progress`",
-    "asked_at": "2026-12-25T12:41:03.907Z",
-    "session": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e"
+    "subject": "Bạn có nghiệm thu cả phần xoá test và `behavior-acceptance` để tôi giao leader sửa nốt tài liệu rồi đóng hai tính năng không?",
+    "asked_at": "2026-12-25T12:55:21.196Z",
+    "session": "c5bb2720-8c91-4b12-8834-af52a9fd0945"
   },
   "route": {
     "class": "bugfix",
