@@ -240,13 +240,17 @@ fn cell_verify(root: &Path, cell_id: &str) -> Option<String> {
     cell.get("verify").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
 }
 
-struct TempWorktree {
+pub(super) struct TempWorktree {
     repo: PathBuf,
     dir: PathBuf,
 }
 
 impl TempWorktree {
-    fn add(repo: &Path, sha: &str) -> Option<TempWorktree> {
+    pub(super) fn path(&self) -> &Path {
+        &self.dir
+    }
+
+    pub(super) fn add(repo: &Path, sha: &str) -> Option<TempWorktree> {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let dir = std::env::temp_dir().join(format!("bee-verdict-{}-{nanos}", std::process::id()));
         let status = Command::new("git")

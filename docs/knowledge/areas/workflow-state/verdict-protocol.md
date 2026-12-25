@@ -1,7 +1,7 @@
 ---
 type: bee.area
-title: "Workflow State — bee verdict check, the bee-verdict/1 protocol and its criteria lock"
-description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version)."
+title: "Workflow State — bee verdict check, the bee-verdict/1 protocol, its criteria lock and the acceptance runner"
+description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced)."
 timestamp: 2026-12-18
 bee:
   id: workflow-state-verdict-protocol
@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D5, verify-results D6]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs]
   verified_at: 2026-12-18
 ---
 
@@ -42,6 +42,17 @@ The caller must not be able to talk its way to `verified`. Bee reads evidence it
 - An open P1 review finding gives `fail` (rejected, reason `open_p1_review`) on every criterion when the request's `task_id` is a cell with an open P1, or on the criterion whose ref is `review:<session-id>` for a session holding one. It reads the review store through the same functions the cap door uses, so closed status and `p1_resolutions` count the same in both places; do not write a second reader.
 - The verdict echoes project, goal_id, task_id, request_id, event_id, profile and expected_revision from the request at the top level; the request sets them, so `revision.matches_expected` is a courtesy and the caller compares the sha itself. Exit codes are in the r3 table; one test asserts them.
 - X1 and X2 fixtures hold `__MARKER_DIR__`, which the test swaps for its temp dir, so a command that ran would leave a `PWNED*` file the test finds.
+
+## Acceptance plans and runs
+
+The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract: acceptance-cli. These points are the why, and the choices the contract leaves open.
+
+- A second verdict system was rejected: plans and runs extend `bee verdict`, so there is one decision path.
+- The build under test must not supply its own journey. The runner writes the locked bytes over the checkout, and also removes a file that the build added inside a locked harness folder. A planted module there could shadow an import of the journey. Cost: a helper that a later feature puts in that folder needs a new lock.
+- Each journey gets its own checkout, results file and evidence folder, so one journey cannot write the results or evidence of another.
+- Logs, results and evidence are first written to a scratch folder outside the store, so unredacted text never lands under `.bee/`.
+- Redaction uses `has_secret` on each word, then on two and three words, and hides the last word of a match, because `password: value` is not one word. A private key is hidden as a block. It does not catch what `has_secret` does not catch.
+- A journey runs in its own process group, which is killed at the time limit and also after a normal exit. A child that starts a new session gets away. An interrupt of bee itself does not reach the group.
 
 ## Not done, and guesses
 

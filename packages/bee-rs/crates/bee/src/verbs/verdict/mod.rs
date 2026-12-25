@@ -1,12 +1,16 @@
 mod decide;
 mod evidence;
 pub mod fields;
+mod plan;
+pub(crate) mod policy;
 mod request;
 mod review;
+mod runner;
 mod store;
 
 use self::decide::{CritResult, Outcome, Verification};
 use self::fields as f;
+use self::policy::{Mode, Refusal};
 use self::request::{Parsed, Request};
 use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
@@ -25,11 +29,59 @@ enum Cmd {
     Check { request: String, json: bool },
     Lock { request: String, json: bool },
     Show { request_id: String, task_id: Option<String>, json: bool },
+    Planned { step: Step, json: bool },
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Step {
+    PlanLock { file: String, reason: Option<String>, approved_by: Option<String> },
+    Submit { request_id: String, revision: String, worker: String },
+    Run { request_id: String, revision: Option<String> },
+}
+
+impl Step {
+    fn label(&self) -> &'static str {
+        match self {
+            Step::PlanLock { .. } => "verdict plan lock",
+            Step::Submit { .. } => "verdict submit",
+            Step::Run { .. } => "verdict run",
+        }
+    }
+}
+
+fn parse_step(verb: &str, rest: &[&str]) -> Option<Cmd> {
+    let known: &[&str] = match verb {
+        "lock" => &["file", "reason", "approved-by"],
+        "submit" => &["request-id", "revision", "worker"],
+        _ => &["request-id", "revision"],
+    };
+    let mut json = false;
+    let mut flags: std::collections::BTreeMap<&str, String> = Default::default();
+    let mut words = rest.iter();
+    while let Some(word) = words.next() {
+        match word.strip_prefix("--")? {
+            "json" => json = true,
+            name if known.contains(&name) => {
+                flags.insert(name, words.next()?.to_string());
+            }
+            _ => return None,
+        }
+    }
+    let mut take = |name: &str| flags.remove(name).filter(|v| !v.trim().is_empty());
+    let step = match verb {
+        "lock" => Step::PlanLock { file: take("file")?, reason: take("reason"), approved_by: take("approved-by") },
+        "submit" => Step::Submit { request_id: take("request-id")?, revision: take("revision")?, worker: take("worker")? },
+        _ => Step::Run { request_id: take("request-id")?, revision: take("revision") },
+    };
+    Some(Cmd::Planned { step, json })
 }
 
 fn parse(args: &[OsString]) -> Option<Cmd> {
     let words: Vec<&str> = args.iter().map(|a| a.to_str()).collect::<Option<_>>()?;
     let (verb, rest) = match words.as_slice() {
+        ["verdict", "plan", "lock", rest @ ..] => return parse_step("lock", rest),
+        ["verdict", "submit", rest @ ..] => return parse_step("submit", rest),
+        ["verdict", "run", rest @ ..] => return parse_step("run", rest),
         ["verdict", "check", rest @ ..] => ("check", rest),
         ["verdict", "criteria", "lock", rest @ ..] => ("lock", rest),
         ["verdict", "show", rest @ ..] => ("show", rest),
@@ -308,10 +360,67 @@ fn run_show(root: &Path, request_id: &str, task_id: Option<&str>, json: bool) ->
     }
 }
 
+fn refuse(refusal: &Refusal, json: bool) -> ExitCode {
+    if json {
+        let mut out = json!({(f::ERROR): refusal.message, (f::KIND): refusal.kind});
+        if !refusal.problems.is_empty() {
+            out["problems"] = json!(refusal.problems);
+        }
+        println!("{}", jsjson::stringify_pretty(&out));
+    } else {
+        eprintln!("bee verdict: {}", refusal.message);
+    }
+    ExitCode::from(EXIT_USAGE)
+}
+
+fn step_output(cwd: &Path, root: &Path, work: &Path, step: &Step) -> Result<(Value, String), Refusal> {
+    match step {
+        Step::PlanLock { file, reason, approved_by } => {
+            let path = cwd.join(file);
+            let raw = std::fs::read_to_string(&path).map_err(|e| Refusal::new("unreadable_file", format!("cannot read --file {}: {e}", path.display())))?;
+            let approval = reason.clone().zip(approved_by.clone()).map(|(reason, approved_by)| plan::Approval { reason, approved_by });
+            let done = plan::lock(root, work, &raw, approval)?;
+            let text = format!("plan locked for {} at criteria revision {}{}", done.request_id, done.revision, if done.unchanged { " (unchanged)" } else { "" });
+            let out = json!({(f::SCHEMA): plan::PLAN_SCHEMA, (f::REQUEST_ID): done.request_id, "criteria_revision": done.revision, "plan_sha256": done.plan_sha256, (f::UNCHANGED): done.unchanged});
+            Ok((out, text))
+        }
+        Step::Submit { request_id, revision, worker } => {
+            let done = runner::submit(root, work, request_id, revision, worker)?;
+            let text = format!("{request_id}: candidate is {}{}; this proves nothing until bee verdict run", done.revision.as_str(), if done.unchanged { " (unchanged)" } else { "" });
+            let out = json!({(f::REQUEST_ID): request_id, (f::REVISION): done.revision.as_str(), (f::SEQ): done.seq, (f::UNCHANGED): done.unchanged, (f::VERIFICATION): Verification::Unverified.as_str()});
+            Ok((out, text))
+        }
+        Step::Run { request_id, revision } => {
+            let record = runner::run(root, work, request_id, revision.as_deref())?;
+            let outcomes: Vec<String> = record["cases"].as_array().into_iter().flatten().map(|c| format!("{} {}", c["case"].as_str().unwrap_or("?"), c[f::OUTCOME].as_str().unwrap_or("?"))).collect();
+            let text = format!("{} recorded for {request_id}: {}", record["run_id"].as_str().unwrap_or("?"), outcomes.join(", "));
+            Ok((record, text))
+        }
+    }
+}
+
+fn run_step(cwd: &Path, root: &Path, work: &Path, step: &Step, json: bool) -> (ExitCode, bool) {
+    match step_output(cwd, root, work, step) {
+        Ok((out, text)) => {
+            emit(&out, json, || text);
+            (ExitCode::SUCCESS, true)
+        }
+        Err(refusal) => (refuse(&refusal, json), false),
+    }
+}
+
+fn acceptance_on(root: &Path) -> Result<(), Refusal> {
+    let mode = policy::mode_from_config(&crate::state::read_config_value(root)).map_err(|why| Refusal::new("invalid_config", why))?;
+    match mode {
+        Mode::Off => Err(Refusal::new("acceptance_off", "config acceptance.mode is off; set it to observe or enforce")),
+        Mode::Observe | Mode::Enforce => Ok(()),
+    }
+}
+
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     let cmd = parse(args)?;
     let json = match &cmd {
-        Cmd::Check { json, .. } | Cmd::Lock { json, .. } | Cmd::Show { json, .. } => *json,
+        Cmd::Check { json, .. } | Cmd::Lock { json, .. } | Cmd::Show { json, .. } | Cmd::Planned { json, .. } => *json,
     };
     let Ok(cwd) = std::env::current_dir() else {
         return Some(fail("no current directory", json));
@@ -320,10 +429,16 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(fail("no bee store here: run it inside a project with a .bee directory", json));
     };
     let root = roots.root.clone();
+    if let Cmd::Planned { .. } = cmd
+        && let Err(refusal) = acceptance_on(&roots.main_root())
+    {
+        return Some(refuse(&refusal, json));
+    }
     let (label, (code, ok)) = match &cmd {
         Cmd::Check { request, json } => ("verdict check", run_check(&cwd, &root, request, *json)),
         Cmd::Lock { request, json } => ("verdict criteria lock", run_lock(&cwd, &root, request, *json)),
         Cmd::Show { request_id, task_id, json } => ("verdict show", run_show(&root, request_id, task_id.as_deref(), *json)),
+        Cmd::Planned { step, json } => (step.label(), run_step(&cwd, &roots.main_root(), &roots.work_root, step, *json)),
     };
     record_timing(&root, label, t0, ok);
     Some(code)

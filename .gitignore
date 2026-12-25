@@ -64,3 +64,6 @@ dist/
 .claude/skills/acceptance-web/
 .agents/skills/acceptance/
 .agents/skills/acceptance-web/
+
+# acceptance run records are machine-local; verdict-events.jsonl stays tracked
+.bee/verdict-runs/

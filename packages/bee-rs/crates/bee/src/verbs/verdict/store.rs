@@ -1,6 +1,7 @@
 use super::fields as f;
 use super::request::{CiBlock, Criterion, Request};
 use crate::fsutil::append_jsonl;
+use crate::lock::{acquire_store_lock, LockGuard, MAX_ATTEMPTS};
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -8,6 +9,28 @@ use std::path::Path;
 pub fn read_rows(root: &Path, file: &str) -> Vec<Value> {
     let Ok(raw) = std::fs::read_to_string(root.join(".bee").join(file)) else { return Vec::new() };
     raw.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect()
+}
+
+pub const EVENT_FILE: &str = "verdict-events.jsonl";
+
+pub fn lock_store(root: &Path) -> Result<LockGuard, String> {
+    acquire_store_lock(root, "verdict-store", MAX_ATTEMPTS).map_err(|busy| busy.message())
+}
+
+pub fn events(root: &Path, request_id: &str, kind: &str) -> Vec<Value> {
+    read_rows(root, EVENT_FILE)
+        .into_iter()
+        .filter(|r| r.get(f::REQUEST_ID).and_then(Value::as_str) == Some(request_id) && r.get(f::KIND).and_then(Value::as_str) == Some(kind))
+        .collect()
+}
+
+pub fn append_event(root: &Path, kind: &str, mut row: Value) -> Result<u64, String> {
+    let seq = read_rows(root, EVENT_FILE).iter().filter_map(|r| r.get(f::SEQ).and_then(Value::as_u64)).max().unwrap_or(0) + 1;
+    row[f::SEQ] = json!(seq);
+    row[f::KIND] = json!(kind);
+    row[f::AT] = json!(Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string());
+    append_jsonl(&root.join(".bee").join(EVENT_FILE), &row).map_err(|e| format!("cannot append to .bee/{EVENT_FILE}: {e}"))?;
+    Ok(seq)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,6 +131,7 @@ pub fn latest_lock(root: &Path, request_id: &str) -> Option<Lock> {
 }
 
 pub fn lock_criteria(root: &Path, req: &Request) -> Result<(Lock, bool), String> {
+    let _guard = lock_store(root)?;
     let previous = latest_lock(root, &req.request_id);
     let next = lock_of(req, previous.as_ref().map_or(1, |p| p.revision + 1));
     if let Some(prev) = previous.filter(|p| p.same_content(&next)) {
@@ -165,6 +189,7 @@ pub fn is_late(root: &Path, req: &Request) -> bool {
 }
 
 pub fn append_verdict(root: &Path, req: &Request, stale: bool, verdict: &Value) -> Result<(), String> {
+    let _guard = lock_store(root)?;
     let seq = read_rows(root, f::VERDICT_FILE).len() as u64 + 1;
     let row = json!({
         (f::REQUEST_ID): req.request_id,

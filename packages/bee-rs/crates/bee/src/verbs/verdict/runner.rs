@@ -1,0 +1,512 @@
+use super::evidence::TempWorktree;
+use super::plan::{self, digest, HarnessFile, Journey, Locked, Testing};
+use super::policy::Refusal;
+use super::{fields as f, store};
+use crate::verbs::feedback::has_secret;
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+pub(super) const RUN_DIR: &str = "verdict-runs";
+const RUN_SCHEMA: &str = "bee-acceptance-run/1";
+const EXECUTOR: &str = "runner:bee-acceptance";
+const HIDDEN: &str = "[redacted]";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Commit(String);
+
+impl Commit {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    fn resolve(work: &Path, revision: &str) -> Result<Commit, Refusal> {
+        rev_parse(work, &format!("{revision}^{{commit}}"))
+            .map(Commit)
+            .ok_or_else(|| Refusal::new("unknown_revision", format!("`{revision}` names no commit in this repository")))
+    }
+}
+
+fn rev_parse(work: &Path, name: &str) -> Option<String> {
+    let out = Command::new("git").current_dir(work).args(["rev-parse", "--verify", "--quiet", "--end-of-options", name]).stdin(Stdio::null()).output().ok()?;
+    let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    (out.status.success() && !sha.is_empty()).then_some(sha)
+}
+
+fn locked_plan(root: &Path, request_id: &str) -> Result<Locked, Refusal> {
+    plan::latest(root, request_id)?.ok_or_else(|| Refusal::new("no_plan", format!("no locked plan for request {request_id}; lock one with bee verdict plan lock")))
+}
+
+fn candidate(root: &Path, request_id: &str) -> Option<(Commit, u64)> {
+    store::events(root, request_id, "submit")
+        .iter()
+        .filter_map(|r| Some((Commit(r.get(f::REVISION)?.as_str()?.to_string()), r.get(f::SEQ)?.as_u64()?)))
+        .max_by_key(|(_, seq)| *seq)
+}
+
+pub(super) struct Submitted {
+    pub revision: Commit,
+    pub seq: u64,
+    pub unchanged: bool,
+}
+
+pub(super) fn submit(root: &Path, work: &Path, request_id: &str, revision: &str, worker: &str) -> Result<Submitted, Refusal> {
+    let _guard = store::lock_store(root).map_err(Refusal::store)?;
+    locked_plan(root, request_id)?;
+    let revision = Commit::resolve(work, revision)?;
+    if let Some((current, seq)) = candidate(root, request_id)
+        && current == revision
+    {
+        return Ok(Submitted { revision, seq, unchanged: true });
+    }
+    let row = json!({(f::REQUEST_ID): request_id, (f::REVISION): revision.as_str(), "worker": worker});
+    let seq = store::append_event(root, "submit", row).map_err(Refusal::store)?;
+    Ok(Submitted { revision, seq, unchanged: false })
+}
+
+fn redact_line(line: &str, in_key: &mut bool) -> String {
+    let mut words: Vec<(usize, usize)> = Vec::new();
+    let mut start = None;
+    for (i, c) in line.char_indices().chain([(line.len(), ' ')]) {
+        match (c.is_whitespace(), start) {
+            (false, None) => start = Some(i),
+            (true, Some(from)) => {
+                words.push((from, i));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if line.contains("PRIVATE KEY-----") && has_secret(line) {
+        *in_key = true;
+    }
+    let mut hide = vec![*in_key; words.len()];
+    if *in_key {
+        *in_key = !line.contains("-----END ");
+    } else {
+        for width in 1..=3 {
+            for (first, window) in words.windows(width).enumerate() {
+                let hidden = hide[first..first + width].iter().any(|h| *h);
+                if !hidden && has_secret(&line[window[0].0..window[width - 1].1]) {
+                    hide[first + width - 1] = true;
+                }
+            }
+        }
+    }
+    let mut out = String::with_capacity(line.len());
+    let mut done = 0;
+    for ((from, to), _) in words.iter().zip(&hide).filter(|(_, h)| **h) {
+        out.push_str(&line[done..*from]);
+        out.push_str(HIDDEN);
+        done = *to;
+    }
+    out.push_str(&line[done..]);
+    out
+}
+
+pub(super) fn redact(text: &str) -> String {
+    let mut in_key = false;
+    text.split_inclusive('\n').map(|line| redact_line(line, &mut in_key)).collect()
+}
+
+fn redact_bytes(bytes: Vec<u8>) -> Vec<u8> {
+    match String::from_utf8(bytes) {
+        Ok(text) => redact(&text).into_bytes(),
+        Err(binary) => binary.into_bytes(),
+    }
+}
+
+fn failed(what: &str, e: std::io::Error) -> Refusal {
+    Refusal::store(format!("{what}: {e}"))
+}
+
+struct Scratch(PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn remove_any(path: &Path) -> std::io::Result<()> {
+    match std::fs::symlink_metadata(path) {
+        Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
+        Ok(_) => std::fs::remove_file(path),
+        Err(_) => Ok(()),
+    }
+}
+
+fn clear_way(tree: &Path, rel: &str) -> std::io::Result<PathBuf> {
+    let mut path = tree.to_path_buf();
+    let mut parts = rel.split('/').peekable();
+    while let Some(part) = parts.next() {
+        path.push(part);
+        if parts.peek().is_some() {
+            if std::fs::symlink_metadata(&path).is_ok_and(|m| !m.is_dir()) {
+                std::fs::remove_file(&path)?;
+            }
+            if !path.is_dir() {
+                std::fs::create_dir(&path)?;
+            }
+        }
+    }
+    Ok(path)
+}
+
+#[cfg(unix)]
+fn mark_executable(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))
+}
+
+#[cfg(not(unix))]
+fn mark_executable(_path: &Path) -> std::io::Result<()> {
+    Ok(())
+}
+
+fn extra_files(tree: &Path, rel: &str, locked: &[HarnessFile], out: &mut Vec<String>) -> std::io::Result<()> {
+    let path = tree.join(rel);
+    let Ok(meta) = std::fs::symlink_metadata(&path) else { return Ok(()) };
+    if meta.is_dir() {
+        for entry in std::fs::read_dir(&path)? {
+            extra_files(tree, &format!("{rel}/{}", entry?.file_name().to_string_lossy()), locked, out)?;
+        }
+    } else if !locked.iter().any(|h| h.path == rel) {
+        std::fs::remove_file(&path)?;
+        out.push(rel.to_string());
+    }
+    Ok(())
+}
+
+fn overlay(root: &Path, tree: &Path, locked: &Locked, replaced: &mut BTreeSet<String>) -> Result<(), Refusal> {
+    let Testing::Journeys { harness, .. } = &locked.plan.testing else { return Ok(()) };
+    for file in &locked.harness {
+        let stored = plan::copy_path(root, locked.plan.request_id.as_str(), locked.revision, &file.path);
+        let bytes = std::fs::read(&stored).map_err(|e| failed(&format!("cannot read the locked harness file `{}`", file.path), e))?;
+        if digest(&bytes) != file.sha256 {
+            return Err(Refusal::new("harness_changed", format!("the stored copy of `{}` is not the locked bytes", file.path)));
+        }
+        let written = (|| {
+            let target = clear_way(tree, &file.path)?;
+            let same = std::fs::symlink_metadata(&target).is_ok_and(|m| m.is_file()) && std::fs::read(&target)? == bytes;
+            if !same {
+                remove_any(&target)?;
+                std::fs::write(&target, &bytes)?;
+                replaced.insert(file.path.clone());
+            }
+            if file.executable {
+                mark_executable(&target)?;
+            }
+            Ok(())
+        })();
+        written.map_err(|e| failed(&format!("cannot write harness file `{}`", file.path), e))?;
+    }
+    let mut extra = Vec::new();
+    for rel in harness.iter() {
+        extra_files(tree, rel, &locked.harness, &mut extra).map_err(|e| failed(&format!("cannot clear harness folder `{rel}`"), e))?;
+    }
+    replaced.extend(extra);
+    Ok(())
+}
+
+struct Ended {
+    exit_code: i32,
+    timed_out: bool,
+    duration_ms: u64,
+}
+
+#[cfg(unix)]
+fn own_group(command: &mut Command) {
+    use std::os::unix::process::CommandExt;
+    command.process_group(0);
+}
+
+#[cfg(not(unix))]
+fn own_group(_command: &mut Command) {}
+
+#[cfg(unix)]
+fn kill_group(pid: u32) {
+    // SAFETY: kill takes plain integers; a negative pid names the group that own_group made for this child.
+    unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
+}
+
+#[cfg(not(unix))]
+fn kill_group(_pid: u32) {}
+
+fn execute(mut command: Command, limit: Duration) -> std::io::Result<Ended> {
+    own_group(&mut command);
+    let start = Instant::now();
+    let mut child = command.spawn()?;
+    let (status, timed_out) = loop {
+        if let Some(status) = child.try_wait()? {
+            break (status, false);
+        }
+        if start.elapsed() >= limit {
+            kill_group(child.id());
+            let _ = child.kill();
+            break (child.wait()?, true);
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    kill_group(child.id());
+    Ok(Ended { exit_code: status.code().unwrap_or(-1), timed_out, duration_ms: start.elapsed().as_millis() as u64 })
+}
+
+fn copy_redacted(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let (source, target) = (entry.path(), to.join(entry.file_name()));
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            copy_redacted(&source, &target)?;
+        } else if kind.is_file() {
+            std::fs::write(target, redact_bytes(std::fs::read(source)?))?;
+        }
+    }
+    Ok(())
+}
+
+fn inside(dir: &Path, name: &str) -> Option<PathBuf> {
+    let base = std::fs::canonicalize(dir).ok()?;
+    let real = std::fs::canonicalize(base.join(name)).ok()?;
+    let rel = crate::path_identity::strip_root_lexical(&real, &base)?;
+    real.is_file().then(|| rel.to_path_buf())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Reported {
+    Pass,
+    Fail,
+    Skip,
+}
+
+impl Reported {
+    fn parse(word: &str) -> Option<Reported> {
+        match word {
+            "pass" => Some(Reported::Pass),
+            "fail" => Some(Reported::Fail),
+            "skip" => Some(Reported::Skip),
+            _ => None,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Reported::Pass => "pass",
+            Reported::Fail => "fail",
+            Reported::Skip => "skip",
+        }
+    }
+}
+
+struct Line {
+    journey_id: String,
+    outcome: Option<Reported>,
+    expected: Value,
+    actual: Value,
+    reproduce: Value,
+    evidence: Vec<Value>,
+}
+
+fn outcome_of(lines: &[Line]) -> &'static str {
+    match lines {
+        [] => "not_run",
+        [one] => one.outcome.map_or("not_run", Reported::as_str),
+        _ => "conflict",
+    }
+}
+
+struct Case {
+    case: String,
+    criterion_id: String,
+    lines: Vec<Line>,
+}
+
+#[derive(Default)]
+struct Collected {
+    cases: Vec<Case>,
+    unknown: BTreeSet<String>,
+    dropped: Vec<Value>,
+}
+
+fn said(row: &Value, key: &str) -> Value {
+    row.get(key).and_then(Value::as_str).map_or(Value::Null, |s| Value::String(redact(s)))
+}
+
+impl Collected {
+    fn read(&mut self, journey: &Journey, results: &str, scratch: &Path, stored: &Path, shown: &str) -> usize {
+        let mut unreadable = 0;
+        for line in results.lines().filter(|l| !l.trim().is_empty()) {
+            let row: Value = serde_json::from_str(line).unwrap_or(Value::Null);
+            let Some(name) = row.get("case").and_then(Value::as_str) else {
+                unreadable += 1;
+                continue;
+            };
+            let Some(case) = self.cases.iter_mut().find(|c| c.case == name) else {
+                self.unknown.insert(redact(name));
+                continue;
+            };
+            if !journey.covers.iter().any(|c| *c == case.criterion_id) {
+                continue;
+            }
+            let mut evidence = Vec::new();
+            for item in row.get("evidence").and_then(Value::as_array).into_iter().flatten() {
+                let kept = item.as_str().and_then(|path| inside(scratch, path)).and_then(|rel| {
+                    let bytes = std::fs::read(stored.join(&rel)).ok()?;
+                    Some(json!({"path": format!("{shown}/{}", rel.to_string_lossy()), "sha256": digest(&bytes)}))
+                });
+                match kept {
+                    Some(entry) => evidence.push(entry),
+                    None => self.dropped.push(json!({"case": case.case, "path": redact(&item.as_str().map_or_else(|| item.to_string(), str::to_string))})),
+                }
+            }
+            case.lines.push(Line {
+                journey_id: journey.id.as_str().to_string(),
+                outcome: row.get("outcome").and_then(Value::as_str).and_then(Reported::parse),
+                expected: said(&row, "expected"),
+                actual: said(&row, "actual"),
+                reproduce: said(&row, "reproduce"),
+                evidence,
+            });
+        }
+        unreadable
+    }
+}
+
+fn now() -> String {
+    chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string()
+}
+
+pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&str>) -> Result<Value, Refusal> {
+    let locked = locked_plan(root, request_id)?;
+    let revision = match revision {
+        Some(named) => Commit::resolve(work, named)?,
+        None => candidate(root, request_id)
+            .ok_or_else(|| Refusal::new("no_candidate", format!("no build was submitted for request {request_id}; run bee verdict submit or name --revision")))?
+            .0,
+    };
+    let tree_hash = rev_parse(work, &format!("{}^{{tree}}", revision.as_str())).ok_or_else(|| Refusal::store(format!("no git tree for {}", revision.as_str())))?;
+    let run_id = format!("run-{}-{}", chrono::Utc::now().format("%Y%m%dT%H%M%S%6fZ"), std::process::id());
+    let runs = root.join(".bee").join(RUN_DIR);
+    let run_dir = runs.join(&run_id);
+    std::fs::create_dir_all(&runs).and_then(|()| std::fs::create_dir(&run_dir)).map_err(|e| failed("cannot make the run folder", e))?;
+    std::fs::create_dir(run_dir.join("evidence")).map_err(|e| failed("cannot make the evidence folder", e))?;
+    let scratch = Scratch(std::env::temp_dir().join(format!("bee-acceptance-{run_id}")));
+    std::fs::create_dir_all(&scratch.0).map_err(|e| failed("cannot make a scratch folder", e))?;
+
+    let mut collected = Collected::default();
+    for criterion in locked.plan.criteria.iter() {
+        for case in criterion.proof.cases() {
+            collected.cases.push(Case { case: case.to_string(), criterion_id: criterion.id.clone(), lines: Vec::new() });
+        }
+    }
+    let journeys: Vec<&Journey> = match &locked.plan.testing {
+        Testing::Journeys { journeys, .. } => journeys.iter().collect(),
+        Testing::NotApplicable => Vec::new(),
+    };
+    let started_at = now();
+    let mut replaced = BTreeSet::new();
+    let mut ran = Vec::new();
+    for journey in &journeys {
+        let id = journey.id.as_str();
+        let tree = TempWorktree::add(work, revision.as_str()).ok_or_else(|| Refusal::store(format!("cannot check out {} in a temporary worktree", revision.as_str())))?;
+        overlay(root, tree.path(), &locked, &mut replaced)?;
+        let evidence = scratch.0.join("evidence").join(id);
+        std::fs::create_dir_all(&evidence).map_err(|e| failed("cannot make the evidence folder", e))?;
+        let [out, err, results] = ["stdout", "stderr", "results"].map(|kind| scratch.0.join(format!("{id}.{kind}")));
+        let mut command = crate::shell::command().ok_or_else(|| Refusal::new("no_shell", "no shell to run a journey with"))?;
+        command
+            .arg("-c")
+            .arg(&journey.command)
+            .current_dir(tree.path())
+            .env("BEE_ACCEPTANCE_RESULTS", &results)
+            .env("BEE_ACCEPTANCE_EVIDENCE", &evidence)
+            .env("BEE_ACCEPTANCE_REVISION", revision.as_str())
+            .env("BEE_ACCEPTANCE_RUN_ID", &run_id)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_INDEX_FILE")
+            .env_remove("GIT_COMMON_DIR")
+            .stdin(Stdio::null())
+            .stdout(File::create(&out).map_err(|e| failed("cannot make the stdout log", e))?)
+            .stderr(File::create(&err).map_err(|e| failed("cannot make the stderr log", e))?);
+        let ended = execute(command, Duration::from_secs(journey.timeout_secs.get())).map_err(|e| failed(&format!("cannot run journey {id}"), e))?;
+
+        for (source, kind) in [(&out, "stdout"), (&err, "stderr")] {
+            let bytes = std::fs::read(source).map_err(|e| failed("cannot read a journey log", e))?;
+            std::fs::write(run_dir.join(format!("{id}.{kind}.log")), redact_bytes(bytes)).map_err(|e| failed("cannot store a journey log", e))?;
+        }
+        let stored = run_dir.join("evidence").join(id);
+        if evidence.is_dir() {
+            copy_redacted(&evidence, &stored).map_err(|e| failed("cannot store the evidence", e))?;
+        }
+        let shown = format!(".bee/{RUN_DIR}/{run_id}/evidence/{id}");
+        let results = String::from_utf8_lossy(&std::fs::read(&results).unwrap_or_default()).into_owned();
+        let unreadable = collected.read(journey, &results, &evidence, &stored, &shown);
+        ran.push(json!({
+            "id": id,
+            (f::EXIT_CODE): ended.exit_code,
+            "timed_out": ended.timed_out,
+            "duration_ms": ended.duration_ms,
+            "stdout": format!(".bee/{RUN_DIR}/{run_id}/{id}.stdout.log"),
+            "stderr": format!(".bee/{RUN_DIR}/{run_id}/{id}.stderr.log"),
+            "unreadable_lines": unreadable,
+        }));
+    }
+
+    let cases: Vec<Value> = collected
+        .cases
+        .iter()
+        .map(|c| {
+            let first = c.lines.first();
+            let covering = || journeys.iter().find(|j| j.covers.iter().any(|id| *id == c.criterion_id)).map(|j| j.id.as_str().to_string());
+            json!({
+                "case": c.case,
+                (f::CRITERION_ID): c.criterion_id,
+                "journey_id": first.map(|l| l.journey_id.clone()).or_else(covering),
+                (f::OUTCOME): outcome_of(&c.lines),
+                "expected": first.map(|l| l.expected.clone()),
+                "actual": first.map(|l| l.actual.clone()),
+                "reproduce": first.map(|l| l.reproduce.clone()),
+                (f::EVIDENCE): c.lines.iter().flat_map(|l| l.evidence.clone()).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let record = json!({
+        (f::SCHEMA): RUN_SCHEMA,
+        "run_id": run_id,
+        (f::REQUEST_ID): request_id,
+        (f::PROJECT): locked.plan.project,
+        (f::TASK_ID): locked.plan.task_id,
+        (f::REVISION): revision.as_str(),
+        "tree": tree_hash,
+        "criteria_revision": locked.revision,
+        "plan_sha256": locked.plan_sha256,
+        (f::EXECUTOR): EXECUTOR,
+        "environment": {"os": std::env::consts::OS, "arch": std::env::consts::ARCH, (f::BEE_VERSION): env!("CARGO_PKG_VERSION")},
+        "started_at": started_at,
+        "finished_at": now(),
+        "journeys": ran,
+        "cases": cases,
+        "harness_replaced": replaced,
+        "unknown_cases": collected.unknown,
+        "dropped_evidence": collected.dropped,
+    });
+    let content = format!("{}\n", crate::jsjson::stringify_pretty(&record));
+    crate::fsutil::write_text_atomic(&run_dir.join("run.json"), &content).map_err(|e| failed("cannot write run.json", e))?;
+    let _guard = store::lock_store(root).map_err(Refusal::store)?;
+    let row = json!({
+        (f::REQUEST_ID): request_id,
+        "run_id": run_id,
+        (f::REVISION): revision.as_str(),
+        "tree": tree_hash,
+        "criteria_revision": locked.revision,
+        "run_sha256": digest(content.as_bytes()),
+    });
+    store::append_event(root, "run", row).map_err(Refusal::store)?;
+    Ok(record)
+}
