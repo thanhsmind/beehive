@@ -255,8 +255,8 @@ has a second half: `--no-mistakes true` is *accepted* and the cap exits `0`, but
 `bool_flag` maps the string `"true"` to `false` on purpose — JS parity, because
 `"true" !== true` — so `trace.no_mistakes` is never written and `bee close`'s
 mistakes door still blocks. Both spellings therefore fail, one loudly and one
-silently. The unit tests stay green because they set the flag in Rust and never
-cross the CLI parser, which is this bundle's own *a guard and its tests are one
+silently. The unit tests, removed on 2026-12-25, stayed green because they set the flag in
+Rust and never crossed the CLI parser, which is this bundle's own *a guard and its tests are one
 model* pattern seen from the inside. Both source facts re-checked 2026-09-08 and
 unchanged. The fix is one list entry, not a parser change.
 

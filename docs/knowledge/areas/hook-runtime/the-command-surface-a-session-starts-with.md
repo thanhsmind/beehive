@@ -82,8 +82,9 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   now requires deliberately moving a number, which makes it a decision instead
   of an accident.
 
-- **R6 — Adding a flag name obliges the pin test in the cell's own proof.** A
-  cell that introduces a new flag spelling must run the distinct-flag-name pin
+- **R6 — Adding a flag name obliged the pin test in the cell's own proof.** That
+  pin was removed on 2026-12-25, and no automatic check counts the flag names
+  now. While it stood, a cell that introduced a new flag spelling had to run it
   in its scoped proof, not leave it to the release gate. `harness-worktree-relocation`
   cell `hwr-2` added `worktree merge --detached`, scoped its proof to the
   worktree and registry tests, and the release test gate is where the pin

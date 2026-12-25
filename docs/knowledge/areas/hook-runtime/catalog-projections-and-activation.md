@@ -246,7 +246,7 @@ recovery.
   `belt_parity_contracts.rs`, carries no ignore mark, and covers Claude, Codex
   and Pi. The reason: while the OpenCode suite was parked, the parity test
   inside it was parked too, so it hid the other three runtimes. The owner removed
-  that test on 2026-12-25 (decision 3c8f8828). No automatic check compares the
+  that test on 2026-12-25 (remove-old-tests D2). No automatic check compares the
   runtimes now; core `K1-pi-and-agy` covers only the Pi and agy refusals.
 
 ## Edge Cases Settled

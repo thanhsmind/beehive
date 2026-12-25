@@ -38,7 +38,7 @@ fail-open on unknown flags, so the flag was neither honored nor
 refused. It was swallowed. The brief rendered without its Expertise
 section and looked exactly like a brief that had never asked for one.
 
-Later the whole tool went a release ahead of its own copy: a `2.17.1`
+After that the whole tool went a release ahead of its own copy: a `2.17.1`
 binary in a `2.18.0` checkout. The session state reported the drift
 plainly. The health check that exists to catch precisely this said
 `ok` — because its version arm compared the binary's package version

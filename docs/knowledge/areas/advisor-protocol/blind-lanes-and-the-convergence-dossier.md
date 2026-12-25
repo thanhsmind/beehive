@@ -142,7 +142,7 @@ against whatever it happened to say.
   door's `--brief-file` arm is in
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`, and the advisor
   prompt's brief block is `packages/bee/prompts/advisor.md`.
-- The worked dossier shape, pinned green by the door's own test:
+- The worked dossier shape (the test that kept it green was removed on 2026-12-25):
   `docs/history/slp-blind-lanes/blind/example-run.md`.
 - The open framing limit: backlog item `p-e09a0b7e` (parked).
 - The procedure — when lanes open, the four moves, the rule that convergence

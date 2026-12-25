@@ -321,8 +321,8 @@ three cited in the settled-behavior list this feature closes on:
 Legacy/solo repos (no `workspace_id` anywhere, defaulting to `'main'` on both
 sides) stay byte-identical under (b) and (c). The guard never acquires a
 store lock to answer any of the three — `readWorkspace`/`readSession` are
-plain reads — proven by a regression test with a genuinely held lock file
-present; the guard never waits.
+plain reads; the guard never waits. A regression test with a genuinely held
+lock file proved this until 2026-12-25; no automatic check does now.
 
 **The issue-#56 acceptance suite proves identity-mandatory checks and their legacy
 carve-outs, not just the deny classes above (multisession-native D9 invariant 15,

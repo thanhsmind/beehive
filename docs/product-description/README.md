@@ -56,9 +56,9 @@ Item 5 matters most. Asking the same interrupt questions of every feature is how
 For each document:
 
 1. Read the command's registry entry (`packages/bee-rs/crates/bee/src/generated/registry_payload.json`) and its verb module under `packages/bee-rs/crates/bee/src/verbs/`.
-2. Read the matching tests in `packages/bee-rs/crates/bee/tests/`. Files like `front_door.rs`, `registry_dispatch.rs`, `concurrency.rs`, and `hook_contracts.rs` are close to executable specifications of the edge cases.
+2. Read the matching core journeys in `.bee/verify/core/cases/` and the contract tests in `packages/bee-rs/crates/bee/tests/`. They cover the behavior that can hurt a user, not each edge case. The older suites were removed on 2026-12-25.
 3. Draft the document.
-4. Try anything ambiguous against the built binary (`.bee/bin/bee` in a scratch host repo). Tests settle "what happens"; the running binary settles wording, exit codes, and what appears on which stream.
+4. Try anything ambiguous against the built binary (`.bee/bin/bee` in a scratch host repo). Where no journey or contract test covers the behavior, the running binary also settles "what happens", beside wording, exit codes, and what appears on which stream.
 5. Record the commit verified against.
 
 ### Verification
@@ -215,7 +215,7 @@ The source of truth is the beehive repo at `/home/thanhsmind/Projects/goglbe/bee
 - `packages/bee-rs/crates/bee/src/router.rs` and `src/verbs/`: dispatch and the fourteen verb groups; refusal wording at `router.rs:320-326`.
 - `packages/bee-rs/crates/bee/src/hooks/`: the harness — session preamble, prompt context, write guard, model guard, state sync, session close.
 - `packages/bee-rs/crates/bee/src/state.rs`: gates, config merge, bypass levels, defaults.
-- `packages/bee-rs/crates/bee/tests/`: twenty black-box suites over the built binary; `front_door.rs`, `registry_dispatch.rs`, `concurrency.rs`, `hook_contracts.rs`, `proof_gate.rs` read as specs.
+- `.bee/verify/core/`: the core journeys over the built binary. `packages/bee-rs/crates/bee/tests/`: the contract tests and the static repository rules.
 - `packages/bee-rs/crates/bee/src/onboard/templates.rs`: the config seeded into a fresh host repo.
 - `docs/knowledge/areas/`: sixteen areas of recorded intent — why a behavior is the way it is.
 - `.claude/settings.json` and `packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs`: which hook fires on which event.

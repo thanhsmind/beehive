@@ -158,8 +158,8 @@ Exactly one surface renders it: the dispatch-door roles line, reading the
 RAW config and clipping to 60 characters, as `name=model ("desc")`. The
 normalizer drops the field, which is what keeps resolution, the model
 guard, and dispatch prepare blind to it — a display string can never
-steer a dispatch. The validator already tolerated unknown keys; that
-tolerance is now pinned by test. Amended by leader-sees-team D4
+steer a dispatch. The validator already tolerated unknown keys; the test
+of that tolerance was removed on 2026-12-25. Amended by leader-sees-team D4
 (2026-09-09): the dispatch-door roster prints every role with no
 descriptions and no six-role cap; descriptions appear only in `bee team
 show`. Amended by token-thrift D4 (2026-10-21): the roster prints one line

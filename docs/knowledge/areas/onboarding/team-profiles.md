@@ -23,7 +23,7 @@ Read when: listing or applying a shipped team profile (`bee team profiles`, `bee
 
 A team profile is static JSON data shipped inside the `bee` binary (team-profiles D1). Each profile lives as a JSON file under `packages/bee-rs/crates/bee/src/team_profiles/<name>.json`, embedded with `include_str!` and listed in one const table. Its shape is `{"name", "description", "team": {<runtime>: {<role>: <slot>}}, "herding": {"agents": {<agent>: <entry>}}}`. Owner-authored profiles on disk are out of scope.
 
-Every shipped profile is verified by a unit test (D1): it parses cleanly, its `name` matches its table key, every herding slot names an agent defined in its own `herding.agents`, and the config model check finds no problem in it.
+Every shipped profile must hold these rules (D1). The unit test of them was removed on 2026-12-25, so check them by hand: it parses cleanly, its `name` matches its table key, every herding slot names an agent defined in its own `herding.agents`, and the config model check finds no problem in it.
 
 ## The `only-agy` Profile
 

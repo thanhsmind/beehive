@@ -68,6 +68,8 @@ Its only journey is `bash .bee/verify/acceptance/run-journeys --build ...`, its 
 
 Files: **contract** is `verdict_acceptance_contract.rs`, **protocol** is `verdict_protocol.rs`, both in `packages/bee-rs/crates/bee/tests`. An `F` name is a fixture that protocol compares through `verdict_protocol_every_fixture_produces_its_expected_result`. **core** is a case in `.bee/verify/core/cases`. Both test files passed on this checkout on 2026-12-25: 13 of 13 and 10 of 10.
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
+
 | Case | What it proves | Kept check that proves the same | What nothing else proves, and the harm for a user |
 |---|---|---|---|
 | **E01** | A correct build that ran all its journeys and has green CI is `verified`. Each proof opens with the right sha256. The build still waits for the user: release `blocked`, `uat_pending`. The report has its four parts and gives the approval command | **Partly.** contract `enforce_merges_only_a_head_that_has_its_own_verified_verdict`: `expect(&p.decide(), "verified", &[])`. contract `evidence_that_leaves_its_folder_is_never_stored`: the kept path is in the `evidence` folder. F01: `"verification":"verified"`, `"acceptance":{"state":"pending_human"...}`, for a request with no plan | `release` and `uat_pending`; the sha256 of the proof; a green CI beside a journey in one verdict; the whole text of `verdict report`. **Harm:** a build shows as ready for release before the user agreed, or the user gets a report with no result and no next step |
@@ -83,6 +85,8 @@ Files: **contract** is `verdict_acceptance_contract.rs`, **protocol** is `verdic
 | **P03**, journeys | A build that changes its own journey is judged by the locked one. Two different lines for one case give `conflicting_results` | **No.** The test for the lock covers paths that leave the project, not a changed journey | Both. **Harm:** a build brings a journey that always says "pass", and bee confirms it |
 | **P04** | The four known defects show on the old program and not on the new one. H1: a file with no build. H2: a replay of B hides C. H3: criteria change with no reason. H4: a command with zero cases | **Partly.** H1: contract `plan_lock_refuses...` has `("a file as proof of code", ...)`, exit 2. H2: contract `an_event_id...`, see E04. H3: none. H4: contract `a_failure_beside_a_gap...`, see E05 | The reason `wrong_evidence_kind` in a request; H3; that the old lock verb refuses a planned request; the comparison with the old program. `e01-e06.md` keeps that comparison as a dated result. **Harm:** a defect that was repaired comes back, H3 with no sign |
 | **P05** | `enforce` refuses an unverified merge. After a wrong verdict the mode goes to `off`, the verdict is withdrawn, the old flow merges, and no record is lost. The wrong verdict does not come back when the mode is on again | **Partly, the refusal only.** contract `enforce_merges_only...`, in `refused_merge`: `text.contains("WORKTREE_MERGE_ACCEPTANCE")` and main has not moved | `verdict revoke` and the whole way back. The alarm is a rule of the script, not of bee, so its loss takes no product check away. **Harm:** a wrong `verified` cannot be withdrawn, or it comes back later. The user needs this on a bad day, and no check runs it before |
+
+<!-- /bee:not-a-deferral -->
 
 ## Cheapest way to close the serious gaps
 

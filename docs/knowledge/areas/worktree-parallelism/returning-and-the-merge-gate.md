@@ -254,9 +254,9 @@ worktree to emit exit-before-merge transition intent (c47fa930, 85d85ede, 0b4ff5
   Because the lane record is itself a tracked file in a repo that keeps its workflow
   records under version control, rewriting it before that reading made every clean merge
   accuse itself. The reading therefore comes first and the lane rewrite second; the check
-  is never narrowed and no path is exempted from it. Its own regression test keeps the
-  lane record tracked, because an untracked one is invisible to the check and hid this
-  exact fault once.
+  is never narrowed and no path is exempted from it. Its own regression test, removed on
+  2026-12-25, kept the lane record tracked, because an untracked one is invisible to the
+  check and hid this exact fault once.
 - **The lane rewrite is committed, not left as dirt (merge-commits-the-lane D1).**
   Once the rewrite succeeds, the return path commits that one lane record on its own,
   scoped to it alone, so a green merge leaves the main checkout clean. The merge commit

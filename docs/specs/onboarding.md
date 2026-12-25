@@ -96,7 +96,7 @@ into the concept whose topic it matches.
 | P7 | [docs/knowledge/areas/onboarding/status-display-vendoring.md](../knowledge/areas/onboarding/status-display-vendoring.md) | statusline opt-in, plan stage 3b, `copy_statusline` — `onboard/plan.rs`, `onboard/apply.rs` |
 | P8 | [docs/knowledge/areas/onboarding/status-display-vendoring.md](../knowledge/areas/onboarding/status-display-vendoring.md) | canonical script — `packages/bee/statusline/statusline-command.sh` |
 | P9 | [docs/knowledge/areas/onboarding/status-display-vendoring.md](../knowledge/areas/onboarding/status-display-vendoring.md) | opt-in detection cases — `onboard/hooks_wiring.rs`; the vendoring sandbox cases have no live port |
-| P10 | [docs/knowledge/areas/onboarding/status-display-vendoring.md](../knowledge/areas/onboarding/status-display-vendoring.md) | canonical/vendored byte-equality guard — `packages/bee-rs/crates/bee/tests/statusline_contract.rs` |
+| P10 | [docs/knowledge/areas/onboarding/status-display-vendoring.md](../knowledge/areas/onboarding/status-display-vendoring.md) | canonical/vendored byte-equality guard — removed on 2026-12-25; no automatic check compares the copies now |
 | P11 | [docs/knowledge/areas/onboarding/status-display-vendoring.md](../knowledge/areas/onboarding/status-display-vendoring.md) | host-side settings contract — `.claude/settings.json` |
 | P12 | [docs/knowledge/areas/onboarding/status-display-vendoring.md](../knowledge/areas/onboarding/status-display-vendoring.md) | the second runtime's machine-level status block — `ensure_codex_statusline` |
 | P13 | [docs/knowledge/areas/onboarding/repo-local-guardrails.md](../knowledge/areas/onboarding/repo-local-guardrails.md) | Codex hook render/merge plus the create-only specs-stub action |

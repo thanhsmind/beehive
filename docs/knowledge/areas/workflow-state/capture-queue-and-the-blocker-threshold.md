@@ -56,7 +56,7 @@ the refusal names the area's owned skills and both accepted spellings, so the
 answer costs one re-run and no searching. An area that owns no skill, and a
 settlement filed against no area at all, are asked nothing. What each actor
 observes: the agent answers a one-line question while the settlement is still
-fresh in the turn, instead of the reviewer discovering months later that the
+fresh in the turn, instead of the reviewer discovering after months that the
 skill text and the behavior it describes parted ways at this stub. The answer
 travels with the stub into the flush, where it tells the scribe which skill to
 open.

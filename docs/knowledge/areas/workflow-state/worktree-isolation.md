@@ -187,7 +187,7 @@ checkout at all, nothing about this behavior changes today's write.
   (`RUNNER~1` becomes `runneradmin`) and each assertion failed in turn, one CI
   round each. Two rules fell out. Write each expectation through the helper the
   product function itself calls, never a hand-spelled literal that happens to
-  match on one platform. And when one assertion fails, trace every LATER
+  match on one platform. And when one assertion fails, trace every NEXT
   assertion that shares its expected value before planning the fix — otherwise
   the same defect is paid for once per assertion.
 

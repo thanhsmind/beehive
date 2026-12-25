@@ -472,8 +472,8 @@ containment.
   prefix, means a leading `/` or `~` or a platform-absolute path, so a Windows
   `C:/…` token is a candidate too (windows-runtime-tests D1).
   The hook root is itself resolved from the cwd, so the cwd candidate only fires
-  when a caller hands in a root and a cwd that disagree; the unit test calls the
-  check directly for that reason.
+  when a caller hands in a root and a cwd that disagree; the removed unit test
+  called the check directly for that reason.
 - Refusal (D3): names the path and the other root, says not to read or work it
   here, and gives the remedy CLI first: `waggledance state <project-id>`, then
   `waggledance dispatch --project <project-id> --leader --request-id <id>`, with the

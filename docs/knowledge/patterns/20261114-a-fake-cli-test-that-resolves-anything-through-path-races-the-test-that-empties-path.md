@@ -18,7 +18,7 @@ bee:
 
 Read when: a test fails with NotFound at a `git` or `sh` spawn only in the full suite, you write a test that sets `PATH`, you test a verb that shells out to `skillstation` (or any CLI) with a fake script, or you add a verb to the registry and the session-preamble budget test goes red.
 
-`onboard::tests::an_absent_skillstation_cli_is_a_loud_skip_and_the_onboard_still_applies` used to set the process-wide `PATH` to an empty directory. Any test in the same binary that spawned a program by name in that window got `NotFound`: first a fake-CLI test (`sh`, or a `cat` inside the fake script), later `hooks::write_guard` tests that run `git`. The failure looks like a skipped row or a flaky guard test, not a spawn error, and each victim passes alone.
+`onboard::tests::an_absent_skillstation_cli_is_a_loud_skip_and_the_onboard_still_applies` used to set the process-wide `PATH` to an empty directory. Any test in the same binary that spawned a program by name in that window got `NotFound`: first a fake-CLI test (`sh`, or a `cat` inside the fake script), then `hooks::write_guard` tests that run `git`. The failure looks like a skipped row or a flaky guard test, not a spawn error, and each victim passes alone.
 
 Fixed at the mutation (the override and both tests went with the unit tests on 2026-12-25): `run_skillstation` reads its program from a `cfg(test)` thread-local override (`set_skillstation_program`); production still spawns `skillstation` by name. The test points the override at a path that does not exist and clears it in a drop guard, so the reason stays "skillstation is not on PATH" and no global state changes. The override is thread-local, so it holds only while the onboard publish runs on the test's own thread.
 

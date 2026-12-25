@@ -279,7 +279,7 @@ not thereby agreed that every future commit should become slower.
   `backup_once` before the write. `full` is the `--no-claude-settings` flag AND
   the project's `"claude_settings": false` preference (`onboard/mod.rs`), never
   written by onboarding; passed through by `scripts/install.sh` and
-  `scripts/install.ps1`. Tests: `merge_claude_settings_without_the_baseline_*`,
+  `scripts/install.ps1`. Removed tests: `merge_claude_settings_without_the_baseline_*`,
   `a_fresh_file_gets_the_whole_baseline`, `the_odd_shapes_and_a_non_array_deny_are_left_unchanged`
   and `the_kept_report_names_a_present_mode_and_an_allowed_then_denied_tool` in
   `onboard/hooks_wiring.rs`; `a_virgin_settings_file_gains_the_whole_baseline`,

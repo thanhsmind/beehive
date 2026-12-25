@@ -11,7 +11,7 @@ Two files are helpers, not cases. `cases/K5_shared.py` runs commands, writes `tr
 
 At the end, also after a failed check, a case writes the config back, ends its features, releases its sessions and commits what is left on main. K7 also puts the test record back, because a red record stops the next claim. K5 takes away each file that it or the program under test added, one by one.
 
-The cases follow the scenarios of `installer_contracts.rs`, `gate_preview.rs`, `workflow_verbs.rs`, `deep_verify_stage.rs` and `merge_full_suite.rs`, and add new ones for the gaps. They do not call `control-bee`, because it drives only the program of its own checkout and cannot take `CORE_BEE`.
+The cases follow the scenarios of the removed test files `installer_contracts.rs`, `gate_preview.rs`, `workflow_verbs.rs`, `deep_verify_stage.rs` and `merge_full_suite.rs`, and add new ones for the gaps. They do not call `control-bee`, because it drives only the program of its own checkout and cannot take `CORE_BEE`.
 
 ## What each case proves
 

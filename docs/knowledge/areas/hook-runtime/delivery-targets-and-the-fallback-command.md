@@ -131,8 +131,8 @@ capable of denial).
   it yet keeps the interpreter command it always had, byte-for-byte. The
   executable is searched for in the HOST project's own tool directory first
   (the deployment-true location), then in the packaged delivery root, for a
-  source checkout that was built in place. Both arms are pinned by contract
-  test: losing the executable arm silently re-interprets every checkpoint;
+  source checkout that was built in place. The contract test
+  of both arms was removed on 2026-12-25, so check them by hand: losing the executable arm silently re-interprets every checkpoint;
   losing the fallback arm breaks every host that has not built one.
 
 - R9 — A fallback checkpoint's pre-handoff launch-setup failure fails open

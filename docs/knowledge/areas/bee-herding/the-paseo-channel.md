@@ -518,7 +518,7 @@ bee reads paseo JSON output as the first JSON document in stdout (D6). It skips 
 
 ## No live contract check
 
-The live contract test was removed on 2026-12-25 (decision 3c8f8828). No automatic check compares the installed Paseo with the keys that bee parses (paseo-leverage D8, store `28b0b5c2`).
+The live contract test was removed on 2026-12-25 (remove-old-tests D2). No automatic check compares the installed Paseo with the keys that bee parses (paseo-leverage D8, store `28b0b5c2`).
 The keys are in `inspect --json`, in `ls --json`, in the `workspace ls --background --json` rows and in the on-disk agent file.
 Check them by hand after a Paseo upgrade.
 

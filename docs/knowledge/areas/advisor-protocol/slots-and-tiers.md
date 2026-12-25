@@ -151,8 +151,8 @@ bee:
   codex arm into `task_name`, and the cli-exec arm has no label field — a
   recorded limit, named in a comment there. The anti-recurrence device was
   `every_supported_runtime_and_kind_pair_labels_its_dispatch_with_a_subject`
-  (the removed `drivers` unit tests), which walks `DISPATCH_RUNTIMES` × `DISPATCH_KINDS` from
-  the constants, so a runtime or kind added later failed until it was labelled.
+  (the removed `drivers` unit tests), which walked `DISPATCH_RUNTIMES` × `DISPATCH_KINDS` from
+  the constants, so a new runtime or kind failed until it was labelled.
   That test was removed on 2026-12-25; no automatic check does this now.
   Chokepoint repair for dispatches that never called prepare:
   `repair_dispatch_label` in `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` — repair-only, never a deny,

@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
 title: A fresh feature worktree is not ready-to-run — budget its bootstrap gaps
-description: "A worktree created by `bee worktree new` used to arrive with two known gaps. The binary gap is CLOSED as of 2026-08-21 — the bootstrap now provisions `.bee/bin/bee` itself. The dirty-copy gap is still live: the bootstrap drops untracked cell-record copies under `.bee/cells/` on a tracked path, which later blocks `bee worktree merge` as WORKTREE_DIRTY (remove the copy via git clean before merging — the main store holds the authoritative record). Three deliveries hit the binary gap and two hit the dirty-copy gap on the same day before this was named."
+description: "A worktree created by `bee worktree new` used to arrive with two known gaps. The binary gap is CLOSED as of 2026-08-21 — the bootstrap now provisions `.bee/bin/bee` itself. The dirty-copy gap is still live: the bootstrap drops untracked cell-record copies under `.bee/cells/` on a tracked path, which then blocks `bee worktree merge` as WORKTREE_DIRTY (remove the copy via git clean before merging — the main store holds the authoritative record). Three deliveries hit the binary gap and two hit the dirty-copy gap on the same day before this was named."
 timestamp: 2026-08-18
 bee:
   id: pattern-20260818-fresh-worktree-not-ready-to-run
