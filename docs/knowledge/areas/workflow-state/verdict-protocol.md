@@ -61,7 +61,9 @@ The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract:
 - A criterion about a write sets `read_back`, so a pass also needs a file from a read-only view after the write (harness-v32 D2). Bee compares content only, so it cannot tell when the view was taken or that it changed nothing; the journey owns that.
 - The comparison is on the bytes before redaction, against each `evidence` file. A refused write leaves the state equal, so a view before it and a view after it can be byte-equal, and a right build then reads `read_back_missing`. A label or the time of the view in each file keeps them apart. A read-back file over `evidence_max_bytes` is not stored and counts as absent.
 - The report reads CI states from the stored verdict and does not call CI again, so it shows what was read when the build was judged. That read is separate from the one that decides the `ci` criterion, so a check that changes between the two can show another state.
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - The build under test must not supply its own journey. The runner writes the locked bytes over the checkout, and also removes a file that the build added inside a locked harness folder. A planted module there could shadow an import of the journey. Cost: a helper that a later feature puts in that folder needs a new lock. A plan can name a product file as harness, and the run then judges the locked bytes instead of the file of the build. Bee does not refuse this; the verdict and the report name each replaced file so that a person can see it (harness-v32 D17).
+<!-- /bee:not-a-deferral -->
 - Each journey gets its own checkout, results file and evidence folder, so one journey cannot write the results or evidence of another.
 - Logs, results and evidence are first written to a scratch folder outside the store, so unredacted text never lands under `.bee/`.
 - Redaction uses `has_secret` on each word, then on two and three words, and hides the last word of a match, because `password: value` is not one word. A private key is hidden as a block. It does not catch what `has_secret` does not catch.
@@ -75,13 +77,17 @@ The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: accepta
 - The changed files are read so that git settings cannot hide one (harness-v32 D17): submodules are never ignored, and the history is read both as git shows it and without replace refs and grafts, and the two lists are joined. Reading only the real history was rejected because the checkout follows replace refs, so a file that only the replacement changes would then be run and not listed.
 - Page items and `line` values match one to one. A short line that occurs in two items accounts for one of them only, so the plan cannot stay silent about the other (harness-v32 D3).
 - The need for `scope` is a rule of `lock`, never of `parse`, so a plan that an older bee stored still loads.
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - Later locks keep the first `base`, so a new lock cannot move the start of the compare past work already done.
+<!-- /bee:not-a-deferral -->
 - When no change is visible, the answer is `scope_unreadable` and never an empty list, because an empty list reads as nothing outside the plan. This covers no `base`, no common commit, and a merge base that is the build itself.
 - Open limit: only files below the store root are compared, because the diff is relative to it. When the bee project is a folder of a larger repository, a change outside that folder is not seen.
 - A lock that only adds keeps the case history of the earlier criteria revisions. Without that, a worker could add one trivial case, get a new revision with no approval, and rerun until a case that failed on this build passes. Only an approved change starts the history again.
 - The comparison for "only adds" reads the raw plan, so a key that bee does not know also needs approval.
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - The changed-file check compares the candidate with its merge base with the locked `base`, not with `base` itself. A compare that needed `base` as an ancestor left a build on a branch cut before main moved unverifiable for ever, because a later lock keeps `base`. A merge into the build of main commits that are newer than `base` shows their files as unplanned. When main and the branch merged each other there is more than one merge base, and bee unions the changed files of all of them, because the compare from one alone hides files.
 - A feature has one scope item. With two items of one name there is no way to say which one a later lock changed.
+<!-- /bee:not-a-deferral -->
 - A run of an older acceptance policy still counts where it failed. Only its passes are dropped, because a newer rule cannot turn a seen failure into a pass.
 - Open limit: a lock that only adds may add a journey that covers an old criterion, and that journey supplies its own command. It cannot wash out a failure, but it can report a case that no other journey ran.
 
@@ -106,12 +112,18 @@ The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: accepta
 ## The decision of a planned request
 
 - `decide` builds a request and `check` receives one; both reach one judging function. A second path was rejected because a caller could then pick the softer one.
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - A planned request is ordered by arrival, not by `issued_at`. A caller sets `issued_at`, so a time from the future would have made each later decision `stale_result`. The candidate build does the work that time did.
+<!-- /bee:not-a-deferral -->
 - A result that cites a run of another build is stored stale even when the request names the current build, so an old result cannot replace the current verdict.
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - A gate record names no build. A uat approval counts only when it is later than the submit of the current candidate; a context approval confirms a criteria change only when it is later than that change. Cost: an approval given before the submit must be given again.
 - A stored verdict is judged again each time it is printed: superseded build, older criteria, revocation, unconfirmed change, changed or missing run record, and a run newer than the one it rests on. The last one reads `stale_result`: a failing run must not sit unread under an old `verified`. The uat gate and CI are read only by `decide` and `check`, so `show` does not see a later change of them.
+<!-- /bee:not-a-deferral -->
 - A broken run record of any run of the same build blocks that build, because the lost run may hold the other half of an unstable case. The way out is a build with another tree or a new criteria revision.
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - `decide` reads no decline. A user decline reaches a verdict only through a `check` request, and a later `decide` shows the gate state again.
+<!-- /bee:not-a-deferral -->
 - An artifact criterion with no case has no proof that `decide` can build; only a `check` request can cite the file.
 
 ## Reason codes

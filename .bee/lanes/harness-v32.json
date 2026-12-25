@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "harness-v32",
   "mode": "high-risk",
-  "phase": "compounding",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": true
   },
   "summary": "Feature \"harness-v32\" started at phase \"planning\" (lane).",
-  "next_action": "bee close --feature harness-v32",
+  "next_action": "bee close finished \"harness-v32\" — feature is closed.",
   "created_at": "2026-12-25T12:55:58.348Z",
-  "run_state": "done",
+  "run_state": "shaping",
   "waiting_on": null,
   "route": {
     "class": "feature",

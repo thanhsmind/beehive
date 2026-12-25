@@ -55,7 +55,9 @@ All fields are additions. `bee-verdict/1`, `bee-verify-request/1`, `bee-acceptan
 - An entry point has a unique `id` in its feature and exactly one of `cases` or `out_of_scope`. Each case exists in the plan and belongs to a required criterion. Each feature item has at least one entry point with cases.
 - The page is `.bee/verify/verify-app/features/<feature>.md` in the project that the lock reads the harness from. When it exists, each list item below the heading that starts with `How to get to it` must contain the `line` of an entry point of its own: one entry point accounts for one item. Bee compares without regard to case and joins wrapped lines and repeated spaces. If an item has none, the lock is `invalid_plan` and the problem quotes the item. `line` is necessary when the page exists.
 - No page is not an error. The verdict then says `mapped: false` for that feature.
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - The first lock stores `base`, the HEAD commit of the project. Later locks keep it. Bee compares `base` with the candidate. The compare starts at the merge base of `base` and the candidate, so a build on a branch that is older than the locked HEAD still shows all of its own changes. When the two have no common commit, when that commit is the candidate itself, or when an older plan has no `base`, the reason is `scope_unreadable`. An older plan that gets `scope` in a later lock stores the HEAD of that lock as `base` only when no build was submitted yet; after a submit the lock needs `--base <commit>`, and refuses without it. A lock with `--base` always needs approval, and is refused when a `base` exists. When `base` equals the candidate, the reason is `scope_unreadable`, because no change is visible.
+<!-- /bee:not-a-deferral -->
 
 **Lock that only adds.** It needs no `--reason` and no `--approved-by`, its event has `widened: true`, and it does not cause `criteria_change_unconfirmed`. It is true only when each old criterion, journey, harness file, CI rule and scope item is still there with equal content, and the change consists only of: a new criterion with cases; new cases in a criterion; a new journey; a new criterion in `covers`; a new harness path outside each old harness path, when none of its files exists at `base` and none matches a `paths` of the scope; a new feature item; a new entry point with cases; an `out_of_scope` entry point that now has cases. Every other change, also a new file inside an old harness folder, a new `no_effect` item or a new path in an old item, needs approval as before.
 
@@ -68,7 +70,9 @@ All fields are additions. `bee-verdict/1`, `bee-verify-request/1`, `bee-acceptan
 **Result lines.**
 - An evidence file counts only when it is not empty. A `pass` with no evidence file that was kept and counts: the criterion is missing with `case_no_evidence`.
 - A criterion with `"read_back": true`: each `pass` line also has `"read_back":"<file in the evidence folder>"`, which is not empty and whose content differs from each file in `evidence`. If it is absent, not there, empty or the same content: missing with `read_back_missing`. The case in the record and in the verdict shows `read_back` as `{path, sha256}`.
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - A line `{"reset":"failed","after":"<case>","reason":"<text>"}`: this line has no `case` and is a valid line; `after` is information only. Each case on a later line of the same journey is missing with `state_not_reset`, also when it says `fail`. The journey in the record lists `reset_failures`.
+<!-- /bee:not-a-deferral -->
 
 **Policy.** The run record, the run event and the verdict carry `policy`. A pass from a run with another or no policy is missing with `policy_changed`. A stored `verified` verdict from another or no policy shows as `unverified` with `policy_changed`. A stored failure stays.
 

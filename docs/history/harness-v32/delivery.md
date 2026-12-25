@@ -33,7 +33,9 @@ The samples are small. They show no loss of behavior. They do not prove that the
 - P06: an upgrade keeps the cells, gives the new prompts and replaces the old default role descriptions. Codex is not logged in here, so only its rendered prompt was checked.
 - H31: the program part passes. No separate agent case ran for it. In P01, each agent used the control script of the project, changed no driver or feature page and added no file.
 
+<!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 These live runs used the build `152029622`. Later commits changed verdict code, onboarding, the acceptance guide and rule 8, not the worker prompt.
+<!-- /bee:not-a-deferral -->
 
 ## Resources
 
