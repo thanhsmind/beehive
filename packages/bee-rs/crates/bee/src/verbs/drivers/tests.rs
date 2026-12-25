@@ -13377,10 +13377,20 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
 
     fn dispatch_principles_cell(percent: &str, cell_id: &str, role: &str, deps: &str) -> (String, Value) {
         let tmp = tempfile::tempdir().unwrap();
+        dispatch_principles_cell_in(&tmp, percent, cell_id, role, deps)
+    }
+
+    fn dispatch_principles_cell_in(
+        tmp: &tempfile::TempDir,
+        percent: &str,
+        cell_id: &str,
+        role: &str,
+        deps: &str,
+    ) -> (String, Value) {
         let config = format!(
             r#"{{"models":{{"claude":{{"generation":"sonnet"}}}},"principles_holdout_percent":{percent}}}"#
         );
-        let root = repo(&tmp, &config);
+        let root = repo(tmp, &config);
         bundle_fixture(&root);
         w(&root, ".bee/lanes/demo.json", r#"{"feature":"demo","route":{"class":"bugfix"}}"#);
         w(
@@ -13406,7 +13416,8 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
 
     #[test]
     fn a_principles_arm_cell_prompt_carries_the_class_principles() {
-        let (prompt, record) = dispatch_principles_cell("0", "c-1", "code", "[]");
+        let tmp = tempfile::tempdir().unwrap();
+        let (prompt, record) = dispatch_principles_cell_in(&tmp, "0", "c-1", "code", "[]");
         assert_eq!(record["principles_arm"], json!("full"));
         assert!(prompt.contains(PRINCIPLES_HEADER), "{prompt}");
         assert!(prompt.contains("- Principles (class=bugfix)"), "{prompt}");
@@ -13425,7 +13436,9 @@ Finish with: .bee/bin/bee cells finish --id c-golden --outcome "<one line>" --fi
             let when = crate::principles::principle_text(id).unwrap().apply_when;
             assert!(prompt.contains(&format!("  - `{id}` — {when}")), "{id}");
         }
-        assert!(prompt.contains("/.bee/bin/bee' principle show <id> --cell c-1`"), "{prompt}");
+        let bee = tmp.path().join(".bee").join("bin").join("bee");
+        let command = format!("`'{}' principle show <id> --cell c-1`", bee.to_string_lossy());
+        assert!(prompt.contains(&command), "{command}\n{prompt}");
     }
 
     #[test]
