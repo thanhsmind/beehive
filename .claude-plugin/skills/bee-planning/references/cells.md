@@ -243,6 +243,9 @@ the whole suite sets a non-empty `full_suite_reason` on the cell, which
 allows it and stays on the cell. A cell whose change is docs or prose
 carries a parity/pointer check as its `verify`, not a test run at all.
 
+With `acceptance.mode` `observe` or `enforce`, new behavior is proved by its
+journey, not by one test per function (`.bee/expertise/behavior-acceptance.md`).
+
 ## Greenfield init lane
 
 When the repo has no build and the init-lane offer was accepted at

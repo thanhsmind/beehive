@@ -60,3 +60,7 @@ dist/
 
 # nested agent worktrees: each one is a separate checkout
 .claude/worktrees/
+.claude/skills/acceptance/
+.claude/skills/acceptance-web/
+.agents/skills/acceptance/
+.agents/skills/acceptance-web/
