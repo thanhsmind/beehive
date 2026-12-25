@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"ci-result-wait-limit\" started at phase \"exploring\" (lane).",
-  "next_action": "Merge, then the owner accepts",
+  "next_action": "Merged into main at c7e976f; capture what settled, then bee close --feature ci-result-wait-limit, then write the handoff and continue in this session.",
   "created_at": "2026-12-25T02:57:50.423Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -463,13 +463,6 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-25T03:09:08.671Z",
-    "branch": "wt/ci-result-wait-limit",
-    "worktree_id": "ci-result-wait-limit",
-    "uat": "pending",
-    "blocked_by": []
   },
   "last_scribing_run": {
     "feature": "ci-result-wait-limit",
