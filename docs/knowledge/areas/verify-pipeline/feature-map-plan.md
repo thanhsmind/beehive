@@ -11,7 +11,7 @@ bee:
   decisions: [feature-map-dev D1, feature-map-dev D2, feature-map-dev D5, feature-map-dev D8, feature-map-dev D10]
   sources: [docs/history/feature-map-dev/CONTEXT.md]
   authoritative_for: "verify-pipeline: the feature map plan, its gaps and the cost scan"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/map.rs, packages/bee-rs/crates/bee/src/verbs/verify/plan.rs, packages/bee-rs/crates/bee/src/verbs/verify/cost.rs, packages/bee-rs/crates/bee/src/verbs/verify/packages.rs, packages/bee-rs/crates/bee/src/verbs/verify/config.rs, packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verify/run.rs, packages/bee-rs/crates/bee/src/verbs/verify/judge.rs, packages/bee-rs/crates/bee/src/verbs/verify/snapshot.rs, packages/bee-rs/crates/bee/src/verbs/verify/record.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/map.rs, packages/bee-rs/crates/bee/src/verbs/verify/plan.rs, packages/bee-rs/crates/bee/src/verbs/verify/cost.rs, packages/bee-rs/crates/bee/src/verbs/verify/packages.rs, packages/bee-rs/crates/bee/src/verbs/verify/config.rs, packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs]
 ---
 
 # Verify Pipeline — the plan of a change from the feature map
@@ -26,10 +26,20 @@ Read when: `bee verify impact` defers a check you expected, a plan shows `map_we
 - A behavior that the candidate removes together with its files owes nothing, but it then covers only its own paths. It does not cover a shared file it merely depended on, or that file would get neither a duty nor a gap.
 - A page without a block is a `no_data` gap for every change, so a half-filled map never reads as complete.
 
+## Running a check (quick, affected, full)
+
+- A check reuses the process group, scratch folder, owner record, limits and reclaim of the verdict runner, and the tests go through the code of `bee test --affected`. Rejected: a second runner, because a killed run would then need its own reclaim.
+- Every way of not passing is its own `State` value, and one function, `conclude`, makes the conclusion. A state that is new cannot read as a pass by default.
+- `contains` and `absent` look at stdout and stderr, because many test tools print their summary on stderr. `json` and `same_as` look at stdout only.
+- A full suite that is only the fallback stays unstarted also for a change with no code file, so a project with no test map reads `unverified` until `--with-full-tests`.
+- `full` runs the checks of the pages and the `control-*` driver, not the declared test commands.
+- A conclusion of `verified` can rest on no duty: a code change that hits only behaviors with `full` checks owes affected nothing. This follows the contract and is a known weak spot.
+- SIGINT and SIGTERM mark the running and the remaining checks `cancelled` and still write the record. SIGKILL leaves the scratch folder to `bee verdict reclaim`.
+
 ## Boundaries
 
 - `impact` and `upkeep` write nothing, also no timing line.
 - A base is compared only where the pages are tracked by git. A project that ignores `.bee/verify/` gets no weakening check.
-- `verify` in the config is read from the checkout only. A change that drops a required item raises no gap.
+- A required item of `verify` at the base that is absent or different now is kept as a duty and raises `map_weakened`, like a base check.
 - The scan sees text. A script whose path comes from a variable, an import of another module, and compiled code are not followed.
 - `upkeep` reads the pages of the checkout, so an edit counts before its commit. `affected` and `full` plans read HEAD.

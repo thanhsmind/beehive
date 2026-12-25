@@ -46,6 +46,22 @@ pub(crate) struct Gap {
     pub(crate) behavior: Option<String>,
     pub(crate) file: Option<String>,
     pub(crate) detail: String,
+    pub(crate) open: bool,
+}
+
+impl Gap {
+    pub(crate) fn new(kind: GapKind, feature: Option<&str>, behavior: Option<&str>, detail: String) -> Gap {
+        let open = match kind {
+            GapKind::NoData | GapKind::NoCost => false,
+            GapKind::MapMissing | GapKind::PageInvalid | GapKind::StalePath | GapKind::Unmapped | GapKind::NoCheck | GapKind::NoE2eCheck | GapKind::MapWeakened => true,
+        };
+        Gap { kind, feature: feature.map(str::to_string), behavior: behavior.map(str::to_string), file: None, detail, open }
+    }
+
+    pub(crate) fn on(mut self, file: &str) -> Gap {
+        self.file = Some(file.to_string());
+        self
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +72,7 @@ pub(crate) enum Defer {
     CostHigh,
     CostContradicted,
     OverBudget,
+    NotReady,
     FullOnly,
 }
 
@@ -68,7 +85,95 @@ impl Defer {
             Defer::CostHigh => "cost_high",
             Defer::CostContradicted => "cost_contradicted",
             Defer::OverBudget => "over_budget",
+            Defer::NotReady => "not_ready",
             Defer::FullOnly => "full_only",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Fault {
+    Exit,
+    Json,
+    Contains,
+    Absent,
+    SameAs,
+    ResultLine,
+    CaseFailed,
+}
+
+impl Fault {
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Fault::Exit => "expected_exit",
+            Fault::Json => "expected_json",
+            Fault::Contains => "expected_text",
+            Fault::Absent => "unwanted_text",
+            Fault::SameAs => "output_changed",
+            Fault::ResultLine => "result_line_fail",
+            Fault::CaseFailed => "verdict_case_failed",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Doubt {
+    NoExpectation,
+    NoEvidence,
+    ZeroTests,
+    Skipped,
+    ResetFailed,
+    ExpectedFileUnreadable,
+}
+
+impl Doubt {
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Doubt::NoExpectation => "no_expectation",
+            Doubt::NoEvidence => "pass_line_without_evidence",
+            Doubt::ZeroTests => "zero_tests",
+            Doubt::Skipped => "result_line_skip",
+            Doubt::ResetFailed => "reset_failed",
+            Doubt::ExpectedFileUnreadable => "expected_file_unreadable",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Gone {
+    NotRun,
+    Timeout,
+    Cancelled,
+    Signal,
+    StartError,
+    ProgramMissing,
+    LimitHit,
+    CostExceeded,
+    NotReady,
+    CandidateChanged,
+    DirtyCandidate,
+    FullSuiteNotRequested,
+    NoDriver,
+    CaseNotPassed,
+}
+
+impl Gone {
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Gone::NotRun => "not_run",
+            Gone::Timeout => "timeout",
+            Gone::Cancelled => "cancelled",
+            Gone::Signal => "signal",
+            Gone::StartError => "start_error",
+            Gone::ProgramMissing => "program_missing",
+            Gone::LimitHit => "limit_hit",
+            Gone::CostExceeded => "cost_exceeded",
+            Gone::NotReady => "not_ready",
+            Gone::CandidateChanged => "candidate_changed",
+            Gone::DirtyCandidate => "dirty_candidate",
+            Gone::FullSuiteNotRequested => "full_suite_not_requested",
+            Gone::NoDriver => "no_driver",
+            Gone::CaseNotPassed => "verdict_case_not_passed",
         }
     }
 }
@@ -76,15 +181,29 @@ impl Defer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum State {
     Planned,
+    Passed,
+    Failed(Fault),
+    Unjudged(Doubt),
+    Missing(Gone),
     Deferred(Defer),
+}
+
+impl State {
+    pub(crate) fn words(&self) -> (&'static str, Option<&'static str>) {
+        match self {
+            State::Planned => ("planned", None),
+            State::Passed => ("passed", None),
+            State::Failed(why) => ("failed", Some(why.word())),
+            State::Unjudged(why) => ("unjudged", Some(why.word())),
+            State::Missing(why) => ("missing", Some(why.word())),
+            State::Deferred(why) => ("deferred", Some(why.word())),
+        }
+    }
 }
 
 impl Serialize for State {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let (state, reason) = match self {
-            State::Planned => ("planned", None),
-            State::Deferred(why) => ("deferred", Some(why.word())),
-        };
+        let (state, reason) = self.words();
         let mut map = serializer.serialize_map(Some(2))?;
         map.serialize_entry("state", state)?;
         map.serialize_entry("reason", &reason)?;
@@ -145,17 +264,14 @@ pub(crate) struct ItemCost {
 pub(crate) enum Side {
     Base,
     Candidate,
-    Config,
 }
 
 #[derive(Debug, Clone)]
-#[expect(dead_code)]
 pub(crate) struct Spec {
     pub(crate) expect: Vec<Expect>,
     pub(crate) timeout_secs: Option<u64>,
     pub(crate) ready: Option<String>,
     pub(crate) risk: Option<Risk>,
-    pub(crate) side: Side,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -183,7 +299,6 @@ pub(crate) struct Item {
     pub(crate) evidence: Vec<Evidence>,
     pub(crate) reused_from: Option<String>,
     #[serde(skip)]
-    #[expect(dead_code)]
     pub(crate) spec: Spec,
 }
 
@@ -205,6 +320,8 @@ pub(crate) struct Input<'a> {
     pub(crate) candidate_files: &'a BTreeSet<String>,
     pub(crate) base_files: &'a BTreeSet<String>,
     pub(crate) config: &'a Config,
+    pub(crate) base_required: &'a [Required],
+    pub(crate) accepted: bool,
     pub(crate) scan: &'a dyn Fn(&str) -> Vec<Sign>,
 }
 
@@ -258,7 +375,7 @@ impl Input<'_> {
             .filter_map(|file| {
                 let (hit, packages) = if sides.iter().any(|s| any_match(s.block.paths_of(s.behavior), file)) {
                     (Hit::Direct, Vec::new())
-                } else if sides.iter().any(|s| any_match(&s.block.depends_on, file)) {
+                } else if sides.iter().any(|s| any_match(&s.block.depends_on, file) || s.behavior.e2e.as_ref().and_then(|rule| rule.when.as_ref()).is_some_and(|when| any_match(when, file))) {
                     (Hit::Dependency, Vec::new())
                 } else {
                     (Hit::Consumer, consumed(file)?)
@@ -302,7 +419,7 @@ impl Input<'_> {
             exit: None,
             evidence: Vec::new(),
             reused_from: None,
-            spec: Spec { expect: check.expect.clone(), timeout_secs: check.timeout_secs, ready: check.ready.clone(), risk: behavior.risk, side: seen.side },
+            spec: Spec { expect: check.expect.clone(), timeout_secs: check.timeout_secs, ready: check.ready.clone(), risk: behavior.risk },
         }
     }
 
@@ -351,7 +468,7 @@ impl Input<'_> {
         }
         for (item, _) in items {
             match item.state {
-                State::Planned => out.planned.push(item),
+                State::Planned | State::Passed | State::Failed(_) | State::Unjudged(_) | State::Missing(_) => out.planned.push(item),
                 State::Deferred(_) => out.deferred.push(item),
             }
         }
@@ -405,7 +522,7 @@ impl Input<'_> {
     fn feature(&self, changed: &[String], feature: &str, out: &mut Plan) -> BTreeSet<String> {
         let base = block(self.base.get(feature));
         let candidate = block(self.candidate.get(feature));
-        let gap = |kind, behavior: Option<&str>, detail: String| Gap { kind, feature: Some(feature.to_string()), behavior: behavior.map(str::to_string), file: None, detail };
+        let gap = |kind, behavior: Option<&str>, detail: String| Gap::new(kind, Some(feature), behavior, detail);
         let weakened = self.weakened(feature);
         out.gaps.extend(weakened.iter().map(|(id, why)| gap(GapKind::MapWeakened, Some(id), why.clone())));
         let mut ids: Vec<&str> = candidate.into_iter().chain(base).flat_map(|b| b.behaviors.iter().map(|b| b.id.as_str())).collect();
@@ -415,7 +532,7 @@ impl Input<'_> {
         let mut hit_page = false;
         for id in ids {
             let mut sides = Vec::new();
-            for (block, side) in [(candidate, Side::Candidate), (base, Side::Base)] {
+            for (block, side) in [(candidate, Side::Candidate), (base.filter(|_| !self.accepted), Side::Base)] {
                 if let (Some(block), Some(behavior)) = (block, find(block, id)) {
                     sides.push(Seen { block, behavior, side });
                 }
@@ -493,7 +610,7 @@ impl Input<'_> {
             exit: None,
             evidence: Vec::new(),
             reused_from: None,
-            spec: Spec { expect: required.expect.clone(), timeout_secs: required.timeout_secs, ready: None, risk: None, side: Side::Config },
+            spec: Spec { expect: required.expect.clone(), timeout_secs: required.timeout_secs, ready: None, risk: None },
         }
     }
 
@@ -538,7 +655,7 @@ impl Input<'_> {
 pub(crate) fn plan(input: &Input) -> Plan {
     let changed: Vec<String> = input.changed.iter().filter(|f| counts(f)).cloned().collect();
     let mut out = Plan::default();
-    let page_gap = |kind, feature: Option<&String>, detail: String| Gap { kind, feature: feature.cloned(), behavior: None, file: None, detail };
+    let page_gap = |kind, feature: Option<&String>, detail: String| Gap::new(kind, feature.map(String::as_str), None, detail);
     if !input.candidate.values().any(|p| matches!(p.body, Body::Block(_))) {
         out.gaps.push(page_gap(GapKind::MapMissing, None, "no feature page has a bee-map block".to_string()));
     }
@@ -556,10 +673,22 @@ pub(crate) fn plan(input: &Input) -> Plan {
     }
     let code: Vec<&String> = changed.iter().filter(|f| is_code_path(f)).collect();
     for file in code.iter().filter(|f| !covered.contains(**f)) {
-        out.gaps.push(Gap { kind: GapKind::Unmapped, feature: None, behavior: None, file: Some((*file).clone()), detail: "no behavior covers this changed code file".to_string() });
+        out.gaps.push(Gap::new(GapKind::Unmapped, None, None, "no behavior covers this changed code file".to_string()).on(file));
     }
     let mut forced = BTreeSet::new();
-    for required in &input.config.required {
+    let mut duties: Vec<(&Required, bool)> = input.config.required.iter().map(|r| (r, false)).collect();
+    for was in input.base_required {
+        let now = input.config.required.iter().find(|r| r.id == was.id);
+        if now.is_some_and(|now| now.keeps(was)) {
+            continue;
+        }
+        let change = if now.is_some() { "different" } else { "absent" };
+        out.gaps.push(Gap::new(GapKind::MapWeakened, None, Some(&was.id), format!("the required item of the config is {change}")));
+        if !input.accepted {
+            duties.push((was, now.is_some()));
+        }
+    }
+    for (required, second) in duties {
         let applies = input.stage == Stage::Full
             || match &required.when {
                 Some(when) => changed.iter().any(|f| any_match(when, f)),
@@ -569,14 +698,22 @@ pub(crate) fn plan(input: &Input) -> Plan {
             continue;
         }
         let mut item = input.required_item(required);
+        if second {
+            item.check = format!("{}@base", required.id);
+        }
         if required.stage == Stage::Quick {
-            forced.insert(required.id.clone());
+            forced.insert(item.check.clone());
         }
         if required.stage == Stage::Full && input.stage != Stage::Full {
             item.state = State::Deferred(Defer::FullOnly);
             out.deferred.push(item);
         } else {
             out.planned.push(item);
+        }
+    }
+    for gap in &mut out.gaps {
+        if (gap.kind == GapKind::MapMissing && code.is_empty()) || (gap.kind == GapKind::MapWeakened && input.accepted) {
+            gap.open = false;
         }
     }
     if input.stage == Stage::Quick {

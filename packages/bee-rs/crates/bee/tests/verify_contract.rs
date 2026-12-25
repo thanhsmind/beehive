@@ -273,3 +273,225 @@ fn impact_and_upkeep_write_nothing() {
     project.write(".bee/verdict-runs/run-1/record.json", r#"{"schema":"bee-verify/1","stage":"full","conclusion":"rejected"}"#);
     assert_eq!(project.bee(&["verify", "upkeep"]).status.code(), Some(1));
 }
+
+impl Project {
+    fn verify(&self, args: &[&str]) -> (Value, i32) {
+        let out = self.command(args).output().unwrap();
+        let report = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)));
+        (report, out.status.code().unwrap())
+    }
+
+    fn command(&self, args: &[&str]) -> Command {
+        let outside = self.root.parent().unwrap();
+        std::fs::create_dir_all(outside.join("tmp")).unwrap();
+        let path = format!("{}:{}", outside.join("bin").display(), std::env::var("PATH").unwrap());
+        let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+        command
+            .arg("verify")
+            .args(args)
+            .arg("--json")
+            .current_dir(&self.root)
+            .env("HOME", outside)
+            .env("TMPDIR", outside.join("tmp"))
+            .env("PATH", path)
+            .env("BEEHIVE_CONFIG_DIR", outside.join("config"));
+        command
+    }
+
+    fn starts(&self) -> usize {
+        std::fs::read_to_string(self.root.parent().unwrap().join("starts")).unwrap_or_default().lines().count()
+    }
+
+    fn scratch_left(&self) -> usize {
+        std::fs::read_dir(self.root.parent().unwrap().join("tmp")).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("bee-acceptance-")).count()
+    }
+}
+
+fn states(report: &Value, list: &str) -> Vec<String> {
+    report[list]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| format!("{} {} {}", i["check"].as_str().unwrap(), i["state"].as_str().unwrap(), i["reason"].as_str().unwrap_or("-")))
+        .collect()
+}
+
+const COUNTED: &str = "echo start >> ../starts; cat list.txt";
+
+fn listing() -> Value {
+    let mut one = check("list", COUNTED);
+    one["expect"] = json!([{"contains": "w1"}, {"same_as": "expected.txt"}]);
+    one
+}
+
+fn listed(checks: Vec<Value>) -> Project {
+    let project = Project::new();
+    project.write("list.txt", "w1 idle\n");
+    project.write("expected.txt", "w1 idle\n");
+    project.map(&approve(checks));
+    project.branch();
+    project.write("packages/ui/index.js", "export default 2\n");
+    project
+}
+
+#[test]
+fn quick_judges_the_expectation_and_reuses_only_the_same_content() {
+    let mut silent = check("silent", "true");
+    silent.as_object_mut().unwrap().remove("expect");
+    let mut journey = check("journey", "echo start >> ../starts");
+    journey["method"] = json!("e2e");
+    let project = listed(vec![listing(), journey]);
+
+    let (first, code) = project.verify(&["quick"]);
+    assert_eq!((first["conclusion"].as_str(), code), (Some("local_pass"), 0), "{first}");
+    assert_eq!(states(&first, "planned"), ["list passed -"]);
+    assert_eq!(states(&first, "deferred"), ["journey deferred needs_e2e"]);
+    assert_eq!(project.starts(), 1);
+
+    project.commit();
+    let (again, _) = project.verify(&["quick"]);
+    assert_eq!(again["planned"][0]["reused_from"], first["run_id"], "{again}");
+    assert_eq!(project.starts(), 1);
+
+    project.write("list.txt", "w1 busy\n");
+    let (wrong, code) = project.verify(&["quick"]);
+    assert_eq!((wrong["conclusion"].as_str(), code), (Some("local_fail"), 1), "{wrong}");
+    assert_eq!(states(&wrong, "planned"), ["list failed output_changed"]);
+    assert_eq!(project.starts(), 2);
+
+    let quiet = listed(vec![silent]);
+    let (unjudged, code) = quiet.verify(&["quick"]);
+    assert_eq!((unjudged["conclusion"].as_str(), code), (Some("local_incomplete"), 3), "{unjudged}");
+    assert_eq!(states(&unjudged, "planned"), ["silent unjudged no_expectation"]);
+    assert_eq!(project.scratch_left(), 0);
+}
+
+#[test]
+fn affected_names_what_did_not_run_and_does_not_start_a_fallback_suite() {
+    let project = listed(vec![listing()]);
+    git(&project.root, &["checkout", "-q", "main"]);
+    project.write(".bee/config.json", r#"{"commands":{"test":"echo start >> ../starts"}}"#);
+    git(&project.root, &["commit", "-q", "-m", "tests", ".bee/config.json"]);
+    git(&project.root, &["checkout", "-q", "work"]);
+    git(&project.root, &["rebase", "-q", "--autostash", "main"]);
+    project.commit();
+    project.write("packages/ui/index.js", "export default 3\n");
+
+    let (dirty, code) = project.verify(&["affected", "--base", "main"]);
+    assert_eq!((dirty["conclusion"].as_str(), code), (Some("unverified"), 3), "{dirty}");
+    assert_eq!(states(&dirty, "planned"), ["list missing dirty_candidate"]);
+    assert_eq!(project.starts(), 0);
+
+    project.commit();
+
+    let (missing, code) = project.verify(&["affected", "--base", "main"]);
+    assert_eq!((missing["conclusion"].as_str(), code), (Some("unverified"), 3), "{missing}");
+    assert_eq!(states(&missing, "missing"), ["tests missing full_suite_not_requested"]);
+    assert_eq!(project.starts(), 1);
+
+    let (asked, code) = project.verify(&["affected", "--base", "main", "--with-full-tests", "no map"]);
+    assert_eq!((asked["conclusion"].as_str(), code), (Some("verified"), 0), "{asked}");
+    assert_eq!(project.starts(), 2);
+
+    project.write("list.txt", "w2\n");
+    project.commit();
+    let (wrong, code) = project.verify(&["affected", "--base", "main"]);
+    assert_eq!((wrong["conclusion"].as_str(), code), (Some("rejected"), 1), "{wrong}");
+}
+
+#[test]
+fn a_stack_that_only_shows_while_it_runs_ends_the_quick_check() {
+    let project = listed(vec![check("hidden", "d=dock; ${d}er compose up; echo ok")]);
+    let bin = project.root.parent().unwrap().join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(bin.join("docker"), "#!/bin/sh\nsleep 20\n").unwrap();
+    std::fs::set_permissions(bin.join("docker"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+
+    let (report, code) = project.verify(&["quick"]);
+    if cfg!(target_os = "linux") {
+        assert_eq!(states(&report, "planned"), ["hidden missing cost_exceeded"], "{report}");
+        assert_eq!(code, 3);
+        assert_eq!(report["cost"]["environments"]["stack"], 1);
+    }
+}
+
+#[test]
+fn a_cancel_passes_nothing_and_a_kill_leaves_nothing_after_reclaim() {
+    let project = listed(vec![check("slow", "echo start >> ../starts; sleep 20; echo ok")]);
+    for (signal, code) in [("-TERM", Some(3)), ("-KILL", None)] {
+        let before = project.starts();
+        let child = project.command(&["quick"]).stdout(std::process::Stdio::piped()).spawn().unwrap();
+        while project.starts() == before {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(Command::new("kill").args([signal, &child.id().to_string()]).status().unwrap().success());
+        let out = child.wait_with_output().unwrap();
+        assert_eq!(out.status.code(), code);
+        if code.is_some() {
+            let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+            assert_eq!(states(&report, "planned"), ["slow missing cancelled"], "{report}");
+        }
+    }
+    assert_eq!(project.scratch_left(), 1);
+    let bait = project.root.parent().unwrap().join("tmp/bee-acceptance-other");
+    std::fs::create_dir_all(&bait).unwrap();
+    assert!(project.bee(&["verdict", "reclaim"]).status.success());
+    assert_eq!(project.scratch_left(), 1);
+    assert!(bait.is_dir());
+}
+
+#[test]
+fn a_duty_with_verdict_cases_runs_once_and_the_conclusion_is_the_lower_one() {
+    let project = listed(vec![listing()]);
+    project.write(".bee/config.json", r#"{"acceptance":{"mode":"observe"}}"#);
+    let lines = project.root.parent().unwrap().join("lines");
+    git(&project.root, &["checkout", "-q", "main"]);
+    project.write(
+        "journeys/replay.sh",
+        &format!("printf 'seen\\n' > \"$BEE_ACCEPTANCE_EVIDENCE/note.txt\"\ncat '{}' >> \"$BEE_ACCEPTANCE_RESULTS\"\n", lines.display()),
+    );
+    let plan = json!({
+        "schema": "bee-acceptance-plan/1", "request_id": "req-1", "project": "sample", "goal_id": "g", "task_id": "t", "feature": "approve",
+        "profile": "code", "goal": "the list is right", "author": "verifier", "uat_required": false,
+        "criteria": [{"criterion_id": "AC-01", "text": "the list is right", "required": true, "evidence_kind": "e2e", "cases": ["one"]}],
+        "scope": [{"feature": "approve", "paths": ["packages/ui/**"], "entry_points": [{"id": "list", "line": "Approve button", "cases": ["one"]}]}],
+        "harness": ["journeys"],
+        "journeys": [{"id": "J1", "command": "sh journeys/replay.sh", "covers": ["AC-01"], "timeout_secs": 60}],
+    });
+    std::fs::write(project.root.parent().unwrap().join("plan.json"), plan.to_string()).unwrap();
+    git(&project.root, &["add", "journeys"]);
+    git(&project.root, &["commit", "-q", "-m", "harness", "journeys"]);
+    git(&project.root, &["checkout", "-q", "work"]);
+    git(&project.root, &["rebase", "-q", "--autostash", "main"]);
+    project.commit();
+    let locked = project.bee(&["verdict", "plan", "lock", "--file", "../plan.json"]);
+    assert!(locked.status.success(), "{}{}", String::from_utf8_lossy(&locked.stdout), String::from_utf8_lossy(&locked.stderr));
+
+    for (outcome, conclusion, state, code) in [("pass", "verified", "list passed -", 0), ("fail", "rejected", "list failed verdict_case_failed", 1)] {
+        let line = json!({"case": "one", "outcome": outcome, "expected": "a", "actual": outcome, "evidence": ["note.txt"], "reproduce": "sh journeys/replay.sh"});
+        std::fs::write(&lines, format!("{line}\n")).unwrap();
+        project.write("packages/ui/index.js", &format!("export default '{outcome}'\n"));
+        project.commit();
+        let (report, exit) = project.verify(&["affected", "--base", "main", "--request-id", "req-1"]);
+        assert_eq!((report["conclusion"].as_str(), exit), (Some(conclusion), code), "{report}");
+        assert_eq!(states(&report, "planned"), [state]);
+        assert_eq!(project.starts(), 0);
+    }
+}
+
+#[test]
+fn full_drives_the_pages_with_no_block_and_upkeep_reads_its_failure() {
+    let project = listed(vec![listing()]);
+    project.write(".bee/verify/verify-app/features/bare.md", "# Bare\n");
+    project.write(".bee/verify/verify-app/control-app", "#!/bin/sh\necho \"$@\"\nexit 4\n");
+    let script = project.root.join(".bee/verify/verify-app/control-app");
+    std::fs::set_permissions(script, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    project.commit();
+
+    let (report, code) = project.verify(&["full"]);
+    assert_eq!((report["conclusion"].as_str(), code), (Some("rejected"), 1), "{report}");
+    assert_eq!(states(&report, "planned"), ["list passed -", "drive-full failed expected_exit"]);
+    assert_eq!(project.verify(&["upkeep"]).1, 1);
+    assert_eq!(project.bee(&["verify", "affected"]).status.code(), Some(2));
+    assert_eq!(project.bee(&["verify", "quick", "--check", "approve/list"]).status.code(), Some(2));
+}

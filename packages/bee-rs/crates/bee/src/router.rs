@@ -103,6 +103,9 @@ pub const PORTED: &[&str] = &[
     "deep-verify start|range|record|void|check",
     "plan check [--feature <slug>] [--json]",
     "verify impact [--stage quick|affected|full] [--base <ref>] [--files <a,b>] [--json]",
+    "verify quick [--base <ref>] [--files <a,b>] [--check <feature>/<check> --reason <text>] [--json]",
+    "verify affected --base <ref> [--request-id <id>] [--with-full-tests <reason>] [--accept-map-change <reason> --approved-by <name>] [--fresh] [--json]",
+    "verify full [--base <ref>] [--fresh] [--json]",
     "verify upkeep [--base <ref>] [--json]",
     "design gate [--write] [--json]",
     // R3 wave 3

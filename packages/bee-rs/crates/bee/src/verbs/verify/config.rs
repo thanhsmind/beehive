@@ -44,6 +44,13 @@ pub(crate) struct Required {
     pub(crate) when: Option<Vec<Pattern>>,
 }
 
+impl Required {
+    pub(crate) fn keeps(&self, base: &Required) -> bool {
+        let when = |r: &Required| r.when.as_ref().map(|w| w.iter().map(|p| p.text.clone()).collect::<BTreeSet<_>>());
+        self.stage == base.stage && self.run == base.run && self.expect == base.expect && self.cost == base.cost && self.timeout_secs == base.timeout_secs && when(self) == when(base)
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Budget {
     pub(crate) quick_secs: u64,

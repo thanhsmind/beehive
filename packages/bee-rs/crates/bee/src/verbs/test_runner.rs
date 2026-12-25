@@ -419,6 +419,54 @@ pub(crate) fn declared_test_commands(root: &Path) -> Option<Vec<String>> {
     if cleaned.is_empty() { None } else { Some(cleaned) }
 }
 
+pub(crate) struct Affected {
+    commands: Vec<String>,
+    scope: RecordScope,
+    pub(crate) full_reason: Option<String>,
+    pub(crate) requested: bool,
+}
+
+impl Affected {
+    pub(crate) fn commands(&self) -> &[String] {
+        &self.commands
+    }
+}
+
+pub(crate) fn affected(root: &Path, base: &str) -> Option<Affected> {
+    let request = Request::Affected { base: base.to_string(), committed: true, dry_run: false };
+    match plan(root, &request) {
+        Plan::Undeclared | Plan::Nothing(_) => None,
+        Plan::Run { commands, scope } => {
+            let (full_reason, requested) = match &scope {
+                RecordScope::Fallback { files, reason, .. } => (Some(reason.clone()), crate::verbs::test_impact::full_is_requested(&read_config_raw(root), files)),
+                RecordScope::Declared | RecordScope::Affected { .. } => (None, false),
+            };
+            Some(Affected { commands, scope, full_reason, requested })
+        }
+    }
+}
+
+pub(crate) enum Ran {
+    Green,
+    Red,
+    Unstarted,
+}
+
+pub(crate) fn run_affected(root: &Path, selected: &Affected) -> Result<Ran, String> {
+    let shell = posix_shell().ok_or("no POSIX shell to run the tests with")?;
+    ensure_dir(&root.join(".bee").join("logs")).map_err(|e| e.to_string())?;
+    let run = run_recorded(root, &selected.commands, shell, &selected.scope);
+    if let Some(why) = run.write_error {
+        return Err(why);
+    }
+    let unstarted = run.commands.iter().any(|c| c.failure_excerpt.is_some() && c.exit.is_none_or(|code| code >= 126));
+    Ok(match (run.green, unstarted) {
+        (true, _) => Ran::Green,
+        (false, true) => Ran::Unstarted,
+        (false, false) => Ran::Red,
+    })
+}
+
 // ── runner (test-runner.mjs runDeclaredTests) ──────────────────────────────
 
 struct CommandResult {
@@ -572,7 +620,7 @@ fn strip_ansi(text: &str) -> String {
     plain
 }
 
-fn output_ran_zero_tests(output: &str) -> bool {
+pub(crate) fn output_ran_zero_tests(output: &str) -> bool {
     let plain = strip_ansi(output);
     [libtest_tests_run, go_tests_run, node_tests_run, jest_or_vitest_tests_run, pytest_tests_run]
         .iter()

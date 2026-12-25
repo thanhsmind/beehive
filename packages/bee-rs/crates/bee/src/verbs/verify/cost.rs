@@ -183,6 +183,19 @@ fn signs_at(tokens: &[String], at: usize) -> Vec<Start> {
     out
 }
 
+pub(crate) fn process_starts(argv: &[String]) -> Vec<Start> {
+    let titled;
+    let argv = match argv {
+        [one] if one.contains(' ') => {
+            titled = one.split_whitespace().map(str::to_string).collect::<Vec<_>>();
+            &titled
+        }
+        _ => argv,
+    };
+    let interpreted = argv.first().is_some_and(|w| matches!(base_name(w), "sh" | "bash" | "dash" | "zsh" | "node" | "python" | "python3" | "ruby" | "env"));
+    (0..argv.len().min(if interpreted { 2 } else { 1 })).flat_map(|at| signs_at(argv, at)).collect()
+}
+
 fn comment(line: &str) -> bool {
     let line = line.trim_start();
     line.starts_with('#') || line.starts_with("//") || line.starts_with("/*") || line.starts_with("* ")

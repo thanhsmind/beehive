@@ -327,7 +327,7 @@ pub(super) struct HarnessFile {
     pub executable: bool,
 }
 
-pub(super) fn digest(bytes: &[u8]) -> String {
+pub(crate) fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 

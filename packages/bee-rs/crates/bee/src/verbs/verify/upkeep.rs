@@ -41,7 +41,7 @@ fn plain(text: &str) -> String {
 
 fn page_gaps(feature: &str, page: &Page) -> Vec<Gap> {
     let Body::Block(block) = &page.body else { return Vec::new() };
-    let gap = |kind, behavior: Option<&str>, detail: String| Gap { kind, feature: Some(feature.to_string()), behavior: behavior.map(str::to_string), file: None, detail };
+    let gap = |kind, behavior: Option<&str>, detail: String| Gap::new(kind, Some(feature), behavior, detail);
     let mut out = Vec::new();
     let entries: Vec<String> = page.entries.iter().map(|e| plain(e)).collect();
     let lines: Vec<String> = block.behaviors.iter().filter_map(|b| b.line.as_deref()).map(plain).collect();

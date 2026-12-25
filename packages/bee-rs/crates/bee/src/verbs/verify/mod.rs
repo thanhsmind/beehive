@@ -1,8 +1,12 @@
 mod config;
 mod cost;
+mod judge;
 mod map;
 mod packages;
 mod plan;
+mod record;
+mod run;
+mod snapshot;
 mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
@@ -46,6 +50,12 @@ pub(crate) struct Request {
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Conclusion {
+    LocalPass,
+    LocalFail,
+    LocalIncomplete,
+    Verified,
+    Unverified,
+    Rejected,
     Clean,
     Regression,
     ChangesNeeded,
@@ -54,9 +64,31 @@ pub(crate) enum Conclusion {
 impl Conclusion {
     fn exit(self) -> u8 {
         match self {
-            Conclusion::Clean => 0,
-            Conclusion::Regression => EXIT_REGRESSION,
-            Conclusion::ChangesNeeded => EXIT_CHANGES_NEEDED,
+            Conclusion::LocalPass | Conclusion::Verified | Conclusion::Clean => 0,
+            Conclusion::LocalFail | Conclusion::Rejected | Conclusion::Regression => EXIT_REGRESSION,
+            Conclusion::LocalIncomplete | Conclusion::Unverified | Conclusion::ChangesNeeded => EXIT_CHANGES_NEEDED,
+        }
+    }
+
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Conclusion::LocalPass => "local_pass",
+            Conclusion::LocalFail => "local_fail",
+            Conclusion::LocalIncomplete => "local_incomplete",
+            Conclusion::Verified => "verified",
+            Conclusion::Unverified => "unverified",
+            Conclusion::Rejected => "rejected",
+            Conclusion::Clean => "clean",
+            Conclusion::Regression => "regression",
+            Conclusion::ChangesNeeded => "changes_needed",
+        }
+    }
+
+    fn lower(self, verification: &str) -> Conclusion {
+        match (self, verification) {
+            (Conclusion::Rejected, _) | (_, "rejected") => Conclusion::Rejected,
+            (Conclusion::Verified, "verified") => Conclusion::Verified,
+            _ => Conclusion::Unverified,
         }
     }
 }
@@ -75,12 +107,33 @@ pub(crate) struct MapReport {
     pub(crate) gaps: Vec<Gap>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TestState {
+    NotNeeded,
+    Green,
+    Red,
+    Missing(plan::Gone),
+}
+
+impl Serialize for TestState {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            TestState::NotNeeded => "not_needed",
+            TestState::Green => "green",
+            TestState::Red => "red",
+            TestState::Missing(why) => why.word(),
+        })
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub(crate) struct Tests {
     pub(crate) selection: &'static str,
     pub(crate) commands: Vec<String>,
     pub(crate) reason: Option<String>,
     pub(crate) requested: bool,
+    pub(crate) state: Option<TestState>,
+    pub(crate) reused_from: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -94,6 +147,8 @@ pub(crate) struct CostReport {
 pub(crate) struct Report {
     pub(crate) schema: &'static str,
     pub(crate) stage: &'static str,
+    #[serde(skip)]
+    pub(crate) kind: Stage,
     pub(crate) run_id: Option<String>,
     pub(crate) project: String,
     pub(crate) base: Option<String>,
@@ -247,25 +302,69 @@ fn tests(root: &Path, base: Option<&str>, changed: &[String]) -> Tests {
     let empty = serde_json::Map::new();
     let config = raw.as_object().unwrap_or(&empty);
     let requested = test_impact::full_is_requested(config, changed);
-    let full = |reason: String| Tests { selection: "full", commands: declared.clone(), reason: Some(reason), requested };
+    let listed = |selection, commands, reason, requested| Tests { selection, commands, reason, requested, state: None, reused_from: None };
+    let full = |reason: String| listed("full", declared.clone(), Some(reason), requested);
     if declared.is_empty() {
-        return Tests { selection: "nothing", commands: Vec::new(), reason: Some("the project declares no test command".to_string()), requested: false };
+        return listed("nothing", Vec::new(), Some("the project declares no test command".to_string()), false);
     }
     if base.is_none() {
         return full("the base cannot be read".to_string());
     }
     match test_impact::select(config, &declared, changed) {
-        Selection::Nothing => Tests { selection: "nothing", commands: Vec::new(), reason: None, requested: false },
-        Selection::Affected { commands } => Tests { selection: "affected", commands, reason: None, requested: false },
+        Selection::Nothing => listed("nothing", Vec::new(), None, false),
+        Selection::Affected { commands } => listed("affected", commands, None, false),
         Selection::Full { reason } => full(reason),
     }
 }
 
 pub(crate) fn plan_for(root: &Path, request: &Request) -> Result<Report, Refusal> {
-    plan_in(root, request, None)
+    plan_in(root, request, None, false)
 }
 
-fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Report, Refusal> {
+fn static_starts(root: &Path, command: &str) -> BTreeSet<map::Start> {
+    let checkout = Checkout { root };
+    let read = |path: &str| checkout.read(&Tree::Worktree, path);
+    cost::scan(command, &Project { read: &read, package_dir: &|_| None }).into_iter().map(|sign| sign.start).collect()
+}
+
+fn driver(candidate: &Pages, files: &BTreeSet<String>) -> Option<plan::Item> {
+    let bare: Vec<&str> = candidate.iter().filter(|(_, page)| matches!(page.body, Body::NoData)).map(|(name, _)| name.as_str()).collect();
+    if bare.is_empty() {
+        return None;
+    }
+    let home = PAGE_DIR.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let scripts: Vec<&String> = files.iter().filter(|f| f.strip_prefix(home).and_then(|f| f.strip_prefix('/')).is_some_and(|f| f.starts_with("control-") && !f.contains('/'))).collect();
+    let run = match scripts.as_slice() {
+        [one] => format!("./{one} drive --full"),
+        _ => String::new(),
+    };
+    Some(plan::Item {
+        feature: None,
+        behavior: "drive".to_string(),
+        entry: None,
+        criteria: Vec::new(),
+        check: "drive-full".to_string(),
+        method: Some(map::Method::E2e),
+        run,
+        observe: Some(format!("the pages with no block: {}", bare.join(", "))),
+        why: plan::Why { hit: plan::Hit::Full, file: None, packages: Vec::new() },
+        cost: plan::ItemCost { secs: None, starts: None, basis: "unknown".to_string() },
+        state: plan::State::Planned,
+        actual_ms: None,
+        exit: None,
+        evidence: Vec::new(),
+        reused_from: None,
+        spec: plan::Spec { expect: Vec::new(), timeout_secs: None, ready: None, risk: None },
+    })
+}
+
+fn base_required(checkout: &Checkout, base: &str) -> Vec<config::Required> {
+    let text = checkout.read(&Tree::Commit(base.to_string()), ".bee/config.json");
+    let value: Option<Value> = text.and_then(|text| serde_json::from_str(&text).ok());
+    value.and_then(|value| config::parse(value.get("verify")).ok()).map(|config| config.required).unwrap_or_default()
+}
+
+fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool) -> Result<Report, Refusal> {
     let config = config_of(root)?;
     let checkout = Checkout { root };
     let (base, changed) = checkout.base_and_changes(request)?;
@@ -298,7 +397,10 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Re
             .or_insert_with(|| cost::scan(command, &Project { read: &read, package_dir: &package_dir }))
             .clone()
     };
+    let was_required = base.as_deref().map(|rev| base_required(&checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
+        base_required: &was_required,
+        accepted,
         stage: request.stage,
         changed: &changed,
         base: &base_pages,
@@ -311,7 +413,14 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Re
     });
     unreadable.sort();
     unreadable.dedup();
-    planned.gaps.extend(unreadable.into_iter().map(|file| Gap { kind: GapKind::NoData, feature: None, behavior: None, detail: "the package manifest cannot be read".to_string(), file: Some(file) }));
+    planned.gaps.extend(unreadable.into_iter().map(|file| {
+        let mut gap = Gap::new(GapKind::NoData, None, None, "the package manifest cannot be read".to_string()).on(&file);
+        gap.open = true;
+        gap
+    }));
+    if request.stage == Stage::Full {
+        planned.planned.extend(driver(&candidate, &candidate_files));
+    }
     let has_block = candidate.values().any(|p| matches!(p.body, Body::Block(_)));
     let state = match (has_block, planned.gaps.is_empty()) {
         (false, _) => MapState::Missing,
@@ -324,6 +433,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Re
     Ok(Report {
         schema: SCHEMA,
         stage: request.stage.word(),
+        kind: request.stage,
         run_id: None,
         project: root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
         base,
@@ -347,7 +457,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Re
 }
 
 fn upkeep_for(root: &Path, store: &Path, base: Option<String>) -> Result<Report, Refusal> {
-    let mut report = plan_in(root, &Request { stage: Stage::Full, base, files: None }, Some(Tree::Worktree))?;
+    let mut report = plan_in(root, &Request { stage: Stage::Full, base, files: None }, Some(Tree::Worktree), false)?;
     let checkout = Checkout { root };
     let files = checkout.files(&Tree::Worktree);
     for gap in upkeep::quality(&checkout.pages(&Tree::Worktree, &files)) {
@@ -381,9 +491,9 @@ fn upkeep_for(root: &Path, store: &Path, base: Option<String>) -> Result<Report,
 
 fn item_line(item: &Item) -> String {
     let secs = item.cost.secs.map_or_else(|| "?s".to_string(), |s| format!("{s}s"));
-    let reason = match &item.state {
-        plan::State::Planned => String::new(),
-        plan::State::Deferred(why) => format!("  deferred: {}", why.word()),
+    let reason = match item.state.words() {
+        ("planned", _) => String::new(),
+        (state, why) => format!("  {state}{}", why.map_or_else(String::new, |w| format!(": {w}"))),
     };
     let basis = if item.cost.basis == "declared" { String::new() } else { format!("  cost {}", item.cost.basis) };
     let observe = item.observe.as_deref().map_or_else(String::new, |o| format!("\n    observe: {o}"));
@@ -394,12 +504,7 @@ fn text(report: &Report) -> String {
     let base = report.base.as_deref().map_or("none", |b| b.get(..12).unwrap_or(b));
     let mut lines = vec![format!("verify stage {}: base {base}, {} changed file(s)", report.stage, report.files.len())];
     if let Some(conclusion) = report.conclusion {
-        let word = match conclusion {
-            Conclusion::Clean => "clean",
-            Conclusion::Regression => "regression",
-            Conclusion::ChangesNeeded => "changes_needed",
-        };
-        lines.push(format!("conclusion: {word}"));
+        lines.push(format!("conclusion: {}", conclusion.word()));
         lines.extend(report.reasons.iter().map(|r| format!("  {r}")));
     }
     for (title, items) in [("planned", &report.planned), ("deferred", &report.deferred)] {
@@ -416,30 +521,76 @@ fn text(report: &Report) -> String {
         lines.push(format!("tests: {}{reason}", tests.selection));
         lines.extend(tests.commands.iter().map(|c| format!("  {c}")));
     }
+    lines.extend(report.next.iter().map(|n| format!("next: {n}")));
+    if let Some(run_id) = report.run_id.as_ref().filter(|_| report.snapshot.is_some()) {
+        lines.push(format!("record: .bee/verdict-runs/{run_id}/record.json"));
+    }
     lines.join("\n")
 }
 
-#[derive(Debug, PartialEq)]
 enum Cmd {
-    Impact { stage: Stage, base: Option<String>, files: Option<Vec<String>>, json: bool },
-    Upkeep { base: Option<String>, json: bool },
+    Impact { stage: Stage, base: Option<String>, files: Option<Vec<String>> },
+    Upkeep { base: Option<String> },
+    Run(run::Options),
 }
 
-fn parse(args: &[OsString]) -> Option<Cmd> {
+fn list(word: &str) -> Vec<String> {
+    word.split(',').map(str::to_string).collect()
+}
+
+fn parse(args: &[OsString]) -> Option<(Cmd, bool)> {
     let words: Vec<&str> = args.iter().map(|a| a.to_str()).collect::<Option<_>>()?;
-    let ["verify", verb @ ("impact" | "upkeep"), rest @ ..] = words.as_slice() else { return None };
-    let (mut json, mut stage, mut base, mut files) = (false, Stage::Quick, None, None);
+    let ["verify", verb @ ("impact" | "upkeep" | "quick" | "affected" | "full"), rest @ ..] = words.as_slice() else { return None };
+    let (mut json, mut fresh, mut stage) = (false, false, Stage::Quick);
+    let mut flags: BTreeMap<&str, String> = BTreeMap::new();
+    let known: &[&str] = match *verb {
+        "impact" => &["--base", "--stage", "--files"],
+        "quick" => &["--base", "--files", "--check", "--reason"],
+        "affected" => &["--base", "--request-id", "--with-full-tests", "--accept-map-change", "--approved-by"],
+        _ => &["--base"],
+    };
     let mut rest = rest.iter();
     while let Some(word) = rest.next() {
         match *word {
             "--json" => json = true,
-            "--base" => base = Some(rest.next()?.to_string()),
-            "--stage" if *verb == "impact" => stage = Stage::parse(rest.next()?)?,
-            "--files" if *verb == "impact" => files = Some(rest.next()?.split(',').map(str::to_string).collect()),
+            "--fresh" if matches!(*verb, "affected" | "full") => fresh = true,
+            flag if known.contains(&flag) => {
+                let value = rest.next().filter(|v| !v.trim().is_empty())?;
+                flags.insert(flag, value.to_string());
+            }
             _ => return None,
         }
     }
-    Some(if *verb == "impact" { Cmd::Impact { stage, base, files, json } } else { Cmd::Upkeep { base, json } })
+    let mut take = |flag: &str| flags.remove(flag);
+    let base = take("--base");
+    let cmd = match *verb {
+        "impact" => {
+            if let Some(word) = take("--stage") {
+                stage = Stage::parse(&word)?;
+            }
+            Cmd::Impact { stage, base, files: take("--files").map(|f| list(&f)) }
+        }
+        "upkeep" => Cmd::Upkeep { base },
+        verb => {
+            let stage = Stage::parse(verb)?;
+            if stage == Stage::Affected && base.is_none() {
+                return None;
+            }
+            let forced = match (take("--check"), take("--reason")) {
+                (Some(check), Some(reason)) => Some((check, reason)),
+                (None, None) => None,
+                _ => return None,
+            };
+            let accepted = match (take("--accept-map-change"), take("--approved-by")) {
+                (Some(reason), Some(by)) => Some((reason, by)),
+                (None, None) => None,
+                _ => return None,
+            };
+            let files = take("--files").map(|f| list(&f));
+            Cmd::Run(run::Options { stage, base, files, forced, request_id: take("--request-id"), full_tests: take("--with-full-tests"), fresh, accepted })
+        }
+    };
+    Some((cmd, json))
 }
 
 fn fail(kind: &str, message: &str, json: bool) -> ExitCode {
@@ -452,17 +603,19 @@ fn fail(kind: &str, message: &str, json: bool) -> ExitCode {
 }
 
 pub fn try_native(args: &[OsString], _t0: Instant) -> Option<ExitCode> {
-    let cmd = parse(args)?;
-    let json = match &cmd {
-        Cmd::Impact { json, .. } | Cmd::Upkeep { json, .. } => *json,
+    let Some((cmd, json)) = parse(args) else {
+        let [group, verb, rest @ ..] = args else { return None };
+        let known = group == "verify" && ["impact", "quick", "affected", "full", "upkeep"].iter().any(|v| verb == v);
+        return known.then(|| fail("usage", "wrong or missing flags; see bee verify --help", rest.iter().any(|w| w == "--json")));
     };
     let cwd: Option<PathBuf> = std::env::current_dir().ok();
     let Some(RootsWt::Go(roots)) = cwd.map(|cwd| resolve_store_root_worktree(&cwd)) else {
         return Some(fail("usage", "no bee store here: run it inside a project with a .bee directory", json));
     };
     let outcome = match cmd {
-        Cmd::Impact { stage, base, files, .. } => plan_for(&roots.work_root, &Request { stage, base, files }),
-        Cmd::Upkeep { base, .. } => upkeep_for(&roots.work_root, &roots.main_root(), base),
+        Cmd::Impact { stage, base, files } => plan_for(&roots.work_root, &Request { stage, base, files }),
+        Cmd::Upkeep { base } => upkeep_for(&roots.work_root, &roots.main_root(), base),
+        Cmd::Run(options) => run::run(&roots.work_root, &roots.main_root(), options),
     };
     Some(match outcome.and_then(|report| {
         let value = serde_json::to_value(&report).map_err(|e| Refusal::usage(e.to_string()))?;
