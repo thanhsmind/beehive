@@ -23,3 +23,22 @@ After this change the repository holds no unit test and no ordinary integration 
 | D7 | No CI workflow file changes. `cargo test` stays in CI and runs what remains. One kept test file, `core_journeys.rs`, runs the core journeys, so CI runs them too. The acceptance journeys run through `commands.test`. | The owner has not approved the CI switch. |
 | D8 | The merge into main waits for the owner. The report lists each group of behavior that has no automatic check after the removal. | The removal cannot be judged from a green run, because the red ones are gone. |
 | D9 | The removal is one commit of its own. `git revert` of that commit brings all old tests back. | PRD section 7, step 5. |
+
+## Read set
+
+### Knowledge
+
+| Concept | Grade at read | Why it matters |
+|---------|---------------|----------------|
+| docs/knowledge/areas/workflow-state/deep-verify.md | suspect | The `test_impact` map lives in the config, and a change of the map runs the full suite. |
+| docs/knowledge/areas/verify-pipeline/overview.md | suspect | A map command that runs zero tests is red, so no removed test name may stay in the map. Each drive uses an empty global config folder. |
+| docs/knowledge/areas/workflow-state/verdict-protocol.md | unverified | It describes the acceptance runner that stays as proof. |
+
+### Code
+
+| Path | What it decides |
+|------|-----------------|
+| `packages/bee-rs/crates/bee/src/main.rs` | The test helpers load behind a test flag. |
+| `packages/bee-rs/crates/bee/src/verbs/report_context.rs` | One fixture is product data and stays. |
+| `.github/workflows/ci.yml` | CI runs the whole cargo test set. |
+| `scripts/release.sh` | A release runs the affected tests of the config map. |

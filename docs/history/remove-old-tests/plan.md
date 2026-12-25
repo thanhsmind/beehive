@@ -447,7 +447,8 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), removal (rot-2), re
     "No change of product behavior"
    ]
   },
-  "behavior_change": false
+  "behavior_change": false,
+  "full_suite_reason": "The cell removes test code from each module of the two crates, so no filter names the related tests. After the removal the full set is only the small set of kept tests."
  },
  {
   "id": "rot-3",
