@@ -1188,6 +1188,7 @@
     "workflow-identity",
     "contract:ci-result-identity",
     "contract:worker-skills-block",
-    "contract:principle-load"
+    "contract:principle-load",
+    "contract:ci-result-wait"
   ]
 }

@@ -1,0 +1,142 @@
+{
+  "feature": "ci-result-wait-limit",
+  "lane": "small",
+  "decisions": [
+    "25602b0b-7a34-4910-9e83-2c515b9d2569"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/ci_result.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/ci_result.rs",
+    "scripts/ci-result.sh",
+    "docs/history/ci-result-wait-limit/CONTEXT.md"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "crw-2",
+  "title": "Check the wait limit fix independently",
+  "role": "test",
+  "deps": [
+    "crw-1"
+  ],
+  "action": "You did not write the fix. Read CONTEXT.md, then the diff of crw-1. Check that a clock that changes second right after the start does not end the wait, that the test of a release that never comes still ends fast, and that no assertion got weaker. Run the cell verify 20 times. Add a test only when a case is missing. Report a gap as [BLOCKED]. Change no product code. Write no code comments. Never call the real gh and never push.",
+  "must_haves": {
+    "truths": [
+      "20 runs in a row of the ci_result tests pass",
+      "No assertion of the file got weaker"
+    ],
+    "why": "The writer does not certify the fix.",
+    "prohibitions": [
+      "No product code change",
+      "No code comment"
+    ],
+    "out_of_scope": []
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "crw-t1",
+    "outcome": "The wait limit fix holds: 20 of 20 verify runs pass, a jumping clock fails only the old limit, no assertion changed; no new commit, checked cb47f318024a9144cfe8c5f6bb9c5bc7b06819fc",
+    "files_changed": [
+      "docs/history/ci-result-wait-limit/CONTEXT.md",
+      "docs/history/ci-result-wait-limit/plan.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "packages/bee-rs/crates/bee/tests/ci_result.rs"
+    ],
+    "deviations": [
+      "sync-ack: Read-only check cell: it changes no file and no behavior."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T03:09:08.644Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:unit — the fix touches only ci_result.rs; 20 runs in a row, 29 passed each",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
+    "claimed_at": "2026-12-25T03:07:34.476Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "sync_ack": "Read-only check cell: it changes no file and no behavior.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "forced the old 1 s limit under the fake clock to see the reported failure before trusting the green"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the built test binary under a jumping clock instead of relying on the crw-1 report"
+      }
+    ],
+    "commit_pending": "Read-only check cell: it changes no file, so it has no commit.",
+    "changed_lines": 9,
+    "report": {
+      "outcome": "The wait limit fix holds: 20 of 20 verify runs pass, a jumping clock fails only the old limit, no assertion changed; no new commit, checked cb47f318024a9144cfe8c5f6bb9c5bc7b06819fc",
+      "commit": "cb47f318024a9144cfe8c5f6bb9c5bc7b06819fc",
+      "files": [
+        "docs/history/ci-result-wait-limit/CONTEXT.md",
+        "docs/history/ci-result-wait-limit/plan.md",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "packages/bee-rs/crates/bee/tests/ci_result.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:red-first — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:unit — the fix touches only ci_result.rs; 20 runs in a row, 29 passed each",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — forced the old 1 s limit under the fake clock to see the reported failure before trusting the green",
+        "bee-principle-prove-it-works — ran the built test binary under a jumping clock instead of relying on the crw-1 report"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "Brief proof command (clippy and the full suite) — worker-guard refused it inside a cell and named the cell verify instead"
+      ],
+      "patch_id": "089535480834fa196c8b3cf4a4d218fa0449694f"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "Brief proof command (clippy and the full suite) — worker-guard refused it inside a cell and named the cell verify instead"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "20 runs in a row of the ci_result tests pass",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          },
+          {
+            "requirement": "No assertion of the file got weaker",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T03:09:08.778Z",
+        "recorded_by": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": {
+    "new": 45009,
+    "cached": 212086,
+    "total": 257095,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 45009,
+        "cached": 212086,
+        "total": 257095
+      }
+    },
+    "jobs": [
+      "job-1798168054867-392035-1"
+    ]
+  }
+}

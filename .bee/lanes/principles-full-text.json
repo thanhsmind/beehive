@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"principles-full-text\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at ecbb3c9; reload the product and test \"principles-full-text\", then either approve uat (\"bee gate --name uat --approved true --lane principles-full-text\") or fix it in the worktree and merge again.",
+  "next_action": "Merge the worktree, then the owner tests main",
   "created_at": "2026-12-25T01:02:35.624Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: principles-full-text",
-    "asked_at": "2026-12-25T02:32:24.976Z",
-    "session": "bee-worktree-merge-sessionless"
-  },
+  "waiting_on": null,
   "route": {
     "class": "feature",
     "lane": "standard",

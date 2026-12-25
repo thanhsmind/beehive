@@ -1,0 +1,140 @@
+{
+  "feature": "ci-result-wait-limit",
+  "lane": "small",
+  "decisions": [
+    "25602b0b-7a34-4910-9e83-2c515b9d2569"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
+  "files": [
+    "packages/bee-rs/crates/bee/tests/ci_result.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/tests/ci_result.rs",
+    "scripts/ci-result.sh",
+    "docs/history/ci-result-wait-limit/CONTEXT.md"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "crw-1",
+  "title": "Give the waiting release test a limit that cannot expire at once",
+  "role": "code",
+  "deps": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "action": "The test a_release_that_is_not_there_yet_is_waited_for fails now and then. World::output sets CI_RESULT_WAIT_SECS=1, and note_release in scripts/ci-result.sh compares whole seconds, so the limit can expire after some milliseconds when the clock changes second. Give a run a limit that a test can set. Use 60 seconds as the limit for each test that finds the release, and keep 1 second only for a_release_that_never_comes_ends_the_wait_and_keeps_the_bug. Do not change scripts/ci-result.sh. Prove it: run the test binary many times with the cell verify, and show that a fake `date` that jumps one second at the second call makes the old limit fail and the new limit pass. Write no code comments. Never call the real gh and never push.",
+  "must_haves": {
+    "truths": [
+      "A clock that changes second at once does not end the wait of a test that finds the release",
+      "The test of a release that never comes still ends after about one second"
+    ],
+    "why": "An unrelated change gets a red full suite now and then.",
+    "prohibitions": [
+      "No change to scripts/ci-result.sh",
+      "No code comment",
+      "No assertion weakened"
+    ],
+    "out_of_scope": []
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "crw-w1",
+    "outcome": "Waiting release tests now have a 60s limit, only the never-comes test keeps 1s; commit cb47f318024a9144cfe8c5f6bb9c5bc7b06819fc",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/ci_result.rs",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "deviations": [
+      "sync-ack: Only a test limit changes; no behavior of the script or of the listed areas changes. The home concept of the wait has the new line."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T03:07:31.094Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — full workspace, exit 0; fake date: old limit 1 failed, new limit 29 passed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
+    "claimed_at": "2026-12-25T02:58:30.173Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+    ],
+    "sync_ack": "Only a test limit changes; no behavior of the script or of the listed areas changes. The home concept of the wait has the new line.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "changed": "put the reason for the two limits in the concept that owns ci-result"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran the fake date against the unchanged test binary and saw it fail before editing"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "looped the built binary under the real and the fake clock instead of trusting one green run"
+      }
+    ],
+    "changed_lines": 9,
+    "report": {
+      "outcome": "Waiting release tests now have a 60s limit, only the never-comes test keeps 1s; commit cb47f318024a9144cfe8c5f6bb9c5bc7b06819fc",
+      "commit": "cb47f318024a9144cfe8c5f6bb9c5bc7b06819fc",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/ci_result.rs",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml — green:unit — full workspace, exit 0; fake date: old limit 1 failed, new limit 29 passed",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md — put the reason for the two limits in the concept that owns ci-result"
+      ],
+      "principles_used": [
+        "bee-principle-red-before-green — ran the fake date against the unchanged test binary and saw it fail before editing",
+        "bee-principle-prove-it-works — looped the built binary under the real and the fake clock instead of trusting one green run"
+      ],
+      "reaction": "confirm",
+      "patch_id": "089535480834fa196c8b3cf4a4d218fa0449694f"
+    },
+    "reaction": "confirm",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A clock that changes second at once does not end the wait of a test that finds the release",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          },
+          {
+            "requirement": "The test of a release that never comes still ends after about one second",
+            "artifact": "packages/bee-rs/crates/bee/tests/ci_result.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T03:09:08.757Z",
+        "recorded_by": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 54688,
+    "cached": 426219,
+    "total": 480907,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 54688,
+        "cached": 426219,
+        "total": 480907
+      }
+    },
+    "jobs": [
+      "job-1798167510563-391564-1"
+    ]
+  }
+}
