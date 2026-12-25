@@ -32,14 +32,11 @@ The number 2–3 is not an owner limit. "load đủ khi cần" is the goal and w
 | D2 | A cell has an optional field `skills`. The leader chooses the ids at plan time. bee puts each full text in the prompt. A skill that bee cannot read never stops a dispatch. | d03030f3-58ff-40db-bdd3-4dcd7443e71d |
 | D3 | Each other principle of the class has one line that says when it applies. The worker opens the full text with `bee principle show`. | e21fed32-858f-4ab7-b6c6-2e622e8ed739 |
 | D4 | The record names each skill given in full, listed, missing and loaded. The report counts them. | 86f5f282-05a9-42cd-9ef7-8a7793d2063a |
+| D5 | The default share of the summary arm is 50 percent; the knowledge share stays 10. Chosen skills stay in full in both arms. At 30 closed cells for each arm the leader reports, and the owner decides to end the control arm. Owner answer "A" on 2026-12-25. | ae9a0b13-0911-44fe-abd0-b0a11754cc1a |
 
 ## Contracts
 
 The two contracts are the store decisions 8e3dd289-f2b5-41fc-b64d-65c000c93d5a (`contract:worker-skills-block`) and 5e3551d9-2e5a-44c7-865f-7ba7d30d0d42 (`contract:principle-load`). Read them with `bee decisions search --feature principles-full-text`.
-
-## Open point
-
-The share of the control arm is with the owner (question of 2026-12-25). Option A: 50 percent of the cells get the one-line summaries. Option B: each cell gets the full text. The code has one constant for the default share. It stays at 10 until the owner answers. In both options no cell loses its principles: the control arm changes from no block to one line for each principle, and a principle that the leader chose stays in full. The merge waits for the answer.
 
 ## Out of scope
 
