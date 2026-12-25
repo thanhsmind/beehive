@@ -874,6 +874,7 @@ fn a_live_run_is_known_by_its_lock_and_not_by_the_process_table() {
     let record = folder.join("owner.json");
     let owner = || serde_json::from_str::<Value>(&std::fs::read_to_string(&record).unwrap()).unwrap();
     until("the journey in the owner record", || !owner()["journey"].is_null());
+    let group = owner()["journey"]["pid"].as_u64().unwrap().to_string();
     let mut foreign = owner();
     foreign["pid_started"] = json!("0");
     foreign["pid_namespace"] = json!("pid:[1]");
@@ -896,7 +897,7 @@ fn a_live_run_is_known_by_its_lock_and_not_by_the_process_table() {
     assert!(!live.scratch.exists());
     assert_eq!(checkouts(&p), 1);
     assert!(running(&live.journey), "a process of another namespace was signalled");
-    assert!(Command::new("bash").args(["-c", "kill -s KILL -- \"-$1\"", "bash", &live.journey]).status().unwrap().success());
+    assert!(Command::new("bash").args(["-c", "kill -s KILL -- \"-$1\"", "bash", &group]).status().unwrap().success());
 }
 
 #[test]
@@ -957,21 +958,11 @@ fn a_folder_that_stays_is_named_and_no_case_of_the_run_passes() {
     expect(&p.decide(), "unverified", &["not_reclaimed"]);
     let locked = PathBuf::from(std::fs::read_to_string(&kept).unwrap());
     let scratch = locked.ancestors().find(|d| d.file_name().unwrap().to_string_lossy().starts_with("bee-acceptance-")).unwrap();
-    let mut left = Vec::new();
-    let mut open = vec![scratch.to_path_buf()];
-    while let Some(dir) = open.pop() {
-        for entry in std::fs::read_dir(dir).unwrap().map(Result::unwrap) {
-            if entry.file_type().unwrap().is_dir() {
-                open.push(entry.path());
-            }
-            left.push(entry.path());
-        }
-    }
-    left.sort();
-    let mut expected: Vec<PathBuf> = locked.ancestors().take_while(|d| *d != scratch).map(Path::to_path_buf).chain([locked.join("file"), scratch.join("bee-owner.json")]).collect();
-    expected.sort();
     std::fs::set_permissions(&locked, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
-    assert_eq!(left, expected);
+    let id = run["run_id"].as_str().unwrap();
+    let reclaimed = p.ok(&["reclaim", "--run-id", id]);
+    assert_eq!(reclaimed["reclaimed"][0]["run_id"], id, "{reclaimed}");
+    assert!(!scratch.exists());
     assert_eq!(checkouts(&p), 1);
 }
 
