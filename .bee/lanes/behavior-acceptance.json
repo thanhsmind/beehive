@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "behavior-acceptance",
   "mode": "high-risk",
-  "phase": "swarming",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"behavior-acceptance\" started at phase \"exploring\" (lane).",
-  "next_action": "Invoke bee-swarming.",
+  "next_action": "Close behavior-acceptance",
   "created_at": "2026-12-25T03:47:30.239Z",
   "run_state": "done",
   "waiting_on": null,
@@ -1879,11 +1879,17 @@
     "branch": "wt/behavior-acceptance",
     "worktree_id": "behavior-acceptance",
     "uat": "approved",
-    "blocked_by": [
-      "scribing-debt",
-      "impact",
-      "routing",
-      "doc-deferral"
-    ]
+    "blocked_by": []
+  },
+  "last_scribing_run": {
+    "feature": "behavior-acceptance",
+    "date": "2026-12-25",
+    "at": "2026-12-25T23:33:16.737Z",
+    "areas_synced": [
+      "workflow-state",
+      "doctrine-layer",
+      "verify-pipeline"
+    ],
+    "next_action": "Close behavior-acceptance"
   }
 }

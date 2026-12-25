@@ -267,7 +267,25 @@
     "warnings": [
       "advisory: this cap's commit changes 228 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
     ],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No live document says that a removed test checks something today",
+            "artifact": "docs/knowledge/areas/hook-runtime/the-command-surface-a-session-starts-with.md"
+          },
+          {
+            "requirement": "The close of each of the two features shows no blocking door",
+            "artifact": "docs/history/remove-old-tests/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-25T23:33:33.272Z",
+        "recorded_by": "2c1c89a0-6884-433a-be97-df0a327aee24",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": null,
   "usage_reason": "no herding job names this cell: no session is attributable to it"
