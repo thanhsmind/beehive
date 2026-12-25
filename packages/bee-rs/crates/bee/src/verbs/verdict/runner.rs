@@ -1,6 +1,6 @@
 use super::evidence::TempWorktree;
 use super::plan::{self, digest, HarnessFile, Journey, Locked, Testing};
-use super::policy::Refusal;
+use super::policy::{Refusal, ACCEPTANCE_POLICY};
 use super::{fields as f, store};
 use crate::verbs::feedback::has_secret;
 use serde_json::{json, Value};
@@ -310,6 +310,14 @@ struct Line {
     actual: Value,
     reproduce: Value,
     evidence: Vec<Value>,
+    read_back: Option<Value>,
+    state: Reset,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Reset {
+    Clean,
+    Failed,
 }
 
 fn outcome_of(lines: &[Line]) -> &'static str {
@@ -337,13 +345,32 @@ fn said(row: &Value, key: &str) -> Value {
     row.get(key).and_then(Value::as_str).map_or(Value::Null, |s| Value::String(redact(s)))
 }
 
+struct Kept {
+    bytes: Vec<u8>,
+    entry: Value,
+}
+
+fn keep(named: &Value, scratch: &Path, stored: &Path, shown: &str) -> Option<Kept> {
+    let rel = inside(scratch, named.as_str()?)?;
+    let bytes = std::fs::read(scratch.join(&rel)).ok()?;
+    let copy = std::fs::read(stored.join(&rel)).ok()?;
+    let entry = json!({"path": format!("{shown}/{}", rel.to_string_lossy()), "sha256": digest(&copy)});
+    Some(Kept { bytes, entry })
+}
+
 impl Collected {
-    fn read(&mut self, journey: &Journey, results: &str, scratch: &Path, stored: &Path, shown: &str) -> usize {
-        let mut unreadable = 0;
+    fn read(&mut self, journey: &Journey, results: &str, scratch: &Path, stored: &Path, shown: &str) -> Read {
+        let mut out = Read { unreadable: 0, reset_failures: Vec::new() };
+        let mut state = Reset::Clean;
         for line in results.lines().filter(|l| !l.trim().is_empty()) {
             let row: Value = serde_json::from_str(line).unwrap_or(Value::Null);
+            if row.get("case").is_none() && row.get("reset").and_then(Value::as_str) == Some("failed") {
+                state = Reset::Failed;
+                out.reset_failures.push(json!({"after": said(&row, "after"), (f::REASON): said(&row, "reason")}));
+                continue;
+            }
             let Some(name) = row.get("case").and_then(Value::as_str) else {
-                unreadable += 1;
+                out.unreadable += 1;
                 continue;
             };
             let Some(case) = self.cases.iter_mut().find(|c| c.case == name) else {
@@ -354,21 +381,27 @@ impl Collected {
                 continue;
             }
             let mut evidence = Vec::new();
+            let mut contents = Vec::new();
             let named: Vec<&Value> = match row.get("evidence") {
                 None | Some(Value::Null) => Vec::new(),
                 Some(Value::Array(items)) => items.iter().collect(),
                 Some(other) => vec![other],
             };
             for item in named {
-                let kept = item.as_str().and_then(|path| inside(scratch, path)).and_then(|rel| {
-                    let bytes = std::fs::read(stored.join(&rel)).ok()?;
-                    Some(json!({"path": format!("{shown}/{}", rel.to_string_lossy()), "sha256": digest(&bytes)}))
-                });
-                match kept {
-                    Some(entry) => evidence.push(entry),
+                match keep(item, scratch, stored, shown) {
+                    Some(kept) if kept.bytes.is_empty() => {}
+                    Some(kept) => {
+                        evidence.push(kept.entry);
+                        contents.push(kept.bytes);
+                    }
                     None => self.dropped.push(json!({"case": case.case, "path": redact(&item.as_str().map_or_else(|| item.to_string(), str::to_string))})),
                 }
             }
+            let read_back = row
+                .get(f::READ_BACK)
+                .and_then(|named| keep(named, scratch, stored, shown))
+                .filter(|kept| !kept.bytes.is_empty() && !contents.contains(&kept.bytes))
+                .map(|kept| kept.entry);
             case.lines.push(Line {
                 journey_id: journey.id.as_str().to_string(),
                 outcome: row.get("outcome").and_then(Value::as_str).and_then(Reported::parse),
@@ -376,10 +409,17 @@ impl Collected {
                 actual: said(&row, "actual"),
                 reproduce: said(&row, "reproduce"),
                 evidence,
+                read_back,
+                state,
             });
         }
-        unreadable
+        out
     }
+}
+
+struct Read {
+    unreadable: usize,
+    reset_failures: Vec<Value>,
 }
 
 fn now() -> String {
@@ -451,7 +491,7 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
         }
         let shown = format!(".bee/{RUN_DIR}/{run_id}/evidence/{id}");
         let results = String::from_utf8_lossy(&std::fs::read(&results).unwrap_or_default()).into_owned();
-        let unreadable = collected.read(journey, &results, &evidence, &stored, &shown);
+        let read = collected.read(journey, &results, &evidence, &stored, &shown);
         ran.push(json!({
             "id": id,
             (f::EXIT_CODE): ended.exit_code,
@@ -459,7 +499,8 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
             "duration_ms": ended.duration_ms,
             "stdout": format!(".bee/{RUN_DIR}/{run_id}/{id}.stdout.log"),
             "stderr": format!(".bee/{RUN_DIR}/{run_id}/{id}.stderr.log"),
-            "unreadable_lines": unreadable,
+            "unreadable_lines": read.unreadable,
+            (f::RESET_FAILURES): read.reset_failures,
         }));
     }
 
@@ -474,7 +515,9 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
                 (f::CRITERION_ID): c.criterion_id,
                 "journey_id": first.map(|l| l.journey_id.clone()).or_else(covering),
                 (f::OUTCOME): outcome_of(&c.lines),
-                "reported": c.lines.iter().filter_map(|l| l.outcome.map(Reported::as_str)).collect::<Vec<_>>(),
+                "reported": c.lines.iter().filter(|l| l.state == Reset::Clean).filter_map(|l| l.outcome.map(Reported::as_str)).collect::<Vec<_>>(),
+                (f::UNRESET): c.lines.iter().any(|l| l.state == Reset::Failed),
+                (f::READ_BACK): first.and_then(|l| l.read_back.clone()),
                 "expected": first.map(|l| l.expected.clone()),
                 "actual": first.map(|l| l.actual.clone()),
                 "reproduce": first.map(|l| l.reproduce.clone()),
@@ -492,6 +535,7 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
         "tree": tree_hash,
         "criteria_revision": locked.revision,
         "plan_sha256": locked.plan_sha256,
+        (f::POLICY): ACCEPTANCE_POLICY,
         (f::EXECUTOR): EXECUTOR,
         "environment": {"os": std::env::consts::OS, "arch": std::env::consts::ARCH, (f::BEE_VERSION): crate::version::BEE_VERSION},
         "started_at": started_at,
@@ -512,6 +556,7 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
         "tree": tree_hash,
         "criteria_revision": locked.revision,
         "run_sha256": digest(content.as_bytes()),
+        (f::POLICY): ACCEPTANCE_POLICY,
     });
     store::append_event(root, "run", row).map_err(Refusal::store)?;
     Ok(record)

@@ -8,6 +8,7 @@ mod report;
 mod request;
 mod review;
 mod runner;
+mod scope;
 mod store;
 
 pub(crate) use acceptance::{standing, Standing};
@@ -40,7 +41,7 @@ enum Cmd {
 
 #[derive(Debug, PartialEq, Eq)]
 enum Step {
-    PlanLock { file: String, reason: Option<String>, approved_by: Option<String> },
+    PlanLock { file: String, reason: Option<String>, approved_by: Option<String>, base: Option<String> },
     Submit { request_id: String, revision: String, worker: String },
     Run { request_id: String, revision: Option<String> },
     Decide { request_id: String, event_id: Option<String> },
@@ -59,7 +60,7 @@ impl Step {
 
 fn parse_step(verb: &str, rest: &[&str]) -> Option<Cmd> {
     let known: &[&str] = match verb {
-        "lock" => &["file", "reason", "approved-by"],
+        "lock" => &["file", "reason", "approved-by", "base"],
         "submit" => &["request-id", "revision", "worker"],
         "decide" => &["request-id", "event-id"],
         "revoke" => &["request-id", "revision", "reason", "by"],
@@ -87,7 +88,7 @@ fn parse_step(verb: &str, rest: &[&str]) -> Option<Cmd> {
     }
     let step = match verb {
         "decide" => Step::Decide { request_id: take("request-id")?, event_id: take("event-id") },
-        "lock" => Step::PlanLock { file: take("file")?, reason: take("reason"), approved_by: take("approved-by") },
+        "lock" => Step::PlanLock { file: take("file")?, reason: take("reason"), approved_by: take("approved-by"), base: take("base") },
         "submit" => Step::Submit { request_id: take("request-id")?, revision: take("revision")?, worker: take("worker")? },
         _ => Step::Run { request_id: take("request-id")?, revision: take("revision") },
     };
@@ -410,11 +411,11 @@ fn refuse(refusal: &Refusal, json: bool) -> ExitCode {
 
 fn step_output(cwd: &Path, root: &Path, work: &Path, step: &Step) -> Result<(Value, String), Refusal> {
     match step {
-        Step::PlanLock { file, reason, approved_by } => {
+        Step::PlanLock { file, reason, approved_by, base } => {
             let path = cwd.join(file);
             let raw = std::fs::read_to_string(&path).map_err(|e| Refusal::new("unreadable_file", format!("cannot read --file {}: {e}", path.display())))?;
             let approval = reason.clone().zip(approved_by.clone()).map(|(reason, approved_by)| plan::Approval { reason, approved_by });
-            let done = plan::lock(root, work, &raw, approval)?;
+            let done = plan::lock(root, work, &raw, approval, base.as_deref())?;
             let text = format!("plan locked for {} at criteria revision {}{}", done.request_id, done.revision, if done.unchanged { " (unchanged)" } else { "" });
             let out = json!({(f::SCHEMA): plan::PLAN_SCHEMA, (f::REQUEST_ID): done.request_id, "criteria_revision": done.revision, "plan_sha256": done.plan_sha256, (f::UNCHANGED): done.unchanged});
             Ok((out, text))

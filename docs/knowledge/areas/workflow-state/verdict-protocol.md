@@ -1,17 +1,17 @@
 ---
 type: bee.area
 title: "Workflow State — bee verdict check, the bee-verdict/1 protocol, its criteria lock and the acceptance runner"
-description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced) and the decision from a run record (verdict decide, revoke, report; superseded_candidate, unstable_result, stale_result, criteria_change_unconfirmed, run_record_changed, uat_pending), the policy acceptance.mode off, observe, enforce, the reason codes (case_not_run, case_skipped, runner_error, runner_timeout) and the merge refusal WORKTREE_MERGE_ACCEPTANCE."
+description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced) and the decision from a run record (verdict decide, revoke, report; superseded_candidate, unstable_result, stale_result, criteria_change_unconfirmed, run_record_changed, uat_pending), the policy acceptance.mode off, observe, enforce, the plan scope and the lock that only adds (scope_not_planned, scope_unreadable, case_no_evidence, read_back_missing, state_not_reset, policy_changed), the reason codes (case_not_run, case_skipped, runner_error, runner_timeout) and the merge refusal WORKTREE_MERGE_ACCEPTANCE."
 timestamp: 2026-12-25
 bee:
   id: workflow-state-verdict-protocol
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/verify-pipeline/ci-check-release-and-merge-gate.md]
-  decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, 9fd147c0 (contract acceptance-cli), e8c99f51 (three policy modes; only the owner enforces)]
-  sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md, docs/history/behavior-acceptance/CONTEXT.md]
+  decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, harness-v32 D1-D6, 9fd147c0 (contract acceptance-cli), e8c99f51 (three policy modes; only the owner enforces)]
+  sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md, docs/history/behavior-acceptance/CONTEXT.md, docs/history/harness-v32/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, .bee/verify/acceptance-web/run-web-journey]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, .bee/verify/acceptance-web/run-web-journey]
   verified_at: 2026-12-25
 ---
 
@@ -55,13 +55,26 @@ The caller must not be able to talk its way to `verified`. Bee reads evidence it
 The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract: acceptance-cli. These points are the why, and the choices the contract leaves open.
 
 - A second verdict system was rejected: plans and runs extend `bee verdict`, so there is one decision path.
-- Proof that cannot be opened is no proof, so a `pass` with a dropped evidence path leaves its criterion at `dangling_evidence` (D5). Open limit: a journey that names no evidence at all still passes.
+- Proof that cannot be opened is no proof, so a `pass` with a dropped evidence path leaves its criterion at `dangling_evidence` (D5). A `pass` that names no evidence, or only empty files, does not count either (harness-v32 D1).
 - The report reads CI states from the stored verdict and does not call CI again, so it shows what was read when the build was judged. That read is separate from the one that decides the `ci` criterion, so a check that changes between the two can show another state.
 - The build under test must not supply its own journey. The runner writes the locked bytes over the checkout, and also removes a file that the build added inside a locked harness folder. A planted module there could shadow an import of the journey. Cost: a helper that a later feature puts in that folder needs a new lock.
 - Each journey gets its own checkout, results file and evidence folder, so one journey cannot write the results or evidence of another.
 - Logs, results and evidence are first written to a scratch folder outside the store, so unredacted text never lands under `.bee/`.
 - Redaction uses `has_secret` on each word, then on two and three words, and hides the last word of a match, because `password: value` is not one word. A private key is hidden as a block. It does not catch what `has_secret` does not catch.
 - A journey runs in its own process group, which is killed at the time limit and also after a normal exit. A child that starts a new session gets away. An interrupt of bee itself does not reach the group.
+
+## Scope, the lock that only adds, and the policy version
+
+The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: acceptance-v32.
+
+- The feature pages stay the only map. A plan quotes the line of a page item, so the page format does not change. A map in a second file was rejected because it would drift from the pages.
+- The need for `scope` is a rule of `lock`, never of `parse`, so a plan that an older bee stored still loads.
+- A lock that only adds keeps the case history of the earlier criteria revisions. Without that, a worker could add one trivial case, get a new revision with no approval, and rerun until a case that failed on this build passes. Only an approved change starts the history again.
+- The comparison for "only adds" reads the raw plan, so a key that bee does not know also needs approval.
+- The changed-file check compares two commits, so a merge of the main branch into the build after the first lock shows its files as unplanned.
+- A feature has one scope item. With two items of one name there is no way to say which one a later lock changed.
+- A run of an older acceptance policy still counts where it failed. Only its passes are dropped, because a newer rule cannot turn a seen failure into a pass.
+- Open limit: a lock that only adds may add a journey that covers an old criterion, and that journey supplies its own command. It cannot wash out a failure, but it can report a case that no other journey ran.
 
 ## The decision of a planned request
 

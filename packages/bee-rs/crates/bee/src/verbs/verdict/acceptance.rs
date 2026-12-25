@@ -1,10 +1,10 @@
 use super::decide::{self, CritResult, Outcome, RunState};
 use super::fields as f;
 use super::plan::{self, digest, Locked, Proof, Testing};
-use super::policy::{Mode, Refusal};
+use super::policy::{Mode, Refusal, ACCEPTANCE_POLICY};
 use super::request::{self, same_sha, Approval, Criterion, Decision, Evidence, Executor, Profile, Request, Scope};
 use super::runner::{self, Commit, RUN_DIR};
-use super::{evidence, review, store, Decided};
+use super::{evidence, review, scope, store, Decided};
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::ci_group;
 use chrono::{DateTime, Utc};
@@ -61,12 +61,16 @@ pub(super) struct CaseRun {
     outcome: CaseOutcome,
     reported: BTreeSet<String>,
     lost_evidence: bool,
+    has_evidence: bool,
+    read_back: bool,
+    unreset: bool,
     shown: Value,
 }
 
 pub(super) struct Record {
     pub environment: Value,
     pub started_at: Value,
+    current_policy: bool,
     journeys: Vec<JourneyRun>,
     cases: Vec<CaseRun>,
 }
@@ -95,7 +99,7 @@ impl Record {
             .map(|c| {
                 let outcome = CaseOutcome::parse(c.get(f::OUTCOME)?.as_str()?)?;
                 let mut shown = json!({(f::CASE): c.get(f::CASE)?, (f::OUTCOME): outcome.as_str()});
-                for key in ["expected", "actual", "reproduce", f::EVIDENCE] {
+                for key in ["expected", "actual", "reproduce", f::EVIDENCE, f::READ_BACK] {
                     shown[key] = c.get(key).cloned().unwrap_or(Value::Null);
                 }
                 Some(CaseRun {
@@ -104,18 +108,22 @@ impl Record {
                     outcome,
                     reported: c.get("reported").and_then(Value::as_array).into_iter().flatten().filter_map(|w| w.as_str().map(str::to_string)).collect(),
                     lost_evidence: c.get(f::CASE).and_then(Value::as_str).is_some_and(|name| lost.contains(name)),
+                    has_evidence: c.get(f::EVIDENCE).and_then(Value::as_array).is_some_and(|kept| !kept.is_empty()),
+                    read_back: c.get(f::READ_BACK).is_some_and(Value::is_object),
+                    unreset: c.get(f::UNRESET) == Some(&Value::Bool(true)),
                     shown,
                 })
             })
             .collect::<Option<_>>()?;
         let kept = |key: &str| v.get(key).cloned().unwrap_or(Value::Null);
-        Some(Record { environment: kept("environment"), started_at: kept("started_at"), journeys, cases })
+        let current_policy = v.get(f::POLICY).and_then(Value::as_str) == Some(ACCEPTANCE_POLICY);
+        Some(Record { environment: kept("environment"), started_at: kept("started_at"), current_policy, journeys, cases })
     }
 
     pub fn outcome(&self) -> &'static str {
-        if self.cases.iter().any(|c| c.outcome == CaseOutcome::Fail) {
+        if self.cases.iter().any(|c| c.outcome == CaseOutcome::Fail && !c.unreset) {
             "fail"
-        } else if self.cases.iter().all(|c| c.outcome == CaseOutcome::Pass && !c.lost_evidence) && self.journeys.iter().all(|j| j.exit_code == 0 && !j.timed_out && j.unreadable == 0) {
+        } else if self.cases.iter().all(|c| c.outcome == CaseOutcome::Pass && !c.lost_evidence && !c.unreset && c.has_evidence) && self.journeys.iter().all(|j| j.exit_code == 0 && !j.timed_out && j.unreadable == 0) {
             "pass"
         } else {
             "incomplete"
@@ -249,7 +257,7 @@ impl<'a> Ledger<'a> {
         let Some(first_submit) = self.submits.iter().map(|s| s.seq).min() else { return false };
         let changed = store::events(self.root, self.request_id(), "plan")
             .iter()
-            .filter(|r| r.get(f::CRITERIA_REVISION).and_then(Value::as_u64).is_some_and(|n| n > 1))
+            .filter(|r| r.get(f::CRITERIA_REVISION).and_then(Value::as_u64).is_some_and(|n| n > 1) && r.get("widened") != Some(&Value::Bool(true)))
             .filter(|r| r.get(f::SEQ).and_then(Value::as_u64).is_some_and(|seq| seq > first_submit))
             .filter_map(time_of)
             .max();
@@ -273,15 +281,23 @@ impl<'a> Ledger<'a> {
     }
 }
 
+#[derive(Clone, Copy)]
+enum CaseSeen {
+    Passed,
+    Failed(&'static str),
+    Missing(&'static str),
+}
+
 struct Judged {
     result: CritResult,
     more: BTreeSet<&'static str>,
     cases: Vec<Value>,
+    seen: BTreeMap<String, CaseSeen>,
 }
 
 impl Judged {
     fn only(result: CritResult) -> Judged {
-        Judged { result, more: BTreeSet::new(), cases: Vec::new() }
+        Judged { result, more: BTreeSet::new(), cases: Vec::new(), seen: BTreeMap::new() }
     }
 
     fn reasons(&self) -> BTreeSet<&'static str> {
@@ -300,8 +316,8 @@ fn blank(c: &Criterion, outcome: Outcome, reason: &'static str, ev: Option<&Evid
     Judged::only(result)
 }
 
-fn from_run(ledger: &Ledger, c: &Criterion, ev: &Evidence, wanted: &[&str], run: &Run) -> Judged {
-    let same_build: Vec<&Run> = ledger.runs.iter().filter(|r| r.tree == run.tree && r.criteria_revision == run.criteria_revision).collect();
+fn from_run(ledger: &Ledger, c: &Criterion, ev: &Evidence, planned: &plan::Criterion, run: &Run) -> Judged {
+    let same_build: Vec<&Run> = ledger.runs.iter().filter(|r| r.tree == run.tree && r.criteria_revision >= ledger.locked.history_from).collect();
     if let Some(broken) = same_build.iter().find_map(|r| r.record.as_ref().err()) {
         return blank(c, Outcome::Missing, broken.reason(), Some(ev));
     }
@@ -310,50 +326,82 @@ fn from_run(ledger: &Ledger, c: &Criterion, ev: &Evidence, wanted: &[&str], run:
     let mut gaps: BTreeSet<&'static str> = BTreeSet::new();
     let mut failed = false;
     let mut shown = Vec::new();
+    let mut seen: BTreeMap<String, CaseSeen> = BTreeMap::new();
+    let mut ran_in: BTreeMap<&str, &str> = BTreeMap::new();
     let mut covering: BTreeSet<&str> = match &ledger.locked.plan.testing {
         Testing::Journeys { journeys, .. } => journeys.iter().filter(|j| j.covers.iter().any(|id| *id == c.id)).map(|j| j.id.as_str()).collect(),
         Testing::NotApplicable => BTreeSet::new(),
     };
-    for name in wanted {
-        let Some(case) = record.cases.iter().find(|x| x.case == *name) else {
+    for name in planned.proof.cases() {
+        let Some(case) = record.cases.iter().find(|x| x.case == name) else {
             gaps.insert(f::R_CASE_NOT_RUN);
+            seen.insert(name.to_string(), CaseSeen::Missing(f::R_CASE_NOT_RUN));
             continue;
         };
         covering.insert(case.journey_id.as_str());
+        ran_in.insert(name, case.journey_id.as_str());
         shown.push(case.shown.clone());
-        let history: Vec<&CaseRun> = same_build.iter().filter_map(|r| r.record.as_ref().ok()).filter_map(|r| r.cases.iter().find(|x| x.case == *name)).collect();
+        let history: Vec<&CaseRun> = same_build.iter().filter_map(|r| r.record.as_ref().ok()).filter_map(|r| r.cases.iter().find(|x| x.case == name)).collect();
         let said = |word: &str| history.iter().filter(|x| x.reported.contains(word)).count();
         let spoke = history.iter().filter(|x| x.reported.contains("pass") || x.reported.contains("fail")).count();
-        if spoke > 1 && said("pass") > 0 && said("fail") > 0 {
-            gaps.insert(f::R_UNSTABLE);
-            continue;
+        let mut mine: BTreeSet<&'static str> = BTreeSet::new();
+        if case.unreset {
+            mine.insert(f::R_STATE_NOT_RESET);
+        } else if spoke > 1 && said("pass") > 0 && said("fail") > 0 {
+            mine.insert(f::R_UNSTABLE);
+        } else {
+            match case.outcome {
+                CaseOutcome::Pass if !record.current_policy => {
+                    mine.insert(f::R_POLICY_CHANGED);
+                }
+                CaseOutcome::Pass => {
+                    if case.lost_evidence {
+                        mine.insert(f::R_DANGLING_EVIDENCE);
+                    }
+                    if !case.has_evidence {
+                        mine.insert(f::R_CASE_NO_EVIDENCE);
+                    }
+                    if planned.read_back && !case.read_back {
+                        mine.insert(f::R_READ_BACK_MISSING);
+                    }
+                }
+                CaseOutcome::Fail => {
+                    failed = true;
+                    seen.insert(name.to_string(), CaseSeen::Failed(f::R_CASE_FAILED));
+                    continue;
+                }
+                CaseOutcome::Skip => {
+                    mine.insert(f::R_CASE_SKIPPED);
+                }
+                CaseOutcome::NotRun => {
+                    mine.insert(f::R_CASE_NOT_RUN);
+                }
+                CaseOutcome::Conflict => {
+                    mine.insert(f::R_CONFLICTING);
+                }
+            }
         }
-        match case.outcome {
-            CaseOutcome::Pass if case.lost_evidence => {
-                gaps.insert(f::R_DANGLING_EVIDENCE);
-            }
-            CaseOutcome::Pass => {}
-            CaseOutcome::Fail => failed = true,
-            CaseOutcome::Skip => {
-                gaps.insert(f::R_CASE_SKIPPED);
-            }
-            CaseOutcome::NotRun => {
-                gaps.insert(f::R_CASE_NOT_RUN);
-            }
-            CaseOutcome::Conflict => {
-                gaps.insert(f::R_CONFLICTING);
-            }
-        }
+        seen.insert(name.to_string(), mine.first().map_or(CaseSeen::Passed, |reason| CaseSeen::Missing(reason)));
+        gaps.extend(mine);
     }
     for journey in record.journeys.iter().filter(|j| covering.contains(j.id.as_str())) {
         let explained = record.cases.iter().any(|x| x.journey_id == journey.id && x.outcome == CaseOutcome::Fail);
+        let mut broke = None;
         if journey.timed_out {
-            gaps.insert(f::R_RUNNER_TIMEOUT);
+            broke = Some(f::R_RUNNER_TIMEOUT);
         } else if journey.exit_code != 0 && !explained {
-            gaps.insert(f::R_RUNNER_ERROR);
+            broke = Some(f::R_RUNNER_ERROR);
         }
         if journey.unreadable > 0 {
             gaps.insert(f::R_RUNNER_ERROR);
+            broke = broke.or(Some(f::R_RUNNER_ERROR));
+        }
+        let Some(broke) = broke else { continue };
+        gaps.insert(broke);
+        for (name, state) in seen.iter_mut() {
+            if matches!(state, CaseSeen::Passed) && ran_in.get(name.as_str()) == Some(&journey.id.as_str()) {
+                *state = CaseSeen::Missing(broke);
+            }
         }
     }
 
@@ -372,14 +420,14 @@ fn from_run(ledger: &Ledger, c: &Criterion, ev: &Evidence, wanted: &[&str], run:
     if failed || gaps.contains(f::R_RUNNER_ERROR) || gaps.contains(f::R_RUNNER_TIMEOUT) {
         result.run_hint = RunState::Failed;
     }
-    Judged { result, more: gaps, cases: shown }
+    Judged { result, more: gaps, cases: shown, seen }
 }
 
 fn cited(ev: &Evidence) -> Option<(&str, &str)> {
     ev.evidence_ref.as_deref()?.strip_prefix(f::REF_RUN)?.split_once('@')
 }
 
-fn judge_cases(ledger: &Ledger, c: &Criterion, ev: Option<&Evidence>, wanted: &[&str], target: Option<&str>) -> Judged {
+fn judge_cases(ledger: &Ledger, c: &Criterion, ev: Option<&Evidence>, planned: &plan::Criterion, target: Option<&str>) -> Judged {
     let Some(ev) = ev.filter(|e| e.evidence_ref.is_some()) else {
         if !c.required {
             return Judged::only(CritResult::blank(c, Outcome::NotApplicable, None));
@@ -408,7 +456,7 @@ fn judge_cases(ledger: &Ledger, c: &Criterion, ev: Option<&Evidence>, wanted: &[
     if ledger.newest_run(&run.revision).is_some_and(|newest| newest.id != run.id) {
         return blank(c, Outcome::Stale, f::R_STALE_RESULT, Some(ev));
     }
-    from_run(ledger, c, ev, wanted, run)
+    from_run(ledger, c, ev, planned, run)
 }
 
 struct Assessed {
@@ -420,6 +468,51 @@ struct Assessed {
 enum Ci {
     Read,
     Skip,
+}
+
+fn scope_check(ledger: &Ledger, target: Option<&str>) -> (Vec<String>, Option<&'static str>) {
+    let locked = &ledger.locked;
+    let Some(target) = target.filter(|_| !locked.plan.scope.is_empty()) else { return (Vec::new(), None) };
+    let Some(changed) = locked.base.as_deref().and_then(|base| scope::changed_files(ledger.root, base, target)) else {
+        return (Vec::new(), Some(f::R_SCOPE_UNREADABLE));
+    };
+    let unplanned = scope::unplanned(&changed, &locked.plan.scope, &locked.plan.testing.harness_paths());
+    let gap = (!unplanned.is_empty()).then_some(f::R_SCOPE_NOT_PLANNED);
+    (unplanned, gap)
+}
+
+fn entry_points(locked: &Locked, seen: BTreeMap<&String, &CaseSeen>) -> Vec<Value> {
+    let mut rows = Vec::new();
+    for item in &locked.plan.scope {
+        let scope::Item::Feature { feature, entry_points, .. } = item else { continue };
+        for entry in entry_points.iter() {
+            let (state, cases, reason) = match &entry.proof {
+                scope::EntryProof::OutOfScope(why) => ("skipped", Vec::new(), Some(why.clone())),
+                scope::EntryProof::Cases(cases) => {
+                    let each = || cases.iter().map(|case| seen.get(case).map_or(CaseSeen::Missing(f::R_CASE_NOT_RUN), |state| **state));
+                    let failed = each().find_map(|state| match state {
+                        CaseSeen::Failed(reason) => Some(("failed", reason)),
+                        CaseSeen::Passed | CaseSeen::Missing(_) => None,
+                    });
+                    let missing = each().find_map(|state| match state {
+                        CaseSeen::Missing(reason) => Some(("missing", reason)),
+                        CaseSeen::Passed | CaseSeen::Failed(_) => None,
+                    });
+                    let (state, reason) = failed.or(missing).map_or(("passed", None), |(state, reason)| (state, Some(reason.to_string())));
+                    (state, cases.iter().cloned().collect(), reason)
+                }
+            };
+            rows.push(json!({
+                "feature": feature.as_str(),
+                (f::ENTRY_POINT): entry.id,
+                "mapped": locked.mapped.contains(feature.as_str()),
+                (f::STATE): state,
+                (f::CASES): cases,
+                (f::REASON): reason,
+            }));
+        }
+    }
+    rows
 }
 
 fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&Value>, ci: Ci) -> Assessed {
@@ -463,8 +556,7 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
             };
             let c = Criterion { id: planned.id.clone(), text: planned.text.clone(), required: planned.required, scope: Vec::new(), evidence_kind: kind.to_string() };
             let ev = req.evidence.iter().find(|e| e.criterion_id == c.id);
-            let wanted = planned.proof.cases();
-            let mut judged = if wanted.is_empty() {
+            let mut judged = if planned.proof.cases().is_empty() {
                 let mut result = evidence::resolve(&ctx, &c, ev);
                 if ev.is_none() && !c.required {
                     result.outcome = Outcome::NotApplicable;
@@ -472,11 +564,16 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
                 }
                 Judged::only(result)
             } else {
-                judge_cases(ledger, &c, ev, &wanted, target)
+                judge_cases(ledger, &c, ev, planned, target)
             };
             if open_p1 || reviews.ref_has_open_p1(ev.and_then(|e| e.evidence_ref.as_deref())) {
                 judged.result.outcome = Outcome::Fail;
                 judged.result.reason = Some(f::R_OPEN_P1);
+                judged.seen = planned.proof.cases().into_iter().map(|case| (case.to_string(), CaseSeen::Failed(f::R_OPEN_P1))).collect();
+            }
+            let unseen = judged.result.reason.unwrap_or(f::R_EVIDENCE_MISSING);
+            for case in planned.proof.cases() {
+                judged.seen.entry(case.to_string()).or_insert(CaseSeen::Missing(unseen));
             }
             (planned, judged)
         })
@@ -487,6 +584,11 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
     let ci = ci_read.and_then(|(block, _)| evidence::ci_block(&ctx, block));
     let mut results: Vec<CritResult> = judged.iter().map(|(_, j)| j.result.clone()).collect();
     results.extend(ci);
+    let (unplanned, scope_gap) = scope_check(ledger, target.filter(|_| candidate.is_some()));
+    results.extend(scope_gap.map(|reason| {
+        let row = Criterion { id: f::SCOPE.to_string(), text: String::new(), required: true, scope: Vec::new(), evidence_kind: String::new() };
+        CritResult::blank(&row, Outcome::Missing, Some(reason))
+    }));
 
     let approval = match req.approval.as_ref() {
         Some(a) if a.decision == Decision::Approved => {
@@ -534,6 +636,9 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
     verdict[f::STALE] = json!(superseded || wrong_build);
     verdict[f::CRITERIA_REVISION] = json!(locked.revision);
     verdict[f::REFUSED_RESULTS] = json!(refused);
+    verdict[f::POLICY] = json!(ACCEPTANCE_POLICY);
+    verdict[f::ENTRY_POINTS] = json!(entry_points(locked, judged.iter().flat_map(|(_, j)| &j.seen).collect()));
+    verdict[f::UNPLANNED_FILES] = json!(unplanned);
     if let Some(report) = ci_checks {
         verdict[f::CI_CHECKS] = report.to_json()["workflows"].clone();
     }
@@ -583,6 +688,9 @@ fn view(ledger: &Ledger, mut verdict: Value) -> Value {
     {
         downgrade(&mut verdict, f::R_SUPERSEDED);
         verdict[f::STALE] = json!(true);
+    }
+    if verdict[f::VERIFICATION] == decide::Verification::Verified.as_str() && verdict[f::POLICY] != ACCEPTANCE_POLICY {
+        downgrade(&mut verdict, f::R_POLICY_CHANGED);
     }
     if verdict[f::CRITERIA_REVISION].as_u64() != Some(ledger.locked.revision) {
         downgrade(&mut verdict, f::R_WRONG_CRITERIA_REVISION);
@@ -715,7 +823,7 @@ fn request_of(ledger: &Ledger, event_id: String, target: Option<&str>) -> Reques
 
 fn derived_id(req: &Request, verdict: &Value) -> String {
     let results: Vec<Value> = verdict[f::CRITERIA].as_array().into_iter().flatten().map(|c| json!([c[f::CRITERION_ID], c[f::OUTCOME], c[f::REASONS], c[f::REASON], c[f::EVIDENCE_REF].as_str()])).collect();
-    let state = json!([req.expected_revision, verdict[f::CRITERIA_REVISION], results, verdict[f::REASONS], verdict[f::ACCEPTANCE][f::STATE]]);
+    let state = json!([req.expected_revision, verdict[f::CRITERIA_REVISION], results, verdict[f::REASONS], verdict[f::ACCEPTANCE][f::STATE], verdict[f::POLICY], verdict[f::ENTRY_POINTS], verdict[f::UNPLANNED_FILES]]);
     let hash = digest(state.to_string().as_bytes());
     format!("decide-{}", &hash[..16])
 }

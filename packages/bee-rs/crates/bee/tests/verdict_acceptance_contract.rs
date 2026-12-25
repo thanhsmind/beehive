@@ -551,3 +551,129 @@ fn plan_lock_refuses_a_plan_that_cannot_prove_its_criteria() {
     }
     assert_eq!(p.lock(&plan())["criteria_revision"], 1);
 }
+
+fn two_entry_points() -> Value {
+    let mut changed = plan();
+    changed["scope"][0]["entry_points"] = json!([
+        {"id": "list", "line": "from the list", "cases": ["one"]},
+        {"id": "detail", "line": "from the detail page", "cases": ["two"]},
+    ]);
+    changed
+}
+
+fn entry<'a>(verdict: &'a Value, id: &str) -> &'a Value {
+    verdict["entry_points"].as_array().unwrap().iter().find(|e| e["entry_point"] == id).unwrap()
+}
+
+#[test]
+fn a_pass_that_shows_no_result_or_read_back_or_reset_does_not_count() {
+    let p = Project::new("observe");
+    let mut write = plan();
+    write["criteria"][0]["read_back"] = json!(true);
+    p.lock(&write);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let mut bare = line("two", "pass");
+    bare["evidence"] = json!(["empty.txt"]);
+    let then = ": > \"$BEE_ACCEPTANCE_EVIDENCE/empty.txt\"";
+    p.run_with(&a, &[line("one", "pass"), bare], then);
+    expect(&p.decide(), "unverified", &["case_no_evidence", "read_back_missing"]);
+
+    let b = build(&p.root, "b");
+    p.submit(&b);
+    let mut same = line("one", "pass");
+    same["read_back"] = json!("note.txt");
+    p.run_with(&b, &[same.clone(), line("two", "pass")], "");
+    expect(&p.decide(), "unverified", &["read_back_missing"]);
+
+    let c = build(&p.root, "c");
+    p.submit(&c);
+    same["read_back"] = json!("view.txt");
+    let reset = json!({"reset": "failed", "after": "one", "reason": "the row stayed"});
+    let run = p.run_with(&c, &[same.clone(), reset, line("two", "fail")], "echo view > \"$BEE_ACCEPTANCE_EVIDENCE/view.txt\"");
+    assert_eq!(run["journeys"][0]["reset_failures"][0]["after"], "one", "{run:#}");
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["state_not_reset"]);
+    assert_eq!((outcome(&verdict, "AC-01"), outcome(&verdict, "AC-02")), ("pass", "missing"), "{verdict:#}");
+    assert!(verdict["criteria"][0]["cases"][0]["read_back"]["sha256"].is_string(), "{verdict:#}");
+}
+
+#[test]
+fn an_entry_point_that_did_not_run_and_a_file_that_was_not_planned_are_named() {
+    let p = Project::new("observe");
+    p.lock(&two_entry_points());
+    std::fs::write(p.root.join("extra.txt"), "x").unwrap();
+    git(&p.root, &["add", "extra.txt"]);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, &[("one", "pass")]);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["case_not_run", "scope_not_planned"]);
+    assert_eq!(verdict["unplanned_files"], json!(["extra.txt"]), "{verdict:#}");
+    assert_eq!((entry(&verdict, "list")["state"].as_str(), entry(&verdict, "detail")["state"].as_str()), (Some("passed"), Some("missing")), "{verdict:#}");
+    assert_eq!(entry(&verdict, "detail")["mapped"], false);
+    let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
+    assert!(report.contains("demo@detail (missing") && report.contains("extra.txt"), "{report}");
+
+    let b = build(&p.root, "b");
+    p.submit(&b);
+    p.run(&b, FIRST_FAILS);
+    expect(&p.decide(), "rejected", &["case_failed", "scope_not_planned"]);
+}
+
+#[test]
+fn a_lock_that_only_adds_needs_no_approval_and_keeps_the_history_of_the_build() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, FIRST_FAILS);
+
+    let mut wider = plan();
+    wider["criteria"][0]["cases"] = json!(["one", "three"]);
+    assert_eq!(p.lock(&wider)["criteria_revision"], 2);
+    p.run(&a, &[("one", "pass"), ("two", "pass"), ("three", "pass")]);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["unstable_result"]);
+    assert!(!reasons(&verdict).contains(&"criteria_change_unconfirmed"), "{verdict:#}");
+
+    let mut new_item = wider.clone();
+    new_item["scope"].as_array_mut().unwrap().push(json!({"paths": ["docs/**"], "no_effect": "text only"}));
+    for weaker in [plan(), new_item] {
+        let (code, answer) = p.try_lock(&weaker);
+        assert_eq!((code, answer["kind"].as_str()), (2, Some("plan_change_needs_approval")), "{answer}");
+    }
+}
+
+#[test]
+fn a_new_lock_accounts_for_each_way_to_reach_the_feature() {
+    let p = Project::new("observe");
+    let mut none = plan();
+    none.as_object_mut().unwrap().remove("scope");
+    let (code, answer) = p.try_lock(&none);
+    assert_eq!((code, answer["kind"].as_str()), (2, Some("invalid_plan")), "{answer}");
+
+    let pages = p.root.join(".bee/verify/verify-app/features");
+    std::fs::create_dir_all(&pages).unwrap();
+    std::fs::write(pages.join("demo.md"), "# Demo\n\n## How to get to it (user POV)\n\n- Open it FROM the\n  list.\n- Open it from the detail page.\n\n## Other\n\n- not a way\n").unwrap();
+    let mut one = two_entry_points();
+    one["scope"][0]["entry_points"].as_array_mut().unwrap().truncate(1);
+    let (code, answer) = p.try_lock(&one);
+    assert_eq!(code, 2, "{answer}");
+    assert!(answer["problems"].to_string().contains("Open it from the detail page."), "{answer}");
+    p.lock(&two_entry_points());
+}
+
+#[test]
+fn a_pass_from_an_older_policy_must_run_again() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "verified", &[]);
+    assert_eq!(verdict["policy"], "bee-acceptance-policy/2");
+
+    let rows = p.stored("verdicts.jsonl").replace("bee-acceptance-policy/2", "bee-acceptance-policy/1");
+    std::fs::write(p.root.join(".bee/verdicts.jsonl"), rows).unwrap();
+    expect(&p.show(), "unverified", &["policy_changed"]);
+}

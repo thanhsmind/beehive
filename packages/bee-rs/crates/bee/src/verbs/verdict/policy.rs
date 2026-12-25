@@ -1,5 +1,7 @@
 use serde_json::Value;
 
+pub(crate) const ACCEPTANCE_POLICY: &str = "bee-acceptance-policy/2";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mode {
     Off,

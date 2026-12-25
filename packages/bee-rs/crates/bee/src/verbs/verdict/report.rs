@@ -48,6 +48,12 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::NotVerified => ("The build is not verified, so it may not be released.", "Clear the points above first."),
         Reason::UatPending => ("The user has not accepted this build yet.", "Try the build, then the user approves the acceptance gate."),
         Reason::UatDeclined => ("The user declined this build.", "Repair what the user named and submit the new build."),
+        Reason::CaseNoEvidence => ("A case passed and kept no evidence that shows the result.", "Make the journey write a non-empty evidence file and name it, then run bee verdict run."),
+        Reason::ReadBackMissing => ("A write was not read back from a second view.", "Make the journey name a non-empty read_back file that differs from its evidence, then run bee verdict run."),
+        Reason::StateNotReset => ("A case ran after a reset that failed, so its result says nothing.", "Repair the reset, then run bee verdict run."),
+        Reason::PolicyChanged => ("The pass was made under an older acceptance policy.", "Run bee verdict run again, then bee verdict decide."),
+        Reason::ScopeNotPlanned => ("A changed file is outside the planned paths.", "Add the file and its proof to the scope with bee verdict plan lock, or take the change out."),
+        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that comes after the commit of the first lock; a plan with no such commit is locked with --base."),
     }
 }
 
@@ -155,10 +161,18 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
             out.push(format!("    - actual: {}", said(&case["actual"])));
             out.push(format!("    - repeat it: {}", said(&case["reproduce"])));
             out.push(format!("    - evidence: {}", evidence_lines(ledger.root, case)));
+            if let Some(path) = case[f::READ_BACK]["path"].as_str() {
+                out.push(format!("    - read back: `{path}`"));
+            }
         }
         if let Some(evidence_ref) = c[f::EVIDENCE_REF].as_str() {
             out.push(format!("  - proof reference: `{evidence_ref}`"));
         }
+    }
+    for entry in verdict[f::ENTRY_POINTS].as_array().into_iter().flatten() {
+        let why = entry[f::REASON].as_str().map_or(String::new(), |r| format!(": {r}"));
+        let page = if entry["mapped"] == true { "" } else { ", no feature page" };
+        out.push(format!("- entry point {}@{} ({}{page}){why}", said(&entry["feature"]), said(&entry[f::ENTRY_POINT]), said(&entry[f::STATE])));
     }
     for run in &ledger.runs {
         match candidate {
@@ -174,6 +188,10 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
     out.extend([String::new(), "## Left".to_string(), String::new()]);
     let mut listed = Vec::new();
     let mut left = 0;
+    for file in strings(&verdict[f::UNPLANNED_FILES]) {
+        out.push(format!("- unplanned file: `{file}`"));
+        left += 1;
+    }
     for c in verdict[f::CRITERIA].as_array().into_iter().flatten().filter(|c| c[f::REQUIRED] == true && c[f::OUTCOME] != "pass") {
         let mut codes = strings(&c[f::REASONS]);
         if codes.is_empty() {

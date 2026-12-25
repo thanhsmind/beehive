@@ -134,6 +134,12 @@ reason_codes! {
     R_NOT_VERIFIED => NotVerified "not_verified",
     R_UAT_PENDING => UatPending "uat_pending",
     R_UAT_DECLINED => UatDeclined "uat_declined",
+    R_CASE_NO_EVIDENCE => CaseNoEvidence "case_no_evidence",
+    R_READ_BACK_MISSING => ReadBackMissing "read_back_missing",
+    R_STATE_NOT_RESET => StateNotReset "state_not_reset",
+    R_POLICY_CHANGED => PolicyChanged "policy_changed",
+    R_SCOPE_NOT_PLANNED => ScopeNotPlanned "scope_not_planned",
+    R_SCOPE_UNREADABLE => ScopeUnreadable "scope_unreadable",
 }
 
 pub const REF_RUN: &str = "acceptance-run:";
@@ -152,3 +158,11 @@ pub const RAN: &str = "ran";
 pub const PASSED: &str = "passed";
 pub const FAILED: &str = "failed";
 pub const SKIPPED: &str = "skipped";
+
+pub const POLICY: &str = "policy";
+pub const READ_BACK: &str = "read_back";
+pub const ENTRY_POINTS: &str = "entry_points";
+pub const ENTRY_POINT: &str = "entry_point";
+pub const UNPLANNED_FILES: &str = "unplanned_files";
+pub const UNRESET: &str = "state_not_reset";
+pub const RESET_FAILURES: &str = "reset_failures";
