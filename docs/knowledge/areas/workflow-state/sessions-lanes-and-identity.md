@@ -463,8 +463,8 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   file nothing forces open is a rule nothing follows — proven the hard way: a
   full communication contract sat authored-and-unread with no body pointing at
   it, and the user experienced bee as having no communication style at all. A
-  guard now pins the turn shape and the pre-send check to the always-loaded
-  layer, so no future text migration can exile them again. This is the one
+  guard then pinned the turn shape and the pre-send check to the always-loaded
+  layer. That guard is gone, so read both by hand when text moves between layers. This is the one
   standing exception to the thin-body doctrine (comms-always-loaded ca-1,
   user report 2026-07-28).
 - R84 — **Every perceivable step is visible as it happens.** The pipeline no

@@ -559,16 +559,17 @@ observes: `bee state waiting-on clear --lane <feature>` against a closed
 feature now leaves that lane's `run_state` at `null` where it used to stay
 stuck on `awaiting-approval`.
 
-**The human-message clearing path is proven through the real hook entry
+**The human-message clearing path was proven through the real hook entry
 point, not only its inner store function (awaiting-human D2, ah-2 rework,
-2026-08-14).** Two tests drive `prompt_context::run` — the exact `pub fn` the
+2026-08-14).** The two tests were removed on 2026-12-25, and no automatic check
+covers this path now. They drove `prompt_context::run` — the exact `pub fn` the
 `bee hook prompt-context` dispatch calls — end to end rather than calling
-`clear_and_reap_waiting_on_best_effort` directly: one sets a live mark
-through the real setter, runs the hook, and asserts the mark is gone on disk
+`clear_and_reap_waiting_on_best_effort` directly: one set a live mark
+through the real setter, ran the hook, and asserted that the mark is gone on disk
 and the outcome is native (never `Outcome::Delegate`, which would mean the
-clear path was never actually reached); the other makes the clear's own
+clear path was never actually reached); the other made the clear's own
 `write_json_atomic` call fail (only `.bee/`'s own tmp-file creation is
-blocked — `locks/`, `cache/`, and `logs/` stay writable) and asserts the hook
+blocked — `locks/`, `cache/`, and `logs/` stay writable) and asserted that the hook
 still resolves natively, the failure is crash-logged, and the reminder
 pipeline's own inject-cache write still completes — proving a failing clear
 never takes the turn down with it.

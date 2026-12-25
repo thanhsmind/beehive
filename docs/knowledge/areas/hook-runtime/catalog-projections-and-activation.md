@@ -76,9 +76,10 @@ definition.
 ## Behaviors & Operations
 
 **B5 — Two projections, one truth.** Changing the catalog of record and
-re-rendering updates both projections in the same change; the parity check in
-the installation suite compares the assistant-facing settings against the
-correct projection for that runtime and fails on any un-allowed drift. Each
+re-rendering updates both projections in the same change;
+`repository_text_rules.rs` runs `bee dev render-hook-manifests --check`, which
+fails when a committed manifest differs from the catalog. No automatic check
+compares `.claude/settings.json` with its projection now. Each
 difference is declared by runtime, event, and handler, and each projection is
 proved independently.
 

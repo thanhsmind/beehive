@@ -155,10 +155,11 @@ against isolated fixtures, asserting that a denied action changed nothing.
   files (spawn deny/allow, state-sync, intake deny). Skip-guarded; nightly /
   manual only, never a push gate (gh22-completion g22-6).
 
-- A scripted conformance suite drives the guard and CLI binaries as
+- A scripted conformance suite drove the guard and CLI programs as
   subprocesses against isolated fixtures with negative-state assertions
-  (denied action changed nothing); agent-behavior scenarios live in a manual
-  checklist with named metrics and are never auto-asserted
+  (denied action changed nothing). It went with the Node runtime on 2026-08-02;
+  the core `K1` cases drive the guards now. Agent-behavior scenarios live in a
+  manual checklist with named metrics and are never auto-asserted
   (codex-native-runtime-v2, cnr2-14).
 
 ### Runtime rows and the belt contract (piggery-borrow D4 and D7, 2026-10-07)

@@ -120,8 +120,8 @@ bought a smaller help output at the price of a blind guard.
 - R6 — `bee internal` refuses a flow verb by name, pointing at the flow
   spelling.
 - R7 — A new verb is not shipped until the registry names it: it enters
-  the registry record (so the full help surface lists it) and the pinned
-  flag-count assertion moves with it in the same change (wayfinding-flow
+  the registry record (so the full help surface lists it) in the same change. The pinned
+  flag-count assertion that moved with it was removed on 2026-12-25 (wayfinding-flow
   wayf-6, 2026-08-17: discovery list/stub registered, count 156→158).
 - R8 — **A verb that accepts a call owns its refusal.** Declining to answer
   hands the call to the dispatcher's last-resort diagnosis, which can only

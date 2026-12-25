@@ -151,9 +151,9 @@ each call site.
 - scripts/lib/run-module-worker.mjs (retired with the Node runtime, 2026-08-02) — shared isolated test-entrypoint runner;
   preserves arguments, environment, stdout, stderr, and exit status without
   changing the production entrypoint.
-- `packages/bee-rs/crates/bee/tests/ onboard` (formerly packages/bee/scripts/tests/test_bee) — the complete onboarding
-  suite keeps its real and fixture-local entrypoints and all prior assertions
-  while routing nested Node launches through the shared runner.
+- packages/bee/scripts/tests/test_bee — the complete onboarding suite of the
+  Node runtime, gone since 2026-08-02. The Rust onboarding tests that followed it
+  were removed on 2026-12-25; the core `K5` cases cover the critical part now.
 - `scripts/install.sh`, `scripts/install.ps1`, `.codex-plugin/plugin.json`,
   `.claude-plugin/marketplace.json`, and the release inventory/tuple tests —
   package wiring, cross-platform entrypoints, metadata, inventory, and staged

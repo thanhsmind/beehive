@@ -55,7 +55,7 @@ A fault can stop a case early, so the number of checks can be lower than in a ru
 
 ## Faults of list 1
 
-An old test catches each of these faults, and the removal of the old tests loses that check. The list is in `docs/history/remove-old-tests/reports/faults-before.md`, and the patches are in `.bee/spikes/remove-old-tests/faults/`. Each patch was built alone in a clone, and `run-core --bee` of this checkout ran the case against that program.
+An old test caught each of these faults, and the removal of the old tests on 2026-12-25 lost that check. The list is in `docs/history/remove-old-tests/reports/faults-before.md`, and the patches are in `.bee/spikes/remove-old-tests/faults/`. Each patch was built alone in a clone, and `run-core --bee` of this checkout ran the case against that program.
 
 | Fault | Red check |
 |---|---|

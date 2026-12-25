@@ -177,7 +177,8 @@ bee:
   prepare's native branch): capability classification and the doctor unlock
   row are specced in `docs/specs/hook-runtime.md`; the resolver's native leaf
   and explicit-fallback composite sit beside `resolveAdvisor`/`resolveTier`
-  (`packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs)); `prepareDispatch`'s
-  native branch and `deriveEconomics`'s `native-requested` status share
-  `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` (formerly packages/bee/lib/dispatch-prepare.mjs) with R8's
-  guard functions (formerly `evaluateDispatch`).
+  (`packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs)); the native branch of
+  prepare is in `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` (formerly packages/bee/lib/dispatch-prepare.mjs);
+  `derive_economics` and its `native-requested` status are in
+  `packages/bee-rs/crates/bee/src/verbs/drivers/guard.rs`; R8's guard functions
+  (formerly `evaluateDispatch`) are in `packages/bee-rs/crates/bee/src/hooks/model_guard.rs`.

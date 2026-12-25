@@ -54,4 +54,4 @@ verbatim, into the concept whose topic it matches.
 | P4 | [docs/knowledge/areas/performance-log/sections-lifecycle-and-measurement.md](../knowledge/areas/performance-log/sections-lifecycle-and-measurement.md) | open-section marker: `.bee/perf-open.json` |
 | P5 | [docs/knowledge/areas/performance-log/persistent-store-and-sync.md](../knowledge/areas/performance-log/persistent-store-and-sync.md) | global store: `performance.jsonl`, `performance.html`, `scan-cache.json` |
 | P6 | [docs/knowledge/areas/performance-log/sections-lifecycle-and-measurement.md](../knowledge/areas/performance-log/sections-lifecycle-and-measurement.md) | data source: Claude Code session transcripts |
-| P7 | [docs/knowledge/areas/performance-log/cross-project-matrix.md](../knowledge/areas/performance-log/cross-project-matrix.md) | tests: `test_perf.mjs`, the perf blocks in `test_bee_cli.mjs` |
+| P7 | [docs/knowledge/areas/performance-log/cross-project-matrix.md](../knowledge/areas/performance-log/cross-project-matrix.md) | tests: test_perf.mjs, the perf blocks in test_bee_cli.mjs (gone with the Node runtime) |
