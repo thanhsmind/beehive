@@ -11,10 +11,12 @@ import traceback
 
 sys.dont_write_bytecode = True
 
-KEPT_VARIABLES = ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "PROGRAMFILES")
-BEE_SESSION = "core-journeys"
-LIGHT_SKILL = "skills/bee-hive"
-LEFT_OUT = ("packages", "skills", "expertise", ".pi", ".git", ".bee", ".ai-trash")
+KEPT_VARIABLES = (
+    "PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "PROGRAMFILES", "HOME", "USERPROFILE",
+    "TMPDIR", "TEMP", "TMP", "BEEHIVE_CONFIG_DIR", "GIT_CONFIG_NOSYSTEM",
+)
+NOT_SHOWN = (".bee/logs", ".bee/cache", ".bee/bin/bee")
+OPTIONAL_PARTS = {"expertise": ".bee/expertise", ".pi": ".pi/extensions", "packages/bee/playbooks": ".bee/playbooks"}
 
 
 class Said:
@@ -37,27 +39,27 @@ class Case:
         self.program = pathlib.Path(os.environ["CORE_BEE"]).resolve()
         self.out = pathlib.Path(os.environ["CORE_OUT"]).resolve()
         self.repo = pathlib.Path(os.environ["CORE_REPO"]).resolve()
+        self.root = pathlib.Path(os.environ["CORE_PROJECT"]).resolve()
         self.results = pathlib.Path(os.environ["CORE_RESULTS"]).resolve()
+        self.session = f"{self.name.lower()}-session"
         self.work = self.out / "work"
         self.work.mkdir(parents=True, exist_ok=True)
         self.transcript = self.out / "transcript.txt"
         self.checks = 0
         self.wrong = []
-        for folder in ("home", "tmp", "global-config"):
-            (self.work / folder).mkdir(exist_ok=True)
+        self.duties = []
 
     def environment(self, extra=None):
+        lost = [name for name in ("HOME", "BEEHIVE_CONFIG_DIR") if name not in os.environ]
+        if lost:
+            raise RuntimeError(f"start this case through run-core: {', '.join(lost)} is not set")
         base = {name: os.environ[name] for name in KEPT_VARIABLES if name in os.environ}
-        home, scratch = str(self.work / "home"), str(self.work / "tmp")
         base.update({
-            "HOME": home, "USERPROFILE": home, "APPDATA": home, "LOCALAPPDATA": home,
-            "TMPDIR": scratch, "TEMP": scratch, "TMP": scratch,
-            "BEEHIVE_CONFIG_DIR": str(self.work / "global-config"),
-            "BEE_SESSION_ID": BEE_SESSION, "CLAUDE_CODE_SESSION_ID": BEE_SESSION,
-            "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "LANG": "C.UTF-8",
+            "BEE_SESSION_ID": self.session, "CLAUDE_CODE_SESSION_ID": self.session,
+            "GIT_TERMINAL_PROMPT": "0", "LANG": "C.UTF-8",
         })
         base.update(extra or {})
-        return {name: value for name, value in base.items() if value is not None}
+        return base
 
     def run(self, command, cwd, stdin=None, extra=None):
         command = [str(part) for part in command]
@@ -98,53 +100,55 @@ class Case:
     def same(self, label, actual, wanted):
         return self.check(label, actual == wanted, f"{actual!r} instead of {wanted!r}")
 
-    def seed(self, name, files):
-        root = self.work / name
-        root.mkdir(parents=True)
-        self.git(root, "init", "-q", "--template=", "-b", "main")
-        for key, value in (
-            ("user.name", "core journeys"), ("user.email", "core@example.invalid"),
-            ("commit.gpgsign", "false"), ("tag.gpgsign", "false"), ("core.autocrlf", "false"),
-        ):
-            self.git(root, "config", key, value)
-        for path, text in files.items():
-            put(root / path, text)
-        self.commit(root, "Seed the project")
-        return root
-
     def commit(self, root, message):
         self.git(root, "add", "-A")
-        self.git(root, "commit", "-q", "--allow-empty", "-m", message)
+        self.git(root, "commit", "-q", "--allow-empty", "-m", f"{self.name}: {message}")
         return self.git(root, "rev-parse", "HEAD")
 
-    def light_release(self):
-        root = self.work / "light-release"
-        if not root.exists():
-            (root / "packages/bee").mkdir(parents=True)
-            for part, own in ((".", LEFT_OUT), ("packages", ("bee",)), ("packages/bee", ("playbooks",))):
-                for entry in (self.repo / part).iterdir():
-                    if entry.name not in own:
-                        (root / part / entry.name).symlink_to(entry)
-            shutil.copytree(self.repo / LIGHT_SKILL, root / LIGHT_SKILL, symlinks=True)
-        return root
+    def at_the_end(self, duty):
+        self.duties.insert(0, duty)
 
-    def onboard(self, root, *extra):
-        return self.bee(self.repo, "onboard", "--repo-root", root, "--json", *extra)
+    def configure(self, change):
+        path = self.root / ".bee/config.json"
+        if not hasattr(self, "first_config"):
+            self.first_config = path.read_bytes()
+            self.at_the_end(lambda: put(path, self.first_config))
+        config = json.loads(self.first_config)
+        change(config)
+        put(path, json.dumps(config, indent=2))
 
-    def project(self, name, files=None, config=None, full=False):
-        root = self.seed(name, files or {"README.md": "# sample\n"})
-        source = self.repo if full else self.light_release()
-        said = self.need(self.bee(source, "onboard", "--repo-root", root, "--json", "--apply"), "onboard")
-        if said.json().get("status") != "applied":
-            raise RuntimeError(f"onboard did not apply: {said.short()}")
-        for key, value in (config or {}).items():
-            text = value if isinstance(value, str) else json.dumps(value)
-            self.need(self.bee(root, "config", "set", "--key", key, "--value", text, "--json"), f"config {key}")
-        self.git(root, "-c", "core.bigFileThreshold=1", "add", "-A")
-        self.commit(root, "Onboard bee")
+    def leave(self):
+        trouble = []
+        for duty in [*self.duties, self.release_session, self.save]:
+            try:
+                duty()
+            except Exception:
+                trouble.append(traceback.format_exc().strip().splitlines()[-1])
+        return trouble
+
+    def release_session(self):
+        self.need(self.bee(self.root, "state", "session", "release", "--session-id", self.session, "--json"), "release the session")
+
+    def save(self):
+        if self.git(self.root, "status", "--porcelain"):
+            self.commit(self.root, "leave the project clean")
+
+    def light_source(self, name, *more_skills):
+        root = self.work / name
+        absent = [part for part, place in OPTIONAL_PARTS.items() if not (self.root / place).is_dir()]
+        for part, own in ((".", ("packages", "skills", ".git", ".bee", ".ai-trash")), ("packages", ("bee", "bee-rs")), ("packages/bee", ())):
+            (root / part).mkdir(parents=True, exist_ok=True)
+            for entry in (self.repo / part).iterdir():
+                if entry.name not in own and entry.relative_to(self.repo).as_posix() not in absent:
+                    borrow(entry, root / part / entry.name)
+        for skill in sorted({entry.name for entry in (self.root / ".claude/skills").iterdir()} | set(more_skills)):
+            if (self.repo / "skills" / skill).is_dir():
+                shutil.copytree(self.repo / "skills" / skill, root / "skills" / skill, symlinks=True)
         return root
 
     def finish(self, broken=None):
+        for line in self.leave():
+            self.wrong.append(f"the case could not leave the project clean: {line}")
         if broken:
             outcome, actual = "error", broken
         elif self.wrong:
@@ -163,6 +167,16 @@ class Case:
             results.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"{outcome.upper()} {self.name}: {actual}")
         return 0 if outcome == "pass" else 1
+
+
+def borrow(real, copy):
+    try:
+        copy.symlink_to(real, target_is_directory=real.is_dir())
+    except OSError:
+        if real.is_dir():
+            shutil.copytree(real, copy, ignore=shutil.ignore_patterns("target", "node_modules"))
+        else:
+            shutil.copy2(real, copy)
 
 
 def put(path, text):
@@ -190,6 +204,27 @@ def tree(root, skip=()):
             else:
                 found[rel] = f"{stat.S_IMODE(path.stat().st_mode):o} {hashlib.sha256(path.read_bytes()).hexdigest()}"
     return found
+
+
+def picture(root):
+    return tree(root, NOT_SHOWN)
+
+
+def contents(root):
+    return {name: (root / name).read_bytes() for name in picture(root)}
+
+
+def put_back(root, before):
+    now = picture(root)
+    for name in now.keys() - before.keys():
+        (root / name).unlink()
+        folder = (root / name).parent
+        while folder != root and not any(folder.iterdir()):
+            folder.rmdir()
+            folder = folder.parent
+    for name, body in before.items():
+        if name not in now or (root / name).read_bytes() != body:
+            put(root / name, body)
 
 
 def moved(before, after):

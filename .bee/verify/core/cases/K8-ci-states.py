@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 import json
 import os
+import pathlib
 import sys
 
 sys.dont_write_bytecode = True
 
 from K5_shared import play, put, tool, tree
 
-WORK = "sample--wt--demo"
 OTHER = "0" * 40
 FAKE_GH = """#!/bin/sh
 echo "$*" >> "$GH_STATE/calls.log"
@@ -69,7 +69,7 @@ def states(sha):
 
 def check_verb(case):
     hub = Hub(case)
-    root = case.project("check")
+    root = case.root
     sha = case.git(root, "rev-parse", "HEAD")
     words = {0: "pass", 1: "fail", 3: "pending"}
 
@@ -89,6 +89,7 @@ def check_verb(case):
 
     hub.says([run("CI", sha, "success", 2), run("Lint", sha, "success", 4)])
     case.same("only the named workflows count", (ask("--required", "CI,Lint").code, ask().code), (0, 1))
+    case.configure(lambda config: None)
     case.need(case.bee(root, "config", "set", "--key", "ci.required_workflows", "--value", '["CI","Lint"]', "--json"), "name the workflows")
     case.same("the config names the workflows", ask().code, 0)
 
@@ -105,21 +106,22 @@ def check_verb(case):
 def merge_door(case):
     hub = Hub(case)
     rows = (
-        ("enforce", "green", True), ("enforce", "red", False), ("enforce", "timed_out", False), ("enforce", "running", False),
-        ("enforce", "other", False), ("enforce", "none", False), ("enforce", "broken", False),
-        ("observe", "red", True), ("observe", "broken", True), ("off", "red", True), ("wrong-word", "green", False),
+        ("wrong-word", "green", False), ("enforce", "red", False), ("enforce", "timed_out", False), ("enforce", "running", False),
+        ("enforce", "other", False), ("enforce", "none", False), ("enforce", "broken", False), ("enforce", "green", True),
+        ("observe", "red", True), ("observe", "broken", True), ("off", "red", True),
     )
+    main, work = case.root, None
     for number, (mode, state, lands) in enumerate(rows):
         label = f"merge mode {mode} with CI {state}"
-        main = case.project(f"door-{number}/sample", config={"commands.test": "none", "uat_stop": "off"})
-        config = json.loads((main / ".bee/config.json").read_text(encoding="utf-8"))
-        config["ci"] = {"merge_mode": mode}
-        put(main / ".bee/config.json", json.dumps(config, indent=2))
-        case.commit(main, "Set the merge mode")
-        case.need(case.bee(main, "worktree", "new", "--feature", "demo", "--json"), "make a worktree")
-        work = main.parent / WORK
-        put(work / "src/b.txt", "b\n")
-        head = case.commit(work, "Add b")
+        added = main / f"k8/{number}.txt"
+        case.configure(lambda config: config.update(
+            commands={**(config.get("commands") or {}), "test": "none"}, uat_stop="off", worktree_cleanup_on_merge=True, ci={"merge_mode": mode}))
+        case.commit(main, "set the merge mode")
+        if work is None or not work.exists():
+            made = case.need(case.bee(main, "worktree", "new", "--feature", f"k8-door-{number}", "--json"), "make a worktree").json()
+            work = pathlib.Path(made["worktreeRoot"])
+        put(work / added.relative_to(main), "b\n")
+        head = case.commit(work, f"add {added.name}")
         good = run("Windows", head, "success", 3)
         hub.breaks(state == "broken")
         hub.says({
@@ -129,13 +131,13 @@ def merge_door(case):
         }[state])
         asked = len(hub.calls())
         before, old = tree(main, (".bee",)), case.git(main, "rev-parse", "HEAD")
-        said = case.bee(main, "worktree", "merge", "--id", WORK, "--detached", "--no-cleanup", "--json", extra=hub.extra)
+        said = case.bee(main, "worktree", "merge", "--id", work.name, "--detached", "--json", extra=hub.extra)
         if lands:
-            case.check(f"{label}: the merge lands", said.code == 0 and (main / "src/b.txt").exists(), said.short())
+            case.check(f"{label}: the merge lands", said.code == 0 and added.exists(), said.short())
         else:
             case.check(f"{label}: the merge is refused", said.code != 0, said.short())
             case.same(f"{label}: main does not move", (case.git(main, "rev-parse", "HEAD"), tree(main, (".bee",))), (old, before))
-            case.check(f"{label}: the work is still in its worktree", (work / "src/b.txt").exists() and case.git(work, "rev-parse", "HEAD") == head)
+            case.check(f"{label}: the work is still in its worktree", (work / added.relative_to(main)).exists() and case.git(work, "rev-parse", "HEAD") == head)
         if mode == "enforce" and not lands:
             case.check(f"{label}: the refusal names the commit", "WORKTREE_MERGE_CI_" in said.all and head in said.all, said.short())
         if mode == "observe":

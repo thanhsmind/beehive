@@ -8,7 +8,7 @@ from K5_shared import play, put
 
 CLAIMS = (
     "## Load-bearing claims\n\n| # | Claim | Label | Anchor | Verbatim evidence |\n|---|---|---|---|---|\n"
-    "| 1 | The project has a README | read | README.md:1 | # sample |\n\n"
+    "| 1 | The project has a README | read | README.md:1 | {line} |\n\n"
 )
 
 
@@ -31,14 +31,14 @@ def pair(first):
 
 def plan(root, feature, cells):
     put(root / f"docs/history/{feature}/CONTEXT.md", "<!-- bee:no-read-set: core journey -->\n")
-    body = f"# Plan: {feature}\n\n## Summary\n\nA small plan.\n\n{CLAIMS}## Cells (current slice)\n\n```json\n{json.dumps(cells, indent=1)}\n```\n"
+    claims = CLAIMS.format(line=(root / "README.md").read_text(encoding="utf-8").splitlines()[0])
+    body = f"# Plan: {feature}\n\n## Summary\n\nA small plan.\n\n{claims}## Cells (current slice)\n\n```json\n{json.dumps(cells, indent=1)}\n```\n"
     put(root / f"docs/history/{feature}/plan.md", body)
 
 
-def begin(case, name, path="NOTE.md", lane="small"):
-    root = case.project(name, {"README.md": "# sample\n"}, {"commands.test": "none", "worktree_first": "off"})
-    feature = "one-note"
-    first = cell("one-note-1", feature, path, lane)
+def begin(case, name, path="k6-note.md", lane="small"):
+    root, feature = case.root, f"k6-{name}"
+    first = cell(f"{feature}-1", feature, path, lane)
     case.need(case.bee(root, "state", "start-feature", "--feature", feature, "--mode", "standard", "--json"), "start the feature")
     case.need(case.bee(root, "route", "--set", "--class", "feature", "--lane", lane, "--flags", "", "--files", "1", "--json"), "set the route")
     plan(root, feature, pair(first))
@@ -46,13 +46,62 @@ def begin(case, name, path="NOTE.md", lane="small"):
     return root, first
 
 
+def without_worktrees(case):
+    def change(config):
+        config["commands"] = {**(config.get("commands") or {}), "test": "none"}
+        config["worktree_first"] = "off"
+
+    case.configure(change)
+    case.commit(case.root, "work in the main checkout")
+
+
+def flow(part):
+    def run(case):
+        case.at_the_end(lambda: end(case))
+        part(case)
+        case.duties.pop(0)()
+        case.commit(case.root, f"end {part.__name__}")
+
+    return run
+
+
+def end(case):
+    root = case.root
+    now = case.need(case.bee(root, "status", "--json"), "status").json()
+    names = {now["feature"], *(w["feature"] for w in workflows(case) if w["status"] != "closed")}
+    for name in sorted(n for n in names if n and n.startswith("k6-")):
+        for one in listed(case.need(case.bee(root, "cells", "list", "--feature", name, "--json"), "list the cells").json()):
+            if one["status"] == "claimed":
+                case.need(case.bee(root, "cells", "unclaim", "--id", one["id"], "--json"), "release the claim")
+            if one["status"] in ("claimed", "open"):
+                case.need(case.bee(root, "cells", "drop", "--id", one["id"], "--reason", "the core journey is over", "--json"), "drop the cell")
+    for name, open_now in now["gates"].items():
+        if open_now:
+            case.need(case.bee(root, "gate", "--name", name, "--approved", "false", "--no-lane", "--json"), f"close the gate {name}")
+    if now["phase"] != "idle":
+        case.need(case.bee(root, "state", "set", "--owner", now["phase"], "--phase", "idle", "--no-lane", "--json"), "end the feature")
+    for lane in case.need(case.bee(root, "state", "lanes", "--json"), "list the lanes").json():
+        if lane["feature"].startswith("k6-") and lane["phase"] != "idle":
+            case.need(case.bee(root, "state", "set", "--lane", lane["feature"], "--owner", lane["phase"], "--phase", "idle", "--json"), "end the lane")
+    for one in workflows(case):
+        if one["status"] != "closed" and one["feature"].startswith("k6-"):
+            case.need(case.bee(root, "state", "workflows", "close", "--id", one["id"], "--json"), "close the record")
+
+
+def workflows(case):
+    return case.need(case.bee(case.root, "state", "workflows", "list", "--json"), "list the workflows").json()
+
+
+def listed(answer):
+    return answer if isinstance(answer, list) else next(v for v in answer.values() if isinstance(v, list))
+
+
 def gates(case, root):
     return case.need(case.bee(root, "status", "--json"), "status").json()["gates"]
 
 
-def record(case, root):
-    listed = case.need(case.bee(root, "state", "workflows", "list", "--json"), "list the workflows").json()
-    return next(w for w in listed if w["feature"] == "one-note").get("gates") or {}
+def record(case, name):
+    return next(w for w in workflows(case) if w["feature"] == name).get("gates") or {}
 
 
 def add(case, root, body):
@@ -88,20 +137,24 @@ def agent_words(case):
     case.check("the user can give the user acceptance", said.code == 0 and said.json()["approved_gates"]["uat"] is True, said.short())
 
 
-def approver_is_kept(case):
-    for who, how in (("auto", ("--actor", "auto", "--bypass-level", "normal", "--reason", "small work")), ("user", ())):
+def approver_is_kept(who, *how):
+    def part(case):
+        audit = case.root / ".bee/audit.jsonl"
+        old = audit.read_bytes() if audit.exists() else b""
         root, _ = begin(case, f"kept-{who}")
         case.need(approve(case, root, "--merge", *how), f"approve as {who}")
-        kept = record(case, root)
+        kept = record(case, f"k6-kept-{who}")
         for name in ("shape", "execution"):
             entry = kept.get(name) or {}
             case.same(f"the {name} gate says that {who} approved it", entry.get("actor"), who)
-        audit = (root / ".bee/audit.jsonl").read_text(encoding="utf-8")
-        rows = [json.loads(line) for line in audit.splitlines() if line.strip()]
+        rows = [json.loads(line) for line in audit.read_bytes()[len(old):].decode("utf-8").splitlines() if line.strip()]
         bypass = [r for r in rows if r["kind"] == "gate-bypass"]
         case.same(f"the audit log has a bypass row only for the agent ({who})", len(bypass), 1 if who == "auto" else 0)
         if who == "auto":
             case.check("the bypass row holds the level and the reason", bypass and bypass[0]["bypass_level"] == "normal" and "small work" in bypass[0]["note"], bypass)
+
+    part.__name__ = f"approver_{who}"
+    return part
 
 
 def owner_first(case):
@@ -118,14 +171,17 @@ def owner_first(case):
     said = add(case, root, first)
     case.check("and then its cell is accepted", said.code == 0, said.short())
 
-    root, first = begin(case, "owner-late")
+
+def owner_late(case):
+    path = ".github/workflows/release.yml"
+    root, first = begin(case, "late")
     case.need(approve(case, root, "--merge", "--actor", "auto", "--bypass-level", "normal", "--reason", "small work"), "approve as the agent")
     case.need(case.bee(root, "route", "--set", "--class", "feature", "--lane", "standard", "--flags", "", "--files", "2", "--json"), "raise the route")
-    late = cell("one-note-2", "one-note", path, "standard")
+    late = cell("k6-late-2", "k6-late", path, "standard")
     said = add(case, root, late)
     case.check("owner-first work cannot ride on an approval of the agent", said.code != 0 and "GATE_OWNER_FIRST" in said.all, said.short())
-    case.check("and its cell is not stored", case.bee(root, "cells", "show", "--id", "one-note-2", "--json").code != 0)
-    plan(root, "one-note", [*pair(first), *pair(late)])
+    case.check("and its cell is not stored", case.bee(root, "cells", "show", "--id", "k6-late-2", "--json").code != 0)
+    plan(root, "k6-late", [*pair(first), *pair(late)])
     case.need(case.bee(root, "gate", "--preview", "--json"), "preview the wider plan")
     case.need(approve(case, root, "--merge"), "approve as the user")
     said = add(case, root, late)
@@ -139,30 +195,30 @@ def claim_waits(case):
     case.need(approve(case, root, "--merge"), "approve as the user")
     case.need(add(case, root, first), "add the cell")
     case.need(case.bee(root, "gate", "--name", "execution", "--approved", "false", "--json"), "take the approval back")
-    for how in (("claim", "--id", "one-note-1"), ("claim-next",)):
-        said = case.bee(root, "cells", *how, "--worker", "w1", "--json")
-        now = shown(case, root, "one-note-1")
-        case.check(f"{how[0]} before the gate gives no work", said.code != 0 or "one-note-1" not in said.out, said.short())
+    for how in (("claim", "--id", "k6-claim-1"), ("claim-next",)):
+        said = case.bee(root, "cells", *how, "--worker", "k6-worker", "--json")
+        now = shown(case, root, "k6-claim-1")
+        case.check(f"{how[0]} before the gate gives no work", said.code != 0 or "k6-claim-1" not in said.out, said.short())
         case.same(f"{how[0]} before the gate leaves the cell open", (now["status"], (now.get("trace") or {}).get("worker")), ("open", None))
     case.need(approve(case, root, "--name", "execution"), "approve again")
-    said = case.bee(root, "cells", "claim", "--id", "one-note-1", "--worker", "w1", "--json")
-    now = shown(case, root, "one-note-1")
+    said = case.bee(root, "cells", "claim", "--id", "k6-claim-1", "--worker", "k6-worker", "--json")
+    now = shown(case, root, "k6-claim-1")
     case.check("the claim works after the gate", said.code == 0, said.short())
-    case.same("the worker owns the cell", (now["status"], now["trace"]["worker"]), ("claimed", "w1"))
+    case.same("the worker owns the cell", (now["status"], now["trace"]["worker"]), ("claimed", "k6-worker"))
 
 
 def lanes_stay_apart(case):
     root, _ = begin(case, "lanes")
-    case.need(case.bee(root, "state", "start-feature", "--feature", "side-note", "--mode", "standard", "--as-lane", "--json"), "start a second lane")
-    case.need(case.bee(root, "route", "--set", "--lane-record", "side-note", "--class", "feature", "--lane", "small", "--flags", "", "--files", "1", "--json"), "route the second lane")
-    side = cell("side-note-1", "side-note", "SIDE.md", "small")
+    case.need(case.bee(root, "state", "start-feature", "--feature", "k6-side", "--mode", "standard", "--as-lane", "--json"), "start a second lane")
+    case.need(case.bee(root, "route", "--set", "--lane-record", "k6-side", "--class", "feature", "--lane", "small", "--flags", "", "--files", "1", "--json"), "route the second lane")
+    side = cell("k6-side-1", "k6-side", "k6-side.md", "small")
     case.need(approve(case, root, "--merge", "--no-lane"), "approve the first feature")
     said = add(case, root, side)
     case.check("the approval of one feature opens nothing for another", said.code != 0, said.short())
-    plan(root, "side-note", pair(side))
-    case.need(case.bee(root, "gate", "--preview", "--lane", "side-note", "--json"), "preview the second lane")
-    case.need(case.bee(root, "state", "plan-conflicts", "derive", "--lane", "side-note", "--json"), "derive the plan conflicts")
-    said = approve(case, root, "--merge", "--lane", "side-note")
+    plan(root, "k6-side", pair(side))
+    case.need(case.bee(root, "gate", "--preview", "--lane", "k6-side", "--json"), "preview the second lane")
+    case.need(case.bee(root, "state", "plan-conflicts", "derive", "--lane", "k6-side", "--json"), "derive the plan conflicts")
+    said = approve(case, root, "--merge", "--lane", "k6-side")
     case.check("the second lane opens with its own approval", said.code == 0, said.short())
 
 
@@ -176,8 +232,8 @@ def worker_and_gate(case):
         ".bee/bin/bee status --json": 0,
     }
     for command, code in rows.items():
-        event = {"hook_event_name": "PreToolUse", "session_id": "core", "cwd": str(root), "tool_name": "Bash", "tool_input": {"command": command}}
-        said = case.bee(root, "hook", "worker-guard", stdin=json.dumps(event), extra={"BEE_HERDING_WORKER": "1", "PASEO_AGENT_ID": "core-agent"})
+        event = {"hook_event_name": "PreToolUse", "session_id": case.session, "cwd": str(root), "tool_name": "Bash", "tool_input": {"command": command}}
+        said = case.bee(root, "hook", "worker-guard", stdin=json.dumps(event), extra={"BEE_HERDING_WORKER": "1", "PASEO_AGENT_ID": "k6-agent"})
         case.same(f"the worker guard on: {command}", said.code, code)
     case.same("no gate opened", gates(case, root), closed)
 
@@ -185,5 +241,7 @@ def worker_and_gate(case):
 play(
     __file__,
     "an approval by the agent never counts as an approval of the user, and no cell is added or claimed before the gate",
-    agent_words, approver_is_kept, owner_first, claim_waits, lanes_stay_apart, worker_and_gate,
+    without_worktrees, flow(agent_words),
+    flow(approver_is_kept("auto", "--actor", "auto", "--bypass-level", "normal", "--reason", "small work")), flow(approver_is_kept("user")),
+    flow(owner_first), flow(owner_late), flow(claim_waits), flow(lanes_stay_apart), flow(worker_and_gate),
 )

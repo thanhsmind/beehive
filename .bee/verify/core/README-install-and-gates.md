@@ -1,12 +1,13 @@
 # Core journeys K5 to K9: install, gates, test records, CI states and secrets
 
-These cases drive the real `bee` program through the CLI, a hook event on stdin, or `scripts/install.sh`. No case calls an internal function. Each case file makes its own projects, its own home folder and its own global config folder inside `CORE_OUT`.
+These cases drive the real `bee` program through the CLI, a hook event on stdin, or `scripts/install.sh`. No case calls an internal function. They run in the one shared project of the run; `README.md` explains the runner and its rules.
 
     bash .bee/verify/core/run-core --build --only K5,K6,K7,K8,K9 --out <dir>
+    bash .bee/verify/core/run-core --build --only K5,K6,K7,K8,K9 --with-exceptions --out <dir>
 
-`cases/K5_shared.py` is the shared part of these cases, not a case. It writes `transcript.txt`: each command, its input, its output, its exit code and each check. The result line names every wrong check.
+Two files are helpers, not cases. `cases/K5_shared.py` runs commands, writes `transcript.txt` (each command, its input, its output, its exit code and each check) and leaves the project as it was. `cases/K5_host.py` holds the fakes for the installer.
 
-A case leaves its `work` folder in place, pass or fail, and deletes nothing. One run of the six files writes about 15,000 files and folders and 400 MB, so give `--out` a place with room for it. To stay small, the sample projects of K6 to K9 and the installer come from a light copy of this checkout with only one skill; `K5-onboard` uses the full one.
+At the end, also after a failed check, a case writes the config back, ends its features, releases its sessions and commits what is left on main. K7 also puts the test record back, because a red record stops the next claim. K5 takes away each file that it or the program under test added, one by one.
 
 The cases follow the scenarios of `installer_contracts.rs`, `gate_preview.rs`, `workflow_verbs.rs`, `deep_verify_stage.rs` and `merge_full_suite.rs`, and add new ones for the gaps. They do not call `control-bee`, because it drives only the program of its own checkout and cannot take `CORE_BEE`.
 
@@ -14,7 +15,8 @@ The cases follow the scenarios of `installer_contracts.rs`, `gate_preview.rs`, `
 
 | Case | Must be refused, or must not change | Allowed side |
 |---|---|---|
-| `K5-onboard` | A plan writes nothing. Onboard and upgrade keep the files of the user, their settings, their text around the BEE block, an edited skill, and the decisions, the backlog and the config. A second run changes no file. A broken settings file, an older release and a file that cannot be written each stop with an error. | The first onboard installs bee. The upgrade renews the block, the unedited skills and the version. |
+| `K5-onboard` | A plan writes nothing. An upgrade keeps the files of the user, their settings, their text around the BEE block, an edited skill, and the decisions, the backlog and the config. A second run changes no file. A broken settings file, an older release and a file that cannot be written each stop with an error. | The upgrade renews the block, the unedited skills and the version. |
+| `K5-first-onboard` (exception) | A plan writes nothing. A first onboard and a first install keep the files, the rules and the settings of the user. A second onboard changes no file. | The first onboard and the first install put bee in place. |
 | `K5-installer` | A wrong checksum, half a file, no checksum, a server error, a missing file and no release page install nothing, for the Linux and the macOS file. The bad file never runs. A link in place of the program does not lead to a write outside the project. | A file with the right checksum is installed. With cargo, the release tag is built from source. |
 | `K6-gates` | The agent cannot give the user acceptance, cannot approve owner-first work at any level, and cannot approve with no level or reason. A cell is not added or claimed before the gate. The approval of one feature opens nothing for another. A Paseo worker cannot run `bee gate`. | The user can approve each of these, and the claim then works. An approval by the agent is stored as `auto`, one by the user as `user`. |
 | `K7-test-records` | A red command, a missing program and green words with a red exit are red in the record. A selected command that ran no test is red. A shared path, an unknown code file, a broken map and a changed map run the full suite. The merge refuses a record that is red, old, or made with a narrowed map. | A green run is green. A mapped change runs only its own tests. A fair green record merges. |
@@ -25,33 +27,44 @@ K8 covers only what the acceptance journeys do not: they use `verdict decide` fo
 
 ## Seeded faults
 
-Each fault was put alone in its own source file of a scratch clone, at most one fault per case in each of three builds. The case then ran against that build, or against the script of that clone for the installer. All 16 runs ended with the outcome `fail`, none with `error`.
+Each fault was put in a scratch clone, at most one fault per case in each of three builds. `run-core` of that clone then ran the case against that build, or against the script of that clone for the installer. All 17 cases ended with the outcome `fail`.
 
 | Case | Seeded fault | Wrong checks | The check that names the fault | What it saw |
 |---|---|---|---|---|
-| `K5-onboard` | `onboard/unmarked.rs`: an upgrade writes over a skill that the user edited | 5 of 34 | no file of the user and no edit of the user changes | the edited `bee-why/SKILL.md` changed and `MINE.md` was gone |
-| `K5-onboard` | `onboard/merge.rs`, `merge_agents_content`: the text after the BEE block is dropped | 1 of 34 | the rules of the user after the block stay | `AGENTS.md` ended at the END marker |
-| `K5-installer` | `scripts/install.sh`: the checksum is not compared | 14 of 79 | Linux with a wrong checksum: the bad file never ran | the bad file ran, after the words "checksum verified"; the same for macOS |
-| `K5-installer` | `scripts/install.sh`: the program is written through a link in its place | 3 of 79 | a link: the file behind it stays | the file outside the project held the new program; the same for a hard link |
+| `K5-onboard` | `onboard/unmarked.rs`: an upgrade writes over a skill that the user edited | 5 of 23 | no file of the user and no edit of the user changes | the edited `bee-why/SKILL.md` changed and `K5-MINE.md` was gone |
+| `K5-onboard` | `onboard/merge.rs`, `merge_agents_content`: the text after the BEE block is dropped | 1 of 23 | the rules of the user after the block stay | `AGENTS.md` ended at the END marker |
+| `K5-first-onboard` | `onboard/merge.rs`, `merge_agents_content`: a first onboard drops the text of the user | 6 of 20 | AGENTS.md still starts with the bytes of the user | `AGENTS.md` began with the BEE block |
+| `K5-installer` | `scripts/install.sh`: the checksum is not compared | 14 of 93 | Linux with a wrong checksum: the bad file never ran | the bad file ran, after the words "checksum verified"; the same for macOS |
+| `K5-installer` | `scripts/install.sh`: the program is written through a link in its place | 3 of 93 | a link: the file behind it stays | the file outside the project held the new program; the same for a hard link |
 | `K6-gates` | `state_group/set_gate.rs`: the agent can give the user acceptance | 8 of 52 | an agent for the user acceptance at level off is refused | exit 0 and `uat` true; the same at the other levels |
 | `K6-gates` | `state_group/set_gate.rs`: an approval by the agent is recorded as `user` | 3 of 52 | the shape gate says that auto approved it | `user` instead of `auto`; the same for the execution gate |
-| `K6-gates` | `cells/handlers_write.rs`: a claim does not wait for the gate | 4 of 52 | claim before the gate leaves the cell open | the cell was claimed by `w1` |
-| `K7-test-records` | `verbs/test_runner.rs`: a red exit code counts as green | 23 of 75 | one red command: green in the record | true instead of false, and `bee test` ended with exit 0 |
-| `K7-test-records` | `worktree/full_suite.rs`: the merge accepts a record that misses a selected test | 6 of 75 | a record from a map that the branch narrowed: the merge is refused with WORKTREE_MERGE_FULL_SUITE_STALE | the merge landed |
-| `K7-test-records` | `verbs/test_impact.rs`: a change of the test map does not run the full suite | 2 of 75 | a change that rewrites the map runs the full suite | only the affected tests ran |
+| `K6-gates` | `cells/handlers_write.rs`: a claim does not wait for the gate | 4 of 52 | claim before the gate leaves the cell open | the cell was claimed by `k6-worker` |
+| `K7-test-records` | `verbs/test_runner.rs`: a red exit code counts as green | 24 of 67 | one red command: green in the record | true instead of false, and `bee test` ended with exit 0 |
+| `K7-test-records` | `worktree/full_suite.rs`: the merge accepts a record that misses a selected test | 4 of 64 | a record from a map that the branch narrowed: the merge is refused with WORKTREE_MERGE_FULL_SUITE_STALE | the merge landed |
+| `K7-test-records` | `verbs/test_impact.rs`: a change of the test map does not run the full suite | 4 of 78 | a change that rewrites the map runs the full suite | only the affected tests ran |
 | `K8-ci-states` | `verbs/ci_group.rs`: a skipped or neutral run counts as green | 6 of 103 | a finished run with the conclusion 'skipped': the verdict | `pass` instead of `fail`; the same for 'neutral' |
 | `K8-ci-states` | `verbs/ci_group.rs`: an old green run hides a newer one | 6 of 103 | a green run before a red one: the verdict | `pass` instead of `fail` |
-| `K8-ci-states` | `worktree/ci_door.rs`: an enforced merge lands when `gh` gives no answer | 3 of 103 | merge mode enforce with CI broken: the merge is refused | the merge landed and main moved |
-| `K9-secrets` | `decisions/verbs_read.rs`: the rationale of a decision is not checked | 19 of 153 | an AWS key in rationale is refused | exit 0 and the key was stored |
-| `K9-secrets` | `hooks/activity.rs`: a prompt with a secret is not hidden | 12 of 153 | an AWS key in a prompt: the prompt is hidden | the prompt stood in `.bee/sessions/` as typed |
+| `K8-ci-states` | `worktree/ci_door.rs`: an enforced merge lands when `gh` gives no answer | 4 of 103 | merge mode enforce with CI broken: the merge is refused | the merge landed and main moved |
+| `K9-secrets` | `decisions/verbs_read.rs`: the rationale of a decision is not checked | 36 of 153 | an AWS key in rationale is refused | exit 0 and the key was stored |
+| `K9-secrets` | `hooks/activity.rs`: a prompt with a secret is not hidden | 17 of 153 | an AWS key in a prompt: the prompt is hidden | the prompt stood in `.bee/sessions/` as typed |
 | `K9-secrets` | `src/errors.rs`: a secret word is not removed from a tool error | 6 of 153 | an AWS key in a tool error: no file holds it | `.bee/logs/errors.jsonl` held it |
+
+A fault can stop a case early, so the number of checks can be lower than in a run that passes. For two faults of K7 the runner also names a worktree that stayed, because the merge that takes it away was refused or the case stopped.
+
+## The exception
+
+`exceptions/K5-first-onboard.py` makes one git project and one plain folder, about 390 files and folders and 75 MB.
+
+- **Scenario:** bee is installed for the first time in a project of a user, by `bee onboard` and by the installer.
+- **Reason:** it needs a folder that never had bee. The shared project has bee before the first case. A worktree of its first commit does not help: `bee worktree new` puts the skills and a store of bee in it.
+- **Harm when it is not checked:** the first install could drop the rules, the settings or the hooks of a user, and no other case would see it.
 
 ## What is not proved
 
 | Case | Not covered | Windows |
 |---|---|---|
-| `K5-onboard` | `--skillstation`, design packs, global skills, plugin-first. The next release is this checkout with a higher version and small changes, not a real release. | Able by design, never run there |
-| `K5-installer` | `install.ps1`, and a real download: `curl`, `uname`, `git clone` and `cargo` are fakes. | No: it needs bash and shell fakes |
+| `K5-onboard`, `K5-first-onboard` | `--skillstation`, design packs, global skills, plugin-first. The next release is this checkout with a higher version and small changes, not a real release. | `K5-onboard`: able by design, never run there. `K5-first-onboard`: no, its installer part needs bash |
+| `K5-installer` | `install.ps1`, and a real download: `curl`, `uname`, `git clone` and `cargo` are fakes. The target is the shared project, which already has bee; the first install is in the exception. | No: it needs bash and shell fakes |
 | `K6-gates` | An agent that says it is the user. `bee gate` has no way to know who types, so only the worker guard stops a Paseo worker. The merge that waits for a user acceptance is in K2. | Able by design, never run there |
 | `K7-test-records` | `deep-verify`, and the test counts of pytest, go, node and jest. | Able by design when `bash` is there, never run there |
 | `K8-ci-states` | GitHub itself: `gh` is a fake. | No: the fake `gh` is a shell script |
