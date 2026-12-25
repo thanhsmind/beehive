@@ -315,9 +315,11 @@ Read when: you plan which workers run a code cell or a docs-only cell.
 - Every code cell runs through dispatched workers in every lane, `tiny`
   included — never zero *execution* workers, and never one worker for
   both halves: a dispatched implementer writes the code, and a separate
-  dispatched tester, sharing no context with it, verifies the result and
-  adds the missing tests. A code cell never certifies itself, and nothing
-  runs inline. A docs-only cell needs no tester; a second worker runs its
+  dispatched tester, sharing no context with it, proves the result: with
+  checks that exist first, and it extends a journey or adds a contract only
+  for a material gap. A project rule that requires tests is binding. A code
+  cell never certifies itself, and nothing runs inline. A docs-only cell
+  needs no tester; a second worker runs its
   parity and pointer checks. The owner prefers team delegation because
   each role runs its own configured model. This rule counts execution
   workers only: the "zero subagents" of a small lane means zero
@@ -325,9 +327,9 @@ Read when: you plan which workers run a code cell or a docs-only cell.
 
 **One light tester for each feature.** One `role: test` cell depends on each
 code cell of the feature and satisfies the pairing when it is capped. It tests
-the affected code only and adds the missing tests. It does not break the code
-on purpose, because that belongs to the deep run and to the red-first proof of
-a bug fix. It never runs the full suite.
+the affected code only. When existing evidence is sufficient, it finishes with
+no new file. It does not break the code on purpose, because that belongs to the
+deep run and to the red-first proof of a bug fix. It never runs the full suite.
 
 ## agents-capture-line-at-close
 

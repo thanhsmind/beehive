@@ -11,6 +11,9 @@ stop at the highest rung that fits: change the code or data so the mistake
 cannot be written; failing that, add a test, hook, guard or doctor row that
 catches it; only when the lesson needs judgment, write prose.
 
+Before you add a rule or a ban, find the operation that already does the job:
+"Correct operation first" in `.bee/expertise/behavior-acceptance.md`.
+
 Pick the strongest rung the situation allows. Within the structural rungs the
 order is: a state that cannot be represented, then a lint or banned API that
 fails the build, then one canonical helper, then a runtime check. Workers copy

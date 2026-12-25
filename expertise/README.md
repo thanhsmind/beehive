@@ -47,7 +47,7 @@ and when to load it. Pick by task; never load all the guides at once.
 | [architecture.md](architecture.md) | Structure, boundaries, dependencies, anti-patterns |
 | [decisions.md](decisions.md) | How to make and record decisions |
 | [tests.md](tests.md) | What to test and how to judge coverage |
-| [behavior-acceptance.md](behavior-acceptance.md) | Proving the user result, when `acceptance.mode` is on |
+| [behavior-acceptance.md](behavior-acceptance.md) | Which risks count and correct operation first; proving the user result, when `acceptance.mode` is on |
 | [review.md](review.md) | Finding quality, severity, verification |
 | [documentation.md](documentation.md) | Specs a human can rebuild from |
 | [knowledge.md](knowledge.md) | Building the project's own knowledge layer |

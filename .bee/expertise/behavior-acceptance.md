@@ -2,18 +2,27 @@
 
 Read this guide when `.bee/config.json` sets `acceptance.mode` to `observe` or
 `enforce`. It tells each role how to prove the result that the user needs.
+Two sections apply in every mode: "Which risks count" and "Correct operation
+first".
 
 ## Where to look
 
 | Situation / goal | Entry |
 |---|---|
 | Find if these rules apply | When it applies |
+| Decide if a risk deserves work | Which risks count |
+| Find the safe way before you add a rule | Correct operation first |
 | Find who does what | The six steps |
 | Select the proof for a change | Journeys first |
 | Decide about a contract test | Contract tests |
 | Read or give a decision | Verdicts |
 | Write a task | Task template |
 | Write the acceptance plan | Acceptance plan file |
+| Name the entry points and the paths of a change | Scope and entry points |
+| Prove a write | Read-back |
+| Add proof after the lock | A lock that only adds |
+| Understand a scratch folder or a limit | Scratch and limits |
+| Understand an `unverified` reason | New reasons |
 | Write a journey script | Journeys and result lines |
 | Report to the requester | Report form |
 | Release a change | Release checklist |
@@ -27,6 +36,8 @@ Read this guide when `.bee/config.json` sets `acceptance.mode` to `observe` or
 | `observe` | This guide applies. Bee records the decision of the policy. The policy does not stop a merge. |
 | `enforce` | This guide applies. Bee stops a merge that is not `verified`. Only the owner sets this value. |
 
+"Which risks count" and "Correct operation first" apply in every mode.
+
 When this guide applies:
 
 - Prove the result that the user needs. Do not write a test for each function,
@@ -36,6 +47,58 @@ When this guide applies:
   architecture and security checks.
 - Repair an existing test that your change breaks. Do not remove it to get a
   pass.
+- A project rule that asks for unit tests or a TDD flow is binding.
+
+## Which risks count
+
+Look at three things: the path that can occur inside the scope of the work, the
+effect if it occurs, and if you can recover. Put first the locked
+requirements, the behavior of the system, the usage data, the incidents and
+the evidence that shows a failure again. Do not invent a percentage. A missing
+figure does not mean a low probability.
+
+| Situation | What to do | When to stop |
+|---|---|---|
+| Rare, small effect, easy to recover, not a required criterion, and no real sign of it | Skip it. Add no code, test, retry, guard, ticket or review round for the guess. | Continue the main work. You do not record each guess that you drop. |
+| A real path exists, or the project has seen it | Use a simple measure and the mechanism that exists. Check the effect that you must prevent. | When the evidence is sufficient for the requirement, do not go on to variants that are not related. |
+| The probability is not clear, and the effect can be lost data, a wrong permission, a leaked secret, a change to a real store or a result that is hard to undo | Check with a safe observation what the failure needs. Enforce the limit where the action runs. If you cannot isolate it yet, stop only the risky action and report the missing condition. | When the safety boundary is proven, or a person with the right decides the open part. |
+| A clear request of the user, an approved criterion, CI or a required constraint | Keep it, also when the case is rare. To change it, ask the person who has the right. | Never remove it or lower its proof by yourself. |
+
+**In review.** A request for rework names the criterion that is broken, or a
+credible path to a failure with its effect, or a safety boundary that is in
+danger. It gives the result that a person can observe. A "what if" question
+alone does not open a cell again.
+
+**The stop rule.** A dropped guess opens again only on new evidence, a changed
+requirement or a changed scope. When a record is necessary, use a decision or a
+trace that exists. Do not add a scoring step to each task.
+
+## Correct operation first
+
+Before you add a rule, find the API, helper or tool that already does the job.
+If it exists, tell the agent how to call it and which result to observe. If it
+does not exist, first fix the API or the default at its source. Keep business
+details in the project.
+
+| Need | Default way | What code must guarantee |
+|---|---|---|
+| Prove a feature | Use the verification skill of the project. Choose the entry points from its feature map. Run the fast drive for the scope. | Each criterion is compared with the real result of each entry point. A `green:live` line that the worker wrote is not sufficient. |
+| Create, reset and remove test data | The runner gives a scratch area and removes it at the end. The agent uses the run id that the runner gives. | Ownership is checked, writes are limited, and no free path is ever a target of removal. |
+| A tool refuses an operation | Give the reason, the allowed scope and the nearest legal way, if one exists. | Each way to call it has the same limit on its effect. |
+
+When a tool refuses, respect the boundary. Do not try other tools one after the
+other to get the forbidden effect. If no safe way exists, stop that part, keep
+the data unchanged and report the cause.
+
+**The order of fixes for a real fault.** Use the first that is sufficient:
+
+1. Remove the wrong path by design.
+2. Reuse or improve the standard operation.
+3. Set a safe default.
+4. Check by machine.
+5. Give guidance in a skill or a prompt, where judgment is necessary.
+
+An easy API does not replace the minimum access right for a dangerous action.
 
 ## The six steps
 
@@ -71,7 +134,7 @@ lost data or a wrong permission.
 |---|---|
 | Web | Sign in with the correct rights, use the interface, reload and read the stored result. A picture of a "Success" button alone is not sufficient. |
 | API, CLI or worker | Call the public interface, or put an event into a test queue. Check the external result, the state after the run and the number of real effects. |
-| Bug fix | Repeat the bug on the faulty build if you can, and keep the failure evidence. Run the same scenario on the fixed build. Add one regression case to the journey or to the contract, with an id for the bug. If you cannot repeat the bug, record the limit and the part that you did not prove. |
+| Bug fix | Repeat the bug on the faulty build if you can, and keep the failure evidence. Run the same scenario on the fixed build. Add a regression case with an id for the bug to the journey or to the contract only when no existing case would fail for this bug. If you cannot repeat the bug, record the limit and the part that you did not prove. |
 | Refactor with the same behavior | Run the existing journeys that the change affects. Do not add a test because you made a new class. When the change moves stored data, also let the new build read a store that the old build wrote. Keep the old build in the harness for that journey. |
 | Document, research or plan | Verify the delivered document, its sources and its content criteria. When you plan, record why a journey does not apply. |
 
@@ -106,11 +169,37 @@ journeys.
 | Each required criterion passes on the exact build, the evidence is valid, the required checks pass and no blocking fault remains | `verified`. Go to the approval step. |
 
 - A confirmed failure together with missing evidence gives `rejected`. List both.
+- The verdict lists each entry point of `scope` as `passed`, `failed`, `missing`
+  or `skipped`. `skipped` is only for `out_of_scope` and carries its reason.
+- A changed file that matches no `paths` is in `unplanned_files`. Files in
+  `.bee/` do not count, except `.bee/verify/`, and harness files do not count.
+  A changed submodule counts, whatever the git settings say.
+- The locked harness files replace the files of the build. The verdict lists
+  each replaced or removed one in `harness_replaced`, and the report names it.
+  Read that list: a product file there was not the one that ran.
+- A `pass` from a run of another acceptance policy does not count; run again.
+  A stored failure stays a failure.
+
+### New reasons
+
+| Reason | Cause |
+|---|---|
+| `case_no_evidence` | A `pass` has no kept evidence file that is not empty. |
+| `read_back_missing` | A write criterion has no valid read-back file. |
+| `state_not_reset` | The journey could not reset the state before the case. |
+| `policy_changed` | The pass or the verdict comes from another policy. |
+| `scope_not_planned` | A changed file matches no `paths` of `scope`. |
+| `scope_unreadable` | Bee cannot compare `base` with the build. |
+| `limit_reached` | The run passed a limit of `acceptance.limits`. |
+| `not_reclaimed` | A scratch folder stays. No case of that run passes. |
+| `too_many_runs` | `run` refuses because `max_runs` live runs exist. |
+
 - A skipped case, or a run with zero cases, is not a pass.
 - A case that passes and fails on the same build gives `unverified`. Keep both
   runs and find the cause. Do not run it again until it passes and then drop the
   history. An empty commit does not clear this state. Only a changed build or a
-  new criteria revision clears it.
+  new criteria revision from a lock that needs approval clears it. A lock that
+  only adds does not.
 - Accept evidence only from the registered runner, or from a new independent run
   by the leader.
 - A late result for an old commit goes into the history only.
@@ -141,11 +230,16 @@ a new interface, the plan fixes its name and output form, and the coding agent
 builds that form.
 
 ```json
-{"schema":"bee-acceptance-plan/1","request_id":"r1","project":"p","goal_id":"g","task_id":"t","feature":"f",
+{"schema":"bee-acceptance-plan/1","request_id":"r1","project":"p","goal_id":"g","task_id":"t","feature":"approve",
  "profile":"code","goal":"one sentence for the user","author":"verifier-1",
- "criteria":[{"criterion_id":"AC-01","text":"expected result","required":true,"evidence_kind":"e2e","cases":["resume-once"]}],
+ "criteria":[{"criterion_id":"AC-01","text":"expected result","required":true,"evidence_kind":"e2e","cases":["approve-list","approve-detail"],"read_back":true}],
+ "scope":[
+  {"feature":"approve","paths":["src/review/**"],"entry_points":[
+   {"id":"list","line":"Approve button in the list","cases":["approve-list"]},
+   {"id":"detail","line":"Approve button on the detail page","cases":["approve-detail"]}]},
+  {"paths":["docs/**"],"no_effect":"text only, no program reads it"}],
  "harness":["journeys"],
- "journeys":[{"id":"J1","command":"bash journeys/resume.sh","covers":["AC-01"],"timeout_secs":120}],
+ "journeys":[{"id":"J1","command":"bash journeys/approve.sh","covers":["AC-01"],"timeout_secs":120}],
  "ci":{"required":true,"checks":["CI"]},
  "uat_required":true,
  "e2e_not_applicable":null,
@@ -161,7 +255,9 @@ builds that form.
   text in all three.
 - Each `e2e` or `contract` criterion has one case or more, and one journey or
   more that covers it. A case id occurs once in the plan. An `artifact`
-  criterion needs no case and no journey.
+  criterion needs no case. A new lock refuses `read_back` on it and a journey
+  that covers it, because no run is read for it: use `contract` or `e2e` for
+  that proof. A stored plan still loads.
 - `bee verdict decide` does not supply the evidence of an `artifact` criterion
   that has no case. The reviewer sends it with `bee verdict check`: the evidence
   reference is `artifact:<path>@<sha256>` and the executor is `reviewer`.
@@ -176,10 +272,65 @@ builds that form.
 - `feature`, `ci`, `rollout` and `e2e_not_applicable` are optional. The default
   of `uat_required` is `true` for `code`, `bug` and `deploy`, and `false` for
   the other profiles.
-- A lock with changed content needs `--reason` and `--approved-by`. It gives a
-  new criteria revision. Runs of older revisions then do not count. After the first submitted
-  build, the user must also approve the context gate of the feature again. Until
-  then each verdict is `unverified`.
+- A lock with changed content needs `--reason` and `--approved-by`, except a
+  lock that only adds proof. It gives a new criteria revision. Runs of older
+  revisions then do not count. After the first submitted build, the user must
+  also approve the context gate of the feature again. Until then each verdict
+  is `unverified`.
+
+### Scope and entry points
+
+`scope` links the plan to the feature map of the project. The map stays the
+only source. An older plan without `scope` still loads, and relocking it
+unchanged stays `unchanged`.
+
+- A new lock with the profile `code`, `bug` or `deploy` and one journey or more
+  needs `scope`. Without it the lock stops with exit 2, kind `invalid_plan`.
+- A scope item is `{"feature","paths","entry_points"}` or
+  `{"paths","no_effect"}`. `paths` has one glob or more. `**` crosses folders
+  and `*` does not.
+- An entry point has an `id` that is unique in its feature, and exactly one of
+  `cases` or `out_of_scope` with the reason. Each case exists in the plan and
+  belongs to a required criterion. Each feature item has at least one entry
+  point with cases.
+- The feature page is `.bee/verify/verify-app/features/<feature>.md`. When it
+  exists, each list item below the heading that starts with `How to get to it`
+  must contain the `line` of one entry point of its own, and `line` is
+  necessary. Bee ignores case and joins wrapped lines and repeated spaces. If
+  an item has none, the lock is `invalid_plan` and quotes the item. No page is
+  not an error; the verdict then says `mapped: false`.
+- The first lock stores `base`, the HEAD commit of the project, and later locks
+  keep it. An older plan that gets `scope` before a build is submitted stores
+  the HEAD of that lock. After a submit it needs `--base <commit>`. A lock with
+  `--base` needs approval and is refused when `base` exists.
+- Bee compares from the merge base of `base` and the build. A build on a branch
+  that is older than `base` thus shows all of its own changes. When the two have
+  no common commit, or the merge base is the build itself, the reason is
+  `scope_unreadable`.
+
+### Read-back
+
+A criterion about a write sets `"read_back": true`. Each `pass` line also names
+`"read_back":"<file in the evidence folder>"`: a read-only view taken after the
+write. The file is not empty, and its content differs from each file in
+`evidence`.
+
+A refused write leaves the state equal. The view after it can then be byte-equal
+to a view before it that is also in `evidence`, and a right build gets
+`read_back_missing`. Make the journey put a label or the time of the view in
+each file.
+
+### A lock that only adds
+
+A lock that only adds proof needs no `--reason` and no `--approved-by`. Its
+event has `widened: true`. It counts only when each old criterion, journey,
+harness file, CI rule and scope item is still there with equal content, and the
+change is one of these: a new criterion with cases, new cases in a criterion, a
+new journey, a new criterion in `covers`, a new harness path outside each old
+one with no file at `base` and no match with a scope path, a new feature item, a
+new entry point with cases, or an `out_of_scope` entry point that now has cases.
+Each other change, also a new file in an old harness folder, a new `no_effect`
+item or a new path in an old item, needs approval.
 
 ## Journeys and result lines
 
@@ -195,16 +346,46 @@ shell. A journey that tests a built program builds it from that worktree.
 | `BEE_ACCEPTANCE_RUN_ID` | The id of the run. |
 
 ```json
-{"case":"resume-once","outcome":"pass","expected":"one result","actual":"one result","evidence":["after.json"],"reproduce":"bash journeys/resume.sh"}
+{"case":"approve-list","outcome":"pass","expected":"one approval","actual":"one approval","evidence":["after.json"],"read_back":"stored.json","reproduce":"bash journeys/approve.sh"}
 ```
 
 - `outcome` is `pass`, `fail` or `skip`.
 - Write one line for each case that the plan names. A case with no line did not
   run. A case with two lines never passes.
-- Each case names its evidence, and a path that leaves the evidence folder fails
-  the case.
+- A `pass` counts only with an evidence file that is not empty and that bee
+  kept. Each time a verdict is made or shown, bee compares the kept evidence
+  and read-back files with the recorded sha256. A changed or missing file makes
+  a `pass` missing with `dangling_evidence`; run the journeys again. A `fail`
+  stays a failure.
+- When the journey cannot reset the state, it writes
+  `{"reset":"failed","after":"<case>","reason":"<text>"}`. Each case on a later
+  line of the same journey is then missing, also a `fail`.
+- Each case names its evidence. Bee does not keep a path that leaves the evidence
+  folder, or a file that is not there. A `pass` that names one does not count:
+  the criterion is missing with `dangling_evidence`, and also with
+  `case_no_evidence` when no other file was kept. A `fail` stays a failure.
 - A line for a case that the plan does not name proves nothing.
 - Do not put secrets or personal data into logs or evidence.
+
+## Scratch and limits
+
+The runner puts the checkouts and temp files of one run in
+`<temp>/bee-acceptance-<run_id>/`, records the owner of that folder in the
+store, and sets `TMPDIR`, `TMP` and `TEMP` to it. It does not separate HOME,
+the network or services; the journey does that.
+
+- Optional config `acceptance.limits`: `max_entries`, `max_bytes`, `max_runs`
+  and `evidence_max_bytes`, each a positive whole number. Without them bee
+  measures and reports, and does not invent a limit.
+- Past `max_entries` or `max_bytes`, bee stops the journey, starts no other
+  journey and reclaims. With `max_runs` live runs, `run` refuses. Evidence over
+  `evidence_max_bytes` is not stored.
+- `bee verdict reclaim [--run-id <id>]` works in every mode and never takes a
+  path. It reclaims only a folder that this store owns. With an id it refuses
+  and changes nothing when the run is alive (`run_active`), the owner does not
+  match (`not_owner`) or the folder is not the recorded one (`outside_scratch`).
+- Each refusal of `bee verdict` in JSON has `next`: the correct way, or what is
+  missing.
 
 ## Report form
 
@@ -260,7 +441,8 @@ of the main checkout, also when you work in a feature worktree.
 | `bee verdict check --request <file>` | Leader | For a request id with a plan, the plan supplies the criteria. The evidence ref is `acceptance-run:<run_id>@<sha>`. |
 | `bee verdict show --request-id <id>` | Anyone | Prints the newest verdict of the current candidate. |
 | `bee verdict revoke --request-id <id> --revision <commit> --reason <text> --by <name>` | Leader | Withdraws a wrong verdict. The old record stays. |
-| `bee verdict report --request-id <id>` | Anyone | Prints the report with Done, Proof, Left and Where. |
+| `bee verdict report --request-id <id>` | Anyone | Prints the report with Done, Proof, Left, Where, each entry point and each unplanned file. |
+| `bee verdict reclaim [--run-id <id>]` | Anyone | Removes the scratch of dead runs of this store and lists what it kept. |
 
 With the mode `off`, `plan lock`, `submit`, `run` and `decide` stop with exit 2
-and write nothing.
+and write nothing. `reclaim` works in every mode.

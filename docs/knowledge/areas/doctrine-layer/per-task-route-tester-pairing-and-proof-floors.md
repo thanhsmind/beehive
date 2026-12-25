@@ -3,21 +3,21 @@ type: bee.area
 title: Doctrine Layer — per-task route, tester pairing and proof floors
 description: "Why the leader routes the task in hand instead of a stored lane route, why a code cell is never certified by its own writer (separate tester, close and merge refusal, docs checker), and how the proof floor per class stops a too-narrow proof from reading green."
 tags: [doctrine-layer, routing, tester, proof-floor, principles]
-timestamp: 2026-11-14
+timestamp: 2026-12-25
 bee:
   id: doctrine-layer-per-task-route-tester-pairing-and-proof-floors
   lifecycle: active
   areas: [doctrine-layer]
   required_context: [areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md]
-  decisions: ["per-task-router D1-D5 (docs/history/per-task-router/CONTEXT.md, 2026-11-14)", "per-task-router planning choices after the hat wave (docs/history/per-task-router/reports/hat-wave.md)", deep-verify-stage D4]
+  decisions: ["per-task-router D1-D5 (docs/history/per-task-router/CONTEXT.md, 2026-11-14)", "per-task-router planning choices after the hat wave (docs/history/per-task-router/reports/hat-wave.md)", deep-verify-stage D4, "harness-v32 D9, D10, D13 (docs/history/harness-v32/CONTEXT.md)"]
   sources: [docs/history/per-task-router/CONTEXT.md, docs/history/per-task-router/plan.md, docs/history/per-task-router/reports/hat-wave.md, docs/history/per-task-router/delivery.md]
   authoritative_for: "doctrine-layer: per-task route, tester pairing and proof floors"
-  anchors: [packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/situations.rs, packages/bee-rs/crates/bee/src/verbs/plan_group.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/reviews.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee/LEADER.md, packages/bee/prompts/worker-cell.md, skills/bee-planning/SKILL.md, skills/bee-swarming/SKILL.md]
+  anchors: [packages/bee-rs/crates/bee/src/principles.rs, packages/bee-rs/crates/bee/src/situations.rs, packages/bee-rs/crates/bee/src/verbs/plan_group.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/reviews.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee/LEADER.md, packages/bee/prompts/worker-cell.md, packages/bee/prompts/reviewer.md, packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs, skills/bee-planning/SKILL.md, skills/bee-swarming/SKILL.md, skills/bee-swarming/references/execute.md]
 ---
 
 # Doctrine Layer — per-task route, tester pairing and proof floors
 
-Read when: a session shows a hint line instead of a Route and principles, a worker prompt has or lacks a Principles block, a cap is refused for its proof kind or a missing principle answer, or `bee close` or merge names a code cell with no capped tester.
+Read when: a session shows a hint line instead of a Route and principles, a worker prompt has or lacks a Principles block or a role rule, a tester caps with no new test file, a cap is refused for its proof kind or a missing principle answer, or `bee close` or merge names a code cell with no capped tester.
 
 ## Purpose
 
@@ -29,7 +29,7 @@ Three failures shared one root: the code writer chose its own proof, and the ses
 
 **The plan's playbook citation.** `bee plan check` reads the routed class's situations through `situations.rs`: when the class lists any, the plan must cite one listed `playbooks/<class>/<name>.md` and the bare class index no longer passes; a class listing none keeps the index rule. With no class known, `playbooks/<class>/<name>.md` counts as a citation too.
 
-**The tester pairing.** The implementer writes the code; a separate dispatched tester, with no shared context, verifies it and adds the new tests. This holds for every code-touching cell in every lane, `tiny` included, and an inline cap on a code cell is refused. A cell whose files are all `.md` or under `docs/` needs no tester; a second worker runs its parity and pointer checks. `bee cells add` stamps the cell and only warns when no dependent tester exists. Close and merge, through the one shared proof door, refuse a stamped cell without a capped tester or checker. A cell with no stamp is exempt, so work started before the rule still closes. An implementer owns the existing test edits its change forces; the tester adds new tests only.
+**The tester pairing.** The implementer writes the code; a separate dispatched tester, with no shared context, verifies it. It reuses the proof that exists and adds only for a material gap, so a tester can finish with no file change. The reason: a standing order to add the missing tests made test files when the proof already existed (harness-v32 D9). This holds for every code-touching cell in every lane, `tiny` included, and an inline cap on a code cell is refused. A cell whose files are all `.md` or under `docs/` needs no tester; a second worker runs its parity and pointer checks. `bee cells add` stamps the cell and only warns when no dependent tester exists. Close and merge, through the one shared proof door, refuse a stamped cell without a capped tester or checker. A cell with no stamp is exempt, so work started before the rule still closes. An implementer owns the existing test edits its change forces; any new proof file is the tester's.
 
 **The tester under the acceptance policy.** When `acceptance.mode` is `observe` or `enforce`, the tester is the Verifier: it works from the plan locked before the code, not from the finished diff, and journeys come before unit or integration tests (behavior-acceptance D11). With the mode off the pairing above holds as written. The reason and the home of the rules are in `docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md` (R43); what bee accepts as proof is in `docs/knowledge/areas/workflow-state/verdict-protocol.md`. The deep run is not changed by the mode (`docs/knowledge/areas/workflow-state/deep-verify.md`).
 
@@ -37,13 +37,13 @@ Three failures shared one root: the code writer chose its own proof, and the ses
 
 **Principles in the worker prompt, and the cap.** `bee dispatch prepare` puts the principles of the cell's route class into the worker prompt, and the cap then asks which of them changed a decision, on the native and herded paths alike. This concept owns neither rule. What the block holds and how a cell gets its arm: [router triage and the duplication boundary](router-triage-and-the-agents-md-duplication-boundary.md), Pointers, `prepare.rs`. When a cap is refused for silence: [completion teeth](../workflow-state/cells-completion-judge-and-archive.md#the-cap-names-its-principles-and-meets-a-proof-floor-per-task-router-2026-11-14).
 
-**Proof floors.** The cap refuses a proof line weaker than the floor of its cell. One Rust table holds the floors and the playbooks point to it. A bugfix tester must show red before the fix and green after, vocabulary `green:red-first`. Docs-only cells floor at static proof. Find the current rows in `class_proof_floor` and `cell_proof_floor`.
+**Proof floors.** The cap refuses a proof line weaker than the floor of its cell. One Rust table holds the floors and the playbooks point to it. Only a test-role cell takes the floor of its route class. A code cell with files floors at unit proof in every class, so in a bug fix the cap does not ask the implementer for red-first. It asks the tester for `green:red-first`, or for live proof with an evidence file, because the tester has no build on which to show the red (harness-v32 D13). The cap and the settle line of `bee herding run` read this rule from one function, `proof_clears_floor`. Docs-only cells floor at static proof. Find the current rows in `class_proof_floor` and `cell_proof_floor`.
 
 ## Business Rules
 
 - A code cell never certifies itself; this has no lane exemption (D1, D3).
 - Implementer first, tester second, never the reverse (D2).
-- One light tester serves one feature: one `role: test` cell that depends on each code cell (deep-verify-stage D4). It tests the affected code only and adds the missing tests. It does not break the code on purpose and does not run the full suite, because the deep run owns that work (concept `workflow-state-deep-verify`). The reason is cost: testers took about half of the cell time of a feature.
+- One light tester serves one feature: one `role: test` cell that depends on each code cell (deep-verify-stage D4). It tests the affected code only and adds proof only for a material gap. It does not break the code on purpose and does not run the full suite, because the deep run owns that work (concept `workflow-state-deep-verify`). The reason is cost: testers took about half of the cell time of a feature.
 - The trigger index in `LEADER.md` points to the skill that owns a situation and never restates it.
 
 - `bee orient --class` lists a class's situations from the class index's `## Situations` section through `situations.rs`, the one reader; the repo file wins, a compiled-in copy answers when the tree is absent, and a malformed line is skipped, never an error.

@@ -394,6 +394,57 @@ pub(crate) fn proof_reason_names_evidence(reason: &str) -> bool {
     })
 }
 
+pub(crate) fn evidence_bases(root: &Path, feature: Option<&str>) -> [PathBuf; 2] {
+    [commit_trailer_history_root(root, feature), root.to_path_buf()]
+}
+
+pub(crate) fn proof_clears_floor(
+    root: &Path,
+    feature: Option<&str>,
+    floor: &str,
+    result: &str,
+    reason: &str,
+) -> bool {
+    proof_meets_floor(floor, result)
+        || (floor == "green:red-first"
+            && result == "green:live"
+            && live_proof_path(reason).filter(|path| !proof_path_is_url(path)).is_some_and(|path| {
+                evidence_bases(root, feature).iter().any(|base| {
+                    std::fs::metadata(base.join(path)).is_ok_and(|meta| meta.is_file() && meta.len() > 0)
+                })
+            }))
+}
+
+pub(crate) fn is_tester_cell(cell: &Value) -> bool {
+    cell.get("role").and_then(Value::as_str) == Some("test")
+}
+
+pub(crate) fn empty_tester_list_refusal(id: &str, commit: &str) -> String {
+    format!(
+        "capCell: cell \"{id}\" refused — its file list is empty, but commit {commit} carries the trailer \"{}\". FIX: list the files of that commit (--files a.js,b.js, or files_changed in the result file).",
+        cell_commit_trailer(id)
+    )
+}
+
+pub(crate) fn live_proof_path(reason: &str) -> Option<&str> {
+    let mut rest = reason;
+    loop {
+        let (head, tail) = rest.split_once(PROOF_SEPARATOR)?;
+        let head = js_trim(head);
+        let label = head.strip_prefix("green:live ").map_or(head, js_trim);
+        let is_entry_label = !label.contains(char::is_whitespace)
+            && label.split_once('@').is_some_and(|(feature, entry)| !feature.is_empty() && !entry.is_empty());
+        if is_entry_label {
+            return Some(js_trim(tail));
+        }
+        rest = tail;
+    }
+}
+
+pub(crate) fn proof_path_is_url(path: &str) -> bool {
+    path.starts_with("http://") || path.starts_with("https://")
+}
+
 /// parseTestsProof — splits a D8 proof string `<command> — <result> —
 /// <scope reason>` into its three segments, splitting on the FIRST TWO
 /// occurrences of [`PROOF_SEPARATOR`] only, so the reason segment may
@@ -649,7 +700,9 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
                 )))
             }
             Some((_, result, reason))
-                if result == "green:live" && !proof_reason_names_evidence(&reason) =>
+                if result == "green:live"
+                    && live_proof_path(&reason).is_none()
+                    && !proof_reason_names_evidence(&reason) =>
             {
                 return Err(Fail::Thrown(
                     "cells finish: --report key \"tests\" result \"green:live\" names no evidence locator in its scope reason — a live proof must say where it can be reopened: a run URL (http:// or https://), an absolute path, or a path containing evidence/ (control-bee writes to $VERIFY_HOME/evidence/<run-id>).".to_string(),
@@ -743,16 +796,20 @@ pub(crate) fn commit_trailer_history_root(fallback_root: &Path, feature: Option<
 /// `spawnSync('git', argv, {cwd})` pattern (worktree-store.mjs runGit, no
 /// shell involved) — rather than a second ad-hoc git invocation style.
 pub(crate) fn commit_trailer_present(cwd: &Path, id: &str) -> bool {
+    commit_with_trailer(cwd, id).is_some()
+}
+
+pub(crate) fn commit_with_trailer(cwd: &Path, id: &str) -> Option<String> {
     let window = COMMIT_TRAILER_WINDOW.to_string();
-    let out = crate::verbs::worktree::run_git(cwd, &["log", "-n", &window, "--format=%B%x00"]);
+    let out = crate::verbs::worktree::run_git(cwd, &["log", "-n", &window, "--format=%H%n%B%x00"]);
     if out.status != Some(0) {
-        return false;
+        return None;
     }
     let trailer = cell_commit_trailer(id);
-    out.stdout
-        .unwrap_or_default()
-        .split('\u{0}')
-        .any(|body| body.lines().any(|line| js_trim(line) == trailer))
+    out.stdout.unwrap_or_default().split('\u{0}').find_map(|record| {
+        let (sha, body) = record.trim_start().split_once('\n')?;
+        body.lines().any(|line| js_trim(line) == trailer).then(|| sha.to_string())
+    })
 }
 
 // ─── FULL-door topology (wf-1) ──────────────────────────────────────────────

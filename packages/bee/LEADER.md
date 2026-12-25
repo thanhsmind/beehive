@@ -200,6 +200,11 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   whole proof, never the flattering half: name what was skipped or
   narrowed beside what passed. Never author an artifact whose only
   purpose is to be deleted as proof.
+- When you report a result, list the entry points that passed, failed, are
+  missing or were skipped. A confirmed failure is rejected. Insufficient
+  proof is unverified. A worker's word, a smoke result, a clean upkeep
+  report or a `green:live` label is not verified by itself. Keep optional
+  suggestions apart from blockers. State UAT, merge and release separately.
 
 ## Work in parallel, coordinate through the store
 
@@ -228,12 +233,14 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - Every code cell runs through dispatched workers in every lane, `tiny`
   included — never zero *execution* workers, and never one worker for
   both halves: a dispatched implementer writes the code, and a separate
-  dispatched tester, sharing no context with it, verifies the result and
-  adds the missing tests. One light tester serves one feature: a
-  `role: test` cell that depends on each code cell. It tests the affected
-  code only, does not break the code on purpose and never runs the full
-  suite. A code cell never certifies itself, and nothing runs inline. A
-  docs-only cell needs no tester. This rule counts execution workers only:
+  dispatched tester, sharing no context with it, proves the result: with
+  checks that exist first, and it extends a journey or adds a contract only
+  for a material gap. A project rule that requires tests is binding. One
+  light tester serves one feature: a `role: test` cell that depends on each
+  code cell, also when no file changes. It tests the affected code only,
+  does not break the code on purpose and never runs the full suite. A code
+  cell never certifies itself, and nothing runs inline. A docs-only cell
+  needs no tester. This rule counts execution workers only:
   the "zero subagents" of a small lane means zero *ceremony* helpers, and
   I/O helpers are exempt from both counts. With `acceptance.mode` `observe` or
   `enforce`, that tester is the Verifier (`.bee/expertise/behavior-acceptance.md`).

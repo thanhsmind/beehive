@@ -35,11 +35,12 @@ the SAME proof command produced on the base commit, before this change.
 It is optional, but expected whenever the proof command could have passed
 before the change.
 
-Tests are yours to write, TDD-style, as part of the cell's own work:
-judge existing coverage first (`.bee/expertise/tests.md`), author only
-the gap, and for a bugfix watch the repro fail before the fix —
-red-before-green is craft, applied by judgment and enforced by review,
-not by flags.
+Prove the behavior with checks that exist first
+(`.bee/expertise/tests.md`). Write a test only when a material gap stays
+open, or when a project rule or the user asks for unit tests or a TDD flow;
+that request is binding. For a bugfix, see the failure before the fix. A
+command or journey that exists already can be that red. This rule is craft,
+applied by judgment and enforced by review, not by flags.
 
 ## Expanded Commands
 

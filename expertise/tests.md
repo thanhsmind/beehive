@@ -24,7 +24,13 @@
 | The suite is slow, or a case needs a human to judge it | Fast, automated, unattended |
 | About to run the suite | Running tests |
 | A failure's cause is not obvious from the output | Instrument before guessing |
-| A bug shipped despite a green suite | Every escaped bug is a missing test |
+| A bug shipped despite a green suite | Every escaped bug is a gap in the proof |
+
+Start from the proof that exists. A new test is not owed when a command,
+journey, contract or test that exists already proves the behavior. A project
+rule or a user request for unit tests or a TDD flow is binding. Which cases
+deserve a check: [behavior-acceptance.md](behavior-acceptance.md) ("Which
+risks count").
 
 ## Confidence, not coverage
 
@@ -329,21 +335,22 @@ example's job is regression.
 
 ## Red before green
 
-When fixing a reported bug → start by reproducing the bug as a failing
-test. Write the test, run it, and watch it fail for the reported reason —
-the same wrong value, the same error — before touching the fix. A test
-written after the fix, that has never failed, proves nothing about the
-bug: it may be asserting the wrong thing, exercising the wrong path, or
-passing vacuously. The observed red is the evidence that this test detects
-this bug; the subsequent green is the evidence the fix works.
+When fixing a reported bug → see the failure before you touch the fix. Run a
+check that fails for the reported reason — the same wrong value, the same
+error. A command, journey, contract or test that exists already is enough.
+Write a new test only when no existing path can show the failure, or when a
+project rule or the user asks for one. A check that has never failed proves
+nothing about the bug: it may be asserting the wrong thing, exercising the
+wrong path, or passing vacuously. The observed red is the evidence that this
+check detects this bug; the subsequent green is the evidence the fix works.
 
 **Two proof lines on the cap.** A bug-fix cap carries both runs, in order:
 
     <cmd> — red: <observed failure> — reproduces <bug>
-    <cmd> — green — same test after fix
+    <cmd> — green — same check after fix
 
 This holds for any bug fix whose failure can be run. A one-line fix with a
-known cause still records both lines. When no test can reach the bug,
+known cause still records both lines. When no check can reach the bug,
 record the reason before the fix, then pick the closest check that can run;
 its output is the red line.
 
@@ -453,15 +460,15 @@ Do not spend tests on:
   detects edits, not bugs.
 
 The moment any of these grows a branch, a transformation, or a default, it
-has logic, and logic gets a test.
+has logic, and logic needs proof.
 
-**When no new test is owed at all** — a change with no new behavior:
-doc-only edits, mechanical renames, compiler-enforced type updates,
-dead-code removal, a pure refactor already pinned by existing tests.
-State the reason when you skip. The boundary that never qualifies:
-"hard to test" is not "no behavior" — async paths, integration surfaces,
-and error handling have behavior, and difficulty setting them up is an
-argument for a better harness, never for skipping the test.
+**When no new test is owed at all** — existing proof covers the behavior
+(cite it), or the change has no new behavior: doc-only edits, mechanical
+renames, compiler-enforced type updates, dead-code removal, a pure refactor
+already pinned by existing tests. State the reason when you skip. The boundary
+that never qualifies: "hard to test" is not "no behavior" — async paths,
+integration surfaces, and error handling have behavior, and difficulty setting
+them up is an argument for a better harness, never for skipping the proof.
 
 ## Fast, automated, unattended
 
@@ -549,12 +556,13 @@ exercises so much that its red line cannot point anywhere. When several
 tests fail at once, start at the leaf — the innermost failure is usually
 the cause, and the rest are its shadow.
 
-## Every escaped bug is a missing test
+## Every escaped bug is a gap in the proof
 
 When production breaks despite green tests → the incident has identified
-the missing test for you. Before or with the fix, write the test that
-would have caught it — reproduce the production failure at the smallest
-size, watch it fail, then fix. Then ask the second question: what made
+the gap for you. Before or with the fix, reproduce the production failure at
+the smallest size with a command, journey, contract or test, watch it fail,
+then fix. Add a lasting case only when no existing check would now fail for
+this bug. Then ask the second question: what made
 this scenario invisible to the suite? An untested error path, an
 over-mocked boundary that hid the real interaction, an environment
 difference the tests never exercise. **Close the class of gap, not just

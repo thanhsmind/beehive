@@ -1679,6 +1679,10 @@ pub(crate) fn prompt_body_for(
     let native_bookkeeping = if is_herding { "" } else { "1" };
     let herding = if is_herding { "1" } else { "" };
     let native_worktree_check = if !is_herding && !worktree_root.is_empty() { "1" } else { "" };
+    let test_cell = vget(cell, "role")
+        .and_then(Value::as_str)
+        .is_some_and(|role| role.trim().eq_ignore_ascii_case("test"));
+    let (role_build, role_test) = if test_cell { ("", "1") } else { ("1", "") };
     let knowledge_rules = knowledge::KNOWLEDGE_RULES
         .iter()
         .map(|rule| format!("  - {rule}"))
@@ -1704,6 +1708,8 @@ pub(crate) fn prompt_body_for(
             ("herding", herding),
             ("native_worktree_check", native_worktree_check),
             ("knowledge_rules", &knowledge_rules),
+            ("role_build", role_build),
+            ("role_test", role_test),
         ],
     ))
 }

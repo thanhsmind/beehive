@@ -101,8 +101,13 @@ execution gate.>
 <standard and below: the triad — happy path, edge cases, error paths — at
 its smallest demonstrating size. high-risk/hard-gate: the 12 dimensions of
 edge-dimensions.md, probes written per applicable dimension. Either way the
-tester cell judges existing coverage first and authors only what is not
-already pinned (`.bee/expertise/tests.md`). Every row ends with
+tester cell runs the existing checks first and adds only for a material gap
+(`.bee/expertise/tests.md`). Skip a row for a case that does not count
+(`.bee/expertise/behavior-acceptance.md`, "Which risks count"). For each
+criterion, the plan names the outcome that the user sees, the feature and
+entry points, the evidence and the forbidden side effect. It starts from the
+matching feature page, includes the affected consumers of shared code, and
+says what each existing check proves and what stays open. Every row ends with
 `Pass when <literal output or state>`. A cell that changes existing
 behavior adds one row that runs the same scenario on main and on head.
 With `acceptance.mode` `observe` or `enforce`, the rows are the journey and

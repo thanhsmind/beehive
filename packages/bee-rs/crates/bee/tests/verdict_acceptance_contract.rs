@@ -551,3 +551,513 @@ fn plan_lock_refuses_a_plan_that_cannot_prove_its_criteria() {
     }
     assert_eq!(p.lock(&plan())["criteria_revision"], 1);
 }
+
+fn two_entry_points() -> Value {
+    let mut changed = plan();
+    changed["scope"][0]["entry_points"] = json!([
+        {"id": "list", "line": "from the list", "cases": ["one"]},
+        {"id": "detail", "line": "from the detail page", "cases": ["two"]},
+    ]);
+    changed
+}
+
+fn entry<'a>(verdict: &'a Value, id: &str) -> &'a Value {
+    verdict["entry_points"].as_array().unwrap().iter().find(|e| e["entry_point"] == id).unwrap()
+}
+
+#[test]
+fn a_pass_that_shows_no_result_or_read_back_or_reset_does_not_count() {
+    let p = Project::new("observe");
+    let mut write = plan();
+    write["criteria"][0]["read_back"] = json!(true);
+    p.lock(&write);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let mut bare = line("two", "pass");
+    bare["evidence"] = json!(["empty.txt"]);
+    let then = ": > \"$BEE_ACCEPTANCE_EVIDENCE/empty.txt\"";
+    p.run_with(&a, &[line("one", "pass"), bare], then);
+    expect(&p.decide(), "unverified", &["case_no_evidence", "read_back_missing"]);
+
+    let b = build(&p.root, "b");
+    p.submit(&b);
+    let mut same = line("one", "pass");
+    same["read_back"] = json!("note.txt");
+    p.run_with(&b, &[same.clone(), line("two", "pass")], "");
+    expect(&p.decide(), "unverified", &["read_back_missing"]);
+
+    let c = build(&p.root, "c");
+    p.submit(&c);
+    same["read_back"] = json!("view.txt");
+    let reset = json!({"reset": "failed", "after": "one", "reason": "the row stayed"});
+    let run = p.run_with(&c, &[same.clone(), reset, line("two", "fail")], "echo view > \"$BEE_ACCEPTANCE_EVIDENCE/view.txt\"");
+    assert_eq!(run["journeys"][0]["reset_failures"][0]["after"], "one", "{run:#}");
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["state_not_reset"]);
+    assert_eq!((outcome(&verdict, "AC-01"), outcome(&verdict, "AC-02")), ("pass", "missing"), "{verdict:#}");
+    assert!(verdict["criteria"][0]["cases"][0]["read_back"]["sha256"].is_string(), "{verdict:#}");
+}
+
+#[test]
+fn an_entry_point_that_did_not_run_and_a_file_that_was_not_planned_are_named() {
+    let p = Project::new("observe");
+    p.lock(&two_entry_points());
+    std::fs::write(p.root.join("extra.txt"), "x").unwrap();
+    git(&p.root, &["add", "extra.txt"]);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, &[("one", "pass")]);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["case_not_run", "scope_not_planned"]);
+    assert_eq!(verdict["unplanned_files"], json!(["extra.txt"]), "{verdict:#}");
+    assert_eq!((entry(&verdict, "list")["state"].as_str(), entry(&verdict, "detail")["state"].as_str()), (Some("passed"), Some("missing")), "{verdict:#}");
+    assert_eq!(entry(&verdict, "detail")["mapped"], false);
+    let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
+    assert!(report.contains("demo@detail (missing") && report.contains("extra.txt"), "{report}");
+
+    let b = build(&p.root, "b");
+    p.submit(&b);
+    p.run(&b, FIRST_FAILS);
+    expect(&p.decide(), "rejected", &["case_failed", "scope_not_planned"]);
+}
+
+#[test]
+fn a_build_on_a_branch_older_than_the_locked_head_is_judged_by_its_own_changes() {
+    let p = Project::new("observe");
+    let seed = git(&p.root, &["rev-parse", "HEAD"]);
+    std::fs::write(p.root.join("main.txt"), "from main").unwrap();
+    git(&p.root, &["add", "main.txt"]);
+    git(&p.root, &["commit", "-q", "-m", "main moved"]);
+    p.lock(&plan());
+
+    git(&p.root, &["checkout", "-q", "-b", "old", &seed]);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    expect(&p.decide(), "verified", &[]);
+
+    std::fs::write(p.root.join("main.txt"), "from main").unwrap();
+    git(&p.root, &["add", "main.txt"]);
+    let same = build(&p.root, "b");
+    p.submit(&same);
+    p.run(&same, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["scope_not_planned"]);
+    assert_eq!(verdict["unplanned_files"], json!(["main.txt"]), "{verdict:#}");
+
+    git(&p.root, &["checkout", "-q", "--orphan", "lone"]);
+    let lone = build(&p.root, "c");
+    for unreadable in [&seed, &lone] {
+        p.submit(unreadable);
+        p.run(unreadable, PASS_BOTH);
+        expect(&p.decide(), "unverified", &["scope_unreadable"]);
+    }
+}
+
+#[test]
+fn a_build_on_branches_that_merged_each_other_hides_no_file_of_the_branch() {
+    let p = Project::new("observe");
+    git(&p.root, &["branch", "old"]);
+    let commit = |name: &str| {
+        std::fs::write(p.root.join(name), name).unwrap();
+        git(&p.root, &["add", name]);
+        git(&p.root, &["commit", "-q", "-m", name]);
+        git(&p.root, &["rev-parse", "HEAD"])
+    };
+    let main_only = commit("main.txt");
+    git(&p.root, &["checkout", "-q", "old"]);
+    commit("extra.txt");
+    git(&p.root, &["checkout", "-q", "main"]);
+    git(&p.root, &["merge", "-q", "--no-edit", "old"]);
+    p.lock(&plan());
+    git(&p.root, &["checkout", "-q", "old"]);
+    git(&p.root, &["merge", "-q", "--no-edit", &main_only]);
+    let crossed = git(&p.root, &["rev-parse", "HEAD"]);
+    p.submit(&crossed);
+    p.run(&crossed, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["scope_not_planned"]);
+    assert_eq!(verdict["unplanned_files"], json!(["extra.txt", "main.txt"]), "{verdict:#}");
+}
+
+#[test]
+fn a_lock_that_only_adds_needs_no_approval_and_keeps_the_history_of_the_build() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, FIRST_FAILS);
+
+    let mut wider = plan();
+    wider["criteria"][0]["cases"] = json!(["one", "three"]);
+    assert_eq!(p.lock(&wider)["criteria_revision"], 2);
+    p.run(&a, &[("one", "pass"), ("two", "pass"), ("three", "pass")]);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["unstable_result"]);
+    assert!(!reasons(&verdict).contains(&"criteria_change_unconfirmed"), "{verdict:#}");
+
+    let mut new_item = wider.clone();
+    new_item["scope"].as_array_mut().unwrap().push(json!({"paths": ["docs/**"], "no_effect": "text only"}));
+    for weaker in [plan(), new_item] {
+        let (code, answer) = p.try_lock(&weaker);
+        assert_eq!((code, answer["kind"].as_str()), (2, Some("plan_change_needs_approval")), "{answer}");
+    }
+}
+
+#[test]
+fn a_new_lock_accounts_for_each_way_to_reach_the_feature() {
+    let p = Project::new("observe");
+    let mut none = plan();
+    none.as_object_mut().unwrap().remove("scope");
+    let (code, answer) = p.try_lock(&none);
+    assert_eq!((code, answer["kind"].as_str()), (2, Some("invalid_plan")), "{answer}");
+
+    let pages = p.root.join(".bee/verify/verify-app/features");
+    std::fs::create_dir_all(&pages).unwrap();
+    std::fs::write(pages.join("demo.md"), "# Demo\n\n## How to get to it (user POV)\n\n- Open it FROM the\n  list.\n- Open it from the detail page.\n\n## Other\n\n- not a way\n").unwrap();
+    let mut one = two_entry_points();
+    one["scope"][0]["entry_points"].as_array_mut().unwrap().truncate(1);
+    let (code, answer) = p.try_lock(&one);
+    assert_eq!(code, 2, "{answer}");
+    assert!(answer["problems"].to_string().contains("Open it from the detail page."), "{answer}");
+    p.lock(&two_entry_points());
+}
+
+#[test]
+fn a_pass_from_an_older_policy_must_run_again() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "verified", &[]);
+    assert_eq!(verdict["policy"], "bee-acceptance-policy/2");
+
+    let rows = p.stored("verdicts.jsonl").replace("bee-acceptance-policy/2", "bee-acceptance-policy/1");
+    std::fs::write(p.root.join(".bee/verdicts.jsonl"), rows).unwrap();
+    expect(&p.show(), "unverified", &["policy_changed"]);
+}
+
+struct Live {
+    bee: std::process::Child,
+    run_id: String,
+    scratch: PathBuf,
+    journey: String,
+}
+
+fn until(what: &str, mut ready: impl FnMut() -> bool) {
+    let began = Instant::now();
+    while !ready() {
+        assert!(began.elapsed() < Duration::from_secs(60), "waited too long for {what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn configure(p: &Project, limits: Value) {
+    let config = json!({"commands": {"test": "test -f app.txt"}, "uat_stop": "off", "acceptance": {"mode": "observe", "limits": limits}});
+    std::fs::write(p.root.join(".bee/config.json"), config.to_string()).unwrap();
+}
+
+fn checkouts(p: &Project) -> usize {
+    git(&p.root, &["worktree", "list", "--porcelain"]).lines().filter(|l| l.starts_with("worktree ")).count()
+}
+
+fn running(pid: &str) -> bool {
+    std::fs::read_to_string(format!("/proc/{pid}/stat")).map_or_else(
+        |_| Command::new("kill").args(["-0", pid]).output().is_ok_and(|o| o.status.success()) && !Path::new("/proc").is_dir(),
+        |stat| !stat.rsplit(')').next().unwrap().trim_start().starts_with('Z'),
+    )
+}
+
+fn start_long_run(p: &Project, sha: &str) -> Live {
+    let results = p.base.join("lines.jsonl");
+    std::fs::write(&results, format!("{}\n{}\n", line("one", "pass"), line("two", "pass"))).unwrap();
+    let seen = p.base.join("journey.pid");
+    let _ = std::fs::remove_file(&seen);
+    let then = format!("echo $$ > '{0}.tmp' && mv '{0}.tmp' '{0}'; sleep 45", seen.display());
+    let args = ["verdict", "run", "--request-id", "req-1", "--revision", sha, "--json"];
+    let bee = p.command(&p.root, &args).env("REPLAY_LINES", &results).env("REPLAY_THEN", then).stdout(std::process::Stdio::null()).spawn().unwrap();
+    until("the journey", || seen.is_file());
+    let runs = p.root.join(".bee/verdict-runs");
+    let pid = u64::from(bee.id());
+    let owner = std::fs::read_dir(runs)
+        .unwrap()
+        .filter_map(|e| std::fs::read_to_string(e.unwrap().path().join("owner.json")).ok())
+        .map(|raw| serde_json::from_str::<Value>(&raw).unwrap())
+        .find(|o| o["pid"] == pid)
+        .unwrap();
+    assert_eq!(owner["schema"], "bee-acceptance-owner/1");
+    Live {
+        bee,
+        run_id: owner["run_id"].as_str().unwrap().to_string(),
+        scratch: PathBuf::from(owner["scratch"].as_str().unwrap()),
+        journey: std::fs::read_to_string(&seen).unwrap().trim().to_string(),
+    }
+}
+
+fn kill_nine(live: &mut Live) {
+    live.bee.kill().unwrap();
+    live.bee.wait().unwrap();
+}
+
+fn refused(p: &Project, args: &[&str], kind: &str) {
+    let (code, value) = p.verdict(args);
+    assert_eq!((code, value["kind"].as_str()), (2, Some(kind)), "{value}");
+    assert!(value["next"].as_str().is_some_and(|n| !n.is_empty()), "{value}");
+}
+
+#[test]
+fn a_killed_run_is_reclaimed_only_by_its_owner_record_and_marker() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    let mut live = start_long_run(&p, &a);
+    let id = live.run_id.clone();
+    let reclaim = ["reclaim", "--run-id", id.as_str()];
+
+    refused(&p, &reclaim, "run_active");
+    assert!(live.scratch.join("bee-owner.json").is_file());
+    kill_nine(&mut live);
+    assert_eq!(checkouts(&p), 2);
+
+    let aside = p.base.join("aside");
+    std::fs::rename(&live.scratch, &aside).unwrap();
+    std::os::unix::fs::symlink(&aside, &live.scratch).unwrap();
+    refused(&p, &reclaim, "outside_scratch");
+    assert!(aside.join("bee-owner.json").is_file() && aside.join("j-J1/tree/app.txt").is_file());
+    std::fs::remove_file(&live.scratch).unwrap();
+    std::fs::rename(&aside, &live.scratch).unwrap();
+
+    let marker = live.scratch.join("bee-owner.json");
+    let written = std::fs::read(&marker).unwrap();
+    std::fs::write(&marker, json!({"run_id": id, "store": "/another/store"}).to_string()).unwrap();
+    refused(&p, &reclaim, "not_owner");
+    assert!(live.scratch.join("j-J1/tree/app.txt").is_file());
+    assert!(running(&live.journey), "a refusal ended the journey");
+    std::fs::write(&marker, written).unwrap();
+    refused(&p, &["reclaim", "--run-id", "run-of-nobody"], "not_owner");
+
+    std::fs::create_dir_all(p.root.join(".bee/verdict-runs/run-older")).unwrap();
+    let swept = p.ok(&["reclaim"]);
+    assert_eq!(swept["reclaimed"][0]["run_id"], id.as_str(), "{swept}");
+    assert!(swept["reclaimed"][0]["entries"].as_u64().unwrap() > 0, "{swept}");
+    assert_eq!((swept["kept"][0]["run_id"].as_str(), swept["kept"][0]["kind"].as_str()), (Some("run-older"), Some("not_owner")), "{swept}");
+    assert!(!live.scratch.exists());
+    assert_eq!(checkouts(&p), 1);
+    until("the journey group to end", || !running(&live.journey));
+    assert_eq!(p.ok(&["reclaim"])["reclaimed"], json!([]));
+}
+
+#[test]
+fn the_next_run_sweeps_a_dead_run_and_max_runs_counts_the_live_ones() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    configure(&p, json!({"max_runs": 1}));
+    let mut live = start_long_run(&p, &a);
+    refused(&p, &["run", "--request-id", "req-1", "--revision", &a], "too_many_runs");
+    assert_eq!(std::fs::read_dir(p.root.join(".bee/verdict-runs")).unwrap().count(), 1);
+    kill_nine(&mut live);
+
+    p.run(&a, PASS_BOTH);
+    assert!(!live.scratch.exists());
+    assert_eq!(checkouts(&p), 1);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_live_run_is_known_by_its_lock_and_not_by_the_process_table() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    configure(&p, json!({"max_runs": 1}));
+    let mut live = start_long_run(&p, &a);
+    let id = live.run_id.clone();
+    let reclaim = ["reclaim", "--run-id", id.as_str()];
+    let folder = p.root.join(".bee/verdict-runs").join(&id);
+    let record = folder.join("owner.json");
+    let owner = || serde_json::from_str::<Value>(&std::fs::read_to_string(&record).unwrap()).unwrap();
+    until("the journey in the owner record", || !owner()["journey"].is_null());
+    let mut foreign = owner();
+    foreign["pid_started"] = json!("0");
+    foreign["pid_namespace"] = json!("pid:[1]");
+    std::fs::write(&record, foreign.to_string()).unwrap();
+
+    refused(&p, &reclaim, "run_active");
+    refused(&p, &["run", "--request-id", "req-1", "--revision", &a], "too_many_runs");
+    assert!(live.scratch.join("j-J1/tree/app.txt").is_file());
+    assert_eq!(checkouts(&p), 2);
+    let inherited = std::fs::read_dir(format!("/proc/{}/fd", live.journey)).unwrap().filter_map(|e| std::fs::read_link(e.unwrap().path()).ok()).any(|to| to.ends_with("alive.lock"));
+    assert!(!inherited, "the journey holds the lock of the run");
+
+    std::fs::rename(folder.join("alive.lock"), folder.join("aside.lock")).unwrap();
+    kill_nine(&mut live);
+    refused(&p, &reclaim, "run_active");
+    assert!(live.scratch.is_dir());
+
+    std::fs::rename(folder.join("aside.lock"), folder.join("alive.lock")).unwrap();
+    assert_eq!(p.ok(&reclaim)["reclaimed"][0]["run_id"], id.as_str());
+    assert!(!live.scratch.exists());
+    assert_eq!(checkouts(&p), 1);
+    assert!(running(&live.journey), "a process of another namespace was signalled");
+    assert!(Command::new("kill").args(["-KILL", "--", &format!("-{}", live.journey)]).status().unwrap().success());
+}
+
+#[test]
+fn a_run_is_measured_and_held_only_to_the_limits_of_the_config() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let lines = [line("one", "pass"), line("two", "pass")];
+    let temp = p.base.join("tmpdir.txt");
+    let free = p.run_with(&a, &lines, &format!("printf '%s %s %s' \"$TMPDIR\" \"$TMP\" \"$TEMP\" > '{}'", temp.display()));
+    let seen = std::fs::read_to_string(&temp).unwrap();
+    let folders: Vec<&str> = seen.split(' ').collect();
+    assert!(folders.iter().all(|f| *f == folders[0] && f.contains(&format!("bee-acceptance-{}/", free["run_id"].as_str().unwrap()))), "{seen}");
+    assert!(!Path::new(folders[0]).exists());
+    let used = &free["resources"];
+    assert!(used["entries_peak"].as_u64().unwrap() > 0 && used["bytes_peak"].as_u64().unwrap() > 0, "{free:#}");
+    assert_eq!((used["entries_left"].as_u64(), used["bytes_left"].as_u64()), (Some(0), Some(0)), "{free:#}");
+    assert!(free["limits"].is_null() && free["limit_hit"].is_null(), "{free:#}");
+    expect(&p.decide(), "verified", &[]);
+
+    configure(&p, json!({"max_bytes": 100_000}));
+    let big = p.run_with(&a, &lines, "head -c 400000 /dev/zero > \"$TMPDIR/big\"; sleep 45");
+    assert_eq!(big["limit_hit"]["name"], "max_bytes", "{big:#}");
+    assert!(big["limit_hit"]["seen"].as_u64().unwrap() > 100_000 && big["journeys"][0]["duration_ms"].as_u64().unwrap() < 40_000, "{big:#}");
+    assert_eq!(big["resources"]["entries_left"], 0);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["limit_reached"]);
+    assert!(!reasons(&verdict).contains(&"runner_error"), "{verdict:#}");
+
+    configure(&p, json!({"max_entries": 1}));
+    let many = p.run_with(&a, &lines, "");
+    assert_eq!(many["limit_hit"]["name"], "max_entries", "{many:#}");
+    assert_eq!(many["journeys"], json!([]));
+    expect(&p.decide(), "unverified", &["limit_reached"]);
+
+    configure(&p, json!({"evidence_max_bytes": 2}));
+    let heavy = p.run_with(&a, &lines, "");
+    assert_eq!(heavy["dropped_evidence"].as_array().unwrap().len(), 2, "{heavy:#}");
+    assert_ne!(p.decide()["verification"], "verified");
+
+    for limits in [json!({"max_files": 3}), json!({"max_runs": 0})] {
+        configure(&p, limits);
+        refused(&p, &["run", "--request-id", "req-1", "--revision", &a], "invalid_config");
+    }
+}
+
+#[test]
+fn a_folder_that_stays_is_named_and_no_case_of_the_run_passes() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let kept = p.base.join("kept.txt");
+    let lines = [line("one", "pass"), line("two", "pass")];
+    let run = p.run_with(&a, &lines, &format!("mkdir \"$TMPDIR/locked\" && touch \"$TMPDIR/locked/file\" && chmod 500 \"$TMPDIR/locked\" && printf '%s' \"$TMPDIR/locked\" > '{}'", kept.display()));
+    assert_eq!(run["not_reclaimed"], true, "{run:#}");
+    assert!(run["resources"]["entries_left"].as_u64().unwrap() > 0, "{run:#}");
+    expect(&p.decide(), "unverified", &["not_reclaimed"]);
+    std::fs::set_permissions(std::fs::read_to_string(&kept).unwrap(), std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    assert_eq!(checkouts(&p), 1);
+}
+
+#[test]
+fn a_changed_submodule_is_named_whatever_the_git_settings_say() {
+    let p = Project::new("observe");
+    let pin = |sha: &str| {
+        git(&p.root, &["update-index", "--add", "--cacheinfo", &format!("160000,{sha},mod")]);
+    };
+    let first = git(&p.root, &["rev-parse", "HEAD"]);
+    std::fs::create_dir(p.root.join("mod")).unwrap();
+    std::fs::write(p.root.join(".gitmodules"), "[submodule \"mod\"]\n\tpath = mod\n\turl = ./mod\n\tignore = all\n").unwrap();
+    git(&p.root, &["add", ".gitmodules"]);
+    pin(&first);
+    git(&p.root, &["commit", "-q", "-m", "a submodule"]);
+    git(&p.root, &["config", "diff.ignoreSubmodules", "all"]);
+    p.lock(&plan());
+    pin(&git(&p.root, &["rev-parse", "HEAD"]));
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "unverified", &["scope_not_planned"]);
+    assert_eq!(verdict["unplanned_files"], json!(["mod"]), "{verdict:#}");
+}
+
+#[test]
+fn a_new_lock_refuses_artifact_proof_that_no_run_is_read_for() {
+    let p = Project::new("observe");
+    let mut docs = plan();
+    docs["profile"] = json!("docs");
+    docs["criteria"][0]["evidence_kind"] = json!("artifact");
+    docs["criteria"][0]["cases"] = json!([]);
+    docs["journeys"][0]["covers"] = json!(["AC-02"]);
+    docs["scope"][0]["entry_points"][0]["cases"] = json!(["two"]);
+    let mut read_back = docs.clone();
+    read_back["criteria"][0]["read_back"] = json!(true);
+    let mut covered = docs.clone();
+    covered["journeys"][0]["covers"] = json!(["AC-01", "AC-02"]);
+    for refused in [read_back, covered] {
+        let (code, answer) = p.try_lock(&refused);
+        assert_eq!((code, answer["kind"].as_str()), (2, Some("invalid_plan")), "{answer}");
+        assert!(answer["problems"][0].as_str().is_some_and(|text| text.contains("contract or e2e")), "{answer}");
+    }
+    assert_eq!(p.lock(&docs)["criteria_revision"], 1);
+}
+
+#[test]
+fn a_pass_whose_kept_evidence_is_changed_or_gone_is_missing_and_a_failure_stays() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    let run = p.run(&a, PASS_BOTH);
+    let stored = p.decide();
+    expect(&stored, "verified", &[]);
+    let kept = p.root.join(stored["criteria"][0]["cases"][0]["evidence"][0]["path"].as_str().unwrap());
+    std::fs::write(&kept, "edited").unwrap();
+    for verdict in [p.show(), p.decide(), p.check(&p.request("after-edit", &a, &run))] {
+        expect(&verdict, "unverified", &["dangling_evidence"]);
+        assert_eq!((outcome(&verdict, "AC-01"), outcome(&verdict, "AC-02")), ("missing", "missing"), "{verdict:#}");
+        assert_eq!(entry(&verdict, "main")["state"], "missing", "{verdict:#}");
+    }
+    std::fs::remove_file(&kept).unwrap();
+    expect(&p.show(), "unverified", &["dangling_evidence"]);
+    let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
+    assert!(report.contains("Run the journeys again"), "{report}");
+
+    let b = build(&p.root, "b");
+    p.submit(&b);
+    let mut second = line("two", "pass");
+    second["read_back"] = json!("view.txt");
+    p.run_with(&b, &[line("one", "pass"), second], "echo view > \"$BEE_ACCEPTANCE_EVIDENCE/view.txt\"");
+    let viewed = p.decide();
+    expect(&viewed, "verified", &[]);
+    let view = viewed["criteria"][1]["cases"][0]["read_back"]["path"].as_str().unwrap();
+    std::fs::write(p.root.join(view), "edited").unwrap();
+    let shown = p.show();
+    expect(&shown, "unverified", &["dangling_evidence"]);
+    assert_eq!((outcome(&shown, "AC-01"), outcome(&shown, "AC-02")), ("pass", "missing"), "{shown:#}");
+
+    let c = build(&p.root, "c");
+    p.submit(&c);
+    p.run(&c, FIRST_FAILS);
+    let failed = p.decide();
+    expect(&failed, "rejected", &["case_failed"]);
+    let shared = failed["criteria"][1]["cases"][0]["evidence"][0]["path"].as_str().unwrap();
+    std::fs::remove_file(p.root.join(shared)).unwrap();
+    let shown = p.show();
+    expect(&shown, "rejected", &["case_failed", "dangling_evidence"]);
+    assert_eq!((outcome(&shown, "AC-01"), outcome(&shown, "AC-02")), ("fail", "missing"), "{shown:#}");
+}
+
+#[test]
+fn a_harness_file_that_replaced_a_file_of_the_build_is_named() {
+    let p = Project::observed();
+    std::fs::write(p.root.join("journeys/replay.sh"), "exit 1\n").unwrap();
+    git(&p.root, &["add", "journeys/replay.sh"]);
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    let verdict = p.decide();
+    expect(&verdict, "verified", &[]);
+    assert_eq!(verdict["harness_replaced"], json!(["journeys/replay.sh"]), "{verdict:#}");
+    let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
+    assert!(report.contains("in place of the file of the build: `journeys/replay.sh`"), "{report}");
+}

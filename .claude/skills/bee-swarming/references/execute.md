@@ -27,8 +27,9 @@ applies. When that case applies to your work, open the principle with the
 
 1. Read `AGENTS.md`, then the cell's `CONTEXT.md` and plan (paths in the
    prompt). Conform before you code: scout adjacent patterns, reuse
-   existing helpers, match the codebase's idiom. Authoring tests? Judge
-   existing coverage first — `.bee/expertise/tests.md`.
+   existing helpers, match the codebase's idiom. Prove with checks that
+   exist first. Authoring a test? Judge existing coverage first —
+   `.bee/expertise/tests.md`.
 2. Implement exactly the assigned cell. Reserve any additional path before
    writing (`bee reservations reserve`). Package installs, any new
    dependency (vendored or declared), and architectural changes are not
@@ -73,7 +74,7 @@ applies. When that case applies to your work, open the principle with the
 5. Revert any edit the proof did not need. Commit
    once: subject describes the change in imperative mood; the last line of
    the body is the literal trailer `cell: <id>` — a bare id alone fails
-   the cap.
+   the cap. With no file change, make no commit.
 6. Run the finish command in your dispatch prompt — cap and release in
    one verb, `--report` REQUIRED and carrying the Result form you return
    (the dispatch prompt holds that form). Its `tests`
@@ -102,17 +103,35 @@ applies. When that case applies to your work, open the principle with the
 A code cell has two workers: the implementer writes the code and owns the
 existing test edits its change forces; a separate tester, dispatched after
 the implementers cap and sharing no context with them, verifies the result
-independently and adds the missing tests. One light tester serves one
-feature: a `role: test` cell that depends on each code cell of the feature.
+independently. One light tester serves one feature: a `role: test` cell that
+depends on each code cell of the feature. The leader assigns it also when no
+file needs a change.
+With `acceptance.mode` `observe` or `enforce`, the tester is the Verifier and
+works from the plan locked before the code (`.bee/expertise/behavior-acceptance.md`).
 
-- A tester never edits product code. It writes tests, runs them, and caps
-  at or above the proof floor of its cell; the floor table is the cap's
-  own (`bee cells finish --help`), never copied into a brief.
+- The tester derives the expected behavior from the approved criteria and
+  checks it on the candidate build. Existing journeys and checks come first.
+  When that evidence is sufficient, the tester reports it and finishes with
+  no new file.
+- The tester adds only for a material gap: it extends an existing journey, or
+  adds a focused contract at a critical public boundary inside its scope. A
+  project rule that asks for unit tests or a TDD flow is binding.
+- Which risks deserve a check: `.bee/expertise/behavior-acceptance.md`
+  ("Which risks count").
+- A tester never edits product code. It caps at or above the proof floor of
+  its cell; the floor table is the cap's own (`bee cells finish --help`),
+  never copied into a brief.
+- In a bug fix the tester needs no red of its own. It can cap with
+  `<command> — green:live — <feature>@<entry> — <path>`, where the path is an evidence file
+  that is not empty, never a URL.
 - A tester tests the affected code only. It does not break the code on
   purpose, and it never runs the full suite: the deep run (`bee-deep-verify`)
   and CI own those.
+- A refused tool or action: respect the refusal, report the missing
+  capability, and continue with the independent part. Do not reach the same
+  effect by another route.
 - A red result is a finding, not a fix: the tester returns `[BLOCKED]`
-  with the red output and its diagnosis.
+  with the reproduction, the expected and actual results, and the evidence.
 - The leader answers a red tester by reopening the implementer cell and
   dispatching a fresh implementer. That prompt carries the tester's
   `[BLOCKED]` block as a prior round. The tester re-runs after the new

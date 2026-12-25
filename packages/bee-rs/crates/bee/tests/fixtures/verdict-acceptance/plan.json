@@ -19,6 +19,9 @@
       "cases": ["two"]
     }
   ],
+  "scope": [
+    { "feature": "demo", "paths": ["app.txt"], "entry_points": [{ "id": "main", "line": "Read the result", "cases": ["one", "two"] }] }
+  ],
   "harness": ["journeys"],
   "journeys": [{ "id": "J1", "command": "sh journeys/replay.sh", "covers": ["AC-01", "AC-02"], "timeout_secs": 60 }],
   "uat_required": false

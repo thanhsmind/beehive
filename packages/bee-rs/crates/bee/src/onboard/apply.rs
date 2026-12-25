@@ -1002,6 +1002,14 @@ pub fn apply_computed_plan(
                     &mut writes,
                 );
             }
+            "renew_role_descriptions" => {
+                let table = item["table"].as_str().unwrap_or("team");
+                edit_config(&target, &mut writes, |config| {
+                    if let Some(roster) = config.get_mut(table).and_then(Value::as_object_mut) {
+                        T::renew_role_descriptions(roster);
+                    }
+                });
+            }
             "set_principles_hub" => {
                 set_principles_hub(&target, &mut writes);
             }

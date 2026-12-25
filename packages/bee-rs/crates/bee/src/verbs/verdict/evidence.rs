@@ -246,39 +246,30 @@ pub(super) struct TempWorktree {
 }
 
 impl TempWorktree {
-    pub(super) fn path(&self) -> &Path {
-        &self.dir
-    }
-
     pub(super) fn add(repo: &Path, sha: &str) -> Option<TempWorktree> {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let dir = std::env::temp_dir().join(format!("bee-verdict-{}-{nanos}", std::process::id()));
-        let status = Command::new("git")
-            .current_dir(repo)
-            .args(["worktree", "add", "--detach", "--quiet"])
-            .arg(&dir)
-            .arg(sha)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .ok()?;
-        status.success().then(|| TempWorktree { repo: repo.to_path_buf(), dir })
+        let temp = std::env::temp_dir();
+        let dir = std::fs::canonicalize(&temp).unwrap_or(temp).join(format!("bee-verdict-{}-{nanos}", std::process::id()));
+        checkout(repo, &dir, sha).then(|| TempWorktree { repo: repo.to_path_buf(), dir })
     }
+}
+
+pub(super) fn checkout(repo: &Path, dir: &Path, sha: &str) -> bool {
+    Command::new("git")
+        .current_dir(repo)
+        .args(["worktree", "add", "--detach", "--quiet"])
+        .arg(dir)
+        .arg(sha)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
 }
 
 impl Drop for TempWorktree {
     fn drop(&mut self) {
-        let _ = Command::new("git")
-            .current_dir(&self.repo)
-            .args(["worktree", "remove", "--force"])
-            .arg(&self.dir)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-        let _ = std::fs::remove_dir_all(&self.dir);
-        let _ = Command::new("git").current_dir(&self.repo).args(["worktree", "prune"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        super::scratch::discard(&self.repo, &self.dir);
     }
 }
 

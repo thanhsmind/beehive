@@ -12,6 +12,7 @@
 // bottom pin the shapes the Node script asserts on.
 
 use crate::config_layers::{build_layers, global_config_dir, CorruptPolicy, Layer, TEAM_FILE_KEYS};
+use crate::verbs::team_profiles::profiles;
 use serde_json::{json, Map, Value};
 use std::path::Path;
 
@@ -202,9 +203,9 @@ pub fn default_config() -> Value {
         "staging_before_merge": false,
         "team": {
             "claude": {
-                "code": { "model": "sonnet", "description": "write the cell's code and its tests" },
+                "code": { "model": "sonnet", "description": "write the cell's code and repair the tests it breaks" },
                 "read": { "model": "haiku", "description": "read-only lookups from known locations; a bare --kind gather also runs here" },
-                "test": { "model": "sonnet", "description": "author or repair tests, red-first" },
+                "test": { "model": "sonnet", "description": "verify the result independently, with the proof that exists first" },
                 "docs": { "model": "sonnet", "description": "doc edits and parity sweeps" },
                 "design": { "model": "sonnet", "description": "build and critique rendered UI with the bee-design taste; proves with the design gate" },
                 "plan": { "model": "opus", "description": "planning-shaped work — shaping, drafting cells, plan checks" },
@@ -329,6 +330,43 @@ fn remove_path(map: &mut Map<String, Value>, path: &str) {
             map.shift_remove(path);
         }
     }
+}
+
+const RETIRED_ROLE_DESCRIPTIONS: &[(&str, &str, Option<&str>)] = &[
+    ("code", "write the cell's code and its tests", None),
+    ("code", "write the cell's Rust code and its tests", Some("only-agy")),
+    ("test", "author or repair tests, red-first", None),
+    ("read", "multi-file gathers and scans, read-only", None),
+    ("read", "multi-file gathers and codebase scans, read-only", None),
+    ("generation", "fall-through tail, the default writer role", None),
+];
+
+pub fn renew_role_descriptions(table: &mut Map<String, Value>) -> Vec<String> {
+    let defaults = default_config();
+    let mut renewed = Vec::new();
+    for (runtime, roles) in table.iter_mut() {
+        let Some(roles) = roles.as_object_mut() else { continue };
+        for (role, slot) in roles.iter_mut() {
+            let Some(description) = slot.get_mut("description") else { continue };
+            let Some((_, _, profile)) = RETIRED_ROLE_DESCRIPTIONS
+                .iter()
+                .find(|(owner, old, _)| *owner == role.as_str() && description.as_str() == Some(*old))
+            else {
+                continue;
+            };
+            let shipped = match profile {
+                Some(name) => profiles().iter().find(|p| p.name == *name).map(|p| &p.team),
+                None => defaults["team"].as_object(),
+            };
+            let Some(current) = shipped.and_then(|team| team.get("claude")?.get(role)?.get("description"))
+            else {
+                continue;
+            };
+            *description = current.clone();
+            renewed.push(format!("{runtime}.{role}"));
+        }
+    }
+    renewed
 }
 
 pub fn seed_files(repo_root: &Path) -> (Value, Option<Value>) {

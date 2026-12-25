@@ -48,13 +48,11 @@ discipline holds for a perf defect, where the evidence is the trace
    proves this bug is gone. An inconclusive run, or a run on a different
    surface, is not a pass; flag it. Unit tests show branch behavior, not bug
    absence.
-6. Stage the commits so the failing repro lands before the fix in git
-   history; the diff tells the story. This is the canonical
-   `bee-principle-sequence-verifiable-units` order: the failing test first, the
-   fix on top. See `bee-tdd` for the failing-test-first
-   cadence when the bug has a cheap local test path, because the test written
-   first is the repro that shows the fix is the cause; skip it when the test
-   would be expensive, integration-heavy or unclear.
+6. A command, journey or contract that exists already is the repro as it is,
+   and needs no new file. When you add a repro file, stage it before the fix
+   in git history (`bee-principle-sequence-verifiable-units`). A project rule
+   or a user request for unit tests or TDD is binding. See `bee-tdd` for that
+   cadence.
 
 **When the cause is not known.** A symptom that turns on event order — a late,
 doubled or reordered message, a retry, a stuck flow — takes the

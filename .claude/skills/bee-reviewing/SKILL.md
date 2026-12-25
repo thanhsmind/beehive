@@ -59,7 +59,7 @@ verified before filing: `.bee/expertise/review.md`. Severity here:
 
 - **P1** — security breach, data loss, breaking change, production
   blocker. Blocks approval.
-- **P2** — real performance, architecture, reliability, or test gap.
+- **P2** — real performance, architecture, reliability, or proof gap.
 - **P3** — cleanup, docs, future debt.
 
 Every finding carries an axis label — `standards` (is the code well
@@ -75,6 +75,14 @@ planned cells, repo convention. A finding no input can reach, a
 preference with no named failure, or one that the missing context
 answers goes to Dismissed with what was checked. A reviewer whose
 findings are all nits is reported as `lens clean`.
+
+**Blocking feedback names its ground.** It cites an unmet requirement, a
+credible failure path with material impact, or an exposed safety boundary,
+and gives the observable consequence. No rework for a speculative,
+low-impact corner case. Point to a known safe operation when one exists. A
+dismissed guess opens again only on new evidence, a changed requirement or a
+changed scope. Which risks count: `.bee/expertise/behavior-acceptance.md`
+("Which risks count").
 
 **A behavior finding survives only on a run.** It carries the exact
 command, the output it printed, and the output the intent requires.
@@ -131,13 +139,17 @@ one, and never one padded to look thorough.
 ## Verify the artifacts, not the story
 
 - Every capped behavior-change cell: read the verification evidence in
-  its trace. Missing or vague ("covered by existing tests", no test
-  named) is a P1; the remedy is re-verifying, never a backfill document.
+  its trace. Missing or vague ("covered by existing tests", with no
+  command, journey or evidence path named) is a P1; the remedy is
+  re-verifying, never a backfill document. Evidence that exists is
+  sufficient: a missing new test file alone is no finding, unless a
+  project rule requires that test.
 - A judge flag on a cell means the judge may have been moved, not
   passed: diff the flagged files for weakened assertions, skipped
   tests, softened verify commands. A weakened judge is a P1.
 - A bug-fix cell with no red-before proof line — the failing run
   before the fix, `.bee/expertise/tests.md` ("Red before green") — is a P2.
+  The red can be the same command or journey that proves the fix.
 - Deliverables: exists + substantive + wired is OK; unwired P2; missing or hollow P1.
 
 ## Acceptance — with the human
