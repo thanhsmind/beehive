@@ -81,7 +81,7 @@ A port is only as good as the instrument that says it is faithful. This is the h
 
 ## Edge Cases Settled
 
-- **A meta-test guards the instrument, not the code.** Because parsed-value equality is order-blind under the serializer configuration this workspace uses, a test, removed on 2026-12-25, asserted both halves: that parsed equality really is order-blind here, and that the byte comparator really does flag the same pair.
+- **A meta-test guards the instrument, not the code.** Because parsed-value equality is order-blind under the serializer configuration this workspace uses, a test, removed on 2026-07-27, asserted both halves: that parsed equality really is order-blind here, and that the byte comparator really does flag the same pair.
 - **Reviewers falsify rather than reason where they can.** The strongest verdicts in this port came from reintroducing a defect in a scratch copy and observing the specific test go red; a scratch area inside the working tree exists for this, because writes outside it are refused.
 - **A fixture generator has consumers.** Growing the shared fixture can break another cell's proof; fixture changes are checked against every proof that reads them.
 

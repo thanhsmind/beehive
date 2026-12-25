@@ -72,8 +72,8 @@ emits `codex exec --sandbox read-only --ephemeral -` to guarantee filesystem rea
 - A payload constructed directly in the doc-canonical shape, and a payload
   actually emitted by the dispatch helper, both round-trip through the guard to
   the identical verdict — the exact untested direction a doc/helper/guard
-  three-way mismatch had left unproven. The round-trip tests in both directions
-  were removed on 2026-12-25; no automatic check covers this now.
+  three-way mismatch had left unproven. Round-trip tests in both directions
+  proved it once; they are gone, and no automatic check covers this now.
 - A payload built in the legacy `{agent_type, message}` shape is judged
   identically to the doc-canonical shape by the same marker check; the guard's
   widening is additive only — no shape that used to deny now allows, and no

@@ -32,7 +32,7 @@ place is `suite-topology-and-discovery.md`.
 - **Concurrency-safe artifact regeneration.** The plugin-tree render locks
   (`plugin-render` store lock), builds into a tmp sibling dir, and swaps by
   rename; concurrent renders serialize and converge. The race suite
-  that proved it was removed on 2026-12-25.
+  that proved it went with the Node runtime on 2026-08-02.
 - **Hermetic by construction, not by convention (hardening-1-7-10).** Every
   child suite the verify runner launches has `CLAUDE_CODE_SESSION_ID` and
   `BEE_SESSION_ID` scrubbed from its own environment before it starts, and any

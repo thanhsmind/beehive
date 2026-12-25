@@ -123,8 +123,8 @@ rule. It says nothing whatever about whether the rule was then obeyed
   append-only history trees and the translation path itself
   (derived-check-hardening E7/E8).
 - **R4** — A rule that applies every turn is named by the standing sheet. One
-  that is reachable only from an on-demand procedure reference fails the build,
-  named. The check derives which rules are in scope from their wording, never
+  that is reachable only from an on-demand procedure reference breaks this rule, but
+  no check finds it today (B6). The old check derived which rules are in scope from their wording, never
   from a maintained marker (tick-contract-inline T5).
 - **R5** — A standing-sheet line earns its place by changing what an agent
   does. A line that changes no behavior belongs in an on-demand reference, and

@@ -51,7 +51,7 @@ no existing caller changed behavior the day this landed.
 - **`localRuntimeRoot`** stays per-checkout, always distinct from
   `controlRoot` even once the control plane collapses onto main. This is the one root the D2 split
   must never accidentally merge, and no automatic check holds it since
-  2026-12-25.
+  the Node runtime went on 2026-08-02.
 - `herding.mjs`'s own `resolveHerdingMainRoot` and a descriptive comment at
   `command-registry.mjs:1947` are deliberately left unreconciled: the former
   exists to mirror `dispatch-interlock.mjs` (a standalone, zero-bee-dependency
@@ -283,7 +283,7 @@ DEFAULT (non-lane) path:
   entry point regardless of this carve-out.
 - Isolation's own register/create writes never invoke `checkWrite` (the write
   guard hook only intercepts Edit/Write/Bash tool calls, never `bee`'s own
-  internal fs I/O) — proven once by a test, removed on 2026-12-25, that created an isolated
+  internal fs I/O) — proven once by a test, gone with the Node runtime on 2026-08-02, that created an isolated
   worktree successfully under the most restrictive state (terminal phase,
   every gate unapproved), closing the self-deadlock risk advisor condition 6
   named.
@@ -322,7 +322,8 @@ Legacy/solo repos (no `workspace_id` anywhere, defaulting to `'main'` on both
 sides) stay byte-identical under (b) and (c). The guard never acquires a
 store lock to answer any of the three — `readWorkspace`/`readSession` are
 plain reads; the guard never waits. A regression test with a genuinely held
-lock file proved this until 2026-12-25; no automatic check does now.
+lock file proved this until the Node runtime went on 2026-08-02; no automatic
+check does now.
 
 **The issue-#56 acceptance suite proves identity-mandatory checks and their legacy
 carve-outs, not just the deny classes above (multisession-native D9 invariant 15,

@@ -198,7 +198,8 @@ and proceeds rather than refusing, so missing history is never punished.
   new write clears the record under test and bypasses guarded adoption.
 - R77 — The legacy `.bee/HANDOFF.json`'s production writer set is exactly
   `{rebuildHandoffProjection, writeHandoff C1 fallback, adoptHandoff C1
-  fallback}`, enforced by a grep-audit test rather than merely documented; the
+  fallback}`, which no automatic check holds since the grep-audit test went
+  with the Node runtime on 2026-08-02; the
   two fallback writers fire only when no workflow record resolves and each
   carries a dated deprecation note naming its removal condition
   (multisession-native D5 amendment, msn-24, advisor-digest-slice5 condition

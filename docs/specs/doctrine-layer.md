@@ -38,7 +38,7 @@ verify-ladder bullet travels with R17, in the concept each anchor landed in.
 | B2 | [docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md](../knowledge/areas/doctrine-layer/placement-and-anchoring.md) | a rule needed when no stage is running goes on the standing sheet |
 | B3 | [docs/knowledge/areas/doctrine-layer/delegation-threshold.md](../knowledge/areas/doctrine-layer/delegation-threshold.md) | mechanical gathering is delegated to helpers; deciding is not |
 | B3a | [docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md](../knowledge/areas/doctrine-layer/placement-and-anchoring.md) | a standing rule carries the mechanics compliance requires |
-| B4 | [docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md](../knowledge/areas/doctrine-layer/placement-and-anchoring.md) | a doctrine rule is pinned by an anchor the suite enforces |
+| B4 | [docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md](../knowledge/areas/doctrine-layer/placement-and-anchoring.md) | a doctrine rule needs an anchor that a suite enforces |
 | B5 | [docs/knowledge/areas/doctrine-layer/unenforced-obedience.md](../knowledge/areas/doctrine-layer/unenforced-obedience.md) | doctrine binds even where no mechanism enforces it |
 | B6 | [docs/knowledge/areas/doctrine-layer/native-wait-discipline.md](../knowledge/areas/doctrine-layer/native-wait-discipline.md) | an empty wait is separated from any later wait by material progress |
 | B7 | [docs/knowledge/areas/doctrine-layer/helper-classes-and-transports.md](../knowledge/areas/doctrine-layer/helper-classes-and-transports.md) | gathering helpers spawn read-only; fan-out synthesizes from partial returns |

@@ -99,7 +99,7 @@ against the unit's new attempts (self-correcting-loop D2).
   actually loops (self-correcting-loop D2, D6).
 - An autopilot level set to `total` still does not waive a budget or
   repeated-failure refusal — proven by a test row of that exact
-  combination, removed on 2026-12-25 (self-correcting-loop D2).
+  combination, gone with the Node runtime on 2026-08-02 (self-correcting-loop D2).
 
 ## Pointers (implementation)
 

@@ -262,7 +262,7 @@ recovery.
   superset — Codex's native plan tool (`update_plan`) alongside the legacy
   Claude names — extended at the generator sources (catalog + both host
   renderers), never by hand-editing a rendered manifest; behavior proven by a
-  contract row, removed on 2026-12-25, that drove a real `update_plan` payload (codex-native-runtime-v2,
+  contract row, gone with the Node runtime on 2026-08-02, that drove a real `update_plan` payload (codex-native-runtime-v2,
   cnr2-2).
 
 ## Open Gaps

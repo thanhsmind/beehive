@@ -91,7 +91,7 @@ record a Claude transcript produces (codex-parity-completion cpc-3).
 
 - Concurrent hook invocations can no longer corrupt a state write through
   temp-file collision: atomic writes use a unique per-invocation temp name
-  (write-then-rename contract unchanged), proven by a parallel regression test, removed on 2026-12-25
+  (write-then-rename contract unchanged), proven by a parallel regression test, gone with the Node runtime on 2026-08-02
   (18 concurrent OS processes, zero corrupt reads). Logical last-writer-wins
   between full read-modify-write cycles is now CLOSED for every
   read-modify-write verb that runs its body under the coordination store lock
