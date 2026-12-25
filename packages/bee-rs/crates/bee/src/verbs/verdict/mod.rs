@@ -1,8 +1,10 @@
+mod acceptance;
 mod decide;
 mod evidence;
 pub mod fields;
 mod plan;
 pub(crate) mod policy;
+mod report;
 mod request;
 mod review;
 mod runner;
@@ -30,6 +32,8 @@ enum Cmd {
     Lock { request: String, json: bool },
     Show { request_id: String, task_id: Option<String>, json: bool },
     Planned { step: Step, json: bool },
+    Revoke { request_id: String, revision: String, reason: String, by: String, json: bool },
+    Report { request_id: String, json: bool },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -37,6 +41,7 @@ enum Step {
     PlanLock { file: String, reason: Option<String>, approved_by: Option<String> },
     Submit { request_id: String, revision: String, worker: String },
     Run { request_id: String, revision: Option<String> },
+    Decide { request_id: String, event_id: Option<String> },
 }
 
 impl Step {
@@ -45,6 +50,7 @@ impl Step {
             Step::PlanLock { .. } => "verdict plan lock",
             Step::Submit { .. } => "verdict submit",
             Step::Run { .. } => "verdict run",
+            Step::Decide { .. } => "verdict decide",
         }
     }
 }
@@ -53,6 +59,9 @@ fn parse_step(verb: &str, rest: &[&str]) -> Option<Cmd> {
     let known: &[&str] = match verb {
         "lock" => &["file", "reason", "approved-by"],
         "submit" => &["request-id", "revision", "worker"],
+        "decide" => &["request-id", "event-id"],
+        "revoke" => &["request-id", "revision", "reason", "by"],
+        "report" => &["request-id"],
         _ => &["request-id", "revision"],
     };
     let mut json = false;
@@ -68,7 +77,14 @@ fn parse_step(verb: &str, rest: &[&str]) -> Option<Cmd> {
         }
     }
     let mut take = |name: &str| flags.remove(name).filter(|v| !v.trim().is_empty());
+    if verb == "report" {
+        return Some(Cmd::Report { request_id: take("request-id")?, json });
+    }
+    if verb == "revoke" {
+        return Some(Cmd::Revoke { request_id: take("request-id")?, revision: take("revision")?, reason: take("reason")?, by: take("by")?, json });
+    }
     let step = match verb {
+        "decide" => Step::Decide { request_id: take("request-id")?, event_id: take("event-id") },
         "lock" => Step::PlanLock { file: take("file")?, reason: take("reason"), approved_by: take("approved-by") },
         "submit" => Step::Submit { request_id: take("request-id")?, revision: take("revision")?, worker: take("worker")? },
         _ => Step::Run { request_id: take("request-id")?, revision: take("revision") },
@@ -82,6 +98,9 @@ fn parse(args: &[OsString]) -> Option<Cmd> {
         ["verdict", "plan", "lock", rest @ ..] => return parse_step("lock", rest),
         ["verdict", "submit", rest @ ..] => return parse_step("submit", rest),
         ["verdict", "run", rest @ ..] => return parse_step("run", rest),
+        ["verdict", "decide", rest @ ..] => return parse_step("decide", rest),
+        ["verdict", "revoke", rest @ ..] => return parse_step("revoke", rest),
+        ["verdict", "report", rest @ ..] => return parse_step("report", rest),
         ["verdict", "check", rest @ ..] => ("check", rest),
         ["verdict", "criteria", "lock", rest @ ..] => ("lock", rest),
         ["verdict", "show", rest @ ..] => ("show", rest),
@@ -143,6 +162,7 @@ struct Decided<'a> {
     gate: Vec<&'static str>,
     lock_revision: Option<u64>,
     late: bool,
+    acceptance: decide::Acceptance,
 }
 
 fn revision_json(req: &Request) -> Value {
@@ -162,7 +182,7 @@ fn verdict_json(d: &Decided) -> Value {
     }
     let reasons = decide::reasons(&d.results, &gate, verification);
     let scope = request::Scope { goal_id: d.req.goal_id.clone(), task_id: d.req.task_id.clone(), revision: d.req.expected_revision.clone() };
-    let acceptance = decide::acceptance(d.req.profile, d.req.approval.as_ref(), &d.req.request_id, &scope);
+    let acceptance = d.acceptance;
     let remaining: Vec<&str> = d.results.iter().filter(|r| r.required && r.outcome != Outcome::Pass).map(|r| r.id.as_str()).collect();
     let required = d.results.iter().filter(|r| r.required).count();
     let proof: Vec<&str> = d.results.iter().filter_map(|r| r.evidence_ref.as_deref()).collect();
@@ -238,7 +258,9 @@ fn decide_request(root: &Path, req: &Request) -> Value {
     if gate.is_empty() {
         results.extend(req.ci.as_ref().and_then(|block| evidence::ci_block(&ctx, block)));
     }
-    verdict_json(&Decided { req, results, gate, lock_revision: lock.map(|l| l.revision), late })
+    let scope = request::Scope { goal_id: req.goal_id.clone(), task_id: req.task_id.clone(), revision: req.expected_revision.clone() };
+    let acceptance = decide::acceptance(req.profile, req.approval.as_ref(), &req.request_id, &scope);
+    verdict_json(&Decided { req, results, gate, lock_revision: lock.map(|l| l.revision), late, acceptance })
 }
 
 fn unknown_schema_verdict(schema: &str, request_id: &Option<String>, event_id: &Option<String>) -> Value {
@@ -307,6 +329,14 @@ fn run_check(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, b
         }
         Parsed::Invalid(why) => return (fail(&why, json), false),
     };
+    match acceptance::check(cwd, root, &req) {
+        Ok(Some(verdict)) => {
+            emit(&verdict, json, || summary(&verdict));
+            return (ExitCode::SUCCESS, true);
+        }
+        Ok(None) => {}
+        Err(refusal) => return (refuse(&refusal, json), false),
+    }
     if let Some(mut stored) = store::find_duplicate(root, &req.request_id, &req.event_id) {
         stored[f::DUPLICATE] = Value::Bool(true);
         emit(&stored, json, || summary(&stored));
@@ -331,6 +361,9 @@ fn run_lock(cwd: &Path, root: &Path, request: &str, json: bool) -> (ExitCode, bo
         Parsed::UnknownSchema { schema, .. } => return (fail(&format!("{}: `{schema}` is not a supported request schema", f::R_UNKNOWN_SCHEMA), json), false),
         Parsed::Invalid(why) => return (fail(&why, json), false),
     };
+    if let Err(refusal) = acceptance::refuse_criteria_lock(cwd, root, &req.request_id) {
+        return (refuse(&refusal, json), false);
+    }
     match store::lock_criteria(root, &req) {
         Ok((lock, unchanged)) => {
             let mut out = lock.to_json(&now());
@@ -396,6 +429,43 @@ fn step_output(cwd: &Path, root: &Path, work: &Path, step: &Step) -> Result<(Val
             let text = format!("{} recorded for {request_id}: {}", record["run_id"].as_str().unwrap_or("?"), outcomes.join(", "));
             Ok((record, text))
         }
+        Step::Decide { request_id, event_id } => {
+            let verdict = acceptance::decide(root, request_id, event_id.as_deref())?;
+            let text = summary(&verdict);
+            Ok((verdict, text))
+        }
+    }
+}
+
+fn run_planned_show(main: &Path, root: &Path, request_id: &str, task_id: Option<&str>, json: bool) -> (ExitCode, bool) {
+    match acceptance::show(main, request_id, task_id) {
+        Ok(Some(v)) => {
+            emit(&v, json, || summary(&v));
+            (ExitCode::SUCCESS, true)
+        }
+        Ok(None) => run_show(root, request_id, task_id, json),
+        Err(refusal) => (refuse(&refusal, json), false),
+    }
+}
+
+fn run_revoke(root: &Path, work: &Path, request_id: &str, revision: &str, reason: &str, by: &str, json: bool) -> (ExitCode, bool) {
+    match acceptance::revoke(root, work, request_id, revision, reason, by) {
+        Ok(out) => {
+            emit(&out, json, || format!("{request_id}: the verdict of build {} is withdrawn", out[f::REVISION].as_str().unwrap_or("?")));
+            (ExitCode::SUCCESS, true)
+        }
+        Err(refusal) => (refuse(&refusal, json), false),
+    }
+}
+
+fn run_report(root: &Path, request_id: &str, json: bool) -> (ExitCode, bool) {
+    match report::render(root, request_id) {
+        Ok(text) => {
+            let out = json!({(f::REQUEST_ID): request_id, (f::REPORT): text});
+            emit(&out, json, || text);
+            (ExitCode::SUCCESS, true)
+        }
+        Err(refusal) => (refuse(&refusal, json), false),
     }
 }
 
@@ -420,7 +490,7 @@ fn acceptance_on(root: &Path) -> Result<(), Refusal> {
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     let cmd = parse(args)?;
     let json = match &cmd {
-        Cmd::Check { json, .. } | Cmd::Lock { json, .. } | Cmd::Show { json, .. } | Cmd::Planned { json, .. } => *json,
+        Cmd::Check { json, .. } | Cmd::Lock { json, .. } | Cmd::Show { json, .. } | Cmd::Planned { json, .. } | Cmd::Revoke { json, .. } | Cmd::Report { json, .. } => *json,
     };
     let Ok(cwd) = std::env::current_dir() else {
         return Some(fail("no current directory", json));
@@ -437,7 +507,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     let (label, (code, ok)) = match &cmd {
         Cmd::Check { request, json } => ("verdict check", run_check(&cwd, &root, request, *json)),
         Cmd::Lock { request, json } => ("verdict criteria lock", run_lock(&cwd, &root, request, *json)),
-        Cmd::Show { request_id, task_id, json } => ("verdict show", run_show(&root, request_id, task_id.as_deref(), *json)),
+        Cmd::Show { request_id, task_id, json } => ("verdict show", run_planned_show(&roots.main_root(), &root, request_id, task_id.as_deref(), *json)),
+        Cmd::Revoke { request_id, revision, reason, by, json } => ("verdict revoke", run_revoke(&roots.main_root(), &roots.work_root, request_id, revision, reason, by, *json)),
+        Cmd::Report { request_id, json } => ("verdict report", run_report(&roots.main_root(), request_id, *json)),
         Cmd::Planned { step, json } => (step.label(), run_step(&cwd, &roots.main_root(), &roots.work_root, step, *json)),
     };
     record_timing(&root, label, t0, ok);

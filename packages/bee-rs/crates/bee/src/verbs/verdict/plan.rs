@@ -1,5 +1,5 @@
 use super::policy::Refusal;
-use super::request::{parse_ci, Profile};
+use super::request::{parse_ci, CiBlock, Profile};
 use super::{fields as f, store};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -59,6 +59,8 @@ impl Proof {
 #[derive(Debug, Clone)]
 pub(super) struct Criterion {
     pub id: String,
+    pub text: String,
+    pub required: bool,
     pub proof: Proof,
 }
 
@@ -80,7 +82,12 @@ pub(super) enum Testing {
 pub(super) struct Plan {
     pub request_id: Id,
     pub project: String,
+    pub goal_id: String,
     pub task_id: String,
+    pub profile: Profile,
+    pub feature: Option<String>,
+    pub uat_required: bool,
+    pub ci: Option<CiBlock>,
     pub criteria: NonEmpty<Criterion>,
     pub testing: Testing,
 }
@@ -133,7 +140,7 @@ fn relative(path: &str) -> Option<String> {
 fn criterion(item: &Value, profile: Option<Profile>, seen_cases: &mut BTreeSet<String>, problems: &mut Vec<String>) -> Option<Criterion> {
     let id = need(item, f::CRITERION_ID, "a criterion: ", problems);
     let at = format!("criterion {id}: ");
-    need(item, f::TEXT, &at, problems);
+    let expected = need(item, f::TEXT, &at, problems);
     if item.get(f::REQUIRED).is_some_and(|r| !r.is_boolean()) {
         problems.push(format!("{at}`required` must be true or false"));
     }
@@ -173,7 +180,8 @@ fn criterion(item: &Value, profile: Option<Profile>, seen_cases: &mut BTreeSet<S
             return None;
         }
     };
-    Some(Criterion { id, proof })
+    let required = item.get(f::REQUIRED).and_then(Value::as_bool).unwrap_or(true);
+    Some(Criterion { id, text: expected, required, proof })
 }
 
 fn journey(item: &Value, criteria: &[String], problems: &mut Vec<String>) -> Option<Journey> {
@@ -213,7 +221,7 @@ pub(super) fn parse(v: &Value) -> Result<Plan, Vec<String>> {
         p.push("`request_id` holds only letters, digits, `-`, `_` and `.`, and does not start with `.`".to_string());
     }
     let project = need(v, f::PROJECT, "", p);
-    need(v, f::GOAL_ID, "", p);
+    let goal_id = need(v, f::GOAL_ID, "", p);
     let task_id = need(v, f::TASK_ID, "", p);
     need(v, "goal", "", p);
     need(v, "author", "", p);
@@ -231,9 +239,13 @@ pub(super) fn parse(v: &Value) -> Result<Plan, Vec<String>> {
     if v.get("rollout").is_some_and(|x| !x.is_null() && !x.is_object()) {
         p.push("`rollout` must be an object".to_string());
     }
-    if let Err(why) = parse_ci(v) {
-        p.push(why);
-    }
+    let ci = match parse_ci(v) {
+        Ok(ci) => ci.map(|block| CiBlock { runs_file: None, ..block }),
+        Err(why) => {
+            p.push(why);
+            None
+        }
+    };
 
     let mut seen_cases = BTreeSet::new();
     let mut ids: Vec<String> = Vec::new();
@@ -288,8 +300,13 @@ pub(super) fn parse(v: &Value) -> Result<Plan, Vec<String>> {
         NonEmpty::from_vec(journeys).zip(NonEmpty::from_vec(harness)).map(|(journeys, harness)| Testing::Journeys { journeys, harness })
     };
 
-    match (request_id, NonEmpty::from_vec(criteria), testing) {
-        (Some(request_id), Some(criteria), Some(testing)) if problems.is_empty() => Ok(Plan { request_id, project, task_id, criteria, testing }),
+    let feature = text(v, "feature");
+    let uat_asked = v.get("uat_required").and_then(Value::as_bool);
+    match (request_id, profile, NonEmpty::from_vec(criteria), testing) {
+        (Some(request_id), Some(profile), Some(criteria), Some(testing)) if problems.is_empty() => {
+            let uat_required = uat_asked.unwrap_or_else(|| profile.needs_human_acceptance());
+            Ok(Plan { request_id, project, goal_id, task_id, profile, feature, uat_required, ci, criteria, testing })
+        }
         _ => Err(problems),
     }
 }

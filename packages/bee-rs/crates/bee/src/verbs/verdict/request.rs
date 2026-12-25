@@ -149,6 +149,7 @@ pub struct Request {
     pub ci: Option<CiBlock>,
     pub issued_at: DateTime<Utc>,
     pub issued_at_text: String,
+    pub criteria_revision: Option<Value>,
 }
 
 #[derive(Debug)]
@@ -216,6 +217,7 @@ fn parse_known(v: &Value) -> Result<Request, String> {
         ci: parse_ci(v)?,
         issued_at,
         issued_at_text,
+        criteria_revision: v.get(f::CRITERIA_REVISION).filter(|r| !r.is_null()).cloned(),
     })
 }
 

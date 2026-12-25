@@ -1,0 +1,174 @@
+use super::acceptance::{self, strings, Ledger};
+use super::fields::{self as f, Reason};
+use super::policy::Refusal;
+use super::runner::RUN_DIR;
+use super::store;
+use serde_json::Value;
+use std::path::Path;
+
+fn advice(reason: Reason) -> (&'static str, &'static str) {
+    match reason {
+        Reason::UnknownSchema => ("The request uses a schema that this program does not know.", "Send a bee-verify-request/1 request."),
+        Reason::DanglingEvidence => ("A piece of evidence points at something that does not exist.", "Cite evidence that exists, or run the journeys again."),
+        Reason::EvidenceMissing => ("No result exists for this build yet.", "Run the journeys with bee verdict run, then bee verdict decide."),
+        Reason::CriteriaChanged => ("The request asks for less than the locked criteria.", "Send the request with the locked criteria."),
+        Reason::IdentityMismatch => ("The request names another project, goal or task than the plan.", "Send the project, goal and task of the plan."),
+        Reason::SelfReported => ("The only proof is the word of the one who did the work.", "Run the journeys with bee verdict run."),
+        Reason::Untrusted => ("The proof comes from a source that may not give it.", "Cite a run of the registered runner."),
+        Reason::WrongRevision => ("The result belongs to another build.", "Run the journeys on the current build."),
+        Reason::NoExpectedRevision => ("The request does not say which build it is about.", "Name the commit of the build."),
+        Reason::TestRed => ("A technical test failed.", "Repair the build and submit it again."),
+        Reason::ZeroTests => ("A test command ran no case.", "Make the command run its cases, then run it again."),
+        Reason::CiFailed => ("A required CI check failed on this build.", "Repair the build and submit it again."),
+        Reason::CiCancelled => ("A required CI check was cancelled.", "Start the check again, then run bee verdict decide."),
+        Reason::CiMissing => ("A required CI check has no run for this build.", "Start the check, then run bee verdict decide."),
+        Reason::CiRequirementLowered => ("The request asks for fewer CI checks than the locked ones.", "Send the request with the locked CI checks."),
+        Reason::CiPending => ("A required CI check has not finished.", "Wait for the check, then run bee verdict decide."),
+        Reason::DigestMismatch => ("A file changed after it was given as proof.", "Cite the file again with its present digest."),
+        Reason::RerunFailed => ("The independent repeat of the check failed.", "Repair the build and submit it again."),
+        Reason::StaleResult => ("A newer result replaced this one.", "Run bee verdict decide to read the newest result."),
+        Reason::OpenP1 => ("A blocking review finding is still open.", "Resolve the finding, then run bee verdict decide."),
+        Reason::NoRequired => ("No required criterion was checked.", "Lock a plan with at least one required criterion."),
+        Reason::CaseNotRun => ("A case that the plan names did not run.", "Make the journey report the case, then run bee verdict run."),
+        Reason::CaseSkipped => ("A case that the plan names was skipped.", "Remove the cause of the skip, then run bee verdict run."),
+        Reason::CaseFailed => ("A user journey showed the wrong result.", "Repair the fault, submit the new build and run the journeys."),
+        Reason::RunnerError => ("The journey did not end cleanly or wrote a result that cannot be read.", "Read the journey logs, repair the cause and run bee verdict run."),
+        Reason::RunnerTimeout => ("A journey passed its time limit and was stopped.", "Find why it hangs, then run bee verdict run."),
+        Reason::WrongCriteriaRevision => ("The result was made for another version of the criteria.", "Run bee verdict run, then bee verdict decide."),
+        Reason::WrongEvidenceKind => ("This criterion needs a journey run, and another kind of proof was given.", "Run the journeys with bee verdict run."),
+        Reason::Superseded => ("The result is for a build that is no longer the current one.", "Run the journeys on the current build."),
+        Reason::NoCandidate => ("No build was submitted.", "Submit the build with bee verdict submit."),
+        Reason::Unstable => ("The same case passed once and failed once on the same build.", "Find the cause, then submit a build with a change to its files."),
+        Reason::Conflicting => ("One case gave more than one result in one run.", "Make the journey report the case once, lock the plan again and run it."),
+        Reason::CriteriaUnconfirmed => ("The criteria changed after the first build and the user has not confirmed the change.", "Ask the user to approve the context gate again."),
+        Reason::RecordChanged => ("A stored run record is not what the runner wrote.", "Keep the file for a check, then submit a build with a change to its files."),
+        Reason::RecordMissing => ("A run record is not on this machine.", "Run bee verdict run again here."),
+        Reason::Revoked => ("The verdict of this build was withdrawn.", "Run bee verdict run again, then bee verdict decide."),
+        Reason::NotVerified => ("The build is not verified, so it may not be released.", "Clear the points above first."),
+        Reason::UatPending => ("The user has not accepted this build yet.", "Try the build, then the user approves the acceptance gate."),
+        Reason::UatDeclined => ("The user declined this build.", "Repair what the user named and submit the new build."),
+    }
+}
+
+fn gate_command(reason: Reason, feature: Option<&str>) -> Option<String> {
+    let gate = match reason {
+        Reason::UatPending => "uat",
+        Reason::CriteriaUnconfirmed => "context",
+        _ => return None,
+    };
+    feature.map(|feature| format!("bee gate --lane {feature} --name {gate} --approved true"))
+}
+
+fn sentence(code: &str, feature: Option<&str>) -> String {
+    let Some(reason) = Reason::parse(code) else { return format!("The reason `{code}` is not known to this program. Next: update bee.") };
+    let (what, next) = advice(reason);
+    match gate_command(reason, feature) {
+        Some(command) => format!("{what} Next: {next} Command: `{command}`"),
+        None => format!("{what} Next: {next}"),
+    }
+}
+
+fn short(sha: &str) -> &str {
+    sha.get(..12).unwrap_or(sha)
+}
+
+fn said(v: &Value) -> &str {
+    v.as_str().unwrap_or("not reported")
+}
+
+fn evidence_lines(root: &Path, case: &Value) -> String {
+    let lines: Vec<String> = case[f::EVIDENCE]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e["path"].as_str())
+        .map(|path| if root.join(path).is_file() { format!("`{path}`") } else { format!("`{path}` (not on this machine)") })
+        .collect();
+    if lines.is_empty() { "none".to_string() } else { lines.join(", ") }
+}
+
+fn markdown(ledger: &Ledger, verdict: &Value) -> String {
+    let plan = &ledger.locked.plan;
+    let feature = plan.feature.as_deref();
+    let request_id = ledger.request_id();
+    let candidate = ledger.candidate();
+    let build = candidate.map_or("no submitted build".to_string(), |sha| format!("build {}", short(sha)));
+    let release = &verdict[f::RELEASE];
+    let mut out = vec![
+        format!("# Acceptance report for {request_id}"),
+        String::new(),
+        "## Done".to_string(),
+        String::new(),
+        format!("- Decision for {build}: **{}**", said(&verdict[f::VERIFICATION])),
+        format!("- User acceptance: {}", said(&verdict[f::ACCEPTANCE][f::STATE])),
+        format!("- Release: {}", said(&release[f::STATE])),
+        String::new(),
+        "## Proof".to_string(),
+        String::new(),
+    ];
+    for c in verdict[f::CRITERIA].as_array().into_iter().flatten() {
+        let text = c[f::TEXT].as_str().map_or(String::new(), |t| format!(": {t}"));
+        out.push(format!("- {} ({}){text}", said(&c[f::CRITERION_ID]), said(&c[f::OUTCOME])));
+        for case in c[f::CASES].as_array().into_iter().flatten() {
+            out.push(format!("  - case {} ({})", said(&case[f::CASE]), said(&case[f::OUTCOME])));
+            out.push(format!("    - expected: {}", said(&case["expected"])));
+            out.push(format!("    - actual: {}", said(&case["actual"])));
+            out.push(format!("    - repeat it: {}", said(&case["reproduce"])));
+            out.push(format!("    - evidence: {}", evidence_lines(ledger.root, case)));
+        }
+        if let Some(evidence_ref) = c[f::EVIDENCE_REF].as_str() {
+            out.push(format!("  - proof reference: `{evidence_ref}`"));
+        }
+    }
+    for run in &ledger.runs {
+        match candidate {
+            Some(current) if run.revision == current => out.push(format!("- Run {} ran build {}.", run.id, short(current))),
+            Some(current) => out.push(format!("- Run {} proves build {}. It does not count for the current build {}.", run.id, short(&run.revision), short(current))),
+            None => out.push(format!("- Run {} ran build {}.", run.id, short(&run.revision))),
+        }
+    }
+    for row in verdict[f::REFUSED_RESULTS].as_array().into_iter().flatten() {
+        out.push(format!("- A result for build {} was refused. It does not count for the current build.", short(said(&row[f::REVISION]))));
+    }
+
+    out.extend([String::new(), "## Left".to_string(), String::new()]);
+    let mut listed = Vec::new();
+    let mut left = 0;
+    for c in verdict[f::CRITERIA].as_array().into_iter().flatten().filter(|c| c[f::REQUIRED] == true && c[f::OUTCOME] != "pass") {
+        let mut codes = strings(&c[f::REASONS]);
+        if codes.is_empty() {
+            codes.extend(c[f::REASON].as_str().map(str::to_string));
+        }
+        for code in codes {
+            out.push(format!("- {}: {}", said(&c[f::CRITERION_ID]), sentence(&code, feature)));
+            listed.push(code);
+            left += 1;
+        }
+    }
+    let overall = strings(&verdict[f::REASONS]).into_iter().filter(|code| !listed.contains(code));
+    for code in overall.chain(strings(&release[f::REASONS])) {
+        out.push(format!("- {}", sentence(&code, feature)));
+        left += 1;
+    }
+    if left == 0 {
+        out.push("- Nothing is left.".to_string());
+    }
+
+    out.extend([
+        String::new(),
+        "## Where".to_string(),
+        String::new(),
+        format!("- project {}, task {}, request {request_id}", plan.project, plan.task_id),
+        format!("- criteria version {}", ledger.locked.revision),
+        format!("- verdicts: `.bee/{}`", f::VERDICT_FILE),
+        format!("- events: `.bee/{}`", store::EVENT_FILE),
+        format!("- run records: `.bee/{RUN_DIR}/`"),
+    ]);
+    out.join("\n")
+}
+
+pub(super) fn render(root: &Path, request_id: &str) -> Result<String, Refusal> {
+    let ledger = Ledger::open(root, request_id)?.ok_or_else(|| Refusal::new("no_plan", format!("no locked plan for request {request_id}; lock one with bee verdict plan lock")))?;
+    let verdict = acceptance::shown(&ledger);
+    Ok(markdown(&ledger, &verdict))
+}

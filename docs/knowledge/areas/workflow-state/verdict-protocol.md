@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Workflow State — bee verdict check, the bee-verdict/1 protocol, its criteria lock and the acceptance runner"
-description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced)."
+description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced) and the decision from a run record (verdict decide, revoke, report; superseded_candidate, unstable_result, stale_result, criteria_change_unconfirmed, run_record_changed, uat_pending)."
 timestamp: 2026-12-18
 bee:
   id: workflow-state-verdict-protocol
@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D5, verify-results D6]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs]
   verified_at: 2026-12-18
 ---
 
@@ -53,6 +53,17 @@ The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract:
 - Logs, results and evidence are first written to a scratch folder outside the store, so unredacted text never lands under `.bee/`.
 - Redaction uses `has_secret` on each word, then on two and three words, and hides the last word of a match, because `password: value` is not one word. A private key is hidden as a block. It does not catch what `has_secret` does not catch.
 - A journey runs in its own process group, which is killed at the time limit and also after a normal exit. A child that starts a new session gets away. An interrupt of bee itself does not reach the group.
+
+## The decision of a planned request
+
+- `decide` builds a request and `check` receives one; both reach one judging function. A second path was rejected because a caller could then pick the softer one.
+- A planned request is ordered by arrival, not by `issued_at`. A caller sets `issued_at`, so a time from the future would have made each later decision `stale_result`. The candidate build does the work that time did.
+- A result that cites a run of another build is stored stale even when the request names the current build, so an old result cannot replace the current verdict.
+- A gate record names no build. A uat approval counts only when it is later than the submit of the current candidate; a context approval confirms a criteria change only when it is later than that change. Cost: an approval given before the submit must be given again.
+- A stored verdict is judged again each time it is printed: superseded build, older criteria, revocation, unconfirmed change, changed or missing run record, and a run newer than the one it rests on. The last one reads `stale_result`: a failing run must not sit unread under an old `verified`. The uat gate and CI are read only by `decide` and `check`, so `show` does not see a later change of them.
+- A broken run record of any run of the same build blocks that build, because the lost run may hold the other half of an unstable case. The way out is a build with another tree or a new criteria revision.
+- `decide` reads no decline. A user decline reaches a verdict only through a `check` request, and a later `decide` shows the gate state again.
+- An artifact criterion with no case has no proof that `decide` can build; only a `check` request can cite the file.
 
 ## Not done, and guesses
 

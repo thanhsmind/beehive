@@ -23,20 +23,20 @@ impl Commit {
         &self.0
     }
 
-    fn resolve(work: &Path, revision: &str) -> Result<Commit, Refusal> {
+    pub fn resolve(work: &Path, revision: &str) -> Result<Commit, Refusal> {
         rev_parse(work, &format!("{revision}^{{commit}}"))
             .map(Commit)
             .ok_or_else(|| Refusal::new("unknown_revision", format!("`{revision}` names no commit in this repository")))
     }
 }
 
-fn rev_parse(work: &Path, name: &str) -> Option<String> {
+pub(super) fn rev_parse(work: &Path, name: &str) -> Option<String> {
     let out = Command::new("git").current_dir(work).args(["rev-parse", "--verify", "--quiet", "--end-of-options", name]).stdin(Stdio::null()).output().ok()?;
     let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
     (out.status.success() && !sha.is_empty()).then_some(sha)
 }
 
-fn locked_plan(root: &Path, request_id: &str) -> Result<Locked, Refusal> {
+pub(super) fn locked_plan(root: &Path, request_id: &str) -> Result<Locked, Refusal> {
     plan::latest(root, request_id)?.ok_or_else(|| Refusal::new("no_plan", format!("no locked plan for request {request_id}; lock one with bee verdict plan lock")))
 }
 
@@ -469,6 +469,7 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
                 (f::CRITERION_ID): c.criterion_id,
                 "journey_id": first.map(|l| l.journey_id.clone()).or_else(covering),
                 (f::OUTCOME): outcome_of(&c.lines),
+                "reported": c.lines.iter().filter_map(|l| l.outcome.map(Reported::as_str)).collect::<Vec<_>>(),
                 "expected": first.map(|l| l.expected.clone()),
                 "actual": first.map(|l| l.actual.clone()),
                 "reproduce": first.map(|l| l.reproduce.clone()),
