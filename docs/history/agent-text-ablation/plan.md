@@ -200,8 +200,8 @@ One slice. The removal after the evaluation is a second slice.
 
 | id | title | files | deps | you see | proof |
 |---|---|---|---|---|---|
-| ata-1 | Refuse stale builds, empty test runs and stray agent text with programs | packages/bee-rs/crates/bee/tests/agent_context_surface.rs, packages/bee-rs/crates/bee/build.rs, scripts/own-profile.sh | — | A plain cargo build with a shared CARGO_TARGET_DIR outside the repository stops and names own-profile.sh | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface |
-| ata-2 | Move creation logs out of every skill tree and delete the second copy of the root rules | skills/*, docs/history/skill-creation-logs/*, .claude/skills/* | ata-1 | No skill tree holds a creation log | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check |
+| ata-1 | Refuse stale builds, empty test runs and stray agent text with programs | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, packages/bee-rs/crates/bee/build.rs | — | A plain cargo build with a shared CARGO_TARGET_DIR outside the repository stops and names own-profile.sh | bash scripts/tests/own-profile-guards.sh |
+| ata-2 | Move creation logs out of every skill tree and delete the second copy of the root rules | skills/*, docs/history/skill-creation-logs/*, .claude/skills/* | ata-1 | No skill tree holds a creation log | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check |
 | ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
 
 ```json
@@ -220,7 +220,8 @@ One slice. The removal after the evaluation is a second slice.
    "2274227c-6c7a-457b-9480-df07e500ecf9"
   ],
   "files": [
-   "packages/bee-rs/crates/bee/tests/agent_context_surface.rs",
+   "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+   "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
    "packages/bee-rs/crates/bee/build.rs",
    "scripts/own-profile.sh",
    "scripts/tests/own-profile-guards.sh",
@@ -228,10 +229,10 @@ One slice. The removal after the evaluation is a second slice.
   ],
   "read_first": [
    "docs/history/agent-text-ablation/CONTEXT.md",
+   "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+   "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
    "packages/bee-rs/crates/bee/build.rs",
-   "scripts/own-profile.sh",
-   "scripts/tests/own-profile-guards.sh",
-   "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+   "scripts/own-profile.sh"
   ],
   "affects_skills": [],
   "affects_specs": [],
@@ -250,7 +251,7 @@ One slice. The removal after the evaluation is a second slice.
    ],
    "artifacts": [
     {
-     "path": "packages/bee-rs/crates/bee/tests/agent_context_surface.rs",
+     "path": "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
      "substantive": "the behavior of the truths"
     }
    ],
@@ -261,7 +262,7 @@ One slice. The removal after the evaluation is a second slice.
     "Never set CARGO_TARGET_DIR in a command that builds this checkout."
    ]
   },
-  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface"
+  "verify": "bash scripts/tests/own-profile-guards.sh"
  },
  {
   "id": "ata-2",
@@ -320,7 +321,7 @@ One slice. The removal after the evaluation is a second slice.
     "Never set CARGO_TARGET_DIR in a command that builds this checkout."
    ]
   },
-  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check"
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check"
  },
  {
   "id": "ata-3",
