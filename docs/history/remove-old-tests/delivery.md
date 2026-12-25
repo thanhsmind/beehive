@@ -243,7 +243,7 @@ The acceptance journeys come back only with a revert of their own commit: `git r
 
 - Done on 2026-12-26: the owner accepted this feature. `reports/after-removal.md` holds the fault table.
 - A code comment in `.pi/extensions/bee-guard/index.ts` still names `pi_plugin_contracts.rs`, a removed test. Code comments in 21 Rust source files name removed tests too. These files are product code, so this work did not change them.
-- Done on 2026-12-26 (feature close-accepted-features): the documents outside this work that spoke of removed tests as if they exist are corrected.
+- Done on 2026-12-26 (feature close-accepted-features): the documents that spoke of removed tests as if they exist are corrected where a search by test name and by wording found them. A sentence in other words can remain.
 - Record the new copies of six `verify-app` maps in `.bee/onboarding.json`. The copies in `.claude/skills` and `.agents/skills` were written by hand and equal their sources, but the file still holds the old hashes. If one of the six sources changes first, `bee onboard` skips that copy and calls it edited by hand. To repair: `git checkout 1352cf61a -- .claude/skills/verify-app/features .agents/skills/verify-app/features`, then `bee onboard --verify-only --apply`. I read this in the code and did not run it.
 - Done on 2026-12-25: the core journeys stay (decision 7f1d93bd).
 - The comment baseline still allows the old line counts of removed code, because two unmerged branches hold it. After those branches merge or go, run `bee dev comment-baseline --write`.

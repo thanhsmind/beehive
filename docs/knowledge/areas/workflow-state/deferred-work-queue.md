@@ -42,6 +42,7 @@ is ignored (first wins). This cell built the queue and its verbs only —
 **not** migrated or absorbed; CONTEXT.md's open question about whether the
 unified queue eventually absorbs them stays undecided.
 
+<!-- bee:not-a-deferral: the text states how the program works, it promises no later work -->
 **Claiming one item is exclusive (D5, trun-8).** A real multi-process race
 proved it; that test was removed on 2026-12-25 and nothing races this queue now. Trigger: two concurrent `bee deferred-queue
 claim` calls against the same item. What happens: the claim path follows
@@ -54,6 +55,7 @@ and win the append. The proof was real OS child processes (never in-process
 async), an exact-count assertion that exactly one wins, and a NEGATIVE
 CONTROL that had to produce a violation when exclusivity was removed, so the
 suite could not pass vacuously.
+<!-- /bee:not-a-deferral -->
 
 **Reclaiming an already-claimed item needs BOTH conditions, never lease
 expiry alone (D5, trun-8, re-deriving `cells/claims.rs`'s pattern as a
