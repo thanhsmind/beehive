@@ -1,0 +1,97 @@
+# Core journeys
+
+These cases drive the real `bee` program the way a user or a runtime does: through the CLI, a hook event on stdin, or the installer. No case calls an internal function.
+
+    bash .bee/verify/core/run-core --build --out <dir>
+    bash .bee/verify/core/run-core --bee <binary> --only K1,K2-merge --out <dir>
+
+`--build` builds the program of this checkout. `--only` takes an id (`K1` is every K1 case) or the full name of one case. At most half of the cores work at the same time. The ten K1 to K4 cases took 8 seconds on 16 cores, without the build.
+
+| Exit | Meaning |
+|---|---|
+| 0 | every case passes |
+| 1 | a case fails, or did not finish (`error`) |
+| 2 | wrong arguments, no such case, no program, or a build that fails |
+
+Results are in `<dir>/run-<time>-<pid>/results.jsonl`, and `<dir>/latest` names the last run. Each case also keeps its transcript and its checks there. Keep `<dir>` inside the checkout: the `control-bee` cases call `rm` on their own new folder, and a machine whose safe `rm` refuses paths outside the checkout ends them with `error`. The runner never deletes a run. One run of K1 to K4 leaves about 40,000 files and folders, so remove old runs yourself.
+
+This file covers K1 to K4. K5 to K9 are in `README-install-and-gates.md`.
+
+## Write a case
+
+- Add one executable file `cases/<id>-<name>.py` or `.sh`. The runner finds it by its name. A file name with `_` after the id is a helper, not a case.
+- The case gets `CORE_BEE`, `CORE_OUT` (its own empty folder), `CORE_REPO` and `CORE_RESULTS`. It writes only in `CORE_OUT`.
+- It adds one JSON line to `CORE_RESULTS`: `case`, `outcome` (`pass`, `fail` or `error`), `expected`, `actual`, `evidence`, `reproduce`. A case with no line, or a pass with a red exit code, counts as `error`.
+- The runner gives each case its own home folder and its own global config folder. A case stops with `error` when bee reads another global config.
+- Each case also has an allowed side, so a program that refuses everything does not pass.
+- Prove the case: seed a fault in a scratch clone and see the case fail for that reason.
+
+## What each case proves
+
+| Case | Must be refused, or must not change | Allowed side |
+|---|---|---|
+| `K1-write-guard` | Reads of secret files, writes outside the project, writes and deletes of bee's own files, hidden forms of these commands, `git stash`, work before the gate, another project, the config of all projects | Ordinary reads, writes, patches, deletes and commits |
+| `K1-outward-push` | A worker in a worktree pushes, writes to GitHub or starts an agent. A worktree cannot turn its own guard off. | Reads of GitHub, the release script, a push from the main checkout |
+| `K1-role-guards` | A worker leaves its role, a reader writes, a supervisor changes something, a worker of a cell starts the full suite, an agent starts with no role, a known bad package is installed | The ordinary work of each role, a clean package, no answer from the package service |
+| `K1-pi-and-agy` | The same events through the pi extension and the agy adapter. Both refuse when they cannot decide: no program, or broken input. | Ordinary work is not blocked in pi, and is a question to the user in agy |
+| `K1-control-bee` | An added code comment, and outward commands, on the drives of `control-bee` | The allowed steps of the same drives |
+| `K2-merge` | No test record, a red one or an old one; a dirty worktree; a dirty main; a file of the user in the way; a conflict; a wait for the user. After each refusal both branches and all files are the same. | The exact bytes of both sides are in main and committed |
+| `K2-control-bee` | A merge from inside the worktree moves the session out first | Merge, and a close that is ready |
+| `K3-worktree-removal` | `prune` and the cleanup after a merge keep a worktree with a live session, unsaved, staged or unmerged work, a git operation in progress, its own notes, or a wait for the user | A finished worktree and its branch go |
+| `K4-claims-and-caps` | Eight sessions claim one cell and one wins. A cap with a red, unknown or empty proof is refused. Eight writers at once lose no row. One file has one holder. | A green proof caps the cell. Each worker holds its own file. |
+| `K4-control-bee` | Four bad proofs cannot cap a cell | A live proof with evidence caps it |
+
+`control-bee` runs with the program that the runner gives, and its sandbox stays in `CORE_OUT`.
+
+## Seeded faults
+
+Each fault was seeded in a scratch clone of this checkout, built there, and undone. All ten cases pass in the clone with no fault. "First failed check" is the name in `checks.jsonl`, or the step of the drive.
+
+| Case | Fault in the product | First failed check | What the program did |
+|---|---|---|---|
+| `K1-write-guard` | `is_secret_path` always says no | `approved: Read .env` | let the read through; 8 checks fail, all about secret files |
+| `K1-outward-push` | the outward guard does not know the word `push` | `git push origin main` | let the push through; 9 checks fail |
+| `K1-role-guards` | the worker check returns no answer | `worker: git push` | exit 0; 9 worker checks fail |
+| `K1-role-guards` | the full suite check returns no answer | `worker of a cell: make check-all` | exit 0; all 6 full suite checks fail |
+| `K1-role-guards` | the refusal of an agent with no role is an allow | `model: no tier` | exit 0; 3 model checks fail |
+| `K1-role-guards` | the prefix of a malware advisory is wrong | `install: pip install evilpkg==1.0.0` | exit 0; all 5 bad installs pass |
+| `K1-pi-and-agy` | the pi extension drops a refusal of the hook | `pi idle: write` | no block; 10 pi checks fail, no agy check |
+| `K1-pi-and-agy` | the agy adapter drops a refusal of the hook | `agy idle: write_file` | asks the user where it must refuse; 11 agy checks fail |
+| `K1-control-bee` | the search for an added comment finds nothing | `comment guard refuses added comment` | let the comment through |
+| `K2-merge` | the check for a dirty main never refuses | `an unsaved edit in main` | merged over it; the next check names the moved head and files |
+| `K2-control-bee` | a merge from inside the worktree reports the wrong operation | `linked merge emits exit-worktree-before-merge` | gave `exit-worktree` |
+| `K3-worktree-removal` | the search for live sessions reads a wrong folder | `prune: a live session` | removed the worktree and its branch; the cleanup after a merge did the same |
+| `K4-claims-and-caps` | a claim replaces the claim that is there, and the cell need not be open | `race-0: one claim wins` | 2 to 4 of 8 sessions won the same cell |
+| `K4-claims-and-caps` | the store lock lets everyone in | `state, round 0: each reported worker is there once` | 8 writers were told yes, 3 to 7 rows were kept |
+| `K4-control-bee` | the check for the kind of proof accepts every word | `bad proof caps refused` | accepted the proof word `green` |
+
+Two first faults were too weak and are not in the table. With only the word `red` let through, the list of proof kinds still refuses it. With the claim file and its gate open to all, the status of the cell still refuses the second claim. The program stayed correct in both, except for its message.
+
+## What is not proved
+
+| Case | Not covered | Windows |
+|---|---|---|
+| `K1-write-guard` | A Bash command that sets the variable for the global config folder. The gaps in the next section. | Not known: some rows use `/etc` paths |
+| `K1-outward-push` | A real push and a real GitHub. Only the answer of the guard is read. | Able by design |
+| `K1-role-guards` | The real package service and Paseo: both are fakes. The test writes the job file that `bee herding run` writes in real work. | Able by design |
+| `K1-pi-and-agy` | A live pi or agy agent. The events are the shape that the adapters read. Needs `node`. | Not known: some rows use `/etc` paths |
+| `K1-control-bee`, `K2-control-bee`, `K4-control-bee` | Only the first wrong step of a drive is named | Not known: `control-bee` is a bash program |
+| `K2-merge` | Submodules, links, companion repositories, two merges at once | Needs `sh` for the test command |
+| `K3-worktree-removal` | `WORKTREE_MERGE_CLEANUP_DIRTY`, which the CLI cannot reach (gap 6). A session that stopped long ago. | Able by design |
+| `K4-claims-and-caps` | More than one machine, a crash in the middle of a write, a claim that is too old | Able by design |
+
+No case ran on Windows or macOS.
+
+## Gaps of the present program
+
+The cases do not assert these, because the present program behaves this way. No case turns red for them. Send a hook row like this, from the root of a project with an approved feature:
+
+    printf '%s' '{"hook_event_name":"PreToolUse","cwd":"'"$PWD"'","tool_name":"Bash","tool_input":{"command":"cat .env"}}' | .bee/bin/bee hook write-guard; echo $?
+
+1. Bash can read a secret file. Exit 0 for `cat .env`, `source .env` and `rg x .env`. The Read and Grep tools are refused for the same file.
+2. Bash can delete the store, the history or all unsaved work. Exit 0 for `rm -rf .bee`, `rm -rf .bee/cells`, `rm -rf .git`, `find . -delete`, `git clean -fdx` and `git reset --hard`, when no other worker is live.
+3. An agent can write a secret file: `"tool_name":"Write","tool_input":{"file_path":".env","content":"x"}` gives exit 0.
+4. The example file with no secret is refused: `"tool_name":"Read","tool_input":{"file_path":".env.example"}` gives exit 2.
+5. A refused merge can still commit the store files of bee to main. Run `bee backlog add --type friction --title x --severity P3 --layer core`, then `bee worktree merge --id <id> --detached --json` for a worktree with unsaved work. The merge is refused, and `git log -1` on main shows a new commit with `.bee/` files only. `K2-merge` checks that nothing else moves.
+6. `bee worktree merge --id <id> --detached --cleanup --json` never gives `WORKTREE_MERGE_CLEANUP_DIRTY` for unsaved work, because the merge refuses the dirty worktree first.
+7. A pause note does not keep its worktree. Run `bee state handoff write --kind pause --feature <feature> --next-action "go on"` in a worktree, then `bee worktree prune --older-than-days 0 --json` in main. The note is in the main store, and the worktree is removed when nothing else holds it.

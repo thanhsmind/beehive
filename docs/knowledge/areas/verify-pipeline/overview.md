@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/proof_gate.rs, packages/bee-rs/crates/bee/tests/concurrency.rs]
-  anchors: [.bee/config.json, packages/bee-rs/crates/bee/tests/test_impact_map.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/tests/full_suite_verify.rs, packages/bee-rs/crates/bee/tests/proof_gate.rs, packages/bee-rs/crates/bee/tests/concurrency.rs]
+  anchors: [.bee/config.json, .bee/verify/core/run-core, .bee/verify/core/lib.sh, .bee/verify/core/cases/K1_sandbox.py, packages/bee-rs/crates/bee/tests/test_impact_map.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/tests/full_suite_verify.rs, packages/bee-rs/crates/bee/tests/proof_gate.rs, packages/bee-rs/crates/bee/tests/concurrency.rs]
   verified_at: 2026-12-24
   verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
@@ -26,6 +26,17 @@ bee:
 Read when: `bee close` or `bee worktree merge` refuses a feature naming a stamped cell with no capped tester, or an inline cap on a code cell is refused.
 
 `cells add` stamps every new cell `tester_rule: true` and only warns when a code cell, or a docs cell, has no dependent role-test cell. The refusal waits for the boundary (`feature_proof_check`) so a plan can add its tester cells in any order. Unstamped older cells are exempt, which keeps pre-rule features closeable. An inline cap (`--inline-reason`) on a code cell is refused, because the writer must never certify itself. Rejected: refusing at `cells add`, which would block a plan whose tester cell is added second. Find the stamp and the pairing check by searching `tester_rule`.
+
+## Core journeys through the user's entry
+
+Read when: you add or repair a case of `run-core`, or a seeded fault does not turn its case red.
+
+The core journeys replace old tests that called internal functions, so a case may touch the program only through the CLI, a hook event on stdin or the installer (remove-old-tests, decisions 3c8f8828 and d8610532). The runner finds cases by file name, because two writers add cases at the same time and a list would be a shared edit.
+
+- A case is trusted only after a seeded fault turned it red for the reason of that fault. Two first faults were too weak: a second check refused the same input, so the program stayed correct and only the message changed. That is a wrong fault, not a wrong case: break the check that decides (see `../../patterns/20260819-when-a-guard-cannot-be-made-to-fail-find-which-check-already-owns-that-half.md`).
+- The session decides what a guard sees. A session that holds a claimed cell is a worker and may not start an agent; a session with no claim in the same worktree is the leader and may. A guard row with the wrong session passes or fails for the wrong reason.
+- `bee onboard` takes the pi extension from the checkout it runs in, so a fault in that extension needs the runner of the changed clone, not only its binary.
+- The runner keeps its runs. Rejected: the cleanup of `control-bee`, which deletes its sandbox after a pass; the case would then lose its evidence, and the machine policy forbids a script to delete a whole folder.
 
 ## Purpose
 
@@ -83,6 +94,7 @@ lifecycle.
 - Cell plan check: `full_suite_verify_problem` in `packages/bee-rs/crates/bee/src/verbs/cells/validate.rs`; tests in `packages/bee-rs/crates/bee/tests/full_suite_verify.rs`.
 - beehive drive: the `drive` subcommand in `.bee/verify/verify-app/control-bee`, one recipe per file under `.bee/verify/verify-app/features/`.
 - The map test: `packages/bee-rs/crates/bee/tests/test_impact_map.rs`; the map itself is the key `test_impact` in `.bee/config.json`.
+- Core journeys: `.bee/verify/core/run-core`, cases in `.bee/verify/core/cases/`; faults and limits in `.bee/verify/core/README.md`.
 - Release smoke: `cmd_smoke` in `.bee/verify/verify-app/control-bee`, called from the test gate block of `scripts/release.sh`.
 - Host full drive: the script `scripts/nightly-drive.sh` that `bee-deploying` writes runs `drive --full` on the project's `control-*` each evening, not before a deploy; exit 0 passes, 1 is red, 2 means no entry point (nightly-product-drive D2; nightly-product-drive D7). The deploy script only prints the last result line and continues (nightly-product-drive D4). Contract in `skills/bee-verifying/SKILL.md`, script in `skills/bee-deploying/references/nightly-drive.sh.template`.
 - Proof gate tests: `packages/bee-rs/crates/bee/tests/proof_gate.rs`.

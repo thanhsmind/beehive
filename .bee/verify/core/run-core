@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+repo="$(cd "$here/../../.." && pwd -P)"
+. "$repo/.bee/verify/acceptance/lib.sh"
+. "$here/lib.sh"
+
+usage='usage: run-core (--bee <binary> | --build) --out <dir> [--only K1,K2-merge]'
+bee="" out="" only="" build=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --build) build=1; shift; continue ;;
+    --bee | --out | --only) [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value; $usage" ;;
+    *) die "unknown argument $1; $usage" ;;
+  esac
+  case "$1" in
+    --bee) bee="$2" ;;
+    --out) out="$2" ;;
+    --only) only="$2" ;;
+  esac
+  shift 2
+done
+
+[ -n "$out" ] || die "$usage"
+if [ "$build" -eq 1 ]; then
+  [ -z "$bee" ] || die "give --bee or --build, not both"
+else
+  [ -n "$bee" ] || die "$usage"
+fi
+
+python="$(find_python)" || die "python 3 is not on PATH"
+cases="$(select_cases "$here/cases" "$only")" || exit 2
+
+clean_core_environment
+export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+
+mkdir -p "$out" || die "cannot make $out"
+out="$(cd "$out" && pwd -P)"
+run="$out/run-$(date +%Y%m%d-%H%M%S)-$$"
+mkdir -p "$run/cases" "$run/results" || die "cannot make $run"
+printf '%s\n' "$run" > "$out/latest"
+say "results in $run"
+
+if [ "$build" -eq 1 ]; then
+  say "build the program from $repo"
+  if ! bee="$(build_bee "$repo" "$run/build.log")"; then
+    tail -n 20 "$run/build.log" >&2
+    die "the build failed; see $run/build.log"
+  fi
+fi
+[ -x "$bee" ] || die "no program at $bee"
+bee="$(cd "$(dirname "$bee")" && pwd -P)/$(basename "$bee")"
+say "program $bee"
+
+slots="$(half_the_cores)"
+started="$(date +%s)"
+while IFS= read -r file; do
+  while [ "$(jobs -rp | wc -l)" -ge "$slots" ]; do sleep 0.05; done
+  run_case "$file" "$run" "$bee" "$repo" "$python" &
+done <<< "$cases"
+wait
+
+judge_results "$python" "$run" "$cases"
+status=$?
+say "$(($(date +%s) - started)) seconds with $slots cases side by side"
+exit "$status"
