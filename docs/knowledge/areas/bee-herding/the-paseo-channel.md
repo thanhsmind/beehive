@@ -368,7 +368,7 @@ The command `bee herding steer` steers a running turn on Paseo (paseo-answers D2
 
 ### Paseo 0.17
 
-Since Paseo 0.17, the `paseo send` default depends on the sender: `queue` for an agent sender with `PASEO_AGENT_ID`, and `interrupt` for a person. In 0.19 an agent sender defaults to `steer`, and a person may send `queue`; the 0.17.3 daemon refused `--behavior queue` from a non-agent sender, and 0.19 does not. `bee` sends as a person because it scrubs `PASEO_AGENT_ID` from every `paseo` call except the worker `run`; `bee` still pins `--behavior interrupt` explicitly on plain `paseo send`, so the 0.19 defaults change no bee behavior (paseo-017-compat D1, paseo-019-leverage D4). A `run.rs` test over the recorded fake-CLI argv fails when any plain send lacks `--behavior interrupt` or carries `--behavior queue` (paseo-017-compat D3). The send receipt guidance exists only for queued agent sends, so `bee` does not parse it, and `paseo ls --json` now carries `workspaceId` and `labels`, which `bee` does not read (paseo-017-compat D2). Messages from other agents (a worker's notification to its lead) now wait for the lead's current turn to end.
+Since Paseo 0.17, the `paseo send` default depends on the sender: `queue` for an agent sender with `PASEO_AGENT_ID`, and `interrupt` for a person. In 0.19 an agent sender defaults to `steer`, and a person may send `queue`; the 0.17.3 daemon refused `--behavior queue` from a non-agent sender, and 0.19 does not. `bee` sends as a person because it scrubs `PASEO_AGENT_ID` from every `paseo` call except the worker `run`; `bee` still pins `--behavior interrupt` explicitly on plain `paseo send`, so the 0.19 defaults change no bee behavior (paseo-017-compat D1, paseo-019-leverage D4). Each plain send must carry `--behavior interrupt` and never `--behavior queue` (paseo-017-compat D3); the `run.rs` test of this was removed on 2026-12-25, and no automatic check covers it now. The send receipt guidance exists only for queued agent sends, so `bee` does not parse it, and `paseo ls --json` now carries `workspaceId` and `labels`, which `bee` does not read (paseo-017-compat D2). Messages from other agents (a worker's notification to its lead) now wait for the lead's current turn to end.
 
 ### Paseo 0.19
 
@@ -379,7 +379,7 @@ Read when: a Paseo worker calls an `mcp__paseo__` tool, or you must decide wheth
 - Worker-guard mode A denies every tool whose name starts with `mcp__paseo__`, with the mode A denial text (paseo-019-leverage D1). This gives the MCP door the same denial as the `paseo` CLI. The Claude PreToolUse group already routes `mcp__.*` to `bee hook worker-guard`.
 - The Pi, codex and other non-Claude Paseo workers stay outside that denial (paseo-019-leverage D3). Their MCP tool names reach no bee guard, and the Pi tool names are not known. This is a known gap, and a proposed PBI records it.
 - `bee` does not use `paseo run --output-schema` (paseo-019-leverage D2). The CLI refuses it with `--no-wait`, and `bee` starts every worker with `--no-wait`. The mailbox `result-N.json` contract stays.
-- The live contract test passes 3 of 3 on 0.19.1. The faster CLI start, the host-side queue that survives a daemon restart, and the fixes to `paseo permit ls` and `paseo agent logs` need no bee change.
+- The live contract test, removed on 2026-12-25, passed 3 of 3 on 0.19.1. The faster CLI start, the host-side queue that survives a daemon restart, and the fixes to `paseo permit ls` and `paseo agent logs` need no bee change.
 
 ## Watching and controlling Paseo workers
 
@@ -518,7 +518,7 @@ bee reads paseo JSON output as the first JSON document in stdout (D6). It skips 
 
 ## No live contract check
 
-The live contract test was removed on 2026-12-25 (decision 3c8f8828). No automatic check compares the installed Paseo with the keys that bee parses (paseo-leverage D8, store `28b0b5c2`).
+The live contract test was removed on 2026-12-25 (remove-old-tests D2). No automatic check compares the installed Paseo with the keys that bee parses (paseo-leverage D8, store `28b0b5c2`).
 The keys are in `inspect --json`, in `ls --json`, in the `workspace ls --background --json` rows and in the on-disk agent file.
 Check them by hand after a Paseo upgrade.
 
@@ -581,5 +581,5 @@ Read when: `bee lead board` shows a wrong request status or a missing ask, or `b
 - A permission ask is never stored: it is read from the leader's pending permissions at each board call and hidden by its `p-<req_id>` mark after `allow` or `deny`.
 - `reply` and `redo` check the leader is live first and refuse naming `bee lead dispatch` when Paseo reports it gone: a queued send to a gone agent is lost without a signal. `accept` writes its mark before it archives, so a gone leader still closes the request and the archive failure shows as `archive_error`.
 - The open-ask count reads the store alone so a session outside Paseo can show it at each prompt; the board's `hub` field says `bee` here and `waggledance` for the parsed waggledance board.
-- `allow|deny|dismiss` take `--id` because the flag vocabulary is pinned (`catalog.rs`); a new spelling for an id was refused there.
+- `allow|deny|dismiss` take `--id` because the flag vocabulary was pinned in `catalog.rs` until 2026-12-25; a new spelling for an id was refused there.
 - Every bee command the board or a refusal prints starts with `.bee/bin/bee`: `bee` is not on PATH in a host, so a supervisor that runs an answer line as written would fail. A closed leader keeps its last pending permissions in `paseo inspect`, so the board drops permission asks of a leader whose state is dead. The temp prompt file of a send carries a process-wide counter: pid and nanoseconds alone collided between two sends in one process.

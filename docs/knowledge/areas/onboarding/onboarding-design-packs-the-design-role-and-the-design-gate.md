@@ -100,7 +100,7 @@ every group and every chart, diagram, flow and motion file counts in full.
 **Command lists per pack.** Each pack that runs design-os commands carries
 its own list of the commands it may run, generated from the pinned tool, with
 the commands it mentions but must not run in a project named apart (design-os-checks D3/D4/D5).
-A suite check fails when a pack mentions a command no list covers.
+The suite check that found a pack mention outside each list was removed on 2026-12-25; no automatic check finds one now.
 
 **bee's own additions to a pack.** Content bee writes for a pack, not taken
 from design-os, lives in the pack's own additions folder and is linked from the

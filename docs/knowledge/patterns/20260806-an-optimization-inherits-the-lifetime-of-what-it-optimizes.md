@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
 title: An optimization inherits the lifetime of what it optimizes
-description: "exec-speed measured, shipped and proved five real speedups in the runtime bee then ran on; five days later that runtime was retired and four of the five have no surviving code at all — the wins were real, the substrate was not, and nothing in the feature's record shows the substrate's remaining lifetime being weighed before the work was scoped."
+description: "exec-speed measured, shipped and proved five real speedups in the runtime bee then ran on; five days after that the runtime was retired and four of the five have no surviving code at all — the wins were real, the substrate was not, and nothing in the feature's record shows the substrate's remaining lifetime being weighed before the work was scoped."
 tags: [performance, sequencing, scope, migration, sunk-cost]
 timestamp: 2026-08-06
 bee:

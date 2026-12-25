@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Verify Pipeline — suite topology and discovery
-description: "Keeping full-repo verification fast and contention-free by giving every module its own suite file, discovering suites by convention instead of a hand-registry, failing loudly the moment a curated suite goes missing, and capping the transitive impacted run so a hot-file fan-out never quietly balloons back into a full run."
+description: "Archived, the retired Node runner: keeping full-repo verification fast and contention-free by giving every module its own suite file, discovering suites by convention instead of a hand-registry, failing loudly the moment a curated suite goes missing, and capping the transitive impacted run so a hot-file fan-out never quietly balloons back into a full run."
 timestamp: 2026-07-29
 bee:
   id: verify-pipeline-suite-topology-and-discovery
@@ -20,7 +20,7 @@ bee:
 > **Archived (2026-08-10).** Everything below describes the retired Node
 > runner (`packages/bee-rs/crates/bee/src/verbs/test_runner.rs` (formerly scripts/run_verify.mjs)) — deleted with the Rust port. The LIVE
 > verify chain is one declared command: `commands.test` in
-> `.bee/config.json` runs `cargo test --release` over the crate's 14 suites.
+> `.bee/config.json` runs clippy and then `cargo test --release`: the contract tests, the static repository rules and the core journeys.
 > No door runs it (test-doctrine D7): a cell proves itself with its related
 > tests, the affected tests run once per feature as `bee test --affected`
 > before `bee worktree merge`, which reads that record, and CI runs the full

@@ -22,7 +22,7 @@ The declared test command lives in three files: `.bee/config.json`
 `.github/workflows/windows.yml`. Adding `--no-fail-fast` to the two workflows
 alone produced a red test within one suite run — before the drift ever reached
 main — because `proof_gate.rs` reads all three surfaces and diffs them
-byte-for-byte. That test was removed on 2026-12-25 (decision 3c8f8828), so no
+byte-for-byte. That test was removed on 2026-12-25 (remove-old-tests D2), so no
 automatic check compares the three surfaces now. Compare them by hand.
 
 That is the pattern, and it earned its keep on first contact:

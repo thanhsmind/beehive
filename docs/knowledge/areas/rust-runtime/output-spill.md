@@ -32,7 +32,7 @@ All of these must be true (cli-output-spill D1, D2):
 
 - The merged config sets `output_spill_bytes` to a positive integer. The
   layers are the global config, `.bee/config.json` and
-  `.bee/config.local.json`, and the later layer wins; `.bee/team.json` cannot
+  `.bee/config.local.json`, and the last layer wins; `.bee/team.json` cannot
   set this key (`config_layers.rs`). An absent key or `0` turns spill off.
   This repository sets `8000` in `.bee/config.json`.
 - The argv starts with `status`, `cells list`, `decisions list`,

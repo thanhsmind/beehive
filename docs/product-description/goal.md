@@ -10,7 +10,7 @@ For each document, read in this order before writing:
 
 1. The command's registry entry in `packages/bee-rs/crates/bee/src/generated/registry_payload.json` (name, parameters, examples, availability), then its verb module under `packages/bee-rs/crates/bee/src/verbs/`.
 2. The hooks where the feature is guarded or narrated: `packages/bee-rs/crates/bee/src/hooks/` (write_guard/checks.rs and guards.rs, model_guard.rs, session_preamble/, session_close, state_sync, prompt_context).
-3. The tests in `packages/bee-rs/crates/bee/tests/`. They are close to executable specifications of edge cases. Key files: `front_door.rs`, `registry_dispatch.rs`, `concurrency.rs`, `hook_contracts.rs`, `workflow_verbs.rs`, `proof_gate.rs`, `session_release.rs`.
+3. The core journeys in `.bee/verify/core/cases/` and the contract tests in `packages/bee-rs/crates/bee/tests/`. The older suites were removed on 2026-12-25, so many edge cases have no test to read.
 4. Recorded intent: the matching area under `docs/knowledge/areas/` (sixteen areas; `workflow-state`, `hook-runtime`, `worktree-parallelism`, `rust-runtime` carry the most).
 5. Defaults and thresholds: `packages/bee-rs/crates/bee/src/state.rs`, `src/onboard/templates.rs`, and the constants the "Things already established" list below anchors.
 
@@ -32,7 +32,7 @@ Do not describe code. Describe what the agent sees and does. Technical detail go
 - Exit codes: 0 success, 1 failure; `doctor` exits 1 when blocked; `herding` also uses 3; a write-guard deny exits 2; a hook that cannot decide fails open with exit 0 and a stderr line.
 - Refusal wording is a contract (five fixed phrases, `router.rs:320-326`); every argv shape gets served, refused, or unknown — never silence.
 - `--json` puts the payload (errors included, as `{"error": msg}`) on stdout; without it, success text prints on stdout and error text on stderr. Every direct run prints `[bee] <cmd> <N>ms` to stderr and appends to `.bee/logs/timings.jsonl`.
-- The command tree is data: `generated/registry_payload.json`, hand-maintained; `registry_dispatch.rs` runs every entry's first example against the binary.
+- The command tree is data: `generated/registry_payload.json`, hand-maintained; no automatic check runs each entry's example against the binary since 2026-12-25.
 - Five gates — `context`, `shape`, `execution`, `review`, `uat` — all default false (`state.rs:22-35`). Bypass mapping: `"total"`→total, `"full"`→full, `true`/`"on"`/`"normal"`→normal, else off (`state.rs:201-209`). Bypass lets `bee state gate` self-approve with `--actor auto --bypass-level <level>`; `--actor auto` without `--bypass-level` refuses. The UAT gate is never bypassed at any level.
 - Write-guard allow-lists: gated phase — `.bee/`, `docs/history/`, `plans/`, `AGENTS.md`; idle/terminal intake — `.bee/`, `docs/`, `plans/`, `AGENTS.md`. Outside-the-worktree writes are refused except the agent's memory root and scratchpad. An unknown phase refuses rather than allows.
 - Config merge law: `config.local.json` overlays `config.json`; objects merge recursively, arrays replace, overlay wins (`state.rs:134-157`). Per-hook toggles are `hooks.<name>: false`.

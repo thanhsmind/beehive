@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Verify Pipeline — concurrency safety and hermetic runs
-description: "Keeping whole-tree regeneration lock-serialized and atomic-swapped, keeping every child suite hermetic to session identity, and the deterministic race/isolation proofs that back both claims."
+description: "Keeping whole-tree regeneration lock-serialized and atomic-swapped, keeping every child suite hermetic to session identity, and the deterministic race/isolation proofs that backed both claims before they were removed."
 timestamp: 2026-08-16
 bee:
   id: verify-pipeline-concurrency-and-hermetic-runs
@@ -29,10 +29,14 @@ place is `suite-topology-and-discovery.md`.
 
 ## Behaviors & Operations
 
+> **The two entries about hermetic runs describe the retired Node runner.**
+> `bee test` passes its own environment to each command and scrubs no variable. Clear
+> the session variables yourself before a run that must not inherit them.
+
 - **Concurrency-safe artifact regeneration.** The plugin-tree render locks
   (`plugin-render` store lock), builds into a tmp sibling dir, and swaps by
-  rename; concurrent renders serialize and converge. Proven by a permanent
-  race suite whose deliberate-red twin replays the old torn-tree behavior.
+  rename; concurrent renders serialize and converge. The race suite
+  that proved it went with the Node runtime on 2026-08-02.
 - **Hermetic by construction, not by convention (hardening-1-7-10).** Every
   child suite the verify runner launches has `CLAUDE_CODE_SESSION_ID` and
   `BEE_SESSION_ID` scrubbed from its own environment before it starts, and any
@@ -79,20 +83,21 @@ place is `suite-topology-and-discovery.md`.
   `test_render_race` — a flake is rerun once and both runs reported;
   a clean rerun is acceptable, hiding a flake is not.
 - **E3** — The claim-race negative control (proving exactly one winner among
-  simultaneous claimants) no longer relies on timing to force the race: a
-  deterministic filesystem-barrier handshake holds every racer at the same
-  starting line and releases them together, proven 10/10 clean under both
+  simultaneous claimants) did not rely on timing to force the race: a
+  deterministic filesystem-barrier handshake held every racer at the same
+  starting line and released them together, proven 10/10 clean under both
   session-id-present and session-id-absent modes. A chmod-based simulation of
   a write failure is a separate, narrower proof (permission denial, not a
   race) and skips loudly — rather than reporting a false pass or a false fail
   — when the suite itself is running as root, since root ignores the
-  permission bits a chmod-based simulation depends on (hardening-1-7-10).
-- **E4** — A nested-clone isolation regression pins down a scoping requirement that
+  permission bits a chmod-based simulation depends on (hardening-1-7-10). Both
+  proofs are gone; core `K4-claims-and-caps` races claims now.
+- **E4** — A nested-clone isolation regression, gone now, pinned down a scoping requirement that
   worktree/root-resolution code must hold everywhere: cloning the repository
   into a nested directory and running root resolution or a worktree operation
   from inside that nested clone must never read or write the PARENT
-  repository's own git configuration. Without this pin, a root-resolution bug
-  could silently walk past the nested clone's own `.git` and act on the
+  repository's own git configuration. No automatic check pins this now, so a
+  root-resolution bug could silently walk past the nested clone's own `.git` and act on the
   outer repository instead (hardening-1-7-10).
 
 ## Pointers (implementation)

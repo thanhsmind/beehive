@@ -139,9 +139,8 @@ disagree.
   `blocked_no_source` semantics as before the re-anchor. A synced projection
   (`.claude/skills`, `.agents/skills`) still never carries the engine itself —
   running it from a projection-shaped root still classifies as
-  `rendered_projection` and still blocks with `blocked_no_source`, now pinned
-  against the new engine location by the rewritten split-brain regression
-  suite.
+  `rendered_projection` and still blocks with `blocked_no_source`, which no
+  automatic check pins now.
 - **R21 (not yet implemented — installer-version-parity-1-3-1)** — An install
   has one release version across its authoritative source, enabled package,
   project runtime, and every project-local assistant capability copy. Every
@@ -373,10 +372,10 @@ the cause was found.
   identity-anchor block); `classifySource` itself in
   packages/bee/lib/source-identity.mjs (retired with the Node runtime, 2026-08-02) is unchanged (packages-engine-move
   C3) — only its two call sites (`readSourceReleaseIdentity`,
-  `computeSkillSync`) now build `hiveDir` from `SKILLS_ROOT`. Regression:
-  `packages/bee-rs/crates/bee/tests/ onboard` (formerly packages/bee/scripts/tests/test_bee),
-  packages/bee/scripts/tests/test_split_brain_regression.mjs (retired with the Node runtime, 2026-08-02) (rewritten
-  stale-launcher scenario now asserts a synced projection carries no launcher
+  `computeSkillSync`) now build `hiveDir` from `SKILLS_ROOT`. Regression, at that time:
+  the onboarding suite test_onboard_bee.mjs and
+  test_split_brain_regression.mjs (both retired with the Node runtime, 2026-08-02; rewritten
+  stale-launcher scenario asserted that a synced projection carries no launcher
   and an engine copy invoked from a projection-shaped root reports
   `blocked_no_source`). Evidence: cell packages-engine-move-1 (trace purged from .bee/cells/),
   `docs/history/packages-engine-move/reports/packages-engine-move-1.md`.
@@ -417,8 +416,8 @@ the cause was found.
   `.bee/onboarding.json` `managed.lib` keys against the current
   `listTemplateLibModules()` set (section 3c, immediately after the existing
   `copy_lib`/`RETIRED_HELPERS` items it mirrors); apply executes it with the
-  same exact-dirname safety `remove_helper` uses. Regression coverage:
-  `packages/bee-rs/crates/bee/tests/ onboard` (formerly packages/bee/scripts/tests/test_bee) ("stale lib" block).
+  same exact-dirname safety `remove_helper` uses. Regression coverage, at that
+  time: the "stale lib" block of test_onboard_bee.mjs (gone with the Node runtime, 2026-08-02).
 - Extra-file-only drift tolerance (R28): the verify node snippet at the tail of
   `scripts/install.sh` (piped after `printf '%s' "$STATUS" | node -e '...'`),
   reading `s.onboarding.drift_detail` (populated by `computeRuntimeDrift`,

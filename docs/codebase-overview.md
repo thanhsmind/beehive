@@ -77,8 +77,10 @@ Outside the crate:
 - **Generated artifacts carry a `--check`.** The knowledge index, the release
   manifest, and the embedded registry payload each regenerate deterministically
   and fail loudly when stale — no hand-maintained mirror lists.
-- **Tests colocate.** ~906 `#[test]` functions live in 60 `mod tests` blocks
-  beside the code they cover; cross-cutting suites live in `tests/`.
+- **Proof is journeys and contracts.** The unit tests and the ordinary
+  integration tests were removed on 2026-12-25 (remove-old-tests D1, D2). Core
+  journeys live in `.bee/verify/core`; contract tests and static repository
+  rules live in `tests/`.
 
 ## Build and test
 

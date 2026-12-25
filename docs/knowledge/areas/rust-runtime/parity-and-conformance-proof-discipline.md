@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Compiled runtime: how a port is proven faithful"
-description: "The house discipline for proving equivalence against a frozen reference — parity legs and scenarios, the single volatility allowlist, per-leg negative controls, oracle rules for importable and command-only units, the conformance rig's five elements, environment pinning, and the byte-versus-parsed comparison rule with the meta-test that guards the instrument itself."
+description: "The house discipline for proving equivalence against a frozen reference — parity legs and scenarios, the single volatility allowlist, per-leg negative controls, oracle rules for importable and command-only units, the conformance rig's five elements, environment pinning, and the byte-versus-parsed comparison rule with the meta-test, removed since, that guarded the instrument itself."
 tags: [rust-runtime, proof-discipline, parity, conformance, oracles]
 timestamp: 2026-07-26
 bee:
@@ -16,6 +16,10 @@ bee:
   verified_at: 2026-09-08
   verified_commit: 99c2f5a2965cc7629f17071d6144fd9ab9604671
 ---
+
+> **The parity runs do not run today.** The crates that held them (`bee-parity`,
+> `queen-bench`, `queen-bee`, `bee-core`) are no longer in the tree, and the reference
+> runtime went on 2026-08-02. This page keeps the discipline for a new port.
 
 ## Purpose
 
@@ -64,8 +68,9 @@ A port is only as good as the instrument that says it is faithful. This is the h
 
 - **R11** — Repo-relative doc paths in output and stored records are spelled with forward
   slashes on every platform; a Windows-native spelling is normalized at the boundary before
-  comparison or storage, never leaked into a record another platform will read. Tests assert
-  the forward-slash spelling on every platform, not per-OS variants (windows-ci-path-fixes,
+  comparison or storage, never leaked into a record another platform will read. The tests of this
+  rule were removed on 2026-12-25, and no automatic check covers it now. A new test must
+  assert the forward-slash spelling on every platform, not per-OS variants (windows-ci-path-fixes,
   cells wcpf-1..4, issue #94, 2026-08-16; decision logged same day). The same sweep settled two
   siblings: errno-class checks widened to cover Windows' error codes, and path fixtures
   canonicalized so a symlinked temp dir compares equal to its resolved form.
@@ -81,7 +86,7 @@ A port is only as good as the instrument that says it is faithful. This is the h
 
 ## Edge Cases Settled
 
-- **A meta-test guards the instrument, not the code.** Because parsed-value equality is order-blind under the serializer configuration this workspace uses, a permanent test asserts both halves — that parsed equality really is order-blind here, and that the byte comparator really does flag the same pair — and says so loudly if the premise ever changes.
+- **A meta-test guards the instrument, not the code.** Because parsed-value equality is order-blind under the serializer configuration this workspace uses, a test, removed on 2026-07-27, asserted both halves: that parsed equality really is order-blind here, and that the byte comparator really does flag the same pair.
 - **Reviewers falsify rather than reason where they can.** The strongest verdicts in this port came from reintroducing a defect in a scratch copy and observing the specific test go red; a scratch area inside the working tree exists for this, because writes outside it are refused.
 - **A fixture generator has consumers.** Growing the shared fixture can break another cell's proof; fixture changes are checked against every proof that reads them.
 

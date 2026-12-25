@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Workflow State — the workflow record, its rebuildable projections, and plan-revision-scoped gates"
-description: "The durable per-feature workflow record that is now the real unit of pipeline state, the three-transaction creation that seeds live legacy work into it, the legacy state.json/lane files (and the legacy handoff file) as mechanically rebuildable projections that never outrank the record and whose writer set is enforced by a grep audit rather than convention, the plan-revision-scoped shape and execution gates (widened from execution alone once the two approve together), the per-record projection lock — one lock per record actually written (workflow:<id>, 'state' for state.json, lane:<feature> for a lane projection), under a single global acyclic acquisition order, that every writer of a projection record now shares instead of a lock scoped to whichever code path happens to be nearby, the persisted per-gate approval record (state/actor/at/reason/bypass_level) that replaced the bare boolean, and the workflow's own persisted run_state exposed alongside it in bee status --json, and the waiting_on mark beside run_state naming what the agent asked the human and is still waiting on, ending three live ways, session-scoped so it exists even with no feature active, and readable through bee status --json/orient/the text renderer/the session preamble/the post-compaction capsule plus a CLI setter/clearer (bee status --brief deliberately excluded, a frozen minimal surface)."
+description: "The durable per-feature workflow record that is now the real unit of pipeline state, the three-transaction creation that seeds live legacy work into it, the legacy state.json/lane files (and the legacy handoff file) as mechanically rebuildable projections that never outrank the record and whose writer set is a convention since its grep audit went, the plan-revision-scoped shape and execution gates (widened from execution alone once the two approve together), the per-record projection lock — one lock per record actually written (workflow:<id>, 'state' for state.json, lane:<feature> for a lane projection), under a single global acyclic acquisition order, that every writer of a projection record now shares instead of a lock scoped to whichever code path happens to be nearby, the persisted per-gate approval record (state/actor/at/reason/bypass_level) that replaced the bare boolean, and the workflow's own persisted run_state exposed alongside it in bee status --json, and the waiting_on mark beside run_state naming what the agent asked the human and is still waiting on, ending three live ways, session-scoped so it exists even with no feature active, and readable through bee status --json/orient/the text renderer/the session preamble/the post-compaction capsule plus a CLI setter/clearer (bee status --brief deliberately excluded, a frozen minimal surface)."
 timestamp: 2026-08-14
 bee:
   id: workflow-state-workflow-records-and-projections
@@ -52,8 +52,8 @@ stays fail-open for display, skipping and reporting an unreadable entry
 rather than aborting the whole listing. The module that owns this record
 imports only Node builtins plus the filesystem/lock utilities — never
 `claims.mjs` or `state.mjs` — so it can never read a session record and can
-never acquire the `sessions` lock; this is a structural guarantee proven by a
-static source-scan test, not a convention to remember, and it is exactly what
+never acquire the `sessions` lock; this is a rule of structure, which no
+automatic check holds since the Node runtime went on 2026-08-02, and it is exactly what
 makes the lock-order rule in `holds-and-the-coordination-lock.md` (a
 `sessions` lock and a `workflow:<id>` lock never held together) impossible to
 violate by accident from this side. What each actor observes: every reader
@@ -98,7 +98,7 @@ byte-identical, until a workflow record exists to project from — a repo that
 has never touched slice 2 sees no behavior change at all. Lane projections
 are fully authoritative: every lane mutation now routes through
 `updateWorkflow` + `rebuildLaneProjection` rather than writing the lane file
-directly — "record wins" self-heal, proven by a drift test (write a workflow
+directly — "record wins" self-heal, proven once by a drift test that is gone now (write a workflow
 record, corrupt or delete its lane projection, rebuild, and the projection
 comes back matching the record, not the other way around). The default
 `state.json` projection carries one extra safety gate beyond "project the
@@ -129,14 +129,14 @@ concept's own module-import guarantee (R63) is one such constraint. The legacy
 `.bee/HANDOFF.json` (a projection this area's own `handoff.md` concept owns in
 full) generalizes the same idea one step further: rather than trusting a
 header comment that `rebuildHandoffProjection` is the only writer,
-`test_state.mjs` grep-audits every `.mjs` file under `lib/` plus `bee` for
-the file's two mutation primitives and asserts the production writer set is
+`test_state.mjs` grep-audited every `.mjs` file under `lib/` plus `bee` for
+the file's two mutation primitives and asserted that the production writer set was
 exactly `{rebuildHandoffProjection, writeHandoff C1 fallback, adoptHandoff C1
-fallback}` — a fourth writer added anywhere fails the audit by name. See
+fallback}` — a fourth writer added anywhere failed the audit by name. See
 `areas/workflow-state/handoff.md` for the full mailbox/legacy-file story;
 this concept notes the pattern because it is the same "projection is
 derived, never authoritative" contract R65 states for `state.json`/lanes,
-proven here by a structural test rather than asserted in prose.
+proven here once by a structural test (R77) that no automatic check replaces now.
 
 **A granted gate's effective approval is scoped to the plan revision it was
 granted under, and the merged approval extends that scope to both its fields
@@ -206,7 +206,8 @@ the existing `lane` field alias on the session record — and
 already reflected the workflow record indirectly, through the kept-in-sync
 projection file. What each actor observes: a default-record mutation and a
 lane mutation for two *different* features now provably never contend on one
-lock (two deterministic seam tests prove zero cross-workflow `LOCK_BUSY`, and
+lock (two deterministic seam tests, which went with the Node runtime on 2026-08-02,
+proved zero cross-workflow `LOCK_BUSY`, and no automatic check does now; also
 decoupling from both the blanket `state` lock and a different feature's own
 workflow lock); a missing or corrupt target workflow record refuses loudly
 (the same typed refusal as any other read), never a silent fallback to an
@@ -237,7 +238,7 @@ branch of `withMutationLock` — default-record **and** lane mutations alike —
 in `'state'`: a lane mutation never writes `.bee/state.json`
 (`state.mjs:1704` writes only `lanePath`), so that wrap protected nothing for
 lanes while it forced every lane mutation to queue behind unrelated
-default-record work, turning `test_cli_state.mjs`'s live invariant — a lane
+default-record work, turning the invariant that `test_cli_state.mjs` then held — a lane
 mutation with a live workflow record never needs the shared `'state'`
 lock — from near-instant to the ~5 s lock timeout (D12/D13; see
 `pattern-20260727-a-lock-scoped-to-the-wrong-record-buys-nothing`).
@@ -374,8 +375,8 @@ every pre-trun-1 record — reads back deriving `state` from its existing
 `approved` boolean, so an existing repo never mis-gates on upgrade. An
 unknown `state` or `actor` value refuses with a typed error and writes
 nothing, mirroring the existing `WORKFLOW_MISSING`/`WORKFLOW_CORRUPT`
-discipline. **One divergence is intended and stays intended, now pinned by
-a test:** the RECORD entry's `approved` stays `true` after a `plan-rev
+discipline. **One divergence is intended and stays intended; no
+automatic check pins it since 2026-12-25:** the RECORD entry's `approved` stays `true` after a `plan-rev
 bump` invalidates it — only the *projected* boolean
 (`workflowGatesToApprovedGates`, R66 above) reads `false`, because
 plan-rev staleness is a projection-layer fact, not a record-layer one; the
@@ -558,16 +559,17 @@ observes: `bee state waiting-on clear --lane <feature>` against a closed
 feature now leaves that lane's `run_state` at `null` where it used to stay
 stuck on `awaiting-approval`.
 
-**The human-message clearing path is proven through the real hook entry
+**The human-message clearing path was proven through the real hook entry
 point, not only its inner store function (awaiting-human D2, ah-2 rework,
-2026-08-14).** Two tests drive `prompt_context::run` — the exact `pub fn` the
+2026-08-14).** The two tests were removed on 2026-12-25, and no automatic check
+covers this path now. They drove `prompt_context::run` — the exact `pub fn` the
 `bee hook prompt-context` dispatch calls — end to end rather than calling
-`clear_and_reap_waiting_on_best_effort` directly: one sets a live mark
-through the real setter, runs the hook, and asserts the mark is gone on disk
+`clear_and_reap_waiting_on_best_effort` directly: one set a live mark
+through the real setter, ran the hook, and asserted that the mark is gone on disk
 and the outcome is native (never `Outcome::Delegate`, which would mean the
-clear path was never actually reached); the other makes the clear's own
+clear path was never actually reached); the other made the clear's own
 `write_json_atomic` call fail (only `.bee/`'s own tmp-file creation is
-blocked — `locks/`, `cache/`, and `logs/` stay writable) and asserts the hook
+blocked — `locks/`, `cache/`, and `logs/` stay writable) and asserted that the hook
 still resolves natively, the failure is crash-logged, and the reminder
 pipeline's own inject-cache write still completes — proving a failing clear
 never takes the turn down with it.
@@ -729,8 +731,9 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   here — the first re-read outright, the second re-read only when the
   rollup failed after its own read, while carrying a comment asserting that
   path had no caller. Both were caught by review, not by the suite that was
-  green at the time; the guard that holds now is a test counting reads, not
-  a reading of the call graph (auto-wait-mark, awm-2 rework 2).
+  green at the time; the guard that held then was a test counting reads, not
+  a reading of the call graph. It was removed on 2026-12-25, and no automatic
+  check counts the reads now (auto-wait-mark, awm-2 rework 2).
 - R133 — A gate approval against a lane whose feature has no live workflow
   record still writes the lane record exactly as before, but the reply
   gains a second line, never a replacement of the success line, naming
@@ -754,7 +757,7 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   rather than defaulting silently (multisession-native D1).
 - R63 — The workflow-record module never imports `claims.mjs` or `state.mjs`
   and can therefore never acquire the `sessions` or legacy `state` locks — a
-  structural guarantee proven by a static source-scan test, not a convention
+  rule of structure that no automatic check holds since the Node runtime went on 2026-08-02
   (multisession-native D1, advisor condition C4).
 - R64 — Starting a feature performs three separate, non-nested lock
   transactions — an idempotent legacy-pipeline seed, the unchanged legacy
@@ -870,17 +873,17 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   cell multisession-native-5 (trace purged from .bee/cells/), commit 1e7b538.
 - Feature-start workflow creation: `seedLegacyWorkflows`,
   `checkNoLiveWorkflowForFeature`, `checkNoSameFeatureClaimedCells` in
-  `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs). New msn-6 concurrency test proves
-  two different features' workflow-record creation never share a lock; new
-  msn-6 C1 test proves a mid-flight legacy `state.json` survives as a
+  `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs). An msn-6 concurrency test proved that
+  two different features' workflow-record creation never share a lock, and an
+  msn-6 C1 test proved that a mid-flight legacy `state.json` survives as a
   workflow record after an unrelated feature's lane start and is never
-  duplicated on a later start. Evidence: trace
+  duplicated on the next start; both went with the Node runtime on 2026-08-02. Evidence: trace
   cell multisession-native-6 (trace purged from .bee/cells/), commit f4fe163.
 - Projections: `rebuildStateProjection`/`rebuildLaneProjection`/
   `rebuildAllProjections` in packages/bee/lib/state-projection.mjs (retired with the Node runtime, 2026-08-02);
   `bee-state-sync.mjs` (hook) rewritten onto a full idempotent rebuild; new
   verb `bee state rebuild-projections`. Invariant proof (delete → rebuild →
-  byte-identical) in `test_state_projection.mjs`. Evidence: trace
+  byte-identical) in `test_state_projection.mjs`, gone with the Node runtime on 2026-08-02. Evidence: trace
   cell multisession-native-7 (trace purged from .bee/cells/), commit 1c4d45d.
 - Plan-rev-scoped gates: `workflowGatesToApprovedGates` in
   `state-projection.mjs`; `handleStateGate`'s gate stamping (standalone
@@ -915,8 +918,8 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   commits 5d0ec3c, a1431448, d69d81e.
 - Legacy handoff projection's audited writer set (msn-24): see
   `areas/workflow-state/handoff.md` (R77) for the full behavior; the
-  grep-audit test itself lives in
-  `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/tests/test_state.mjs). Evidence: trace
+  grep-audit test packages/bee/tests/test_state.mjs
+  went with the Node runtime on 2026-08-02. Evidence: trace
   cell multisession-native-24 (trace purged from .bee/cells/), commit cee2d5f.
 - Per-record lock order (R79/R80, GH #70): `withMutationLock`'s `if (wf)`
   branch nests `withStoreLock(root, 'state', fn)` inside

@@ -197,7 +197,7 @@ Not checkable by hand:
 Not checkable by hand:
 
 - The `oversize` drop reason is documented and nothing can currently produce it — an over-long title is shortened rather than dropped ([edge cases](../memory/feedback.md#edge-cases)).
-- The credential and injection pattern coverage is heuristic and pinned only by the module's own test vectors; it cannot be enumerated from outside ([open questions](../memory/feedback.md#open-questions-and-verification)).
+- The credential and injection pattern coverage is heuristic and was pinned only by the module's own test vectors, which were removed on 2026-12-25; it cannot be enumerated from outside ([open questions](../memory/feedback.md#open-questions-and-verification)).
 - The sort's confidence guard — what an "unprovable" adjacent title pair looks like — was never established, so there is no input that reliably triggers it ([open questions](../memory/feedback.md#open-questions-and-verification)).
 - `bee-evolving`'s two human gates are conversation stops inside a skill, not recorded gates ([the gated self-improvement loop](../memory/feedback.md#the-gated-self-improvement-loop)).
 

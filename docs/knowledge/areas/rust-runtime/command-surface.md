@@ -120,8 +120,8 @@ bought a smaller help output at the price of a blind guard.
 - R6 — `bee internal` refuses a flow verb by name, pointing at the flow
   spelling.
 - R7 — A new verb is not shipped until the registry names it: it enters
-  the registry record (so the full help surface lists it) and the pinned
-  flag-count assertion moves with it in the same change (wayfinding-flow
+  the registry record (so the full help surface lists it) in the same change. The pinned
+  flag-count assertion that moved with it was removed on 2026-12-25 (wayfinding-flow
   wayf-6, 2026-08-17: discovery list/stub registered, count 156→158).
 - R8 — **A verb that accepts a call owns its refusal.** Declining to answer
   hands the call to the dispatcher's last-resort diagnosis, which can only
@@ -135,8 +135,8 @@ bought a smaller help output at the price of a blind guard.
   handler demands.** A handler that requires more than the registry declares
   costs twice: the help surface prints no required marker for those
   arguments, and the dispatcher's own missing-argument branch can never fire
-  for them. The declaration is pinned to the handler's own list by a
-  contract test, so the two cannot drift apart
+  for them. The contract test that held the declaration to the
+  handler's own list was removed on 2026-12-25, so compare the two by hand
   (backlog-add-honest-refusal D1, 2026-08-21).
 - R10 — **A flag a handler accepts is declared on BOTH registry entries the
   verb answers to.** A flow verb is an alias, so one handler is reachable under
@@ -192,7 +192,8 @@ bought a smaller help output at the price of a blind guard.
   prints its flags and the CLI-shape guard checks them. The five names grew
   the preamble command surface to 2947 characters, and
   `COMMAND_SURFACE_BUDGET_CHARS` moved from 2900 to 3000 in the same feature
-  (scheduled-curator D4, scur-2, scur-5, 2026-11-22).
+  (scheduled-curator D4, scur-2, scur-5, 2026-11-22). That constant was removed
+  on 2026-12-25.
 
 <!-- /bee:not-a-deferral -->
 
@@ -255,8 +256,8 @@ has a second half: `--no-mistakes true` is *accepted* and the cap exits `0`, but
 `bool_flag` maps the string `"true"` to `false` on purpose — JS parity, because
 `"true" !== true` — so `trace.no_mistakes` is never written and `bee close`'s
 mistakes door still blocks. Both spellings therefore fail, one loudly and one
-silently. The unit tests stay green because they set the flag in Rust and never
-cross the CLI parser, which is this bundle's own *a guard and its tests are one
+silently. The unit tests, removed on 2026-12-25, stayed green because they set the flag in
+Rust and never crossed the CLI parser, which is this bundle's own *a guard and its tests are one
 model* pattern seen from the inside. Both source facts re-checked 2026-09-08 and
 unchanged. The fix is one list entry, not a parser change.
 

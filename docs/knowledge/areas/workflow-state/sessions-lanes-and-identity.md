@@ -463,8 +463,8 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   file nothing forces open is a rule nothing follows — proven the hard way: a
   full communication contract sat authored-and-unread with no body pointing at
   it, and the user experienced bee as having no communication style at all. A
-  guard now pins the turn shape and the pre-send check to the always-loaded
-  layer, so no future text migration can exile them again. This is the one
+  guard then pinned the turn shape and the pre-send check to the always-loaded
+  layer. That guard is gone, so read both by hand when text moves between layers. This is the one
   standing exception to the thin-body doctrine (comms-always-loaded ca-1,
   user report 2026-07-28).
 - R84 — **Every perceivable step is visible as it happens.** The pipeline no
@@ -621,7 +621,8 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   in `lib/claims.mjs`; CLI: `--lane` on `state.set/gate/scribing-run`,
   `--as-lane/--session-id/--paths` on `state.start-feature`, `state.lanes`,
   `state.session.list/bind/unbind` (`lib/command-registry.mjs` + `bee`,
-  runExample rows in `test_bee_cli.mjs`). Evidence: traces
+  runExample rows in the Node test
+  test_bee_cli.mjs, gone now). Evidence: traces
   cell traces fsh-{3,4} (purged from .bee/cells/), commits 257d6b5, 6fa4f89;
   `docs/history/fresh-session-handoff/reports/validation-s2.md`.
 - Bind existence check (R58) and the guard's git-first scan (R59):
@@ -637,9 +638,9 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   (`packages/bee-rs/crates/bee/src/verbs/state_group/store.rs:466`; formerly
   `bindSessionLane`/`acquireSessionsLock` in packages/bee/lib/claims.mjs), same bounded-retry/typed
   `LOCK_BUSY` shape as `heartbeatSession`'s own lock hold. Two forced-
-  interleaving regression tests (`_raceSeam` hook, same style as
+  interleaving regression tests, gone now, (`_raceSeam` hook, same style as
   `lock.mjs`'s `_takeoverSeam`/`_postRenameSeam`) in
-  `packages/bee-rs/crates/bee/src/verbs/cells/claims.rs` (formerly packages/bee/tests/test_claims.mjs), proven red-first against
+  packages/bee/tests/test_claims.mjs were proven red-first against
   a reconstructed pre-fix build (10/10 rounds failing both directions).
   Evidence: trace cell multisession-native-1 (trace purged from .bee/cells/), commit c794eda.
 - Active workers (D6): `active_workers(root, exclude_session_id)` in
@@ -649,7 +650,7 @@ told it lost, never that the feature is untriaged (D4 refinement, decision
   `state.workers`; `buildStatus`/`renderStatusText` in `bee` gain a
   `workers` field/line sourced from it. `stateWorkerMutate` and
   `handleStateWorkerPrune` keep writing/reading the legacy `workers` array,
-  now display-only. Tests: `test_claims.mjs` (unit coverage),
+  now display-only. Tests, gone with the Node runtime on 2026-08-02: `test_claims.mjs` (unit coverage),
   `test_cli_state.mjs`/`test_state.mjs` (precondition coverage: hand-written
   entry no longer blocks, a live other session's claim still does, C3
   self-exclusion holds). Evidence: trace

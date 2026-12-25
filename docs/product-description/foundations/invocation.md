@@ -2,7 +2,7 @@
 
 ## Summary
 
-Every interaction with bee's binary follows one contract, and this document owns it: how an argv becomes an answer, what lands on which stream, what the exit code means, and what `--json` changes. The load-bearing promise, pinned by the front-door tests, is that **every argv shape gets an answer** — served, refused, or unknown — never silence and never a zero exit with no output. The command tree itself is data, not code: a hand-maintained registry payload embedded in the binary, which also renders every `--help`. Other documents link here instead of restating exit codes, refusal wording, the timing line, or the `--json` contract.
+Every interaction with bee's binary follows one contract, and this document owns it: how an argv becomes an answer, what lands on which stream, what the exit code means, and what `--json` changes. The load-bearing promise, which no automatic check pins since the front-door tests were removed on 2026-12-25, is that **every argv shape gets an answer** — served, refused, or unknown — never silence and never a zero exit with no output. The command tree itself is data, not code: a hand-maintained registry payload embedded in the binary, which also renders every `--help`. Other documents link here instead of restating exit codes, refusal wording, the timing line, or the `--json` contract.
 
 ## The simple case
 
@@ -104,7 +104,7 @@ Columns: before and after the verb's first side effect.
 
 **Claims, holds, and reservations.** Not the dispatcher's concern; the store lock is the only lock this layer touches.
 
-**Sibling sessions.** Two binaries can run at once from anywhere; the store lock and the append-only logs make that safe. The cross-process races are pinned by tests (`concurrency.rs`).
+**Sibling sessions.** Two binaries can run at once from anywhere; the store lock and the append-only logs make that safe. Core `K4-claims-and-caps` runs the cross-process races of claims and reservations.
 
 **What the human sees.** Nothing directly; the human meets the binary's output only when the agent quotes it. The wording contract exists so the agent's quote is stable.
 
@@ -114,7 +114,7 @@ Columns: before and after the verb's first side effect.
 
 ## Edge cases
 
-- The registry is hand-maintained, and the tests hold it to the binary both ways: every registry example must run, and every served shape must be advertised. What the tests do not catch is a *wrong* declaration — `capture add` declares no required parameters, so the catch-all refusal claims "required arguments are all present" when `--outcome` is missing.
+- The registry is hand-maintained, and no automatic check holds it to the binary since 2026-12-25: a registry example can stop running, and a served shape can stay unadvertised. A *wrong* declaration was never caught — `capture add` declares no required parameters, so the catch-all refusal claims "required arguments are all present" when `--outcome` is missing.
 - `bee --help --json` prints the porcelain surface as JSON; `--names` and `--all` compose with it. The `--names` form ends with a count line (`24 command(s) of 175`).
 - Four porcelain names are pure aliases (`route`→`state route`, `shape`→`intent set`, `gate`→`state gate`, `finish`→`cells finish`): identical behavior and flags, different name in the timing line.
 - An empty flag value is generally treated as absent, and flag values are trimmed with JavaScript's notion of whitespace — a compatibility inheritance from the retired Node implementation that surfaces only with exotic Unicode whitespace.

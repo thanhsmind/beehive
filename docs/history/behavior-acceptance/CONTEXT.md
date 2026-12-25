@@ -13,6 +13,8 @@ Bee can lock an acceptance plan before the code, run its user journeys on one ex
 
 ## Locked Decisions
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
+
 | ID | Decision | Rationale |
 |----|----------|-----------|
 | D1 | Extend `bee verdict`. Do not build a second verdict system, service or schedule. `bee-verdict/1` and `bee-verify-request/1` change only by added fields, added evidence kinds and added reason codes. | PRD sections 1 and 4; the r3 protocol is agreed with waggledance. |
@@ -29,6 +31,8 @@ Bee can lock an acceptance plan before the code, run its user journeys on one ex
 | D12 | The author of the journeys for E01 to E06 works from this file and PRD.md only, before the code exists, and is not the code worker. | PRD section 2. |
 | D14 | The four sample tasks of P0-01 (feature, bug, refactor, document) are planned by a fresh agent that has only the new template. The new binary locks the four plans. | Plan review, two seats. |
 | D13 | The web trial is prepared in this repo as an isolated sample application with a real browser. It is not proof about a real application project. | The task forbids changes to other projects. |
+
+<!-- /bee:not-a-deferral -->
 
 ## Contract: acceptance-cli
 
@@ -64,7 +68,9 @@ This is the text that the journeys and the code both obey. All verbs take `--jso
 - Run record keys: `schema` `bee-acceptance-run/1`, `run_id`, `request_id`, `project`, `task_id`, `revision`, `criteria_revision`, `executor` `runner:bee-acceptance`, `environment`, `started_at`, `finished_at`, `journeys` `[{id, exit_code, timed_out, duration_ms, stdout, stderr}]`, `cases` `[{case, criterion_id, journey_id, outcome, expected, actual, reproduce, evidence:[{path, sha256}]}]`.
 - `cases` holds every case the plan names. One with no result line has outcome `not_run`. An unknown case id in the results is listed in `unknown_cases` and proves nothing. A case with more than one result line has outcome `conflict` and never passes. The record also has `tree` (the git tree hash) and `harness_replaced`. A word that looks like a secret is replaced before it is stored; line breaks and length of the other text stay. A journey that tests a built program builds it from its own checkout, so the program is the submitted build.
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
 **`bee verdict decide --request-id <id> [--event-id <id>]`** builds the request from the latest plan, the current candidate and the newest run of that build and criteria revision, decides it through the same function as `check`, stores it and prints `bee-verdict/1`. The default event id is a digest of the candidate, the criteria revision, the run, the CI result and the UAT state, so a later CI result or approval gives a new verdict. The same event returns the stored verdict with `duplicate: true`. When that stored verdict is for a build that is no longer the candidate, the output is `unverified`, `stale: true`, with `superseded_candidate`. `decide` reads the uat gate itself.
+<!-- /bee:not-a-deferral -->
 
 **`bee verdict check`** on a request id that has a plan: evidence ref `acceptance-run:<run_id>@<sha>`, executor `runner:bee-acceptance`. The plan supplies the criteria, the CI block and the UAT rule. A `runs_file` in such a request is ignored. An optional `criteria_revision` in the request must equal the latest one. For an e2e or contract criterion no other evidence kind can pass. `verdict criteria lock` refuses such a request id.
 

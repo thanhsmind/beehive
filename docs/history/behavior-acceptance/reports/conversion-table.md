@@ -1,8 +1,10 @@
 # Conversion table: present tests of packages/bee-rs
 
-**Update 2026-12-25 (remove-old-tests, decision 3c8f8828).** The old unit tests and ordinary integration tests are removed. The text below is not changed. The check command below now fails on the working tree; add `--rev 3e19b15da`, the commit before the removal. For the cover that each group has now, read `docs/history/remove-old-tests/delivery.md`.
+**Update 2026-12-25 (remove-old-tests D1, D2).** The old unit tests and ordinary integration tests are removed. The text below is not changed. The check command below now fails on the working tree; add `--rev 3e19b15da`, the commit before the removal. For the cover that each group has now, read `docs/history/remove-old-tests/delivery.md`.
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
 Counted on commit `508a72df0`, before the code of this feature. The two acceptance rows came later, with the code of this feature; the counts below do not have them. This table decides nothing and removes nothing. It is the input for the owner's decision on CI and old tests.
+<!-- /bee:not-a-deferral -->
 
 Check it with:
 

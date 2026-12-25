@@ -74,7 +74,7 @@ Preconditions:
   A mock Stop event without a persisted session transcript leaves `waiting_on` null; do not fabricate mock Stop events as installed proof.
 
 - **Child subagent lifecycle isolation.**
-  `SubagentStart` runs audit only; `SubagentStop` runs audit, state sync, and chain nudge (the no-activity-on-child rule is unchanged; neither alters `hook activity`). On Codex 0.154.0, opaque native spawn is denied by the installed model guard with exit 2 and `every Codex spawn_agent needs an explicit role`. Child isolation is verified separately via unit tests and prior canary telemetry (`Cm0jce`), preserving parent session turn state.
+  `SubagentStart` runs audit only; `SubagentStop` runs audit, state sync, and chain nudge (the no-activity-on-child rule is unchanged; neither alters `hook activity`). On Codex 0.154.0, opaque native spawn is denied by the installed model guard with exit 2 and `every Codex spawn_agent needs an explicit role`. Child isolation was verified separately via unit tests, removed on 2026-12-25, and prior canary telemetry (`Cm0jce`), preserving parent session turn state.
 
 ## Gotchas
 

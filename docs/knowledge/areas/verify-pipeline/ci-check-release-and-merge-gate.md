@@ -26,7 +26,7 @@ Four releases were tagged while CI or Windows was red on the same commit, so the
 
 ## Boundaries
 
-- The decision (`evaluate`) takes parsed runs and never calls `gh`; the `gh run list --commit` read and the `--runs-file` replay feed it the same shape. `BEE_CI_RUNS_FILE` swaps the read for tests.
+- The decision (`evaluate`) takes parsed runs and never calls `gh`; the `gh run list --commit` read and the `--runs-file` replay feed it the same shape. `BEE_CI_RUNS_FILE` swaps the read for a recorded file; the test that set it was removed on 2026-12-25.
 - A workflow counts only on the exact sha. Several runs on the sha: the highest run id wins, so a green rerun repairs a red run and a late red run beats an older green. A green run on another sha never rescues the verdict (`wrong_sha`).
 - Missing, red, cancelled and wrong_sha all fail. Pending is not a pass. Exit codes: 0 pass, 1 fail, 3 pending, 2 usage or read error. An empty required list never passes.
 - Required workflows come from config `ci.required_workflows` (default CI and Windows); `--required` overrides.

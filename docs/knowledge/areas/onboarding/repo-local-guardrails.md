@@ -81,8 +81,8 @@ runtime, per project — the installer cannot grant it).
   bootstrap, phase reminders, write/privacy/reservation checks, state refresh,
   worker-completion nudges, and close-time hygiene. Shared helper commands remain
   authoritative when a host path cannot be intercepted; such gaps fail open,
-  stay visible to the operator, and have runtime-specific tests (decision
-  b7af1bf9).
+  stay visible to the operator, and need runtime-specific tests (decision
+  b7af1bf9). The core journeys cover the critical refusals of the guards now, not each hook.
 - **R7 (not yet implemented — P24)** — A nested Codex worker or reviewer starts
   with write access limited to the active workspace and keeps normal approval
   behavior. Bee never grants a blanket approval-and-sandbox bypass; broader

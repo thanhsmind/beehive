@@ -94,9 +94,9 @@ a defect, not a tradition.
   knowledge locations stay writable in every phase, including the terminal ones
   where source edits are shut (hook-runtime B12).
 
-- **A green check is not evidence of obedience.** A standing check now proves
+- **A green check is not evidence of obedience.** A standing check once proved
   that a rule which applies every turn can be reached from what is always
-  loaded. Whether the assistant then followed it is observed nowhere: no guard
+  loaded; it went with the Node runtime on 2026-08-02. Whether the assistant then followed it is observed nowhere: no guard
   reads the conversation and no suite asserts on it. This is R6 applied to
   checks rather than guards — the check's silence about obedience grants
   nothing, and citing a reachability result as coverage of obedience would
