@@ -1,0 +1,90 @@
+{
+  "id": "fmd-8",
+  "feature": "feature-map-dev",
+  "title": "Verify the built program against the matrix on projects outside this repo",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "open",
+  "deps": [
+    "fmd-1",
+    "fmd-2",
+    "fmd-3",
+    "fmd-4",
+    "fmd-5",
+    "fmd-6",
+    "fmd-7"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11",
+    "D12",
+    "D13",
+    "D14",
+    "D15",
+    "D16",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    ".bee/tmp/fm/matrix/*",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    ".bee/tmp/fm/matrix-brief.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "You are the independent tester of fmd-1 to fmd-5. Build the program of this worktree and run the matrix with it, and the matrix of harness-v32 in .bee/tmp/fm/matrix-v32 once, because H01 to H32 stay in force. Read the evidence of each case yourself, not only the pass line. Then attack: make the program start something expensive in quick, make it accept a false pass in affected, hide a duty, and make reclaim touch something foreign. Look at credible paths with a real effect only. Then run verify_contract and verdict_acceptance_contract once. If the proof is enough, add no test. A red result is [BLOCKED] with the case, expected, actual and the evidence path. Return one judge block for each of the cells fmd-1 to fmd-5. Do not edit product code. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "No code cell certifies itself.",
+    "out_of_scope": [
+      "Live agents: the leader runs those",
+      "The full suite"
+    ],
+    "truths": [
+      "Each case H33 to H44 has a result with evidence on the built program",
+      "H01 to H32 have no new red case",
+      "Each code cell has one judge block"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/fm/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No product code change",
+      "No changed expectation to reach a pass"
+    ],
+    "open_choices": []
+  },
+  "verify": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-new --out /tmp/fmd-new",
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  },
+  "tester_rule": true
+}

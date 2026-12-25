@@ -1,0 +1,306 @@
+{
+  "id": "fmd-5",
+  "feature": "feature-map-dev",
+  "title": "Send each role to the cheapest real check in DEV and move end-to-end proof before the merge",
+  "lane": "high-risk",
+  "role": "docs",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D4",
+    "D13",
+    "D14",
+    "D15",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    "packages/bee/*",
+    "skills/*",
+    "expertise/*",
+    "docs/handbook/*",
+    "docs/03-workflow.md",
+    "docs/history/behavior-acceptance/PRD.md",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+    "packages/bee-rs/crates/bee/src/team_profiles/*",
+    "packages/bee-rs/crates/bee/src/hooks/*",
+    "packages/bee-rs/crates/bee/tests/instruction_laws.rs",
+    "packages/bee-rs/crates/bee/tests/class_playbook_parity.rs",
+    "packages/bee-rs/crates/bee/tests/verification_contract_parity.rs",
+    "packages/bee-rs/crates/bee/tests/skill_triggers.rs",
+    "packages/bee-rs/crates/bee/tests/agent_text_unhobbled.rs",
+    "packages/bee-rs/crates/bee/tests/critical_signatures.rs"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    "docs/history/feature-map-dev/PRD.md",
+    ".bee/tmp/fm/prompt-brief.md",
+    "packages/bee/prompts/worker-cell.md",
+    "expertise/behavior-acceptance.md"
+  ],
+  "affects_skills": [
+    "skills/bee-swarming",
+    "skills/bee-planning",
+    "skills/bee-tdd",
+    "skills/bee-reviewing",
+    "skills/bee-verifying",
+    "skills/bee-verify-upkeep"
+  ],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-one-fact-one-home"
+  ],
+  "action": "Read .bee/tmp/fm/prompt-brief.md in full: it holds the rule, each place to change and the checks. Change the sources only. The leader runs the regen for the rendered copies at the end of the wave, so do not run dev regen or onboard. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "The prompts still send an implementer to the fast drive for each user-facing change, and that drive can start a whole stack.",
+    "out_of_scope": [
+      "Rust behavior other than embedded text and the empty template variable",
+      "A new skill or principle",
+      "The projects of users"
+    ],
+    "truths": [
+      "No default text sends DEV to a drive, an end-to-end run, a new stack or a full suite",
+      "The worker, tester and reviewer prompts carry the rule of their time once, with no line that conflicts",
+      "The descriptions of bee-tdd, bee-planning and bee-swarming agree with the bodies",
+      "A project rule that requires a check is named as binding",
+      "The text parity tests are green, or red only for an old rendered copy that the report names"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No removal of an existing test, CI job or gate",
+      "No weaker rule about data, permissions, secrets or irreversible actions",
+      "No paste of the PRD into a prompt"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_text_unhobbled --test agents_block_render_parity --test class_playbook_parity --test instruction_laws --test pointer_integrity --test principle_index_parity --test repository_text_rules --test rule_index_parity --test skill_triggers --test verb_doctrine_home --test verification_contract_parity",
+  "trace": {
+    "worker": "prompt-1",
+    "outcome": "Texts changed and committed; cell verify is RED: skill_command_refs fails on bee verify quick/affected/full until fmd-2 registers them; 11 other targets pass ee89d0c09",
+    "files_changed": [
+      "docs/03-workflow.md",
+      "docs/handbook/evolving.md",
+      "docs/handbook/overview.md",
+      "docs/handbook/stages/executing.md",
+      "docs/handbook/stages/planning.md",
+      "docs/handbook/stages/reviewing.md",
+      "docs/handbook/stages/swarming.md",
+      "docs/handbook/writing-skills.md",
+      "docs/history/behavior-acceptance/PRD.md",
+      "expertise/INDEX.md",
+      "expertise/behavior-acceptance.md",
+      "expertise/debugging.md",
+      "expertise/planning.md",
+      "expertise/tests.md",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+      "packages/bee/LEADER.md",
+      "packages/bee/agents/bee-worker.md.tmpl",
+      "packages/bee/playbooks/leader-detail.md",
+      "packages/bee/playbooks/verb-shapes.md",
+      "packages/bee/prompts/reviewer.md",
+      "packages/bee/prompts/worker-cell.md",
+      "skills/bee-blast-radius/SKILL.md",
+      "skills/bee-deploying/SKILL.md",
+      "skills/bee-herding/references/role-merge.md",
+      "skills/bee-planning/SKILL.md",
+      "skills/bee-planning/playbooks/bugfix/bug-fix.md",
+      "skills/bee-planning/playbooks/feature/feature.md",
+      "skills/bee-planning/playbooks/feature/multi-phase-plan.md",
+      "skills/bee-planning/playbooks/perf/perf-issue.md",
+      "skills/bee-planning/playbooks/refactor/refactoring.md",
+      "skills/bee-planning/playbooks/refactor/visual-parity.md",
+      "skills/bee-planning/playbooks/research/runtime-forensics.md",
+      "skills/bee-planning/playbooks/session/autopilot-full.md",
+      "skills/bee-planning/playbooks/session/autopilot-stack.md",
+      "skills/bee-planning/playbooks/session/orchestrate.md",
+      "skills/bee-planning/playbooks/session/session-pickup.md",
+      "skills/bee-planning/playbooks/session/shipping.md",
+      "skills/bee-planning/playbooks/spike/prototype.md",
+      "skills/bee-planning/references/cells.md",
+      "skills/bee-planning/references/plan-artifact.md",
+      "skills/bee-principle-prove-it-works/SKILL.md",
+      "skills/bee-principle-red-before-green/SKILL.md",
+      "skills/bee-principle-reproduce-first/SKILL.md",
+      "skills/bee-reviewing/SKILL.md",
+      "skills/bee-shaping/references/implement-plan-template.md",
+      "skills/bee-shaping/references/mini-brief-template.md",
+      "skills/bee-swarming/SKILL.md",
+      "skills/bee-swarming/references/execute.md",
+      "skills/bee-swarming/references/swarming-reference.md",
+      "skills/bee-swarming/references/worker-details.md",
+      "skills/bee-tdd/SKILL.md",
+      "skills/bee-verify-upkeep/SKILL.md",
+      "skills/bee-verifying/SKILL.md",
+      "skills/bee-verifying/references/feature-map-example/README.md",
+      "skills/bee-verifying/references/feature-map-example/create-note.md",
+      "skills/bee-verifying/references/feature-map-example/search.md"
+    ],
+    "deviations": [
+      "sync-ack: The contract verify-v33 orders these texts and files; the leader read the diff"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T23:30:43.707Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release -p bee (the cell's 12 text targets) — red — skill_command_refs: 14 offenders, all bee verify quick/affected/full not yet registered; 11 targets pass",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_text_unhobbled --test agents_block_render_parity --test class_playbook_parity --test instruction_laws --test pointer_integrity --test principle_index_parity --test repository_text_rules --test rule_index_parity --test skill_triggers --test verb_doctrine_home --test verification_contract_parity",
+    "claimed_at": "2026-12-25T23:27:44.738Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "partial",
+    "skipped": [
+      "brief Proof command (clippy and full suite) — the worker guard denies it inside a cell",
+      "dev regen and onboard — wave barrier",
+      "advisor consult — session rule: never start agents"
+    ],
+    "unknowns": [
+      "the three commands' flags pass skill_command_refs once registered",
+      "rendered prompts were read from a Python copy of the template logic, not from dispatch prepare"
+    ],
+    "found": [
+      "herding/mailbox.rs:432 forbids herded workers any bee command but notify and principle show, so a herded tester cannot run bee verify affected (fmd-3 holds the file)",
+      "herding/mailbox.rs:353 appends commands.test as '# Proof command' to each herded cell brief, which sends DEV to the full suite",
+      "no docs/knowledge delta written: those files belong to fmd-7"
+    ],
+    "stopped": "Truth 5 is not met in this wave: the texts must name bee verify quick/affected/full (contract verify-v33) and skill_command_refs rejects them until fmd-2 registers them; re-run the cell verify then",
+    "knowledge_delta": [],
+    "sync_ack": "The contract verify-v33 orders these texts and files; the leader read the diff",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "the three-times rule has one home in behavior-acceptance.md and other texts point to it"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "traced the herding wrapper and proof-command defects to mailbox.rs lines before reporting"
+      }
+    ],
+    "changed_lines": 11,
+    "report": {
+      "outcome": "Texts changed and committed; cell verify is RED: skill_command_refs fails on bee verify quick/affected/full until fmd-2 registers them; 11 other targets pass ee89d0c09",
+      "commit": "4f064fc3d1f467a20a9ce38d7942c34eb2bd9f5a",
+      "files": [
+        "docs/03-workflow.md",
+        "docs/handbook/evolving.md",
+        "docs/handbook/overview.md",
+        "docs/handbook/stages/executing.md",
+        "docs/handbook/stages/planning.md",
+        "docs/handbook/stages/reviewing.md",
+        "docs/handbook/stages/swarming.md",
+        "docs/handbook/writing-skills.md",
+        "docs/history/behavior-acceptance/PRD.md",
+        "expertise/INDEX.md",
+        "expertise/behavior-acceptance.md",
+        "expertise/debugging.md",
+        "expertise/planning.md",
+        "expertise/tests.md",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/src/onboard/templates.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+        "packages/bee/LEADER.md",
+        "packages/bee/agents/bee-worker.md.tmpl",
+        "packages/bee/playbooks/leader-detail.md",
+        "packages/bee/playbooks/verb-shapes.md",
+        "packages/bee/prompts/reviewer.md",
+        "packages/bee/prompts/worker-cell.md",
+        "skills/bee-blast-radius/SKILL.md",
+        "skills/bee-deploying/SKILL.md",
+        "skills/bee-herding/references/role-merge.md",
+        "skills/bee-planning/SKILL.md",
+        "skills/bee-planning/playbooks/bugfix/bug-fix.md",
+        "skills/bee-planning/playbooks/feature/feature.md",
+        "skills/bee-planning/playbooks/feature/multi-phase-plan.md",
+        "skills/bee-planning/playbooks/perf/perf-issue.md",
+        "skills/bee-planning/playbooks/refactor/refactoring.md",
+        "skills/bee-planning/playbooks/refactor/visual-parity.md",
+        "skills/bee-planning/playbooks/research/runtime-forensics.md",
+        "skills/bee-planning/playbooks/session/autopilot-full.md",
+        "skills/bee-planning/playbooks/session/autopilot-stack.md",
+        "skills/bee-planning/playbooks/session/orchestrate.md",
+        "skills/bee-planning/playbooks/session/session-pickup.md",
+        "skills/bee-planning/playbooks/session/shipping.md",
+        "skills/bee-planning/playbooks/spike/prototype.md",
+        "skills/bee-planning/references/cells.md",
+        "skills/bee-planning/references/plan-artifact.md",
+        "skills/bee-principle-prove-it-works/SKILL.md",
+        "skills/bee-principle-red-before-green/SKILL.md",
+        "skills/bee-principle-reproduce-first/SKILL.md",
+        "skills/bee-reviewing/SKILL.md",
+        "skills/bee-shaping/references/implement-plan-template.md",
+        "skills/bee-shaping/references/mini-brief-template.md",
+        "skills/bee-swarming/SKILL.md",
+        "skills/bee-swarming/references/execute.md",
+        "skills/bee-swarming/references/swarming-reference.md",
+        "skills/bee-swarming/references/worker-details.md",
+        "skills/bee-tdd/SKILL.md",
+        "skills/bee-verify-upkeep/SKILL.md",
+        "skills/bee-verifying/SKILL.md",
+        "skills/bee-verifying/references/feature-map-example/README.md",
+        "skills/bee-verifying/references/feature-map-example/create-note.md",
+        "skills/bee-verifying/references/feature-map-example/search.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_text_unhobbled --test agents_block_render_parity --test class_playbook_parity --test instruction_laws --test pointer_integrity --test principle_index_parity --test repository_text_rules --test rule_index_parity --test skill_triggers --test verb_doctrine_home --test verification_contract_parity — green:unit — bash scripts/own-profile.sh cargo test --release -p bee (the cell's 12 text targets) — red — skill_command_refs: 14 offenders, all bee verify quick/affected/full not yet registered; 11 targets pass",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — the three-times rule has one home in behavior-acceptance.md and other texts point to it",
+        "bee-principle-verify-before-reporting — traced the herding wrapper and proof-command defects to mailbox.rs lines before reporting"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "brief Proof command (clippy and full suite) — the worker guard denies it inside a cell",
+        "dev regen and onboard — wave barrier",
+        "advisor consult — session rule: never start agents"
+      ],
+      "unknowns": [
+        "the three commands' flags pass skill_command_refs once registered",
+        "rendered prompts were read from a Python copy of the template logic, not from dispatch prepare"
+      ],
+      "found": [
+        "herding/mailbox.rs:432 forbids herded workers any bee command but notify and principle show, so a herded tester cannot run bee verify affected (fmd-3 holds the file)",
+        "herding/mailbox.rs:353 appends commands.test as '# Proof command' to each herded cell brief, which sends DEV to the full suite",
+        "no docs/knowledge delta written: those files belong to fmd-7"
+      ],
+      "stopped": "Truth 5 is not met in this wave: the texts must name bee verify quick/affected/full (contract verify-v33) and skill_command_refs rejects them until fmd-2 registers them; re-run the cell verify then",
+      "patch_id": "91eb41fc0635c32b20bd83476276718b6de44fed"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 417034,
+    "cached": 18299679,
+    "total": 18716713,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 417034,
+        "cached": 18299679,
+        "total": 18716713
+      }
+    },
+    "jobs": [
+      "job-1798240257535-2634-1"
+    ]
+  }
+}

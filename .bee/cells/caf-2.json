@@ -1,0 +1,106 @@
+{
+  "feature": "close-accepted-features",
+  "lane": "small",
+  "decisions": [
+    "ef135601-6cfb-4818-a360-3f526cc2c2f0",
+    "63862b0d-b838-4ac7-b139-fa1610e60bad"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test knowledge_ratchet --test specs_fence --test critical_signatures --test instruction_laws --test repository_text_rules",
+  "regen_obligation_ack": "wave-barrier",
+  "behavior_change": false,
+  "id": "caf-2",
+  "title": "Check the repaired documents independently",
+  "role": "test",
+  "deps": [
+    "caf-1"
+  ],
+  "files": [
+    "docs/history/close-accepted-features/check.md"
+  ],
+  "read_first": [
+    "docs/history/close-accepted-features/CONTEXT.md",
+    "docs/history/remove-old-tests/CONTEXT.md",
+    "docs/history/remove-old-tests/delivery.md"
+  ],
+  "action": "You did not write the change. Read the diff of caf-1 against its base. Check that each changed sentence is true in the tree: a test that is called removed is not there, a test that is called kept is there, each named core case exists, and each cited D-number says what the sentence says. Search the live documents for more text that speaks of a removed test as if it exists. Check that no product code changed. Run the cell verify one time. Change no other file; you may write your findings to the cell file. Report a wrong sentence as [BLOCKED].",
+  "must_haves": {
+    "truths": [
+      "Each changed sentence is true in the tree",
+      "No product code changed"
+    ],
+    "why": "The writer does not certify the change.",
+    "prohibitions": [
+      "No product code change",
+      "No push"
+    ],
+    "out_of_scope": []
+  },
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "caf-check",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [
+      "The checker report set reaction partial with no stopped part, so the leader settles the cell from report-1.md of job-1798241284981-223607-1",
+      "sync-ack: The check changes no file"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T23:32:06.511Z",
+    "behavior_change": false,
+    "verification_evidence": "the six document suites read the changed documents: 45 passed, 0 failed",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "2c1c89a0-6884-433a-be97-df0a327aee24",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test knowledge_ratchet --test specs_fence --test critical_signatures --test instruction_laws --test repository_text_rules",
+    "claimed_at": "2026-12-25T22:17:02.165Z",
+    "knowledge_delta": [],
+    "sync_ack": "The check changes no file",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "report": {
+      "outcome": "Round 15 of the independent check found no wrong changed sentence and no product code change on 1820d14e2; it named four older leftovers for the leader",
+      "commit": "none - the checker changes no file",
+      "files": [],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test knowledge_ratchet --test specs_fence --test critical_signatures --test instruction_laws --test repository_text_rules — green:static — the six document suites read the changed documents: 45 passed, 0 failed",
+      "deviations": [
+        "The checker report set reaction partial with no stopped part, so the leader settles the cell from report-1.md of job-1798241284981-223607-1"
+      ],
+      "mistakes": []
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 3041739,
+    "cached": 18524995,
+    "total": 21566734,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 3041739,
+        "cached": 18524995,
+        "total": 21566734
+      }
+    },
+    "jobs": [
+      "job-1798237027795-8914-1",
+      "job-1798237988106-12666-1",
+      "job-1798238327202-29335-1",
+      "job-1798238608088-42590-1",
+      "job-1798238837048-56974-1",
+      "job-1798239027491-71225-1",
+      "job-1798239317374-85465-1",
+      "job-1798239565569-99872-1",
+      "job-1798239679306-125466-1",
+      "job-1798239959567-133051-1",
+      "job-1798240165511-149739-1",
+      "job-1798240349798-163591-1",
+      "job-1798240587835-177755-1",
+      "job-1798240782094-192637-1",
+      "job-1798241082357-207269-1",
+      "job-1798241284981-223607-1"
+    ]
+  }
+}

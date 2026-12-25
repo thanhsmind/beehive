@@ -8,18 +8,13 @@
     "shape": true,
     "execution": true,
     "review": false,
-    "uat": false
+    "uat": true
   },
   "summary": "Feature \"remove-old-tests\" started at phase \"exploring\" (lane).",
   "next_action": "Continue bee-exploring for \"remove-old-tests\" (lane).",
   "created_at": "2026-12-25T06:08:47.385Z",
-  "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: accept remove-old-tests and behavior-acceptance on main 7c45c56b1",
-    "asked_at": "2026-12-25T12:54:56.059Z",
-    "session": "57a1d6ed-a0ee-4586-8cb0-0024b5b1f01e"
-  },
+  "run_state": "done",
+  "waiting_on": null,
   "gate_preview": {
     "feature": "remove-old-tests",
     "plan_sha256": "0ce00285b5af8e0b6cf88b4ba9811796a487dc467b29470469b39adf804cd4e9",

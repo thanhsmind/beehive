@@ -1,0 +1,82 @@
+{
+  "id": "fmd-7",
+  "feature": "feature-map-dev",
+  "title": "Write the durable knowledge and give this repo its own map data",
+  "lane": "high-risk",
+  "role": "docs",
+  "status": "open",
+  "deps": [
+    "fmd-1",
+    "fmd-2",
+    "fmd-3",
+    "fmd-4",
+    "fmd-5"
+  ],
+  "decisions": [
+    "D1",
+    "D3",
+    "D4",
+    "D9",
+    "D12",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    "docs/knowledge/*",
+    "docs/config-reference.md",
+    "docs/handbook/*",
+    "docs/codebase-overview.md",
+    "docs/product-description/*",
+    ".bee/verify/verify-app/*"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    "docs/config-reference.md",
+    ".bee/verify/verify-app/features/README.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Run `bee knowledge consolidate --feature feature-map-dev` and write the deduped knowledge from the capped reports and the code: a concept for the plan and the stages under docs/knowledge/areas/verify-pipeline, and the changes in the verdict, cap and dispatch concepts. Document the `verify` config in docs/config-reference.md. Add `json bee-map` blocks to the pages of .bee/verify/verify-app that the changed code of this feature hits (at least cells-and-proof, orient-and-status and feature-gates), with commands that you ran with the built program, real expectations and measured cost; add one page for bee verify with the four sections. Run `bee verify upkeep` with the built program until these pages have no gap. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "The next session must find the rule without this chat, and this repository must use its own map.",
+    "out_of_scope": [
+      "Product code",
+      "The core journeys"
+    ],
+    "truths": [
+      "bee knowledge check is clean for the changed concepts",
+      "bee verify impact on a file of the cells code selects a cheap check of this repo",
+      "The config reference gives each key of verify with its default"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/knowledge/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No claim without a source",
+      "No expectation that was not observed"
+    ],
+    "open_choices": []
+  },
+  "verify": ".bee/bin/bee knowledge check",
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  },
+  "tester_rule": true
+}

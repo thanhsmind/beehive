@@ -1,0 +1,74 @@
+{
+  "id": "ata-2",
+  "feature": "agent-text-ablation",
+  "title": "Move creation logs out of every skill tree and delete the second copy of the root rules",
+  "lane": "standard",
+  "role": "docs",
+  "status": "open",
+  "deps": [
+    "ata-1"
+  ],
+  "decisions": [
+    "D3"
+  ],
+  "files": [
+    "skills/*",
+    "docs/history/skill-creation-logs/*",
+    ".claude/skills/*",
+    ".agents/skills/*",
+    ".claude-plugin/skills/*",
+    ".codex-plugin/skills/*",
+    "LLM.md",
+    "README.md",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "LLM.md",
+    "README.md",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "git mv each skills/<name>/CREATION-LOG.md to docs/history/skill-creation-logs/<name>.md. Change skills/bee-writing-skills so a new log goes there. Delete LLM.md after a check that each of its rules lives in AGENTS.md, .bee/LEADER.md or a program; repair its references. Run bee dev regen through own-profile.sh so the copies follow.",
+  "must_haves": {
+    "why": "The logs are human records that ship five times, and LLM.md repeats the root rules.",
+    "out_of_scope": [
+      "Any text that waits for the evaluation"
+    ],
+    "truths": [
+      "No skill tree holds a creation log",
+      "The nine logs are byte-equal in docs/history/skill-creation-logs",
+      "LLM.md is gone and no live file points at it"
+    ],
+    "artifacts": [
+      {
+        "path": "skills/*",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}

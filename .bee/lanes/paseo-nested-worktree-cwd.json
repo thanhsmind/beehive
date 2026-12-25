@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Bạn có nghiệm thu cả phần xoá test và `behavior-acceptance` để tôi giao leader sửa nốt tài liệu rồi đóng hai tính năng không?",
-    "asked_at": "2026-12-25T12:55:21.196Z",
+    "subject": "Leader `sup-20261226-2d61` vẫn đang ghi nhận nghiệm thu, sửa tài liệu và đóng hai tính năng. Hiện chưa có câu hỏi nào chờ bạn. Tôi sẽ báo kh",
+    "asked_at": "2026-12-25T22:10:16.142Z",
     "session": "c5bb2720-8c91-4b12-8834-af52a9fd0945"
   },
   "route": {

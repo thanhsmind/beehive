@@ -1,0 +1,63 @@
+{
+  "id": "ata-3",
+  "feature": "agent-text-ablation",
+  "title": "Prove each guard red and green on the built program",
+  "lane": "standard",
+  "role": "test",
+  "status": "open",
+  "deps": [
+    "ata-1",
+    "ata-2"
+  ],
+  "decisions": [
+    "D2"
+  ],
+  "files": [
+    "scripts/tests/own-profile-guards.sh"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "scripts/tests/own-profile-guards.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Drive the affected paths on the candidate: each guard with a fault and without one, in a scratch copy. Run bee test --affected. Edit no product code.",
+  "must_haves": {
+    "why": "A code cell never certifies itself.",
+    "out_of_scope": [
+      "New guards"
+    ],
+    "truths": [
+      "Each guard has a red and a green observation with output"
+    ],
+    "artifacts": [
+      {
+        "path": "scripts/tests/own-profile-guards.sh",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/tests/own-profile-guards.sh",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}
