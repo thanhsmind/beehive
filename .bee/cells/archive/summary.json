@@ -2993,5 +2993,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-25T05:33:51.120Z"
+  },
+  "harness-v32": {
+    "capped": 7,
+    "dropped": 0,
+    "archived_at": "2026-12-25T14:42:44.007Z"
   }
 }

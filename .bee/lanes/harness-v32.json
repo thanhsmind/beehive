@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "harness-v32",
   "mode": "high-risk",
-  "phase": "swarming",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"harness-v32\" started at phase \"planning\" (lane).",
-  "next_action": "Merged into main at e5643a5; capture what settled, then bee close --feature harness-v32, then write the handoff and continue in this session.",
+  "next_action": "bee close --feature harness-v32",
   "created_at": "2026-12-25T12:55:58.348Z",
   "run_state": "done",
   "waiting_on": null,
@@ -1381,5 +1381,16 @@
     "plan_sha256": "ae6f382305137ce7093d5b4fb49531255b7fc361c2af4dfa5127071e7cb357f9",
     "advisor": "fable",
     "digest_head": "# Digest: corrected contract acceptance-v32\n\nRead: `CONTEXT.md` (all), `.bee/tmp/hv/advisor-report.md`, `plan.md` prose and the hv32-3 action, `verdict/plan.rs`, `runner.rs`, `acceptance.rs:1-600`, `evidence.rs:195-303`, `cells/finish_support.rs:104-136, 380-395` (outside the diet, needed for D13).\n\n## Ten points\n\nClosed: 1 (CONTEXT:59), 3 (:52), 5 (:73-74), 6 (:78), 7 (:77), 8 (:65-66), 9 (:67), 10 (:83, :74). Points 2 and 4 are closed as written, but each leaves a way open (B and A below).\n\n##"
+  },
+  "last_scribing_run": {
+    "feature": "harness-v32",
+    "date": "2026-12-25",
+    "at": "2026-12-25T14:42:31.453Z",
+    "areas_synced": [
+      "workflow-state",
+      "doctrine-layer",
+      "onboarding"
+    ],
+    "next_action": "bee close --feature harness-v32"
   }
 }
