@@ -385,7 +385,7 @@ plugin trees, not just `skills/`.
 Where the Claude runtime fetches a principle body from is a config choice, not part of this index: see Business Rules in `docs/knowledge/areas/onboarding/skillstation-hub-skills-and-aliases.md` (skillstation-principles D1, D5).
 
 - `bee-principle-red-before-green` (expertise/tests.md § Red before green):
-  spoken: reproduce the bug as a failing test and watch it fail for the reported reason before you fix it — a never-red test proves nothing
+  spoken: watch a check fail for the reported reason before you fix the bug, an existing command or journey is enough — a check that never failed proves nothing
   classes: feature, bugfix, refactor
   signals: packages/**, *.rs, small, standard, role:test
   - applied_at:

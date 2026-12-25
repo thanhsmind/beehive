@@ -96,13 +96,21 @@ source edits happen until `approved_gates.execution` is true.
   `CONTRACT_UNCITED` otherwise, and refuses `CONTRACT_RETIRED` /
   `CONTRACT_UNSETTLED` when the cited contract is superseded or still carries an
   open trigger.
-- **Tests are the writer's, TDD-style, inside each cell** — coverage judgment
-  first: cite existing tests by file and case, author only the gap
-  (`.bee/expertise/tests.md`). There is no trailing test cell per slice: each
-  cap records its own proof line `<command> — <result> — <scope reason>`;
-  `bee close` and `bee worktree merge` check that recorded proof and run
-  nothing themselves. CI runs the declared command on every push — the one
-  deterministic net.
+- **Proof of behavior, existing checks first.** For each criterion the plan
+  names the outcome that the user sees, the feature and entry points, the
+  evidence and the forbidden side effect. Start from the matching feature page
+  and include the affected consumers of shared code. Say what each existing
+  check proves and what stays open (`.bee/expertise/tests.md`). Each feature
+  with code has one independent tester cell, also when no file changes; it
+  adds only for a material gap. A project rule that asks for unit tests or a
+  TDD flow is binding. Each cap records its own proof line
+  `<command> — <result> — <scope reason>`; `bee close` and `bee worktree merge`
+  check that recorded proof and run nothing themselves. CI runs the declared
+  command on every push — the one deterministic net.
+- **Reconcile and do not reopen.** Before the work is accepted, compare the
+  plan with the actual diff. A settled guess opens again only on new evidence
+  or a relevant scope change (`.bee/expertise/behavior-acceptance.md`, "Which
+  risks count").
 - **Scope integrity**: when the shape will not fit the budget, never quietly shrink
   a locked decision or drop a must-have. Answer SPLIT RECOMMENDED and let the user
   choose what waits; a cheaper swap needs a supersede.

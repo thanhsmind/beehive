@@ -82,9 +82,9 @@ Lead with findings. Do not rewrite code.
 
 #### test-coverage
 
-- **Purpose:** Catch unproven behavior — missing edge cases, regression paths, weak or tautological assertions, untested behavior changes.
+- **Purpose:** Catch unproven behavior — a credible failure path or a regression path with no proof, weak or tautological assertions, a behavior change that no check covers.
 - **Scope:** Set by the invoking layer.
-- **Method:** Reviewer method 1–5, step-2 lens as Purpose; a missing test is filed with the uncovered scenario named — "What a finding is".
+- **Method:** Reviewer method 1–5, step-2 lens as Purpose; existing evidence is sufficient, and a missing test file alone is no finding unless a project rule requires the test. An unproven behavior is filed with the uncovered scenario named — "What a finding is".
 
 ### Conditional lenses — spawned by diff triggers
 

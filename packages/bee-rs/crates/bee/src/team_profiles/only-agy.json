@@ -6,7 +6,7 @@
       "code": {
         "kind": "herding",
         "agent": "agy-hydrogen",
-        "description": "write the cell's Rust code and its tests"
+        "description": "write the cell's Rust code and repair the tests it breaks"
       },
       "read": {
         "kind": "herding",
@@ -16,7 +16,7 @@
       "test": {
         "kind": "herding",
         "agent": "agy-neon",
-        "description": "author or repair tests, red-first"
+        "description": "verify the result independently, with the proof that exists first"
       },
       "docs": {
         "kind": "herding",
@@ -113,7 +113,7 @@
       "code": {
         "kind": "herding",
         "agent": "agy-hydrogen",
-        "description": "write the cell's Rust code and its tests"
+        "description": "write the cell's Rust code and repair the tests it breaks"
       },
       "read": {
         "kind": "herding",
@@ -123,7 +123,7 @@
       "test": {
         "kind": "herding",
         "agent": "agy-neon",
-        "description": "author or repair tests, red-first"
+        "description": "verify the result independently, with the proof that exists first"
       },
       "docs": {
         "kind": "herding",
@@ -220,7 +220,7 @@
       "code": {
         "kind": "herding",
         "agent": "agy-hydrogen",
-        "description": "write the cell's Rust code and its tests"
+        "description": "write the cell's Rust code and repair the tests it breaks"
       },
       "read": {
         "kind": "herding",
@@ -230,7 +230,7 @@
       "test": {
         "kind": "herding",
         "agent": "agy-neon",
-        "description": "author or repair tests, red-first"
+        "description": "verify the result independently, with the proof that exists first"
       },
       "docs": {
         "kind": "herding",
@@ -327,7 +327,7 @@
       "code": {
         "kind": "herding",
         "agent": "agy-hydrogen",
-        "description": "write the cell's Rust code and its tests"
+        "description": "write the cell's Rust code and repair the tests it breaks"
       },
       "read": {
         "kind": "herding",
@@ -337,7 +337,7 @@
       "test": {
         "kind": "herding",
         "agent": "agy-neon",
-        "description": "author or repair tests, red-first"
+        "description": "verify the result independently, with the proof that exists first"
       },
       "docs": {
         "kind": "herding",

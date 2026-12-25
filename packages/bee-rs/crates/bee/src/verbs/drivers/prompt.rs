@@ -116,6 +116,8 @@ fn supported_vars_for(name: &str) -> Option<&'static [&'static str]> {
             "herding",
             "native_worktree_check",
             "knowledge_rules",
+            "role_build",
+            "role_test",
         ]),
         "gather" | "reviewer" => Some(&[
             "brief",

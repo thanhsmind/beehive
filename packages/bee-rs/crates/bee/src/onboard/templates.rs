@@ -202,9 +202,9 @@ pub fn default_config() -> Value {
         "staging_before_merge": false,
         "team": {
             "claude": {
-                "code": { "model": "sonnet", "description": "write the cell's code and its tests" },
+                "code": { "model": "sonnet", "description": "write the cell's code and repair the tests it breaks" },
                 "read": { "model": "haiku", "description": "read-only lookups from known locations; a bare --kind gather also runs here" },
-                "test": { "model": "sonnet", "description": "author or repair tests, red-first" },
+                "test": { "model": "sonnet", "description": "verify the result independently, with the proof that exists first" },
                 "docs": { "model": "sonnet", "description": "doc edits and parity sweeps" },
                 "design": { "model": "sonnet", "description": "build and critique rendered UI with the bee-design taste; proves with the design gate" },
                 "plan": { "model": "opus", "description": "planning-shaped work — shaping, drafting cells, plan checks" },
