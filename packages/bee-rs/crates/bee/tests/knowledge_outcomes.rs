@@ -255,3 +255,27 @@ fn feature_outcomes_report_the_feature_arm_beside_the_cell_arms() {
     let (text, _) = report(&fx, false);
     assert!(text.contains("feature outcomes holdout: 1 feature(s), 1 cell(s)"), "{text}");
 }
+
+#[test]
+fn report_shows_principle_delivery_and_keeps_the_old_arms_apart() {
+    let fx = fixture();
+    let id = "bee-principle-red-before-green";
+    write_cell(&fx.root, false, "p1", "capped", json!({"principles_used": [{"slug": id, "changed": "x"}]}));
+    write_cell(&fx.root, false, "p2", "capped", json!({}));
+    let rows = [
+        json!({"source": "prepare", "kind": "cell", "cell": "p1", "principles_arm": "full", "skills_full": [id]}),
+        json!({"source": "prepare", "kind": "cell", "cell": "p2", "principles_arm": "holdout"}),
+        json!({"source": "load", "kind": "principle", "skill": id, "cell": "p1"}),
+    ];
+    write_dispatch(&fx.root, &rows.iter().map(|r| format!("{r}\n")).collect::<String>());
+
+    let (_, v) = report(&fx, true);
+    let v = v.get("result").unwrap_or(&v);
+    assert_eq!(v["principle_delivery"]["ids"], json!([{"id": id, "given": 1, "listed": 0, "loaded": 1, "loaded_no_cell": 0, "used": 1}]), "{v}");
+    assert_eq!(v["principles_outcomes"]["arms"]["full"]["cells"], 1, "{v}");
+    assert_eq!(v["principles_outcomes"]["earlier"], json!({"principles": 0, "holdout": 1}), "{v}");
+
+    let (text, _) = report(&fx, false);
+    assert!(text.contains("principle delivery: 1 given in full, 0 listed only, 1 loaded, 1 used"), "{text}");
+    assert!(text.contains("principle outcomes earlier arms, not compared: principles 0 cell(s), holdout 1 cell(s)"), "{text}");
+}

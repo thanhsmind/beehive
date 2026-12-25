@@ -387,14 +387,24 @@ fn rate(count: usize, cells: usize) -> Value {
     json!((count as f64 / cells as f64 * 1000.0).round() / 1000.0)
 }
 
-const PRINCIPLE_ARMS: [&str; 2] = ["principles", "holdout"];
+const PRINCIPLE_ARMS: [&str; 2] = ["full", "summary"];
+const EARLIER_PRINCIPLE_ARMS: [&str; 2] = ["principles", "holdout"];
+const PRINCIPLE_ID_PREFIX: &str = "bee-principle-";
 
 pub(crate) fn build_arm_outcomes(root: &Path, key: &str, arm_names: [&str; 2], label: &str) -> (Value, Vec<String>) {
-    let recorded = recorded_arms(root, key);
+    arm_outcomes(closed_cells(root), &recorded_arms(root, key), arm_names, label)
+}
+
+fn arm_outcomes(
+    closed: Vec<Value>,
+    recorded: &std::collections::HashMap<String, String>,
+    arm_names: [&str; 2],
+    label: &str,
+) -> (Value, Vec<String>) {
     let mut cells = [0usize; 2];
     let mut counts = [[0usize; 4]; 2];
     let mut unrecorded = 0usize;
-    for cell in closed_cells(root) {
+    for cell in closed {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or_default();
         let Some(arm) = arm_names.iter().position(|a| recorded.get(id).map(String::as_str) == Some(*a)) else {
             unrecorded += 1;
@@ -443,6 +453,131 @@ pub(crate) fn build_arm_outcomes(root: &Path, key: &str, arm_names: [&str; 2], l
     outcomes.insert("min_per_arm".into(), Value::from(MIN_PER_ARM));
     outcomes.insert("comparable".into(), Value::Bool(comparable));
     (Value::Object(outcomes), lines)
+}
+
+fn first_arms_among(rows: &[Value], key: &str, arm_names: [&str; 2]) -> std::collections::HashMap<String, String> {
+    let mut arms = std::collections::HashMap::new();
+    for row in rows {
+        if row.get("source").and_then(Value::as_str) != Some("prepare") || row.get("kind").and_then(Value::as_str) != Some("cell") {
+            continue;
+        }
+        let Some(cell) = row.get("cell").and_then(Value::as_str) else { continue };
+        let Some(arm) = row.get(key).and_then(Value::as_str).filter(|a| arm_names.contains(a)) else { continue };
+        arms.entry(cell.to_string()).or_insert_with(|| arm.to_string());
+    }
+    arms
+}
+
+pub(crate) fn build_principle_outcomes(root: &Path) -> (Value, Vec<String>) {
+    let rows = read_jsonl(&root.join(".bee").join("logs").join("dispatch.jsonl")).rows;
+    let current = first_arms_among(&rows, "principles_arm", PRINCIPLE_ARMS);
+    let old = first_arms_among(&rows, "principles_arm", EARLIER_PRINCIPLE_ARMS);
+    let mut earlier = [0usize; 2];
+    let mut compared = Vec::new();
+    for cell in closed_cells(root) {
+        let id = cell.get("id").and_then(Value::as_str).unwrap_or_default();
+        let old_arm = old.get(id).and_then(|arm| EARLIER_PRINCIPLE_ARMS.iter().position(|a| a == arm));
+        match old_arm {
+            Some(arm) if !current.contains_key(id) => earlier[arm] += 1,
+            _ => compared.push(cell),
+        }
+    }
+
+    let (mut outcomes, mut lines) = arm_outcomes(compared, &current, PRINCIPLE_ARMS, "principle outcomes");
+    let [principles, holdout] = EARLIER_PRINCIPLE_ARMS;
+    outcomes["earlier"] = json!({principles: earlier[0], holdout: earlier[1]});
+    lines.push(format!(
+        "principle outcomes earlier arms, not compared: {principles} {} cell(s), {holdout} {} cell(s)",
+        earlier[0], earlier[1]
+    ));
+    (outcomes, lines)
+}
+
+#[derive(Default)]
+struct Delivery {
+    given: std::collections::HashSet<String>,
+    listed: std::collections::HashSet<String>,
+    loaded: std::collections::HashSet<String>,
+    loaded_no_cell: usize,
+    used: std::collections::HashSet<String>,
+}
+
+const NEVER_USED_PRINCIPLE_LINES: usize = 10;
+
+pub(crate) fn build_principle_delivery(root: &Path) -> (Value, Vec<String>) {
+    let mut ids: std::collections::BTreeMap<String, Delivery> = Default::default();
+
+    for row in read_jsonl(&root.join(".bee").join("logs").join("dispatch.jsonl")).rows {
+        let cell = row.get("cell").and_then(Value::as_str).filter(|c| !c.is_empty());
+        match row.get("source").and_then(Value::as_str) {
+            Some("prepare") => {
+                let Some(cell) = cell else { continue };
+                let names = |key: &str| row.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
+                for id in names("skills_full") {
+                    ids.entry(id.to_string()).or_default().given.insert(cell.to_string());
+                }
+                for id in names("skills_listed") {
+                    ids.entry(id.to_string()).or_default().listed.insert(cell.to_string());
+                }
+            }
+            Some("load") => {
+                let Some(id) = row.get("skill").and_then(Value::as_str) else { continue };
+                let delivery = ids.entry(id.to_string()).or_default();
+                match cell {
+                    Some(cell) => {
+                        delivery.loaded.insert(cell.to_string());
+                    }
+                    None => delivery.loaded_no_cell += 1,
+                }
+            }
+            _ => {}
+        }
+    }
+
+    for cell in closed_cells(root) {
+        let id = cell.get("id").and_then(Value::as_str).unwrap_or_default();
+        let used = cell.get("trace").and_then(|t| t.get("principles_used")).and_then(Value::as_array);
+        for slug in used.into_iter().flatten().filter_map(|e| e.get("slug").and_then(Value::as_str)) {
+            ids.entry(slug.to_string()).or_default().used.insert(id.to_string());
+        }
+    }
+
+    let mut totals = [0usize; 5];
+    let mut rows = Vec::new();
+    let mut never_used: Vec<(&String, usize)> = Vec::new();
+    for (id, delivery) in &ids {
+        let counts = [
+            delivery.given.len(),
+            delivery.listed.difference(&delivery.given).count(),
+            delivery.loaded.len(),
+            delivery.loaded_no_cell,
+            delivery.used.len(),
+        ];
+        for (total, count) in totals.iter_mut().zip(counts) {
+            *total += count;
+        }
+        let [given, listed, loaded, loaded_no_cell, used] = counts;
+        rows.push(json!({"id": id, "given": given, "listed": listed, "loaded": loaded, "loaded_no_cell": loaded_no_cell, "used": used}));
+        if given > 0 && used == 0 && id.starts_with(PRINCIPLE_ID_PREFIX) {
+            never_used.push((id, given));
+        }
+    }
+    never_used.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+
+    let [given, listed, loaded, loaded_no_cell, used] = totals;
+    let mut lines = vec![format!(
+        "principle delivery: {given} given in full, {listed} listed only, {loaded} loaded, {used} used (cell and id pairs), {loaded_no_cell} load(s) with no cell"
+    )];
+    for (id, given) in never_used.iter().take(NEVER_USED_PRINCIPLE_LINES) {
+        lines.push(format!("given, never used: {id} — given to {given} cell(s)"));
+    }
+
+    let section = json!({
+        "ids": rows,
+        "totals": {"given": given, "listed": listed, "loaded": loaded, "loaded_no_cell": loaded_no_cell, "used": used},
+        "never_used": never_used.iter().map(|(id, given)| json!({"id": id, "given": given})).collect::<Vec<_>>(),
+    });
+    (section, lines)
 }
 
 pub(crate) fn recorded_feature_arms(root: &Path) -> std::collections::BTreeMap<String, String> {
@@ -788,9 +923,10 @@ pub(crate) fn run_report(flags: Flags, json: bool, pre_json: bool, t0: Instant) 
     let (measured, unmeasured, evidence_ladder, mut lines) = build_report(&ctx.root, &concepts);
     let (outcomes, outcome_lines) = build_arm_outcomes(&ctx.root, "knowledge_arm", ARMS, "outcomes");
     lines.extend(outcome_lines);
-    let (principles_outcomes, principle_lines) =
-        build_arm_outcomes(&ctx.root, "principles_arm", PRINCIPLE_ARMS, "principle outcomes");
+    let (principles_outcomes, principle_lines) = build_principle_outcomes(&ctx.root);
     lines.extend(principle_lines);
+    let (principle_delivery, delivery_lines) = build_principle_delivery(&ctx.root);
+    lines.extend(delivery_lines);
     let (feature_outcomes, feature_lines) = build_feature_outcomes(&ctx.root);
     lines.extend(feature_lines);
     let (knowledge_used, knowledge_used_lines) = build_knowledge_used(&ctx.root);
@@ -812,6 +948,7 @@ pub(crate) fn run_report(flags: Flags, json: bool, pre_json: bool, t0: Instant) 
     result.insert("evidence_ladder".into(), evidence_ladder);
     result.insert("outcomes".into(), outcomes);
     result.insert("principles_outcomes".into(), principles_outcomes);
+    result.insert("principle_delivery".into(), principle_delivery);
     result.insert("feature_outcomes".into(), feature_outcomes);
     result.insert("knowledge_used".into(), knowledge_used);
     result.insert("knowledge_wrong".into(), knowledge_wrong);
@@ -1154,9 +1291,9 @@ mod tests {
 
     fn arm_fixture(root: &Path) {
         std::fs::create_dir_all(root.join(".bee").join("logs")).unwrap();
-        let log = arm_row("a", "knowledge", Some("principles"))
-            + &arm_row("b", "holdout", Some("principles"))
-            + &arm_row("c", "knowledge", Some("holdout"))
+        let log = arm_row("a", "knowledge", Some("full"))
+            + &arm_row("b", "holdout", Some("full"))
+            + &arm_row("c", "knowledge", Some("summary"))
             + &arm_row("d", "holdout", None);
         std::fs::write(root.join(".bee").join("logs").join("dispatch.jsonl"), log).unwrap();
         closed_cell(root, "a", json!({"blocked_reason": "x"}));
@@ -1169,22 +1306,22 @@ mod tests {
     fn principle_outcomes_split_closed_cells_by_the_principles_arm() {
         let tmp = tempfile::tempdir().unwrap();
         arm_fixture(tmp.path());
-        let (section, lines) = build_arm_outcomes(tmp.path(), "principles_arm", PRINCIPLE_ARMS, "principle outcomes");
-        let p = &section["arms"]["principles"];
+        let (section, lines) = build_principle_outcomes(tmp.path());
+        let p = &section["arms"]["full"];
         assert_eq!(p["cells"], 2, "{section}");
         assert_eq!(p["blocked"], 1);
         assert_eq!(p["with_mistakes"], 1);
         assert_eq!(p["rates"]["blocked"], 0.5);
-        let h = &section["arms"]["holdout"];
+        let h = &section["arms"]["summary"];
         assert_eq!(h["cells"], 1);
         assert_eq!(h["red_rounds"], 1);
         assert_eq!(section["unrecorded"], 1);
         assert_eq!(section["min_per_arm"], MIN_PER_ARM);
         assert_eq!(section["comparable"], false);
-        assert!(lines.iter().any(|l| l == "principle outcomes principles: 2 cell(s), 1 blocked, 0 reopened, 0 red round(s), 1 with mistakes"), "{lines:?}");
-        assert!(lines.iter().any(|l| l == "principle outcomes holdout: 1 cell(s), 0 blocked, 0 reopened, 1 red round(s), 0 with mistakes"), "{lines:?}");
+        assert!(lines.iter().any(|l| l == "principle outcomes full: 2 cell(s), 1 blocked, 0 reopened, 0 red round(s), 1 with mistakes"), "{lines:?}");
+        assert!(lines.iter().any(|l| l == "principle outcomes summary: 1 cell(s), 0 blocked, 0 reopened, 1 red round(s), 0 with mistakes"), "{lines:?}");
         assert!(lines.iter().any(|l| l == "principle outcomes unrecorded: 1 closed cell(s) with no recorded arm"), "{lines:?}");
-        assert!(lines.iter().any(|l| l.contains("principle outcomes not comparable") && l.ends_with("28 more principles, 29 more holdout")), "{lines:?}");
+        assert!(lines.iter().any(|l| l.contains("principle outcomes not comparable") && l.ends_with("28 more full, 29 more summary")), "{lines:?}");
     }
 
     #[test]
@@ -1203,14 +1340,14 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         std::fs::create_dir_all(root.join(".bee").join("logs")).unwrap();
-        let log = arm_row("p1", "knowledge", Some("principles"))
-            + &arm_row("p2", "holdout", Some("principles"))
-            + &arm_row("p3", "knowledge", Some("principles"))
-            + &arm_row("h1", "knowledge", Some("holdout"))
-            + &arm_row("h2", "holdout", Some("holdout"))
+        let log = arm_row("p1", "knowledge", Some("full"))
+            + &arm_row("p2", "holdout", Some("full"))
+            + &arm_row("p3", "knowledge", Some("full"))
+            + &arm_row("h1", "knowledge", Some("summary"))
+            + &arm_row("h2", "holdout", Some("summary"))
             + &arm_row("m1", "holdout", None)
             + &arm_row("m2", "knowledge", None)
-            + &arm_row("open", "knowledge", Some("principles"));
+            + &arm_row("open", "knowledge", Some("full"));
         std::fs::write(root.join(".bee").join("logs").join("dispatch.jsonl"), log).unwrap();
         closed_cell(root, "p1", json!({"blocked_reason": "x"}));
         closed_cell(root, "p2", json!({"reopened_at": "2026-11-10T00:00:00Z"}));
@@ -1228,19 +1365,20 @@ mod tests {
     #[test]
     fn principles_outcomes_on_a_mixed_store_count_only_rows_that_carry_principles_arm() {
         let tmp = mixed_arm_store();
-        let (section, lines) = build_arm_outcomes(tmp.path(), "principles_arm", PRINCIPLE_ARMS, "principle outcomes");
+        let (section, lines) = build_principle_outcomes(tmp.path());
         let expected = json!({
             "arms": {
-                "principles": {
+                "full": {
                     "cells": 3, "blocked": 1, "reopened": 1, "red_rounds": 0, "with_mistakes": 0,
                     "rates": {"blocked": 0.333, "reopened": 0.333, "red_rounds": 0.0, "with_mistakes": 0.0}
                 },
-                "holdout": {
+                "summary": {
                     "cells": 2, "blocked": 0, "reopened": 0, "red_rounds": 1, "with_mistakes": 1,
                     "rates": {"blocked": 0.0, "reopened": 0.0, "red_rounds": 0.5, "with_mistakes": 0.5}
                 }
             },
             "unrecorded": 3,
+            "earlier": {"principles": 0, "holdout": 0},
             "min_per_arm": 30,
             "comparable": false
         });
@@ -1248,10 +1386,11 @@ mod tests {
         assert_eq!(
             lines,
             vec![
-                "principle outcomes principles: 3 cell(s), 1 blocked, 1 reopened, 0 red round(s), 0 with mistakes".to_string(),
-                "principle outcomes holdout: 2 cell(s), 0 blocked, 0 reopened, 1 red round(s), 1 with mistakes".to_string(),
+                "principle outcomes full: 3 cell(s), 1 blocked, 1 reopened, 0 red round(s), 0 with mistakes".to_string(),
+                "principle outcomes summary: 2 cell(s), 0 blocked, 0 reopened, 1 red round(s), 1 with mistakes".to_string(),
                 "principle outcomes unrecorded: 3 closed cell(s) with no recorded arm".to_string(),
-                "principle outcomes not comparable: each arm needs 30 cells — 27 more principles, 28 more holdout".to_string(),
+                "principle outcomes not comparable: each arm needs 30 cells — 27 more full, 28 more summary".to_string(),
+                "principle outcomes earlier arms, not compared: principles 0 cell(s), holdout 0 cell(s)".to_string(),
             ]
         );
     }
@@ -1301,11 +1440,103 @@ mod tests {
             }
         }
         std::fs::write(root.join(".bee").join("logs").join("dispatch.jsonl"), log).unwrap();
-        let (section, lines) = build_arm_outcomes(root, "principles_arm", PRINCIPLE_ARMS, "principle outcomes");
+        let (section, lines) = build_principle_outcomes(root);
         assert_eq!(section["comparable"], true, "{section}");
-        assert_eq!(section["arms"]["principles"]["cells"], MIN_PER_ARM);
-        assert_eq!(section["arms"]["holdout"]["cells"], MIN_PER_ARM);
+        assert_eq!(section["arms"]["full"]["cells"], MIN_PER_ARM);
+        assert_eq!(section["arms"]["summary"]["cells"], MIN_PER_ARM);
         assert!(!lines.iter().any(|l| l.contains("not comparable")), "{lines:?}");
+    }
+
+    #[test]
+    fn principle_outcomes_keep_the_old_arms_out_of_the_comparison() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join(".bee").join("logs")).unwrap();
+        let log = arm_row("old-p", "knowledge", Some("principles"))
+            + &arm_row("old-h", "knowledge", Some("holdout"))
+            + &arm_row("moved", "knowledge", Some("holdout"))
+            + &arm_row("moved", "knowledge", Some("summary"))
+            + &arm_row("first", "knowledge", Some("none"))
+            + &arm_row("first", "knowledge", Some("full"))
+            + &arm_row("first", "knowledge", Some("summary"))
+            + &arm_row("bare", "knowledge", Some("none"));
+        std::fs::write(root.join(".bee").join("logs").join("dispatch.jsonl"), log).unwrap();
+        for id in ["old-p", "old-h", "moved", "first", "bare"] {
+            closed_cell(root, id, json!({"blocked_reason": "x"}));
+        }
+        let (section, lines) = build_principle_outcomes(root);
+        assert_eq!(section["arms"]["full"]["cells"], 1, "{section}");
+        assert_eq!(section["arms"]["summary"]["cells"], 1, "{section}");
+        assert_eq!(section["earlier"], json!({"principles": 1, "holdout": 1}));
+        assert_eq!(section["unrecorded"], 1);
+        assert!(lines.iter().any(|l| l == "principle outcomes earlier arms, not compared: principles 1 cell(s), holdout 1 cell(s)"), "{lines:?}");
+    }
+
+    fn delivery_row(cell: &str, full: &[&str], listed: &[&str]) -> String {
+        let row = json!({"source": "prepare", "kind": "cell", "cell": cell, "skills_full": full, "skills_listed": listed});
+        format!("{row}\n")
+    }
+
+    fn load_row(skill: &str, cell: Option<&str>) -> String {
+        let row = json!({"source": "load", "kind": "principle", "skill": skill, "cell": cell});
+        format!("{row}\n")
+    }
+
+    #[test]
+    fn principle_delivery_counts_distinct_cells_for_each_id() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join(".bee").join("logs")).unwrap();
+        let (a, b) = ("bee-principle-a", "bee-principle-b");
+        let log = delivery_row("c1", &[a], &[b])
+            + &delivery_row("c1", &[a], &[b])
+            + &delivery_row("c2", &[], &[a, b])
+            + &delivery_row("c3", &[], &[b])
+            + &delivery_row("c3", &[b], &[])
+            + &load_row(a, Some("c1"))
+            + &load_row(a, Some("c1"))
+            + &load_row(a, Some("c2"))
+            + &load_row(a, None)
+            + &load_row(a, None);
+        std::fs::write(root.join(".bee").join("logs").join("dispatch.jsonl"), log).unwrap();
+        closed_cell(root, "c1", json!({"principles_used": [{"slug": a, "changed": "x"}, {"slug": a, "changed": "y"}]}));
+        closed_cell(root, "c2", json!({"no_principles_used": true}));
+        let (section, lines) = build_principle_delivery(root);
+        assert_eq!(
+            section["ids"],
+            json!([
+                {"id": a, "given": 1, "listed": 1, "loaded": 2, "loaded_no_cell": 2, "used": 1},
+                {"id": b, "given": 1, "listed": 2, "loaded": 0, "loaded_no_cell": 0, "used": 0},
+            ])
+        );
+        assert_eq!(section["totals"], json!({"given": 2, "listed": 3, "loaded": 2, "loaded_no_cell": 2, "used": 1}));
+        assert_eq!(section["never_used"], json!([{"id": b, "given": 1}]));
+        assert_eq!(
+            lines,
+            vec![
+                "principle delivery: 2 given in full, 3 listed only, 2 loaded, 1 used (cell and id pairs), 2 load(s) with no cell".to_string(),
+                format!("given, never used: {b} — given to 1 cell(s)"),
+            ]
+        );
+    }
+
+    #[test]
+    fn principle_delivery_prints_at_most_ten_never_used_principles_and_no_other_skill() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join(".bee").join("logs")).unwrap();
+        let ids: Vec<String> = (10..22).map(|i| format!("bee-principle-{i}")).collect();
+        let mut full: Vec<&str> = ids.iter().map(String::as_str).collect();
+        full.push("other-skill");
+        let log = delivery_row("c1", &full, &[]) + &delivery_row("c2", &["bee-principle-21"], &[]);
+        std::fs::write(root.join(".bee").join("logs").join("dispatch.jsonl"), log).unwrap();
+        let (section, lines) = build_principle_delivery(root);
+        assert_eq!(section["ids"].as_array().unwrap().len(), 13, "{section}");
+        assert_eq!(section["never_used"].as_array().unwrap().len(), 12, "{section}");
+        let named: Vec<&String> = lines.iter().filter(|l| l.starts_with("given, never used: ")).collect();
+        assert_eq!(named.len(), 10, "{lines:?}");
+        assert_eq!(named[0], "given, never used: bee-principle-21 — given to 2 cell(s)");
+        assert!(!lines.iter().any(|l| l.contains("other-skill")), "{lines:?}");
     }
 
     #[test]
