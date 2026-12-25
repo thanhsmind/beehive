@@ -201,7 +201,7 @@ One slice. The removal after the evaluation is a second slice.
 | id | title | files | deps | you see | proof |
 |---|---|---|---|---|---|
 | ata-1 | Refuse stale builds, empty test runs and stray agent text with programs | packages/bee-rs/crates/bee/tests/agent_context_surface.rs, packages/bee-rs/crates/bee/build.rs, scripts/own-profile.sh | — | A plain cargo build with a shared CARGO_TARGET_DIR outside the repository stops and names own-profile.sh | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface |
-| ata-2 | Move creation logs out of every skill tree and delete the second copy of the root rules | skills/*, docs/history/skill-creation-logs/*, .claude/skills/* | ata-1 | No skill tree holds a creation log | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface |
+| ata-2 | Move creation logs out of every skill tree and delete the second copy of the root rules | skills/*, docs/history/skill-creation-logs/*, .claude/skills/* | ata-1 | No skill tree holds a creation log | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check |
 | ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
 
 ```json
@@ -320,7 +320,7 @@ One slice. The removal after the evaluation is a second slice.
     "Never set CARGO_TARGET_DIR in a command that builds this checkout."
    ]
   },
-  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface"
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check"
  },
  {
   "id": "ata-3",
