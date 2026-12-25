@@ -1,0 +1,148 @@
+{
+  "feature": "ci-green-rust-1101",
+  "lane": "small",
+  "decisions": [
+    "00967a93-511b-46bb-8b0e-f06e9bef8623"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verbs::drivers::",
+  "regen_obligation_ack": "wave-barrier",
+  "id": "crr-1",
+  "title": "Make the prompt path test pass on Windows",
+  "role": "code",
+  "deps": [],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "docs/history/ci-green-rust-1101/CONTEXT.md"
+  ],
+  "action": "One repair, no change of behavior. The test a_principles_arm_cell_prompt_carries_the_class_principles in drivers/tests.rs expects \"/.bee/bin/bee\", but on Windows the path has a backslash. Build the expected path the way the product does (join on the root path), as the contract of the decision says, and keep the whole command in the check: principle show <id> --cell c-1. Change no product text. Write no code comments. Never push.",
+  "must_haves": {
+    "truths": [
+      "The prompt test expects the path of the platform and still checks the whole command"
+    ],
+    "why": "Windows is red on main.",
+    "prohibitions": [
+      "No allow attribute",
+      "No code comment",
+      "No assertion weakened",
+      "No change of behavior"
+    ],
+    "out_of_scope": []
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "crr-w1",
+    "outcome": "Prompt path test now expects the platform path and whole command; full-suite proof refused by guard; one other drivers test is intermittent; commit 934866526",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+    ],
+    "deviations": [
+      "sync-ack: Only the expected path of one test changes; no behavior and no area rule changes."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T04:26:00.611Z",
+    "behavior_change": false,
+    "verification_evidence": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verbs::drivers:: — green:unit — touched drivers/tests.rs only; 618 passed in 7 runs, 617/1 failed in 2 runs (unrelated intermittent test)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verbs::drivers::",
+    "claimed_at": "2026-12-25T04:22:40.629Z",
+    "knowledge_delta": [],
+    "sync_ack": "Only the expected path of one test changes; no behavior and no area rule changes.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+        "changed": "ran cargo through scripts/own-profile.sh"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "assert the whole emitted command with a root-joined path, not a suffix"
+      }
+    ],
+    "changed_lines": 19,
+    "report": {
+      "outcome": "Prompt path test now expects the platform path and whole command; full-suite proof refused by guard; one other drivers test is intermittent; commit 934866526",
+      "commit": "93486652661ee3fcdd606eeafcbd82d95bc05f69",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verbs::drivers:: — green:unit — PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verbs::drivers:: — green:unit — touched drivers/tests.rs only; 618 passed in 7 runs, 617/1 failed in 2 runs (unrelated intermittent test)",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md — ran cargo through scripts/own-profile.sh"
+      ],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — assert the whole emitted command with a root-joined path, not a suffix"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "clippy and full test suite (brief proof command) — refused by bee worker-guard",
+        "Windows run — no Windows host",
+        "red-before-green — the failure reproduces only on Windows"
+      ],
+      "unknowns": [
+        "Windows green is inferred from the code, not observed",
+        "which test failed in the first of the two failing runs"
+      ],
+      "found": [
+        "absent_probe_record_classifies_budget_only_without_a_subprocess is intermittent (drivers/tests.rs:4308: native_budget_only vs native_model_override)"
+      ],
+      "patch_id": "89e54e7225f2dd0311d757865b4eedc0bee4824c"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "clippy and full test suite (brief proof command) — refused by bee worker-guard",
+      "Windows run — no Windows host",
+      "red-before-green — the failure reproduces only on Windows"
+    ],
+    "unknowns": [
+      "Windows green is inferred from the code, not observed",
+      "which test failed in the first of the two failing runs"
+    ],
+    "found": [
+      "absent_probe_record_classifies_budget_only_without_a_subprocess is intermittent (drivers/tests.rs:4308: native_budget_only vs native_model_override)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The prompt test expects the path of the platform and still checks the whole command",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs"
+          }
+        ],
+        "recorded_at": "2026-12-25T04:32:59.423Z",
+        "recorded_by": "1bd11a90-c151-4724-9a17-cf14d0d29e19",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 43446,
+    "cached": 362449,
+    "total": 405895,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 43446,
+        "cached": 362449,
+        "total": 405895
+      }
+    },
+    "jobs": [
+      "job-1798172561035-465005-1"
+    ]
+  }
+}

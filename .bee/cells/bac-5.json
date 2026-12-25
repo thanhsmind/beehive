@@ -1,0 +1,189 @@
+{
+  "id": "bac-5",
+  "feature": "behavior-acceptance",
+  "title": "Write the journeys for E01 to E06 before the code",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [],
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "files": [
+    ".bee/verify/acceptance/run-journeys",
+    ".bee/verify/acceptance/lib.sh",
+    ".bee/verify/acceptance/sample/**",
+    ".bee/verify/acceptance/journeys/**",
+    ".bee/verify/acceptance/README.md",
+    "docs/history/behavior-acceptance/acceptance-plan.json"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/plan.md",
+    "docs/history/behavior-acceptance/PRD.md",
+    ".bee/verify/verify-app/control-bee"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works",
+    "bee-principle-test-behavior-not-structure"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "You are the Verifier (D12). Work from PRD.md and CONTEXT.md only. Do not read packages/bee-rs/crates/bee/src/verbs/verdict or any worktree diff: the expected results come from the PRD table of section 5 and the contract. Write `.bee/verify/acceptance/run-journeys (--bee <binary> | --build) --out <dir> [--only E03,E04]`. With --build it builds the program with scripts/own-profile.sh from its own checkout and never takes an installed one. It makes one isolated onboarded git project per run under <dir>, with a small sample task runner that a user drives from a CLI: resume of an interrupted task must create exactly one result. Commits A (correct), B (creates two results) and C (repair) are real commits. The journeys use the real binary through its public verbs and nothing else: plan lock, submit, run, decide, check, show, report, revoke and worktree merge. CI comes from a fake `gh` on PATH, and the README says so. Add P03 (self-reported proof, criteria changed after the code, CI failed, CI cancelled, UAT missing, UAT by an auto actor, a journey file changed inside the build under test, a case with two result lines, CI that turns green after the first decide), P04 (replay the four known defects H1 to H4 of reports/baseline-probe.md, first on the old binary given with --old-bee, then on the new one) and P05 (turn on, alarm on a proved wrong verdict, turn off, revoke, old flow works, history is whole). Each case writes one JSON line {case, expected, actual, pass, evidence} from a comparison with a literal expected value. The script ends non-zero when a case differs, when a case did not run, or when zero cases ran. It also runs as a journey itself: when BEE_ACCEPTANCE_RESULTS is set it appends the result lines of the contract, one case id for each of E01 to E06, P03, P04 and P05. For each labelled build compute the figures that CONTEXT.md names, for the old and the new policy, into figures.json. Write acceptance-plan.json, the plan for this feature itself, with this script as its journey, before the code exists, and give it a time limit for a cold build of 30 minutes. Keep every sandbox; delete nothing. The scripts must pass `bash -n`. With no binary that has the new verbs, the run must fail and say which verb is missing: record that red run.",
+  "verify": "bash -n .bee/verify/acceptance/run-journeys && bash -n .bee/verify/acceptance/lib.sh && python3 .bee/verify/acceptance/sample/check_sample.py",
+  "must_haves": {
+    "why": "An expectation that is written after the code only repeats the code.",
+    "truths": [
+      "Each of E01 to E06 has the action and the result of PRD section 5 as literal expected values",
+      "A skipped or missing case makes the script fail",
+      "The script run on bee 2.138.0 is red and names the missing verb"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/verify/acceptance/run-journeys",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "Product code",
+      "A second set of tests that copies E01 to E06"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow",
+      "Do not read the implementation"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-5",
+    "outcome": "The journeys for E01 to E06, P03, P04 and P05 exist before the code and are red on 2.138.0",
+    "files_changed": [
+      ".bee/verify/acceptance/README.md",
+      ".bee/verify/acceptance/journeys/cases.py",
+      ".bee/verify/acceptance/journeys/drive.py",
+      ".bee/verify/acceptance/journeys/expected.json",
+      ".bee/verify/acceptance/journeys/figures.py",
+      ".bee/verify/acceptance/journeys/sandbox.py",
+      ".bee/verify/acceptance/lib.sh",
+      ".bee/verify/acceptance/run-journeys",
+      ".bee/verify/acceptance/sample/base/.gitignore",
+      ".bee/verify/acceptance/sample/base/README.md",
+      ".bee/verify/acceptance/sample/base/app/selftest.py",
+      ".bee/verify/acceptance/sample/base/app/tasks.py",
+      ".bee/verify/acceptance/sample/base/journeys/blind.sh",
+      ".bee/verify/acceptance/sample/base/journeys/double.sh",
+      ".bee/verify/acceptance/sample/base/journeys/no-service.sh",
+      ".bee/verify/acceptance/sample/base/journeys/note.py",
+      ".bee/verify/acceptance/sample/base/journeys/resume.sh",
+      ".bee/verify/acceptance/sample/base/journeys/skip.sh",
+      ".bee/verify/acceptance/sample/base/journeys/zero.sh",
+      ".bee/verify/acceptance/sample/builds/A/app/ledger.py",
+      ".bee/verify/acceptance/sample/builds/B/app/ledger.py",
+      ".bee/verify/acceptance/sample/builds/C/app/ledger.py",
+      ".bee/verify/acceptance/sample/builds/J/app/ledger.py",
+      ".bee/verify/acceptance/sample/builds/J/journeys/resume.sh",
+      ".bee/verify/acceptance/sample/check_sample.py",
+      "docs/history/behavior-acceptance/acceptance-plan.json"
+    ],
+    "deviations": [
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T04:16:25.457Z",
+    "behavior_change": false,
+    "verification_evidence": "the sample check ran builds A, B, C and J",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "bash -n .bee/verify/acceptance/run-journeys && bash -n .bee/verify/acceptance/lib.sh && python3 .bee/verify/acceptance/sample/check_sample.py",
+    "claimed_at": "2026-12-25T03:58:51.675Z",
+    "knowledge_delta": [],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "changed": "gave the r3 request and approval shape for the check calls"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "the red run stops before the cases, so the cases were driven on a stand-in with nine seeded faults"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "every expected value is a literal in expected.json and is read back through the public verbs"
+      }
+    ],
+    "changed_lines": 1809,
+    "report": {
+      "outcome": "The journeys for E01 to E06, P03, P04 and P05 exist before the code and are red on 2.138.0",
+      "commit": "13654225e7f8695f2aef6331f0582c7ff48bf633",
+      "files": [
+        ".bee/verify/acceptance/README.md",
+        ".bee/verify/acceptance/journeys/cases.py",
+        ".bee/verify/acceptance/journeys/drive.py",
+        ".bee/verify/acceptance/journeys/expected.json",
+        ".bee/verify/acceptance/journeys/figures.py",
+        ".bee/verify/acceptance/journeys/sandbox.py",
+        ".bee/verify/acceptance/lib.sh",
+        ".bee/verify/acceptance/run-journeys",
+        ".bee/verify/acceptance/sample/base/.gitignore",
+        ".bee/verify/acceptance/sample/base/README.md",
+        ".bee/verify/acceptance/sample/base/app/selftest.py",
+        ".bee/verify/acceptance/sample/base/app/tasks.py",
+        ".bee/verify/acceptance/sample/base/journeys/blind.sh",
+        ".bee/verify/acceptance/sample/base/journeys/double.sh",
+        ".bee/verify/acceptance/sample/base/journeys/no-service.sh",
+        ".bee/verify/acceptance/sample/base/journeys/note.py",
+        ".bee/verify/acceptance/sample/base/journeys/resume.sh",
+        ".bee/verify/acceptance/sample/base/journeys/skip.sh",
+        ".bee/verify/acceptance/sample/base/journeys/zero.sh",
+        ".bee/verify/acceptance/sample/builds/A/app/ledger.py",
+        ".bee/verify/acceptance/sample/builds/B/app/ledger.py",
+        ".bee/verify/acceptance/sample/builds/C/app/ledger.py",
+        ".bee/verify/acceptance/sample/builds/J/app/ledger.py",
+        ".bee/verify/acceptance/sample/builds/J/journeys/resume.sh",
+        ".bee/verify/acceptance/sample/check_sample.py",
+        "docs/history/behavior-acceptance/acceptance-plan.json"
+      ],
+      "tests": "bash -n .bee/verify/acceptance/run-journeys && bash -n .bee/verify/acceptance/lib.sh && python3 .bee/verify/acceptance/sample/check_sample.py — green:unit — the sample check ran builds A, B, C and J",
+      "deviations": [],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — the red run stops before the cases, so the cases were driven on a stand-in with nine seeded faults",
+        "bee-principle-test-behavior-not-structure — every expected value is a literal in expected.json and is read back through the public verbs"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md — gave the r3 request and approval shape for the check calls"
+      ],
+      "patch_id": "aa12855967ca35029d68ac52ff762e44732b9088"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 295789,
+    "cached": 4132945,
+    "total": 4428734,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 295789,
+        "cached": 4132945,
+        "total": 4428734
+      }
+    },
+    "jobs": [
+      "job-1798171134154-3516-1"
+    ]
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "id": "bac-8",
+  "feature": "behavior-acceptance",
+  "title": "Prove the build with E01 to E06 and the contract cases",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "bac-1",
+    "bac-2",
+    "bac-3",
+    "bac-4",
+    "bac-5",
+    "bac-6",
+    "bac-7",
+    "bac-9",
+    "bac-10"
+  ],
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/fixtures/verdict-acceptance/**",
+    ".bee/verify/acceptance/README.md",
+    "docs/history/behavior-acceptance/reports/p01/**",
+    "docs/history/behavior-acceptance/reports/e01-e06.md",
+    ".bee/config.json"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/plan.md",
+    "docs/history/behavior-acceptance/PRD.md",
+    ".bee/verify/acceptance/README.md",
+    "packages/bee-rs/crates/bee/tests/verdict_protocol.rs",
+    ".bee/expertise/behavior-acceptance.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "You are the Verifier. Build the binary with scripts/own-profile.sh and run .bee/verify/acceptance/run-journeys on it, with --old-bee .bee/bin/bee. A difference is a finding: return [BLOCKED] with the case, the expected and the actual text and the way to repeat it. Never change an expected value to match the code. A fault of the journey script itself is repaired with a line in the README that shows old and new. Then write one contract test file for the interface that takes evidence and returns the decision. It meets the three conditions of PRD 3.2. It drives the real binary and covers only combinations that E01 to E06 do not reach: right build with a wrong criteria revision, an unregistered executor, a failure beside a gap, a repeated run id, a reused event id after a new candidate, a changed and a missing run record, an unstable case and an empty commit after it, a timeout, an evidence path that leaves its directory, a merge in enforce on another head and with no plan, and the refusals of plan lock. For P0-01, write four plans under reports/p01 for four small sample tasks (a feature, a bug, a refactor, a document) from the template in .bee/expertise/behavior-acceptance.md only, and lock each with the new binary; none may name unit, integration or coverage. Run the plan of .bee/verify/acceptance-web through `verdict run` and `decide`, once good and once with one seeded fault. Write reports/e01-e06.md for a reader who did not see the code: for each case what was done, what should be seen, what was seen, the decision and the evidence path, then the figures, then what did not run. Say first that CI was a fake `gh`. Put a Vietnamese summary at the top and the whole report of E03 in it. Commit all files. Do not lock acceptance-plan.json on the main store: the main checkout still has the mode off. The leader runs that demonstration after your commit, in a separate local clone. The branch is not pushed, so no real CI run exists for it: say so. Run the slow independent parts at the same time (`--only` with its own `--out` for each group of cases, at most 3 at once), then run the whole set once without `--only` for the figures. You are also the judge of bac-2 (0ef462752), bac-3 (033e6d48c) and bac-4 (ac4853d20), which another worker wrote. Judge each cell against its truths and the contract in CONTEXT.md from what you ran and read. In your report give one fenced block for each cell whose info string is `json <cell-id>`, shape {\"schema\":\"judge-verdict/1\",\"verdict\":\"PASS|NEEDS_REVISION\",\"checks\":[{\"id\",\"status\":\"PASS|FAIL\",\"evidence\",\"failure_signature\" on a FAIL}],\"fixability\":\"automatic|authority\",\"confidence\"}; read cells/judge.rs for the exact words. Say plainly what you did not check. Add the test_impact rule of the new test file.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/bac-8-journeys",
+  "must_haves": {
+    "why": "A code worker never certifies its own work.",
+    "truths": [
+      "All of E01 to E06, P03, P04 and P05 give the decision of the PRD on a named build",
+      "The contract cases pass through the real binary",
+      "The report names the SHA, the run ids and what did not run"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "Product code",
+      "The full suite"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow",
+      "Do not edit product code"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-8",
+    "outcome": "E01 to E06, P03, P04 and P05 give the decision of the PRD on commit 8869b6574 and 12 contract cases pass",
+    "files_changed": [
+      ".bee/config.json",
+      ".bee/verify/acceptance/README.md",
+      "docs/history/behavior-acceptance/reports/e01-e06.md",
+      "docs/history/behavior-acceptance/reports/p01/bug/journeys/bug-17.sh",
+      "docs/history/behavior-acceptance/reports/p01/bug/plan.json",
+      "docs/history/behavior-acceptance/reports/p01/bug/task.md",
+      "docs/history/behavior-acceptance/reports/p01/document/plan.json",
+      "docs/history/behavior-acceptance/reports/p01/document/task.md",
+      "docs/history/behavior-acceptance/reports/p01/feature/journeys/list.sh",
+      "docs/history/behavior-acceptance/reports/p01/feature/plan.json",
+      "docs/history/behavior-acceptance/reports/p01/feature/task.md",
+      "docs/history/behavior-acceptance/reports/p01/lock-plans.sh",
+      "docs/history/behavior-acceptance/reports/p01/refactor/plan.json",
+      "docs/history/behavior-acceptance/reports/p01/refactor/task.md",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict-acceptance/journeys/replay.sh",
+      "packages/bee-rs/crates/bee/tests/fixtures/verdict-acceptance/plan.json",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+    ],
+    "deviations": [
+      "The four sample plans came from the Verifier, not from a fresh agent as D14 asks; bac-12 repeats them",
+      "The full suite did not run in this cell",
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T05:21:28.190Z",
+    "behavior_change": false,
+    "verification_evidence": "9 of 9 journeys and 12 of 12 contract cases on the real program, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-8-journeys/run-20261225-121741-9129; CI was a fake gh",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/bac-8-journeys",
+    "claimed_at": "2026-12-25T05:10:51.951Z",
+    "knowledge_delta": [],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "changed": "the limits already recorded there are named as limits, not as findings"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "drove the contract points that no journey reaches by hand before judging the three cells"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the contract cases use only the CLI, and seeded faults showed that each one can fail"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "the finding that was not run is marked as read only"
+      },
+      {
+        "slug": "bee-principle-explain-the-number",
+        "changed": "the old false accept figure is reported with the reason why it is no rate for real projects"
+      }
+    ],
+    "changed_lines": 1046,
+    "report": {
+      "outcome": "E01 to E06, P03, P04 and P05 give the decision of the PRD on commit 8869b6574 and 12 contract cases pass",
+      "commit": "8c9c056365aa2814bd692ead7104aaebb2a7888e",
+      "files": [
+        ".bee/config.json",
+        ".bee/verify/acceptance/README.md",
+        "docs/history/behavior-acceptance/reports/e01-e06.md",
+        "docs/history/behavior-acceptance/reports/p01/bug/journeys/bug-17.sh",
+        "docs/history/behavior-acceptance/reports/p01/bug/plan.json",
+        "docs/history/behavior-acceptance/reports/p01/bug/task.md",
+        "docs/history/behavior-acceptance/reports/p01/document/plan.json",
+        "docs/history/behavior-acceptance/reports/p01/document/task.md",
+        "docs/history/behavior-acceptance/reports/p01/feature/journeys/list.sh",
+        "docs/history/behavior-acceptance/reports/p01/feature/plan.json",
+        "docs/history/behavior-acceptance/reports/p01/feature/task.md",
+        "docs/history/behavior-acceptance/reports/p01/lock-plans.sh",
+        "docs/history/behavior-acceptance/reports/p01/refactor/plan.json",
+        "docs/history/behavior-acceptance/reports/p01/refactor/task.md",
+        "packages/bee-rs/crates/bee/tests/fixtures/verdict-acceptance/journeys/replay.sh",
+        "packages/bee-rs/crates/bee/tests/fixtures/verdict-acceptance/plan.json",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+      ],
+      "tests": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract && bash .bee/verify/acceptance/run-journeys --build --out .bee/tmp/bac-8-journeys — green:live — 9 of 9 journeys and 12 of 12 contract cases on the real program, evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/bac-8-journeys/run-20261225-121741-9129; CI was a fake gh",
+      "deviations": [
+        "The four sample plans came from the Verifier, not from a fresh agent as D14 asks; bac-12 repeats them",
+        "The full suite did not run in this cell"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — drove the contract points that no journey reaches by hand before judging the three cells",
+        "bee-principle-test-behavior-not-structure — the contract cases use only the CLI, and seeded faults showed that each one can fail",
+        "bee-principle-verify-before-reporting — the finding that was not run is marked as read only",
+        "bee-principle-explain-the-number — the old false accept figure is reported with the reason why it is no rate for real projects"
+      ],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md — the limits already recorded there are named as limits, not as findings"
+      ],
+      "patch_id": "2f7ad79acbb515f204db1510f773ae3003eee7d1"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 367721,
+    "cached": 6531591,
+    "total": 6899312,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 367721,
+        "cached": 6531591,
+        "total": 6899312
+      }
+    },
+    "jobs": [
+      "job-1798175452625-12515-1"
+    ]
+  }
+}

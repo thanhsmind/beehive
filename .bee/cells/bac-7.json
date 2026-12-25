@@ -1,0 +1,132 @@
+{
+  "id": "bac-7",
+  "feature": "behavior-acceptance",
+  "title": "Record the present tests and rules and the conversion table",
+  "lane": "high-risk",
+  "role": "docs",
+  "deps": [],
+  "decisions": [
+    "9fd147c0-0ddd-44e9-b2b3-1698fa1ab9b0",
+    "e8c99f51-ec22-49db-991a-d6c24c874d74"
+  ],
+  "files": [
+    "docs/history/behavior-acceptance/reports/current-state.md",
+    "docs/history/behavior-acceptance/reports/conversion-table.md",
+    ".bee/spikes/behavior-acceptance/inventory.py"
+  ],
+  "read_first": [
+    "docs/history/behavior-acceptance/CONTEXT.md",
+    "docs/history/behavior-acceptance/plan.md",
+    "docs/history/behavior-acceptance/PRD.md",
+    ".github/workflows/ci.yml",
+    ".github/workflows/windows.yml"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-explain-the-number"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "judge_obligation_ack": "the leader records a judge verdict",
+  "action": "Write .bee/spikes/behavior-acceptance/inventory.py, a read-only script that counts the tests of packages/bee-rs by file: tests inside src, files under tests/, tests that start the real binary, tests that call an internal function only. Run it and write reports/current-state.md: agent rules, task templates, runner commands, CI jobs, branch protection and reports that depend on the two old levels, each with path:line, and the baseline numbers with their source or the words `not measured`. Search .bee/backlog.jsonl, docs/knowledge/patterns and the git log for real faults that the tests found, and list them with the test name and the source. Write reports/conversion-table.md with about 20 rows, one for each behavior group, each with path globs. The script checks that each file under tests/ and each source file with tests matches exactly one row. Give detail for the verdict and merge groups; a group that is not clear stays with target `not clear yet`. Columns: name, behavior it protects, risk, target (journey, contract, keep, propose to remove, not clear yet), replacement evidence or `none`, owner. A group with no replacement evidence stays. Propose no deletion with no named replacement. Never delete a test.",
+  "verify": "python3 .bee/spikes/behavior-acceptance/inventory.py --check docs/history/behavior-acceptance/reports/conversion-table.md",
+  "must_haves": {
+    "why": "The owner decides about CI and old tests from this table.",
+    "truths": [
+      "Each file under packages/bee-rs/crates/bee/tests and each source module with tests matches exactly one row",
+      "Each number has a source or says not measured",
+      "No test is deleted"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/behavior-acceptance/reports/current-state.md",
+        "substantive": "complete, no stub"
+      }
+    ],
+    "key_links": [],
+    "out_of_scope": [
+      "Any test change",
+      "A CI change"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed",
+      "No bee state edited by hand",
+      "No push, no release, no change of a CI workflow"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bac-7",
+    "outcome": "The present state and a 24-row conversion table are recorded; no removal is proposed",
+    "files_changed": [
+      ".bee/spikes/behavior-acceptance/inventory.py",
+      "docs/history/behavior-acceptance/reports/conversion-table.md",
+      "docs/history/behavior-acceptance/reports/current-state.md"
+    ],
+    "deviations": [
+      "sync-ack: The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T04:16:25.768Z",
+    "behavior_change": false,
+    "verification_evidence": "ran on the whole tree: 327 files, 7715 tests, each file in one row; evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/ba/evidence/bac-7-check.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "afd084c3-07d6-44ac-a998-1b08ec8f78ae",
+    "verify_command": "python3 .bee/spikes/behavior-acceptance/inventory.py --check docs/history/behavior-acceptance/reports/conversion-table.md",
+    "claimed_at": "2026-12-25T03:58:52.826Z",
+    "knowledge_delta": [],
+    "sync_ack": "The commit of this cell does not touch packages/bee/LEADER.md; the door reads the whole branch, where bac-6 changed one line of another rule",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-explain-the-number",
+        "changed": "reconciled the static count with CI run 51497604964, which exposed Windows-only tests, a twice-compiled module and the NUL-byte file"
+      },
+      {
+        "slug": "bee-principle-chestertons-fence",
+        "changed": "proposed no removal and left the Node parity tests as not clear yet"
+      }
+    ],
+    "changed_lines": 625,
+    "report": {
+      "outcome": "The present state and a 24-row conversion table are recorded; no removal is proposed",
+      "commit": "a21dc43c06bf08cd92ef2319366993f5a3af93fc",
+      "files": [
+        ".bee/spikes/behavior-acceptance/inventory.py",
+        "docs/history/behavior-acceptance/reports/conversion-table.md",
+        "docs/history/behavior-acceptance/reports/current-state.md"
+      ],
+      "tests": "python3 .bee/spikes/behavior-acceptance/inventory.py --check docs/history/behavior-acceptance/reports/conversion-table.md — green:live — ran on the whole tree: 327 files, 7715 tests, each file in one row; evidence /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/behavior-acceptance/.bee/tmp/ba/evidence/bac-7-check.txt",
+      "deviations": [],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-explain-the-number — reconciled the static count with CI run 51497604964, which exposed Windows-only tests, a twice-compiled module and the NUL-byte file",
+        "bee-principle-chestertons-fence — proposed no removal and left the Node parity tests as not clear yet"
+      ],
+      "knowledge_used": [],
+      "patch_id": "c7ebf309dfc8e1137b92164d49ec9068c1a8549e"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 306864,
+    "cached": 8841166,
+    "total": 9148030,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 306864,
+        "cached": 8841166,
+        "total": 9148030
+      }
+    },
+    "jobs": [
+      "job-1798171134154-3513-1"
+    ]
+  }
+}
