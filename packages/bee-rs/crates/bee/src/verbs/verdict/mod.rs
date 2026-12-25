@@ -221,7 +221,7 @@ fn verdict_json(d: &Decided) -> Value {
         (f::DUPLICATE): false,
         (f::STALE): d.late,
         (f::GENERATED_AT): now(),
-        (f::BEE_VERSION): env!("CARGO_PKG_VERSION"),
+        (f::BEE_VERSION): crate::version::BEE_VERSION,
     })
 }
 
@@ -285,7 +285,7 @@ fn unknown_schema_verdict(schema: &str, request_id: &Option<String>, event_id: &
         (f::DUPLICATE): false,
         (f::STALE): false,
         (f::GENERATED_AT): now(),
-        (f::BEE_VERSION): env!("CARGO_PKG_VERSION"),
+        (f::BEE_VERSION): crate::version::BEE_VERSION,
     })
 }
 

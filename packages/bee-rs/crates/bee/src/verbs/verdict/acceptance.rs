@@ -6,6 +6,7 @@ use super::request::{self, same_sha, Approval, Criterion, Decision, Evidence, Ex
 use super::runner::{self, Commit, RUN_DIR};
 use super::{evidence, review, store, Decided};
 use crate::roots::{resolve_store_root_worktree, RootsWt};
+use crate::verbs::ci_group;
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -59,10 +60,13 @@ pub(super) struct CaseRun {
     journey_id: String,
     outcome: CaseOutcome,
     reported: BTreeSet<String>,
+    lost_evidence: bool,
     shown: Value,
 }
 
 pub(super) struct Record {
+    pub environment: Value,
+    pub started_at: Value,
     journeys: Vec<JourneyRun>,
     cases: Vec<CaseRun>,
 }
@@ -83,6 +87,7 @@ impl Record {
                 })
             })
             .collect::<Option<_>>()?;
+        let lost: BTreeSet<&str> = v.get("dropped_evidence").and_then(Value::as_array).into_iter().flatten().filter_map(|d| d.get(f::CASE)?.as_str()).collect();
         let cases = v
             .get(f::CASES)?
             .as_array()?
@@ -98,17 +103,19 @@ impl Record {
                     journey_id: text(c, "journey_id").unwrap_or_default(),
                     outcome,
                     reported: c.get("reported").and_then(Value::as_array).into_iter().flatten().filter_map(|w| w.as_str().map(str::to_string)).collect(),
+                    lost_evidence: c.get(f::CASE).and_then(Value::as_str).is_some_and(|name| lost.contains(name)),
                     shown,
                 })
             })
             .collect::<Option<_>>()?;
-        Some(Record { journeys, cases })
+        let kept = |key: &str| v.get(key).cloned().unwrap_or(Value::Null);
+        Some(Record { environment: kept("environment"), started_at: kept("started_at"), journeys, cases })
     }
 
     pub fn outcome(&self) -> &'static str {
         if self.cases.iter().any(|c| c.outcome == CaseOutcome::Fail) {
             "fail"
-        } else if self.cases.iter().all(|c| c.outcome == CaseOutcome::Pass) && self.journeys.iter().all(|j| j.exit_code == 0 && !j.timed_out && j.unreadable == 0) {
+        } else if self.cases.iter().all(|c| c.outcome == CaseOutcome::Pass && !c.lost_evidence) && self.journeys.iter().all(|j| j.exit_code == 0 && !j.timed_out && j.unreadable == 0) {
             "pass"
         } else {
             "incomplete"
@@ -222,6 +229,10 @@ impl<'a> Ledger<'a> {
         runner::rev_parse(self.root, &format!("{sha}^{{tree}}")).unwrap_or_else(|| sha.to_string())
     }
 
+    pub fn latest_run_of(&self, sha: &str) -> Option<&Run> {
+        self.runs.iter().filter(|r| r.revision == sha).max_by_key(|r| r.seq)
+    }
+
     fn newest_run(&self, sha: &str) -> Option<&Run> {
         self.runs.iter().filter(|r| r.revision == sha && r.criteria_revision == self.locked.revision).max_by_key(|r| r.seq)
     }
@@ -318,6 +329,9 @@ fn from_run(ledger: &Ledger, c: &Criterion, ev: &Evidence, wanted: &[&str], run:
             continue;
         }
         match case.outcome {
+            CaseOutcome::Pass if case.lost_evidence => {
+                gaps.insert(f::R_DANGLING_EVIDENCE);
+            }
             CaseOutcome::Pass => {}
             CaseOutcome::Fail => failed = true,
             CaseOutcome::Skip => {
@@ -468,7 +482,9 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
         })
         .collect();
 
-    let ci = locked.plan.ci.as_ref().filter(|_| ci == Ci::Read && target.is_some() && !superseded).and_then(|block| evidence::ci_block(&ctx, block));
+    let ci_read = locked.plan.ci.as_ref().filter(|block| block.required && ci == Ci::Read && !superseded).zip(target);
+    let ci_checks = ci_read.and_then(|(block, sha)| ci_group::check_sha(files, sha, &block.checks).ok());
+    let ci = ci_read.and_then(|(block, _)| evidence::ci_block(&ctx, block));
     let mut results: Vec<CritResult> = judged.iter().map(|(_, j)| j.result.clone()).collect();
     results.extend(ci);
 
@@ -518,6 +534,9 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
     verdict[f::STALE] = json!(superseded || wrong_build);
     verdict[f::CRITERIA_REVISION] = json!(locked.revision);
     verdict[f::REFUSED_RESULTS] = json!(refused);
+    if let Some(report) = ci_checks {
+        verdict[f::CI_CHECKS] = report.to_json()["workflows"].clone();
+    }
     release(&mut verdict);
     Assessed { verdict, wrong_build: superseded || wrong_build }
 }

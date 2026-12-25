@@ -1,4 +1,5 @@
 use super::acceptance::{self, strings, Ledger};
+use super::decide::Verification;
 use super::fields::{self as f, Reason};
 use super::policy::Refusal;
 use super::runner::RUN_DIR;
@@ -59,9 +60,18 @@ fn gate_command(reason: Reason, feature: Option<&str>) -> Option<String> {
     feature.map(|feature| format!("bee gate --lane {feature} --name {gate} --approved true"))
 }
 
-fn sentence(code: &str, feature: Option<&str>) -> String {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Build {
+    Verified,
+    NotVerified,
+}
+
+fn sentence(code: &str, feature: Option<&str>, build: Build) -> String {
     let Some(reason) = Reason::parse(code) else { return format!("The reason `{code}` is not known to this program. Next: update bee.") };
     let (what, next) = advice(reason);
+    if reason == Reason::UatPending && build == Build::NotVerified {
+        return format!("{what} Next: Acceptance comes after the build is verified.");
+    }
     match gate_command(reason, feature) {
         Some(command) => format!("{what} Next: {next} Command: `{command}`"),
         None => format!("{what} Next: {next}"),
@@ -87,6 +97,35 @@ fn evidence_lines(root: &Path, case: &Value) -> String {
     if lines.is_empty() { "none".to_string() } else { lines.join(", ") }
 }
 
+fn environment_line(ledger: &Ledger) -> String {
+    let Some(run) = ledger.candidate().and_then(|sha| ledger.latest_run_of(sha)) else { return "- test environment: not read".to_string() };
+    let Ok(record) = &run.record else { return format!("- test environment: not read (run {})", run.id) };
+    let read = |v: &Value| v.as_str().unwrap_or("not read").to_string();
+    let env = &record.environment;
+    format!(
+        "- test environment: os {}, arch {}, bee version {}, run {}, started {}",
+        read(&env["os"]),
+        read(&env["arch"]),
+        read(&env[f::BEE_VERSION]),
+        run.id,
+        read(&record.started_at)
+    )
+}
+
+fn ci_lines(ledger: &Ledger, verdict: &Value) -> Vec<String> {
+    let Some(block) = ledger.locked.plan.ci.as_ref().filter(|b| b.required) else { return vec!["- required CI checks: none".to_string()] };
+    let rows = verdict[f::CI_CHECKS].as_array();
+    block
+        .checks
+        .iter()
+        .map(|name| {
+            let Some(row) = rows.into_iter().flatten().find(|r| r["name"] == name.as_str()) else { return format!("- CI check `{name}`: not read") };
+            let run = row["run_id"].as_u64().map_or(String::new(), |id| format!(", CI run {id}"));
+            format!("- CI check `{name}`: {}{run}", row["verdict"].as_str().unwrap_or("not read"))
+        })
+        .collect()
+}
+
 fn markdown(ledger: &Ledger, verdict: &Value) -> String {
     let plan = &ledger.locked.plan;
     let feature = plan.feature.as_deref();
@@ -94,6 +133,7 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
     let candidate = ledger.candidate();
     let build = candidate.map_or("no submitted build".to_string(), |sha| format!("build {}", short(sha)));
     let release = &verdict[f::RELEASE];
+    let verified = if verdict[f::VERIFICATION] == Verification::Verified.as_str() { Build::Verified } else { Build::NotVerified };
     let mut out = vec![
         format!("# Acceptance report for {request_id}"),
         String::new(),
@@ -140,14 +180,14 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
             codes.extend(c[f::REASON].as_str().map(str::to_string));
         }
         for code in codes {
-            out.push(format!("- {}: {}", said(&c[f::CRITERION_ID]), sentence(&code, feature)));
+            out.push(format!("- {}: {}", said(&c[f::CRITERION_ID]), sentence(&code, feature, verified)));
             listed.push(code);
             left += 1;
         }
     }
     let overall = strings(&verdict[f::REASONS]).into_iter().filter(|code| !listed.contains(code));
     for code in overall.chain(strings(&release[f::REASONS])) {
-        out.push(format!("- {}", sentence(&code, feature)));
+        out.push(format!("- {}", sentence(&code, feature, verified)));
         left += 1;
     }
     if left == 0 {
@@ -160,6 +200,10 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         String::new(),
         format!("- project {}, task {}, request {request_id}", plan.project, plan.task_id),
         format!("- criteria version {}", ledger.locked.revision),
+        environment_line(ledger),
+    ]);
+    out.extend(ci_lines(ledger, verdict));
+    out.extend([
         format!("- verdicts: `.bee/{}`", f::VERDICT_FILE),
         format!("- events: `.bee/{}`", store::EVENT_FILE),
         format!("- run records: `.bee/{RUN_DIR}/`"),

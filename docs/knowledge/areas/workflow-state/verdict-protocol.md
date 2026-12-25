@@ -12,7 +12,7 @@ bee:
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md, docs/history/behavior-acceptance/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
   anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, .bee/verify/acceptance/run-journeys, .bee/verify/acceptance/journeys/cases.py, .bee/verify/acceptance-web/run-web-journey]
-  verified_at: 2026-12-18
+  verified_at: 2026-12-25
 ---
 
 # Workflow State — bee verdict check and the bee-verdict/1 protocol
@@ -55,6 +55,8 @@ The caller must not be able to talk its way to `verified`. Bee reads evidence it
 The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract: acceptance-cli. These points are the why, and the choices the contract leaves open.
 
 - A second verdict system was rejected: plans and runs extend `bee verdict`, so there is one decision path.
+- Proof that cannot be opened is no proof, so a `pass` with a dropped evidence path leaves its criterion at `dangling_evidence` (D5). Open limit: a journey that names no evidence at all still passes.
+- The report reads CI states from the stored verdict and does not call CI again, so it shows what was read when the build was judged. That read is separate from the one that decides the `ci` criterion, so a check that changes between the two can show another state.
 - The build under test must not supply its own journey. The runner writes the locked bytes over the checkout, and also removes a file that the build added inside a locked harness folder. A planted module there could shadow an import of the journey. Cost: a helper that a later feature puts in that folder needs a new lock.
 - Each journey gets its own checkout, results file and evidence folder, so one journey cannot write the results or evidence of another.
 - Logs, results and evidence are first written to a scratch folder outside the store, so unredacted text never lands under `.bee/`.

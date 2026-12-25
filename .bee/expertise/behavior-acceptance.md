@@ -193,6 +193,8 @@ shell. A journey that tests a built program builds it from that worktree.
 - `outcome` is `pass`, `fail` or `skip`.
 - Write one line for each case that the plan names. A case with no line did not
   run. A case with two lines never passes.
+- Each case names its evidence, and a path that leaves the evidence folder fails
+  the case.
 - Do not put secrets or personal data into logs or evidence.
 
 ## Report form

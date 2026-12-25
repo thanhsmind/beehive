@@ -354,7 +354,12 @@ impl Collected {
                 continue;
             }
             let mut evidence = Vec::new();
-            for item in row.get("evidence").and_then(Value::as_array).into_iter().flatten() {
+            let named: Vec<&Value> = match row.get("evidence") {
+                None | Some(Value::Null) => Vec::new(),
+                Some(Value::Array(items)) => items.iter().collect(),
+                Some(other) => vec![other],
+            };
+            for item in named {
                 let kept = item.as_str().and_then(|path| inside(scratch, path)).and_then(|rel| {
                     let bytes = std::fs::read(stored.join(&rel)).ok()?;
                     Some(json!({"path": format!("{shown}/{}", rel.to_string_lossy()), "sha256": digest(&bytes)}))
@@ -488,7 +493,7 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
         "criteria_revision": locked.revision,
         "plan_sha256": locked.plan_sha256,
         (f::EXECUTOR): EXECUTOR,
-        "environment": {"os": std::env::consts::OS, "arch": std::env::consts::ARCH, (f::BEE_VERSION): env!("CARGO_PKG_VERSION")},
+        "environment": {"os": std::env::consts::OS, "arch": std::env::consts::ARCH, (f::BEE_VERSION): crate::version::BEE_VERSION},
         "started_at": started_at,
         "finished_at": now(),
         "journeys": ran,

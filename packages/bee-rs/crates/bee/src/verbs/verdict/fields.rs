@@ -144,6 +144,7 @@ pub const HISTORY: &str = "history";
 pub const REFUSED_RESULTS: &str = "refused_results";
 pub const CASES: &str = "cases";
 pub const CASE: &str = "case";
+pub const CI_CHECKS: &str = "ci_checks";
 pub const RUN_ID: &str = "run_id";
 
 pub const EXIT_CODE: &str = "exit_code";
