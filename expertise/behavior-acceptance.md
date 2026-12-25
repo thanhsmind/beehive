@@ -2,8 +2,8 @@
 
 Read this guide when `.bee/config.json` sets `acceptance.mode` to `observe` or
 `enforce`. It tells each role how to prove the result that the user needs.
-Two sections apply in every mode: "Which risks count" and "Correct operation
-first".
+Three sections apply in every mode: "Which risks count", "Correct operation
+first" and "Three times to verify".
 
 ## Where to look
 
@@ -12,6 +12,8 @@ first".
 | Find if these rules apply | When it applies |
 | Decide if a risk deserves work | Which risks count |
 | Find the safe way before you add a rule | Correct operation first |
+| Choose the check for DEV, the merge or a release | Three times to verify |
+| Write the map data or the `verify` config | The map in the feature page |
 | Find who does what | The six steps |
 | Select the proof for a change | Journeys first |
 | Decide about a contract test | Contract tests |
@@ -36,7 +38,8 @@ first".
 | `observe` | This guide applies. Bee records the decision of the policy. The policy does not stop a merge. |
 | `enforce` | This guide applies. Bee stops a merge that is not `verified`. Only the owner sets this value. |
 
-"Which risks count" and "Correct operation first" apply in every mode.
+"Which risks count", "Correct operation first" and "Three times to verify"
+apply in every mode.
 
 When this guide applies:
 
@@ -82,7 +85,7 @@ details in the project.
 
 | Need | Default way | What code must guarantee |
 |---|---|---|
-| Prove a feature | Use the verification skill of the project. Choose the entry points from its feature map. Run the fast drive for the scope. | Each criterion is compared with the real result of each entry point. A `green:live` line that the worker wrote is not sufficient. |
+| Prove a feature | Use the verification skill of the project. Choose the entry points from its feature map. Use the check of the time: "Three times to verify". | Each criterion is compared with the real result of each entry point. A `green:live` line that the worker wrote is not sufficient. |
 | Create, reset and remove test data | The runner gives a scratch area and removes it at the end. The agent uses the run id that the runner gives. | Ownership is checked, writes are limited, and no free path is ever a target of removal. |
 | A tool refuses an operation | Give the reason, the allowed scope and the nearest legal way, if one exists. | Each way to call it has the same limit on its effect. |
 
@@ -100,13 +103,104 @@ the data unchanged and report the cause.
 
 An easy API does not replace the minimum access right for a dangerous action.
 
+## Three times to verify
+
+This section applies in every mode. It is the one home of this rule.
+
+| Time | Who | What | Stop |
+|---|---|---|---|
+| DEV, quick | Worker | The cheapest check that shows the changed part: the real command on sample data, one request, one action in an app that already runs, a contract, the reproduced bug, or a static check for structure and text. `bee verify quick`, or the command by hand when the map has no data. | A local result and the list of what is open. |
+| Before the merge, affected | Leader and independent verifier | `bee verify affected --base <ref>` on the integrated candidate. It plans again from the real diff, shares equal checks between cells and runs the missing part. A targeted end-to-end check runs only when the map, a serious risk or the project asks for it. This duty does not wait for a nightly run. | `verified`, `rejected` or `unverified`. |
+| On a schedule that exists and before a release, full | Verifier | `bee verify full`. `bee-verify-upkeep` is a different job: it corrects the map and never the verdict of a build. | A result for each feature. |
+
+**The DEV rule.** By default, DEV runs no end-to-end check, stack start, clone,
+reinstall, worker start or full suite. A missing map, a failed quick check or a
+new edit does not change this. When only such a check can prove the result,
+record it as open for affected. The user can ask for an early run at any time,
+and a project rule for this step is binding; then record the reason, the scope
+and the cost. Existing tests and mandatory checks stay. A quick pass proves only
+what it showed, so also look at the old output.
+
+### The map in the feature page
+
+A page `.bee/verify/verify-app/features/<feature>.md` can hold one fence with
+the info string `json bee-map`. The other sections of the page stay. The feature
+is the file name; `README.md` is no feature. Only the behavior `id` is
+necessary. A missing field is a named gap.
+
+```json
+{"paths":["src/approve/**"],"depends_on":["src/permissions/**"],
+ "behaviors":[
+  {"id":"list","line":"Approve button in the list","criteria":["AC-01"],"result":"one approval is stored","risk":"high",
+   "e2e":{"when":["src/recover/**"],"why":"only a real crash shows the resume"},
+   "checks":[
+    {"id":"list-json","method":"command","run":"node bin/app.js list --json",
+     "expect":[{"exit":0},{"json":"/0/id","equals":"w1"}],
+     "observe":"each worker has an id and a state",
+     "cost":{"secs":2,"starts":[]},"timeout_secs":10,"ready":null,"reset":"none","stage":"affected"}]}]}
+```
+
+| Field | Meaning |
+|---|---|
+| `paths`, `depends_on`, `e2e.when` | Globs, with the rules of `scope`. A behavior without `paths` uses those of the page. |
+| `line` | The text of an entry point below `How to get to it`. |
+| `criteria`, `result`, `risk`, `observe` | Text for the plan and the prompt. `risk` is `low`, `medium` or `high`. |
+| `method` | `command`, `request`, `ui`, `contract`, `static` or `e2e`. |
+| `cost` | `secs` and `starts`; without both the cost is unknown. `starts` words: `install`, `clone`, `build`, `stack`, `worker`, `e2e`, `full_suite`, `network`. Bee also reads the command and the scripts that it calls. |
+| `expect` | `exit`, `json` with `equals`, `contains`, `absent`, `same_as`. Exit 0 alone gives `unjudged`; only for `static` is the exit code the contract. |
+| `ready` | A probe for an app that already runs. Bee never starts the app. |
+| `reset` | Text for the agent. Bee never runs it. |
+| `stage` | `affected` (default) or `full`. |
+
+- An unknown key, method, stage or `starts` word, a double id or a bad glob
+  makes the page `invalid`. The result names the page and the cause.
+- Quick does not run a check with the method `e2e`, an unknown cost, or a cost
+  that starts an install, a clone, a stack, a worker, an end-to-end run or a
+  full suite. A project rule for the stage quick, or `--check` with `--reason`,
+  is the exception.
+- Affected runs the `affected` checks of each hit behavior. It runs an `e2e`
+  check when a changed file matches `e2e.when`, or when `e2e.when` is absent,
+  `risk` is `high` and the changed file matches the behavior directly.
+- A change that makes the map weaker does not lower its own duty
+  (`map_weakened`). Affected then needs `--accept-map-change "<reason>"
+  --approved-by <name>`.
+
+**Project config.** `verify` in `.bee/config.json` is optional:
+`budget.quick_secs` (default 30), `budget.affected_secs` (default 180) and
+`required`, a list of `{"id","stage","run","expect","cost","timeout_secs","when"}`
+with the stage `quick`, `affected` or `full`. Another key gives
+`invalid_config`. A required item without `expect` is `unjudged`. Output that
+shows zero tests is not a pass.
+
+### Verify commands and results
+
+| Command | Effect |
+|---|---|
+| `bee verify impact [--stage quick\|affected\|full] [--base <ref>]` | Prints the plan. Runs nothing and writes nothing. |
+| `bee verify quick` | Runs the selected cheap checks in the present checkout. |
+| `bee verify affected --base <ref> [--request-id <id>]` | Runs the missing duties on the committed candidate. It runs the tests of `bee test --affected` and writes the same record. |
+| `bee verify full` | Runs each check of each page, and `drive --full` for the pages with no block. |
+| `bee verify upkeep` | Reads the map and the newest full result. Writes nothing. |
+
+| Result | Meaning |
+|---|---|
+| `local_pass`, `local_incomplete`, `local_fail` | Quick. A local result, never an acceptance. |
+| `verified`, `rejected`, `unverified` | Affected and full. |
+| `clean`, `regression`, `changes_needed` | Upkeep. |
+
+- When the full suite is only the fallback of the test selection, affected does
+  not start it. The duty `tests` is then missing with
+  `full_suite_not_requested`. `--with-full-tests <reason>` starts it.
+- A cap stores the open duties in `trace.verify` and says that the result is
+  local.
+
 ## The six steps
 
 | Step | Who | Necessary output |
 |---|---|---|
 | 1. Fix the request | The leader | The goal, the scope, the criteria revision and one result that a person can observe for each criterion id. Solve each contradiction before the code. |
 | 2. Plan the verification | A Verifier who does not write the code | The journeys, the probable failures, the test data and the necessary contracts, from the original request. The Verifier stores the expected results before they see the code. |
-| 3. Do the work | The coding agent | The change in a worktree, the commit, the start procedure and the open risks. The agent can try the change. The agent does not give itself a `verified` result. |
+| 3. Do the work | The coding agent | The change in a worktree, the commit, the start procedure and the open risks. The agent runs the quick check and lists the open duties. The agent does not give itself a `verified` result. |
 | 4. Verify | The Verifier and the runner | The exact build in a clean environment, one run of the plan, the actual results and the evidence for each criterion. |
 | 5. Decide | The leader | `verified`, `rejected` or `unverified` from the trusted runner, after a check of the CI result and the version. |
 | 6. Accept and release | A person with that right in the project | The UAT decision, the release conditions, a gradual start, the monitoring and the decision to keep or to remove the change. |
@@ -125,8 +219,9 @@ An easy API does not replace the minimum access right for a dangerous action.
 ## Journeys first
 
 A journey is an end-to-end run through the real entry of the user: web, CLI,
-API, bot or worker. It is the default proof. Each important criterion needs one
-result that the user or a consumer system can check. One journey can prove many
+API, bot or worker. It is the proof before the merge for a criterion that needs
+it, not the default for each change. Each important criterion needs one result
+that the user or a consumer system can check. One journey can prove many
 criteria. Add failure cases for their real effect, for example a double request,
 lost data or a wrong permission.
 
@@ -138,9 +233,10 @@ lost data or a wrong permission.
 | Refactor with the same behavior | Run the existing journeys that the change affects. Do not add a test because you made a new class. When the change moves stored data, also let the new build read a store that the old build wrote. Keep the old build in the harness for that journey. |
 | Document, research or plan | Verify the delivered document, its sources and its content criteria. When you plan, record why a journey does not apply. |
 
-Run the affected journeys on each change. Before a release, run the core
+Run the affected journeys before the merge. Before a release, run the core
 journeys of the project on the exact release build. If you do not know the
-affected area, run all core journeys. Use separate data for each run. For an
+affected area, name the gap; the result is then `unverified`. Use separate data
+for each run. For an
 external service, use its real sandbox if one exists. Record each simulated
 boundary and each part that you did not verify.
 
@@ -189,6 +285,9 @@ journeys.
 | `state_not_reset` | The journey could not reset the state before the case. |
 | `policy_changed` | The pass or the verdict comes from another policy. |
 | `scope_not_planned` | A changed file matches no `paths` of `scope`. |
+| `duty_missing` | A duty of the map has no case in the plan and no passed `bee verify affected` result of this commit. |
+| `duty_failed` | A `bee verify affected` run of this commit shows a confirmed failure. The verdict is `rejected`. |
+| `map_gap` | A gap of the map is open, and one page or more has a block. |
 | `scope_unreadable` | Bee cannot compare `base` with the build. |
 | `limit_reached` | The run passed a limit of `acceptance.limits`. |
 | `not_reclaimed` | A scratch folder stays. No case of that run passes. |

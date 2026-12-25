@@ -42,8 +42,7 @@ a spike.
    the option nobody asked for is the one a narrow ask would never have
    surfaced.
 6. Verify on the matching surface. For a visual decision, screenshot each
-   variant and drive the interaction, through the project's `verify-app` skill
-   when the project has one, otherwise through the real interface itself; the
+   variant and drive the interaction in the cheapest running form of it; the
    eye is the test. For a behavioral or timing decision, observe the thing you
    are deciding by logging the timing, printing the output or watching the
    render. The observation is the test here, not an assertion, because an

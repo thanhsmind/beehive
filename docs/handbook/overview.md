@@ -142,7 +142,9 @@ ungated, but a capped cell whose report carries no valid proof line refuses
 the close/merge door by name, naming the cell. There are no per-cell proof tiers, no
 `change_class × lane` matrix, no red-first evidence flags; coverage judgment
 survives as craft in `.bee/expertise/tests.md`, enforced by review, not by a
-cap door.
+cap door. Which check runs when — quick in DEV, affected before the merge, full
+on a schedule and before a release — is in
+`.bee/expertise/behavior-acceptance.md` ("Three times to verify").
 `commands.verify` is retired.
 
 **Capture is deferred, never dropped.** A green `bee close` records capture as

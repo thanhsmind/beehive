@@ -1710,6 +1710,7 @@ pub(crate) fn prompt_body_for(
             ("knowledge_rules", &knowledge_rules),
             ("role_build", role_build),
             ("role_test", role_test),
+            ("verify_plan", ""),
         ],
     ))
 }

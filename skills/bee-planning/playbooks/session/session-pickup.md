@@ -33,8 +33,8 @@ check and burns context. Resist the urge to re-derive; read.
    playbook ends here and the routed situation owns the rest, so the two never
    restate each other.
 5. Verify the inherited claims against the original goal on the real artifact,
-   driven through the project's `verify-app` skill when it has one, otherwise
-   through the real interface (`bee-principle-prove-it-works`). A passing prior
+   by the cheapest real operation that shows each claim
+   (`bee-principle-prove-it-works`). A passing prior
    self-report is not the proof:
    the prior agent graded its own work.
 

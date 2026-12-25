@@ -21,7 +21,8 @@ orchestrator's own session.
 - A capped cell whose `trace` carries `{outcome, files_changed, deviations,
   tests}` — `tests` is the proof line the worker records at cap,
   `<command> — <result> — <scope reason>`; `bee close`/`bee worktree merge`
-  check that recorded proof and run nothing themselves.
+  check that recorded proof and run nothing themselves. The worker runs cheap
+  checks only; what needs a wider run is an open duty for the tester.
 - **One commit per cell**: the subject describes the change in imperative mood, and
   the cell id rides the last line of the body.
 - Exactly one status token, first thing in the final message.
