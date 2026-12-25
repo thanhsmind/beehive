@@ -164,9 +164,9 @@ adds a `state-<label>/` folder holding the sandbox's `.bee/state.json`,
 Proof standards:
 
 - **Drive the real user path.** Run the verb a user runs. Do not hand-write
-  `.bee/*.json` to reach a state — that proves the fixture, not bee. (The Rust
-  integration tests already do fixture-shaped setup; this skill exists to cover
-  what they do not.)
+  `.bee/*.json` to reach a state — that proves the fixture, not bee. (The core
+  journeys in `.bee/verify/core/` hold the critical refusals; this skill exists
+  to cover what they do not.)
 - **Capture the action and the resulting state.** A `cells cap` that exits 0 is
   half a proof. Snapshot `.bee/cells/<id>.json` and show `status: "capped"` with
   the recorded proof line on `trace.report.tests`.

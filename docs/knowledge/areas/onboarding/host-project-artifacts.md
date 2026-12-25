@@ -304,7 +304,8 @@ not thereby agreed that every future commit should become slower.
 - `.bee/config-sample.json` — the annotated, copyable configuration reference
   (one top-level `_doc` object, and inline notes inside each section); `.bee/config-sample-cli-executors.json` —
   full external-command executor examples; scripts/tests/test_config_samples_safe.mjs (retired with the Node runtime, 2026-08-02)
-  keeps both inert (never diffs against the live `.bee/config.json`).
+  kept both inert (it never compared them with the live `.bee/config.json`); no
+  automatic check does now.
 
 - Verification skill pair and the copy-only render: skills `bee-verifying` and
   `bee-verify-upkeep`; project source `.bee/verify/<name>/`, rendered to the

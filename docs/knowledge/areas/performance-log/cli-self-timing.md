@@ -50,5 +50,6 @@ authority:
   because every CLI invocation appends a timing line; both then exempted
   `.bee/logs/**` as a directory-scoped convention, and the compact-check
   exemption had a negative control that proved that a genuine state
-  mutation turned the check red. Both guards are gone; a new one must keep
-  the same exemption.
+  mutation turned the check red. Both old guards are gone.
+  Core `K5-onboard` checks now that a second onboard changes no file, and it
+  leaves out `.bee/logs`. No automatic check covers the compact-check control.

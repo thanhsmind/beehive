@@ -36,8 +36,9 @@ bee:
   g22-1): `bee dispatch prepare --runtime <r> --kind cell|gather|reviewer|advisor`
   emits the guard-conformant payload (tier marker anchored exactly where the
   guard checks; pinned agent types from the guard's own map), a dispatch id,
-  and the economics block. The guard's decision core is an exported pure
-  function (`evaluateDispatch`) that the hook calls. A test of
+  and the economics block. The guard's decision core is two functions of
+  `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` that the hook calls:
+  `evaluate_codex_spawn` and `evaluate_claude_dispatch`. A test of
   prepare's output must run it against the real guard, never a copied regex; the
   tests that did so are gone.
   Prepare surfaces tier refusals verbatim (a cli-shaped slot stays
@@ -179,4 +180,4 @@ bee:
   (`packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs)); `prepareDispatch`'s
   native branch and `deriveEconomics`'s `native-requested` status share
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` (formerly packages/bee/lib/dispatch-prepare.mjs) with R8's
-  `evaluateDispatch`.
+  guard functions (formerly `evaluateDispatch`).

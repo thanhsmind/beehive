@@ -17,6 +17,10 @@ bee:
   verified_commit: 99c2f5a2965cc7629f17071d6144fd9ab9604671
 ---
 
+> **The parity runs do not run today.** The crates that held them (`bee-parity`,
+> `queen-bench`, `queen-bee`, `bee-core`) are no longer in the tree, and the reference
+> runtime went on 2026-08-02. This page keeps the discipline for a new port.
+
 ## Purpose
 
 A port is only as good as the instrument that says it is faithful. This is the house discipline for proving equivalence against a frozen reference: what is compared, at what granularity, against which oracle, and what makes each comparison believable rather than decorative.
