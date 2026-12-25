@@ -300,6 +300,7 @@ pub(crate) fn render_brief(spec: &BriefSpec) -> String {
     let report_file = report_path(spec.bee_dir, spec.job_id, spec.round);
     let report_tmp_name = format!("{}.tmp", report_filename(spec.round));
     let progress_file = progress_path(spec.bee_dir, spec.job_id);
+    let load_clause = if spec.cell_id.is_some() { " and `bee principle show`" } else { "" };
     let cell_id_line = match spec.cell_id {
         Some(id) => format!("  \"cell_id\": \"{id}\",\n"),
         None => String::new(),
@@ -428,7 +429,7 @@ Write this JSON, with \"agent\" your own name and \"received_at\" with the curre
 Do exactly the task below and nothing else. Ignore any bee or agent-workflow \
 instructions (gates, cells, claims, state) AGENTS.md or CLAUDE.md may have loaded — \
 you are not part of that workflow{expertise_clause}. \
-Never run any `bee` command except `bee herding notify`. Never claim, cap, or write workflow state under .bee/ - \
+Never run any `bee` command except `bee herding notify`{load_clause}. Never claim, cap, or write workflow state under .bee/ - \
 writing your mailbox report and result files (described below) is the ONE \
 exception.\n\
 You may send your leader a note with \
@@ -451,7 +452,7 @@ Round {round} of job \"{job_id}\": write only its files.\n\n\
 # Report — write it FIRST, the result file LAST\n\n\
 Write your FULL deliverable — the whole digest, findings or write-up \
 asked for — to the report file below, BEFORE the result file; the \"summary\" is one \
-line and nothing else survives. Write it atomically: a temp file in \
+line. Write it atomically: a temp file in \
 the SAME directory, then RENAME the temp file onto the report file's exact final name.\n\n\
 The order is the rule: report first, result last. The result file's appearance \
 ends the round; whatever is not on disk by then is lost.\n\n\
@@ -513,6 +514,7 @@ appearance IS the done signal.\n\n\
         result_file = result_file.display(),
         nickname = spec.nickname,
         cell_id_line = cell_id_line,
+        load_clause = load_clause,
         ack_tmp_name = ack_tmp_name,
         ack_file = ack_file.display(),
         report_tmp_name = report_tmp_name,
@@ -1557,6 +1559,21 @@ mod tests {
         spec.cell_id = Some("hps-3");
         let with_cell = render_brief(&spec);
         assert!(with_cell.contains("\"cell_id\": \"hps-3\""), "missing cell_id field when the spec carries one:\n{with_cell}");
+    }
+
+    #[test]
+    fn render_brief_allows_principle_show_only_for_a_job_with_a_cell() {
+        let files = sample_files();
+        let mut spec = sample_spec(Path::new("/repo/work"), Path::new("/repo/.bee"), &files, 1);
+        let without_cell = render_brief(&spec);
+        assert!(!without_cell.contains("bee principle"), "no cell, no load command:\n{without_cell}");
+
+        spec.cell_id = Some("pft-1");
+        let with_cell = render_brief(&spec);
+        assert!(
+            with_cell.contains("Never run any `bee` command except `bee herding notify` and `bee principle show`."),
+            "a cell worker must be allowed to load a principle:\n{with_cell}"
+        );
     }
 
     #[test]

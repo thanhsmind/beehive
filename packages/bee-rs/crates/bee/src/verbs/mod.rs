@@ -23,6 +23,7 @@ pub mod blind;
 pub mod capture;
 pub mod ci_group;
 pub mod deep_verify;
+pub mod principle_group;
 pub mod verdict;
 pub mod cells;
 pub mod config;
@@ -199,6 +200,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(code);
     }
     if let Some(code) = skillstation_group::try_native(args, t0) {
+        return Some(code);
+    }
+    if let Some(code) = principle_group::try_native(args, t0) {
         return Some(code);
     }
     if let Some(code) = upkeep_group::try_native(args, t0) {

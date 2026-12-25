@@ -200,6 +200,41 @@ fn backticked(item: &str) -> Option<&str> {
     (!id.is_empty()).then_some(id)
 }
 
+include!(concat!(env!("OUT_DIR"), "/principle_texts.rs"));
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PrincipleText {
+    pub(crate) body: String,
+    pub(crate) apply_when: String,
+}
+
+pub(crate) fn principle_text(id: &str) -> Option<PrincipleText> {
+    PRINCIPLE_FILES.iter().find(|(known, _)| *known == id).map(|(_, raw)| parse_text(raw))
+}
+
+pub(crate) fn principle_ids() -> impl Iterator<Item = &'static str> {
+    PRINCIPLE_FILES.iter().map(|(id, _)| *id)
+}
+
+fn parse_text(raw: &str) -> PrincipleText {
+    let text = raw.replace("\r\n", "\n");
+    let (front, body) = text
+        .strip_prefix("---\n")
+        .and_then(|rest| rest.split_once("\n---\n"))
+        .unwrap_or(("", &text));
+    let description = front
+        .lines()
+        .find_map(|l| l.strip_prefix("description:"))
+        .map(|d| d.trim().trim_start_matches('"'))
+        .map(|d| d.strip_suffix('"').unwrap_or(d).replace("\\\"", "\""))
+        .unwrap_or_default();
+    let apply_when = match description.split_once(". ") {
+        Some((first, _)) => format!("{first}."),
+        None => description,
+    };
+    PrincipleText { body: body.trim().to_string(), apply_when }
+}
+
 pub(crate) fn route_is_session_owned(session_bound: bool, lane_records: usize) -> bool {
     session_bound || lane_records == 0
 }
@@ -578,6 +613,24 @@ mod tests {
             let lines = principle_lines(dir.path(), Some("feature"), &Hints::default());
             assert_eq!(principle_slugs_shown(&lines).len(), 7, "cap {invalid}: {lines:?}");
             assert!(lines.last().unwrap().starts_with("  - 2 more of this class"), "cap {invalid}: {lines:?}");
+        }
+    }
+
+    #[test]
+    fn a_principle_text_has_no_frontmatter_and_lf_line_ends() {
+        let text = parse_text(
+            "---\r\nname: x\r\ndescription: \"Apply when you say \\\"go\\\". Then more.\"\r\n---\r\n\r\n# Title\r\n\r\nBody.\r\n",
+        );
+        assert_eq!(text.body, "# Title\n\nBody.");
+        assert_eq!(text.apply_when, "Apply when you say \"go\".");
+    }
+
+    #[test]
+    fn every_indexed_principle_has_an_embedded_text() {
+        for row in parse_principles(BUILT_IN_INDEX) {
+            let text = principle_text(&row.slug).unwrap_or_else(|| panic!("no text for {}", row.slug));
+            assert!(text.body.starts_with("# "), "{}: {}", row.slug, text.body);
+            assert!(text.apply_when.starts_with("Apply "), "{}: {}", row.slug, text.apply_when);
         }
     }
 }
