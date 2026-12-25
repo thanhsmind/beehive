@@ -996,6 +996,13 @@ fn design_role_target(repo_root: &Path, onboarding: Option<&Value>) -> Option<(R
     (!runtimes.is_empty()).then_some((source, runtimes))
 }
 
+fn retired_description_target(repo_root: &Path) -> Option<(RosterSource, Vec<String>)> {
+    let source = roster_source(repo_root)?;
+    let mut table = source.object.get(source.table)?.as_object()?.clone();
+    let roles = T::renew_role_descriptions(&mut table);
+    (!roles.is_empty()).then_some((source, roles))
+}
+
 fn known_design_packs(recorded: Option<&Value>) -> Vec<String> {
     let named = recorded.and_then(Value::as_array);
     T::DESIGN_PACKS
@@ -1174,6 +1181,14 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         m.insert("path".into(), json!(source.path));
         m.insert("table".into(), json!(source.table));
         m.insert("runtimes".into(), json!(runtimes));
+        plan.push(Value::Object(m));
+    }
+    if let Some((source, roles)) = retired_description_target(repo_root) {
+        let mut m = Map::new();
+        m.insert("action".into(), json!("renew_role_descriptions"));
+        m.insert("path".into(), json!(source.path));
+        m.insert("table".into(), json!(source.table));
+        m.insert("roles".into(), json!(roles));
         plan.push(Value::Object(m));
     }
     if let Some(packs) = &opts.design_packs {
