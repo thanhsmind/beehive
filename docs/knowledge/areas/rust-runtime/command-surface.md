@@ -135,8 +135,8 @@ bought a smaller help output at the price of a blind guard.
   handler demands.** A handler that requires more than the registry declares
   costs twice: the help surface prints no required marker for those
   arguments, and the dispatcher's own missing-argument branch can never fire
-  for them. The declaration is pinned to the handler's own list by a
-  contract test, so the two cannot drift apart
+  for them. The contract test that held the declaration to the
+  handler's own list was removed on 2026-12-25, so compare the two by hand
   (backlog-add-honest-refusal D1, 2026-08-21).
 - R10 — **A flag a handler accepts is declared on BOTH registry entries the
   verb answers to.** A flow verb is an alias, so one handler is reachable under

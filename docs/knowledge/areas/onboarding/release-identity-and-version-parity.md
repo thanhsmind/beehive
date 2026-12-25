@@ -139,9 +139,8 @@ disagree.
   `blocked_no_source` semantics as before the re-anchor. A synced projection
   (`.claude/skills`, `.agents/skills`) still never carries the engine itself —
   running it from a projection-shaped root still classifies as
-  `rendered_projection` and still blocks with `blocked_no_source`, now pinned
-  against the new engine location by the rewritten split-brain regression
-  suite.
+  `rendered_projection` and still blocks with `blocked_no_source`, which no
+  automatic check pins since 2026-12-25.
 - **R21 (not yet implemented — installer-version-parity-1-3-1)** — An install
   has one release version across its authoritative source, enabled package,
   project runtime, and every project-local assistant capability copy. Every

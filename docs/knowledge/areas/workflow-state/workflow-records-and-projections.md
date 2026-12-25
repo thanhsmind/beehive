@@ -52,8 +52,8 @@ stays fail-open for display, skipping and reporting an unreadable entry
 rather than aborting the whole listing. The module that owns this record
 imports only Node builtins plus the filesystem/lock utilities — never
 `claims.mjs` or `state.mjs` — so it can never read a session record and can
-never acquire the `sessions` lock; this is a structural guarantee proven by a
-static source-scan test, not a convention to remember, and it is exactly what
+never acquire the `sessions` lock; this is a rule of structure, which no
+automatic check holds since 2026-12-25, and it is exactly what
 makes the lock-order rule in `holds-and-the-coordination-lock.md` (a
 `sessions` lock and a `workflow:<id>` lock never held together) impossible to
 violate by accident from this side. What each actor observes: every reader
@@ -98,7 +98,7 @@ byte-identical, until a workflow record exists to project from — a repo that
 has never touched slice 2 sees no behavior change at all. Lane projections
 are fully authoritative: every lane mutation now routes through
 `updateWorkflow` + `rebuildLaneProjection` rather than writing the lane file
-directly — "record wins" self-heal, proven by a drift test (write a workflow
+directly — "record wins" self-heal, proven by a drift test that was removed on 2026-12-25 (write a workflow
 record, corrupt or delete its lane projection, rebuild, and the projection
 comes back matching the record, not the other way around). The default
 `state.json` projection carries one extra safety gate beyond "project the
@@ -374,8 +374,8 @@ every pre-trun-1 record — reads back deriving `state` from its existing
 `approved` boolean, so an existing repo never mis-gates on upgrade. An
 unknown `state` or `actor` value refuses with a typed error and writes
 nothing, mirroring the existing `WORKFLOW_MISSING`/`WORKFLOW_CORRUPT`
-discipline. **One divergence is intended and stays intended, now pinned by
-a test:** the RECORD entry's `approved` stays `true` after a `plan-rev
+discipline. **One divergence is intended and stays intended; no
+automatic check pins it since 2026-12-25:** the RECORD entry's `approved` stays `true` after a `plan-rev
 bump` invalidates it — only the *projected* boolean
 (`workflowGatesToApprovedGates`, R66 above) reads `false`, because
 plan-rev staleness is a projection-layer fact, not a record-layer one; the
@@ -754,7 +754,7 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   rather than defaulting silently (multisession-native D1).
 - R63 — The workflow-record module never imports `claims.mjs` or `state.mjs`
   and can therefore never acquire the `sessions` or legacy `state` locks — a
-  structural guarantee proven by a static source-scan test, not a convention
+  rule of structure that no automatic check holds since 2026-12-25
   (multisession-native D1, advisor condition C4).
 - R64 — Starting a feature performs three separate, non-nested lock
   transactions — an idempotent legacy-pipeline seed, the unchanged legacy

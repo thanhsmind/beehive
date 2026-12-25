@@ -104,10 +104,9 @@ capable of denial).
   checkpoint handler unchanged and propagates that handler's exit status back
   as its own, rather than always reporting success (hardening-1-7-10,
   refining codex-command-windows cell 1's original shape). The contract test
-  for this command executes the real, rendered command string from a nested
-  working directory rather than only asserting on its literal text, so a
-  regression in the git-root resolution itself would fail the suite, not just
-  a text-shape check. The Windows form exists only
+  that ran the real, rendered command string from a nested working directory
+  was removed on 2026-12-25, so no automatic check finds a regression in the
+  git-root resolution now. The Windows form exists only
   on the second runtime's source-repository target: packaged (plugin)
   projections and all first-runtime projections are byte-unchanged by its
   rendering (codex-command-windows cell 1).
@@ -146,8 +145,8 @@ capable of denial).
   root itself before anything else, so it behaves identically whether the
   session's cwd is the project root or a nested directory; it contains no
   dollar sign, percent sign, or backtick, so cmd.exe and PowerShell parse it
-  identically; and its own contract test runs the real rendered command from
-  a nested cwd rather than only checking its literal text (R8a;
+  identically. Prove a change by running the real rendered command from
+  a nested cwd, because no automatic check does it since 2026-12-25 (R8a;
   hardening-1-7-10).
 
 ## Edge Cases Settled

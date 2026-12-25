@@ -112,8 +112,8 @@ open.
   2026-08-04).
 - The skill answer (B51/R102): `--skill-answer` is declared on `capture add` in
   `packages/bee-rs/crates/bee/src/generated/registry_payload.json` (hand-edited —
-  no generator exists) and pinned by `PINNED_FLAG_COUNT` 181 in
-  `packages/bee-rs/crates/bee/src/catalog.rs`. The door itself is
+  no generator exists). The count of flags that pinned it was removed on
+  2026-12-25. The door itself is
   `skill_answer_refusal` in
   `packages/bee-rs/crates/bee/src/verbs/capture.rs`, called from `run_add`
   after the store-root preamble (the ownership read needs the root) and before

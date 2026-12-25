@@ -257,8 +257,8 @@ at all, so neither the closing record nor the empty-fleet verdict reaches them.
   write sides are in `packages/bee-rs/crates/bee/src/herding/wave.rs`.
 - The two live-pane listers and the transport switch between them are
   `live_pane_ids_via_herdr`, `live_pane_ids_via_tmux` and `live_pane_ids` in
-  that same `wave.rs`; the parse half of each is a pure function pinned by
-  tests with no multiplexer binary anywhere.
+  that same `wave.rs`; the parse half of each is a pure function that needs
+  no multiplexer binary. Its tests were removed on 2026-12-25.
 - The two wave backends are `packages/bee-rs/crates/fleet/src/backend/herdr.rs`
   and `packages/bee-rs/crates/fleet/src/backend/tmux.rs`, chosen by
   `wave.rs`'s `run_wave_for_transport`; the shared classifier is

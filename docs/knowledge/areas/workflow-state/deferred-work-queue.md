@@ -42,20 +42,18 @@ is ignored (first wins). This cell built the queue and its verbs only —
 **not** migrated or absorbed; CONTEXT.md's open question about whether the
 unified queue eventually absorbs them stays undecided.
 
-**Claiming one item is exclusive, proven by a real multi-process race, not an
-in-process one (D5, trun-8).** Trigger: two concurrent `bee deferred-queue
+**Claiming one item is exclusive (D5, trun-8).** A real multi-process race
+proved it; that test was removed on 2026-12-25 and nothing races this queue now. Trigger: two concurrent `bee deferred-queue
 claim` calls against the same item. What happens: the claim path follows
 `backlog.rs`'s append-then-fold critical section — a pre-lock fold as a cheap
 deterministic-refusal probe, `lock::acquire_store_lock_once` (the same
 O_EXCL-backed store lock every other mutating store in this crate contends
 on), a RE-fold under the lock as the actual race check, the append, then
 release — so only one process's re-fold can ever see the item as claimable
-and win the append. The proof is real OS child processes (never in-process
+and win the append. The proof was real OS child processes (never in-process
 async), an exact-count assertion that exactly one wins, and a NEGATIVE
-CONTROL that must itself produce a violation when exclusivity is removed —
-the same discipline `test_state_projection_race.mjs` set for the workflow
-projection lock (`workflow-records-and-projections.md`), so the suite cannot
-pass vacuously.
+CONTROL that had to produce a violation when exclusivity was removed, so the
+suite could not pass vacuously.
 
 **Reclaiming an already-claimed item needs BOTH conditions, never lease
 expiry alone (D5, trun-8, re-deriving `cells/claims.rs`'s pattern as a
@@ -135,8 +133,8 @@ found the gap the previous round's own count had missed.
   `files`, `reason`) is complete enough to execute with no session memory —
   the D5 acceptance bar (trun-8).
 - R121 — A claim is exclusive: two concurrent processes claiming the same
-  item produce exactly one winner, proven by a real multi-process race with
-  a negative control that must itself fail without exclusivity (trun-8).
+  item produce exactly one winner (trun-8). No automatic check races it since
+  2026-12-25.
 - R122 — An already-claimed item is reclaimable only when its lease has
   expired AND the claiming owner's session heartbeat is stale — lease
   expiry alone is never sufficient (trun-8, re-deriving `cells/claims.rs`'s

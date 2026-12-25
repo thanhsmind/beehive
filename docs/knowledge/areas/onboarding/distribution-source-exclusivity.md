@@ -149,8 +149,8 @@ the one carve-out.
   release/package hashing stays canonical-source bytes; the downgrade preflight
   stays version-based. Rendered targets carry provenance metadata and are
   refused as onboarding sources for ANY target — canonical or plugin source
-  required. Plugin routes ship committed per-runtime rendered trees, drift-
-  pinned to a test-time re-render of canonical.
+  required. Plugin routes ship committed per-runtime rendered trees. The
+  test that compared them with a new render of canonical was removed on 2026-12-25.
 
 ## Open Gaps
 

@@ -118,8 +118,9 @@ scheduler being introduced to watch for this.
 
 1. **The composing pass is a renderer, not a summarizer.** It may reorder, group
    and drop; it may never state a fact no stored entry carries (D8). This is the
-   rule the whole area exists to protect, and it is enforced by a test that
-   walks every word of a letter body against the words its entries carry.
+   rule the whole area exists to protect, and no automatic check
+   enforces it since 2026-12-25. The removed test walked every word of a letter
+   body against the words its entries carry.
 2. **The sentences are written at the moment of the event** (D8). Composition
    assembles sentences; it does not author them.
 3. **A subject is a validity rule.** One plain sentence, in the human's own

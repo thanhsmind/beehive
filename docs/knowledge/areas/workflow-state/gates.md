@@ -65,9 +65,10 @@ route. Refuses outside the main checkout.
 closed list; historical skill wording that used other names (e.g.
 "exploring-complete", "validated") is invalid at the record layer.
 
-**B2a — The hand-copied terminal-phase memberships are pinned to the
-vocabulary by a standing check.** Trigger: the verification chain runs. What
-is checked: the set of phases meaning no work is in flight is written out by
+**B2a — The hand-copied terminal-phase memberships must match the
+vocabulary.** No automatic check compares them since 2026-12-25, so compare
+them by hand when a phase changes. The removed check worked as follows.
+Trigger: the verification chain ran. What it checked: the set of phases meaning no work is in flight is written out by
 hand in six places under three different names, each place layering its own
 semantics on the shared list, and every one of those copies is asserted to
 agree with every other and with the closed vocabulary itself — the canonical

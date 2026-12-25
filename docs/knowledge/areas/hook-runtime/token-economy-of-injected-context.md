@@ -327,10 +327,10 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
   the read cap in `packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs`, reached
   from `packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs`; the prompt file in
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`; the report in
-  `packages/bee-rs/crates/bee/src/verbs/report_context.rs`. Find the contract tests with
-  `rg -n "handoff-record-fields|leader-read-cap|dispatch-prompt-out|report-context"` in the crate.
+  `packages/bee-rs/crates/bee/src/verbs/report_context.rs`. The contract tests of
+  these four parts were removed on 2026-12-25; no automatic check covers them now.
 - Tool call thrift: the multi-file `cat` in `leader_read_refusal` in
-  `packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs`; the batching rule in `packages/bee/LEADER.md` (Token efficiency block) and `packages/bee/playbooks/leader-detail.md`; the one-call-start rule in `packages/bee/LEADER.md` (Work in parallel block) only. Find the contract tests with `rg -n leader_read_multi_cat` in the crate.
+  `packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs`; the batching rule in `packages/bee/LEADER.md` (Token efficiency block) and `packages/bee/playbooks/leader-detail.md`; the one-call-start rule in `packages/bee/LEADER.md` (Work in parallel block) only. Their contract tests were removed on 2026-12-25; no automatic check covers them now.
 - Locked decisions: `docs/history/token-thrift/CONTEXT.md`,
   `docs/history/lean-context/CONTEXT.md` (D1),
   `docs/history/semantic-token-diet/CONTEXT.md` (D7–D9),

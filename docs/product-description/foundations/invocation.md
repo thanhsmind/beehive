@@ -114,7 +114,7 @@ Columns: before and after the verb's first side effect.
 
 ## Edge cases
 
-- The registry is hand-maintained, and the tests hold it to the binary both ways: every registry example must run, and every served shape must be advertised. What the tests do not catch is a *wrong* declaration — `capture add` declares no required parameters, so the catch-all refusal claims "required arguments are all present" when `--outcome` is missing.
+- The registry is hand-maintained, and no automatic check holds it to the binary since 2026-12-25: a registry example can stop running, and a served shape can stay unadvertised. A *wrong* declaration was never caught — `capture add` declares no required parameters, so the catch-all refusal claims "required arguments are all present" when `--outcome` is missing.
 - `bee --help --json` prints the porcelain surface as JSON; `--names` and `--all` compose with it. The `--names` form ends with a count line (`24 command(s) of 175`).
 - Four porcelain names are pure aliases (`route`→`state route`, `shape`→`intent set`, `gate`→`state gate`, `finish`→`cells finish`): identical behavior and flags, different name in the timing line.
 - An empty flag value is generally treated as absent, and flag values are trimmed with JavaScript's notion of whitespace — a compatibility inheritance from the retired Node implementation that surfaces only with exotic Unicode whitespace.

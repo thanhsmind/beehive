@@ -233,8 +233,8 @@ guess.
   (agent-activity-hook aah-4, 2026-08-22).
 - A permission prompt replaces a standing `waiting_input`; the sticky rule in
   B21 and decision 40c707ba say a turn boundary only. The behavior is the
-  intended one (a prompt is a harder stop than a question) and is pinned by
-  test; the rule text is not yet amended (backlog, 2026-08-22).
+  intended one (a prompt is a harder stop than a question) and no
+  automatic check pins it since 2026-12-25; the rule text is not yet amended (backlog, 2026-08-22).
 - In the shipped Codex production manifest (`.codex/hooks.json`), `hook activity` is
   wired ONLY on `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `Stop`. `SessionStart`
   runs `hook session-init`, while `SessionEnd` is not a shipped production activity hook

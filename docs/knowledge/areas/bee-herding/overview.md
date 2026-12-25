@@ -270,9 +270,9 @@ helper `stall_word` in `herding.rs`.
 
 ## Open Gaps
 
-- **The live D6 scenario has not been run end to end on Windows.** The mechanism is proven there —
-  the whole suite runs unexcluded on a Windows CI lane and every behavior that matters is pinned by
-  platform-portable tests — but a live run needs a running herdr server, real panes and real agents,
+- **The live D6 scenario has not been run end to end on Windows.** The mechanism was proven there by
+  platform-portable tests on a Windows CI lane; they were removed on 2026-12-25, and no automatic check
+  covers herding on any system now. A live run needs a running herdr server, real panes and real agents,
   which CI cannot stand up. That run is an owner-run supervised cycle, the same shape as R7, not an
   agent-run step (herding-orchestration D19, narrowing D4).
 - **The classifier reads the backlog row, not the work.** It vouches for an item from its one-line

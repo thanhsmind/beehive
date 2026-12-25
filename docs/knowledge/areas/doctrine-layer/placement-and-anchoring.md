@@ -60,7 +60,10 @@ to do so. This is B2's failure at half-scale: the order travelled to the always-
 loaded layer and its transport did not (observed with the delegation rule and the
 subagent tier marker; decision 0023).
 
-**B4 — A doctrine rule is pinned by an anchor the suite enforces.** Trigger: the
+**B4 — A doctrine rule needs an anchor that a suite enforces.** The phrase check
+below went with the Node runtime. Today `rule_index_parity.rs` holds the marked
+rules of the leader sheet to their index, and `agents_block_render_parity.rs`
+holds the two copies of the standing sheet equal. The old check: Trigger: the
 suite runs. What is checked: for each rule that must never disappear, a
 distinctive phrase from it is asserted present on both the master copy of the
 standing sheet and this project's own. What happens on failure: the suite fails,
@@ -88,6 +91,7 @@ enforcement is a note, not a criterion (derived-check-hardening E7/E8).
 
 **B6 — A rule whose own wording says it applies every turn must be named by the
 standing sheet, and which rules those are is derived from the wording itself.**
+This check went with the Node runtime and nothing runs it today. The old check:
 Trigger: the suite runs. What is checked: every section of every on-demand
 procedure reference is read, and any section whose wording states that its rule
 applies on every turn must also be named by the always-loaded sheet, through a
@@ -238,7 +242,7 @@ rule. It says nothing whatever about whether the rule was then obeyed
   the removed `write_guard` unit tests (formerly packages/bee/hooks/test_write_guard.mjs) (the fixture row that hand-built the
   retired phase value). Evidence: traces cell dch-5 (trace purged from .bee/cells/),
   cell dch-7 (trace purged from .bee/cells/).
-- Every-turn reachability check (B6/R4): implemented by `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_always_loaded_rules.mjs),
+- Every-turn reachability check (B6/R4): was scripts/tests/test_always_loaded_rules.mjs (retired with the Node runtime, 2026-08-02; `instruction_laws.rs` does not carry it),
   deleted with the Node runtime at the Rust port and NOT ported — no test in the
   declared `commands.test` chain enforces it today. Recorded here as the contract
   a port must re-arm. Its one seed is `EVERY_TURN_PHRASES` (six wording patterns); the rule

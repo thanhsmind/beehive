@@ -64,7 +64,7 @@ A port is only as good as the instrument that says it is faithful. This is the h
 
 - **R11** — Repo-relative doc paths in output and stored records are spelled with forward
   slashes on every platform; a Windows-native spelling is normalized at the boundary before
-  comparison or storage, never leaked into a record another platform will read. Tests assert
+  comparison or storage, never leaked into a record another platform will read. A test asserts
   the forward-slash spelling on every platform, not per-OS variants (windows-ci-path-fixes,
   cells wcpf-1..4, issue #94, 2026-08-16; decision logged same day). The same sweep settled two
   siblings: errno-class checks widened to cover Windows' error codes, and path fixtures
@@ -81,7 +81,7 @@ A port is only as good as the instrument that says it is faithful. This is the h
 
 ## Edge Cases Settled
 
-- **A meta-test guards the instrument, not the code.** Because parsed-value equality is order-blind under the serializer configuration this workspace uses, a permanent test asserts both halves — that parsed equality really is order-blind here, and that the byte comparator really does flag the same pair — and says so loudly if the premise ever changes.
+- **A meta-test guards the instrument, not the code.** Because parsed-value equality is order-blind under the serializer configuration this workspace uses, a test, removed on 2026-12-25, asserted both halves: that parsed equality really is order-blind here, and that the byte comparator really does flag the same pair.
 - **Reviewers falsify rather than reason where they can.** The strongest verdicts in this port came from reintroducing a defect in a scratch copy and observing the specific test go red; a scratch area inside the working tree exists for this, because writes outside it are refused.
 - **A fixture generator has consumers.** Growing the shared fixture can break another cell's proof; fixture changes are checked against every proof that reads them.
 

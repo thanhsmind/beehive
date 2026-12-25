@@ -98,8 +98,8 @@ against the unit's new attempts (self-correcting-loop D2).
   the default lifetime budgets and behaves exactly as it always did — until it
   actually loops (self-correcting-loop D2, D6).
 - An autopilot level set to `total` still does not waive a budget or
-  repeated-failure refusal — proven by a dedicated test row exercising that
-  exact combination (self-correcting-loop D2).
+  repeated-failure refusal — proven by a test row of that exact
+  combination, removed on 2026-12-25 (self-correcting-loop D2).
 
 ## Pointers (implementation)
 

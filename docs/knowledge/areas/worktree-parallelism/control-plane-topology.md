@@ -49,9 +49,9 @@ no existing caller changed behavior the day this landed.
   git-worktree-ness regardless of registration — it answers "is this a linked
   worktree at all", never "is it granted".
 - **`localRuntimeRoot`** stays per-checkout, always distinct from
-  `controlRoot` even once the control plane collapses onto main — proven by a
-  dedicated BINDING topology test, because this is the one root the D2 split
-  must never accidentally merge.
+  `controlRoot` even once the control plane collapses onto main. This is the one root the D2 split
+  must never accidentally merge, and no automatic check holds it since
+  2026-12-25.
 - `herding.mjs`'s own `resolveHerdingMainRoot` and a descriptive comment at
   `command-registry.mjs:1947` are deliberately left unreconciled: the former
   exists to mirror `dispatch-interlock.mjs` (a standalone, zero-bee-dependency
@@ -283,7 +283,7 @@ DEFAULT (non-lane) path:
   entry point regardless of this carve-out.
 - Isolation's own register/create writes never invoke `checkWrite` (the write
   guard hook only intercepts Edit/Write/Bash tool calls, never `bee`'s own
-  internal fs I/O) — proven by a dedicated test that creates an isolated
+  internal fs I/O) — proven once by a test, removed on 2026-12-25, that created an isolated
   worktree successfully under the most restrictive state (terminal phase,
   every gate unapproved), closing the self-deadlock risk advisor condition 6
   named.

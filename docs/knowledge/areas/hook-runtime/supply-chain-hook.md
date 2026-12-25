@@ -46,7 +46,7 @@ The audit is information only and never denies. A git hook, rc line or authorize
 
 The catalog holds it as a command-only group on Bash for PreToolUse and PostToolUse, on both runtimes, with no `.mjs` shim and no entry in the vendored-hook lists. Render the manifests with a binary built from the branch: an installed binary older than the catalog change reports them in sync.
 
-Only the Claude and Codex belts run it (D15, decision 32fbf9f8). The Pi extension carries no supply-chain hook: the locked scope named the rendered manifests only, and wiring the Pi belt is separate belt work. This is a Claude-and-Codex-only exception. Rejected: wiring the other belts inside that feature, because that is new belt code outside the locked scope. The parity test that held the exception was removed on 2026-12-25 (remove-old-tests D2). No automatic check fails now when the Pi belt starts to route a tool to the hook, or when the hook stops being a blocking rule on Claude and Codex; core `K1-role-guards` covers only the refusal of a known bad package.
+Only the Claude and Codex belts run it (D15, decision 32fbf9f8). The Pi extension carries no supply-chain hook: the locked scope named the rendered manifests only, and wiring the Pi belt is separate belt work. This is a Claude-and-Codex-only exception. Rejected: wiring the other belts inside that feature, because that is new belt code outside the locked scope. The parity test that held the exception was removed on 2026-12-25 (remove-old-tests D2). No automatic check fails now when the Pi belt starts to route a tool to the hook, or when the hook stops being a blocking rule on Claude and Codex; core `K1-role-guards` checks what the hook decides for a package, not which belt runs it.
 
 ## Not covered
 

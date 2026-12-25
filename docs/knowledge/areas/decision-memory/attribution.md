@@ -81,7 +81,7 @@ append to this store continuously. It is idempotent, so an interrupted run is
 finished by running it again, and `--dry-run` reports the same counts while
 writing nothing.
 
-**B6 — The regression is pinned on the shape that actually broke**
+**B6 — The regression test, removed on 2026-12-25, used the shape that actually broke**
 (decision-attribution D4): a `.bee/state.json` that EXISTS and names a foreign
 feature, with no bound lane. The pre-existing unbound-case test used a fixture
 with no state file at all, so it passed both before and after the fix and was

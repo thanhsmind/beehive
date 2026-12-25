@@ -96,8 +96,9 @@ The full routed list of every concept is `docs/knowledge/index.md`.
 - **Generated files carry a check.** The knowledge indexes, the hook
   manifests, the rendered skills and the release manifest each regenerate
   from one source. The indexes, manifests and release manifest have a
-  `--check` form that CI or the suite runs; the rendered skills have a drift
-  test, not a `--check` form.
+  `--check` form that CI or the suite runs. The drift test of the rendered
+  skills was removed on 2026-12-25; `principle_index_parity.rs` checks only that
+  each principle skill is in the two plugin trees.
 - **The proof is journeys and contracts.** The unit tests and the ordinary
   integration tests were removed on 2026-12-25 (remove-old-tests D1, D2). Core
   journeys in `.bee/verify/core` drive the real program. Contract tests and
