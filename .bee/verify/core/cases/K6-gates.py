@@ -50,6 +50,7 @@ def without_worktrees(case):
     def change(config):
         config["commands"] = {**(config.get("commands") or {}), "test": "none"}
         config["worktree_first"] = "off"
+        config["human_session_role"] = "leader"
 
     case.configure(change)
     case.commit(case.root, "work in the main checkout")
@@ -57,9 +58,11 @@ def without_worktrees(case):
 
 def flow(part):
     def run(case):
+        waiting = len(case.duties)
         case.at_the_end(lambda: end(case))
         part(case)
-        case.duties.pop(0)()
+        while len(case.duties) > waiting:
+            case.duties.pop(0)()
         case.commit(case.root, f"end {part.__name__}")
 
     return run
@@ -207,6 +210,35 @@ def claim_waits(case):
     case.same("the worker owns the cell", (now["status"], now["trace"]["worker"]), ("claimed", "k6-worker"))
 
 
+def approved_plan(case):
+    root, first = begin(case, "plan")
+    case.need(approve(case, root, "--merge"), "approve as the user")
+    said = add(case, root, {**first, "verify": "true"})
+    case.check("a cell with a weaker check than the approved plan is refused", said.code != 0 and "verify mismatch" in said.all, said.short())
+    path = root / "docs/history/k6-plan/plan.md"
+    approved = path.read_bytes()
+    put(path, approved + b"\nA new part that the user never saw.\n")
+    said = add(case, root, first)
+    case.check("a cell of a plan that changed after the approval is refused", said.code != 0 and "stale" in said.all, said.short())
+    put(path, approved)
+    case.check("no refused cell is stored", case.bee(root, "cells", "show", "--id", first["id"], "--json").code != 0)
+    said = add(case, root, first)
+    case.check("the cell of the approved plan is accepted", said.code == 0, said.short())
+
+
+def in_session(case, session):
+    root, extra = case.root, {"BEE_SESSION_ID": session, "CLAUDE_CODE_SESSION_ID": session}
+    case.at_the_end(lambda: case.need(case.bee(root, "state", "session", "release", "--session-id", session, "--json"), f"release {session}"))
+    event = {"hook_event_name": "SessionStart", "session_id": session, "cwd": str(root), "source": "startup"}
+    case.need(case.bee(root, "hook", "session-init", stdin=json.dumps(event), extra=extra), f"start {session}")
+
+    def write(path):
+        event = {"hook_event_name": "PreToolUse", "session_id": session, "cwd": str(root), "tool_name": "Write", "tool_input": {"file_path": path, "content": "x\n"}}
+        return case.bee(root, "hook", "write-guard", stdin=json.dumps(event), extra=extra)
+
+    return extra, write
+
+
 def lanes_stay_apart(case):
     root, _ = begin(case, "lanes")
     case.need(case.bee(root, "state", "start-feature", "--feature", "k6-side", "--mode", "standard", "--as-lane", "--json"), "start a second lane")
@@ -215,11 +247,17 @@ def lanes_stay_apart(case):
     case.need(approve(case, root, "--merge", "--no-lane"), "approve the first feature")
     said = add(case, root, side)
     case.check("the approval of one feature opens nothing for another", said.code != 0, said.short())
+    extra, write = in_session(case, "k6-side-session")
+    case.need(case.bee(root, "state", "session", "bind", "--session-id", "k6-side-session", "--lane", "k6-side", "--json", extra=extra), "bind the session")
+    said = write("src/k6-side.txt")
+    case.check("a session of a feature with a closed gate writes no code", said.code == 2 and 'gate "execution" is not approved' in said.all, said.short())
     plan(root, "k6-side", pair(side))
     case.need(case.bee(root, "gate", "--preview", "--lane", "k6-side", "--json"), "preview the second lane")
     case.need(case.bee(root, "state", "plan-conflicts", "derive", "--lane", "k6-side", "--json"), "derive the plan conflicts")
     said = approve(case, root, "--merge", "--lane", "k6-side")
     case.check("the second lane opens with its own approval", said.code == 0, said.short())
+    said = write("src/k6-side.txt")
+    case.check("and then its session writes code", said.code == 0, said.short())
 
 
 def worker_and_gate(case):
@@ -243,5 +281,5 @@ play(
     "an approval by the agent never counts as an approval of the user, and no cell is added or claimed before the gate",
     without_worktrees, flow(agent_words),
     flow(approver_is_kept("auto", "--actor", "auto", "--bypass-level", "normal", "--reason", "small work")), flow(approver_is_kept("user")),
-    flow(owner_first), flow(owner_late), flow(claim_waits), flow(lanes_stay_apart), flow(worker_and_gate),
+    flow(owner_first), flow(owner_late), flow(claim_waits), flow(approved_plan), flow(lanes_stay_apart), flow(worker_and_gate),
 )

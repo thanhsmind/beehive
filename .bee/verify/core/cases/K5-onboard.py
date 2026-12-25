@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import hashlib
 import json
 import sys
 
@@ -10,6 +11,8 @@ NEXT = "99.0.0"
 AS_THE_PROJECT = ("--no-statusline", "--design-packs", "none")
 FIRST = "A new first line of the user.\n"
 LAST = "\nA new last line of the user.\n"
+MY_IGNORE = "\nk5-secrets/\n"
+OLD_SKILLS = ".opencode/skills"
 OWN = {
     ".claude/skills/k5-mine/SKILL.md": "a skill of the user\n",
     ".codex/skills/k5-other/SKILL.md": "another skill of the user\n",
@@ -76,6 +79,35 @@ def second_run(case):
     case.now, case.next = case.light_source("two-skills", "bee-why"), next_release(case)
     case.need(onboard(case, case.now, "--apply"), "install a second skill")
     case.before_upgrade = contents(case.root)
+
+
+def older_install(case):
+    root, ignore = case.root, case.root / ".gitignore"
+    new = text(ignore)
+    lines = new.splitlines(keepends=True)
+    del lines[lines.index("# BEE:END\n") - 1]
+    put(ignore, f"k5_modules\n{''.join(lines)}{MY_IGNORE}")
+    ledger = json.loads(text(root / ".bee/onboarding.json"))
+    rows = ledger.setdefault("managed", {}).setdefault("verify_skills", {})
+    for name in ("k5-edited", "k5-unedited"):
+        body = f"{name} of an older bee\n"
+        put(root / OLD_SKILLS / name / "SKILL.md", body)
+        rows[f"{OLD_SKILLS}/{name}"] = {"SKILL.md": hashlib.sha256(body.encode("utf-8")).hexdigest()}
+    put(root / ".bee/onboarding.json", json.dumps(ledger, indent=2))
+    case.git(root, "add", "-f", "--", ".opencode")
+    case.git(root, "commit", "-q", "-m", f"{case.name}: an older bee", "--", ".opencode")
+    edited, unedited = (root / OLD_SKILLS / name / "SKILL.md" for name in ("k5-edited", "k5-unedited"))
+    mine = text(edited) + "my own line\n"
+    put(edited, mine)
+
+    said = case.need(onboard(case, case.now, "--apply"), "the upgrade of an older install")
+    now = text(ignore)
+    case.check("an ignore line of the user after the bee block stays", now.endswith(MY_IGNORE), now[-200:])
+    case.check("an ignore line of the user before the bee block stays", now.startswith("k5_modules\n"), now[:200])
+    case.check("the bee block of the ignore file is new", new.rstrip("\n") in now, now[-600:])
+    case.check("an old bee file that the user edited and did not commit stays", edited.is_file() and text(edited) == mine, said.short())
+    case.check("an old bee file with no edit goes away", not unedited.exists(), said.short())
+    put_back(root, case.before_upgrade)
 
 
 def broken_settings(case):
@@ -155,5 +187,5 @@ play(
     __file__,
     "an upgrade keeps the files and the edits of the user, a second run changes nothing, "
     "and a stopped or refused run says so",
-    second_run, broken_settings, stopped_upgrade, upgrade,
+    second_run, older_install, broken_settings, stopped_upgrade, upgrade,
 )

@@ -265,6 +265,29 @@ fn a_failure_beside_a_gap_is_rejected_and_lists_both() {
 }
 
 #[test]
+fn a_gap_with_no_failure_beside_it_is_unverified() {
+    let p = Project::observed();
+    let gaps: [(&str, &[(&str, &str)], &str, &str); 3] = [
+        ("one skipped case", &[("one", "skip"), ("two", "pass")], "case_skipped", "pass"),
+        ("one case that did not run", &[("two", "pass")], "case_not_run", "pass"),
+        ("zero cases", &[], "case_not_run", "missing"),
+    ];
+    for (what, outcomes, reason, second) in gaps {
+        let sha = build(&p.root, what);
+        p.submit(&sha);
+        p.run(&sha, outcomes);
+        let verdict = p.decide();
+        assert_eq!(verdict["verification"], "unverified", "{what}: {verdict:#}");
+        assert_eq!(reasons(&verdict), [reason], "{what}: {verdict:#}");
+        assert_eq!((outcome(&verdict, "AC-01"), outcome(&verdict, "AC-02")), ("missing", second), "{what}: {verdict:#}");
+    }
+    let whole = build(&p.root, "whole");
+    p.submit(&whole);
+    p.run(&whole, PASS_BOTH);
+    expect(&p.decide(), "verified", &[]);
+}
+
+#[test]
 fn a_run_that_is_sent_again_counts_once() {
     let p = Project::observed();
     let a = build(&p.root, "a");

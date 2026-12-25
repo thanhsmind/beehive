@@ -148,6 +148,52 @@ def quiet(case):
     case.check("a dry run leaves no record", kept(root) == old)
 
 
+def deep_check(case):
+    root = case.root
+
+    def change(config):
+        config["deep_verify"] = {"risk_paths": ["k7/**"]}
+
+    def deep(*words):
+        return case.bee(root, "deep-verify", *words, "--json")
+
+    def rows(*words):
+        said = case.need(deep(*words), f"deep-verify {words[0]}").json()
+        written.append(said["id"])
+        return said
+
+    def take_back():
+        for one in written:
+            case.need(deep("void", "--id", one, "--reason", "the core journey is over"), "take the row back")
+        if deep("range").code == 0:
+            raise RuntimeError("the baseline of the deep check stayed")
+
+    written = []
+    case.configure(change)
+    case.commit(root, "name the risky paths")
+    case.at_the_end(take_back)
+    rows("start")
+    mark = deep("range").json()["from"]
+    put(root / "k7/risky.txt", "a risky change\n")
+    late = case.commit(root, "a risky change")
+
+    def waits():
+        now = case.need(deep("range"), "read the range").json()
+        risk = case.need(deep("range", "--risk"), "read the risky range").json()
+        return now["from"], risk["files"]
+
+    run = ("record", "--from", mark, "--to", late, "--scope", "all", "--faults", "0", "--serious", "0", "--actor", "k7")
+    case.same("a risky change waits for a deep check", waits(), (mark, ["k7/risky.txt"]))
+    rows(*run, "--outcome", "blocked")
+    case.same("a deep check that did not finish leaves the risky change on the list", waits(), (mark, ["k7/risky.txt"]))
+    report = case.work / "deep-report.md"
+    put(report, "nothing found\n")
+    rows(*run, "--outcome", "clean", "--report", report)
+    case.same("a deep check that finished takes the risky change off the list", waits(), (late, []))
+    case.duties.remove(take_back)
+    take_back()
+
+
 def feature(case, name):
     main, _ = changed(case, MAP, {})
     made = case.need(case.bee(main, "worktree", "new", "--feature", f"k7-{name}", "--json"), "make a worktree").json()
@@ -217,5 +263,5 @@ def committed_map(case):
 play(
     __file__,
     "bee test records red as red and names what it ran, and a change cannot make its own proof smaller",
-    keep_the_record, outcomes, no_suite, selection, quiet, own_proof, committed_map,
+    keep_the_record, outcomes, no_suite, selection, quiet, deep_check, own_proof, committed_map,
 )
