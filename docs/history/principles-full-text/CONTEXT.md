@@ -49,17 +49,17 @@ The share of the control arm is with the owner (question of 2026-12-25). Option 
 
 ## Read set
 
-Knowledge:
+### Knowledge
 
-| Path | Why |
-|---|---|
-| docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md | the Principles block and the cap answer |
-| docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md | the principle index and its reader |
-| docs/knowledge/areas/workflow-state/dispatch.md | the prepare record and the holdout |
+| Concept | Grade at read | Why it matters |
+|---|---|---|
+| docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md | unverified | the Principles block and the cap answer |
+| docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md | suspect | the principle index and its reader |
+| docs/knowledge/areas/workflow-state/dispatch.md | suspect | the prepare record and the holdout |
 
-Code:
+### Code
 
-| Path | Why |
+| Path | What it decides |
 |---|---|
 | packages/bee-rs/crates/bee/src/principles.rs | the ranking and the summary lines |
 | packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs | the arm, the prompt and the record |
