@@ -19,7 +19,7 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 ## Cap and finish
 
 - `bee cells cap` requires `--report '<json>'` or `--report-file <path>`, `--files <a,b,c>`, a proof result in `green:unit | green:static | green:live | green:red-first`, and a proof command segment (before ` — `) matching the cell's approved `verify` string byte for byte.
-- A cell prepared in the principles arm requires `--principle-used "<slug> — <decision>"` or `--no-principle-used` (or `principles_used` in the report JSON).
+- A cell whose latest prepare has the principles arm `full` or `summary` (or the old value `principles`) requires `--principle-used "<slug> — <decision>"` or `--no-principle-used` (or `principles_used` in the report JSON).
 - A capped cell still holding reservations blocks the next claim on those files; finish or release it before claiming the next cell.
 - When a herded worker finishes without capping, settle it from main with `bee cells finish --id <id> --from-job <job> --proof-result green:unit --no-mistakes --sync-ack "<reason>"` (add `--commit-pending "<reason>"` when the commit has no `cell: <id>` trailer).
 - When a herded worker times out leaving uncommitted edits, strip any code comments, re-run the cell's verify command, commit with trailer `cell: <id>`, and run `bee cells finish --id <id> --report-file <path>`.

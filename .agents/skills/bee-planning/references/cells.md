@@ -120,6 +120,13 @@ history.
     `bee-hive/references/gates-and-delegation.md`) sets the optional top-level
     `fixes_feature` field to the slug of the feature whose defect it fixes, so
     `bee report outcomes --by-feature` can count it (`outcome-scorecard` D4).
+12. **Optional `skills`.** A list of skill ids, such as
+    `bee-principle-red-before-green` or `bee-tdd`. `bee dispatch prepare` puts
+    the full text of each one in the worker prompt. An id has only lowercase
+    letters, digits and dashes, and occurs one time. An id that starts with
+    `bee-principle-` must name a principle that bee holds. A skill that bee
+    cannot read does not stop the dispatch: the prompt and the record name it.
+    How to choose the ids: `bee-planning/SKILL.md` ("Prep").
 
 ## Example cell JSON
 
@@ -137,6 +144,7 @@ history.
   "read_first": ["src/api/router.ts"],
   "affects_skills": [],
   "affects_specs": [],
+  "skills": ["bee-principle-boundary-discipline"],
   "action": "Mount the session middleware from auth-2 onto all /api/* routes (per D2). Preserve the existing public response envelope (per D4). Follow the error-handler registration pattern already used in router.ts.",
   "must_haves": {
     "why": "Unauthenticated requests currently reach /api/* handlers without a session check.",
@@ -184,7 +192,7 @@ stays the source of truth:
 6. **Approved preview binding.** Incoming cells must match the approved
    preview packet recorded at gate approval. Cell IDs must match, and execution
    fields (`action`, `verify`, `files`, `read_first`, `must_haves`, `title`,
-   `lane`, `role`) must match identically. Extra or missing cells refuse the
+   `lane`, `role`, `skills`) must match identically. Extra or missing cells refuse the
    batch.
 
 Then pipe the drafted batch through `bee cells add --stdin --dry-run` and

@@ -151,6 +151,11 @@ later slices keep one-line headlines, not cells
 quality rules")). A user-visible surface makes slice 1 a walking skeleton:
 end-to-end, real behavior, no stubs.
 
+The leader names the skills of each cell at plan time, in the cell field
+`skills` (`references/cells.md` ("Cell quality rules")). Read the list that
+`bee orient --class <class>` prints. Choose by the work of the cell, not by the
+class alone. Add a skill that is not in that list only when the cell needs it.
+
 Prep adds a final `role: writer` consolidation cell to every code-touching
 standard or high-risk feature, depending on every other cell, whose action runs
 `bee knowledge consolidate --feature <feature>`, writes the deduped knowledge
