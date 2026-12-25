@@ -412,7 +412,7 @@ pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<
 
 // ── cells update ───────────────────────────────────────────────────────────
 
-pub(crate) const UPDATE_FIELDS: [&str; 16] = [
+pub(crate) const UPDATE_FIELDS: [&str; 17] = [
     "title",
     "action",
     "verify",
@@ -429,6 +429,7 @@ pub(crate) const UPDATE_FIELDS: [&str; 16] = [
     "affects_skills",
     "affects_specs",
     "full_suite_reason",
+    "skills",
 ];
 
 pub(crate) fn update_field_problem(key: &str, value: &Value) -> Option<String> {
@@ -455,6 +456,7 @@ pub(crate) fn update_field_problem(key: &str, value: &Value) -> Option<String> {
                 bad("must be an array of strings")
             }
         }
+        "skills" => skills_problem(value),
         "must_haves" => {
             if matches!(value, Value::Object(_)) {
                 None

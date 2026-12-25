@@ -31,7 +31,7 @@ fn parse<'a>(toks: &[&'a str]) -> Option<Show<'a>> {
     Some(Show { id: id?, cell, json })
 }
 
-fn closest(id: &str) -> Vec<&'static str> {
+pub(crate) fn closest(id: &str) -> Vec<&'static str> {
     let typed = id.strip_prefix(PREFIX).unwrap_or(id);
     let mut ranked: Vec<_> = principle_ids()
         .map(|known| (crate::catalog::distance(typed, known.strip_prefix(PREFIX).unwrap_or(known)), known))

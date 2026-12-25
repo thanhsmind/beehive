@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::jsjson;
-use crate::verbs::cells::{id_pattern_ok, LANES};
+use crate::verbs::cells::{id_pattern_ok, skills_problem, LANES};
 use crate::verbs::knowledge::{parse_frontmatter, Fm};
 use crate::verbs::reservations::{
     finish, js_disp, keys_known, now_iso, parse_flags, truthy,
@@ -148,6 +148,10 @@ pub(crate) fn parse_plan_packets_problems(text: &str) -> Result<Vec<Value>, Plan
             _ => problems.push(format!(
                 "{id_disp} is missing required field \"read_first\" (array of strings)"
             )),
+        }
+
+        if let Some(problem) = map.get("skills").and_then(skills_problem) {
+            problems.push(format!("{id_disp} field \"skills\" {problem}"));
         }
 
         let lane = map.get("lane").and_then(|v| v.as_str()).unwrap_or("").trim();
@@ -496,6 +500,10 @@ pub(crate) fn render_preview_text(
         lines.push(format!("  lane: {lane}, role: {role}"));
         lines.push(format!("  action: {action}"));
         lines.push(format!("  files: {}", files.join(", ")));
+        if let Some(skills) = cell.get("skills").and_then(Value::as_array) {
+            let skills: Vec<&str> = skills.iter().filter_map(Value::as_str).collect();
+            lines.push(format!("  skills: {}", skills.join(", ")));
+        }
         lines.push(format!("  read_first: {}", read_first.join(", ")));
         lines.push(format!("  verify: {verify}"));
         lines.push(format!(
@@ -875,6 +883,10 @@ pub(crate) fn check_cell_matches_approved_preview(
         return Err(mismatch("files"));
     }
 
+    if cell.get("skills") != approved.get("skills") {
+        return Err(mismatch("skills"));
+    }
+
     let inc_rf = cell.get("read_first");
     let app_rf = approved.get("read_first");
     if inc_rf != app_rf {
@@ -977,6 +989,32 @@ mod tests {
         format!(
             "# Plan: {feature}\n\n## Load-bearing claims\n\n| # | Claim | Label | Anchor | Verbatim evidence |\n|---|---|---|---|---|\n| 1 | c | read | src/lib.rs:1 | fn test |\n\n## Cells, current slice preview\n\n```json\n{cells_json}\n```\n\n## Open Questions\n\n(none)\n"
         )
+    }
+
+    #[test]
+    fn preview_shows_the_skills_of_a_cell_beside_its_files() {
+        let with = json!({ "id": "c1", "files": ["src/lib.rs"], "skills": ["bee-principle-red-before-green", "bee-hive"] });
+        let text = render_preview_text("f", &[with], "sha", None);
+        assert!(
+            text.contains("  files: src/lib.rs\n  skills: bee-principle-red-before-green, bee-hive\n"),
+            "{text}"
+        );
+
+        let without = json!({ "id": "c1", "files": ["src/lib.rs"] });
+        let text = render_preview_text("f", &[without], "sha", None);
+        assert!(!text.contains("skills:"), "{text}");
+    }
+
+    #[test]
+    fn plan_packet_refuses_a_bad_skills_value() {
+        let cells = json!([{
+            "id": "c1", "feature": "f", "title": "t", "lane": "tiny", "role": "test",
+            "action": "a", "files": ["src/lib.rs"], "read_first": [], "must_haves": {}, "verify": "cargo test -p bee",
+            "skills": ["bee-principle-red-before-gren"]
+        }]);
+        let err = parse_plan_packets(&sample_plan_with_cells("f", &cells.to_string())).unwrap_err();
+        assert!(err.contains("cell \"c1\" field \"skills\" "), "{err}");
+        assert!(err.contains("bee-principle-red-before-green"), "{err}");
     }
 
     #[test]
@@ -2118,7 +2156,8 @@ mode: standard
             })).unwrap(),
         );
 
-        let test_cases: [(&str, Value); 8] = [
+        let test_cases: [(&str, Value); 9] = [
+            ("skills", json!(["bee-principle-red-before-green"])),
             ("action", json!("Action diff")),
             ("verify", json!("cargo test diff")),
             ("files", json!(["src/diff.rs"])),
