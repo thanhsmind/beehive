@@ -296,6 +296,10 @@ unchanged stays `unchanged`.
   keep it. An older plan that gets `scope` before a build is submitted stores
   the HEAD of that lock. After a submit it needs `--base <commit>`. A lock with
   `--base` needs approval and is refused when `base` exists.
+- Bee compares from the merge base of `base` and the build. A build on a branch
+  that is older than `base` thus shows all of its own changes. When the two have
+  no common commit, or the merge base is the build itself, the reason is
+  `scope_unreadable`.
 
 ### Read-back
 
@@ -303,6 +307,11 @@ A criterion about a write sets `"read_back": true`. Each `pass` line also names
 `"read_back":"<file in the evidence folder>"`: a read-only view taken after the
 write. The file is not empty, and its content differs from each file in
 `evidence`.
+
+A refused write leaves the state equal. The view after it can then be byte-equal
+to a view before it that is also in `evidence`, and a right build gets
+`read_back_missing`. Make the journey put a label or the time of the view in
+each file.
 
 ### A lock that only adds
 

@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/verify-pipeline/ci-check-release-and-merge-gate.md]
-  decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, harness-v32 D1-D6, 9fd147c0 (contract acceptance-cli), e8c99f51 (three policy modes; only the owner enforces)]
+  decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, "harness-v32 D1-D8, D12, D15", 9fd147c0 (contract acceptance-cli), e8c99f51 (three policy modes; only the owner enforces)]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md, docs/history/behavior-acceptance/CONTEXT.md, docs/history/harness-v32/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
   anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, .bee/verify/acceptance-web/run-web-journey]
@@ -17,7 +17,7 @@ bee:
 
 # Workflow State — bee verdict check and the bee-verdict/1 protocol
 
-Read when: a waggledance verify request gets `unverified` and you need the reason, a planned request is `rejected` or `unverified`, a merge says `would block`, a killed run left a checkout or temp files behind, `bee verdict reclaim` keeps a folder, you add an evidence kind, profile or reason code, or you rename a protocol field.
+Read when: a waggledance verify request gets `unverified` and you need the reason, a planned request is `rejected` or `unverified`, a right build reads `read_back_missing`, `scope_unreadable` or `limit_reached`, a merge says `would block`, a killed run left a checkout or temp files behind, `bee verdict reclaim` keeps a folder, you add an evidence kind, profile or reason code, or you rename a protocol field.
 
 ## Why
 
@@ -56,6 +56,8 @@ The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract:
 
 - A second verdict system was rejected: plans and runs extend `bee verdict`, so there is one decision path.
 - Proof that cannot be opened is no proof, so a `pass` with a dropped evidence path leaves its criterion at `dangling_evidence` (D5). A `pass` that names no evidence, or only empty files, does not count either (harness-v32 D1).
+- A criterion about a write sets `read_back`, so a pass also needs a file from a read-only view after the write (harness-v32 D2). Bee compares content only, so it cannot tell when the view was taken or that it changed nothing; the journey owns that.
+- The comparison is on the bytes before redaction, against each `evidence` file. A refused write leaves the state equal, so a view before it and a view after it can be byte-equal, and a right build then reads `read_back_missing`. A label or the time of the view in each file keeps them apart. A read-back file over `evidence_max_bytes` is not stored and counts as absent.
 - The report reads CI states from the stored verdict and does not call CI again, so it shows what was read when the build was judged. That read is separate from the one that decides the `ci` criterion, so a check that changes between the two can show another state.
 - The build under test must not supply its own journey. The runner writes the locked bytes over the checkout, and also removes a file that the build added inside a locked harness folder. A planted module there could shadow an import of the journey. Cost: a helper that a later feature puts in that folder needs a new lock.
 - Each journey gets its own checkout, results file and evidence folder, so one journey cannot write the results or evidence of another.
@@ -68,7 +70,11 @@ The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract:
 The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: acceptance-v32.
 
 - The feature pages stay the only map. A plan quotes the line of a page item, so the page format does not change. A map in a second file was rejected because it would drift from the pages.
+- Page items and `line` values match one to one. A short line that occurs in two items accounts for one of them only, so the plan cannot stay silent about the other (harness-v32 D3).
 - The need for `scope` is a rule of `lock`, never of `parse`, so a plan that an older bee stored still loads.
+- Later locks keep the first `base`, so a new lock cannot move the start of the compare past work already done.
+- When no change is visible, the answer is `scope_unreadable` and never an empty list, because an empty list reads as nothing outside the plan. This covers no `base`, no common commit, and a merge base that is the build itself.
+- Open limit: only files below the store root are compared, because the diff is relative to it. When the bee project is a folder of a larger repository, a change outside that folder is not seen.
 - A lock that only adds keeps the case history of the earlier criteria revisions. Without that, a worker could add one trivial case, get a new revision with no approval, and rerun until a case that failed on this build passes. Only an approved change starts the history again.
 - The comparison for "only adds" reads the raw plan, so a key that bee does not know also needs approval.
 - The changed-file check compares the candidate with its merge base with the locked `base`, not with `base` itself. A compare that needed `base` as an ancestor left a build on a branch cut before main moved unverifiable for ever, because a later lock keeps `base`. A merge into the build of main commits that are newer than `base` shows their files as unplanned. When main and the branch merged each other there is more than one merge base, and bee unions the changed files of all of them, because the compare from one alone hides files.
@@ -85,8 +91,11 @@ The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: accepta
 - The marker file is removed last, so a removal that stops halfway can run again. An empty folder at the recorded path counts as owned, because a kill between the creation of the folder and of the marker leaves exactly that, and it holds nothing to lose.
 - Files go first and the git worktree entries after, by path, only for checkouts that are gone. So git never deletes through a path that a journey replaced with a link.
 - A bare `git worktree prune` is not used, because it also drops stale entries of the user.
-- The kernel says who is alive: a run holds an exclusive lock on `alive.lock` in its run folder from before the owner record until its scratch folder is gone, and a run is dead only when a reclaim, a sweep or the `max_runs` count can take that lock. Reading `/proc` for the recorded pid was rejected: workers of one machine run in separate PID namespaces and share the store and the temp folder, so a live run of one sandbox read as dead in another and lost its scratch folder and worktree entry. A lock error keeps the run with `run_active`. So does a missing lock file, unless pid, start time and PID namespace prove that the process ended. The reclaimer holds the lock while it removes, so two reclaims cannot meet.
+- The kernel says who is alive: a run holds an exclusive lock on `alive.lock` in its run folder from before the owner record until its scratch folder is gone, and a run is dead only when a reclaim, a sweep or the `max_runs` count can take that lock. Reading `/proc` for the recorded pid was rejected: workers of one machine run in separate PID namespaces and share the store and the temp folder, so a live run of one sandbox read as dead in another and lost its scratch folder and worktree entry. A lock error keeps the run with `run_active`. So does a missing lock file, unless pid, start time and PID namespace prove that the process ended. The reclaimer holds the lock while it removes, so two reclaims cannot meet. A run that is kept for this also takes a `max_runs` slot; `bee verdict reclaim` lists it in `kept` with the reason.
 - Pid and start time only decide whether the group of an orphan journey is ended, and only in the PID namespace that the record names, so a pid of another sandbox or a reused pid is never signalled. A reclaim from another namespace removes the files and leaves that journey alive. When the first process of a journey is gone, its group cannot be proved and nothing is signalled, so a child of it can live on.
+- Limits are off until a project sets them, because the figures of one repository are no common limit (harness-v32 D8).
+- The checkout of a journey is inside the measured folder. A `max_entries` or `max_bytes` below the size of one checkout therefore stops the run before a journey starts, and each case reads `limit_reached`.
+- The journey that passes a limit keeps no evidence and only the end of each log, so read `limit_hit` in the run record first.
 - Limits are sampled while the journey runs, so a fast write can pass a limit before the stop, and a file that lives shorter than one sample is not counted in the peak.
 - `evidence_max_bytes` holds for each file, not for the sum.
 - A confirmed failure in a run that hit a limit or left its folder stays a failure. Only the other cases become missing.
@@ -129,6 +138,7 @@ Read this part when `bee worktree merge` refuses with `WORKTREE_MERGE_ACCEPTANCE
 - The acceptance journeys left the repository, because one run made too many files (remove-old-tests D10). The kept checks are `verdict_protocol.rs` and `verdict_acceptance_contract.rs`. Their journeys print lines that the test wrote, so no kept check judges a build by what a user of that build sees.
 - No automatic check: `verdict report` and `verdict revoke`; the `release` field, and a user approval that makes a build `eligible`; the refusals of `off`, and a merge in `observe`; a plan that changes with no approver, a build that changes its own journey, and one case with two different results. The harm of each one is in `docs/history/remove-old-tests/reports/acceptance-removal.md`.
 - The unit tests of the verdict code cover some of these points until remove-old-tests D1 removes them. Do not count them as kept.
+- The harness-v32 case matrix is not part of the repository and no check runs it; only narrow cases went into `verdict_acceptance_contract.rs` (harness-v32 D12).
 - The kept checks read CI from a stored list or a fake `gh`, so they prove what bee decides from a CI answer and not that GitHub gives it.
 - The web journey under `.bee/verify/acceptance-web/` drives a sample application. It is no proof about a real application project (D13).
 
