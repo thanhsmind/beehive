@@ -595,10 +595,9 @@ a malformed record has earned none.
   This ladder is applied at **every** gate step, not just some: each
   gate-presenting step reads the active level and self-approves before it would
   present, so a runtime that follows a step literally (rather than inferring the
-  rule from doctrine elsewhere) still honors the level. A machine-check asserts
-  every gate surface carries the level-aware rule and none carries a stale
-  floor-is-absolute phrasing, so the per-gate application cannot silently
-  regress (decision 5aedc024; cell codex-bypass-per-skill-1). Bypass suppresses
+  rule from doctrine elsewhere) still honors the level. A machine-check of
+  this on each gate surface went with the Node runtime on 2026-08-02; no automatic
+  check finds a gate surface that lost the level-aware rule now (decision 5aedc024; cell codex-bypass-per-skill-1). Bypass suppresses
   **approvals**, never genuine **information-gathering**: under `full`/`total`
   the agent never asks merely to be approved (it takes its own confident best
   answer and proceeds), but a question whose answer only the human holds — a

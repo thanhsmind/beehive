@@ -64,7 +64,7 @@ The split follows what each rule *governs*, not the section it was written in:
 | Memory is compacted mid-session | The assistant re-reads it — compaction destroys everything the sheet is not part of. |
 | A project is onboarded or upgraded | The current doctrine is written into that project's own instruction sheet, replacing the previous copy in place. |
 | A workflow stage is invoked | Procedure references for that stage load *on top of* doctrine; they never substitute for it. |
-| The suite runs | The marked rules of the leader sheet are compared with their index, and the two copies of the standing sheet are compared with each other; a difference fails the suite. No check finds the loss of a rule that has no marker (B4). |
+| The suite runs | The marked rules of the leader sheet are compared with their index, and the two copies of the standing sheet are compared with each other; a difference fails the suite. A few unmarked leader rules are held by fixed phrases in `rule_index_parity.rs`; no check finds the loss of any other unmarked rule (B4). |
 
 ## Data Dictionary
 

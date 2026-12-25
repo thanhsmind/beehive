@@ -14,6 +14,10 @@ bee:
   authoritative_for: "rust-runtime: performance budgets and the host-real fixture floors"
 ---
 
+> **The benchmark gate does not run today.** Its crate, `crates/queen-bench`, is no
+> longer in the tree, and no automatic check measures these budgets. This page tells
+> how the gate worked.
+
 ## Purpose
 
 The port exists for speed, so speed is a gated contract rather than an aspiration. Each command carries its own budget, measured the way an operator actually experiences it — full process lifetime, on a store the size of a real one.

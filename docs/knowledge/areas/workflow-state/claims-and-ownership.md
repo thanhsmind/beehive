@@ -61,9 +61,10 @@ happens only under that claim's own exclusive gate, with the claim record
 continuously present throughout — an observer polling at any instant sees the
 unit owned by exactly one session, never unowned mid-transfer. Reclaim
 additionally re-verifies, while holding the gate, that the lifetime is expired
-AND the heartbeat is stale. Single-winner behavior is proven by repeated
+AND the heartbeat is stale. Single-winner behavior was proven by repeated
 multi-process races on both supported platforms (Linux/WSL2 and Windows),
-exercised through every claim path, not only the picker. What each actor
+exercised through every claim path, not only the picker. Those races are gone;
+core `K4-claims-and-caps` races claims and reservations now. What each actor
 observes today: the full flow is wired — sessions and lane bindings are
 commandable (B12), the readers consult them (B13), cross-session holds are
 enforced at write time (B14), a finished task hands itself to a fresh session

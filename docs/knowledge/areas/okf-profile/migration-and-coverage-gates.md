@@ -24,7 +24,8 @@ the drift telemetry that compares only comparable shapes.
 
 **Coverage report (D35):** every migration emits a report proving each numbered behavior, rule,
 edge case, and pointer bullet in the source (e.g. `B1`…`B36`, `R1`…`R55`) lands in **exactly one**
-concept — no loss, no duplication. The verify chain asserts the report. This is what lets a
+concept — no loss, no duplication. The verify chain asserted the report until the
+migration checks went (see the note below). This is what let a
 1464-line re-authoring (`workflow-state.md`, F2 — D30) proceed on evidence instead of care.
 
 **Pointer-stub anchor map (D37):** a migrated legacy file is never deleted in this feature (D20);

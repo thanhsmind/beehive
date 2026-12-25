@@ -115,7 +115,8 @@ rule. It says nothing whatever about whether the rule was then obeyed
   standing instruction sheet. A procedure reference is never an acceptable home
   for it (ba5a35f1).
 - **R2** — Every doctrine rule that must never disappear needs a suite-enforced
-  anchor. Today only the marked rules have one (B4). A rule without one may be
+  anchor. Today the marked rules have one, and so do a few leader rules that
+  `rule_index_parity.rs` holds by a fixed phrase (B4). A rule without one may be
   deleted or relocated with no signal.
 - **R3** — No document describing current behavior may present a retired
   workflow stage as though it still exists. The check derives the retired names

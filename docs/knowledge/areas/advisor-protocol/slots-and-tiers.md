@@ -37,8 +37,9 @@ bee:
   emits the guard-conformant payload (tier marker anchored exactly where the
   guard checks; pinned agent types from the guard's own map), a dispatch id,
   and the economics block. The guard's decision core is an exported pure
-  function (`evaluateDispatch`) shared by the hook and prepare's tests —
-  prepare's output is proven against the real guard, never a copied regex.
+  function (`evaluateDispatch`) that the hook calls. A test of
+  prepare's output must run it against the real guard, never a copied regex; the
+  tests that did so are gone.
   Prepare surfaces tier refusals verbatim (a cli-shaped slot stays
   gather-only); the advisor kind resolves its model through the advisor
   resolver, never the generation slot. The same resolvers additionally accept,

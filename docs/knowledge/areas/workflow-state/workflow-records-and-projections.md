@@ -129,10 +129,10 @@ concept's own module-import guarantee (R63) is one such constraint. The legacy
 `.bee/HANDOFF.json` (a projection this area's own `handoff.md` concept owns in
 full) generalizes the same idea one step further: rather than trusting a
 header comment that `rebuildHandoffProjection` is the only writer,
-`test_state.mjs` grep-audits every `.mjs` file under `lib/` plus `bee` for
-the file's two mutation primitives and asserts the production writer set is
+`test_state.mjs` grep-audited every `.mjs` file under `lib/` plus `bee` for
+the file's two mutation primitives and asserted that the production writer set was
 exactly `{rebuildHandoffProjection, writeHandoff C1 fallback, adoptHandoff C1
-fallback}` — a fourth writer added anywhere fails the audit by name. See
+fallback}` — a fourth writer added anywhere failed the audit by name. See
 `areas/workflow-state/handoff.md` for the full mailbox/legacy-file story;
 this concept notes the pattern because it is the same "projection is
 derived, never authoritative" contract R65 states for `state.json`/lanes,
@@ -916,8 +916,8 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   commits 5d0ec3c, a1431448, d69d81e.
 - Legacy handoff projection's audited writer set (msn-24): see
   `areas/workflow-state/handoff.md` (R77) for the full behavior; the
-  grep-audit test itself lives in
-  `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/tests/test_state.mjs). Evidence: trace
+  grep-audit test packages/bee/tests/test_state.mjs
+  went with the Node runtime on 2026-08-02. Evidence: trace
   cell multisession-native-24 (trace purged from .bee/cells/), commit cee2d5f.
 - Per-record lock order (R79/R80, GH #70): `withMutationLock`'s `if (wf)`
   branch nests `withStoreLock(root, 'state', fn)` inside

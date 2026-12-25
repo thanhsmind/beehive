@@ -180,9 +180,9 @@ where more words are warranted, never elsewhere.
   self-applied per turn, the same way the reader facts themselves are.
 - **Nor is the per-step line's emission observed.** Nothing in the project reads what the
   assistant actually says: no guard parses the conversation, no check asserts on it. A standing
-  check does prove the per-step rule is *reachable* — that an agent loading only the standing
-  sheet still arrives at it — but reachability is not obedience, and this gap must never be
-  reported as closed by that check (T6).
+  check once proved the per-step rule *reachable* — that an agent loading only the standing
+  sheet still arrives at it. That check went with the Node runtime on 2026-08-02. Reachability
+  is not obedience, and this gap must never be reported as closed by such a check (T6).
 
 ## Pointers (implementation)
 

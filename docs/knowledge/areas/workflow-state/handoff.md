@@ -252,8 +252,8 @@ and proceeds rather than refusing, so missing history is never punished.
   condition G.
 - Sanctioned-writer reclassification (R77, msn-24): dated deprecation notes on
   `writeHandoff`/`adoptHandoff` and on `rebuildHandoffProjection`'s own header
-  in `state.mjs`/`state-projection.mjs`; the grep-audit test in
-  `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/tests/test_state.mjs). Evidence: trace
+  in `state.mjs`/`state-projection.mjs`; the grep-audit test
+  packages/bee/tests/test_state.mjs went with the Node runtime on 2026-08-02. Evidence: trace
   cell multisession-native-24 (trace purged from .bee/cells/), commit cee2d5f; advisor digest
   `docs/history/multisession-native/reports/advisor-digest-slice5.md`
   condition E.

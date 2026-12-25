@@ -79,14 +79,15 @@ place is `suite-topology-and-discovery.md`.
   `test_render_race` — a flake is rerun once and both runs reported;
   a clean rerun is acceptable, hiding a flake is not.
 - **E3** — The claim-race negative control (proving exactly one winner among
-  simultaneous claimants) no longer relies on timing to force the race: a
-  deterministic filesystem-barrier handshake holds every racer at the same
-  starting line and releases them together, proven 10/10 clean under both
+  simultaneous claimants) did not rely on timing to force the race: a
+  deterministic filesystem-barrier handshake held every racer at the same
+  starting line and released them together, proven 10/10 clean under both
   session-id-present and session-id-absent modes. A chmod-based simulation of
   a write failure is a separate, narrower proof (permission denial, not a
   race) and skips loudly — rather than reporting a false pass or a false fail
   — when the suite itself is running as root, since root ignores the
-  permission bits a chmod-based simulation depends on (hardening-1-7-10).
+  permission bits a chmod-based simulation depends on (hardening-1-7-10). Both
+  proofs are gone; core `K4-claims-and-caps` races claims now.
 - **E4** — A nested-clone isolation regression pins down a scoping requirement that
   worktree/root-resolution code must hold everywhere: cloning the repository
   into a nested directory and running root resolution or a worktree operation
