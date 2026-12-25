@@ -72,7 +72,7 @@ lost data or a wrong permission.
 | Web | Sign in with the correct rights, use the interface, reload and read the stored result. A picture of a "Success" button alone is not sufficient. |
 | API, CLI or worker | Call the public interface, or put an event into a test queue. Check the external result, the state after the run and the number of real effects. |
 | Bug fix | Repeat the bug on the faulty build if you can, and keep the failure evidence. Run the same scenario on the fixed build. Add one regression case to the journey or to the contract, with an id for the bug. If you cannot repeat the bug, record the limit and the part that you did not prove. |
-| Refactor with the same behavior | Run the existing journeys that the change affects. Do not add a test because you made a new class. |
+| Refactor with the same behavior | Run the existing journeys that the change affects. Do not add a test because you made a new class. When the change moves stored data, also let the new build read a store that the old build wrote. Keep the old build in the harness for that journey. |
 | Document, research or plan | Verify the delivered document, its sources and its content criteria. When you plan, record why a journey does not apply. |
 
 Run the affected journeys on each change. Before a release, run the core
@@ -130,13 +130,15 @@ Journeys, test data and how to read the result after the action
 Contract to check and why it meets all three conditions, or "not applicable"
 Implementer, independent Verifier and approver if necessary
 Necessary evidence for each AC, build, environment and CI
-Off switch, metric, alert threshold, owner and recovery
+Off switch, metric, alert threshold, owner and recovery, or "not given" for each
 Result as Done / Proof / Left / Where
 ```
 
 ## Acceptance plan file
 
-The Verifier writes this file before the code, from the task.
+The Verifier writes this file before the code, from the task. When the task needs
+a new interface, the plan fixes its name and output form, and the coding agent
+builds that form.
 
 ```json
 {"schema":"bee-acceptance-plan/1","request_id":"r1","project":"p","goal_id":"g","task_id":"t","feature":"f",
@@ -160,6 +162,12 @@ The Verifier writes this file before the code, from the task.
 - Each `e2e` or `contract` criterion has one case or more, and one journey or
   more that covers it. A case id occurs once in the plan. An `artifact`
   criterion needs no case and no journey.
+- `bee verdict decide` does not supply the evidence of an `artifact` criterion
+  that has no case. The reviewer sends it with `bee verdict check`: the evidence
+  reference is `artifact:<path>@<sha256>` and the executor is `reviewer`.
+- A refactor uses `code` when the user must accept the change, for example a
+  change of stored data. In other conditions it uses `maintenance`.
+- A project with no CI check has no `ci` block, or `"required": false`.
 - A plan with no journey has text in `e2e_not_applicable`.
 - `harness` lists the files or folders of the journeys, relative to the project
   root. A plan with a journey lists one path or more. Each path exists at the
@@ -195,6 +203,7 @@ shell. A journey that tests a built program builds it from that worktree.
   run. A case with two lines never passes.
 - Each case names its evidence, and a path that leaves the evidence folder fails
   the case.
+- A line for a case that the plan does not name proves nothing.
 - Do not put secrets or personal data into logs or evidence.
 
 ## Report form
