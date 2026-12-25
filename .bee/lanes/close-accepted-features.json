@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"close-accepted-features\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"close-accepted-features\" (lane).",
+  "next_action": "Merged into main at 429e170; capture what settled, then bee close --feature close-accepted-features, then write the handoff and continue in this session.",
   "created_at": "2026-12-25T22:12:51.676Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "docs",
@@ -492,12 +492,5 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-25T22:14:58.387Z"
-  },
-  "merge_ready": {
-    "since": "2026-12-25T23:32:06.620Z",
-    "branch": "wt/close-accepted-features",
-    "worktree_id": "close-accepted-features",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
