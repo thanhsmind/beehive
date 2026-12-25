@@ -3,7 +3,9 @@
 These cases drive the real `bee` program through the CLI, a hook event on stdin, or `scripts/install.sh`. No case calls an internal function. They run in the one shared project of the run; `README.md` explains the runner and its rules.
 
     bash .bee/verify/core/run-core --build --only K5,K6,K7,K8,K9 --out <dir>
-    bash .bee/verify/core/run-core --build --only K5,K6,K7,K8,K9 --with-exceptions --out <dir>
+    bash .bee/verify/core/run-core --build --only K5,K6,K7,K8,K9 --without-exceptions --out <dir>
+
+The first command also runs `K5-first-onboard`. The second leaves it out and gives exit 3.
 
 Two files are helpers, not cases. `cases/K5_shared.py` runs commands, writes `transcript.txt` (each command, its input, its output, its exit code and each check) and leaves the project as it was. `cases/K5_host.py` holds the fakes for the installer.
 
@@ -23,7 +25,7 @@ The cases follow the scenarios of `installer_contracts.rs`, `gate_preview.rs`, `
 | `K8-ci-states` | See below. | A green newest run of each required workflow passes, and an enforced merge lands. |
 | `K9-secrets` | Six secret shapes are refused in a decision, a capture and a public report. They are hidden in the prompt record, removed from the error log and dropped from the digest. | Text with near-secret words is stored as written in the decisions, the captures, the backlog and the mailbox. |
 
-K8 covers only what the acceptance journeys do not: they use `verdict decide` for a green, red, cancelled, missing and waiting run. K8 uses `bee ci check` and the merge door. It adds a wrong commit, a newer run beside an older one, each other conclusion of GitHub, each waiting status, an answer of `gh` that cannot be read, `gh` with no login, and the modes `enforce`, `observe`, `off` and a misspelled one.
+K8 uses `bee ci check` and the merge door, not `bee verdict`. For a verdict, the contract test `verdict_protocol.rs` covers failed CI (F05) and cancelled CI (F14); a missing or waiting run in a verdict has no test there. K8 covers a green, red, missing and waiting run, a wrong commit, a newer run beside an older one, each other conclusion of GitHub, each waiting status, an answer of `gh` that cannot be read, `gh` with no login, and the modes `enforce`, `observe`, `off` and a misspelled one.
 
 ## Seeded faults
 

@@ -7,14 +7,15 @@ These cases drive the real `bee` program the way a user or a runtime does: throu
 
 - `--build` builds the program of this checkout. `--only` takes an id (`K1` is every K1 case) or the full name of one case.
 - `--reverse` runs the cases in the opposite order.
-- `--with-exceptions` also runs the cases of `exceptions/`. Each of these makes its own project.
+- A run also runs the cases of `exceptions/`, after the others. Each of these makes its own project. `--without-exceptions` leaves them out.
+- `--with-exceptions` changes nothing. The runner still accepts it, because stored commands use it.
 
 | Exit | Meaning |
 |---|---|
-| 0 | every case passes, and every exception ran |
+| 0 | every case passes, the exceptions too |
 | 1 | a case fails, did not finish (`error`), or did not run because the run stopped |
 | 2 | wrong arguments, no such case, no program, or a build that fails |
-| 3 | every case passes, and at least one exception did not run |
+| 3 | every case that ran passes, and `--without-exceptions` left at least one out |
 
 Results are in `<dir>/run-<time>-<pid>/results.jsonl`, and `<dir>/latest` names the last run. The runner never deletes a run.
 
@@ -26,7 +27,7 @@ The runner makes one git project, onboards it one time, commits it, and runs all
 
 After each case the runner compares the project with its first state: branch, unsaved files, worktrees, branches, tags, stash, git operations, the project config, the git config, the global config, claims, reservations, live sessions, the phase, workers, handoffs, and if the last test record is red or green. When something is left, the case is an `error` that names it, and the run stops there. New commits on main and new rows in the stores are allowed.
 
-The whole set takes 17 seconds in memory, without the build, and leaves about 1,600 files and folders. K1 to K4 alone take 7 seconds in memory and up to 19 on a slow disk, and leave about 770. No worktree stays. No case of K1 to K4 needs an exception.
+The whole set takes about 15 seconds in memory, without the build, and leaves about 2,000 files and folders (157 MB). With `--without-exceptions` it leaves about 1,600 (82 MB). K1 to K4 alone take 7 seconds in memory and up to 19 on a slow disk, and leave about 770. No worktree stays. No case of K1 to K4 needs an exception.
 
 The run folder holds a `.git` file that points to nothing. It stops git there, so a git command in a folder that is not a repository gives an error. Without it, git finds the repository around `--out`. The installer then fetched one tag with `--depth 1` into this repository and hid its older history (2026-12-25).
 
@@ -43,7 +44,7 @@ The run folder holds a `.git` file that points to nothing. It stops git there, s
 - It also has an allowed side, so a program that refuses everything does not pass.
 - Prove the case: seed a fault in a scratch clone and see the case fail for that reason.
 
-A scenario that cannot run in the shared project goes to `exceptions/<id>-<name>.py`, with a line `REASON = "..."`. The runner prints it as `not run` with that reason, writes the outcome `not-run`, and never counts it as a pass.
+A scenario that cannot run in the shared project goes to `exceptions/<id>-<name>.py`, with a line `REASON = "..."`. With `--without-exceptions` the runner prints it as `not run` with that reason, writes the outcome `not-run`, and never counts it as a pass.
 
 ## What each case proves
 

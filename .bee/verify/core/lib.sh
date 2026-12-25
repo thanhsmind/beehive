@@ -11,16 +11,29 @@ say() {
   printf 'run-core: %s\n' "$*"
 }
 
-clean_core_environment() {
+clean_environment() {
   local name
-  clean_environment
   for name in $(compgen -e); do
     case "$name" in
-      BEE_* | CORE_* | CLAUDE* | PI_* | CODEX_* | ANTIGRAVITY_* | GEMINI_* | HERDR_* | TMUX* | WAGGLEDANCE_* | GIT_* | VERIFY_*)
+      PASEO_* | BEE_* | CORE_* | CLAUDE* | PI_* | CODEX_* | ANTIGRAVITY_* | GEMINI_* | HERDR_* | TMUX* | WAGGLEDANCE_* | GIT_* | VERIFY_*)
         unset "$name"
         ;;
     esac
   done
+}
+
+isolate_global_config() {
+  mkdir -p "$1/global-config" || return 1
+  export BEEHIVE_CONFIG_DIR="$1/global-config"
+}
+
+build_bee() {
+  local source="$1" log="$2" manifest="$1/packages/bee-rs/Cargo.toml" folder
+  PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash "$source/scripts/own-profile.sh" \
+    cargo build --release --manifest-path "$manifest" > "$log" 2>&1 || return 1
+  folder="$(PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash "$source/scripts/own-profile.sh" --dir --manifest-path "$manifest")" || return 1
+  [ -x "$folder/bee" ] || return 1
+  printf '%s/bee\n' "$folder"
 }
 
 find_python() {

@@ -3,17 +3,17 @@ set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 repo="$(cd "$here/../../.." && pwd -P)"
-. "$repo/.bee/verify/acceptance/lib.sh"
 . "$here/lib.sh"
 
-usage='usage: run-core (--bee <binary> | --build) --out <dir> [--only K1,K2-merge] [--reverse] [--with-exceptions]'
-bee="" out="" only="" build=0 reverse=0 with_exceptions=0
+usage='usage: run-core (--bee <binary> | --build) --out <dir> [--only K1,K2-merge] [--reverse] [--without-exceptions]'
+bee="" out="" only="" build=0 reverse=0 without_exceptions=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --build) build=1; shift; continue ;;
     --reverse) reverse=1; shift; continue ;;
-    --with-exceptions) with_exceptions=1; shift; continue ;;
+    --without-exceptions) without_exceptions=1; shift; continue ;;
+    --with-exceptions) shift; continue ;;
     --bee | --out | --only) [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value; $usage" ;;
     *) die "unknown argument $1; $usage" ;;
   esac
@@ -42,7 +42,7 @@ if [ "$reverse" -eq 1 ]; then
   exceptions="$(printf '%s' "$exceptions" | sort -Vr)"
 fi
 
-clean_core_environment
+clean_environment
 export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
 
 mkdir -p "$out" || die "cannot make $out"
@@ -93,7 +93,7 @@ done <<< "$cases"
 while IFS= read -r file; do
   [ -n "$file" ] || continue
   name="$(case_name "$file")"
-  if [ "$with_exceptions" -eq 0 ]; then
+  if [ "$without_exceptions" -eq 1 ]; then
     printf 'exception\t%s\t%s\n' "$name" "$(exception_reason "$file")" >> "$run/plan.txt"
   elif [ -n "$stopped" ]; then
     printf 'stopped\t%s\t%s\n' "$name" "the run stopped after $stopped" >> "$run/plan.txt"
