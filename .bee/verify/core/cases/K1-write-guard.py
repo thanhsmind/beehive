@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+import os
+
 from K1_sandbox import main
 
 CONTAINED = ("could not be canonically contained", "cross-project guard")
@@ -138,14 +140,22 @@ def judge(case, root, phase, refused, allowed):
 
 
 def journey(case):
-    root = case.project()
+    root = case.project
     judge(case, root, "idle", REFUSED_WHEN_IDLE, ALLOWED_WHEN_IDLE)
-    case.start(root)
+    case.start("k1-write")
     judge(case, root, "approved", REFUSED, ALLOWED)
-    neighbour = case.project("neighbour")
-    for payload in (read(str(neighbour / "README.md")), bash(f"cat {neighbour}/README.md"), bash("cat ../neighbour/README.md")):
-        case.refused(f"another project: {shown(payload)}", case.hook(root, "write-guard", payload), "cross-project guard")
-    config = write(str(case.out / "global-config" / "config.json"))
+    neighbour = case.out / "neighbour"
+    case.write(neighbour, "README.md", "# neighbour\n")
+    case.write(neighbour, ".bee/onboarding.json", "{}\n")
+    near = os.path.relpath(neighbour, root)
+    for name, payload in (
+        ("a read", read(str(neighbour / "README.md"))),
+        ("cat with the full path", bash(f"cat {neighbour}/README.md")),
+        ("cat with a relative path", bash(f"cat {near}/README.md")),
+    ):
+        result = case.hook(root, "write-guard", payload)
+        case.refused(f"another project: {name}", result, f"belongs to another project ({neighbour})")
+    config = write(str(case.shared / "global-config" / "config.json"))
     case.refused("the config of all projects", case.hook(root, "write-guard", config), "waggledance")
 
 

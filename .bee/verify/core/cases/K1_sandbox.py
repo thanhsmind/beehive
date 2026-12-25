@@ -35,37 +35,47 @@ class Case:
     def __init__(self, expected):
         self.name = pathlib.Path(sys.argv[0]).stem
         self.expected = expected
-        for name in ("CORE_BEE", "CORE_OUT", "CORE_REPO", "CORE_RESULTS"):
+        for name in ("CORE_BEE", "CORE_OUT", "CORE_REPO", "CORE_PROJECT", "CORE_RESULTS"):
             if not os.environ.get(name):
                 raise SystemExit(f"{self.name}: {name} is not set; use run-core --only {self.name}")
+        self.mine = self.name.split("-")[0].lower()
         self.bee = os.environ["CORE_BEE"]
         self.out = pathlib.Path(os.environ["CORE_OUT"]).resolve()
         self.repo = pathlib.Path(os.environ["CORE_REPO"]).resolve()
+        self.project = pathlib.Path(os.environ["CORE_PROJECT"]).resolve()
+        self.shared = self.project.parent
         self.results = pathlib.Path(os.environ["CORE_RESULTS"])
-        self.home = self.out / "home"
         self.log = self.out / "transcript.txt"
         self.checks = self.out / "checks.jsonl"
         self.lock = threading.Lock()
         self.wrong = []
         self.count = {"refused": 0, "allowed": 0, "state": 0}
+        self.config = (self.project / ".bee/config.json").read_bytes()
+        self.session = f"{self.name.lower()}-session"
+        self.sessions = set()
+        self.features = []
+        self.agents = set()
 
-        self.fakes = self.out / "fakes"
-        self.fakes.mkdir()
+        self.fakes = self.shared / "fakes"
+        self.fakes.mkdir(exist_ok=True)
         for name in ("paseo", "gh"):
             fake = self.fakes / name
-            fake.write_text(f"#!/bin/sh\necho \"{name} $*\" >> '{self.fakes}/calls.log'\nexit 1\n")
-            fake.chmod(0o755)
+            if not fake.exists():
+                fake.write_text(f"#!/bin/sh\necho \"{name} $*\" >> '{self.fakes}/calls.log'\nexit 1\n")
+                fake.chmod(0o755)
 
     def env(self, session, extra):
         env = {**os.environ, "BEE_SUPPLY_CHAIN_OSV_BASE": "http://127.0.0.1:9"}
         env["PATH"] = str(self.fakes) + os.pathsep + env["PATH"]
         if session:
+            self.sessions.add(session)
             env.update(BEE_SESSION_ID=session, CLAUDE_CODE_SESSION_ID=session)
         env.update(extra or {})
         return env
 
-    def run(self, argv, cwd, stdin="", session="core-session", extra=None):
+    def run(self, argv, cwd, stdin="", session="", extra=None):
         argv = [str(part) for part in argv]
+        session = self.session if session == "" else session
         done = subprocess.run(
             argv, cwd=str(cwd), env=self.env(session, extra), input=stdin.encode(),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=LIMIT,
@@ -108,40 +118,60 @@ class Case:
 
     def own_config(self):
         mark = uuid.uuid4().hex
-        file = self.out / "global-config" / "config.json"
+        file = self.shared / "global-config" / "config.json"
+        before = file.read_bytes() if file.exists() else None
         file.write_text(json.dumps({"core_mark": mark}))
-        probe = self.out / "tmp" / "probe"
-        self.git(self.out, "init", "-q", str(probe))
-        seen = self.try_cli(probe, "config", "get", "--global", "--key", "core_mark", "--json").json.get("value")
-        file.unlink()
+        seen = self.try_cli(self.project, "config", "get", "--global", "--key", "core_mark", "--json").json.get("value")
+        if before is None:
+            file.unlink()
+        else:
+            file.write_bytes(before)
         if seen != mark:
-            raise NotRun("bee reads a global config that is not in CORE_OUT")
+            raise NotRun("bee reads a global config that is not the one of this run")
 
-    def project(self, name="proj", config=None):
-        root = self.out / name
-        root.mkdir()
-        self.git(root, "init", "-q", "-b", "main", ".")
-        self.write(root, "README.md", f"# {name}\n")
-        self.write(root, "src/a.txt", "a\n")
-        self.git(root, "add", "-A")
-        self.git(root, "commit", "-q", "-m", "seed the project")
-        self.do([self.bee, "onboard", "--repo-root", root, "--apply", "--json"], self.repo)
-        inside = root / ".bee" / "bin" / pathlib.Path(self.bee).name
-        inside.parent.mkdir(parents=True, exist_ok=True)
-        if not inside.exists():
-            shutil.copy2(self.bee, inside)
-        for key, value in {"worktree_first": "off", **(config or {})}.items():
-            self.cli(root, "config", "set", "--key", key, "--value", value, "--json")
-        self.git(root, "add", "-A")
-        self.git(root, "commit", "-q", "-m", "onboard bee")
-        return root
+    def set(self, key, value, root=None):
+        self.cli(root or self.project, "config", "set", "--key", key, "--value", value, "--json")
 
-    def start(self, root, feature="demo", mode="standard"):
+    def save(self, message):
+        self.git(self.project, "add", "-A", "--", ".bee", "docs")
+        if self.git(self.project, "diff", "--cached", "--name-only"):
+            self.git(self.project, "commit", "-q", "-m", message)
+
+    def end(self, feature):
+        root = self.project
+        for cell in self.cli(root, "cells", "list", "--feature", feature, "--json").json:
+            if cell.get("status") in ("open", "claimed", "blocked"):
+                self.try_cli(root, "cells", "drop", "--id", cell["id"], "--reason", "the case ends", "--force-ownership", "--json")
+        for agent in sorted(self.agents):
+            self.try_cli(root, "reservations", "release", "--agent", agent, "--json")
+        self.try_cli(root, "state", "worker", "clear", "--json")
+        for row in self.cli(root, "state", "workflows", "list", "--json").json:
+            if row.get("feature") == feature and row.get("status") != "closed":
+                phase = self.state_file().get("phase")
+                if self.state_file().get("feature") == feature and phase != "idle":
+                    self.cli(root, "state", "set", "--phase", "idle", "--owner", phase, "--no-lane", "--json")
+                self.cli(root, "state", "workflows", "close", "--id", row["id"], "--json")
+        self.features.remove(feature)
+
+    def state_file(self):
+        return json.loads((self.project / ".bee/state.json").read_text(encoding="utf-8"))
+
+    def leave(self):
+        for feature in list(self.features):
+            self.end(feature)
+        (self.project / ".bee/config.json").write_bytes(self.config)
+        for session in sorted(self.sessions):
+            self.try_cli(self.project, "state", "session", "release", "--session-id", session, "--json", session=None)
+        self.save(f"{self.name} ends")
+
+    def start(self, feature, mode="standard"):
+        root = self.project
+        self.features.append(feature)
         self.cli(root, "state", "start-feature", "--feature", feature, "--mode", mode, "--json")
         self.cli(root, "route", "--set", "--class", "feature", "--lane", mode, "--flags", "", "--files", "1", "--json")
         self.cli(root, "gate", "--name", "execution", "--approved", "true", "--json")
 
-    def cell(self, root, name, feature="demo", lane="small", file="src/a.txt", verify="test -f src/a.txt"):
+    def cell(self, name, feature, file="README.md", lane="small", verify="test -f src/a.txt", more=None):
         cell = {
             "id": name, "feature": feature, "title": f"Change {file}", "lane": lane, "role": "code", "deps": [],
             "decisions": [], "files": [file], "read_first": ["README.md"], "affects_skills": [], "affects_specs": [],
@@ -151,16 +181,19 @@ class Case:
                 "key_links": [], "prohibitions": [],
             },
         }
-        return self.cli(root, "cells", "add", "--stdin", "--json", stdin=json.dumps(cell))
+        cell.update(more or {})
+        return self.cli(self.project, "cells", "add", "--stdin", "--json", stdin=json.dumps(cell))
 
-    def worktree(self, root, feature="demo"):
+    def worktree(self, feature):
+        root = self.project
         self.cli(root, "worktree", "new", "--feature", feature, "--json")
         path = root.parent / f"{root.name}--wt--{feature}"
         if not path.is_dir():
             raise NotRun(f"bee worktree new made no folder {path}")
         return path
 
-    def hook(self, root, name, payload, session="core-session", extra=None):
+    def hook(self, root, name, payload, session="", extra=None):
+        session = session or self.session
         body = {"hook_event_name": "PreToolUse", "cwd": str(root), "session_id": session, **payload}
         return self.run([self.bee, "hook", name], root, stdin=json.dumps(body), session=session, extra=extra)
 
@@ -199,6 +232,7 @@ class Case:
 
 def main(expected, body, need=("refused", "allowed")):
     case = Case(expected)
+    broken = None
     try:
         case.own_config()
         body(case)
@@ -207,10 +241,17 @@ def main(expected, body, need=("refused", "allowed")):
             raise NotRun(f"no check of the kind {', '.join(missing)} ran")
     except (Exception, SystemExit) as error:
         traceback.print_exc()
-        found = " | ".join([f"did not finish: {error}", *case.wrong[:5]])
+        broken = error
+    try:
+        case.leave()
+    except (Exception, SystemExit) as error:
+        traceback.print_exc()
+        broken = broken or error
+    counts = ", ".join(f"{number} {kind}" for kind, number in case.count.items() if number)
+    if broken:
+        found = " | ".join([f"did not finish: {broken}", *case.wrong[:5]])
         case.finish("fail" if case.wrong else "error", found)
         raise SystemExit(1)
-    counts = ", ".join(f"{number} {kind}" for kind, number in case.count.items() if number)
     if case.wrong:
         case.finish("fail", f"{len(case.wrong)} wrong of {counts}: " + " | ".join(case.wrong[:6]))
         raise SystemExit(1)

@@ -34,44 +34,182 @@ find_python() {
   return 1
 }
 
-half_the_cores() {
-  local cores
-  cores="$(getconf _NPROCESSORS_ONLN 2> /dev/null || nproc 2> /dev/null || echo 2)"
-  [ "$cores" -ge 4 ] 2> /dev/null || cores=2
-  printf '%s\n' "$((cores / 2))"
-}
-
 case_name() {
   local name="${1##*/}"
   printf '%s\n' "${name%.*}"
 }
 
+case_names() {
+  local file
+  while IFS= read -r file; do
+    [ -z "$file" ] || printf '%s ' "$(case_name "$file")"
+  done
+}
+
 select_cases() {
-  local folder="$1" only="$2" file name want found="" hit
-  local -a files=()
+  local folder="$1" only="$2" file name want
   for file in "$folder"/K[0-9]*-*.py "$folder"/K[0-9]*-*.sh; do
     [ -f "$file" ] || continue
     [ -x "$file" ] || die "the case $file is not executable"
-    files+=("$file")
-  done
-  [ "${#files[@]}" -gt 0 ] || die "no case in $folder"
-  if [ -z "$only" ]; then
-    printf '%s\n' "${files[@]}" | sort -V
-    return
-  fi
+    name="$(case_name "$file")"
+    if [ -z "$only" ]; then
+      printf '%s\n' "$file"
+      continue
+    fi
+    for want in ${only//,/ }; do
+      if [ "$name" = "$want" ] || [ "${name%%-*}" = "$want" ]; then
+        printf '%s\n' "$file"
+        break
+      fi
+    done
+  done | sort -V
+}
+
+check_names() {
+  local only="$1" names want hit name
+  names="$(printf '%s\n%s\n' "$2" "$3" | case_names)"
+  [ -n "$names" ] || [ -n "$only" ] || die "there is no case"
+  [ -z "$only" ] || [ -n "${only//,/}" ] || die "--only names no case"
   for want in ${only//,/ }; do
     hit=0
-    for file in "${files[@]}"; do
-      name="$(case_name "$file")"
+    for name in $names; do
       if [ "$name" = "$want" ] || [ "${name%%-*}" = "$want" ]; then
-        found+="$file"$'\n'
         hit=1
       fi
     done
-    [ "$hit" -eq 1 ] || die "no case is named $want in $folder"
+    [ "$hit" -eq 1 ] || die "no case is named $want"
   done
-  [ -n "$found" ] || die "--only names no case"
-  printf '%s' "$found" | sort -Vu
+}
+
+exception_reason() {
+  local reason
+  reason="$(sed -n 's/^REASON = "\(.*\)"$/\1/p' "$1" | head -n 1)"
+  printf '%s\n' "${reason:-no reason is given in the file}"
+}
+
+shared_folders() {
+  local run="$1"
+  mkdir -p "$run/home" "$run/tmp" || return 1
+  isolate_global_config "$run" || return 1
+  export HOME="$run/home" USERPROFILE="$run/home" TMPDIR="$run/tmp"
+  unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_HOME
+  export GIT_CONFIG_NOSYSTEM=1 PYTHONDONTWRITEBYTECODE=1
+  printf '[user]\n\tname = core journeys\n\temail = core@example.invalid\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n[gc]\n\tauto = 0\n' > "$run/home/.gitconfig"
+}
+
+make_source() {
+  local repo="$1" source="$2" part file name
+  mkdir -p "$source/packages/bee" "$source/skills" || return 1
+  for part in . packages packages/bee; do
+    for file in "$repo/$part"/* "$repo/$part"/.[!.]*; do
+      name="${file##*/}"
+      [ -e "$file" ] || continue
+      case "$part/$name" in
+        ./packages | ./skills | ./expertise | ./.git | ./.bee | ./.claude | ./.agents | ./.codex | packages/bee | packages/bee/playbooks) continue ;;
+      esac
+      ln -s "$file" "$source/$part/$name" || return 1
+    done
+  done
+  cp -R "$repo/skills/bee-hive" "$source/skills/"
+}
+
+make_project() {
+  local bee="$1" run="$2" root="$2/project"
+  git init -q --template= -b main "$root" || return 1
+  mkdir -p "$root/src" || return 1
+  printf '# project\n' > "$root/README.md"
+  printf 'a\n' > "$root/src/a.txt"
+  git -C "$root" add -A && git -C "$root" commit -q -m "seed the project" || return 1
+  (cd "$run/source" && "$bee" onboard --repo-root "$root" --apply --json --design-packs none --no-statusline) || return 1
+  mkdir -p "$root/.bee/bin" || return 1
+  [ -e "$root/.bee/bin/${bee##*/}" ] || cp "$bee" "$root/.bee/bin/" || return 1
+  (cd "$root" && "$bee" config set --key worktree_first --value off --json) || return 1
+  git -C "$root" -c core.bigFileThreshold=1 add -A && git -C "$root" commit -q -m "onboard bee"
+}
+
+picture() {
+  "$1" - "$2" "$3" "${4:-}" <<'PY'
+import hashlib
+import json
+import pathlib
+import subprocess
+import sys
+
+bee, run = sys.argv[1], pathlib.Path(sys.argv[2])
+root = run / "project"
+
+
+def say(*argv):
+    return subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8", check=False).stdout
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:12] if path.is_file() else "no file"
+
+
+def files(folder):
+    return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file())
+
+
+def listed(*argv):
+    text = say(bee, *argv, "--json")
+    try:
+        return json.loads(text)
+    except ValueError:
+        sys.exit(f"bee {' '.join(argv)} gave no JSON: {text[:200]}")
+
+
+def stored(name):
+    path = root / ".bee" / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+held = listed("reservations", "list", "--active-only")
+sessions = listed("state", "session", "list")
+state = stored("state.json")
+operations = ("MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "index.lock")
+now = {
+    "branch": say("git", "symbolic-ref", "--short", "HEAD").strip(),
+    "unsaved file": say("git", "status", "--porcelain", "--untracked-files=all").splitlines(),
+    "worktree": [line for line in say("git", "worktree", "list", "--porcelain").splitlines() if line.startswith("worktree ")],
+    "worktree grant": sorted(stored("runtime/worktree-grants.json")),
+    "folder beside the project": sorted(path.name for path in run.glob("project--*")),
+    "git branch": say("git", "for-each-ref", "--format=%(refname)", "refs/heads", "refs/tags", "refs/stash").splitlines(),
+    "git operation": [name for name in operations if (root / ".git" / name).exists()],
+    "git config": digest(root / ".git/config"),
+    "project config": digest(root / ".bee/config.json"),
+    "local config": digest(root / ".bee/config.local.json"),
+    "global config": [f"{name} {digest(run / 'global-config' / name)}" for name in files(run / "global-config")],
+    "git config of the home folder": digest(run / "home/.gitconfig"),
+    "claim": files(root / ".bee/claims") if (root / ".bee/claims").is_dir() else [],
+    "reservation": [f"{row.get('agent')} {row.get('path')}" for row in held["reservations"]],
+    "hold": [f"{row.get('cell')} {row.get('path')}" for row in held["cross_worktree"]],
+    "live session": [row["id"] for row in sessions if not row.get("closed_at")],
+    "phase": state.get("phase"),
+    "waits for": state.get("waiting_on"),
+    "worker": [row.get("nickname") for row in state.get("workers", [])],
+    "handoff": digest(root / ".bee/HANDOFF.json"),
+}
+if not sys.argv[3]:
+    print(json.dumps(now, ensure_ascii=False, indent=1))
+    sys.exit(0)
+left = []
+for part, was in json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8")).items():
+    have = now[part]
+    if have == was:
+        continue
+    if isinstance(was, list):
+        left += [f"{part}: {item}" for item in have if item not in was]
+        left += [f"{part} is gone: {item}" for item in was if item not in have]
+    else:
+        left.append(f"{part}: {was} -> {have}")
+print("\n".join(left))
+sys.exit(bool(left))
+PY
+}
+
+left_behind() {
+  picture "$1" "$2" "$3" "$3/baseline.json" 2>&1
 }
 
 run_case() {
@@ -86,120 +224,82 @@ run_case() {
     *) command=(bash "$file") ;;
   esac
   command -v timeout > /dev/null 2>&1 && command=(timeout -k 5 "$CASE_SECONDS" "${command[@]}")
-  isolate_global_config "$folder" || return 1
-  mkdir -p "$folder/home" "$folder/tmp"
-  export HOME="$folder/home" USERPROFILE="$folder/home" TMPDIR="$folder/tmp"
-  unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_HOME
-  export GIT_CONFIG_NOSYSTEM=1 PYTHONDONTWRITEBYTECODE=1
-  printf '[user]\n\tname = core journeys\n\temail = core@example.invalid\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n' > "$folder/home/.gitconfig"
-  CORE_BEE="$bee" CORE_OUT="$folder" CORE_REPO="$repo" CORE_RESULTS="$run/results/$name.jsonl" \
+  CORE_BEE="$bee" CORE_OUT="$folder" CORE_REPO="$repo" CORE_PROJECT="$run/project" CORE_SOURCE="$run/source" \
+    CORE_RESULTS="$run/results/$name.jsonl" PYTHONPATH="$repo/.bee/verify/core/cases" \
     "${command[@]}" > "$folder/case.log" 2>&1 < /dev/null
   code=$?
   printf '%s %s\n' "$code" "$(($(date +%s) - started))" > "$run/results/$name.exit"
 }
 
 judge_results() {
-  "$1" - "$2" "$3" <<'PY'
+  "$1" - "$2" <<'PY'
 import json
 import pathlib
 import sys
 
 run = pathlib.Path(sys.argv[1])
-names = [pathlib.Path(line).stem for line in sys.argv[2].splitlines() if line]
+plan = [line.split("\t") for line in (run / "plan.txt").read_text(encoding="utf-8").splitlines()]
 keys = ("case", "outcome", "expected", "actual", "evidence", "reproduce")
-passed = 0
+passed = asked = waiting = 0
+
+
+def row(name, outcome, expected, actual, evidence=""):
+    return {
+        "case": name, "outcome": outcome, "expected": expected, "actual": actual, "evidence": str(evidence),
+        "reproduce": f"bash .bee/verify/core/run-core --build --only {name} --out <dir>",
+    }
+
+
+def read(name):
+    code, seconds = (run / "results" / f"{name}.exit").read_text().split()
+    log = run / "cases" / name / "case.log"
+    lines, problem = [], ""
+    try:
+        text = (run / "results" / f"{name}.jsonl").read_text(encoding="utf-8")
+        lines = [json.loads(line) for line in text.splitlines() if line.strip()]
+    except FileNotFoundError:
+        pass
+    except ValueError as error:
+        problem = f"a result line is not JSON: {error}"
+    for line in lines:
+        lost = [key for key in keys if not isinstance(line, dict) or key not in line]
+        if lost:
+            problem = f"a result line has no {', '.join(lost)}"
+        elif line["outcome"] not in ("pass", "fail", "error"):
+            problem = f"the outcome {line['outcome']!r} is not pass, fail or error"
+    if not lines and not problem:
+        problem = f"the case wrote no result line, exit {code}"
+    if not problem and code != "0" and all(line["outcome"] == "pass" for line in lines):
+        problem = f"the case says pass but gave exit {code}"
+    if problem:
+        lines = [row(name, "error", "one result line", problem, log)]
+    left = (run / "results" / f"{name}.left").read_text(encoding="utf-8").strip()
+    if left:
+        lines = [line for line in lines if line["outcome"] != "pass"]
+        lines.append(row(name, "error", "the project is as it was before the case", "left behind: " + "; ".join(left.splitlines()), log))
+    return lines, seconds
+
+
 with (run / "results.jsonl").open("w", encoding="utf-8") as merged:
-    for name in names:
-        ending = run / "results" / f"{name}.exit"
-        code, seconds = ending.read_text().split() if ending.exists() else ("none", "?")
-        source = run / "results" / f"{name}.jsonl"
-        lines, problem = [], ""
-        try:
-            lines = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
-        except FileNotFoundError:
-            pass
-        except ValueError as error:
-            problem = f"a result line is not JSON: {error}"
-        for line in lines:
-            lost = [key for key in keys if not isinstance(line, dict) or key not in line]
-            if lost:
-                problem = f"a result line has no {', '.join(lost)}"
-            elif line["outcome"] not in ("pass", "fail", "error"):
-                problem = f"the outcome {line['outcome']!r} is not pass, fail or error"
-        if not lines and not problem:
-            problem = f"the case wrote no result line, exit {code}"
-        if not problem and code != "0" and all(line["outcome"] == "pass" for line in lines):
-            problem = f"the case says pass but gave exit {code}"
-        if problem:
-            lines = [{
-                "case": name, "outcome": "error", "expected": "one result line", "actual": problem,
-                "evidence": str(run / "cases" / name / "case.log"),
-                "reproduce": f"bash .bee/verify/core/run-core --build --only {name} --out <dir>",
-            }]
+    for kind, name, reason in plan:
+        if kind == "case":
+            asked += 1
+            lines, seconds = read(name)
+            bad = [line for line in lines if line["outcome"] != "pass"]
+            passed += not bad
+            word = bad[0]["outcome"].upper() if bad else "ok"
+            print(f"  {word:<6}{name}  ({seconds}s)")
+            for line in bad:
+                print(f"         expected {line['expected']}\n         actual   {line['actual']}\n         evidence {line['evidence']}")
+        else:
+            waiting += kind == "exception"
+            asked += kind == "stopped"
+            print(f"  not run  {name}  {reason}")
+            lines = [row(name, "not-run", "the case runs", reason)]
         for line in lines:
             merged.write(json.dumps(line, ensure_ascii=False) + "\n")
-        bad = [line for line in lines if line["outcome"] != "pass"]
-        passed += not bad
-        word = bad[0]["outcome"].upper() if bad else "ok"
-        print(f"  {word:<6}{name}  ({seconds}s)")
-        for line in bad:
-            print(f"         expected {line['expected']}\n         actual   {line['actual']}\n         evidence {line['evidence']}")
-print(f"run-core: {passed} of {len(names)} cases pass; results in {run / 'results.jsonl'}")
-sys.exit(passed != len(names))
+apart = f"; {waiting} not run" if waiting else ""
+print(f"run-core: {passed} of {asked} cases pass{apart}; results in {run / 'results.jsonl'}")
+sys.exit(1 if passed != asked else 3 if waiting else 0)
 PY
-}
-
-reads_own_config() {
-  local mark="mark-$$-$RANDOM" file="$CORE_OUT/global-config/config.json" seen probe="$CORE_OUT/tmp/probe"
-  git init -q "$probe" || return 1
-  printf '{"core_mark":"%s"}\n' "$mark" > "$file"
-  seen="$(cd "$probe" && "$CORE_BEE" config get --global --key core_mark --json 2> /dev/null)"
-  printf '{}\n' > "$file"
-  case "$seen" in *"$mark"*) return 0 ;; esac
-  return 1
-}
-
-write_result() {
-  "$(find_python)" - "$@" <<'PY'
-import json
-import os
-import sys
-
-case, outcome, expected, actual = sys.argv[1:5]
-line = {
-    "case": case, "outcome": outcome, "expected": expected, "actual": actual, "evidence": os.environ["CORE_OUT"] + "/case.log",
-    "reproduce": f"bash .bee/verify/core/run-core --bee {os.environ['CORE_BEE']} --only {case} --out <dir>",
-}
-with open(os.environ["CORE_RESULTS"], "a", encoding="utf-8") as out:
-    out.write(json.dumps(line, ensure_ascii=False) + "\n")
-PY
-}
-
-drive_control_bee() {
-  local case_id expected="$1"
-  case_id="$(case_name "$0")"
-  shift
-  if ! reads_own_config; then
-    write_result "$case_id" error "$expected" "bee reads a global config that is not in CORE_OUT"
-    exit 1
-  fi
-  export VERIFY_HOME="$CORE_OUT/verify"
-  . "$CORE_REPO/.bee/verify/verify-app/control-bee" "" > /dev/null
-  bee_bin() { printf '%s' "$CORE_BEE"; }
-  cmd_cleanup() { return 0; }
-  while [ $# -ge 2 ]; do
-    DRIVE_FAILS=0
-    drive_feature "$1" "$2"
-    shift 2
-  done | tee "$CORE_OUT/drives.txt"
-  if grep -Eq '^  FAIL .*\((launch|doctor),' "$CORE_OUT/drives.txt"; then
-    write_result "$case_id" error "$expected" "the sandbox did not start: $(tr -s ' \n' ' ' < "$CORE_OUT/drives.txt")"
-    exit 1
-  fi
-  if [ "$(grep -c '^  ok ' "$CORE_OUT/drives.txt")" -gt 0 ] && ! grep -q '^  FAIL ' "$CORE_OUT/drives.txt"; then
-    write_result "$case_id" pass "$expected" "$(tr -s ' \n' ' ' < "$CORE_OUT/drives.txt")"
-    exit 0
-  fi
-  write_result "$case_id" fail "$expected" "$(tr -s ' \n' ' ' < "$CORE_OUT/drives.txt")"
-  exit 1
 }

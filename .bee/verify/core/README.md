@@ -5,26 +5,40 @@ These cases drive the real `bee` program the way a user or a runtime does: throu
     bash .bee/verify/core/run-core --build --out <dir>
     bash .bee/verify/core/run-core --bee <binary> --only K1,K2-merge --out <dir>
 
-`--build` builds the program of this checkout. `--only` takes an id (`K1` is every K1 case) or the full name of one case. At most half of the cores work at the same time. The ten K1 to K4 cases took 8 seconds on 16 cores, without the build.
+- `--build` builds the program of this checkout. `--only` takes an id (`K1` is every K1 case) or the full name of one case.
+- `--reverse` runs the cases in the opposite order.
+- `--with-exceptions` also runs the cases of `exceptions/`. Each of these makes its own project.
 
 | Exit | Meaning |
 |---|---|
-| 0 | every case passes |
-| 1 | a case fails, or did not finish (`error`) |
+| 0 | every case passes, and every exception ran |
+| 1 | a case fails, did not finish (`error`), or did not run because the run stopped |
 | 2 | wrong arguments, no such case, no program, or a build that fails |
+| 3 | every case passes, and at least one exception did not run |
 
-Results are in `<dir>/run-<time>-<pid>/results.jsonl`, and `<dir>/latest` names the last run. Each case also keeps its transcript and its checks there. Keep `<dir>` inside the checkout: the `control-bee` cases call `rm` on their own new folder, and a machine whose safe `rm` refuses paths outside the checkout ends them with `error`. The runner never deletes a run. One run of K1 to K4 leaves about 40,000 files and folders, so remove old runs yourself.
+Results are in `<dir>/run-<time>-<pid>/results.jsonl`, and `<dir>/latest` names the last run. The runner never deletes a run.
 
-This file covers K1 to K4. K5 to K9 are in `README-install-and-gates.md`.
+This file covers the runner and K1 to K4. K5 to K9 are in `README-install-and-gates.md`.
+
+## One project for the whole run
+
+The runner makes one git project, onboards it one time, commits it, and runs all cases in it, one after the other. It prints the order. The home folder, the temp folder and the global config folder are also made one time. The project gets one skill only, `bee-hive`: onboard reads this checkout through a folder of links that leaves the other skills and the expertise out.
+
+After each case the runner compares the project with its first state: branch, unsaved files, worktrees, branches, tags, stash, git operations, the project config, the git config, the global config, claims, reservations, live sessions, the phase, workers and handoffs. When something is left, the case is an `error` that names it, and the run stops there. New commits on main and new rows in the stores are allowed.
 
 ## Write a case
 
 - Add one executable file `cases/<id>-<name>.py` or `.sh`. The runner finds it by its name. A file name with `_` after the id is a helper, not a case.
-- The case gets `CORE_BEE`, `CORE_OUT` (its own empty folder), `CORE_REPO` and `CORE_RESULTS`. It writes only in `CORE_OUT`.
+- The case gets `CORE_BEE`, `CORE_PROJECT` (the shared project), `CORE_OUT` (its own empty folder for evidence), `CORE_REPO`, `CORE_SOURCE` (the folder of links for a quick onboard) and `CORE_RESULTS`. The folder `cases/` is on the Python path, for exceptions too.
+- It makes no other project. A worktree from `bee worktree new` is allowed; let a bee command take it away again.
+- Its features, cells, sessions, workers, branches and files start with its id, for example `k2-`. It reads its own rows in a store, never the last row or a total.
+- At its end it puts the config back, ends its features, releases its claims and sessions, and leaves main clean. `K1_sandbox.py` does this in `Case.leave`.
 - It adds one JSON line to `CORE_RESULTS`: `case`, `outcome` (`pass`, `fail` or `error`), `expected`, `actual`, `evidence`, `reproduce`. A case with no line, or a pass with a red exit code, counts as `error`.
-- The runner gives each case its own home folder and its own global config folder. A case stops with `error` when bee reads another global config.
-- Each case also has an allowed side, so a program that refuses everything does not pass.
+- It stops with `error` when bee reads another global config than the one of the run.
+- It also has an allowed side, so a program that refuses everything does not pass.
 - Prove the case: seed a fault in a scratch clone and see the case fail for that reason.
+
+A scenario that cannot run in the shared project goes to `exceptions/<id>-<name>.py`, with a line `REASON = "..."`. The runner prints it as `not run` with that reason, writes the outcome `not-run`, and never counts it as a pass.
 
 ## What each case proves
 
