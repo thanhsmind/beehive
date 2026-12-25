@@ -339,7 +339,8 @@ red.
   via `clearClaim` in `lib/claims.mjs`; reservation read-modify-write and
   session auto-derive under the lock in `lib/reservations.mjs`
   (`reserve`/`release`/`sweepExpired`), forked-racer suite
-  the removed `concurrency.rs` (formerly scripts/tests/test_reservation_race.mjs); ownership guard on cell mutators
+  the removed `concurrency.rs` (formerly scripts/tests/test_reservation_race.mjs), both raced now by core
+  `K4-claims-and-caps`; ownership guard on cell mutators
   (`checkClaimOwnership`/`guardClaimOwnership`, `--force-ownership`, the
   `trace.ownership_overrides` audit key kept apart from `trace.deviations`)
   in `lib/cells.mjs`; throttled heartbeat-and-lease renewal

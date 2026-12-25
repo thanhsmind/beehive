@@ -11,8 +11,8 @@ bee:
   sources: ["slp-followup-gaps cell sfg-3 (commit 113093a1, 2026-08-29 — the claim readers)", "slp-followup-gaps cell sfg-4 (commit b98f03ab, 2026-08-29 — the heartbeat, the resolved context, the config read)", "slp-followup-gaps cell sfg-5 (commit 77fbdfd5, 2026-08-29 — leases, holds, the strict session read, the silent-lockout warning)", "slp-followup-gaps cell sfg-6 (commits d502e845 and 85ead065, 2026-08-29 — the companion marker, and the header's own delegate list)"]
   polarity: pitfall
   critical: true
-  evidence: exercised
-  evidence_ref: "tests.rs (removed, write_guard) — the sfg3_*/sfg4_*/sfg5_*/sfg6_* cases; each one was red first with the same failure text, 'expected a native verdict, got Delegate', and each named a single malformed field in a record the guard only consulted"
+  evidence: wired
+  evidence_ref: packages/bee-rs/crates/bee/src/hooks/write_guard/store.rs (session_claimed_features returns a list and no error); the sfg3 to sfg6 unit tests were removed on 2026-12-25
   signature: "expected a native verdict, got Delegate"
   signature_kind: signature
   signature_sample: "expected a native verdict, got Delegate"

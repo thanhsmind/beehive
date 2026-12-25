@@ -313,8 +313,8 @@ helper `stall_word` in `herding.rs`.
   not among the live verbs and refuse by name; the manual `touch`/`rm` marker
   gesture is their only live form (see Data Dictionary). `status` is live
   (`herding.rs`, the `"status"` arm): enable state plus transport
-  `{ready, reason, pane_id, kind}`. Test coverage is inline:
-  the `#[cfg(test)] mod tests` block in `herding.rs`. The stall reason and the worktree
+  `{ready, reason, pane_id, kind}`. No automatic check covers
+  herding since 2026-12-25; its inline unit tests were removed. The stall reason and the worktree
   fingerprint are `stall_word`, `diff_frozen_secs`, `worktree_fingerprint` and the
   `stall_after_secs` knob reader in `herding.rs`; the notice goes through
   `append_message` in `packages/bee-rs/crates/bee/src/herding/notify.rs`.

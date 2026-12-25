@@ -137,7 +137,7 @@ project.
   [--feature <slug>]`. Mirrored to `.bee/bin/**` and the plugin/skill trees via
   `packages/bee-rs/crates/bee/src/main.rs onboard --apply` (formerly packages/bee/scripts/bee). Tests:
   the removed `cells` unit tests (formerly packages/bee/tests/test_cli_cells.mjs),
-  packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02).
+  packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02). No automatic check covers `backlog propose` now.
 - **P3** — Known counting defect (Open Gaps, first bullet):
   `packages/bee-rs/crates/bee/src/verbs/backlog.rs` (formerly packages/bee/lib/backlog.mjs) `normalizeStatus`/
   `readBacklogCounts` (exact-match only, no tolerance for a trailing

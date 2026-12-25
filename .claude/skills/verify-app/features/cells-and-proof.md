@@ -108,8 +108,10 @@ Preconditions:
 - **A matching proof command populates structured trace fields.** Cap with exact command `test -f NOTE.md`:
   `control-bee cli -- cells cap --id demo-note-1 --files NOTE.md --report '{"outcome":"note added","commit":"<sha>","files":["NOTE.md"],"tests":"test -f NOTE.md — green:unit — file exists","deviations":[]}' --json`.
   The payload reports `status: "capped"`. `trace.verify_command` holds `"test -f NOTE.md"`, `trace.verify_output` holds `"green:unit"`, `trace.verify_passed` holds `true`, and `trace.verification_evidence` holds `"file exists"`.
-  Automated contract verification for this proof match and trace population across the Pi lifecycle is covered in
-  `packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs` (`pi_lifecycle_end_to_end_onboarded_repo_parity`).
+  The core case `K4-claims-and-caps` checks at the command line that a cap with a
+  wrong or missing proof is refused and that a cap with a green proof is accepted.
+  It does not read the trace fields and does not go through Pi: no automatic check
+  for those.
 - **Dispatched execution worker self-caps its cell.**
   With feature `demo-cap` started, `plan.md` previewed, merged gate approved, and cell `demo-cap-1` added in worktree `repo--wt--demo-cap`, configure `team.<runtime>.code` to a herding worker (`agy-flash`).
   Run `VERIFY_CWD=repo--wt--demo-cap control-bee cli -- dispatch prepare --runtime claude --kind cell --cell demo-cap-1 --worker w1 --json`.

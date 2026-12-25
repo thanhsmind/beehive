@@ -131,7 +131,7 @@ switch, because there is no case where a repository wants the other file guards 
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs` (formerly packages/bee/hooks/bee-write-guard.mjs) — the `READ_TOOLS` branch carries the size check; `packages/bee-rs/crates/bee/src/hooks/adapter.rs` (formerly packages/bee/hooks/adapter.mjs)
   defines the verdict encoding and the advisory-event set that R2 refers to.
 - the removed `write_guard` unit tests (formerly hooks/test_write_guard.mjs) — the eight rows covering refusal, both escapes, the under-threshold
-  case, every error path, the toggle, and a custom threshold.
+  case, every error path, the toggle, and a custom threshold. No automatic check covers the read-size guard now.
 - `.bee/config.json` — `guards.max_read_lines` (threshold) and `hooks.write-guard` (family toggle).
 - The pre-action checkpoint's matcher already routes file reads into this guard, so no catalog entry
   and no regeneration of the rendered hook projections was required (router-cost D3).

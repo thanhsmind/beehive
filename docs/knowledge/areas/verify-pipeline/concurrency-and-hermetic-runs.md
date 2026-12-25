@@ -104,6 +104,9 @@ place is `suite-topology-and-discovery.md`.
   → `a_concurrent_reader_never_sees_*`, `test_worktree_holds_race.mjs` →
   `every_mirrored_hold_survives_*`). The `scripts/tests/*.mjs` Node suites
   these ported are retired; no file under `scripts/tests/` exists anymore.
+  The Rust file was removed too, on 2026-12-25. Core `K4-claims-and-caps` now
+  races the claims, the reservations, the store lock and the atomic write; no
+  automatic check covers the mirrored holds.
 - `bee dev render-skill-trees` (`packages/bee-rs/crates/bee/src/devtools/skill_trees.rs`)
   still performs the locked tmp-swap render this concept describes; it has
   no dedicated native race-suite pointer of its own today (the retired

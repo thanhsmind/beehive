@@ -88,7 +88,7 @@ Dispatch on `agy` is herding-only, matching the Pi rule. `bee dispatch prepare -
 
 Inside `agy` commands, `ANTIGRAVITY_CONVERSATION_ID` identifies the session. `session_identity` checks `ANTIGRAVITY_CONVERSATION_ID` before Pi, Codex, and Claude environment variables because an `agy` process started from a Claude Code session inherits `CLAUDE_CODE_SESSION_ID`.
 
-Pitfall, integration tests run from an `agy` shell: a test that spawns `bee` with `CLAUDE_CODE_SESSION_ID` set or removed but still inherits `ANTIGRAVITY_CONVERSATION_ID` resolves the agy id instead and goes red. Remove `ANTIGRAVITY_CONVERSATION_ID` wherever a test command sets or removes `CLAUDE_CODE_SESSION_ID`; to find the sites, `rg -n 'CLAUDE_CODE_SESSION_ID' packages/bee-rs/crates/bee/tests`. Reproduce with `ANTIGRAVITY_CONVERSATION_ID=x cargo test -p bee --test session_release`.
+Pitfall, tests run from an `agy` shell: a test that spawns `bee` with `CLAUDE_CODE_SESSION_ID` set or removed but still inherits `ANTIGRAVITY_CONVERSATION_ID` resolves the agy id instead and goes red. Remove `ANTIGRAVITY_CONVERSATION_ID` wherever a test command sets or removes `CLAUDE_CODE_SESSION_ID`; to find the sites, `rg -n 'CLAUDE_CODE_SESSION_ID' packages/bee-rs/crates/bee/tests .bee/verify/core`. The integration test that reproduced it was removed on 2026-12-25; do not run it with `--test`.
 
 ## Onboarding Merge Rules and Workspace Trust
 

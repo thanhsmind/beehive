@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   evidence: wired
-  evidence_ref: "before trusting a red from a binary-deriving test, run `file $(command -v <tool>)` — a shell script or a shim means the test read wrapper bytes, not the tool"
+  evidence_ref: packages/bee-rs/crates/bee/src/doctor.rs (is_appimage_wrapper_script); the doctor test of the wrapper script was removed on 2026-12-25
   signature_kind: unguarded
   unguarded_reason: "the test of a wrapper script in front of the agent program was removed, and no core case runs the readiness check of the doctor"
 ---
@@ -26,7 +26,7 @@ shim.
 The story below is history: bee no longer supports OpenCode, and its contract
 suite and resolver are removed. The lesson holds for any tool. The test that
 holds it now is in the removed `doctor` unit tests: `bee doctor` reads a `paseo` wrapper
-script on PATH and fails the row with a named remedy.
+script on PATH and fails the row with a named remedy. No automatic check holds it since 2026-12-25.
 
 The release test gate went red on this machine while CI stayed green. Two
 causes, one shape: `command -v` answered with something that was not the

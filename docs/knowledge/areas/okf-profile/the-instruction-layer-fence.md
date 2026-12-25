@@ -125,5 +125,5 @@ stopped by another. The logic was migrated and the message was not, and nothing 
   (`.bee/bin/bee test`), which runs `packages/bee-rs/crates/bee/tests/*.rs` — cargo discovers
   them, so there is no suite registry to pin a check in.
 - The nudge it caught: `packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs` (formerly packages/bee/hooks/bee-session-close.mjs), asserted end-to-end in
-  the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs).
+  the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs). No automatic check covers this nudge now.
 - Its sibling: `packages/bee-rs/crates/bee/tests/specs_fence.rs` (formerly scripts/okf_specs_fence.mjs) (`specs-read-only-fence.md`).

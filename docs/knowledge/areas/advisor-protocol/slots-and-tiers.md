@@ -149,10 +149,11 @@ bee:
   (`DESCRIPTION_TITLE_MAX`, `TASK_NAME_MAX`, and the optional `--purpose` flag
   for the non-cell kinds); the claude arm renders it into `description`, the
   codex arm into `task_name`, and the cli-exec arm has no label field — a
-  recorded limit, named in a comment there. The anti-recurrence device is
+  recorded limit, named in a comment there. The anti-recurrence device was
   `every_supported_runtime_and_kind_pair_labels_its_dispatch_with_a_subject`
   (the removed `drivers` unit tests), which walks `DISPATCH_RUNTIMES` × `DISPATCH_KINDS` from
-  the constants, so a runtime or kind added later fails until it is labelled.
+  the constants, so a runtime or kind added later failed until it was labelled.
+  That test was removed on 2026-12-25; no automatic check does this now.
   Chokepoint repair for dispatches that never called prepare:
   `repair_dispatch_label` in `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` — repair-only, never a deny,
   silent on every resolution failure. Provenance: cells `ddi-1` (commit

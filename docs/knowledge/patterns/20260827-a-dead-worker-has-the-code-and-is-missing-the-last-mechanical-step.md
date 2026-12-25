@@ -11,8 +11,8 @@ bee:
   sources: ["slp-supervisor-heartbeat cell sup-11 — dispatched worker died on an API rate limit with implementation and tests on disk, uncommitted, 2026-08-27", "deploy-pane-authorization cell dpa-1 — herding worker wrote the red tests, its pane died with the leader session restart, the leader finished the two fix edits (commit 7707daf5, 2026-09-15)"]
   polarity: pitfall
   critical: true
-  evidence: wired
-  evidence_ref: "before re-dispatching a dead worker's cell, run the cell's own verify against the working tree; then diff the cell's new surface against every declaration file it must appear in (for a new bee verb: `packages/bee-rs/crates/bee/src/generated/registry_payload.json`) — the registry contract tests only walk what IS declared, so an undeclared verb is green"
+  evidence: present
+  evidence_ref: "before re-dispatching a dead worker's cell, run the cell's own verify against the working tree; then diff the cell's new surface against every declaration file it must appear in (for a new bee verb: the registry payload) — the registry contract tests were removed on 2026-12-25, so an undeclared verb is green"
   signature_kind: unguarded
   unguarded_reason: "the test that compared dispatcher namespaces with the registry was removed, and no core case lists them"
 ---

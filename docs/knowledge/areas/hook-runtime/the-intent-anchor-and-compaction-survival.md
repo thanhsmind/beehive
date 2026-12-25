@@ -198,3 +198,4 @@ orientation ended with zero edits to that suite.
   scripts/tests/test_compaction_advisories.mjs (retired with the Node runtime, 2026-08-02) (the nudge and survival-warning
   rows against the real hooks), and the removed `pi_plugin_contracts.rs`
   (`pi_lifecycle_end_to_end_onboarded_repo_parity` proving intent retention and dispatch rendering).
+  All of these were removed; no automatic check covers the intent anchor now.

@@ -792,6 +792,7 @@ the silent cells.
   trace cell dch-2 (trace purged from .bee/cells/).
 - Tests: the removed `cells` unit tests (formerly packages/bee/tests/test_cells.mjs) (the registry-warning rows and the
   two behavior-change resolution rows), the removed `cells` unit tests (formerly packages/bee/tests/test_cli_cells.mjs).
+  No automatic check covers these rows now.
 - The two loosened doors (B41/R89): `capCell` in `packages/bee-rs/crates/bee/src/verbs/cells/mod.rs` (formerly packages/bee/lib/cells.mjs)
   (byte-mirrored to `packages/bee-rs/crates/bee/src/verbs/cells/mod.rs` (formerly .bee/bin/lib/cells.mjs)) — the `behaviorEvidenceWarning`
   branch (`cells.mjs:1969-1975`) and the `recordedProofWarning` branch
@@ -809,7 +810,8 @@ the silent cells.
   `testCellCount += 1` increment; the debt doors table is `DEBT_DOORS` in the
   same module. Evidence: traces cell wc-1 (trace purged from .bee/cells/), cell wc-2 (trace purged from .bee/cells/),
   cell wc-2c (trace purged from .bee/cells/), cell wc-4 (trace purged from .bee/cells/); reports
-  `docs/history/worker-conformance/reports/`.
+  `docs/history/worker-conformance/reports/`. Those tests are removed; core `K4-claims-and-caps` covers only the
+  refusal of a bad proof at cap.
 - Tests for all of the above: the removed `cells` unit tests (formerly packages/bee/tests/test_cells.mjs) (marker
   table rows) and packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02) (end-to-end door rows
   driving real add/claim/verify/cap without hand-writing the marker, plus the
@@ -821,7 +823,7 @@ the silent cells.
   matching this cell's id (the shape `bee state worker add --nickname <n>
   --cell <id> --tier <t> --status <s>` writes). The escape is `--inline-reason
   "<why>"`, recorded as `trace.inline_reason`. Tests:
-  the removed `cells` unit tests. Evidence: trace
+  the removed `cells` unit tests; no automatic check covers the inline door now. Evidence: trace
   `.bee/cells/archive/worker-proof/wp-1.json`, commit `57738faa`.
 - Commit-trailer completion door (B49/R100): `cell_commit_trailer` (the exact
   trimmed line `cell: <id>`), `commit_trailer_history_root`
@@ -846,7 +848,7 @@ the silent cells.
   alongside `--deviation`; `affects_skills`/`affects_specs` are
   updatable fields in `handlers_write.rs`'s `UPDATE_FIELDS`, so an old
   cell can be backfilled with `cells update`. Tests:
-  the removed `cells` unit tests. Evidence: trace
+  the removed `cells` unit tests; no automatic check covers this backfill now. Evidence: trace
   `.bee/cells/koh-6.json`.
 - Knowledge delta recording (B51, D4): `trace.knowledge_delta` extraction and
   `cap_text` formatting in

@@ -254,9 +254,9 @@ archive, one unit per id with the active copy winning on a duplicate
 archive on a green close never retires its debt: an archived unit counts
 exactly when it completed after the feature's best sync stamp. Four places
 compute this count — the close and swap walls, the status payload, the
-session-start line, and the mid-session nudge — and one parity test pins them
+session-start line, and the mid-session nudge. A parity test held them
 to the same answer over a fixture that mixes an active unit, an archived one,
-and one id in both places.
+and one id in both places. It was removed on 2026-12-25; no automatic check holds this now.
 
 **The close door's own threshold is the LATER of the record's own sync-stamp
 field and the durable ledger's newest entry for that feature, never the record
@@ -820,7 +820,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
 
 ## Pointers (implementation)
 
-- Preview flag repair: `packages/bee-rs/crates/bee/src/verbs/reservations/flags.rs` treats `preview` as a boolean. Seven actual CLI tests in the removed `gate_preview.rs` verify aliases and the real `approved_gates` fields. Evidence: `docs/history/codex-reliability-closeout/preview.md` and `crc-4-judge-final.json` in the same directory, decision `be57302a`.
+- Preview flag repair: `packages/bee-rs/crates/bee/src/verbs/reservations/flags.rs` treats `preview` as a boolean. Seven actual CLI tests in the removed `gate_preview.rs` verify aliases and the real `approved_gates` fields (all removed; no automatic check covers the preview flag). Evidence: `docs/history/codex-reliability-closeout/preview.md` and `crc-4-judge-final.json` in the same directory, decision `be57302a`.
 
 - Record: `.bee/state.json` (CLI-owned). Verbs: `bee state`
   (`start-feature` — new; set/gate/worker/scribing-run — existing);
@@ -902,7 +902,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   this repo, decision `3358743e`), with `catalog.rs`'s `PINNED_FLAG_COUNT` at
   180 for the one new flag name `--verdict`. Proof: the six
   `plan-conflicts` rows in the removed `state_group` unit tests, plus
-  the removed `registry_contracts.rs` and the removed `registry_dispatch.rs`. Hygiene note:
+  the removed `registry_contracts.rs` and the removed `registry_dispatch.rs`; core `K6-gates` runs `plan-conflicts derive` once and reads no row of it, so no automatic check covers the conflict rows now. Hygiene note:
   `plan_conflicts.rs` carries a file-wide `allow(unused_imports)` taken from the
   module it was split out of — it hides a real unused import from the compiler
   and is worth narrowing whenever the file is next touched (koh-8).
@@ -922,7 +922,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   hand-edited in `packages/bee-rs/crates/bee/src/generated/registry_payload.json`; koh-9 adds no flag
   name, so `catalog.rs`'s `PINNED_FLAG_COUNT` stays 180. Proof: the ten
   `koh9-*` rows in `verbs/state_group/set_gate.rs`'s own test module, beside
-  the advisor-precondition cases they are modelled on.
+  the advisor-precondition cases they are modelled on. That module was removed on 2026-12-25.
 - Approvals-map shape coercion (B53/R104): `spread_gates` in
   `packages/bee-rs/crates/bee/src/state.rs:100-121` — one match arm for an
   object, one wildcard arm returning `default_gates()`; re-exported for

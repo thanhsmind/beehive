@@ -180,4 +180,4 @@ itself a signal worth reading.
   coverage in packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02) (`backlog.add` example, run
   against a directory with no version control to prove the silent-skip path) and the real-git
   fixture tests in the removed `cells` unit tests (formerly packages/bee/tests/test_cli_cells.mjs) (queue-submit
-  omitted/true, and the merge-in-progress skip).
+  omitted/true, and the merge-in-progress skip). Those tests were removed; no automatic check covers this submit path now.

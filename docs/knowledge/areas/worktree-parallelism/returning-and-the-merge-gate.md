@@ -318,7 +318,8 @@ other, so a green slice could not land at all.
   proceeds. Those were always two separable properties — a peer's uncommitted
   work must not be committed for them, which is not the same as their untracked
   file having to stop everyone else's merge. The test asserts all three
-  after-states rather than only that the merge went through.
+  after-states rather than only that the merge went through. That test was removed on 2026-12-25;
+  no automatic check covers this untracked path now.
 - **A pathspec that matches nothing is tolerated, not a hard failure.**
   `git add -A -- <pathspecs>` (unlike `git status`) errors outright with
   "pathspec did not match any files" when a root matches nothing at all —
@@ -636,7 +637,7 @@ its own open item.
   `packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs`, called from
   `run_merge_with_caller` ahead of the queue; `head` is stamped by
   `packages/bee-rs/crates/bee/src/verbs/test_runner.rs`; tests in
-  the removed `merge_full_suite.rs`.
+  the removed `merge_full_suite.rs`. Core `K2-merge` and `K7-test-records` cover its main refusals now.
 - Lane-closing on merge (merge-closes-the-lane D1): implemented inside
   `merge_finish` in
   `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs`, best-effort and
@@ -726,7 +727,7 @@ its own open item.
   `packages/bee-rs/crates/bee/src/verbs/drivers/close.rs`. Tests: pathspec
   filtering, mixed-dirt refusal naming the offending paths, commit-failure
   warning, and the shared opt-out, in
-  the removed `worktree` unit tests. Evidence: trace
+  the removed `worktree` unit tests; core `K2-merge` covers the dirty refusals only. Evidence: trace
   `.bee/cells/archive/traceable-runs/trun-4.json`, commit `9e01807d`; backlog row that named the
   deadlock: close-lands-bookkeeping-20260810 P2 row 708.
 
@@ -751,4 +752,5 @@ nothing on the companion.
   `unlanded waiver:`. It is not carried through the exit-before-merge continuation, like `--full-suite-waiver`.
 - A cell whose commit placement git cannot answer (exit 128 on either side, neither side a yes) is skipped with one warning
   rather than path-checked, because it might be on main and so exempt. The test
-  `unknown_ancestry_only_warns_even_over_a_path_that_would_fail` in `cap_landing.rs` holds this.
+  `unknown_ancestry_only_warns_even_over_a_path_that_would_fail` in `cap_landing.rs` held this until
+  2026-12-25; no automatic check holds it now.

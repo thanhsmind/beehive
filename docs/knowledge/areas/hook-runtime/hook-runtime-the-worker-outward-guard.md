@@ -144,7 +144,7 @@ Read when: a read-only advisor was refused `grep` or a `for k in ...; do rg ...;
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs` — `outward_arm` inside `check_git_bash_command`; `gh_read_only_form`, `gh_api_read_only_form`, `gh_api_method` beside `idle_gate_safe_form`.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs` — `OutwardForm`, `outward_fix_line`.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs` — the one-argument change at the shell call site.
-- the removed `write_guard` unit tests — the 13 `worker_outward_*` tests.
+- the removed `write_guard` unit tests — the 13 `worker_outward_*` tests. Core `K1-outward-push` covers pushes, GitHub writes and agent starts now, not each form.
 - `packages/bee-rs/crates/bee/src/hooks/worker_guard.rs` — the `worker-guard` hook implementation (paseo-pi-hardening D5, D9).
 - `packages/bee-rs/crates/bee/src/hooks/worker_guard.rs` — `evaluate_mode_a_tool` denies every `mcp__paseo__*` tool in mode A before the non-Bash early return, because Paseo 0.19 injects an orchestration MCP server into each agent and that door starts agents outside `bee dispatch prepare`; Claude only, Pi and codex tool names reach no guard (paseo-019-leverage D1, D3).
 - `packages/bee-rs/crates/bee/src/verbs/cells/validate.rs` — `command_runs_full_suite`, the segment test, reached through `full_suite_hit`, which `evaluate_full_suite` in `worker_guard.rs` calls (leader-call-thrift D3).
@@ -152,7 +152,7 @@ Read when: a read-only advisor was refused `grep` or a `for k in ...; do rg ...;
 - `packages/bee-rs/crates/bee/src/hooks/mod.rs` — hook dispatch and marker short-circuit routing.
 - `.pi/extensions/bee-guard/events.ts` — Pi belt worker-guard hook call.
 - `.pi/extensions/bee-guard/index.ts` — suppression of dispatch tools for Paseo workers.
-- the removed `pi_worker_guard_contracts.rs` — contract tests for worker-guard.
+- the removed `pi_worker_guard_contracts.rs` — contract tests for worker-guard. Core `K1-role-guards` covers the Claude hook; no automatic check covers the Pi worker-guard.
 - `docs/config-reference.md` § `guards.worker_outward` — the allowlist's prose home; `.bee/verify/verify-app/features/worker-outward-guard.md` — the drivable recipe.
 - `docs/history/worker-outward-guard/CONTEXT.md` — decisions worker-outward-guard D1-D11; cells wog-1, wog-2 (capped 2026-09-23, merged at a05e1b0).
 - `docs/history/paseo-pi-hardening/CONTEXT.md` — feature context and decisions D5, D9.

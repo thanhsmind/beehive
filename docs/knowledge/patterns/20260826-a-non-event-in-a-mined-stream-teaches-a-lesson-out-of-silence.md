@@ -11,7 +11,7 @@ bee:
   sources: ["human-mailbox cell hm-5 (the plan-followed statement kept off trace.deviations, 2026-08-26)", docs/history/human-mailbox/CONTEXT.md D5 (silence and nothing-happened must not read alike)]
   polarity: pitfall
   critical: true
-  evidence: wired
+  evidence: present
   evidence_ref: "before writing a record meaning NOTHING HAPPENED, ask who reads that stream in bulk — if anything mines it for patterns, the non-event needs its own field, not a row alongside real events"
   signature_kind: unguarded
   unguarded_reason: "the test of the mined stream was removed, and no core case runs the miner over a short line"

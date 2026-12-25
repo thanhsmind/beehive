@@ -11,8 +11,8 @@ bee:
   sources: ["role-edge-hardening reh-1, 2026-08-25 — a well-formed team.<rt>.ceiling key passed the rebuilt validator with zero problems, though decision 0015 forbids the key outright", "packages/bee-rs/crates/bee/src/verbs/status_full/store.rs (validate_models_config, the ceiling-not-a-role arm)"]
   polarity: pitfall
   critical: false
-  evidence: exercised
-  evidence_ref: "a_configured_ceiling_key_is_named_never_silently_accepted was shown red against the shape-driven validator (zero problems on a forbidden key) before the deny arm landed"
+  evidence: wired
+  evidence_ref: "packages/bee-rs/crates/bee/src/verbs/status_full/store.rs (validate_models_config, the ceiling-not-a-role arm); its unit test was removed on 2026-12-25"
 ---
 
 # Shape-driven validation silently dissolves the must-not rules

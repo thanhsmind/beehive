@@ -164,7 +164,8 @@ it either: merge keeps the worktree on purpose, for the user's acceptance test.
   floor, so the two surfaces cannot disagree. Tests:
   the removed `session_preamble` unit tests (two or more name the count and the command)
   and `tests.rs:385` (a single reclaimable worktree, and a too-young one, stay
-  silent).
+  silent). These unit tests were removed; core `K3-worktree-removal` covers what
+  prune may remove, and no automatic check covers the two notice lines.
 - The classifier: `classify_worktree`, `PruneCheck`, `Verdict` in
   `packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs`. Evidence: commit 396b8cb7.
 - The subcommand: `run_prune` / `run_prune_core` in the same file, wired at

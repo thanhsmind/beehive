@@ -412,7 +412,7 @@ drift from it.
   windowed, never-throws read. Evidence:
   the removed `status_full` unit tests (formerly packages/bee/tests/test_contention_status.mjs) (seeded
   fixture aggregation, text-render mention, absent-log silence, malformed-
-  line skip, 8MB garbage-head tail-window proof); trace
+  line skip, 8MB garbage-head tail-window proof), removed with no automatic check left; trace
   cell multisession-native-4 (trace purged from .bee/cells/), commit 1865cae.
 - Per-workflow lock order (D1/C4): `withMutationLock` in
   `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs) (locks per-workflow instead of

@@ -948,7 +948,7 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   in `workflow_store/handoff.rs`; `legacy_gates_to_workflow_gates` in
   `verbs/state_group/feature.rs`. Tests covering all four authoring paths,
   the legacy-shape read, invalid-value refusal, and the intended plan-rev
-  divergence: the removed `workflow_store` unit tests. Evidence: trace
+  divergence: the removed `workflow_store` unit tests (no automatic check covers these paths now). Evidence: trace
   `.bee/cells/archive/traceable-runs/trun-1.json`.
 - `bee state gate`'s new `--actor`/`--bypass-level`/`--reason` flags
   (R108, D2, trun-2): the accepted-flags allowlist and the auto-actor
@@ -1022,7 +1022,7 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   and
   `run_survives_a_failing_clear_without_failing_the_hook_or_skipping_its_output`
   (the latter a real `.bee/`-directory permission-based write failure
-  injection, `#[cfg(unix)]`) in `packages/bee-rs/crates/bee/src/hooks/prompt_context.rs`'s own test module.
+  injection, `#[cfg(unix)]`) in `packages/bee-rs/crates/bee/src/hooks/prompt_context.rs`'s own test module, removed on 2026-12-25; no automatic check covers the clear.
 - The reporting surfaces (R127, D1/D5, ah-3): the `waiting_on` key in
   `status_full/build.rs`, the blocker + `where.waiting_on` in
   `status_full/orient.rs`, the text line in `status_full/render.rs`, and
@@ -1034,7 +1034,7 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   `build_compact_capsule` (`packages/bee-rs/crates/bee/src/hooks/compaction.rs`), reusing
   `session_preamble::waiting_on_note`; tests
   `the_capsule_names_a_live_wait_right_after_the_phase_line` and
-  `the_capsule_stays_silent_without_a_live_wait` in the same file. A sixth
+  `the_capsule_stays_silent_without_a_live_wait` in the same file (both removed; no automatic check covers the capsule). A sixth
   candidate, `bee status --brief` (`verbs/status_brief.rs`), was found and
   deliberately left unwired — recorded deviation, status-diet D1/D2.
 - `bee state waiting-on set`/`clear` (R128, ah-4):
@@ -1044,7 +1044,7 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   `catalog.rs` and `generated/registry_payload.json` hand-edited in the same
   cell (no generator exists for that file in this repo). Proved end to end
   through the real CLI binary, not only at the unit level, in
-  the removed `workflow_verbs.rs`. Evidence: trace
+  the removed `workflow_verbs.rs`; no automatic check covers `waiting-on` now. Evidence: trace
   `.bee/cells/archive/awaiting-human/ah-4.json`, commit `00c67cb6`.
 - Closed-record fallback + lane-pair clear (R129, merge-closes-the-lane D3):
   new `pub(crate)` helper `clear_lane_waiting_on_pair` in
@@ -1072,6 +1072,7 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
   before writing. Evidence: cell `pprf-3`, decision 7da86fdb-40de-415c-b3ac-ae84a4c89d60.
 - Durable store writes: `write_text_atomic`/`write_json_atomic`/`append_jsonl`
   and the private `write_synced`/`sync_parent_dir` helpers in
-  `packages/bee-rs/crates/bee/src/fsutil.rs`; fsutil unit tests prove bytes
-  unchanged, no tmp left after success, tmp removed on a failed rename.
+  `packages/bee-rs/crates/bee/src/fsutil.rs`; the fsutil unit tests, removed on
+  2026-12-25, proved bytes unchanged and no tmp left. Core `K4-claims-and-caps` covers only a write that
+  stops in the middle.
   Evidence: cell `dsw-1`, commit 0b60c9b87.

@@ -14,7 +14,7 @@ bee:
   critical: true
   anchors: [scripts/own-profile.sh, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
   evidence: wired
-  evidence_ref: "own_profile.rs (removed): with one profile name for both checkouts, the run in checkout b prints the test of checkout a"
+  evidence_ref: "scripts/own-profile.sh, used by commands.test in .bee/config.json and by scripts/release.sh; the test with two checkouts and one target folder was removed on 2026-12-25"
   signature_kind: unguarded
   unguarded_reason: "the test with two checkouts and one target folder was removed, and no core case builds a second checkout"
 ---

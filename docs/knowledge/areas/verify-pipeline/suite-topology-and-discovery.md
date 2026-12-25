@@ -230,13 +230,13 @@ concurrency-safe and hermetic is `concurrency-and-hermetic-runs.md`.
   and check-level narrowing alike, so no filtered run can present itself as
   proof it did not produce (check-filter D1).
 - **R9** — Tests find the built `bee` binary through `CARGO_BIN_EXE_bee` (integration tests) or
-  `test_support::built_bee` (unit tests), never by popping directories from `current_exe()`, because Cargo 1.100
+  `test_support::built_bee` (unit tests, removed 2026-12-25), never by popping directories from `current_exe()`, because Cargo 1.100
   moved test executables to `build/<pkg>/<hash>/out` while the binary stays at `<profile>/bee` (cargo-build-dir-tests D1).
 - **R10** — No test writes `packages/bee-rs/crates/bee/.bee/`. A test that runs a verb which appends
   timings (`.bee/logs/timings.jsonl`) runs inside a temp root, never with the crate folder as its working
   directory, and the timings log is not tracked in git. The pin is
   `dispatch_authorize_timings_land_under_the_temp_root_not_the_crate_dir` in
-  the removed `drivers` unit tests: it fails when the timings land in the crate folder (test-ci-hygiene D1).
+  the removed `drivers` unit tests: it failed when the timings landed in the crate folder (test-ci-hygiene D1). That test is removed; no automatic check pins R10 now.
 
 ## Edge Cases Settled
 

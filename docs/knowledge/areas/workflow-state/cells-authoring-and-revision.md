@@ -400,6 +400,10 @@ and need a `--` separator. One form fails loudly, the other passes silently,
 and the silent one is the dangerous one — a verify line is not proven until it
 has been seen to go RED for the right reason.
 
+Since 2026-12-25 the `bee` binary holds one unit test, the comment baseline. So
+`--bin bee -- <filter>` runs zero tests and looks green for each other filter.
+Name a test file (`--test <name>`) or a core case (`run-core --only <id>`).
+
 ## Open Gaps
 
 - *(Closed by supersession 2026-07-31 — decision 412e9b3a,
@@ -470,11 +474,12 @@ has been seen to go RED for the right reason.
   required-roots list is pinned against the crate source tree in both
   directions by `every_judge_required_root_exists_on_disk` and
   `every_guard_segment_directory_under_crate_src_is_covered_by_a_declared_root`
-  in the same file. Evidence: trace `.bee/cells/archive/judge-obligation/jo-1.json`.
+  in the same file (both removed; no automatic check pins the list now). Evidence: trace `.bee/cells/archive/judge-obligation/jo-1.json`.
 - Cell intent and non-goals (`brief-intent-and-wip` D1):
   `packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs` and
   `packages/bee/prompts/worker-cell.md`. Enforced at `bee gate --preview` for
   `standard` and `high-risk` lanes rather than `cells add` so pre-existing
   approved plans still add their cells; a typed `MustHaves` struct was rejected
   to avoid rewriting every untyped reader. Evidence: 9 `why_and_out_of_scope`
-  tests in `plan_packets.rs` and the removed `drivers` unit tests (cells `biw-1`/`biw-1t`).
+  tests in `plan_packets.rs` and the removed `drivers` unit tests (cells `biw-1`/`biw-1t`);
+  all are removed, and no automatic check covers these fields now.

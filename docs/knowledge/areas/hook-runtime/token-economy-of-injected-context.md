@@ -38,8 +38,8 @@ session preamble on this repo was 11,041 to 11,161 bytes, and the old budget
 was 14,336 bytes. The constant `HOST_INLINE_LIMIT_CHARS` (10,000) records the
 host limit. `PREAMBLE_BUDGET_BYTES` is 9500. The budget counts bytes. A byte
 count is never smaller than the character count of the same text, so a
-render under 9500 bytes is always under 10,000 characters. A test asserts
-that the budget stays below the limit.
+render under 9500 bytes is always under 10,000 characters. No automatic check
+asserts that the budget stays below the limit since 2026-12-25.
 
 **The budget binds the whole session-start stdout, on every runtime.** The
 host counts all of the hook output, not only the preamble. The session-start
@@ -225,8 +225,8 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
 ## Business Rules
 
 - R1 — A byte budget on an injected payload stays below the smallest host
-  inline limit. The test pins `PREAMBLE_BUDGET_BYTES < HOST_INLINE_LIMIT_CHARS`
-  (token-thrift D1).
+  inline limit. Keep `PREAMBLE_BUDGET_BYTES` below the host limit of 10,000
+  characters (token-thrift D1). The test that pinned it was removed on 2026-12-25.
 - R2 — A cap must hold for any store. A section that grows with the store
   either drops whole in the fixed order, folds into a count, or names a fixed
   number of items and then `+N more` (token-thrift D2, D3, D5, D7).
@@ -268,14 +268,14 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
   `open_maps_lines`). The stdout budget: `compose_output_budgeted` in
   `packages/bee-rs/crates/bee/src/hooks/session_init.rs`. Tests:
   the removed `session_preamble` unit tests
-  (`the_preamble_stays_inside_its_budget_however_big_the_store_gets`).
+  (`the_preamble_stays_inside_its_budget_however_big_the_store_gets`; removed, and no automatic check covers it).
 - Grouped dispatch door: `dispatch_door_lines` in
   `packages/bee-rs/crates/bee/src/hooks/model_guard.rs`. Tests:
   `the_door_prints_one_line_per_target`,
-  `dispatch_door_groups_all_18_roles_by_target_in_full`.
+  `dispatch_door_groups_all_18_roles_by_target_in_full` (both removed; no automatic check covers the door).
 - Reminder dedupe: `should_inject` and `INJECT_INTERVAL_MS` in
   `packages/bee-rs/crates/bee/src/hooks/prompt_context.rs`. Test:
-  `should_inject_dedup_rules`.
+  `should_inject_dedup_rules` (removed; no automatic check covers it).
 - Orient promote blocker cap: `PROMOTE_PROPOSALS_SHOWN` in
   `packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs`.
 - Preamble promote proposal line cap: `promote_proposal_lines` and
@@ -288,6 +288,7 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
   `transcript_below_handoff_mark_adds_no_line`,
   `handoff_context_tokens_zero_adds_no_line_at_any_size`,
   `missing_or_unreadable_transcript_adds_no_line_and_exits_zero`.
+  These four were removed; no automatic check covers the warning now.
   The green merge next action lives in
   `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs`. Find the contract
   tests with `rg -n handoff_mark` in the crate.

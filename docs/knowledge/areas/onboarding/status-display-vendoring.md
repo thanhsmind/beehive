@@ -158,7 +158,7 @@ flowchart LR
   byte-identical; a one-sided edit anywhere (including deleting the vendored copy
   while carrying the project-level entry) is drift and fails the standing guard
   (the removed `statusline_contract.rs`) (decision c6ee6b6e,
-  review finding P2-3).
+  review finding P2-3). No automatic check compares the two copies since 2026-12-25.
 - **R4a** — **Canonical is the only edit site of the pair.** R4 says the two
   copies must match; this says which one to change. `onboard --apply` (and
   `bee dev regen` through it) overwrites the vendored copy from canonical, so a
@@ -169,8 +169,8 @@ flowchart LR
   `<repo>/bee` instead of `<repo>/.bee/bin/bee`, so the usage segment vanished,
   fail-open and silent, on any host re-vendored from canonical
   (statusline-binary-lookup, 2026-09-01).
-- **R5** — The command bee writes must satisfy R3's own detector, pinned by a
-  test — otherwise a host silently un-adopts on the next run.
+- **R5** — The command bee writes must satisfy R3's own detector —
+  otherwise a host silently un-adopts on the next run. No automatic check pins this since 2026-12-25.
 - **R6** — Pi keeps its native footer and shows active-branch assistant usage by
   provider/model. New tokens are input plus output plus cache-write tokens;
   cached tokens are cache-read tokens. Empty usage stays hidden, and display
@@ -230,9 +230,9 @@ All Rust paths below are relative to `packages/bee-rs/crates/bee/`.
 - `packages/bee-rs/crates/bee/src/devtools/statusline.rs` — `bee dev statusline`, the token/cost line the
   script appends when it resolves a bee binary.
 - the removed `statusline_contract.rs` — the standing guard: canonical/vendored
-  byte-equality plus the script's binary lookup.
+  byte-equality plus the script's binary lookup. No automatic check guards this now.
 - `packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs:1023` — statusline detection test cases;
-  the removed `onboard` unit tests covers the full vendoring plan, apply, and convergence lifecycle.
+  the removed `onboard` unit tests covered the full vendoring plan, apply, and convergence lifecycle; no automatic check covers it now.
 - Host-side settings contract: `.claude/settings.json` → `statusLine.command`.
 - Second runtime, machine-level: `packages/bee-rs/crates/bee/src/onboard/templates.rs:179`
   (`CODEX_STATUS_LINE_BLOCK`), `packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs:521-546`
@@ -241,4 +241,4 @@ All Rust paths below are relative to `packages/bee-rs/crates/bee/`.
   `ensure_codex_statusline` action — `~/.codex/config.toml`, never repoRoot-joined).
 - Pi active-branch status: `.pi/extensions/bee-guard/` (module `model-usage.ts`, entry `index.ts`) owns aggregation and
   lifecycle refresh. the removed `pi_plugin_contracts.rs` drives the real extension
-  through restore, completed-turn, branch-change, and empty-branch cases.
+  through restore, completed-turn, branch-change, and empty-branch cases. It was removed; no automatic check covers the Pi status now.

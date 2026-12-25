@@ -58,7 +58,7 @@ naming the verb for mid-flow symptoms ("Hit a symptom mid-flow? Pull it: `bee kn
 --text …`"), so the retrieval move is taught before the symptom ever appears (knowledge-usable U1,
 cell ku-1, 2026-08-10). The registry entry lives in the hand-maintained registry payload; no regen chain
 exists for it — the gap is recorded in the ks-1 trace, with the removed `registry_contracts.rs` as the
-drift net.
+drift net. That test was removed on 2026-12-25; no automatic check catches this drift now.
 
 **B5 — `promote` proposes; `consolidate` briefs the close-time writer (D5, D7, D38).** Under
 knowledge-in-the-flow (D5), `bee close` no longer leaves `promote-proposals.md` behind on disk.

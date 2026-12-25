@@ -98,10 +98,11 @@ The full routed list of every concept is `docs/knowledge/index.md`.
   from one source. The indexes, manifests and release manifest have a
   `--check` form that CI or the suite runs; the rendered skills have a drift
   test, not a `--check` form.
-- **Tests live in two places.** Unit tests sit beside the code in
-  `mod tests` blocks; contract suites sit in
-  `packages/bee-rs/crates/bee/tests/` (for example `instruction_laws.rs`,
-  `hook_contracts.rs`, `registry_contracts.rs`, `front_door.rs`).
+- **The proof is journeys and contracts.** The unit tests and the ordinary
+  integration tests were removed on 2026-12-25 (decision 3c8f8828). Core
+  journeys in `.bee/verify/core` drive the real program. Contract tests and
+  static repository rules sit in `packages/bee-rs/crates/bee/tests/` (for
+  example `verdict_protocol.rs` and `instruction_laws.rs`).
 
 ## Build, test, release
 

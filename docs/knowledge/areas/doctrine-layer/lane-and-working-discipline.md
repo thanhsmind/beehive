@@ -320,8 +320,9 @@ govern the working residue of a cell rather than its content.
   Every prompt, skill, product-description page, guide page and display string
   that showed `— green —` moved to a qualified value, the worker brief states
   the three meanings where a worker writes the line, and an allowlist fence in
-  the removed `proof_gate.rs` reads the vocabulary constant out of the source and
-  fails when a listed site loses its qualified value or drops its anchor.
+  the removed `proof_gate.rs` read the vocabulary constant out of the source and
+  failed when a listed site lost its qualified value or dropped its anchor. No
+  automatic check holds those sites now.
   Untouched by design (D6): the line's three-segment shape, `commands.test`,
   what any door RUNS, and the `red` rule.
   **Editing `packages/bee/prompts/*.md` is a binary change.** The prompt is

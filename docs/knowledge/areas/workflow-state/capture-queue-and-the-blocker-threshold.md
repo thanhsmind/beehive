@@ -120,4 +120,4 @@ open.
   the stub is built; it reads `owns.skills` through
   `knowledge::ownership::load_ownership`, the same map the cap-time sync door
   uses, so one ownership statement drives both. Proof: the four
-  `skill_answer`/`skill_owning_area` rows in that file's own test module.
+  `skill_answer`/`skill_owning_area` rows in that file's own test module, removed on 2026-12-25 with no automatic check left.

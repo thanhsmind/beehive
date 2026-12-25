@@ -198,7 +198,7 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
   (`observe`, `reset_turn`), called from `run_native_with_roots` in
   `.../write_guard/main.rs`; the turn reset is in
   `packages/bee-rs/crates/bee/src/hooks/prompt_context.rs`. Suite:
-  the removed `knowledge_first_nudge.rs`.
+  the removed `knowledge_first_nudge.rs`. No automatic check covers this nudge now.
 
 - Shared adapter: `packages/bee-rs/crates/bee/src/hooks/adapter.rs` (formerly packages/bee/hooks/adapter.mjs) (`encodeAdvisory`; `encodeBlock` — the
   deliberate turn-control inverse used ONLY by the gate-bypass net); the eight

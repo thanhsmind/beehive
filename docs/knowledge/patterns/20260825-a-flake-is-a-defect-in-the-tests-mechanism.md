@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   anchors: [packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
-  evidence: wired
+  evidence: present
   evidence_ref: "before deciding a red test is noise, ask what it asserted and whether the product could actually produce that value — a hermetic test that fails is reporting something real until proven otherwise"
   signature_kind: unguarded
   unguarded_reason: "the binary freshness test that this pattern named was removed, and no core case compares the program version with its source"
@@ -59,7 +59,7 @@ open, exec of the renamed file fails with os error 26. What removes the race is 
 never opens the executed inode for writing. Let a child process create it (`seed_claude_guard` runs
 `/bin/cp` on a staged script), or hand the script to `/bin/sh` as an argument. Name the program by
 absolute path, so the test does not depend on `PATH`. `install_executable_script` in the doctor
-tests still uses `rename`, so it narrows the window and does not close it.
+tests still used `rename` when those tests were removed (2026-12-25), so it narrowed the window and did not close it.
 
 The symptom can hide: `claude_worker_guard_missing` turns a failed spawn into empty help text, so
 the busy file showed up as "does not carry the worker-guard hook".

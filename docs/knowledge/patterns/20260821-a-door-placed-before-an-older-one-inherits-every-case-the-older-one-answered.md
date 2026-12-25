@@ -11,8 +11,8 @@ bee:
   sources: [.bee/cells/archive/store-reach-gaps/srg-1.json, "original feature: store-reach-gaps", commit 303ac98e]
   polarity: pitfall
   critical: true
-  evidence: wired
-  evidence_ref: "route_lane_targeting.rs (removed) — a_featureless_default_record_is_refused_without_inventing_a_feature_to_protect asserts the ABSENCE of the shadowed door's false sentence, not merely the presence of the new one"
+  evidence: present
+  evidence_ref: the test that asserted the absence of the shadowed sentence was removed on 2026-12-25
   signature_kind: unguarded
   unguarded_reason: "the test of the featureless default record was removed, and no core case drives that record through both doors"
 ---

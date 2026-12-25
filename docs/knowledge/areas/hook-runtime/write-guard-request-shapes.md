@@ -321,7 +321,7 @@ fence as the bin unit test
 `devtools::comment_baseline::tests::every_code_file_is_at_or_below_its_comment_baseline`,
 and the end-to-end refusal as
 `a_comment_guard_deny_reaches_the_host_as_exit_two_on_stderr`
-(the removed `hook_contracts.rs`). The baseline and its test are this repository's own
+(the removed `hook_contracts.rs`; core `K1-write-guard` covers the refusal now). The baseline and its test are this repository's own
 and never ship to a host.
 
 <!-- bee:not-a-deferral: D6 records the batched cleanup as separate grooming work; nothing here promises a date -->
@@ -356,7 +356,7 @@ lowers the baseline (69326d15).
   when `parse_cli_flags` produced a `help` key, before `validate`. No registry
   entry declares a `help` property, so the key can only be a help request.
   Test: `asking_a_subcommand_for_its_help_reaches_the_help_surface`
-  (same file). Provenance: cell `chsg-1`, commit 8dd2e846.
+  (same file; removed, and no automatic check covers the help path). Provenance: cell `chsg-1`, commit 8dd2e846.
 
 - Deep command reading: `tokenize_deep` / `expand_wrappers` /
   `is_wrapper_shell_name` in
@@ -364,7 +364,8 @@ lowers the baseline (69326d15).
   `find_git_invocations` (`paths.rs`), `checks.rs`, and `detectors.rs`. Tests:
   the removed `write_guard` unit tests (`sh_bash_eval_wrapper_around_a_git_verb_is_now_refused`,
   `nested_wrapper_still_refuses`, `tokenize_deep_never_expands_a_quoted_span_that_is_not_a_wrapper_payload`,
-  `tokenize_deep_bounds_recursion_and_flags_truncation`). Provenance:
+  `tokenize_deep_bounds_recursion_and_flags_truncation`; core `K1-write-guard` covers the
+  refused wrapper forms, and no automatic check covers the recursion bound). Provenance:
   `.bee/cells/archive/guard-parser-depth/gpd-1.json`, commit 98888896. HEREDOC bodies are fenced BEFORE
   that deep read (`fence_heredocs`, ahead of `tokenize_deep` in
   `extract_bash_targets`): `<<`/`<<-` with quoted, unquoted, and dash
@@ -383,7 +384,7 @@ lowers the baseline (69326d15).
   `permissionDecision: "ask"` + `updatedInput`, exit 0; deny path unchanged,
   exit 2 + stderr). The advisory reservation branch below it emits
   `additionalContext` only, no verdict. Tests: the removed `write_guard` unit tests
-  (`ask_long_header_is_auto_fixed`, `intent_reservation_allows_with_warning`).
+  (`ask_long_header_is_auto_fixed`, `intent_reservation_allows_with_warning`). No automatic check covers these two now.
   Provenance: cell ag-1 (trace purged from .bee/cells/), commit 52dad26 (Node original).
 - Heading counting unit and the ASCII-only repair (B28/R27):
   `textutil::utf16_len` (`packages/bee-rs/crates/bee/src/textutil.rs:51`) called
@@ -407,7 +408,7 @@ lowers the baseline (69326d15).
   (`write_guard/guards.rs`) and `apply_patch_added_lines`
   (`write_guard/detectors.rs`). Tests: the `comment_guard_*` cases in
   the removed `write_guard` unit tests, `a_comment_guard_deny_reaches_the_host_as_exit_two_on_stderr`
-  (the removed `hook_contracts.rs`), and the ratchet in `comment_baseline.rs`'s own
+  (the removed `hook_contracts.rs`; core `K1-write-guard` covers the refusal now), and the ratchet in `comment_baseline.rs`'s own
   test module. Provenance: feature `no-code-comments`, cells ncc-1 through ncc-4
   (`docs/history/no-code-comments/CONTEXT.md`).
 
@@ -485,6 +486,7 @@ containment.
   pinned by `cross_project_allow_honors_native_absolute_entry`,
   `cross_project_allow_filters_out_relative_entries` and
   `cross_project_denial_for_absolute_path_never_carries_verbatim_prefix`.
+  All were removed. Core `K1-write-guard` refuses another project; no automatic check covers the allow list.
 
 ### Supervisor grant — a supervising repo reads a managed project's bee store
 
@@ -503,7 +505,7 @@ waggledance, or you are changing what that grant opens. Rules are supervisor-rea
   but parse it separately on purpose: the door needs a row `id`, the guard does not. Folding the guard
   onto the id-requiring parse (auto-handoff-on-due ahd-1) dropped id-less rows, so a registry naming the
   project only by `root_path` read as unreadable and the supervisor grant broke
-  (`cross_project_supervisor_a_registry_naming_the_project_grants_the_read`); ahd-2 split them back.
+  (`cross_project_supervisor_a_registry_naming_the_project_grants_the_read`, removed; no automatic check covers the grant); ahd-2 split them back.
 - Match (D3): canonical root or shared git common dir, so the stale `/home/...` roots waggledance still
   holds and `--wt--` worktrees count as managed.
 - Surface (D4): `.bee/**` and `docs/knowledge/**` minus secret-shaped files and `config.local.json`.
@@ -522,7 +524,7 @@ waggledance, or you are changing what that grant opens. Rules are supervisor-rea
   `sqlite3` and `sort` run programs and a `/x/bee` head runs any binary, so none is granted.
 - Refusal text (D7): with the key, the refusal adds the rule that tripped and the readable surface, or that
   the registry was unreadable, or that the project is unmanaged; without it, byte-identical to before.
-- Tests: `cross_project_supervisor_*` in the removed `write_guard` unit tests, `verbs/config.rs` and `hook_contracts.rs`.
+- Tests: `cross_project_supervisor_*` in the removed `write_guard` unit tests, `verbs/config.rs` and `hook_contracts.rs`. No automatic check covers the supervisor grant now.
 
 Owner setup, in order: hand-edit `guards.supervises` into the supervising repo's `.bee/config.json` (the
 guard refuses `bee config set` and agent edits to it); refresh that repo's `.bee/bin/bee` to the release
@@ -557,4 +559,4 @@ Owner feedback saved as a private memory note never reached the framework (owner
 - The scan follows symlinked directories under `memory/` with a visited set of canonical paths (each real dir once, a loop ends), reads bytes and judges lossy UTF-8 so a non-UTF-8 note is never skipped, and counts a note as changed, when the session has no snapshot, when the latest of its mtime and status-change time (ctime on Unix, `created()` elsewhere), for the link and for its target, is at or after the session start: `mv`, `cp -p`, `ln` and `tar x` keep an old mtime and still move ctime. A test cannot backdate ctime, so an "older than the session" test seeds a session start in the future. Only the session's own project scope is scanned (point above). Guard and scan share one predicate, `is_note_relative` in `write_guard/memory_note.rs`; keep them in step.
 - A note counts as changed since the session started by a start-of-session snapshot, not by times alone: `session_init` stores every note's path with a (dev, inode, size, mtime, ctime) stamp in the session record (`memory_notes_snapshot`; `.bee/sessions/` is untracked), and a note whose path is absent or whose stamp differs is changed. Rejected: carrying directory touch times down the walk (rounds 4-5) — a moved old directory and a new file in a subdirectory both bump the directory's times, so no carry rule named the first without also naming the second's old siblings. The snapshot covers only the own-project scope, and the mtime/ctime rule is only the fallback for a session with no snapshot (the `activity` fallback record, `started_at` of the session record read before the hook writes it, ten minutes back when none exists): the first scan judges each note by its own max(mtime, ctime) against `started_at`, then writes the snapshot; the Stop scan never writes it. Snapshot keys are the path itself when it is valid UTF-8 and `hex:` plus the hex of the path bytes (UTF-16 units on Windows) otherwise, never `to_string_lossy`: two non-UTF-8 names such as `\xff.md` and `\xfe.md` lossy-match and one stamp would overwrite the other, naming an untouched note. Holds on Unix, where ctime cannot be set from userland; elsewhere the stamp falls back to size and mtime.
 - Named notes persist: each PostToolUse, PostToolUseFailure or Stop scan stores the paths it names in the session record (`memory_notes_named`), and the next scan re-checks that list first, naming a listed note while it sits under an in-scope project memory dir (the same scope as the scans, so another project's note is dropped from the list) and has no `Home:` line, whatever its touch time (a path with a `..` segment is never in scope), and dropping it once it has `Home:`, is gone or is out of scope. Why: a session whose first event is a PostToolUse gets a fallback record from `activity::minimal_record` with `started_at` of now, and without the list Stop would judge the note older than the session and stay quiet. PostToolUseFailure reuses the existing activity registration.
-- Test pitfall: the scan reads the process `HOME`, resolved once at each hook entry through `activity::harness_home`. A unit test that runs the Stop or activity entry must hold `hooks::ScratchHome` (a scratch `HOME` under `herding_env_lock`), or it reads the real `~/.claude` or another test's scratch notes. `ScratchHome::ensure` skips the lock when the thread already holds one, because the lock is not reentrant. An integration test that spawns a hook sets `HOME` to a scratch dir (the removed `hook_contracts.rs` `run_hook`, the removed `pi_plugin_contracts.rs` `real_bee`).
+- Test pitfall: the scan reads the process `HOME`, resolved once at each hook entry through `activity::harness_home`. A unit test that runs the Stop or activity entry must hold `hooks::ScratchHome` (a scratch `HOME` under `herding_env_lock`), or it reads the real `~/.claude` or another test's scratch notes. `ScratchHome::ensure` skips the lock when the thread already holds one, because the lock is not reentrant. An integration test that spawns a hook sets `HOME` to a scratch dir (the removed `hook_contracts.rs` `run_hook`, the removed `pi_plugin_contracts.rs` `real_bee`). These helpers and tests were removed on 2026-12-25; no automatic check covers the scan. A new test that spawns a hook still sets `HOME` to a scratch dir.

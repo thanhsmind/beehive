@@ -184,23 +184,25 @@ Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`,
   `source_inputs` in `packages/bee-rs/crates/bee/src/doctor.rs`; the release
   version the binary reports about itself is `bee_version` in `rs-info`
   (`router.rs`), carrying `crate::version::BEE_VERSION` beside the unchanged
-  package `version` field. The regression the fix pins is
+  package `version` field. The regression that a removed unit test pinned is
   `binary_freshness_catches_release_drift_when_package_versions_agree` —
   package versions equal, release versions differing, every mtime older than
   the binary, which is exactly the case the old comparison could not see
-  (cell dfv-1).
+  (cell dfv-1). No automatic check compares the two versions now.
 
 - scripts/lib/run-module-worker.mjs (retired with the Node runtime, 2026-08-02) — shared isolated runner for nested test
   entrypoints used by the hook, command, onboarding, and metadata suites.
 
 - `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_portable_paths.mjs) and the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) — real
   external integration remains external; assertions grade concrete exit status,
-  stdout, and stderr even when the execution environment adds a launch warning.
+  stdout, and stderr even when the execution environment adds a launch warning. `hook_contracts.rs` was removed on 2026-12-25.
 
 - Suites: the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) (modes: default, `--baseline`,
   `--catalog-only`, `--repo-route-only`), the removed `write_guard` unit tests (formerly hooks/test_write_guard.mjs),
   `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs); parity check in
   `packages/bee-rs/crates/bee/tests/ onboard` (formerly packages/bee/scripts/tests/test_bee).
+  These suites were removed on 2026-12-25. Core `K1-write-guard`, `K1-role-guards` and `K5-onboard` cover
+  parts of them; no automatic check runs the hook contract modes.
 
 ## Open Gaps
 

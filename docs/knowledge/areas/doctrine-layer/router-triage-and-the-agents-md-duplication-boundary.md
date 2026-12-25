@@ -726,7 +726,7 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
 - the removed `worker_skills_block.rs` — Read when: a set `principles_cap` has no effect on a worker prompt.
   The two principle keys are read from different checkouts: `principles_holdout_percent` from the control root, `principles_cap` from
   the checkout the worker works in. A cap that only the control root has, such as one in its git-ignored local overlay, does not reach
-  a cell whose feature has a linked worktree (seen in pft-6, 2026-12-25; no test pins it, because no decision asks for it).
+  a cell whose feature has a linked worktree (seen in pft-6, 2026-12-25; no test pins it, because no decision asks for it). The removed test covered the principle keys; no automatic check covers them now.
 - `packages/bee/playbooks/supervisor.md` — Read when: a supervisor session loads more than its role bullet and its playbook. The
   playbook is the one complete source for the supervisor role: five numbered parts, one worked example each, written for a small
   model (supervisor-small-model D1/D2). The Three roles bullet in `AGENTS.block.md` tells a supervisor session to skip the rest of the

@@ -201,4 +201,4 @@ adopted.
 - Golden fixture: scripts/fixtures/preamble-golden.txt (retired with the Node runtime, 2026-08-02).
 - Proof: scripts/tests/test_compact_capsule.mjs (retired with the Node runtime, 2026-08-02), scripts/tests/test_compaction_module.mjs (retired with the Node runtime, 2026-08-02),
   scripts/tests/test_compaction_advisories.mjs (retired with the Node runtime, 2026-08-02), and the compaction-resume rows in
-  the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs).
+  the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs). No automatic check covers the compact capsule now.

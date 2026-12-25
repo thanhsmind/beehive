@@ -75,7 +75,8 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   caller pay another round to learn what the refusing side already knew.
 
 - **R5 — The vocabulary ratchets.** The count of distinct flag names across the
-  catalog is pinned by a test. Nothing is renamed — the existing divergences
+  catalog was pinned by a test, removed on 2026-12-25, so no automatic check
+  holds the count now. Nothing is renamed — the existing divergences
   stand, including the same role being called one thing by one command and
   another by its neighbour — but introducing a NEW spelling for an existing idea
   now requires deliberately moving a number, which makes it a decision instead
@@ -109,7 +110,7 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
 ## Pointers (implementation)
 
 - Section render + size budget: `packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs`
-  (`PREAMBLE_BUDGET_BYTES`), tests in the removed `session_preamble` unit tests.
+  (`PREAMBLE_BUDGET_BYTES`), tests in the removed `session_preamble` unit tests. No automatic check covers the budget now.
   Cell `csc-1`, commit 7fc5439b.
 - Unknown-flag refusal + nearest spelling: `unknown_flags` / `nearest_flag` in
   `router.rs`, sharing `catalog::distance`. Cells `csc-2` (commit 0576f250) and

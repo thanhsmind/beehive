@@ -219,7 +219,7 @@ step and its skips are owned by
   normally with the key stripped from the parsed result; the onboarding report
   and the status command each surface one identical warning line telling the
   owner to delete it — warn, never error (feature fanout-delegation D1, decision
-  de967733; the duplicated warning text is pinned by a drift test).
+  de967733; the drift test of the duplicated warning text was removed on 2026-12-25, so no automatic check pins it).
 - The shipped configuration sample is annotated, not silent: every top-level
   surface carries an explanatory block alongside its example values —
   covering every hook's kill switch, every supported model-slot shape (a
@@ -286,7 +286,8 @@ not thereby agreed that every future commit should become slower.
   `no_claude_settings_on_a_fresh_repo_writes_only_the_two_allow_names`,
   `an_already_onboarded_host_gains_the_baseline_and_keeps_its_hooks_and_statusline`
   and `the_baseline_notice_names_a_kept_default_mode_and_an_allowed_then_denied_tool`
-  in the removed `onboard` unit tests. Provenance: cells `oawt-1` (decision 5fd24d1b), `csb-1`,
+  in the removed `onboard` unit tests. Core `K5-onboard` keeps the settings of the user;
+  no automatic check covers the baseline rows. Provenance: cells `oawt-1` (decision 5fd24d1b), `csb-1`,
   and `csb-2` (feature claude-settings-baseline).
 
 - Windows shell section: template `packages/bee/AGENTS.windows.md`, appended by
@@ -298,7 +299,7 @@ not thereby agreed that every future commit should become slower.
   `a_powershell_host_carries_the_shell_section_inside_the_same_markers`,
   `a_posix_host_renders_exactly_what_the_single_template_form_rendered`,
   `the_repository_decides_the_host_shell_before_the_machine_does`
-  (`onboard/merge.rs`). Provenance: cell `wsd-1`, commit 8b93d749.
+  (`onboard/merge.rs`; all three removed, and no automatic check covers the Windows template). Provenance: cell `wsd-1`, commit 8b93d749.
 
 - `.bee/config-sample.json` — the annotated, copyable configuration reference
   (one top-level `_doc` object, and inline notes inside each section); `.bee/config-sample-cli-executors.json` —
@@ -314,7 +315,7 @@ not thereby agreed that every future commit should become slower.
   Offer constant `NO_TEST_VERIFICATION_OFFER` (`onboard/templates.rs`) and the shared `declares_test`
   predicate (`onboard/notices.rs`). Key test:
   `a_host_authored_verify_skill_is_byte_identical_after_apply` — the only test
-  that goes red when a prune arm is injected. Provenance: cells `vsh-1`..`vsh-4`,
+  that went red when a prune arm was injected (removed; no automatic check covers a host-written verify skill). Provenance: cells `vsh-1`..`vsh-4`,
   commits 55b9c9ea, 4721ad4c, 25370f52, 228be6ff, eb228cf0.
 
 - Engine-free verify render: `bee onboard --verify-only [--apply]` serves a host
@@ -330,8 +331,8 @@ not thereby agreed that every future commit should become slower.
   skill directory. The registry flag entry is hand-edited in
   `packages/bee-rs/crates/bee/src/generated/registry_payload.json` (no generator
   exists), and the cell bumped the distinct-flag pin `PINNED_FLAG_COUNT` in
-  `catalog.rs` for `verify-only` (the pin moves with every new flag). Key test:
-  `verify_only_apply_renders_every_runtime_home_with_no_engine_visible`.
+  `catalog.rs` for `verify-only` (that pin was removed with the unit tests). Key test:
+  `verify_only_apply_renders_every_runtime_home_with_no_engine_visible` (removed; no automatic check covers `verify-only`).
   Provenance: cell `vrs-1`.
 
 - Skillstation hub publish: constant `HUB_SKILLS` and the `publish_skillstation`
@@ -344,7 +345,7 @@ not thereby agreed that every future commit should become slower.
 
 Read when: onboarding names a project's lint or type check, or a list-valued `commands.test` draws (or stops drawing) the "No standard commands recorded" notice.
 
-`detect_static_checks` (`onboard/notices.rs`) reads the project's own files, runs no tool, and returns at most one lint and one type-check candidate, a manifest script beating a convention. Convention manifests (Cargo.toml, pyproject.toml, go.mod, *.csproj) are searched at the root, then up to two directories down, skipping hidden directories and node_modules, target, vendor, dist, build; a nested hit names its location in the command, and a root manifest keeps its old command text (monorepo-manifest-detect D1/D2). `commands_notices` only adds text and never writes: bee proposes, the owner confirms, and the answer is recorded as a decision (trust-layers D1/D5). Rejected: a new `commands` key, which would bring back the split `commands.verify` was retired for. A check counts as already present when any `commands.test` entry contains its marker word, because a whole-command match offered checks the project already ran. A non-empty list now counts as a recorded test command, so an accepted offer does not repeat on every onboard. The fixed notice text lives in `onboard/templates.rs` (`STATIC_CHECK_*`). The notices name `bee config set --key commands.test` as the write verb, since `commands` is the agent's to write (lint-setup-guidance D1). A user request to set up lint, type check or tests is the confirmation, so the agent runs each check, writes the list and logs the answer without asking again (lint-setup-guidance D2); the steps are the "Set up the project's checks" section of `skills/bee-hive/references/onboarding.md`, which `skills/bee-hive/SKILL.md` loads on a set-up ask (lint-setup-guidance D3). Tests in `onboard/notices.rs` and the removed `status_full` unit tests pin that every standard-commands notice names the verb (lint-setup-guidance D4).
+`detect_static_checks` (`onboard/notices.rs`) reads the project's own files, runs no tool, and returns at most one lint and one type-check candidate, a manifest script beating a convention. Convention manifests (Cargo.toml, pyproject.toml, go.mod, *.csproj) are searched at the root, then up to two directories down, skipping hidden directories and node_modules, target, vendor, dist, build; a nested hit names its location in the command, and a root manifest keeps its old command text (monorepo-manifest-detect D1/D2). `commands_notices` only adds text and never writes: bee proposes, the owner confirms, and the answer is recorded as a decision (trust-layers D1/D5). Rejected: a new `commands` key, which would bring back the split `commands.verify` was retired for. A check counts as already present when any `commands.test` entry contains its marker word, because a whole-command match offered checks the project already ran. A non-empty list now counts as a recorded test command, so an accepted offer does not repeat on every onboard. The fixed notice text lives in `onboard/templates.rs` (`STATIC_CHECK_*`). The notices name `bee config set --key commands.test` as the write verb, since `commands` is the agent's to write (lint-setup-guidance D1). A user request to set up lint, type check or tests is the confirmation, so the agent runs each check, writes the list and logs the answer without asking again (lint-setup-guidance D2); the steps are the "Set up the project's checks" section of `skills/bee-hive/references/onboarding.md`, which `skills/bee-hive/SKILL.md` loads on a set-up ask (lint-setup-guidance D3). Tests in `onboard/notices.rs` and the removed `status_full` unit tests pinned that every standard-commands notice names the verb (lint-setup-guidance D4). Those unit tests were removed; no automatic check does this now.
 
 ## The deploy templates carry no product drive; a nightly script runs it
 

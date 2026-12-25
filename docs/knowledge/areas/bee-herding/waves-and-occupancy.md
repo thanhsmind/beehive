@@ -262,8 +262,8 @@ at all, so neither the closing record nor the empty-fleet verdict reaches them.
 - The two wave backends are `packages/bee-rs/crates/fleet/src/backend/herdr.rs`
   and `packages/bee-rs/crates/fleet/src/backend/tmux.rs`, chosen by
   `wave.rs`'s `run_wave_for_transport`; the shared classifier is
-  `packages/bee-rs/crates/fleet/src/screen.rs`, tested from
-  the removed `tmux_backend.rs`.
+  `packages/bee-rs/crates/fleet/src/screen.rs`. Its test was in
+  the removed `tmux_backend.rs`; no automatic check covers the classifier now.
 
 ## `dispatch wave --run --rolling` refills slots as runs end
 

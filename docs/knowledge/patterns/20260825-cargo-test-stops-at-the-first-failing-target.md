@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   evidence: wired
-  evidence_ref: "compare the per-target `test result:` lines against the number of targets the workspace has — a run that stops early prints fewer; `cargo test --no-fail-fast` prints them all"
+  evidence_ref: .bee/config.json commands.test and .github/workflows/ci.yml pass --no-fail-fast; the test that read each CI lane for the flag was removed on 2026-12-25
   signature_kind: unguarded
   unguarded_reason: "the test that read every CI lane for the no fail fast flag was removed, and no kept rule reads the workflow files for it"
 ---

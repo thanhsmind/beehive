@@ -12,8 +12,8 @@ bee:
   sources: ["counter-teeth cell ct-5 (per-(feature, session) counter under the control root, bumped only after a successful claim; trace .bee/cells/archive/counter-teeth/ct-5.json, commits 4a0d1b82 and 95ec0639, 2026-08-04 — cells 75 passed, concurrency 13 passed, full suite green)", "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs (no_route_claim_key / no_route_claim_count_path / bump_no_route_claim_count — the counter's key, path, and bump site)", "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs (the D4 ordering comment in the claim_cell_cross_session_ex flow: a real race loser must see the contention refusal, never this one)"]
   polarity: practice
   critical: false
-  evidence: exercised
-  evidence_ref: "tests.rs (removed, cells) (no_route_claim_count_is_per_feature_and_session_and_monotonic)"
+  evidence: wired
+  evidence_ref: packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs (no_route_claim_count_path scopes the count); its unit test was removed on 2026-12-25
 ---
 
 # Scope a gating counter to the actor who can clear the fault

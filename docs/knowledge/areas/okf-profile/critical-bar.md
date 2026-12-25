@@ -165,6 +165,7 @@ from `bee knowledge check --json` (D8a). The count feeds the first rank of the u
   the removed `knowledge_in_the_flow_e2e.rs`; plan
   `docs/history/knowledge-outcome-measure/plan.md` (D1-D5),
   `docs/history/knowledge-in-the-flow/plan.md` (D8).
+  Both test files were removed; no automatic check covers the outcomes measure now.
 - The use measure: `build_knowledge_used` in the same `report.rs`, reading `trace.knowledge_used` and
   `trace.no_knowledge_used` off closed cells and `learned_context` off cell prepare rows
   (`knowledge-useful-rules` CONTEXT.md D5; the trace shape is written in

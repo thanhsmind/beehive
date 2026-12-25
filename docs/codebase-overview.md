@@ -97,10 +97,11 @@ Integration suites under `packages/bee-rs/crates/bee/tests/`:
 | Suite | Covers |
 |---|---|
 | `instruction_laws.rs` | The instruction layer says what the code does |
-| `concurrency.rs` | Locks, leases, and parallel-session contention |
-| `hook_contracts.rs` | Each hook's input/output contract |
-| `registry_contracts.rs` | The embedded registry payload matches the live surface |
-| `front_door.rs` | Routing, refusals, and payload freshness |
+| `core_journeys.rs` | Runs the core cases of `.bee/verify/core`, among them claims and locks (`K4-claims-and-caps`) and hook refusals (`K1-write-guard`) |
+| `skill_command_refs.rs` | Each `bee` command and skill name quoted under `skills/` resolves |
+
+No automatic check compares the embedded registry payload with the live command
+surface, and none checks the whole input and output contract of each hook.
 
 ## Important dependencies
 

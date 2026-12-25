@@ -572,9 +572,9 @@ permitted write is the commoner one.
   `packages/bee-rs/crates/bee/src/hooks/stage_tools.rs`, which calls
   `write_guard::is_gated_phase` and `write_guard::is_known_phase` rather than
   naming phases itself; the belt side is the `turn_start` handler in
-  `.pi/extensions/bee-guard/` (`events.ts`, entry `index.ts`). The tests import `write_guard::KNOWN_PHASES`
-  so a phase added to the guard and not to the tool table fails
-  `stage_tools_table_covers_every_phase_the_write_guard_knows`.
+  `.pi/extensions/bee-guard/` (`events.ts`, entry `index.ts`). The removed unit test
+  `stage_tools_table_covers_every_phase_the_write_guard_knows` failed for a phase
+  that was in the guard and not in the tool table. No automatic check does this now.
 
 - Harness allowlist (R27): `HarnessRoots::from_bases` in
   `packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs` — the memory
@@ -583,7 +583,8 @@ permitted write is the commoner one.
   sites via `harness_allowlisted_target`. Tests:
   `gh1_the_uid_suffixed_scratchpad_is_exempt_and_a_sibling_uid_is_not`,
   `gh1_harness_scratchpad_write_is_exempt_for_write_and_bash` in
-  the removed `write_guard` unit tests. Provenance: cell `hsa-1`, commit 2857bc8d.
+  the removed `write_guard` unit tests. No automatic check covers the scratchpad
+  exemption now. Provenance: cell `hsa-1`, commit 2857bc8d.
 
 - Plan-document freeze (B27/R26): `plan_freeze_feature` and
   `plan_freeze_shape_approved` in
@@ -609,7 +610,7 @@ permitted write is the commoner one.
   `warn_unreadable_heartbeat` (store.rs) through `queue_guard_warning_once`
   (`write_guard/jspath.rs`). Tests: the `sfg3_*`/`sfg4_*`/`sfg5_*`/`sfg6_*`
   cases in the removed `write_guard` unit tests, every one of them red first on "expected a
-  native verdict, got Delegate".
+  native verdict, got Delegate". No automatic check covers these cases now.
 
 - Pre-gate main source denial across active phases (B40/R40):
   `check_worktree_first` in
@@ -619,7 +620,8 @@ permitted write is the commoner one.
   `pre_gate_main_write_denied_for_code_features_on_main_during_exploring_and_planning`
   in the removed `write_guard` unit tests and
   `pre_gate_main_write_pi_extension_blocks_early_source_writes` in
-  the removed `pi_plugin_contracts.rs`.
+  the removed `pi_plugin_contracts.rs`. Core `K6-gates` now refuses a code write
+  of a feature with a closed gate; no automatic check drives each active phase.
 
 ## Skill projection staging and shell write heads
 

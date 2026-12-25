@@ -88,7 +88,8 @@ tokens of it (`verification_contract_parity.rs`,
 the removed `proof_gate.rs` reads `PROOF_RESULT_VALUES`
 as text and requires the example proof line of each listed teaching site to
 hold one of its values. No test checks prose that lists the values
-themselves, such as the verify map, so that list still rots unless someone
+themselves, such as the verify map. The test was removed on 2026-12-25, so no
+automatic check reads those sites, and each such list still rots unless someone
 drives it.
 Where the claim is a RECIPE, no test can own it — only running it can.
 That is what the upkeep skill's live pass is for, and it is a human-run
@@ -107,4 +108,4 @@ a scan that finds nothing fails. When a test owns tokens in prose, it reads
 every form the prose uses for them — inline spans and fenced examples — and
 it asserts that it checked at least four spans
 (`the_supervisor_playbook_gives_every_steer_command_the_leader_flag` in
-`packages/bee-rs/crates/bee/src/hooks/session_init.rs`).
+`packages/bee-rs/crates/bee/src/hooks/session_init.rs`, removed on 2026-12-25).

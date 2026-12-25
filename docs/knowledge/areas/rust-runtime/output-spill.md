@@ -82,4 +82,4 @@ redirect the descriptor runs the verb without the wrapper.
 
 - `packages/bee-rs/crates/bee/src/output_spill.rs`
 - `packages/bee-rs/crates/bee/src/main.rs`
-- the removed `output_spill.rs`
+- the removed `output_spill.rs` test file; no automatic check covers output spill now.

@@ -11,8 +11,8 @@ bee:
   sources: [.bee/cells/ddb-1.json, "original feature: doc-deferral-baseline"]
   polarity: pitfall
   critical: true
-  evidence: wired
-  evidence_ref: "tests.rs (removed, drivers) (doc_deferral_door_dry_run_detail_caps_the_sample_and_still_names_the_exact_count — every number in the fixture is a literal, and the doc comment records that deriving them from DOC_DEFERRAL_DRY_RUN_SAMPLE made the test pass with the cap raised to 100000)"
+  evidence: present
+  evidence_ref: "the sample cap test of the deferral door, with a literal fixture, was removed on 2026-12-25"
   signature_kind: unguarded
   unguarded_reason: "the sample cap test of the deferral door was removed, and no core case reads the detail of that door"
 ---

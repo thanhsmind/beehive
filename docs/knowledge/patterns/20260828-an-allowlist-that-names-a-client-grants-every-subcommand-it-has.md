@@ -11,7 +11,7 @@ bee:
   sources: ["slp-supervisor-heartbeat cell sup-1 — the supervisor's read-only tool surface, recorded deviation, 2026-08-27"]
   polarity: pitfall
   critical: true
-  evidence: wired
+  evidence: present
   evidence_ref: "for any role declared read-only, read its allowlist entries as the union of every subcommand each named binary accepts — an entry naming a multiplexer or database client is a write grant; replace it with the narrow verbs the product already owns"
   signature_kind: unguarded
   unguarded_reason: "the test of the supervisor tool allowlist on both transports was removed, and the core role case drives only shell commands"

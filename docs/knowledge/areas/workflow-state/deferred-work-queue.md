@@ -206,7 +206,7 @@ found the gap the previous round's own count had missed.
   same file (the `capture.rs`/`backlog.rs` convention); the multi-process
   claim race and its negative control live in
   the removed `concurrency.rs`, the crate's
-  established home for real-OS-process race proofs. Evidence: trace
+  established home for real-OS-process race proofs. Both are removed; no automatic check races this queue now. Evidence: trace
   `.bee/cells/archive/traceable-runs/trun-8.json`.
 - Reconciliation (R123): `deferred_debt_cleared` and the shared fold
   `scribe_queue_cells`, both in

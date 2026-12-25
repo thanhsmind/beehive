@@ -288,7 +288,7 @@ ends validation, so `--brief` rides through like `--json`.
 
 The card is the help surface's answer to a wrong call (tool-call-thrift D2 to
 D4). The flag card is D2; the full help of a verb and a group stays
-byte-identical, which a test pins.
+byte-identical. No automatic check pins that since 2026-12-25.
 
 - Refusals carry the card (D3). The router's missing-required and unknown-flag
   refusals and the CLI-shape guard denial append the verb's card from

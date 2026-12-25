@@ -245,7 +245,9 @@ recovery.
   runtime stays and runs (remove-opencode D2). The parity test lives in
   `belt_parity_contracts.rs`, carries no ignore mark, and covers Claude, Codex
   and Pi. The reason: while the OpenCode suite was parked, the parity test
-  inside it was parked too, so it hid the other three runtimes.
+  inside it was parked too, so it hid the other three runtimes. The owner removed
+  that test on 2026-12-25 (decision 3c8f8828). No automatic check compares the
+  runtimes now; core `K1-pi-and-agy` covers only the Pi and agy refusals.
 
 ## Edge Cases Settled
 
@@ -305,7 +307,7 @@ recovery.
   read against, and the disposition of every Pi extension-API change since,
   live in [the Pi version pin and capability audit](pi-version-pin-and-capability-audit.md). The model-guard exclusion is commented at the top of
   `index.ts` and asserted by name in the belt parity test
-  (`belt_parity_contracts.rs`), which derives the Pi rows from the TS source. The belt folder grew a
+  (`belt_parity_contracts.rs`), which derives the Pi rows from the TS source (removed 2026-12-25; no automatic check asserts the exclusion now). The belt folder grew a
   SECOND job with pi-result-mailbox: beside the guard routing it runs the
   result-inbox drain (`result-inbox.ts`, registered from `session_start` in
   `events.ts`, never at load time), so the same projection-shaped folder now
@@ -328,7 +330,8 @@ recovery.
   the removed `pi_plugin_contracts.rs`, including end-to-end
   lifecycle parity test `pi_lifecycle_end_to_end_onboarded_repo_parity` covering session
   identity, early write denial, gate packet preview, intent anchor and purpose retention,
-  replayable proof, and concurrent herding allocations). Onboarding ships the
+  replayable proof, and concurrent herding allocations; all removed 2026-12-25,
+  and only the refusals have a check now, in core `K1-pi-and-agy`). Onboarding ships the
   belt from this checkout's own tree via the `copy_pi_extension` step
   (`onboard/apply.rs`, `onboard/plan.rs`).
   The belt file grew a FOURTH capability with pi-worker-surface (`6b7e8f49`,
@@ -365,11 +368,14 @@ recovery.
   returns exit 0. The row's hook must stay `write-guard`: the Pi belt suite
   (`pi_plugin_contracts.rs`) fails any routed pair whose blocking
   destination is anything else, which is also what keeps model-guard a named
-  exclusion here.
+  exclusion here. That suite was removed on 2026-12-25; no automatic check
+  refuses another destination now.
 <!-- /bee:not-a-deferral -->
 - Pi belt proofs:
   the removed `pi_plugin_contracts.rs` holds the tool
   routing and the deny, crash and missing-binary cases, and the fail-not-skip
   opt-out (R28) is `BEE_PI_SUITE_ALLOW_SKIP`.
   the removed `belt_parity_contracts.rs` holds the parity
-  run and the advisory-gap gate (R46).
+  run and the advisory-gap gate (R46). Both suites were removed on 2026-12-25.
+  Core `K1-pi-and-agy` covers the deny and missing-binary cases; no automatic
+  check covers the routing table, the parity run or the advisory-gap gate.

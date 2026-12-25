@@ -238,7 +238,7 @@ test-shaped path, and 7 declare no `files` at all. The advisory arm is what
 covers it. Closing it properly needs a real cell field declaring test intent,
 which the "nothing new to forget to update" rule argues against inventing on
 a guess. It is deferred with that measurement attached, under trigger `the-mint-trap-s-advisory-arm-has-fired-o__d853e4c6`.
-A test asserts that such a cell CLAIMS.
+The test that asserted that such a cell CLAIMS was removed on 2026-12-25; no automatic check holds it now.
 
 **The ramp.** The refusal ships fully built, but while the ACTIVE decision set
 holds zero decisions tagged `contract:<name>` no cell could satisfy the rule,
@@ -500,7 +500,7 @@ pretending to be behaviour.
   `path_looks_like_test` in
   `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs`. Tests:
   the removed `cells` unit tests (refuse, allow, the
-  ramp's two states, and the named hole asserting it claims). Evidence:
+  ramp's two states, and the named hole asserting it claims; removed, and no automatic check covers them). Evidence:
   `.bee/cells/archive/slp-contract-original-request/scor-5.json`.
 - Unknown-flag rejection (R14): `main()` in `the bee binary` (mirrored
   `.bee/bin/bee`), firing after `validate()` and before every handler
@@ -516,5 +516,5 @@ pretending to be behaviour.
 - Intent anchor and purpose verbatim retention (R15): verified in
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` and proven across the Pi
   dispatch lifecycle in the removed `pi_plugin_contracts.rs`
-  (`pi_lifecycle_end_to_end_onboarded_repo_parity`).
+  (`pi_lifecycle_end_to_end_onboarded_repo_parity`), a suite removed on 2026-12-25; no automatic check covers it now.
 - Reviewer review head (agent-text-checks atc-4): the reviewer brief prints `Frozen review head: <sha>` so the head-equality check it asks for is runnable. The sha is `git rev-parse HEAD` in the feature worktree, else the store root, read at prepare time; `unknown` when unreadable, and the template then tells the reviewer to skip that check and say so. A caller-supplied `--review-head` was not added: the head a reviewer must match is the one at prepare time, and a second source would let the two drift. Every var a non-cell template names must be in `supported_vars_for` and in the non-cell render slice in `drivers/prepare.rs`, or the dispatch dies at the door. The worker `[HANDOFF]` token (own context, mid-cell, writes `.bee/HANDOFF.json`) and the session mark `handoff_context_tokens` (a leader, at a clean stop, `state handoff write`, then it continues in the same session; `own-project-handoff` D2 replaced `state handoff send` here) are separate mechanisms; both texts are right and are left alone.

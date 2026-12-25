@@ -52,7 +52,7 @@ tool can read it back.
   commit stages `.bee` (`git add -A -- .bee`), so close's own commit lands
   the record in history; a main-checkout close has no merge-time
   dependency (test `green_close_commits_the_usage_record_it_just_wrote`
-  in `verbs/drivers/close.rs`).
+  in `verbs/drivers/close.rs`, removed 2026-12-25; no automatic check covers it).
 - **Per-task report (report-usage-verb · af457159).** `bee report usage
   --corr <t-hex>` prints the waggledance COMPLETION-REPORT header and
   per-model token table for one task window, read from the session
