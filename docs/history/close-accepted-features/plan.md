@@ -23,7 +23,7 @@ Why this is the least workflow that protects the work: only documents and bee re
 
 | # | Claim | Label | Anchor | Verbatim evidence |
 |---|-------|-------|--------|-------------------|
-| 1 | The owner ordered the removal of the old tests | read | docs/history/remove-old-tests/CONTEXT.md:6 | `Recorded as decision 3c8f8828.` |
+| 1 | The removal keeps the contract tests | read | docs/history/remove-old-tests/CONTEXT.md:19 | `Contract tests stay` |
 
 ## Cells — current slice (preview)
 
@@ -33,7 +33,7 @@ Why this is the least workflow that protects the work: only documents and bee re
   "feature": "close-accepted-features",
   "lane": "small",
   "decisions": [
-   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b"
+   "ef135601-6cfb-4818-a360-3f526cc2c2f0"
   ],
   "affects_skills": [],
   "affects_specs": [],
@@ -87,7 +87,7 @@ Why this is the least workflow that protects the work: only documents and bee re
   "feature": "close-accepted-features",
   "lane": "small",
   "decisions": [
-   "3c8f8828-7c4e-4b4f-82e8-2a6530303b1b"
+   "ef135601-6cfb-4818-a360-3f526cc2c2f0"
   ],
   "affects_skills": [],
   "affects_specs": [],
