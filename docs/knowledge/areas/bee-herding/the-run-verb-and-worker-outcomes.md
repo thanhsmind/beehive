@@ -577,7 +577,7 @@ Two CLI verbs provide deterministic control over running workers (herding-cockpi
 Before `bee herding cancel` closes the pane, it reads the process tree below the captured foreground pid with one `ps -A -o pid=,ppid=,pgid=` call, sends SIGTERM to every member, waits up to 2 seconds, reads again, and sends SIGKILL to the members still alive (decision `7a25e4ed`).
 It reads the tree first because a child whose parent died is moved under init and can no longer be found.
 The 5-second fail-closed confirm and `cancel_termination_failed` are unchanged.
-The tree reader and the signal sender sit behind the `ProcessTree` seam, so tests never signal the test runner.
+The tree reader and the signal sender sit behind the `ProcessTree` seam, so a test can replace them and never signal the test runner. The tests that did so were removed on 2026-12-25.
 Windows keeps the old path, and Paseo workers keep `paseo stop`.
 
 Pointers: `packages/bee-rs/crates/bee/src/herding/job_verbs.rs` (`kill_tree`, `ProcessTree`, `RealProcessTree`).

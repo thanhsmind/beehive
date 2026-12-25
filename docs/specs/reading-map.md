@@ -159,8 +159,6 @@ before this file when you do not yet know which area you are in.
 
 ## Elsewhere
 
-- `scripts/lib/run-module-worker.mjs` — shared isolated test-entrypoint runner
-  for onboarding, hook, command, metadata, and concurrency verification.
 - Communication doctrine (plain language, Gate Presentation Contract, and the work-language
   rule — bee vocabulary stays out of chat, but every step is still ticked; supersedes the
   old "Silent Bookkeeping" silence rule of decision 1689af1b) lives in
@@ -174,7 +172,7 @@ before this file when you do not yet know which area you are in.
 - `docs/history/<feature>/` — how a feature was decided, planned, validated, reviewed, and shipped.
 - `docs/decisions/` — numbered design decisions. `.bee/decisions.jsonl` — the live decision log.
 - `docs/backlog.md` — the product backlog. `.bee/backlog.jsonl` — friction and findings.
-- `.bee/state.json` and `.bee/backlog.jsonl` are **CLI-owned**: every mutation goes through `bee state` (generic routing changes require the selected record's pre-change phase as owner; gates use their dedicated verb; worker/scribing-run remain dedicated; `worker prune` cleans `.bee/workers` transients — prefix keep-set, fail-closed destructive verbs) or `bee backlog add`; direct edits are denied by the write-guard, and a standing suite keeps `packages/bee/` byte-identical to `.bee/bin/`.
+- `.bee/state.json` and `.bee/backlog.jsonl` are **CLI-owned**: every mutation goes through `bee state` (generic routing changes require the selected record's pre-change phase as owner; gates use their dedicated verb; worker/scribing-run remain dedicated; `worker prune` cleans `.bee/workers` transients — prefix keep-set, fail-closed destructive verbs) or `bee backlog add`; direct edits are denied by the write-guard. The suite that kept the vendored copies equal to `packages/bee/` went with the Node runtime on 2026-08-02; no automatic check compares them now.
 - `docs/history/research/` — standalone `bee-researching` briefs (topic-slug files; each leads with its Bottom Line).
 - `packages/bee/hooks/` — the catalog and handlers for the installed plugin projection and generated repository fallback. It declares the pre-spawn model-tier guard on both runtimes (Claude via its dispatch tools, Codex via its native spawn call on the observed envelope — unobserved shapes pass through open) and the paired Codex-only child-start/child-stop audit; onboarding activates exactly one source. Vendored handlers live under `.bee/bin/hooks/`.
 - `bee dev plugin-distribution` (`packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs`) — the strict distribution planner/prover and its removal transaction, driven by `scripts/install.sh` and `scripts/install.ps1`. Ported from the former `packages/bee/scripts/plugin_distribution.mjs`, which was the last script either installer needed a Node runtime for.
