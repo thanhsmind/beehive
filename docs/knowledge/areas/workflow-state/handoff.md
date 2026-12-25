@@ -143,8 +143,9 @@ deprecation note naming its removal condition: once no supported repo can lack
 workflow records (every `startFeature` call already seeds one via
 `seedLegacyWorkflows` — this fallback exists only for a repo that predates
 multisession-native or was never onboarded through it), both retire together. A
-grep-audit test (`test_state.mjs`) makes this a structural guarantee, not a
-convention to remember: it scans every `.mjs` file under `lib/` plus `bee` for
+grep-audit test (`test_state.mjs`) made this a structural guarantee until it went
+with the Node runtime on 2026-08-02; today it is a convention that no automatic
+check holds (R77). The old test worked like this: it scans every `.mjs` file under `lib/` plus `bee` for
 the two mutation primitives every legal writer uses
 (`writeJsonAtomic(handoffPath(...))` / `fs.rmSync(handoffPath(...))`), resolves each
 hit's enclosing function name, and asserts the exact production writer set is

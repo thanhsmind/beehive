@@ -32,8 +32,10 @@ that a fourth would find an eleventh. This fence exists so the fourth audit is a
 
 ## Entry Points & Triggers
 
-- The verify chain runs it on every green run, in two forms: a self-test proving the classifier
-  bites, and a check of this repo's own instruction surfaces.
+- No automatic check runs this fence today: it went with the Node runtime on 2026-08-02. Before that the
+  verify chain ran it on every green run, in two forms: a self-test proving the classifier
+  bites, and a check of this repo's own instruction surfaces. The rest of this page tells how it
+  worked.
 - It is the sibling of the read-only fence (`specs-read-only-fence.md`): that one governs where new
   truth may LAND, this one governs what the instructions SAY about where truth lives.
 

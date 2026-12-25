@@ -36,6 +36,9 @@ path and silently destroy the anchors, which is the exact failure D37 exists to 
 
 ## Behaviors & Operations
 
+> **The migration checks do not run today.** The migration tool and its chain suite went with the Node runtime on 2026-08-02.
+> B8 to B12 tell how a migration was checked then; no automatic check repeats it now.
+
 **B8 — Migration is gated by anchor coverage (D35).** Every migration of a legacy source into the
 bundle is guarded by a chain suite that asserts set-equality: every numbered anchor in the frozen
 source inventory (`B*`/`R*`/`E*`/`P*` for a nine-section BA spec, `PAT*` for the flat pattern list)

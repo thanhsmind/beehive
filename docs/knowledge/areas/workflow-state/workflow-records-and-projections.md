@@ -136,7 +136,7 @@ fallback}` — a fourth writer added anywhere fails the audit by name. See
 `areas/workflow-state/handoff.md` for the full mailbox/legacy-file story;
 this concept notes the pattern because it is the same "projection is
 derived, never authoritative" contract R65 states for `state.json`/lanes,
-proven here by a structural test rather than asserted in prose.
+proven here once by a structural test (R77) that no automatic check replaces now.
 
 **A granted gate's effective approval is scoped to the plan revision it was
 granted under, and the merged approval extends that scope to both its fields
@@ -206,7 +206,8 @@ the existing `lane` field alias on the session record — and
 already reflected the workflow record indirectly, through the kept-in-sync
 projection file. What each actor observes: a default-record mutation and a
 lane mutation for two *different* features now provably never contend on one
-lock (two deterministic seam tests prove zero cross-workflow `LOCK_BUSY`, and
+lock (two deterministic seam tests, which went with the Node runtime on 2026-08-02,
+proved zero cross-workflow `LOCK_BUSY`, and no automatic check does now; also
 decoupling from both the blanket `state` lock and a different feature's own
 workflow lock); a missing or corrupt target workflow record refuses loudly
 (the same typed refusal as any other read), never a silent fallback to an

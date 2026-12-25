@@ -208,8 +208,8 @@ onboard/upgrade time:
 - **All-or-nothing across the whole migration set, not per-store or
   per-record** — a partial migration would leave some records reachable and
   others still stranded with no signal either way.
-- Deliberately does not import `state.mjs`'s real `resolveContext`: this
-  file's own test suite ships a minimal fake `state.mjs` to pin a controlled
+- The Node version deliberately did not import `state.mjs`'s real `resolveContext`: that
+  file's own test suite shipped a minimal fake `state.mjs` to pin a controlled
   version for skill-sync tests, and a static import naming a binding that
   module does not export fails the whole ESM load, uncatchable, before any
   code runs. Migration detection therefore carries its own minimal, cycle-safe
@@ -325,9 +325,10 @@ plain reads; the guard never waits. A regression test with a genuinely held
 lock file proved this until the Node runtime went on 2026-08-02; no automatic
 check does now.
 
-**The issue-#56 acceptance suite proves identity-mandatory checks and their legacy
+**The issue-#56 acceptance suite proved identity-mandatory checks and their legacy
 carve-outs, not just the deny classes above (multisession-native D9 invariant 15,
-msn-23).** `test_msn_invariants.mjs` (the numbered, fail-loud index over every
+msn-23).** The suite went with the Node runtime on 2026-08-02, and no automatic check
+replaces it. What it held then: `test_msn_invariants.mjs` (the numbered, fail-loud index over every
 multisession-native invariant — see `returning-and-the-merge-gate.md` for the suite's
 own design) devotes invariant 15 to a narrower claim than "the guard denies": that
 write-capable operations refuse **without identity** specifically where identity is

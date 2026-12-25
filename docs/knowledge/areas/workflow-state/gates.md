@@ -663,12 +663,13 @@ a malformed record has earned none.
   and git runs with stdin nulled — bee's own bookkeeping commit is unsigned
   by chosen policy, so a signing repo's pinentry can never hang close
   (close-bookkeeping-p3 cell cbp-1) — and since review-p1-batch-fixes cell
-  rpb-2 (2026-08-11) that claim is PROVEN by failing-signer stub tests on
+  rpb-2 (2026-08-11) that claim was PROVEN by failing-signer stub tests
+  (removed on 2026-12-25; no automatic check covers a failing signer now) on
   both this path and `worktree merge`'s own commit, which now carries the
   same `--no-gpg-sign` + stdin-null hardening (the defense had shipped
   unpinned and per-copy; review B-P1-2) — and since review-p2-hardening
   cell rph-1 (2026-08-11) both paths call ONE shared unsigned-commit
-  helper, so removing the flag there reds both stub tests at once: the
+  helper: the
   hardening lives on the mechanism, not on copies. Same cell made the
   config refusal honest: the message names the file actually carrying the
   offending value across the merged overlay (`.bee/config.local.json`

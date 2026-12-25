@@ -203,8 +203,8 @@ where more words are warranted, never elsewhere.
   `skills/bee-hive/references/routing-and-contracts.md` ("Progress ticks") — examples, not the
   rule.
 - The two silence switches are `quiet: true` and `ship_visibility: "off"` in `.bee/config.json`.
-- Reachability of rule 17 from the always-loaded layer — never its emission — is enforced by
-  `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_always_loaded_rules.mjs); see
+- No automatic check holds the reachability of rule 17 from the always-loaded layer now. The
+  check, scripts/tests/test_always_loaded_rules.mjs, went with the Node runtime on 2026-08-02; see
   `areas/doctrine-layer/placement-and-anchoring.md` (B6/R4).
 - Landed by feature `tick-contract-inline` (decisions T1, T2, T6; cells tci-1, tci-3). Evidence:
   cell tci-1 (trace purged from .bee/cells/), cell tci-3 (trace purged from .bee/cells/).

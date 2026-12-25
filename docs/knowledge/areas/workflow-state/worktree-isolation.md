@@ -193,7 +193,7 @@ checkout at all, nothing about this behavior changes today's write.
 
 - **A shell invoked by name is not the shell you meant.** A bare
   `Command::new("bash")` on Windows resolves to the WSL launcher in `System32`.
-  The suite goes through the crate's own shell helper, which pins a real Win32
+  A test must go through the crate's own shell helper, which pins a real Win32
   bash on Windows and returns `/bin/sh` elsewhere.
 
 ## Pointers (implementation)

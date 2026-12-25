@@ -290,11 +290,11 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
   `missing_or_unreadable_transcript_adds_no_line_and_exits_zero`.
   These four were removed; no automatic check covers the warning now.
   The green merge next action lives in
-  `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs`. Find the contract
-  tests with `rg -n handoff_mark` in the crate.
+  `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs`. Its
+  contract tests were removed on 2026-12-25; no automatic check covers it now.
 - Knowledge pack budget: `lane_budget` and `bundle_learned_lines` in
-  `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`. Find the contract
-  tests with `rg -n knowledge_pack` in the crate.
+  `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`. Its
+  contract tests were removed on 2026-12-25; no automatic check covers it now.
 - Preamble trailer: `TRAILER_LINE` in
   `packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs`
   (semantic-token-diet D7).

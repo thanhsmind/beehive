@@ -64,8 +64,9 @@ A port is only as good as the instrument that says it is faithful. This is the h
 
 - **R11** — Repo-relative doc paths in output and stored records are spelled with forward
   slashes on every platform; a Windows-native spelling is normalized at the boundary before
-  comparison or storage, never leaked into a record another platform will read. A test asserts
-  the forward-slash spelling on every platform, not per-OS variants (windows-ci-path-fixes,
+  comparison or storage, never leaked into a record another platform will read. The tests of this
+  rule were removed on 2026-12-25, and no automatic check covers it now. A new test must
+  assert the forward-slash spelling on every platform, not per-OS variants (windows-ci-path-fixes,
   cells wcpf-1..4, issue #94, 2026-08-16; decision logged same day). The same sweep settled two
   siblings: errno-class checks widened to cover Windows' error codes, and path fixtures
   canonicalized so a symlinked temp dir compares equal to its resolved form.

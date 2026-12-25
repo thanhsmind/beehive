@@ -259,9 +259,10 @@ concern about a lazily-rebuilt projection). One seam is deliberately left
 byte-for-byte untouched (advisor condition B, the biggest risk in this cell):
 `bee`'s atomic cross-worktree seam — `findForeignHolds` + the reservation
 write + the mirrored `insertHold` into the cross-worktree ledger — still runs
-as ONE section under `withHoldsLock`, exactly as before the shim; a new
-CLI-level regression test proves both the mirror write and the foreign-hold
-deny still fire correctly through the shimmed store. See
+as ONE section under `withHoldsLock`, exactly as before the shim. A
+CLI-level regression test proved then that the mirror write and the foreign-hold
+deny both fire through the shimmed store; it is gone, and no automatic check
+covers holds across worktrees now. See
 `worktree-parallelism/cross-worktree-holds.md` for that ledger. What each
 actor observes: reservation behavior is unchanged at every call site; the
 legacy file, when read, always reflects the lease store's true current state
@@ -448,8 +449,8 @@ drift from it.
   `findSessionConflicts`/`leaseToReservation` in `reservations.mjs`;
   `rebuildReservationsProjection` (wired into `state-projection.mjs`'s
   `rebuildAllProjections`); `listActiveReservationsForStart` in `state.mjs`
-  reading through the live shim. A CLI-level regression test proves the
-  cross-worktree mirror write and the foreign-hold deny both still hold
+  reading through the live shim. A CLI-level regression test, gone now, proved
+  that the cross-worktree mirror write and the foreign-hold deny both hold
   through the shim (`bee`'s `withHoldsLock` seam at the
   `findForeignHolds`/reserve/`insertHold` call site, untouched). Evidence:
   trace cell multisession-native-16 (trace purged from .bee/cells/), commit 81a936c; advisor

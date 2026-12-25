@@ -293,7 +293,8 @@ Three field failures (reported against a host repo, fixed generically):
 - Backfill: 406/406 legacy events classified via extraction batches;
   `--untagged --all` returns zero; 5-event recall spot check green.
 - Store/CLI behavior: suite `test_decisions_propagation.mjs` (84 checks incl.
-  worker-thread log-vs-archive race) + full verify.
+  worker-thread log-vs-archive race) + full verify at that time; the suite
+  went with the Node runtime on 2026-08-02.
 
 ## Actors & Access
 

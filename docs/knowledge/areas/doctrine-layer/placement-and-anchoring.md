@@ -114,8 +114,9 @@ rule. It says nothing whatever about whether the rule was then obeyed
 - **R1** — A rule that must hold when no workflow stage is running belongs on the
   standing instruction sheet. A procedure reference is never an acceptable home
   for it (ba5a35f1).
-- **R2** — Every doctrine rule that must never disappear carries a suite-enforced
-  anchor. A rule without one may be deleted or relocated with no signal.
+- **R2** — Every doctrine rule that must never disappear needs a suite-enforced
+  anchor. Today only the marked rules have one (B4). A rule without one may be
+  deleted or relocated with no signal.
 - **R3** — No document describing current behavior may present a retired
   workflow stage as though it still exists. The check derives the retired names
   from the record layer's own rename table instead of naming them, so it
