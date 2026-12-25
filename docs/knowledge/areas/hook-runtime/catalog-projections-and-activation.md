@@ -18,7 +18,7 @@ bee:
 
 # Hook Runtime — the catalog of record, its rendered projections, the hand-authored belts, and checkpoint activation
 
-Read when: you change the hook catalog or a belt, a belt parity or coverage test fails, or a project's checkpoints do not fire.
+Read when: you change the hook catalog or a belt, the hook manifest check in `repository_text_rules.rs` fails, or a project's checkpoints do not fire.
 
 Which checkpoints exist is one question; whether they fire in a given project is
 another. The first is answered by a single catalog of record. Two of bee's four

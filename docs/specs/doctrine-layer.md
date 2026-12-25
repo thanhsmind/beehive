@@ -10,7 +10,7 @@ This area's current truth now lives in the knowledge bundle:
 [`docs/knowledge/areas/doctrine-layer/`](../knowledge/areas/doctrine-layer/index.md)
 (okf-foundation D20/D29/D37). Purpose, vocabulary, actors and open gaps are in
 `overview.md`; which layer a rule belongs on, how doctrine reaches every project
-by copy, and the anchor tests that keep a rule from disappearing in
+by copy, and the anchor checks that remain to keep a rule from disappearing in
 `placement-and-anchoring.md`; the rules with no runtime behind them — obey where
 no guard covers the action, doctrine is not gated, run the machinery yourself,
 keep its vocabulary out of the conversation — in `unenforced-obedience.md`; when

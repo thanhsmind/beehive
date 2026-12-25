@@ -68,8 +68,8 @@ suite runs. What is checked: for each rule that must never disappear, a
 distinctive phrase from it is asserted present on both the master copy of the
 standing sheet and this project's own. What happens on failure: the suite fails,
 naming the missing rule. Why: doctrine has no runtime — nothing *executes* a
-rule, so nothing fails loudly when one goes missing. The anchor test is the only
-mechanism that makes deleting or relocating a rule a visible event.
+rule, so nothing fails loudly when one goes missing. The anchor test was the only
+mechanism that made deleting or relocating a rule a visible event.
 
 **B5 — A retired workflow stage may not be described as current anywhere a
 reader is told is current behavior.** Trigger: the suite runs. What is checked:

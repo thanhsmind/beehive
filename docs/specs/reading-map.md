@@ -71,7 +71,7 @@ before this file when you do not yet know which area you are in.
   (okf-foundation D20/D29): purpose, vocabulary, actors and open gaps (`overview.md`); what
   belongs on the always-loaded sheet versus a stage's procedure reference — a rule needed when
   no stage is running is silently absent from every such turn if buried in a reference — how
-  doctrine reaches every project by copy, and the anchor tests that keep a rule from drifting
+  doctrine reaches every project by copy, and the anchor checks that remain to keep a rule from drifting
   back out of the layer (`placement-and-anchoring.md`); the rules with nothing enforcing them —
   an unblocked action is not an approved action, doctrine is not gated, the machinery is run by
   the assistant, its vocabulary stays out of the conversation (`unenforced-obedience.md`); the

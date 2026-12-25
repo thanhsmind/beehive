@@ -157,7 +157,7 @@ not into a second test.
 - `docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md`
   — the settled duplication boundary R3 generalizes.
 - `docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md` — the
-  placement question, the anchor tests, and the budget-fence-removal record
+  placement question, the anchor checks that remain, and the budget-fence-removal record
   R6 cites.
 - `docs/knowledge/areas/doctrine-layer/unenforced-obedience.md` — why the
   prose copy still binds where R5 leaves no mechanism.

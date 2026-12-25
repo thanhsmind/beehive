@@ -74,13 +74,13 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   printing. A refusal that only says "some optional flag was wrong" makes the
   caller pay another round to learn what the refusing side already knew.
 
-- **R5 — The vocabulary ratchets.** The count of distinct flag names across the
+- **R5 — The vocabulary ratcheted.** The count of distinct flag names across the
   catalog was pinned by a test, removed on 2026-12-25, so no automatic check
   holds the count now. Nothing is renamed — the existing divergences
   stand, including the same role being called one thing by one command and
   another by its neighbour — but introducing a NEW spelling for an existing idea
-  now requires deliberately moving a number, which makes it a decision instead
-  of an accident.
+  required deliberately moving that number, which made it a decision instead
+  of an accident. Nothing stops a new spelling today.
 
 - **R6 — Adding a flag name obliged the pin test in the cell's own proof.** That
   pin was removed on 2026-12-25, and no automatic check counts the flag names
@@ -91,8 +91,8 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   surfaced red — 208 against a pinned 207. Repaired by `catalog-pin-detached`
   cell `cpd-1`, with the growth recorded as decision `cf50327a`; the count has
   moved again since, to 210, when `herding run` published `--seat` and
-  `--inbox-session`. The ratchet in R5 only makes the number a decision if
-  the cell that moves it is the one that sees it move.
+  `--inbox-session`. The ratchet in R5 only made the number a decision if
+  the cell that moved it was the one that saw it move.
 
 ## Edge Cases Settled
 

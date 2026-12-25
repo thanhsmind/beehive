@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
 title: A test that replaces the process PATH races every parallel test that spawns a program by name
-description: "No test may replace the process-wide PATH with one that drops the system directories: parallel tests that spawn git or sh fail with NotFound at random. The onboard absent-CLI test uses a cfg(test) thread-local program override instead; a new verb also trips the session-preamble command-surface character budget."
+description: "No test may replace the process-wide PATH with one that drops the system directories: parallel tests that spawn git or sh fail with NotFound at random. The onboard absent-CLI test used a cfg(test) thread-local program override instead, until both went on 2026-12-25; a new verb also trips the session-preamble command-surface character budget."
 tags: [tests, path, skillstation, fake-cli, registry, budget]
 timestamp: 2026-11-14
 bee:
@@ -16,7 +16,7 @@ bee:
 
 # A test that replaces the process PATH races every parallel test that spawns a program by name
 
-Read when: a test fails with NotFound at a `git` or `sh` spawn only in the full suite, you write a test that sets `PATH`, you test a verb that shells out to `skillstation` (or any CLI) with a fake script, or you add a verb to the registry and the session-preamble budget test goes red.
+Read when: a test fails with NotFound at a `git` or `sh` spawn only in the full suite, you write a test that sets `PATH`, you test a verb that shells out to `skillstation` (or any CLI) with a fake script, or you add a verb to the registry and must keep the session preamble in its budget (the test of that budget was removed on 2026-12-25).
 
 `onboard::tests::an_absent_skillstation_cli_is_a_loud_skip_and_the_onboard_still_applies` used to set the process-wide `PATH` to an empty directory. Any test in the same binary that spawned a program by name in that window got `NotFound`: first a fake-CLI test (`sh`, or a `cat` inside the fake script), then `hooks::write_guard` tests that run `git`. The failure looks like a skipped row or a flaky guard test, not a spawn error, and each victim passes alone.
 
@@ -26,4 +26,4 @@ Rule: no test replaces the process-wide `PATH` with one that drops the system di
 
 Rejected: putting the fake first on `PATH` (the plan's first shape) — it needs the same global mutation and loses to the other test. Chosen: the verb's core takes the runner as a parameter; the production caller passes `run_skillstation`, the test passes a closure that runs the fake script as `/bin/sh <script>` and whose script sets its own `PATH`. Also run a freshly written script through the interpreter, not by exec: exec of a just-written file can fail with "text file busy" while other threads fork.
 
-Separately, every registry entry counts toward the command-surface section of the session preamble. Adding a group can cross the character budget; the budget constant is the place to raise it, deliberately, and the test names the section it measured.
+Separately, every registry entry counts toward the command-surface section of the session preamble. Adding a group can cross the character budget; the budget constant is the place to raise it, deliberately. The removed budget test named the section it measured.
