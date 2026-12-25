@@ -31,7 +31,9 @@ Why this is the least workflow that protects the work: one test file changes, an
  {
   "feature": "ci-result-wait-limit",
   "lane": "small",
-  "decisions": [],
+  "decisions": [
+   "6a93ee35-d4af-41d8-b793-3df7571070fd"
+  ],
   "affects_skills": [],
   "affects_specs": [],
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
@@ -70,7 +72,9 @@ Why this is the least workflow that protects the work: one test file changes, an
  {
   "feature": "ci-result-wait-limit",
   "lane": "small",
-  "decisions": [],
+  "decisions": [
+   "6a93ee35-d4af-41d8-b793-3df7571070fd"
+  ],
   "affects_skills": [],
   "affects_specs": [],
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test ci_result",
