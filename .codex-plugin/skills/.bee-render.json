@@ -28,7 +28,7 @@
     },
     {
       "name": "bee-deep-verify",
-      "sha256": "a0a14b8674e3a2544358a546b9b1c297309bdddff3e8268c9d3c771c968c2b6f"
+      "sha256": "7ec663a91312be335b16c1e4193a5047eacd0ee15abcc6b1999f29cfc9d1e747"
     },
     {
       "name": "bee-deploying",
@@ -40,7 +40,7 @@
     },
     {
       "name": "bee-evolving",
-      "sha256": "642301eeb66f4cdc3d8b44389fe893004b849762c4c728abb2e9663fbf89abff"
+      "sha256": "97964b83480eae692bc032bed8323f17573d58431a1106b1ce47390940dc2654"
     },
     {
       "name": "bee-fanout",
@@ -76,7 +76,7 @@
     },
     {
       "name": "bee-how",
-      "sha256": "647550e300199992f9b1377d1f1775f1178f6e88bc4ff85446a7ec7a56926088"
+      "sha256": "63175b5d2363f184c1e2f4875bb5dd146a60446cb925d126e243c3236a849594"
     },
     {
       "name": "bee-interrogate",
@@ -280,15 +280,15 @@
     },
     {
       "name": "bee-teach",
-      "sha256": "cbc67caa6ffe42baf5877f6a7935c36232e15269098d0d2a9afa05cb31e84f29"
+      "sha256": "6631d269ef2dbe9fbe5e2b2312869a910d32c4a55a587afbd00b6b40665b7645"
     },
     {
       "name": "bee-technical-writing",
-      "sha256": "269722de201cc254ef4fcbca43c5e511b9af712380ce2520dc851bdd03dcf1e5"
+      "sha256": "f6fb2052d62ceb8e77b155a58bea187e40f298ef175743fc6666180a5d9357ee"
     },
     {
       "name": "bee-unslop",
-      "sha256": "8bde487659dee96115d9cab88eac673b344ed0d0cb2da4286e1bdbe302d53a03"
+      "sha256": "184cd60c514cba321c06a053e91cbddf5dff62f7829403357f70b72d62f7f239"
     },
     {
       "name": "bee-verify-upkeep",
@@ -300,15 +300,15 @@
     },
     {
       "name": "bee-wayfinding",
-      "sha256": "9f05048268926737df308865129865de7bfa9a0508786d258367cc8d9f018691"
+      "sha256": "7aaca1e9ac34083382c8299fe8eb68a025ca7cb42acf01b8232a3bf1bfa80fb9"
     },
     {
       "name": "bee-why",
-      "sha256": "2da4d164dc8da278a3c1dbc8b7eceda322ab1bcfe3719e68e5ee00741d80ba0d"
+      "sha256": "0d590c8e5c0e61a50525ca91926ed34cd3b7a4745b4903eae3736ee193a90ea0"
     },
     {
       "name": "bee-writing-skills",
-      "sha256": "7e335db6b41cc3351deec19fa7bd132114d67b03da647705eab4e350d88c60fa"
+      "sha256": "9466317c6bd34c614deeb3fc1b7cbeaa03ba72862373ddcecbd79766509d0cf7"
     }
   ]
 }

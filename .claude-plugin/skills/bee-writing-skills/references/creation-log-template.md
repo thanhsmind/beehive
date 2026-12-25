@@ -1,6 +1,6 @@
 # Creation Log: [Skill Name]
 
-<!-- Copy this template to your skill directory as CREATION-LOG.md -->
+<!-- Copy this template to docs/history/skill-creation-logs/<name>.md -->
 <!-- Complete every section — this is the evidence that TDD-for-skills was followed -->
 
 ## Table of Contents

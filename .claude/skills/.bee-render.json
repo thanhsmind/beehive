@@ -28,7 +28,7 @@
     },
     {
       "name": "bee-deep-verify",
-      "sha256": "a0a14b8674e3a2544358a546b9b1c297309bdddff3e8268c9d3c771c968c2b6f"
+      "sha256": "7ec663a91312be335b16c1e4193a5047eacd0ee15abcc6b1999f29cfc9d1e747"
     },
     {
       "name": "bee-eval-upkeep",
@@ -36,7 +36,7 @@
     },
     {
       "name": "bee-evolving",
-      "sha256": "642301eeb66f4cdc3d8b44389fe893004b849762c4c728abb2e9663fbf89abff"
+      "sha256": "97964b83480eae692bc032bed8323f17573d58431a1106b1ce47390940dc2654"
     },
     {
       "name": "bee-fanout",
