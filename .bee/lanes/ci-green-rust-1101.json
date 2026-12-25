@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"ci-green-rust-1101\" started at phase \"exploring\" (lane).",
-  "next_action": "Merge after the owner approves the push",
+  "next_action": "Merged into main at 548e390; capture what settled, then bee close --feature ci-green-rust-1101, then write the handoff and continue in this session.",
   "created_at": "2026-12-25T04:22:19.980Z",
-  "run_state": "awaiting-approval",
+  "run_state": null,
   "waiting_on": null,
   "route": {
     "class": "bugfix",
@@ -463,13 +463,6 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-25T04:32:59.335Z",
-    "branch": "wt/ci-green-rust-1101",
-    "worktree_id": "ci-green-rust-1101",
-    "uat": "pending",
-    "blocked_by": []
   },
   "last_scribing_run": {
     "feature": "ci-green-rust-1101",
