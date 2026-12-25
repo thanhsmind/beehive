@@ -384,6 +384,33 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         return Err(Fail::Thrown(refusal));
     }
 
+    let mut live_evidence_file = false;
+    if proof_result == "green:live"
+        && let Some(path) = live_proof_path(&proof_reason)
+        && !proof_path_is_url(path)
+    {
+        let feature = existing_map.get("feature").and_then(Value::as_str);
+        let worktree = commit_trailer_history_root(root, feature);
+        let found: Vec<PathBuf> = [worktree.as_path(), root]
+            .iter()
+            .map(|base| base.join(path))
+            .filter(|candidate| candidate.exists())
+            .collect();
+        if found.is_empty() {
+            let looked = if worktree == root {
+                root.display().to_string()
+            } else {
+                format!("{} and {}", worktree.display(), root.display())
+            };
+            return Err(Fail::Thrown(format!(
+                "capCell: cell \"{id}\" refused — the green:live evidence path \"{path}\" does not exist, looked in {looked}. FIX: drive the entry point, save its evidence, and end the proof line with \"<feature>@<entry> — <path>\", where <path> is that file or folder and nothing else."
+            )));
+        }
+        live_evidence_file = found.iter().any(|candidate| {
+            std::fs::metadata(candidate).is_ok_and(|meta| meta.is_file() && meta.len() > 0)
+        });
+    }
+
     // slp-advisor-nudge an-3 (9e5eda5b): the advisor-nudge response debt, at
     // the CAP. `bee close` and `bee worktree merge` carry the same arm, but
     // this one is the cell-level tooth — the obligation bites when the work
@@ -495,9 +522,15 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         let cell_feature = cell_map.get("feature").and_then(Value::as_str).unwrap_or("");
         let class = crate::verbs::plan_group::route_class(root, cell_feature);
         if let Some(floor) = cell_proof_floor(&Value::Object(cell_map.clone()), class.as_deref())
-            && !proof_meets_floor(floor, &proof_result) {
+            && !proof_meets_floor(floor, &proof_result)
+            && !(floor == "green:red-first" && live_evidence_file) {
+                let live_way = if floor == "green:red-first" {
+                    " A test cell can also show green:live with a scope reason \"<feature>@<entry> — <path>\", where <path> is an evidence file that is not empty, never a URL."
+                } else {
+                    ""
+                };
                 problems.push(format!(
-                    "capCell: cell \"{id}\" refused — its proof result \"{proof_result}\" is weaker than this cell's floor {floor}. Re-run the proof so it shows {floor}, or say why in a deviation and ask the leader."
+                    "capCell: cell \"{id}\" refused — its proof result \"{proof_result}\" is weaker than this cell's floor {floor}. Re-run the proof so it shows {floor}, or say why in a deviation and ask the leader.{live_way}"
                 ));
             }
         if principles_used_answer == PrinciplesUsedAnswer::Silent && prepare_put_in_principles_arm(root, id) {

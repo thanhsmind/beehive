@@ -874,6 +874,9 @@ Why the floor exists and how it pairs with the tester refusal: [per-task route, 
 - The proof floor covers every cell with declared files, checked in order: a docs-only cell (every path `.md` or under `docs/`, whatever its role) takes static, a test-role cell takes its route class's floor, any other cell takes unit. A cell with no files and a non-test role keeps no floor, so roleless fixtures stay legal. The accept rule is in `finish_support.rs`; find the class table there rather than copying it here. Decision `2ea86071`.
 - Rejected: keying the floor on roles code and test only — a docs-only checker cell (role test) would refuse its own static parity proof, and a design or writer cell with code files took no floor.
 - Guess: a docs-only cell with an empty declared file list gets no docs-only floor, since vacuous truth would grant it the weakest one.
+- A `green:live` line of the form `<feature>@<entry> — <path>` caps only when a non-URL path exists, in the feature's worktree or the main checkout: a worker could name evidence that was never made and the cap accepted it. Other `green:live` lines keep the locator-form check only. The content of the evidence is not judged. Decision D11, `docs/history/harness-v32/CONTEXT.md`.
+- The form is searched in every segment of the scope reason, because `--from-job` wraps the worker's whole proof line into the reason, and a first-segment test would let a missing path through on that route.
+- A test-role cell whose floor is red-first also caps on `green:live` of that form with a non-empty file, never a URL or a folder: a tester of a bug fix has live proof but no build on which to show red. Decision D13.
 
 ## One combined refusal and the judge override write order (leader-call-thrift D1)
 
