@@ -181,9 +181,9 @@ before this file when you do not yet know which area you are in.
   okf-migration-f2 F9): per-module suites (the monolith is deleted; 430-check conservation),
   convention-based suite discovery in the retired Node runner (zero-registration; serial by
   filename convention), the floor+existence manifest guard, and the shared fixture helper
-  (`scripts/lib/test-fixture.mjs`) split by TOPIC into `suite-topology-and-discovery.md`; the
+  (`scripts/lib/test-fixture.mjs`; these Node parts went on 2026-08-02) split by TOPIC into `suite-topology-and-discovery.md`; the
   lock+tmp-swap plugin-tree render, multi-worker checkout etiquette, and hermetic session-id
-  scrubbing proven by deterministic race/isolation suites into
+  scrubbing, once proven by race and isolation suites that are gone, into
   `concurrency-and-hermetic-runs.md`. The legacy path
   [`verify-pipeline.md`](./verify-pipeline.md) remains as a pointer stub carrying the full
   14-anchor map (D37). Read before adding/moving any test file.
