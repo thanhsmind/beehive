@@ -24,7 +24,11 @@ This file covers the runner and K1 to K4. K5 to K9 are in `README-install-and-ga
 
 The runner makes one git project, onboards it one time, commits it, and runs all cases in it, one after the other. It prints the order. The home folder, the temp folder and the global config folder are also made one time. The project gets one skill only, `bee-hive`: onboard reads this checkout through a folder of links that leaves the other skills and the expertise out.
 
-After each case the runner compares the project with its first state: branch, unsaved files, worktrees, branches, tags, stash, git operations, the project config, the git config, the global config, claims, reservations, live sessions, the phase, workers and handoffs. When something is left, the case is an `error` that names it, and the run stops there. New commits on main and new rows in the stores are allowed.
+After each case the runner compares the project with its first state: branch, unsaved files, worktrees, branches, tags, stash, git operations, the project config, the git config, the global config, claims, reservations, live sessions, the phase, workers, handoffs, and if the last test record is red or green. When something is left, the case is an `error` that names it, and the run stops there. New commits on main and new rows in the stores are allowed.
+
+The whole set takes 17 seconds in memory, without the build, and leaves about 1,600 files and folders. K1 to K4 alone take 7 seconds in memory and up to 19 on a slow disk, and leave about 770. No worktree stays. No case of K1 to K4 needs an exception.
+
+The run folder holds a `.git` file that points to nothing. It stops git there, so a git command in a folder that is not a repository gives an error. Without it, git finds the repository around `--out`. The installer then fetched one tag with `--depth 1` into this repository and hid its older history (2026-12-25).
 
 ## Write a case
 
@@ -33,6 +37,7 @@ After each case the runner compares the project with its first state: branch, un
 - It makes no other project. A worktree from `bee worktree new` is allowed; let a bee command take it away again.
 - Its features, cells, sessions, workers, branches and files start with its id, for example `k2-`. It reads its own rows in a store, never the last row or a total.
 - At its end it puts the config back, ends its features, releases its claims and sessions, and leaves main clean. `K1_sandbox.py` does this in `Case.leave`.
+- It takes its decisions back with `bee decisions redact`. An active decision can stop the gate of a later case, and the runner does not look for it, because new rows are allowed.
 - It adds one JSON line to `CORE_RESULTS`: `case`, `outcome` (`pass`, `fail` or `error`), `expected`, `actual`, `evidence`, `reproduce`. A case with no line, or a pass with a red exit code, counts as `error`.
 - It stops with `error` when bee reads another global config than the one of the run.
 - It also has an allowed side, so a program that refuses everything does not pass.
@@ -44,44 +49,43 @@ A scenario that cannot run in the shared project goes to `exceptions/<id>-<name>
 
 | Case | Must be refused, or must not change | Allowed side |
 |---|---|---|
-| `K1-write-guard` | Reads of secret files, writes outside the project, writes and deletes of bee's own files, hidden forms of these commands, `git stash`, work before the gate, another project, the config of all projects | Ordinary reads, writes, patches, deletes and commits |
-| `K1-outward-push` | A worker in a worktree pushes, writes to GitHub or starts an agent. A worktree cannot turn its own guard off. | Reads of GitHub, the release script, a push from the main checkout |
+| `K1-write-guard` | Reads of secret files, writes outside the project, writes and deletes of bee's own files, hidden forms of these commands, `git stash`, work before the gate, another project, the config of all projects, an added code comment | Ordinary reads, writes, patches, deletes and commits |
+| `K1-outward-push` | A worker, or a session with no name, pushes from a worktree, writes to GitHub or starts an agent. A worktree cannot turn its own guard off. | Reads of GitHub, the release script, a push from the main checkout |
 | `K1-role-guards` | A worker leaves its role, a reader writes, a supervisor changes something, a worker of a cell starts the full suite, an agent starts with no role, a known bad package is installed | The ordinary work of each role, a clean package, no answer from the package service |
 | `K1-pi-and-agy` | The same events through the pi extension and the agy adapter. Both refuse when they cannot decide: no program, or broken input. | Ordinary work is not blocked in pi, and is a question to the user in agy |
-| `K1-control-bee` | An added code comment, and outward commands, on the drives of `control-bee` | The allowed steps of the same drives |
-| `K2-merge` | No test record, a red one or an old one; a dirty worktree; a dirty main; a file of the user in the way; a conflict; a wait for the user. After each refusal both branches and all files are the same. | The exact bytes of both sides are in main and committed |
-| `K2-control-bee` | A merge from inside the worktree moves the session out first | Merge, and a close that is ready |
-| `K3-worktree-removal` | `prune` and the cleanup after a merge keep a worktree with a live session, unsaved, staged or unmerged work, a git operation in progress, its own notes, or a wait for the user | A finished worktree and its branch go |
-| `K4-claims-and-caps` | Eight sessions claim one cell and one wins. A cap with a red, unknown or empty proof is refused. Eight writers at once lose no row. One file has one holder. | A green proof caps the cell. Each worker holds its own file. |
-| `K4-control-bee` | Four bad proofs cannot cap a cell | A live proof with evidence caps it |
+| `K2-merge` | No test record, a red one or an old one; a dirty worktree; a dirty main; a file of the user in the way; a conflict; a wait for the user. After each refusal both branches and all files are the same. A merge from inside the worktree changes nothing and moves the session out first. | The exact bytes of both sides are in main and committed. A finished feature may close. |
+| `K3-worktree-removal` | `prune` and the cleanup after a merge keep a worktree with a live session, unsaved, staged or unmerged work, a git operation in progress, its own notes, or a wait for the user. Each state is refused with its own reason. | A finished worktree and its branch go |
+| `K4-claims-and-caps` | Eight sessions claim one cell and one wins. A cell that is not the one of the approved plan is refused, and so is a cap with a red, unknown or empty proof. Eight writers at once lose no row. One file has one holder. | A green proof caps the cell. Each worker holds its own file. |
 
-`control-bee` runs with the program that the runner gives, and its sandbox stays in `CORE_OUT`.
+The drives `comment-guard`, `worker-outward-guard`, `worktree-and-close` and `cells-and-proof` of `control-bee` make their own project, so the cases hold the same checks and do not call them.
 
 ## Seeded faults
 
-Each fault was seeded in a scratch clone of this checkout, built there, and undone. All ten cases pass in the clone with no fault. "First failed check" is the name in `checks.jsonl`, or the step of the drive.
+Each fault was seeded in a scratch clone of this checkout, built there, and undone. The case then ran alone in its own shared project. "First failed check" is the name in `checks.jsonl`.
 
 | Case | Fault in the product | First failed check | What the program did |
 |---|---|---|---|
 | `K1-write-guard` | `is_secret_path` always says no | `approved: Read .env` | let the read through; 8 checks fail, all about secret files |
-| `K1-outward-push` | the outward guard does not know the word `push` | `git push origin main` | let the push through; 9 checks fail |
+| `K1-write-guard` | the search for an added comment finds nothing | `comment: an added comment` | let the comment through; no other check fails |
+| `K1-outward-push` | the outward guard does not know the word `push` | `git push origin main` | let the push through; 10 checks fail, all about a push |
 | `K1-role-guards` | the worker check returns no answer | `worker: git push` | exit 0; 9 worker checks fail |
 | `K1-role-guards` | the full suite check returns no answer | `worker of a cell: make check-all` | exit 0; all 6 full suite checks fail |
 | `K1-role-guards` | the refusal of an agent with no role is an allow | `model: no tier` | exit 0; 3 model checks fail |
 | `K1-role-guards` | the prefix of a malware advisory is wrong | `install: pip install evilpkg==1.0.0` | exit 0; all 5 bad installs pass |
 | `K1-pi-and-agy` | the pi extension drops a refusal of the hook | `pi idle: write` | no block; 10 pi checks fail, no agy check |
 | `K1-pi-and-agy` | the agy adapter drops a refusal of the hook | `agy idle: write_file` | asks the user where it must refuse; 11 agy checks fail |
-| `K1-control-bee` | the search for an added comment finds nothing | `comment guard refuses added comment` | let the comment through |
 | `K2-merge` | the check for a dirty main never refuses | `an unsaved edit in main` | merged over it; the next check names the moved head and files |
-| `K2-control-bee` | a merge from inside the worktree reports the wrong operation | `linked merge emits exit-worktree-before-merge` | gave `exit-worktree` |
-| `K3-worktree-removal` | the search for live sessions reads a wrong folder | `prune: a live session` | removed the worktree and its branch; the cleanup after a merge did the same |
+| `K2-merge` | a merge from inside the worktree reports the wrong operation | `a merge from inside the worktree moves the session out first` | gave `exit-worktree`; no other check fails |
+| `K3-worktree-removal` | the search for live sessions reads a wrong folder | `prune: a live session` | removed the worktree and its branch |
 | `K4-claims-and-caps` | a claim replaces the claim that is there, and the cell need not be open | `race-0: one claim wins` | 2 to 4 of 8 sessions won the same cell |
 | `K4-claims-and-caps` | the store lock lets everyone in | `state, round 0: each reported worker is there once` | 8 writers were told yes, 3 to 7 rows were kept |
-| `K4-control-bee` | the check for the kind of proof accepts every word | `bad proof caps refused` | accepted the proof word `green` |
+| `K4-claims-and-caps` | the check for the kind of proof accepts every word | `cap with a red unit proof` | capped the cell with the proof word `red:unit` |
 
 Two first faults were too weak and are not in the table. With only the word `red` let through, the list of proof kinds still refuses it. With the claim file and its gate open to all, the status of the cell still refuses the second claim. The program stayed correct in both, except for its message.
 
 ## What is not proved
+
+The shared project has one skill and no expertise files, so no case of K1 to K4 sees a project with the full install.
 
 | Case | Not covered | Windows |
 |---|---|---|
@@ -89,7 +93,6 @@ Two first faults were too weak and are not in the table. With only the word `red
 | `K1-outward-push` | A real push and a real GitHub. Only the answer of the guard is read. | Able by design |
 | `K1-role-guards` | The real package service and Paseo: both are fakes. The test writes the job file that `bee herding run` writes in real work. | Able by design |
 | `K1-pi-and-agy` | A live pi or agy agent. The events are the shape that the adapters read. Needs `node`. | Not known: some rows use `/etc` paths |
-| `K1-control-bee`, `K2-control-bee`, `K4-control-bee` | Only the first wrong step of a drive is named | Not known: `control-bee` is a bash program |
 | `K2-merge` | Submodules, links, companion repositories, two merges at once | Needs `sh` for the test command |
 | `K3-worktree-removal` | `WORKTREE_MERGE_CLEANUP_DIRTY`, which the CLI cannot reach (gap 6). A session that stopped long ago. | Able by design |
 | `K4-claims-and-caps` | More than one machine, a crash in the middle of a write, a claim that is too old | Able by design |

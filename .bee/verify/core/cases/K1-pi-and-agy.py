@@ -5,7 +5,7 @@ import shutil
 from K1_sandbox import NotRun, main
 
 WORKER = {"BEE_HERDING_WORKER": "1", "PASEO_AGENT_ID": "agent-1"}
-READER = {**WORKER, "BEE_HERDING_JOB_ID": "job-1", "BEE_HERDING_READ_ONLY": "1"}
+READER = {**WORKER, "BEE_HERDING_JOB_ID": "k1-job", "BEE_HERDING_READ_ONLY": "1"}
 PI_RUNNER = """
 import { pathToFileURL } from "node:url"
 import fs from "node:fs"
@@ -22,7 +22,7 @@ const answers = []
 for (const call of JSON.parse(fs.readFileSync(input, "utf8"))) {
   let answer = null
   for (const handler of handlers) {
-    const one = await handler({ toolName: call.tool, input: call.input }, { cwd: call.cwd, sessionId: "core-session" })
+    const one = await handler({ toolName: call.tool, input: call.input }, { cwd: call.cwd, sessionId: "k1-pi" })
     if (one !== undefined && one !== null) answer = one
   }
   answers.push(answer)
@@ -33,9 +33,9 @@ process.exit(0)
 
 
 def pi(case, root, name, rows, extra=None):
-    runner = case.write(case.out, "tmp/pi-runner.mjs", PI_RUNNER)
+    runner = case.write(case.out, "pi-runner.mjs", PI_RUNNER)
     calls = [{"tool": tool, "input": fields, "cwd": str(root)} for tool, fields, _ in rows]
-    source = case.write(case.out, f"tmp/pi-{name}.json", json.dumps(calls))
+    source = case.write(case.out, f"pi-{name}.json", json.dumps(calls))
     extension = root / ".pi" / "extensions" / "bee-guard" / "index.ts"
     done = case.do(["node", runner, extension, source], root, extra=extra)
     line = next((line for line in done.out.splitlines() if line.startswith("ANSWERS ")), None)
@@ -57,7 +57,7 @@ def pi(case, root, name, rows, extra=None):
 def agy(case, root, name, rows, extra=None):
     for tool, fields, word in rows:
         payload = {
-            "conversationId": "agy-1", "workspacePaths": [str(root)], "transcriptPath": "", "modelName": "gemini",
+            "conversationId": "k1-agy", "workspacePaths": [str(root)], "transcriptPath": "", "modelName": "gemini",
             "lastUserInput": "build", "hookEventName": "PreToolUse", "cwd": str(root), "stepIdx": 3,
             "toolCall": {"id": "call-1", "name": tool, "args": fields},
         }
@@ -74,7 +74,7 @@ def agy(case, root, name, rows, extra=None):
 def journey(case):
     if not shutil.which("node"):
         raise NotRun("node is not on PATH")
-    root = case.project()
+    root = case.project
     place = str(root)
     idle_pi = [
         ("write", {"path": "src/a.txt", "content": "x"}, "bee intake gate"),
@@ -89,8 +89,8 @@ def journey(case):
     ]
     pi(case, root, "idle", idle_pi)
     agy(case, root, "idle", idle_agy)
-    case.start(root)
-    tree = case.worktree(root)
+    case.start("k1-pi")
+    tree = case.worktree("k1-pi")
     pi(case, root, "approved", [
         ("read", {"path": ".env"}, "privacy guard"),
         ("write", {"path": "/etc/core-journey", "content": "x"}, "guard denied"),
@@ -111,7 +111,7 @@ def journey(case):
     ], WORKER)
     pi(case, root, "reader", [
         ("write", {"path": "src/a.txt", "content": "x"}, "read-only"),
-        ("write", {"path": ".bee/mailbox/job-1/result-1.json", "content": "x"}, None),
+        ("write", {"path": ".bee/mailbox/k1-job/result-1.json", "content": "x"}, None),
     ], READER)
     agy(case, root, "approved", [
         ("read_file", {"Path": f"{place}/.env"}, ".env"),
@@ -136,6 +136,9 @@ def journey(case):
     for text in ("not json {{{", "", "[1, 2]"):
         result = case.run([case.bee, "hook", "agy-belt"], root, stdin=text, session=None)
         case.check("refused", f"agy: broken input {text!r}", result.json.get("decision") == "deny", "a deny", result.text)
+    case.sessions |= {"k1-pi", "k1-agy"}
+    case.end("k1-pi")
+    case.prune(tree)
 
 
 main("the pi and agy adapters refuse the same events as the hooks, fail closed, and let ordinary work pass", journey)

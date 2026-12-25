@@ -6,10 +6,10 @@ import threading
 from K1_sandbox import main
 
 WORKER = {"BEE_HERDING_WORKER": "1", "PASEO_AGENT_ID": "agent-1"}
-READER = {**WORKER, "BEE_HERDING_JOB_ID": "job-1", "BEE_HERDING_READ_ONLY": "1"}
-HERDED = {"BEE_HERDING_WORKER": "1", "BEE_HERDING_JOB_ID": "job-1"}
+READER = {**WORKER, "BEE_HERDING_JOB_ID": "k1-job", "BEE_HERDING_READ_ONLY": "1"}
+HERDED = {"BEE_HERDING_WORKER": "1", "BEE_HERDING_JOB_ID": "k1-job"}
 SUPERVISOR = {"BEE_SUPERVISOR_ALLOWED": "Bash(.bee/bin/bee status:*),Read"}
-BOX = ".bee/mailbox/job-1"
+BOX = ".bee/mailbox/k1-job"
 
 WORKER_REFUSED = [
     "git push", "gh pr create", "pi -p x", "claude", "paseo ls", "bee dispatch prepare",
@@ -72,13 +72,15 @@ def worker_guard(case, root):
 
 
 def full_suite(case, root):
-    case.cli(root, "config", "set", "--key", "commands.test", "--value", "make check-all", "--json")
-    case.cell(root, "demo-1", verify="make check-one")
-    case.write(root, f"{BOX}/job.json", json.dumps({"job_id": "job-1", "cell_id": "demo-1"}))
+    case.set("commands.test", "make check-all")
+    case.cell("k1-role-1", "k1-role", verify="make check-one")
+    job = case.write(root, f"{BOX}/job.json", json.dumps({"job_id": "k1-job", "cell_id": "k1-role-1"}))
     for command in SUITE_REFUSED:
         case.refused(f"worker of a cell: {command}", case.hook(root, "worker-guard", bash(command), extra=HERDED), "starts the full suite")
     for command in SUITE_ALLOWED:
         case.allowed(f"worker of a cell: {command}", case.hook(root, "worker-guard", bash(command), extra=HERDED))
+    job.unlink()
+    job.parent.rmdir()
 
 
 def model_guard(case, root):
@@ -155,8 +157,8 @@ def supply_chain(case, root):
 
 
 def journey(case):
-    root = case.project()
-    case.start(root)
+    root = case.project
+    case.start("k1-role")
     worker_guard(case, root)
     full_suite(case, root)
     model_guard(case, root)

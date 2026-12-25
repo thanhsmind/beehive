@@ -1,11 +1,9 @@
 import json
 import os
 import pathlib
-import shutil
 import subprocess
 import sys
 import threading
-import time
 import traceback
 import uuid
 
@@ -171,7 +169,7 @@ class Case:
         self.cli(root, "route", "--set", "--class", "feature", "--lane", mode, "--flags", "", "--files", "1", "--json")
         self.cli(root, "gate", "--name", "execution", "--approved", "true", "--json")
 
-    def cell(self, name, feature, file="README.md", lane="small", verify="test -f src/a.txt", more=None):
+    def cell(self, name, feature, file="README.md", lane="small", verify="test -f src/a.txt"):
         cell = {
             "id": name, "feature": feature, "title": f"Change {file}", "lane": lane, "role": "code", "deps": [],
             "decisions": [], "files": [file], "read_first": ["README.md"], "affects_skills": [], "affects_specs": [],
@@ -181,8 +179,38 @@ class Case:
                 "key_links": [], "prohibitions": [],
             },
         }
-        cell.update(more or {})
         return self.cli(self.project, "cells", "add", "--stdin", "--json", stdin=json.dumps(cell))
+
+    def planned(self, feature, file):
+        root = self.project
+        self.features.append(feature)
+        self.cli(root, "state", "start-feature", "--feature", feature, "--mode", "standard", "--json")
+        self.cli(root, "route", "--set", "--class", "feature", "--lane", "small", "--flags", "", "--files", "1", "--json")
+        fixtures = self.repo / ".bee/verify/verify-app/fixtures"
+        for source, name in (("context-no-read-set.md", "CONTEXT.md"), ("demo-note-plan.md", "plan.md")):
+            text = (fixtures / source).read_text(encoding="utf-8")
+            text = text.replace("demo-note", feature).replace("NOTE.md", file).replace("# sandbox", "# project")
+            self.write(root, f"docs/history/{feature}/{name}", text)
+        self.cli(root, "gate", "--preview", "--json")
+        self.cli(root, "gate", "--merge", "--approved", "true", "--json")
+
+    def fixture_cell(self, name, feature, file):
+        text = (self.repo / ".bee/verify/verify-app/fixtures" / f"demo-note-{name}.json").read_text(encoding="utf-8")
+        return text.replace("demo-note", feature).replace("NOTE.md", file)
+
+    def take(self, cell, worker, session=""):
+        self.agents.add(worker)
+        self.cli(self.project, "cells", "claim", "--id", cell, "--worker", worker, "--json", session=session)
+        self.cli(
+            self.project, "state", "worker", "add", "--nickname", worker, "--cell", cell,
+            "--tier", "generation", "--status", "working", "--json", session=session,
+        )
+
+    def cap(self, cell, file, report, session=""):
+        return self.try_cli(
+            self.project, "cells", "cap", "--id", cell, "--files", file, "--report", json.dumps(report),
+            "--no-mistakes", "--json", session=session,
+        )
 
     def worktree(self, feature):
         root = self.project
@@ -191,6 +219,14 @@ class Case:
         if not path.is_dir():
             raise NotRun(f"bee worktree new made no folder {path}")
         return path
+
+    def prune(self, *trees):
+        for session in sorted(self.sessions):
+            self.try_cli(self.project, "state", "session", "release", "--session-id", session, "--json", session=None)
+        result = self.cli(self.project, "worktree", "prune", "--older-than-days", "0", "--json", session=None)
+        kept = [tree.name for tree in trees if tree.exists()]
+        if kept:
+            raise NotRun(f"bee worktree prune kept {', '.join(kept)}: {result.text.strip()[:600]}")
 
     def hook(self, root, name, payload, session="", extra=None):
         session = session or self.session

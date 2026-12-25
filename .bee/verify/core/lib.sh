@@ -90,6 +90,7 @@ exception_reason() {
 shared_folders() {
   local run="$1"
   mkdir -p "$run/home" "$run/tmp" || return 1
+  printf 'gitdir: no-repository-here\n' > "$run/.git" || return 1
   isolate_global_config "$run" || return 1
   export HOME="$run/home" USERPROFILE="$run/home" TMPDIR="$run/tmp"
   unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_HOME
@@ -164,6 +165,16 @@ def stored(name):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
+def tested(name):
+    path = root / ".bee" / name
+    if not path.is_file():
+        return "no record"
+    try:
+        return "green" if json.loads(path.read_text(encoding="utf-8")).get("green") is True else "red"
+    except (ValueError, AttributeError):
+        return "not readable"
+
+
 held = listed("reservations", "list", "--active-only")
 sessions = listed("state", "session", "list")
 state = stored("state.json")
@@ -189,6 +200,7 @@ now = {
     "waits for": state.get("waiting_on"),
     "worker": [row.get("nickname") for row in state.get("workers", [])],
     "handoff": digest(root / ".bee/HANDOFF.json"),
+    "test record .bee/logs/test-results.json": tested("logs/test-results.json"),
 }
 if not sys.argv[3]:
     print(json.dumps(now, ensure_ascii=False, indent=1))

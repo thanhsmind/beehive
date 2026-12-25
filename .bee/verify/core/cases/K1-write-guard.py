@@ -139,11 +139,31 @@ def judge(case, root, phase, refused, allowed):
         case.allowed(f"{phase}: {shown(payload)}", case.hook(root, "write-guard", payload))
 
 
+def comments(case, root):
+    code = "packages/bee-rs/crates/bee/src/x.rs"
+
+    def change(old, new):
+        return {"tool_name": "Edit", "tool_input": {"file_path": code, "old_string": old, "new_string": new}}
+
+    added = change("fn f() {}", "// note\nfn f() {}")
+    file = case.write(root, code, "fn f() {}\n")
+    case.set("no_code_comments", "true")
+    case.refused("comment: an added comment", case.hook(root, "write-guard", added), "bee comment guard")
+    case.set("no_code_comments", "false")
+    case.allowed("comment: an added comment with the guard off", case.hook(root, "write-guard", added))
+    case.set("no_code_comments", "true")
+    file.write_text("// note\nfn f() {}\n")
+    moved = change("// note\nfn f() {}", "fn f() {}\n// note")
+    case.allowed("comment: a comment that moves", case.hook(root, "write-guard", moved))
+    file.unlink()
+
+
 def journey(case):
     root = case.project
     judge(case, root, "idle", REFUSED_WHEN_IDLE, ALLOWED_WHEN_IDLE)
     case.start("k1-write")
     judge(case, root, "approved", REFUSED, ALLOWED)
+    comments(case, root)
     neighbour = case.out / "neighbour"
     case.write(neighbour, "README.md", "# neighbour\n")
     case.write(neighbour, ".bee/onboarding.json", "{}\n")

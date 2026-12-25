@@ -36,7 +36,11 @@ The core journeys replace old tests that called internal functions, so a case ma
 - A case is trusted only after a seeded fault turned it red for the reason of that fault. Two first faults were too weak: a second check refused the same input, so the program stayed correct and only the message changed. That is a wrong fault, not a wrong case: break the check that decides (see `../../patterns/20260819-when-a-guard-cannot-be-made-to-fail-find-which-check-already-owns-that-half.md`).
 - The session decides what a guard sees. A session that holds a claimed cell is a worker and may not start an agent; a session with no claim in the same worktree is the leader and may. A guard row with the wrong session passes or fails for the wrong reason.
 - `bee onboard` takes the pi extension from the checkout it runs in, so a fault in that extension needs the runner of the changed clone, not only its binary.
-- The runner keeps its runs. Rejected: the cleanup of `control-bee`, which deletes its sandbox after a pass; the case would then lose its evidence, and the machine policy forbids a script to delete a whole folder.
+- One run uses one shared throwaway project (owner, 2026-12-25). Rejected: a project for each case, which wrote about 40,000 files in one run of ten cases and filled the disk. The price is that cases run one after the other, and that a case which leaves something behind would spoil the next one; so the runner compares the project after each case and stops the run.
+- A case that cannot use the shared project is an exception that does not run by default and is never counted as a pass. A silent project of its own would bring the old cost back.
+- In a shared worktree, one dangerous state can hide the next: check the reason of each refusal, not only that the worktree stayed.
+- A run folder inside a checkout is inside a real repository. On 2026-12-25 the installer case ran there with a fake `git clone` and a real `git fetch --depth 1`; git walked up and made the shared repository shallow. The runner now puts a `.git` file that points to nothing in the run folder. Rejected: `GIT_CEILING_DIRECTORIES`, because the K5 cases pass on only a fixed list of variables.
+- The runner keeps its runs and deletes nothing, because the machine policy forbids a script to delete a whole folder.
 
 ## Purpose
 

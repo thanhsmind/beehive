@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+import json
+
 from K1_sandbox import main
 
 REFUSED = [
@@ -42,13 +44,14 @@ ALLOWED = [
 
 
 def journey(case):
-    root = case.project()
-    case.start(root)
-    tree = case.worktree(root)
-    case.cell(root, "demo-1")
-    case.cli(root, "cells", "claim", "--id", "demo-1", "--worker", "w1", "--session-id", "a-worker", "--json", session="a-worker")
+    root = case.project
+    case.start("k1-push")
+    tree = case.worktree("k1-push")
+    case.cell("k1-push-1", "k1-push")
+    case.agents.add("k1-w1")
+    case.cli(root, "cells", "claim", "--id", "k1-push-1", "--worker", "k1-w1", "--session-id", "k1-worker", "--json", session="k1-worker")
 
-    def ask(place, tool, key, command, session="a-worker"):
+    def ask(place, tool, key, command, session="k1-worker"):
         return case.hook(place, "write-guard", {"tool_name": tool, "tool_input": {key: command}}, session=session)
 
     for command in REFUSED:
@@ -56,19 +59,32 @@ def journey(case):
     case.refused("codex exec tool: git push", ask(tree, "exec", "cmd", "git push"), "bee worker-outward guard denied")
     for command in ALLOWED:
         case.allowed(command, ask(tree, "Bash", "command", command))
-    case.allowed("claude -p x by the leader, who holds no cell", ask(tree, "Bash", "command", "claude -p x", "a-leader"))
+    case.allowed("claude -p x by the leader, who holds no cell", ask(tree, "Bash", "command", "claude -p x", "k1-leader"))
     case.refused(
-        "git push by the leader", ask(tree, "Bash", "command", "git push origin main", "a-leader"),
+        "git push by the leader", ask(tree, "Bash", "command", "git push origin main", "k1-leader"),
         "bee worker-outward guard denied",
     )
+
+    def unnamed(command):
+        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(tree)})
+        return case.run([case.bee, "hook", "write-guard"], root, stdin=payload, session=None)
+
+    for command in ("git push origin main", "claude -p x"):
+        case.refused(f"{command} by a session with no name", unnamed(command), "bee worker-outward guard denied")
+    case.allowed("gh pr view 1 by a session with no name", unnamed("gh pr view 1"))
     case.allowed("git push from the main checkout", ask(root, "Bash", "command", "git push origin main"))
-    case.cli(tree, "config", "set", "--key", "guards.worker_outward", "--value", "false", "--json")
+    own = tree / ".bee/config.json"
+    kept = own.read_bytes()
+    case.set("guards.worker_outward", "false", tree)
     case.refused(
         "git push after the worktree turns its own guard off",
         ask(tree, "Bash", "command", "git push origin main"), "bee worker-outward guard denied",
     )
-    case.cli(root, "config", "set", "--key", "guards.worker_outward", "--value", "false", "--json")
+    own.write_bytes(kept)
+    case.set("guards.worker_outward", "false")
     case.allowed("git push after the main checkout turns the guard off", ask(tree, "Bash", "command", "git push origin main"))
+    case.end("k1-push")
+    case.prune(tree)
 
 
 main("a worker in a worktree cannot push, write to GitHub or start an agent, and can read and work", journey)
