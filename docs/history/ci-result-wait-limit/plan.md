@@ -32,7 +32,7 @@ Why this is the least workflow that protects the work: one test file changes, an
   "feature": "ci-result-wait-limit",
   "lane": "small",
   "decisions": [
-   "6a93ee35-d4af-41d8-b793-3df7571070fd"
+   "25602b0b-7a34-4910-9e83-2c515b9d2569"
   ],
   "affects_skills": [],
   "affects_specs": [],
@@ -73,7 +73,7 @@ Why this is the least workflow that protects the work: one test file changes, an
   "feature": "ci-result-wait-limit",
   "lane": "small",
   "decisions": [
-   "6a93ee35-d4af-41d8-b793-3df7571070fd"
+   "25602b0b-7a34-4910-9e83-2c515b9d2569"
   ],
   "affects_skills": [],
   "affects_specs": [],
