@@ -8,9 +8,9 @@ standard slice needs. See `bee-planning/SKILL.md` ("Prep").
 
 At `high-risk`/hard-gate, use this during the planning test matrix (and again in
 reviewing coverage checks): written probes per applicable dimension, each mapped
-to a cell's `must_haves.truths`. Even here, the tester cell judges existing
-coverage first and authors only the dimensions not already pinned by an
-existing test.
+to a cell's `must_haves.truths`. Even here, the tester cell uses the existing
+proof first and adds only for a material gap. Skip a probe whose case does
+not count (`.bee/expertise/behavior-acceptance.md`, "Which risks count").
 
 ## 1. User types
 

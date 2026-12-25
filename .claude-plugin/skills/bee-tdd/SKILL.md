@@ -9,25 +9,25 @@ metadata:
 
 # TDD Bug Fix
 
-When fixing a bug with a clear, cheap test path, make the broken behavior executable before changing production code. The goal is a focused regression test that fails before the fix and passes after it. `bee-principle-red-before-green` is the rule this skill carries out; read it for the why.
+When fixing a bug with a clear, cheap test path, make the broken behavior executable before changing production code. The goal is one check that fails before the fix for the reported reason and passes after it. A command, journey, contract or test that exists already is enough; add a lasting case only for a real gap. When the user or a project rule asks for TDD or a new test, that request holds as written. `bee-principle-red-before-green` is the rule this skill carries out; read it for the why.
 
 Do not force a test when it would be impractical. If the available test would require broad harness setup, brittle mocks, slow end-to-end infrastructure, production-only state, vague reproduction steps, or large unrelated fixture churn, skip adding a new test and use the closest useful verification instead.
 
-In a bee cell the split of labor is the Tester contract in `bee-swarming`: the implementer writes the fix and the test edits it forces, and the one separate tester of the feature adds the missing tests, never edits product code, never breaks it on purpose, and returns a red result as `[BLOCKED]`. This skill is the method for a worker who holds both halves, outside a cell or in a `tiny` lane.
+In a bee cell the split of labor is the Tester contract in `bee-swarming`: the implementer writes the fix and the test edits it forces, and the one separate tester of the feature proves the result, adds only for a material gap, never edits product code, never breaks it on purpose, and returns a red result as `[BLOCKED]`. This skill is the method for a worker who holds both halves, outside a cell or in a `tiny` lane.
 
 ## Workflow
 
 1. **Understand the bug.** Identify the intended behavior, current behavior, affected path, and smallest observable reproduction.
-2. **Choose the narrowest executable check.** Prefer the closest unit, component, integration, or regression test already used for that codepath. If no practical test path is obvious, do not create one from scratch just to satisfy the workflow. With `acceptance.mode` `observe` or `enforce`, a bug gets one regression case at the journey or the contract instead (`.bee/expertise/behavior-acceptance.md`).
-3. **Write the failing test first.** Add the smallest focused test that would have caught the bug. The test should encode intended behavior, not mirror the current implementation (`bee-principle-test-behavior-not-structure`).
-4. **Run the new test before fixing.** Confirm it fails for the intended reason. If it passes or fails for an unrelated reason, correct the test or reproduction before editing the implementation.
+2. **Choose the narrowest executable check.** Run a path that exists already first: a command, journey, contract or test for that codepath. If no practical path is obvious, do not create one from scratch just to satisfy the workflow. With `acceptance.mode` `observe` or `enforce`, use the journey or contract of that behavior (`.bee/expertise/behavior-acceptance.md`).
+3. **Add a case only for a real gap.** When no existing path can show the bug, or the user or a project rule asks for TDD, write the smallest focused test that would have caught it. The test should encode intended behavior, not mirror the current implementation (`bee-principle-test-behavior-not-structure`).
+4. **Watch the check fail before fixing.** Confirm it fails for the intended reason. If it passes or fails for an unrelated reason, correct the check or reproduction before editing the implementation.
 5. **Fix the bug.** Make the smallest production change that satisfies the intended behavior while preserving nearby contracts.
-6. **Rerun the regression test.** Confirm the test now passes.
+6. **Rerun the same check.** Confirm it now passes.
 7. **Run nearby validation.** Run relevant adjacent tests, type checks, lint, or scenario checks when the change has broader risk.
 
 ## If a Failing Test Is Impractical
 
-Do not silently skip the regression step. Before fixing, explicitly explain why a failing test is impossible or not worth the cost, then choose the closest executable regression check available. Examples include a targeted script, manual reproduction command, browser automation, snapshot comparison, log assertion, or focused integration check. That check is the red: run it before the fix and again after, as `bee-principle-reproduce-first` says.
+Do not silently skip the regression step. When a command or journey that exists already is the red, name it; no new test is owed. When nothing that exists shows the failure and a failing test is impractical, say why before you fix, then choose the closest executable regression check available. Examples include a targeted script, manual reproduction command, browser automation, snapshot comparison, log assertion, or focused integration check. That check is the red: run it before the fix and again after, as `bee-principle-reproduce-first` says.
 
 Prefer no new test over a bad test. A bad test is one that mostly tests mocks, encodes current implementation details, depends on timing or unrelated global state, needs expensive infrastructure for a small fix, or would be deleted immediately after proving the fix.
 
@@ -44,8 +44,8 @@ Prefer no new test over a bad test. A bad test is one that mostly tests mocks, e
 
 Report the evidence, not just the outcome. Write "green" or "passing" only beside output from a run you just made.
 
-- Name the failing-before test or executable check and the failure it produced.
-- Name the passing-after test run and any nearby validation performed.
+- Name the failing-before check and the failure it produced.
+- Name the passing-after run of that check and any nearby validation performed.
 - If failing-before evidence could not be demonstrated, state why and describe the closest regression check used instead.
 
 ## Handoff

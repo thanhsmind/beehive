@@ -161,7 +161,7 @@ that exits 0 on a failed feature hides a broken product.
 that change's cap proof:
 
 ```
-bash .bee/verify/verify-app/control-<app> drive --fast <feature> — green:live <feature-id>@<entry-point> — <evidence path>
+bash .bee/verify/verify-app/control-<app> drive --fast <feature> — green:live — <feature-id>@<entry-point> — <evidence path>
 ```
 
 `green:live` says the real product was driven and its result inspected; the

@@ -44,6 +44,13 @@ Compare:
 reproduce the failure or trace the broken path without asking you a
 single question? If not, keep working before you file it.
 
+**Blocking feedback names its ground.** A finding that asks for rework cites an
+unmet requirement, a credible failure path with material impact, or an exposed
+safety boundary, and gives the observable consequence. A speculative, low-impact
+corner case is not rework. A dismissed guess opens again only on new evidence,
+a changed requirement or a changed scope
+([behavior-acceptance.md](behavior-acceptance.md), "Which risks count").
+
 **A finding also names what wrong means.** "Returns null" is only a defect
 if the caller expects non-null; say which caller, and what breaks there.
 Half of all disputed findings dissolve once the reviewer states the
@@ -63,7 +70,7 @@ Use three levels, and mean them:
   dependency it invokes. The happy path works; the realistic path does
   not.
 - **Minor** — works, but costs the next reader or maintainer: a
-  misleading name, a missing edge-case test, duplication that will
+  misleading name, an unproven edge case that matters, duplication that will
   drift, an error message that will send the debugger the wrong way.
 
 Calibrate against consequence, not against how much the code offends
@@ -153,8 +160,8 @@ Read for the shapes that hide a missing half:
   branches make four rows: A, B, both, neither.
 
 For each empty cell, name the input that reaches it. That input is the
-missing test, and it is what turns the empty cell into a finding with a
-scenario — "What a finding is". If no input can reach the cell, the
+unproven scenario, and it is what turns the empty cell into a finding —
+"What a finding is". If no input can reach the cell, the
 branch is dead code: still a finding, at minor, and say which of the two
 it is.
 

@@ -188,17 +188,17 @@ leftover failures. When a lever does the edits (Build the lever), the per-unit
 check is nearly free; run it anyway.
 
 **Delivery.** Order commits, and the cells that produce them, in the order
-that proves the work. The canonical shape is the failing test first and the
-fix on top: the first unit shows the bug is real (red), the next shows it
-resolved (green), so a reviewer sees both the problem and the proof (Red
-before green in `tests.md`). Other story orders: a subtraction before the
+that proves the work. The canonical shape is the observed red first and the
+fix on top: the first unit shows the bug is real (red, from a command, journey,
+contract or test), the next shows it resolved (green), so a reviewer sees both
+the problem and the proof (Red before green in `tests.md`). Other story orders: a subtraction before the
 reshape (Subtract before you add), a baseline capture before the treatment,
 the scaffold before the feature. Each commit lands on its own, and the
 sequence reads as an argument.
 
 The pattern in three lines:
 
-- Pick the smallest unit that ends in a check: an edit and its test, or a
+- Pick the smallest unit that ends in a check: an edit and its check, or a
   commit that stands alone.
 - Verify before advancing: red to green per unit, never deferred to a final
   batch.

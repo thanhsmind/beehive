@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "dcb6dd2299301f0d365713d6bc904db535dae4a8a489e08ef6ca8b76f6f4a712"
+      "sha256": "c8aad2a4a7074321a7737a08075e106fd6dddf41f04e9af57dfa25007e039d19"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -116,7 +116,7 @@
     },
     {
       "name": "bee-principle-encode-lessons-in-structure",
-      "sha256": "65ecff7558bab4c283e9e0ebc273acc8c16be8eb102652e230be6860f54559e6"
+      "sha256": "0f5c183eb2c732369b2a72126809c9f9ebc029e358ef56587f679906d77a925d"
     },
     {
       "name": "bee-principle-exhaust-the-design-space",
@@ -192,7 +192,7 @@
     },
     {
       "name": "bee-principle-red-before-green",
-      "sha256": "15d19dde8601127fa50c3118f3364e88643777b33ccded4f332ddae714593a42"
+      "sha256": "f840a8067ffe88ecfb4030d69b802fe801add98738a03c61fcb17d6427828239"
     },
     {
       "name": "bee-principle-redesign-from-first-principles",
@@ -228,7 +228,7 @@
     },
     {
       "name": "bee-principle-subtract-before-you-add",
-      "sha256": "f91d8ba0e40161dde76facb35d757efdb075cdef596cc2682b1e39adbe729899"
+      "sha256": "4b617d01b885f35880e0891f3992e51c5e0c9d8d5d2144832e0bcb593bc7e7ee"
     },
     {
       "name": "bee-principle-test-behavior-not-structure",
@@ -260,7 +260,7 @@
     },
     {
       "name": "bee-reviewing",
-      "sha256": "739c0b47dd06fa40b88e6a10279bcb20c882bb47895886d7458f820654e2eece"
+      "sha256": "92d12cce2001e9a45b0cdb34b8fe66d1901d8b64ff39522637cbd8bb14785994"
     },
     {
       "name": "bee-shaping",
@@ -272,11 +272,11 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "0c46ac9660187c79f71b06d64208643e47894e37bfaa14abc31df7d1767faaaa"
+      "sha256": "d605567c35b66c5e5e9b4c123b4e81ff9a2e12f66b0944c113ac08aa00448473"
     },
     {
       "name": "bee-tdd",
-      "sha256": "95fe987df4f5b5303771dbbe845aeb2ea496dd28b8c52c853db5bc942cfdbf62"
+      "sha256": "c9dbbacb38e8e7272c087631b63283ed6f905be0fb732f77661dc9bf644d7d0a"
     },
     {
       "name": "bee-teach",
@@ -296,7 +296,7 @@
     },
     {
       "name": "bee-verifying",
-      "sha256": "789d0f4fd8d35584e19a020fc1465546f3455309a4d1e30016ddf3e61c56b2c8"
+      "sha256": "2b01a716a9300e566f2570cefa391159670b7c1364f3c9d20b2f301ace5c29e5"
     },
     {
       "name": "bee-wayfinding",

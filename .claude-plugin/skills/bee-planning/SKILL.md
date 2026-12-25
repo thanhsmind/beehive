@@ -162,6 +162,15 @@ standard or high-risk feature, depending on every other cell, whose action runs
 and `docs/history/<feature>/delivery.md`, and whose verify is
 `.bee/bin/bee knowledge check` (`references/plan-artifact.md` ("Consolidation cell shape (role: writer)")).
 
+For each acceptance criterion, name the outcome that the user sees, the
+feature and entry points, the evidence and the forbidden side effect. Start
+from the matching feature page and include the affected consumers of shared
+code. Identify the existing checks first: what each proves and what stays
+open. A project rule that asks for unit tests or a TDD flow is binding.
+Before the work is accepted, reconcile the plan with the actual diff. Do not
+reopen a settled guess without new evidence or a relevant scope change
+(`.bee/expertise/behavior-acceptance.md`, "Which risks count").
+
 A cell that writes tests against an interface cites that interface's contract
 decision by its STORE id in `cell.decisions` — cite the contract decision even
 where the trap cannot see it, such as a `code`-role cell adding an inline test
@@ -172,11 +181,11 @@ depends on each code cell, dispatched after the implementers cap, to a worker
 that shares no context with them (the Tester contract in `bee-swarming`). It
 tests the affected code only, does not break the code on purpose and never
 runs the full suite. The implementer owns only the existing test edits its
-change forces; the tester adds the missing tests — coverage judgment first:
-cite existing tests by file and case, author only the gap
-(`.bee/expertise/tests.md`). No lane skips the tester, `tiny`
-included. A docs-only cell gets a second cell for its parity and pointer
-checks instead of a tester. The agent owns test scope (rule: agents-proof-at-cap) —
+change forces. The tester proves the result: it names the existing checks
+first, what each proves and what stays open, and adds only for a material
+gap (`.bee/expertise/tests.md`). No lane skips the tester, `tiny`
+included, also when no file changes. A docs-only cell gets a second cell for
+its parity and pointer checks instead of a tester. The agent owns test scope (rule: agents-proof-at-cap) —
 scoping detail in `references/cells.md` ("Test scoping"). Test and design cells
 run on their role model. Small design, such as polish and tiny UI fixes, stays
 on the design role. A hard test cell or a substantial design cell is marked with

@@ -39,8 +39,9 @@ red on this bug and green once it's fixed. Before any hypothesis work,
 build that command — bisection, instrumentation, and hypothesis-testing
 all just consume it; without it, none of them converge.
 
-Rank the ways to build one and pick the cheapest that still reaches the
-bug:
+A command, journey or contract that exists already is enough when it goes red
+for the reported reason. Otherwise rank the ways to build one and pick the
+cheapest that still reaches the bug:
 
 1. A **failing test** at whatever seam the bug reaches — unit,
    integration, end-to-end.

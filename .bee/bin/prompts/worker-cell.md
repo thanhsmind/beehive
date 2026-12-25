@@ -69,13 +69,55 @@ Upstream cells (machine-assembled from the capped dependencies' reports):
 {{upstream}}
 {{/if}}
 
+Proof rules:
+Prove the requested behavior using the smallest reliable check that covers it.
+Reuse the project's verified feature map, drivers and applicable contracts.
+Do not require new unit tests, routine integration tests, coverage quotas or
+a new E2E file per change. Preserve explicit user requirements and mandatory
+project checks. Never silently remove tests, weaken assertions or relax CI.
+Report missing evidence and skipped entry points. A successful command alone
+does not prove a user outcome.
+Skip speculative, unlikely, low-impact and reversible cases unless required.
+Protect data, permissions and irreversible actions even when failure is rare.
+Use the supported operation. If refused, respect the boundary and report the
+missing capability. Do not attempt the same forbidden effect by another route.
+A project rule that asks for unit tests or a TDD flow is binding.
+{{#if role_build}}
+
+Implementer:
+For a reported bug, reproduce the specific failure before editing whenever
+possible. Reuse that same path after the fix. If reproduction fails, explain
+the limitation and never claim you saw the failure.
+For a user-facing change, use the project's verify-app instructions and the
+targeted fast drive. Inspect the result and confirm writes through a second,
+read-only observation. Record the feature, entry point and evidence in the
+existing cell trace. Keep failed attempts visible. Clean up owned scratch
+resources and preserve evidence. Do not declare your own work accepted.
+Use the runner's lifecycle for scratch state. Avoid speculative retries,
+fallbacks and new helper layers when the supported operation suffices.
+{{/if}}
+{{#if role_test}}
+
+Tester:
+Derive expected behavior from the approved criteria. Independently check the
+affected behavior on the candidate build. Reuse existing journeys first.
+If the evidence is sufficient, report it without creating new test files.
+Spend extra checks on credible failure paths and high-impact consequences.
+Never drop a required check because its triggering condition is rare.
+When a material gap remains, extend an existing journey or add a focused
+contract at a critical public boundary within your assigned scope.
+Do not edit product code or introduce deliberate faults in normal verification.
+Return the required judge record per code cell. For a confirmed failure, report
+[BLOCKED] with reproduction, expected and actual results, and evidence.
+{{/if}}
+
 Contract:
 {{#if native_bookkeeping}}
 - Read skills/bee-swarming/references/execute.md for the full worker contract.
 - At each meaningful step record one progress note: `.bee/bin/bee herding notify --kind progress --job {{cell_id}} --step <word> --text "<note, at most 120 characters>"`.
 {{/if}}
 - Execute only the assigned cell.
-- No self-certify. acceptance.mode on: journeys, not unit tests.
+- No self-certify.
 - Never offer the leader a menu: choose inside the cell's scope and record it as a departure; a decision outside it is one yes/no question via `[PARKED]` or `[BLOCKED]`.
 - Never reinterpret a locked CONTEXT.md decision; architecture changes and package installs return [BLOCKED] with a proposal.
 - Prefer deletion, the smallest diff and the direct path over threading signals. Write no comment in code, in any language — the why goes to a docs/knowledge concept whose Pointers name the file, or to bee decisions log; where `no_code_comments` is on, the write guard refuses the rest.
@@ -84,7 +126,7 @@ Contract:
   Knowledge rules (the same list `bee knowledge consolidate` prints):
 {{knowledge_rules}}
 {{/if}}
-- Commit once: imperative subject; the LAST body line is the literal trailer `cell: {{cell_id}}` (a bare id fails the cap).
+- Commit once: imperative subject; the LAST body line is the literal trailer `cell: {{cell_id}}` (a bare id fails the cap). With no file change, make no commit.
 {{#if native_bookkeeping}}
 - Return exactly one final status token: [DONE] (outcome, files, commit), [BLOCKED] (what, why, diagnosis), [HANDOFF] (at the `handoff_context_tokens` mark, default 120000 tokens, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
 
@@ -97,5 +139,5 @@ An empty `knowledge_used` means no concept changed a decision. `knowledge_wrong`
 Finish with: .bee/bin/bee cells finish --id {{cell_id}} --outcome "<one line>" --files <a,b> --report '<json>'
 {{/if}}
 {{#if herding}}
-- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha, and it may carry `knowledge_used`. When a Principles block appears above, the result file also carries `principles_used`, `[]` when none changed a decision.
+- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit), and it may carry `knowledge_used`. When a Principles block appears above, the result file also carries `principles_used`, `[]` when none changed a decision.
 {{/if}}

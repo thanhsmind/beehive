@@ -243,8 +243,10 @@ the whole suite sets a non-empty `full_suite_reason` on the cell, which
 allows it and stays on the cell. A cell whose change is docs or prose
 carries a parity/pointer check as its `verify`, not a test run at all.
 
-With `acceptance.mode` `observe` or `enforce`, new behavior is proved by its
-journey, not by one test per function (`.bee/expertise/behavior-acceptance.md`).
+In every acceptance mode, new behavior is proved by the smallest reliable
+check that covers it, not by one test per function. A project rule that asks
+for unit tests or a TDD flow is binding
+(`.bee/expertise/behavior-acceptance.md`, "Which risks count").
 
 ## Greenfield init lane
 
