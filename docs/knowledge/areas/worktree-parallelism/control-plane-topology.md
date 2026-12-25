@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Worktree Parallelism — resolveContext, the control-plane/workspace-local split, and the single write owner per workspace"
-description: "The single topology resolver every store now goes through, the declared plane split that keeps coordination stores shared at main while cells stay per-checkout and decisions/backlog serve the control root, the migrate-or-fail-loud door for worktree-local records stranded by the split, the workspace registry's single write owner, the write-policy default that auto-isolates a second write session instead of refusing it, and the issue-#56 acceptance suite proving the write guard's identity-mandatory checks."
+description: "The single topology resolver every store now goes through, the declared plane split that keeps coordination stores shared at main while cells stay per-checkout and decisions/backlog serve the control root, the migrate-or-fail-loud door for worktree-local records stranded by the split, the workspace registry's single write owner, the write-policy default that auto-isolates a second write session instead of refusing it, and what the issue-#56 acceptance suite, gone now, proved about the write guard's identity-mandatory checks."
 timestamp: 2026-08-06
 bee:
   id: worktree-parallelism-control-plane-topology

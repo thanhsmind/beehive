@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Hook Runtime — how the guardrails are inspected and proven
-description: "The read-only doctor command's evidence-carrying rows and three-state verdict, the host-topology and deep-inventory checks behind them, and the suites, isolated runners and real-CLI canary that prove the guard chain rather than assert it."
+description: "The read-only doctor command's evidence-carrying rows and three-state verdict, the host-topology and deep-inventory checks behind them, and the real-CLI canary and core journeys that prove the guard chain now that the old suites are gone."
 timestamp: 2026-07-22
 bee:
   id: hook-runtime-health-checks-and-proof-surfaces

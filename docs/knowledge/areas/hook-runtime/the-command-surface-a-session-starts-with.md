@@ -116,5 +116,5 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
 - Unknown-flag refusal + nearest spelling: `unknown_flags` / `nearest_flag` in
   `router.rs`, sharing `catalog::distance`. Cells `csc-2` (commit 0576f250) and
   `csc-4` (commit e40cc311).
-- Vocabulary ratchet: the distinct-flag-name pin in `catalog.rs`. Cell `csc-3`,
+- Vocabulary ratchet: the distinct-flag-name pin in `catalog.rs`, removed on 2026-12-25. Cell `csc-3`,
   commit b16669ef.

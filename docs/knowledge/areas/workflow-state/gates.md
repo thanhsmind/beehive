@@ -67,11 +67,17 @@ closed list; historical skill wording that used other names (e.g.
 
 **B2a — The hand-copied terminal-phase memberships must match the
 vocabulary.** No automatic check compares them now, so compare them by hand
-when a phase changes. There are four copies: `packages/bee-rs/crates/bee/src/hooks/compaction.rs`,
+when a phase changes. Four copies are
+declared as a constant: `packages/bee-rs/crates/bee/src/hooks/compaction.rs`,
 `packages/bee-rs/crates/bee/src/hooks/prompt_context.rs`,
 `packages/bee-rs/crates/bee/src/hooks/session_preamble/mod.rs` and
-`packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs`. Two
-checks did this before. A Node check went with the Node runtime on 2026-08-02,
+`packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs`. Many
+more are written inline. The first to compare is `is_terminal_phase` in
+`packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs`, because it
+governs write-denial. To find them all, run
+`rg -n -U '"idle"[^;{}]{0,120}"compounding-complete"' packages/bee-rs/crates/bee/src/`;
+it also prints the full lists of phases, which are not copies. Two checks
+compared some of the copies before. A Node check went with the Node runtime on 2026-08-02,
 and a Rust test with a fixed list of the four copies was removed on 2026-12-25.
 The rest of this entry tells how the Node check worked, when there were six
 copies. Trigger: the verification chain ran. What it checked: the set of phases meaning no work is in flight is written out by

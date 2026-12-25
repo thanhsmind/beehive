@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Compiled runtime: how a port is proven faithful"
-description: "The house discipline for proving equivalence against a frozen reference — parity legs and scenarios, the single volatility allowlist, per-leg negative controls, oracle rules for importable and command-only units, the conformance rig's five elements, environment pinning, and the byte-versus-parsed comparison rule with the meta-test that guards the instrument itself."
+description: "The house discipline for proving equivalence against a frozen reference — parity legs and scenarios, the single volatility allowlist, per-leg negative controls, oracle rules for importable and command-only units, the conformance rig's five elements, environment pinning, and the byte-versus-parsed comparison rule with the meta-test, removed since, that guarded the instrument itself."
 tags: [rust-runtime, proof-discipline, parity, conformance, oracles]
 timestamp: 2026-07-26
 bee:

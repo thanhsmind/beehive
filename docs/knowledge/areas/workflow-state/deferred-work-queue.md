@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Workflow State — the deferred-work queue, its claim exclusivity, and the scribe/promote materialization"
-description: "The one claimable queue behind deferred capture, scribing, review, and promote-proposal work — an event-sourced JSONL store with add/list/claim/release/complete, claim exclusivity proven by a real multi-process race, and a dual-condition reclaim rule — and how the two derived deferred-work scans (scribing debt across six scan copies, unapplied promote proposals) now materialize real queue records at the moment their debt is incurred, reconciled against the legacy scan through one shared clearing rule so no copy can disagree or double-report."
+description: "The one claimable queue behind deferred capture, scribing, review, and promote-proposal work — an event-sourced JSONL store with add/list/claim/release/complete, claim exclusivity once proven by a real multi-process race, and a dual-condition reclaim rule — and how the two derived deferred-work scans (scribing debt across six scan copies, unapplied promote proposals) now materialize real queue records at the moment their debt is incurred, reconciled against the legacy scan through one shared clearing rule so no copy can disagree or double-report."
 timestamp: 2026-08-14
 bee:
   id: workflow-state-deferred-work-queue

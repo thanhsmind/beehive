@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Doctrine Layer — rule placement, propagation, and anchoring"
-description: "Which layer a rule belongs on, how much of its mechanics travels with it, how doctrine reaches every project by copy, the anchor tests that stop a rule from disappearing, and the standing check that fails the build when an every-turn rule is reachable only from an on-demand reference."
+description: "Which layer a rule belongs on, how much of its mechanics travels with it, how doctrine reaches every project by copy, the anchor checks that remain, and the rule, with no check today, that an every-turn rule is never reachable only from an on-demand reference."
 timestamp: 2026-07-29
 bee:
   id: doctrine-layer-placement-and-anchoring

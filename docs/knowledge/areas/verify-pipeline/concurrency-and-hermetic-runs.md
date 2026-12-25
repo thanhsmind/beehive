@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Verify Pipeline — concurrency safety and hermetic runs
-description: "Keeping whole-tree regeneration lock-serialized and atomic-swapped, keeping every child suite hermetic to session identity, and the deterministic race/isolation proofs that back both claims."
+description: "Keeping whole-tree regeneration lock-serialized and atomic-swapped, keeping every child suite hermetic to session identity, and the deterministic race/isolation proofs that backed both claims before they were removed."
 timestamp: 2026-08-16
 bee:
   id: verify-pipeline-concurrency-and-hermetic-runs
@@ -28,6 +28,10 @@ and isolation suites. How suites are shaped and discovered in the first
 place is `suite-topology-and-discovery.md`.
 
 ## Behaviors & Operations
+
+> **The two entries about hermetic runs describe the retired Node runner.**
+> `bee test` passes its own environment to each command and scrubs no variable. Clear
+> the session variables yourself before a run that must not inherit them.
 
 - **Concurrency-safe artifact regeneration.** The plugin-tree render locks
   (`plugin-render` store lock), builds into a tmp sibling dir, and swaps by

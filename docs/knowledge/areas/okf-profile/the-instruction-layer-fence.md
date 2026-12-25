@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Bee OKF Profile — the instruction-layer fence
-description: "Content guards protect where truth is written; nothing tested the prose that TELLS an agent where truth lives. This fence grades every instruction line, on the line, so a migration cannot leave its own instructions teaching the retired model."
+description: "Content guards protect where truth is written; nothing tested the prose that TELLS an agent where truth lives. This fence, which went with the Node runtime, graded every instruction line, on the line, so a migration cannot leave its own instructions teaching the retired model."
 timestamp: 2026-07-23
 bee:
   id: okf-profile-instruction-layer-fence

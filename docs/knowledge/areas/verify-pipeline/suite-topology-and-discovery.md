@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Verify Pipeline — suite topology and discovery
-description: "Keeping full-repo verification fast and contention-free by giving every module its own suite file, discovering suites by convention instead of a hand-registry, failing loudly the moment a curated suite goes missing, and capping the transitive impacted run so a hot-file fan-out never quietly balloons back into a full run."
+description: "Archived, the retired Node runner: keeping full-repo verification fast and contention-free by giving every module its own suite file, discovering suites by convention instead of a hand-registry, failing loudly the moment a curated suite goes missing, and capping the transitive impacted run so a hot-file fan-out never quietly balloons back into a full run."
 timestamp: 2026-07-29
 bee:
   id: verify-pipeline-suite-topology-and-discovery

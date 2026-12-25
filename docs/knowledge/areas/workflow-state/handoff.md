@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Workflow State — the two-kind handoff, its per-workflow mailbox, and pulling the next approved unit"
-description: "How a finished task hands itself to a fresh session through a guarded planned-next record adopted only at a real fresh-session boundary, how that record now lives in a per-workflow mailbox scoped by target role so one workflow pausing never blocks another, how the legacy single HANDOFF.json file survives only as a projection with exactly one sanctioned writer set enforced by a grep audit, how a session out of work pulls its next unit without ever widening the authority a human granted, and how a session's own recorded start manner is what the fresh-boundary rule is now decided on."
+description: "How a finished task hands itself to a fresh session through a guarded planned-next record adopted only at a real fresh-session boundary, how that record now lives in a per-workflow mailbox scoped by target role so one workflow pausing never blocks another, how the legacy single HANDOFF.json file survives only as a projection with exactly one sanctioned writer set, which no audit enforces now, how a session out of work pulls its next unit without ever widening the authority a human granted, and how a session's own recorded start manner is what the fresh-boundary rule is now decided on."
 timestamp: 2026-08-06
 bee:
   id: workflow-state-handoff
