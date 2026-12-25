@@ -48,7 +48,7 @@ The caller must not be able to talk its way to `verified`. Bee reads evidence it
 - `acceptance.mode` is `off`, `observe` or `enforce`, and an absent key is `off`, so a project changes nothing by taking a new bee release (e8c99f51). The mode is read in `packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs`; any other value is an error, never a silent `off`.
 - This repo observes. Only the owner moves a project to `enforce` or removes a required CI job. Enforcing at once was rejected, because the request asked for an observed trial first.
 - `off` stops the verbs that write a new plan, submit, run or decision. Reading, reporting and revoking stay, so a stored verdict is never stranded by a switch.
-- The policy changes what counts as proof for new behavior work, not only the merge. The tester side of it is in `areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md`; the deep run stays a separate stage (`areas/workflow-state/deep-verify.md`).
+- The policy changes what counts as proof for new behavior work, not only the merge. The tester side of it is in `docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md`; the deep run stays a separate stage (`docs/knowledge/areas/workflow-state/deep-verify.md`).
 
 ## Acceptance plans and runs
 
