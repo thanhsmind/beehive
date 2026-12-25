@@ -122,7 +122,7 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
   its cell; the floor table is the cap's own (`bee cells finish --help`),
   never copied into a brief.
 - In a bug fix the tester needs no red of its own. It can cap with
-  `green:live <feature>@<entry> — <path>`, where the path is an evidence file
+  `<command> — green:live — <feature>@<entry> — <path>`, where the path is an evidence file
   that is not empty, never a URL.
 - A tester tests the affected code only. It does not break the code on
   purpose, and it never runs the full suite: the deep run (`bee-deep-verify`)

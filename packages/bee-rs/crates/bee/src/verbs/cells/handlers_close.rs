@@ -384,19 +384,12 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         return Err(Fail::Thrown(refusal));
     }
 
-    let mut live_evidence_file = false;
     if proof_result == "green:live"
         && let Some(path) = live_proof_path(&proof_reason)
         && !proof_path_is_url(path)
     {
-        let feature = existing_map.get("feature").and_then(Value::as_str);
-        let worktree = commit_trailer_history_root(root, feature);
-        let found: Vec<PathBuf> = [worktree.as_path(), root]
-            .iter()
-            .map(|base| base.join(path))
-            .filter(|candidate| candidate.exists())
-            .collect();
-        if found.is_empty() {
+        let [worktree, _] = evidence_bases(root, existing_map.get("feature").and_then(Value::as_str));
+        if !worktree.join(path).exists() && !root.join(path).exists() {
             let looked = if worktree == root {
                 root.display().to_string()
             } else {
@@ -406,9 +399,6 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
                 "capCell: cell \"{id}\" refused — the green:live evidence path \"{path}\" does not exist, looked in {looked}. FIX: drive the entry point, save its evidence, and end the proof line with \"<feature>@<entry> — <path>\", where <path> is that file or folder and nothing else."
             )));
         }
-        live_evidence_file = found.iter().any(|candidate| {
-            std::fs::metadata(candidate).is_ok_and(|meta| meta.is_file() && meta.len() > 0)
-        });
     }
 
     // slp-advisor-nudge an-3 (9e5eda5b): the advisor-nudge response debt, at
@@ -522,8 +512,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         let cell_feature = cell_map.get("feature").and_then(Value::as_str).unwrap_or("");
         let class = crate::verbs::plan_group::route_class(root, cell_feature);
         if let Some(floor) = cell_proof_floor(&Value::Object(cell_map.clone()), class.as_deref())
-            && !proof_meets_floor(floor, &proof_result)
-            && !(floor == "green:red-first" && live_evidence_file) {
+            && !proof_clears_floor(root, Some(cell_feature), floor, &proof_result, &proof_reason) {
                 let live_way = if floor == "green:red-first" {
                     " A test cell can also show green:live with a scope reason \"<feature>@<entry> — <path>\", where <path> is an evidence file that is not empty, never a URL."
                 } else {
@@ -570,8 +559,15 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
             Some(Value::String(s)) => s.clone(),
             _ => String::new(),
         };
+        let tester_without_file = f.files_changed.is_empty() && is_tester_cell(&Value::Object(cell_map.clone()));
+        if tester_without_file {
+            let feature = cell_map.get("feature").and_then(Value::as_str);
+            if let Some(commit) = evidence_bases(root, feature).iter().find_map(|base| commit_with_trailer(base, id)) {
+                return Err(Fail::Thrown(empty_tester_list_refusal(id, &commit)));
+            }
+        }
         if lane == "small" || lane == "standard" || lane == "high-risk" {
-            if f.files_changed.is_empty() {
+            if f.files_changed.is_empty() && !tester_without_file {
                 return Err(Fail::Thrown(format!(
                     "capCell: lane \"{lane}\" cell \"{id}\" requires non-empty files_changed (--files a.js,b.js) — record what the worker actually touched. A cell that changed nothing is a drop or a NOOP, not a cap."
                 )));
@@ -914,7 +910,8 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
             };
             let history_root = commit_trailer_history_root(root, feature);
             let mut touched_set: Vec<String> = Vec::new();
-            if let Some(rows) = head_commit_numstat(&history_root) {
+            if !tester_without_file
+                && let Some(rows) = head_commit_numstat(&history_root) {
                 for row in rows {
                     let norm = normalize_cell_path(&row.path);
                     if !norm.is_empty() && !touched_set.contains(&norm) {
@@ -1952,13 +1949,21 @@ pub(crate) fn finish_cap_and_release(
             ));
         }
 
-        let git_facts = read_job_git_facts(job_cwd, root);
-
         let cell_opt = read_cell_norm(root, &cap_flags.id)?;
         let cell_val = cell_opt.ok_or_else(|| {
             Fail::Thrown(format!("capCell: cell \"{}\" not found.", cap_flags.id))
         })?;
         let cell_verify = cell_val.get("verify").and_then(Value::as_str).unwrap_or("").trim();
+
+        let tester_without_file = is_tester_cell(&cell_val) && mailbox_result.files_changed.is_empty();
+        let git_facts = if tester_without_file {
+            if let Some(commit) = commit_with_trailer(job_cwd, &cap_flags.id) {
+                return Err(Fail::Thrown(empty_tester_list_refusal(&cap_flags.id, &commit)));
+            }
+            Some(GitFacts { head: "none".to_string(), changed_files: Vec::new() })
+        } else {
+            read_job_git_facts(job_cwd, root)
+        };
 
         let report_json = report_from_job(
             &job_val,
@@ -1970,7 +1975,7 @@ pub(crate) fn finish_cap_and_release(
         )
         .map_err(Fail::Thrown)?;
 
-        files_source = Some(if mailbox_result.files_changed.is_empty() {
+        files_source = Some(if mailbox_result.files_changed.is_empty() && !tester_without_file {
             "git fallback"
         } else {
             "worker files_changed"

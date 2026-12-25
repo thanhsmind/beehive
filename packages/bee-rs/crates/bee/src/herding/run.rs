@@ -6274,7 +6274,7 @@ fn floor_evidence_label(floor: &str) -> &'static str {
     }
 }
 
-fn cell_settle_floor(main_root: &Path, cell_id: &str, proof_res: &str) -> Option<&'static str> {
+fn cell_settle_floor(main_root: &Path, cell_id: &str, proof_res: &str, reason: &str) -> Option<&'static str> {
     let cell_path = main_root.join(".bee").join("cells").join(format!("{cell_id}.json"));
     let raw = std::fs::read_to_string(&cell_path).ok()?;
     let cell: Value = serde_json::from_str(&raw).ok()?;
@@ -6282,15 +6282,17 @@ fn cell_settle_floor(main_root: &Path, cell_id: &str, proof_res: &str) -> Option
     let class = crate::verbs::plan_group::route_class(main_root, feature);
     let floor = crate::verbs::cells::cell_proof_floor(&cell, class.as_deref())?;
     let effective = if proof_res == "<green:unit>" { "green:unit" } else { proof_res };
-    if crate::verbs::cells::proof_meets_floor(floor, effective) {
+    if crate::verbs::cells::proof_clears_floor(main_root, Some(feature), floor, effective, reason) {
         None
     } else {
         Some(floor)
     }
 }
 
-fn settle_hint(main_root: &Path, cell_id: &str, job_id: &str, proof_res: &str, refusal: &str) -> String {
-    match cell_settle_floor(main_root, cell_id, proof_res) {
+fn settle_hint(main_root: &Path, cell_id: &str, job_id: &str, outcome: &RunOutcome, refusal: &str) -> String {
+    let (proof_res, reason) = outcome_proof(outcome);
+    let proof_res = proof_res.as_str();
+    match cell_settle_floor(main_root, cell_id, proof_res, &reason) {
         Some(floor) => {
             let cmd = settle_command(cell_id, job_id, floor, refusal);
             let evidence = floor_evidence_label(floor);
@@ -6300,12 +6302,12 @@ fn settle_hint(main_root: &Path, cell_id: &str, job_id: &str, proof_res: &str, r
     }
 }
 
-fn outcome_proof_result(outcome: &RunOutcome) -> String {
+fn outcome_proof(outcome: &RunOutcome) -> (String, String) {
     match outcome {
-        RunOutcome::Result(r) => crate::verbs::cells::parse_tests_proof(&r.proof).map(|(_, res, _)| res),
+        RunOutcome::Result(r) => crate::verbs::cells::parse_tests_proof(&r.proof).map(|(_, res, reason)| (res, reason)),
         _ => None,
     }
-    .unwrap_or_else(|| "<green:unit>".to_string())
+    .unwrap_or_else(|| ("<green:unit>".to_string(), String::new()))
 }
 
 fn try_cap_finished_cell(
@@ -6324,14 +6326,15 @@ fn try_cap_finished_cell(
     }
 
     let cell_path = opts.main_root.join(".bee").join("cells").join(format!("{cell_id}.json"));
-    let feature = std::fs::read_to_string(&cell_path)
+    let cell = std::fs::read_to_string(&cell_path)
         .ok()
-        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
-        .and_then(|v| v.get("feature").and_then(Value::as_str).map(str::to_string));
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
+    let feature = cell.as_ref().and_then(|v| v.get("feature").and_then(Value::as_str)).map(str::to_string);
     let history_root = crate::verbs::cells::commit_trailer_history_root(&opts.main_root, feature.as_deref());
     let has_commit = crate::verbs::cells::commit_trailer_present(&history_root, cell_id)
         || crate::verbs::cells::commit_trailer_present(&opts.cwd, cell_id);
-    if !has_commit {
+    let tester_without_file = r.files_changed.is_empty() && cell.as_ref().is_some_and(crate::verbs::cells::is_tester_cell);
+    if !has_commit && !tester_without_file {
         return PostflightCapResult::Uncapped;
     }
 
@@ -6550,18 +6553,16 @@ pub(super) fn run(flags: &[&str]) -> ExitCode {
                     ExitCode::SUCCESS
                 }
                 PostflightCapResult::Refused(refusal) => {
-                    let proof_res = outcome_proof_result(&result.outcome);
                     eprintln!(
                         "bee herding run: worker reported success for cell \"{cell_id}\" without capping it — the cap refused: {refusal}\n{}",
-                        settle_hint(&opts.main_root, cell_id, &opts.job_id, &proof_res, &refusal)
+                        settle_hint(&opts.main_root, cell_id, &opts.job_id, &result.outcome, &refusal)
                     );
                     ExitCode::FAILURE
                 }
                 PostflightCapResult::Uncapped => {
-                    let proof_res = outcome_proof_result(&result.outcome);
                     eprintln!(
                         "bee herding run: worker reported success for cell \"{cell_id}\" without capping it — {}",
-                        settle_hint(&opts.main_root, cell_id, &opts.job_id, &proof_res, "")
+                        settle_hint(&opts.main_root, cell_id, &opts.job_id, &result.outcome, "")
                     );
                     ExitCode::FAILURE
                 }
