@@ -1193,6 +1193,7 @@
     "contract:acceptance-cli",
     "contract:core-journeys",
     "remove-old-tests",
-    "contract:acceptance-v32"
+    "contract:acceptance-v32",
+    "contract:release-2-139-0-published"
   ]
 }
