@@ -200,6 +200,7 @@ mod companion;
 mod create;
 mod full_suite;
 mod ci_door;
+mod acceptance_door;
 mod cap_landing;
 mod merge;
 mod phases;

@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D5, verify-results D6]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs]
   verified_at: 2026-12-18
 ---
 
@@ -64,6 +64,17 @@ The contract is `docs/history/behavior-acceptance/CONTEXT.md`, section Contract:
 - A broken run record of any run of the same build blocks that build, because the lost run may hold the other half of an unstable case. The way out is a build with another tree or a new criteria revision.
 - `decide` reads no decline. A user decline reaches a verdict only through a `check` request, and a later `decide` shows the gate state again.
 - An artifact criterion with no case has no proof that `decide` can build; only a `check` request can cite the file.
+
+## The merge door
+
+Read this part when `bee worktree merge` refuses with `WORKTREE_MERGE_ACCEPTANCE` or prints `would block`.
+
+- Observe looks before the full suite door and the CI door and writes its row after them, so a merge that an old door refuses still leaves evidence of what the new policy would have done. Enforce looks only after them, because a full suite run takes long and an earlier look would be old.
+- In observe the door has no way to stop a merge, also when the audit row cannot be written. In enforce it refuses what it cannot read. This differs from the CI door, which passes a worktree with no readable head.
+- The verdict readers skip a line they cannot parse. The door does not: a skipped line can hide a newer submit, a revocation or a rejected verdict, so an unreadable line makes the store unreadable.
+- The door asks for `verified` on the worktree head, not for release eligibility. A pending UAT does not stop the merge.
+- The door looks once, before the merge queue. A commit that lands in the worktree while the merge waits is not judged.
+- A direct edit of a verdict store file is refused by the write guard. This stops an agent's edit tool, not a process that writes the file.
 
 ## Not done, and guesses
 

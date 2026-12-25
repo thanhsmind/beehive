@@ -13,6 +13,18 @@ pub fn read_rows(root: &Path, file: &str) -> Vec<Value> {
 
 pub const EVENT_FILE: &str = "verdict-events.jsonl";
 
+pub fn readable(root: &Path, file: &str) -> Result<(), String> {
+    let raw = match std::fs::read_to_string(root.join(".bee").join(file)) {
+        Ok(raw) => raw,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("cannot read .bee/{file}: {e}")),
+    };
+    match raw.lines().filter(|l| !l.trim().is_empty()).all(|l| serde_json::from_str::<Value>(l).is_ok()) {
+        true => Ok(()),
+        false => Err(format!(".bee/{file} holds a line that cannot be read")),
+    }
+}
+
 pub fn lock_store(root: &Path) -> Result<LockGuard, String> {
     acquire_store_lock(root, "verdict-store", MAX_ATTEMPTS).map_err(|busy| busy.message())
 }

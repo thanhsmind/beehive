@@ -10,6 +10,8 @@ mod review;
 mod runner;
 mod store;
 
+pub(crate) use acceptance::{standing, Standing};
+
 use self::decide::{CritResult, Outcome, Verification};
 use self::fields as f;
 use self::policy::{Mode, Refusal};

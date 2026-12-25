@@ -83,7 +83,16 @@ pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> {
     if prefix_json(".bee/lanes/") {
         return Some("bee state start-feature --as-lane / bee state set --lane");
     }
+    if normalized.starts_with(".bee/verdict-runs/") {
+        return Some("bee verdict run");
+    }
+    if normalized.starts_with(".bee/verdict-plans/") {
+        return Some("bee verdict plan lock");
+    }
     match normalized {
+        ".bee/verdict-events.jsonl" => Some("bee verdict plan lock / bee verdict submit / bee verdict run / bee verdict revoke"),
+        ".bee/verdicts.jsonl" => Some("bee verdict check / bee verdict decide"),
+        ".bee/verdict-criteria.jsonl" => Some("bee verdict criteria lock"),
         ".bee/state.json" => Some("bee state set --owner <selected pre-mutation phase>, or the dedicated state gate/worker/scribing-run verb"),
         ".bee/backlog.jsonl" => Some("bee backlog add"),
         "docs/backlog.md" => Some("bee backlog pbi add / bee backlog pbi status / bee backlog pbi amend to change data, or bee backlog render --write to regenerate the view"),

@@ -774,6 +774,31 @@ pub(super) fn shown(ledger: &Ledger) -> Value {
     view(ledger, verdict)
 }
 
+pub(crate) struct Standing {
+    pub request_id: String,
+    pub verification: String,
+    pub revision: Option<String>,
+    pub reasons: Vec<String>,
+}
+
+pub(crate) fn standing(root: &Path, feature: &str) -> Result<Option<Standing>, String> {
+    store::readable(root, store::EVENT_FILE)?;
+    store::readable(root, f::VERDICT_FILE)?;
+    let planned = store::read_rows(root, store::EVENT_FILE)
+        .into_iter()
+        .filter(|r| r[f::KIND] == "plan" && r["plan"]["feature"] == feature)
+        .max_by_key(|r| r[f::SEQ].as_u64());
+    let Some(request_id) = planned.as_ref().and_then(|r| r[f::REQUEST_ID].as_str()) else { return Ok(None) };
+    let ledger = Ledger::open(root, request_id).map_err(|refusal| refusal.message)?.ok_or_else(|| no_plan(request_id).message)?;
+    let verdict = shown(&ledger);
+    Ok(Some(Standing {
+        request_id: request_id.to_string(),
+        verification: verdict[f::VERIFICATION].as_str().unwrap_or("unverified").to_string(),
+        revision: verdict[f::EXPECTED_REVISION].as_str().map(str::to_string),
+        reasons: strings(&verdict[f::REASONS]),
+    }))
+}
+
 pub(super) fn show(root: &Path, request_id: &str, task_id: Option<&str>) -> Result<Option<Value>, Refusal> {
     let Some(ledger) = Ledger::open(root, request_id)? else { return Ok(None) };
     if task_id.is_some_and(|t| t != ledger.locked.plan.task_id) {

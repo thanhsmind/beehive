@@ -381,5 +381,8 @@
       "scripts/publish-assets.sh",
       "scripts/ci-result.sh"
     ]
+  },
+  "acceptance": {
+    "mode": "observe"
   }
 }
