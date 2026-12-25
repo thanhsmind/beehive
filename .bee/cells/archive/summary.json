@@ -2983,5 +2983,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-24T03:07:47.218Z"
+  },
+  "ci-result-wait-limit": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-25T03:13:01.282Z"
   }
 }
