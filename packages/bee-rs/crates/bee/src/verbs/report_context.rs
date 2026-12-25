@@ -340,7 +340,7 @@ fn aggregate(sessions: &[Session], mark: u64) -> Stats {
         p90_context: p90(&contexts),
         handoff_mark: mark,
         above_mark_calls: above.len(),
-        above_mark_share: (mark > 0 && total > 0).then(|| above_sum as f64 / total as f64),
+        above_mark_share: (mark > 0 && total > 0).then_some(above_sum as f64 / total as f64),
         handoff_started_sessions: started.len(),
         rework_commands: started.iter().map(|s| rework_in_first_calls(s)).sum(),
     }

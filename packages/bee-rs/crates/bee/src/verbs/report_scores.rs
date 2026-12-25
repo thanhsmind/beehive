@@ -85,7 +85,7 @@ impl Tally {
     }
 
     fn rate(&self) -> Option<f64> {
-        (self.counted() >= MIN_RUNS).then(|| self.passed as f64 / self.counted() as f64)
+        (self.counted() >= MIN_RUNS).then_some(self.passed as f64 / self.counted() as f64)
     }
 }
 
@@ -107,7 +107,7 @@ impl Agreement {
     }
 
     fn share(&self) -> Option<f64> {
-        (self.total() > 0).then(|| self.agreed() as f64 / self.total() as f64)
+        (self.total() > 0).then_some(self.agreed() as f64 / self.total() as f64)
     }
 }
 
