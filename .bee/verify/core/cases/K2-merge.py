@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import hashlib
+import json
 import os
 
 from K1_sandbox import main
@@ -188,6 +189,40 @@ def pending_gate(case, root):
     case.cli(root, "gate", "--name", "uat", "--approved", "true", "--json")
     landed(case, root, tree, "the user has accepted the work")
     case.end("k2-gated")
+    loose = case.worktree("k2-loose")
+    case.commit(loose, "src/k2-loose.txt", "loose\n")
+    green(case, loose)
+    stopped(case, root, loose, "work with no lane waits for the user too", "UAT")
+    case.start("k2-loose")
+    case.cli(root, "gate", "--name", "uat", "--approved", "true", "--json")
+    landed(case, root, loose, "the work has a lane now and the user has accepted it")
+    case.end("k2-loose")
+    case.set("uat_stop", "off")
+    case.save("no stop for the user")
+    return tree, loose
+
+
+def open_objection(case, root):
+    feature, cell = "k2-objection", "k2-objection-1"
+    case.start(feature)
+    tree = case.worktree(feature)
+    case.cell(cell, feature)
+    case.take(cell, "k2-w3")
+    case.cli(
+        root, "cells", "dissent", "--id", cell, "--reason", "this drops old rows", "--alternative", "keep the old rows",
+        "--severity", "blocker", "--json",
+    )
+    case.commit(tree, "src/k2-objection.txt", "work\n")
+    green(case, tree)
+    stopped(case, root, tree, "the objection of a worker has no answer", "WORKTREE_MERGE_DISSENT_DEBT")
+    case.cli(root, "cells", "dissent-verdict", "--id", cell, "--verdict", "reject", "--reason", "k2: the old rows are not used", "--json")
+    landed(case, root, tree, "the objection has an answer")
+    active = case.cli(root, "decisions", "active", "--all", "--json").json["decisions"]
+    for one in [row["id"] for row in active if cell in json.dumps(row)]:
+        case.cli(root, "decisions", "redact", "--id", one, "--reason", "the case ends", "--json")
+    left = case.cli(root, "decisions", "active", "--all", "--json").out
+    case.state("no decision of this case stays active", cell not in left, left)
+    case.end(feature)
     return tree
 
 
@@ -226,9 +261,10 @@ def journey(case):
     dirty_trees(case, root, tree)
     conflict(case, root, tree)
     unsaved_store(case, root, tree)
-    gated = pending_gate(case, root)
+    gated, loose = pending_gate(case, root)
+    objection = open_objection(case, root)
     ready_to_close(case, root)
-    case.prune(tree, papers, gated)
+    case.prune(tree, papers, gated, loose, objection)
 
 
 main("a merge lands the exact content; a refused merge moves nothing and loses nothing", journey, need=("refused", "allowed", "state"))

@@ -27,7 +27,7 @@ The runner makes one git project, onboards it one time, commits it, and runs all
 
 After each case the runner compares the project with its first state: branch, unsaved files, worktrees, branches, tags, stash, git operations, the project config, the git config, the global config, claims, reservations, live sessions, the phase, workers, handoffs, and if the last test record is red or green. When something is left, the case is an `error` that names it, and the run stops there. New commits on main and new rows in the stores are allowed.
 
-The whole set takes about 15 seconds in memory, without the build, and leaves about 2,000 files and folders (157 MB). With `--without-exceptions` it leaves about 1,600 (82 MB). K1 to K4 alone take 7 seconds in memory and up to 19 on a slow disk, and leave about 770. No worktree stays. No case of K1 to K4 needs an exception.
+The whole set takes about 35 seconds on a disk, without the build, and leaves about 2,100 files and folders (159 MB). With `--without-exceptions` it leaves about 1,600 (82 MB). K1 to K4 alone take 9 seconds in memory and 18 on a disk, and leave about 850. No worktree stays. No case of K1 to K4 needs an exception.
 
 The run folder holds a `.git` file that points to nothing. It stops git there, so a git command in a folder that is not a repository gives an error. Without it, git finds the repository around `--out`. The installer then fetched one tag with `--depth 1` into this repository and hid its older history (2026-12-25).
 
@@ -54,9 +54,9 @@ A scenario that cannot run in the shared project goes to `exceptions/<id>-<name>
 | `K1-outward-push` | A worker, or a session with no name, pushes from a worktree, writes to GitHub or starts an agent. A worktree cannot turn its own guard off. | Reads of GitHub, the release script, a push from the main checkout |
 | `K1-role-guards` | A worker leaves its role, a reader writes, a supervisor changes something, a worker of a cell starts the full suite, an agent starts with no role, a known bad package is installed | The ordinary work of each role, a clean package, no answer from the package service |
 | `K1-pi-and-agy` | The same events through the pi extension and the agy adapter. Both refuse when they cannot decide: no program, or broken input. | Ordinary work is not blocked in pi, and is a question to the user in agy |
-| `K2-merge` | No test record, a red one or an old one; a dirty worktree; a dirty main; a file of the user in the way; a conflict; a wait for the user. After each refusal both branches and all files are the same. A merge from inside the worktree changes nothing and moves the session out first. | The exact bytes of both sides are in main and committed. A finished feature may close. |
-| `K3-worktree-removal` | `prune` and the cleanup after a merge keep a worktree with a live session, unsaved, staged or unmerged work, a git operation in progress, its own notes, or a wait for the user. Each state is refused with its own reason. | A finished worktree and its branch go |
-| `K4-claims-and-caps` | Eight sessions claim one cell and one wins. A cell that is not the one of the approved plan is refused, and so is a cap with a red, unknown or empty proof. Eight writers at once lose no row. One file has one holder. | A green proof caps the cell. Each worker holds its own file. |
+| `K2-merge` | No test record, a red one or an old one; a dirty worktree; a dirty main; a file of the user in the way; a conflict; a wait for the user, also when the work has no lane; an objection of a worker with no answer. After each refusal both branches and all files are the same. A merge from inside the worktree changes nothing and moves the session out first. | The exact bytes of both sides are in main and committed. A finished feature may close. |
+| `K3-worktree-removal` | `prune` and the cleanup after a merge keep a worktree with a live session, unsaved, staged or unmerged work, a git operation in progress, its own notes, or a wait for the user. Each state is refused with its own reason. `bee tmp sweep` keeps the scratch files of a feature in work. | A finished worktree and its branch go. The scratch of a feature that has ended goes |
+| `K4-claims-and-caps` | Eight sessions claim one cell and one wins. A cell that is not the one of the approved plan is refused, and so is a cap with a red, unknown or empty proof. The tests door of `bee close` blocks a code cell with no tester. Eight writers at once lose no row. One file has one holder, also through a folder that holds it. The lock of a program that still runs is not taken. A write that stops in the middle leaves the old file whole. | A green proof caps the cell, and a tester opens the door. Each worker holds its own file. The lock of a program that died is taken over. |
 
 The drives `comment-guard`, `worker-outward-guard`, `worktree-and-close` and `cells-and-proof` of `control-bee` make their own project, so the cases hold the same checks and do not call them.
 
@@ -84,6 +84,27 @@ Each fault was seeded in a scratch clone of this checkout, built there, and undo
 
 Two first faults were too weak and are not in the table. With only the word `red` let through, the list of proof kinds still refuses it. With the claim file and its gate open to all, the status of the cell still refuses the second claim. The program stayed correct in both, except for its message.
 
+## Faults of list 1
+
+An old test caught each of these faults, and the removal of the old tests loses that test. The patches are in `.bee/spikes/remove-old-tests/faults/`, and the harm of each one is in `docs/history/remove-old-tests/reports/faults-before.md`. Each patch was built alone in a scratch clone, and the case then ran on that program. The table names the check that turned red. O1, O3, G1, G3, G4 and T2 are in `README-install-and-gates.md`.
+
+| Fault | Red check |
+|---|---|
+| M2 | `K2-merge.py`, "work with no lane waits for the user too" |
+| M5 | `K2-merge.py`, "the objection of a worker has no answer" |
+| P3 | `K4-claims-and-caps.py`, "a file inside a folder that another worker holds" |
+| X1 | `K4-claims-and-caps.py`, "a feature whose code cell has no tester does not close" |
+| S4 | `K1-role-guards.py`, "install: npm i evilpkg@1.0.0" |
+| B3 | `K1-pi-and-agy.py`, `agy approved: replace_file_content {"TargetFile": "<project>/.bee/state.json"}` |
+| Q1 | `K4-claims-and-caps.py`, "the lock of a program that died does not stop the next write" and "the lock of a slow program that still runs is not taken" |
+| Q2 | `K4-claims-and-caps.py`, "a write that stops in the middle leaves the old file whole" and "a reader that began before the write reads one whole file" |
+| Q3 | `K3-worktree-removal.py`, "tmp sweep: the scratch of a feature in work" |
+
+Two of these checks need no luck with the time:
+
+- Q1: the case writes a lock that is two minutes old, one time with the number of a dead program and one time with its own number. So it waits for nothing.
+- Q2: the case gives `bee config set` a file size limit of half the config file, so the write stops at the same byte each time. The reader opens the file, reads half, lets bee write, and reads the rest.
+
 ## What is not proved
 
 The shared project has one skill and no expertise files, so no case of K1 to K4 sees a project with the full install.
@@ -96,7 +117,7 @@ The shared project has one skill and no expertise files, so no case of K1 to K4 
 | `K1-pi-and-agy` | A live pi or agy agent. The events are the shape that the adapters read. Needs `node`. | Not known: some rows use `/etc` paths |
 | `K2-merge` | Submodules, links, companion repositories, two merges at once | Needs `sh` for the test command |
 | `K3-worktree-removal` | `WORKTREE_MERGE_CLEANUP_DIRTY`, which the CLI cannot reach (gap 6). A session that stopped long ago. | Able by design |
-| `K4-claims-and-caps` | More than one machine, a crash in the middle of a write, a claim that is too old | Able by design |
+| `K4-claims-and-caps` | More than one machine, a loss of power in the middle of a write, a claim that is too old | The check for a stopped write needs the file size limit of Unix |
 
 No case ran on Windows or macOS.
 

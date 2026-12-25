@@ -1,11 +1,22 @@
 #!/usr/bin/env python3
+import hashlib
 import json
+import os
+import subprocess
+import sys
 import threading
+import time
 
 from K1_sandbox import main
 
 RACERS = 8
 ROUNDS = 6
+FULL_DISK = """
+import os, resource, signal, sys
+signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+resource.setrlimit(resource.RLIMIT_FSIZE, (int(sys.argv[1]), int(sys.argv[1])))
+os.execv(sys.argv[2], sys.argv[2:])
+"""
 
 
 def race(case, root, commands):
@@ -46,6 +57,11 @@ def status(case, cell):
     return case.cli(case.project, "cells", "show", "--id", cell, "--json").json.get("status")
 
 
+def tests_door(case, root):
+    doors = case.try_cli(root, "close", "--feature", "k4-note", "--dry-run", "--json").json.get("doors", [])
+    return next((door for door in doors if door.get("door") == "tests"), {})
+
+
 def proofs(case, root):
     case.planned("k4-note", "k4-note.md")
     text = case.fixture_cell(1, "k4-note", "k4-note.md")
@@ -59,7 +75,7 @@ def proofs(case, root):
     case.take("k4-note-1", "k4-w1", session="k4-capper")
     sha = case.commit(root, "k4-note.md", "a note\n")
     evidence = case.write(case.out, "evidence.txt", "seen\n")
-    good = {"outcome": "changed", "commit": sha, "files": ["k4-note.md"], "tests": "", "deviations": []}
+    report = {"outcome": "changed", "commit": sha, "files": ["k4-note.md"], "tests": "", "deviations": []}
     bad = {
         "a red proof": "test -f k4-note.md — red — touched k4-note.md",
         "a red unit proof": "test -f k4-note.md — red:unit — touched k4-note.md",
@@ -69,17 +85,27 @@ def proofs(case, root):
         "an empty proof": "",
         "only a word": "green",
     }
-    silent = {key: value for key, value in good.items() if key != "tests"}
-    reports = [(f"cap with {name}", {**good, "tests": line}) for name, line in bad.items()]
-    for name, report in [*reports, ("cap with no proof", silent)]:
-        result = case.cap("k4-note-1", "k4-note.md", report, session="k4-capper")
+    silent = {key: value for key, value in report.items() if key != "tests"}
+    reports = [(f"cap with {name}", {**report, "tests": line}) for name, line in bad.items()]
+    for name, wrong in [*reports, ("cap with no proof", silent)]:
+        result = case.cap("k4-note-1", "k4-note.md", wrong, session="k4-capper")
         case.check("refused", name, result.code != 0, "a refusal", f"exit {result.code}: {result.text.strip()[:300]}")
     now = status(case, "k4-note-1")
     case.state("after the refusals the cell is still open work", now == "claimed", now)
     line = f"test -f k4-note.md — green:live — checked, evidence {evidence}"
-    result = case.cap("k4-note-1", "k4-note.md", {**good, "tests": line}, session="k4-capper")
+    result = case.cap("k4-note-1", "k4-note.md", {**report, "tests": line}, session="k4-capper")
     now = status(case, "k4-note-1")
     case.check("allowed", "cap with a green proof", result.code == 0 and now == "capped", "capped", f"{now}: {result.text.strip()[:300]}")
+    door = tests_door(case, root)
+    good = door.get("blocking") is True and "k4-note-1" in door.get("detail", "")
+    case.check("refused", "a feature whose code cell has no tester does not close", good, "the tests door blocks and names k4-note-1", door)
+    case.cli(root, "cells", "add", "--stdin", "--json", stdin=case.fixture_cell(2, "k4-note", "k4-note.md"))
+    case.take("k4-note-2", "k4-w2", session="k4-tester")
+    line = f"grep -q note k4-note.md — green:live — checked, evidence {evidence}"
+    result = case.cap("k4-note-2", "k4-note.md", {**report, "tests": line}, session="k4-tester")
+    door = tests_door(case, root)
+    good = result.code == 0 and door.get("blocking") is False
+    case.check("allowed", "the tests door opens when a tester has checked the cell", good, "the tests door does not block", door or result.text.strip()[:300])
     case.end("k4-note")
 
 
@@ -130,6 +156,73 @@ def one_holder(case, root):
     kept = {row["path"] for row in rows if row.get("cell") == "k4-hold-2"}
     good = all(result.code == 0 for result in results) and len(kept) == RACERS
     case.check("allowed", "each worker holds its own file", good, f"{RACERS} rows", sorted(kept))
+    folder = case.try_cli(root, *words("k4-hold-3", "src/k4-folder", 0))
+    inside = case.try_cli(root, *words("k4-hold-4", "src/k4-folder/a.txt", 1))
+    case.check("refused", "a file inside a folder that another worker holds", inside.code != 0, "a refusal", inside.text.strip()[:300])
+    around = case.try_cli(root, *words("k4-hold-5", "src", 2))
+    case.check("refused", "a folder around a file that another worker holds", around.code != 0, "a refusal", around.text.strip()[:300])
+    beside = case.try_cli(root, *words("k4-hold-6", "src/k4-folder-2/a.txt", 1))
+    good = folder.code == 0 and beside.code == 0
+    case.check("allowed", "a folder, and a file beside it", good, "two holds", f"{folder.text.strip()[:150]} {beside.text.strip()[:150]}")
+
+
+def store_lock(case, root, pid, token):
+    name = "backlog-pbi"
+    digest = hashlib.sha256(name.encode()).hexdigest()[:8]
+    body = {"pid": pid, "session": "k4-lock", "ts": "2026-01-01T00:00:00.000Z", "token": token}
+    lock = case.write(root, f".bee/locks/{name}-{digest}.lock", json.dumps(body))
+    old = time.time() - 120
+    os.utime(lock, (old, old))
+    return lock
+
+
+def items(case, root):
+    return [row for row in case.cli(root, "backlog", "pbi", "list", "--json").json if row["title"].startswith("k4 item")]
+
+
+def old_locks(case, root):
+    def add(title):
+        return case.try_cli(root, "backlog", "pbi", "add", "--title", title, "--json")
+
+    dead = subprocess.Popen([sys.executable, "-c", ""])
+    dead.wait()
+    lock = store_lock(case, root, dead.pid, "k4-dead")
+    said = add("k4 item after a dead writer")
+    good = said.code == 0 and not lock.exists() and len(items(case, root)) == 1
+    case.check("allowed", "the lock of a program that died does not stop the next write", good, "the item is there and the lock is gone", said.text.strip()[:300])
+    lock.unlink(missing_ok=True)
+    lock = store_lock(case, root, os.getpid(), "k4-live")
+    mine, before = lock.read_bytes(), len(items(case, root))
+    said = add("k4 item beside a slow writer")
+    good = said.code != 0 and "busy" in said.text and lock.is_file() and lock.read_bytes() == mine and len(items(case, root)) == before
+    case.check("refused", "the lock of a slow program that still runs is not taken", good, "busy, and the lock stays", said.text.strip()[:300])
+    lock.unlink(missing_ok=True)
+    said = add("k4 item when the slow writer is done")
+    case.check("allowed", "the next write goes on when the slow program lets go", said.code == 0, "exit 0", said.text.strip()[:300])
+    for row in items(case, root):
+        case.cli(root, "backlog", "pbi", "status", "--id", row["id"], "--to", "declined", "--json")
+    waiting = [row for row in items(case, root) if row["status"] != "declined"]
+    case.state("no backlog item of this case waits for work", not waiting, waiting)
+    for claim in (root / ".bee/locks").glob(f"{lock.name}.claim-*"):
+        claim.unlink()
+
+
+def whole_store(case, root):
+    config = root / ".bee/config.json"
+    before = config.read_bytes()
+    words = ["config", "set", "--key", "commands.test", "--value", "k4 " * 40, "--json"]
+    said = case.run([sys.executable, "-c", FULL_DISK, len(before) // 2, case.bee, *words], root)
+    after = config.read_bytes()
+    config.write_bytes(before)
+    case.check("refused", "a write that stops in the middle leaves the old file whole", said.code != 0 and after == before, "an error and the old bytes", f"{len(after)} of {len(before)} bytes, exit {said.code}: {said.text.strip()[:300]}")
+    with config.open("rb", buffering=0) as reader:
+        seen = reader.read(len(before) // 2)
+        said = case.try_cli(root, *words)
+        seen += reader.read()
+    good = said.code == 0 and config.read_bytes() != before
+    case.check("allowed", "the same write with room for it", good, "a new file", said.text.strip()[:300])
+    case.state("a reader that began before the write reads one whole file", seen == before, f"{len(seen)} bytes, the old file has {len(before)}")
+    config.write_bytes(before)
 
 
 def journey(case):
@@ -143,6 +236,8 @@ def journey(case):
     take_back(case, root)
     one_holder(case, root)
     case.end("k4-race")
+    old_locks(case, root)
+    whole_store(case, root)
     proofs(case, root)
 
 

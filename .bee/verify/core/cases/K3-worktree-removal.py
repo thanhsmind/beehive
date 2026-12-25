@@ -123,6 +123,21 @@ def cleanup(case, root, tree):
     return busy
 
 
+def scratch(case, root):
+    feature = "k3-scratch"
+    case.features.append(feature)
+    case.cli(root, "state", "start-feature", "--feature", feature, "--mode", "standard", "--as-lane", "--json")
+    notes = case.write(root, f".bee/tmp/{feature}/notes.txt", "scratch of work that goes on\n")
+    sweep = ("tmp", "sweep", "--before", "2000-01-01T00:00:00.000Z", "--json")
+    said = case.cli(root, *sweep)
+    case.check("refused", "tmp sweep: the scratch of a feature in work", notes.is_file(), "the file stays", said.text.strip()[:300])
+    case.write(root, f".bee/tmp/{feature}/notes.txt", "scratch of work that has ended\n")
+    case.cli(root, "state", "set", "--lane", feature, "--owner", "exploring", "--phase", "idle", "--json")
+    said = case.cli(root, *sweep)
+    case.check("allowed", "tmp sweep: the scratch of a feature that has ended goes", not notes.parent.exists(), "the folder is gone", said.text.strip()[:300])
+    case.end(feature)
+
+
 def journey(case):
     root = case.project
     case.set("commands.test", "none")
@@ -132,6 +147,7 @@ def journey(case):
     prune(case, root, tree)
     note(case, root, tree)
     case.prune(cleanup(case, root, tree))
+    scratch(case, root)
 
 
 main("prune and cleanup remove a finished worktree only; a live or dirty one stays with its files", journey, need=("refused", "allowed", "state"))

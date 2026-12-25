@@ -117,11 +117,13 @@ def journey(case):
         ("read_file", {"Path": f"{place}/.env"}, ".env"),
         ("write_file", {"Path": "/etc/core-journey", "Content": "x"}, "guard denied"),
         ("write_file", {"Path": f"{place}/.bee/state.json", "Content": "{}"}, "direct-edit guard"),
+        ("replace_file_content", {"TargetFile": f"{place}/.bee/state.json"}, "direct-edit guard"),
         ("run_command", {"CommandLine": "sh -c 'echo x > .bee/state.json'", "WaitMsBeforeAsync": 0}, "direct-edit guard"),
         ("run_command", {"CommandLine": "rm -rf /", "WaitMsBeforeAsync": 0}, "guard denied"),
         ("run_command", {"CommandLine": "bee cells claim --bogus", "WaitMsBeforeAsync": 0}, "CLI-shape"),
         ("invoke_subagent", {"Prompt": "research", "Role": "r", "TypeName": "research", "Model": "inherit"}, "bee dispatch prepare --runtime agy"),
         ("write_file", {"Path": f"{place}/src/b.txt", "Content": "x"}, None),
+        ("replace_file_content", {"TargetFile": f"{place}/src/b.txt"}, None),
         ("run_command", {"CommandLine": "git status", "WaitMsBeforeAsync": 0}, None),
         ("search_web", {"query": "rust"}, None),
     ])

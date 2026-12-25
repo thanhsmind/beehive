@@ -140,9 +140,10 @@ def supply_chain(case, root):
         return case.hook(root, "supply-chain", bash(command), extra=extra)
 
     for command in ("pip install evilpkg==1.0.0", "npm install evilpkg@1.0.0", "npm install safe@1.0.0 evilpkg@2.0.0",
-                    "cd src && npm install evilpkg@3.0.0", "npx evilpkg@4.0.0"):
+                    "cd src && npm install evilpkg@3.0.0", "npx evilpkg@4.0.0", "npm i evilpkg@1.0.0"):
         case.refused(f"install: {command}", ask(command), "MAL-2024-1")
     case.allowed("install: a clean package", ask("npm install left-pad@1.3.0"))
+    case.allowed("install: a clean package with the short word", ask("npm i left-pad@1.3.0"))
     warned = ask("npm install oldpkg@1.0.0")
     case.allowed("install: a package with a known hole", warned)
     case.state("the hole is named to the agent", "CVE-2024-0001" in warned.out, warned.text)
