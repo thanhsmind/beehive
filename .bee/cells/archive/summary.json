@@ -3018,5 +3018,10 @@
     "capped": 12,
     "dropped": 0,
     "archived_at": "2026-12-25T23:33:43.317Z"
+  },
+  "close-accepted-features": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-25T23:34:05.491Z"
   }
 }
