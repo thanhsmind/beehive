@@ -552,13 +552,13 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptan
   ],
   "regen_obligation_ack": "wave-barrier",
   "judge_obligation_ack": "the leader records a judge verdict",
-  "action": "Close the gaps M2, M5, P3, X1, S4, B3, Q1, Q2 and Q3 of list 1 in reports/faults-before.md: an old test catches each one today, and nothing catches it after the removal. Add a check to the core case file that list 3 names for the fault. The steps are in .bee/spikes/remove-old-tests/faults/scenarios/; bring them into the shared project and add no new project. Each check drives the real program through an entry of the user and has an allowed side. Prove each one: it is green on the clean program and red, by its own name, on the program with the stored patch of that fault. For Q1 use a lock of a program that died, and do not wait 30 seconds for the live side. Do not close the old gaps of list 2; the removal does not lose them. A fault that no user entry can show in a stable way is reported with the reason and gets no weak check. Bring the README tables up to date.",
-  "verify": "bash .bee/verify/core/run-core --build --only K1,K2,K3,K4 --out .bee/tmp/rot-9-core",
+  "action": "Close the gaps M2, M5, P3, X1, S4, B3, Q1, Q2 and Q3 of list 1 in reports/faults-before.md: an old test catches each one today, and nothing catches it after the removal. Add a check to the core case file that list 3 names for the fault. The steps are in .bee/spikes/remove-old-tests/faults/scenarios/; bring them into the shared project and add no new project. Each check drives the real program through an entry of the user and has an allowed side. Prove each one: it is green on the clean program and red, by its own name, on the program with the stored patch of that fault. Do it this way, because the scripts of rot-6 run the old case files: put one stored patch into an existing clone, build it there, write the kept text back, then run `run-core --bee <that program> --only <case>` from this worktree, one fault for each program. The scenarios hold no steps for Q2 and O3; the old tests that faults-before.md names show them. For Q1 use a lock of a program that died, and do not wait 30 seconds for the live side. Do not close the old gaps of list 2; the removal does not lose them. A fault that no user entry can show in a stable way gets no weak check. Write one row for each fault in .bee/verify/core/README.md, in a table with the heading `Faults of list 1`: `| <fault id> | <case file, name of the red check> |` or `| <fault id> | not covered: <reason> |`.",
+  "verify": "for f in M2 M5 P3 X1 S4 B3 Q1 Q2 Q3; do rg -q \"^\\| $f \\|\" .bee/verify/core/README.md || exit 1; done && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-9-core",
   "must_haves": {
    "why": "The old tests may go only when a harmful fault that they catch today has another check.",
    "truths": [
-    "Each of M2, M5, P3, X1, S4, B3, Q1, Q2 and Q3 turns a named core check red, or the report says why it cannot",
-    "K1 to K4 pass on the clean program",
+    "Each of M2, M5, P3, X1, S4, B3, Q1, Q2 and Q3 turns a named core check red, or its README row says `not covered` with the reason",
+    "All core cases pass on the clean program",
     "No case makes a new project"
    ],
    "artifacts": [
@@ -618,14 +618,14 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptan
   ],
   "regen_obligation_ack": "wave-barrier",
   "judge_obligation_ack": "the leader records a judge verdict",
-  "action": "Close the gaps O1, O3, G1, G3, G4 and T2 of list 1 in reports/faults-before.md: an old test catches each one today, and nothing catches it after the removal. Add a check to the core case file that list 3 names for the fault. The steps are in .bee/spikes/remove-old-tests/faults/scenarios/; bring them into the shared project and add no new project. Each check drives the real program through an entry of the user and has an allowed side. Prove each one: it is green on the clean program and red, by its own name, on the program with the stored patch of that fault. Add also the small contract cases that reports/acceptance-removal.md proposes for E05 to verdict_acceptance_contract.rs: a skipped case, and zero cases, with no failure beside it stay `unverified`. They meet the three conditions of D3 and copy no project. Do not close the old gaps of list 2; the removal does not lose them. A fault that no user entry can show in a stable way is reported with the reason and gets no weak check. Bring the README tables up to date.",
-  "verify": "bash .bee/verify/core/run-core --build --only K5,K6,K7 --out .bee/tmp/rot-10-core && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "action": "Close the gaps O1, O3, G1, G3, G4 and T2 of list 1 in reports/faults-before.md: an old test catches each one today, and nothing catches it after the removal. Add a check to the core case file that list 3 names for the fault. The steps are in .bee/spikes/remove-old-tests/faults/scenarios/; bring them into the shared project and add no new project. Each check drives the real program through an entry of the user and has an allowed side. Prove each one: it is green on the clean program and red, by its own name, on the program with the stored patch of that fault. Do it this way, because the scripts of rot-6 run the old case files: put one stored patch into an existing clone, build it there, write the kept text back, then run `run-core --bee <that program> --only <case>` from this worktree, one fault for each program. The scenarios hold no steps for Q2 and O3; the old tests that faults-before.md names show them. Add also the small contract cases that reports/acceptance-removal.md proposes for E05 to verdict_acceptance_contract.rs: a skipped case, and zero cases, with no failure beside it stay `unverified`. They meet the three conditions of D3 and copy no project. Prove them with one fault made by hand in a clone (a skipped case counts as a pass): show the red and do not commit the fault. Do not close the old gaps of list 2; the removal does not lose them. A fault that no user entry can show in a stable way gets no weak check. Write one row for each fault in .bee/verify/core/README-install-and-gates.md, in a table with the heading `Faults of list 1`: `| <fault id> | <case file, name of the red check> |` or `| <fault id> | not covered: <reason> |`.",
+  "verify": "for f in O1 O3 G1 G3 G4 T2 E05; do rg -q \"^\\| $f \\|\" .bee/verify/core/README-install-and-gates.md || exit 1; done && bash .bee/verify/core/run-core --build --out .bee/tmp/rot-10-core && PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
   "must_haves": {
    "why": "The old tests may go only when a harmful fault that they catch today has another check.",
    "truths": [
-    "Each of O1, O3, G1, G3, G4 and T2 turns a named core check red, or the report says why it cannot",
+    "Each of O1, O3, G1, G3, G4 and T2 turns a named core check red, or its README row says `not covered` with the reason",
     "A skipped case and zero cases stay unverified in a contract test",
-    "K5 to K7 pass on the clean program",
+    "All core cases pass on the clean program",
     "No case makes a new project"
    ],
    "artifacts": [
@@ -741,7 +741,8 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptan
    "docs/history/behavior-acceptance/reports/conversion-table.md",
    ".bee/verify/core/README.md",
    "docs/history/remove-old-tests/reports/faults-before.md",
-   "docs/history/remove-old-tests/reports/acceptance-removal.md"
+   "docs/history/remove-old-tests/reports/acceptance-removal.md",
+   ".bee/verify/core/README-install-and-gates.md"
   ],
   "affects_skills": [],
   "affects_specs": [],
@@ -750,7 +751,7 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptan
   ],
   "regen_obligation_ack": "wave-barrier",
   "judge_obligation_ack": "the leader records a judge verdict",
-  "action": "Repair each live document that names a removed test file, or tells an agent to run one. Point to the journey that covers the behavior, or say that no automatic check covers it. Do not change a dated history file. Change shipped guides only where they are wrong for this repository; other projects keep their own policy. Write delivery.md: one table with one row for each group of the conversion table. The cover column holds `yes`, `partly` or `no automatic check`, with the case that gives it; the next column names what is no longer checked and the harm for a user. Give the verdict and acceptance groups the cover that is left without the acceptance journeys. State first what a green CI run means now. Say how to bring the old tests back.",
+  "action": "Repair each live document that names a removed test file, or tells an agent to run one. Point to the journey that covers the behavior, or say that no automatic check covers it. Do not change a dated history file. Change shipped guides only where they are wrong for this repository; other projects keep their own policy. Write delivery.md: one table with one row for each group of the conversion table. The cover column holds `yes`, `partly` or `no automatic check`, with the case that gives it; the next column names what is no longer checked and the harm for a user. Give the verdict and acceptance groups the cover that is left without the acceptance journeys. Name each fault that the core READMEs mark `not covered`, and each gap of list 2 of faults-before.md. State first what a green CI run means now. Say how to bring the old tests back.",
   "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test instruction_laws",
   "must_haves": {
    "why": "The owner decides about the merge from this table.",
@@ -808,7 +809,9 @@ Epic map: replacement (rot-1, rot-5), first measure (rot-6), end of the acceptan
    "docs/history/remove-old-tests/CONTEXT.md",
    "docs/history/remove-old-tests/plan.md",
    ".bee/verify/core/README.md",
-   "docs/history/remove-old-tests/delivery.md"
+   "docs/history/remove-old-tests/delivery.md",
+   ".bee/verify/core/README-install-and-gates.md",
+   "docs/history/remove-old-tests/reports/faults-before.md"
   ],
   "affects_skills": [],
   "affects_specs": [],
