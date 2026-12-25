@@ -239,6 +239,11 @@ fn no_sample_matches_another_critical_patterns_signature() {
     assert!(crossed.is_empty(), "{crossed:#?}");
 }
 
+fn core_case_exists(case: &str) -> bool {
+    let core = repo_root().join(".bee/verify/core");
+    ["cases", "exceptions"].iter().any(|folder| ["py", "sh"].iter().any(|ext| core.join(folder).join(format!("{case}.{ext}")).is_file()))
+}
+
 #[test]
 fn behavioral_patterns_name_an_existing_regression_test() {
     let tree = source_tree_text();
@@ -246,7 +251,10 @@ fn behavioral_patterns_name_an_existing_regression_test() {
     assert!(!behavioral.is_empty());
     for c in behavioral {
         let name = c.regression_test.unwrap_or_default();
-        assert!(tree.contains(&format!("fn {name}(")), "{}: regression_test {name} is not a fn in the bee source tree", c.file);
+        match name.strip_prefix("core:") {
+            Some(case) => assert!(core_case_exists(case), "{}: regression_test {name} has no core case file", c.file),
+            None => assert!(tree.contains(&format!("fn {name}(")), "{}: regression_test {name} is not a fn in the bee source tree", c.file),
+        }
     }
 }
 

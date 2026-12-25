@@ -1,0 +1,66 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "p01-fresh-document",
+  "project": "task-runner",
+  "goal_id": "p01-fresh",
+  "task_id": "p01-fresh-document",
+  "profile": "docs",
+  "goal": "A new operator finishes an interrupted task alone, with the guide only.",
+  "author": "verifier-w-bac-12",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "Given an interrupted task, when an operator types each command of the guide in order, each command succeeds and the task has state done.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "guide-finishes-task"
+      ]
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "The commands of the guide show the operator the state running before the repair and the state done after it.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "guide-shows-state"
+      ]
+    },
+    {
+      "criterion_id": "AC-03",
+      "text": "The guide must not start the task again, and the task has the same number of results as after one direct resume.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "guide-repeats-no-work"
+      ]
+    },
+    {
+      "criterion_id": "AC-04",
+      "text": "The guide tells where the store is, how to know an interrupted task, what a wrong task name shows and what to do then. Each statement agrees with the real program.",
+      "required": true,
+      "evidence_kind": "artifact"
+    }
+  ],
+  "harness": [
+    "journeys/follow-guide.sh",
+    "journeys/note.py"
+  ],
+  "journeys": [
+    {
+      "id": "J1",
+      "command": "bash journeys/follow-guide.sh",
+      "covers": [
+        "AC-01",
+        "AC-02",
+        "AC-03"
+      ],
+      "timeout_secs": 120
+    }
+  ],
+  "ci": {
+    "required": false,
+    "checks": []
+  },
+  "uat_required": true
+}

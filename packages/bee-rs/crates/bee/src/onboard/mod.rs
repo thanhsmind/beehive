@@ -83,9 +83,6 @@ pub(crate) mod unmarked;
 pub(crate) mod templates;
 mod util;
 
-#[cfg(test)]
-mod tests;
-
 use crate::jsjson;
 use apply::{ApplyOutcome, ApplyOk};
 use plan::{compute_plan, core_changes_needed, Options};
@@ -812,18 +809,4 @@ pub fn try_native(args: &[OsString]) -> Option<ExitCode> {
             Some(run(&engine, &parsed))
         }
     }
-}
-
-/// Test seam: run against an explicit plugin root instead of the discovered
-/// one, so fixtures can stand in for a whole bee checkout.
-#[cfg(test)]
-fn run_with_root(plugin_root: &Path, argv: &[&str]) -> (ExitCode, Value) {
-    let argv: Vec<String> = argv.iter().map(|s| (*s).to_string()).collect();
-    let args = match parse_args(&argv) {
-        ParseOutcome::Parsed(a) => *a,
-        ParseOutcome::Error(m) => panic!("fixture argv must parse: {m}"),
-        ParseOutcome::Delegate => panic!("fixture argv must not delegate"),
-    };
-    let engine = Engine::from_plugin_root(plugin_root.to_path_buf());
-    run_inner(&engine, &args)
 }

@@ -12,7 +12,7 @@ bee:
   decisions: [leader-context-thrift D4, router-cost D1, router-cost D2, router-cost D3, router-cost D4, router-cost D10]
   sources: [docs/history/router-cost/CONTEXT.md, "docs/history/router-cost/ (cell rc-1, capped)"]
   authoritative_for: "hook-runtime: the read-size guard on inbound file reads"
-  anchors: [packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/adapter.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/adapter.rs]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -130,8 +130,8 @@ switch, because there is no case where a repository wants the other file guards 
 
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs` (formerly packages/bee/hooks/bee-write-guard.mjs) — the `READ_TOOLS` branch carries the size check; `packages/bee-rs/crates/bee/src/hooks/adapter.rs` (formerly packages/bee/hooks/adapter.mjs)
   defines the verdict encoding and the advisory-event set that R2 refers to.
-- `packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs` (formerly hooks/test_write_guard.mjs) — the eight rows covering refusal, both escapes, the under-threshold
-  case, every error path, the toggle, and a custom threshold.
+- the removed `write_guard` unit tests (formerly hooks/test_write_guard.mjs) — the eight rows covering refusal, both escapes, the under-threshold
+  case, every error path, the toggle, and a custom threshold. No automatic check covers the read-size guard now.
 - `.bee/config.json` — `guards.max_read_lines` (threshold) and `hooks.write-guard` (family toggle).
 - The pre-action checkpoint's matcher already routes file reads into this guard, so no catalog entry
   and no regeneration of the rendered hook projections was required (router-cost D3).

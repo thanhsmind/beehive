@@ -13,7 +13,7 @@ bee:
   anchors: [packages/bee-rs/crates/bee/src/verbs/decisions/supersede.rs]
   owns.code: ["packages/bee-rs/crates/bee/src/verbs/decisions/*", "packages/bee-rs/crates/bee/src/verbs/triggers/*"]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/src/verbs/decisions/tests.rs]
+  owns.tests: []
 ---
 
 # Decision Memory (what the system remembers about its own decisions)

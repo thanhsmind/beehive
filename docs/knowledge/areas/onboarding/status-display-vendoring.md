@@ -11,7 +11,7 @@ bee:
   decisions: [4cac0774 (default statusline install; supersedes 102efe08), "102efe08 (superseded: opt-in statusline vendor shape)", "c6ee6b6e (Gate 4 onboard-statusline: anchored detection, sweep opt-in)", b7af1bf9 (full compatible Codex lifecycle-hook parity)]
   sources: ["cell onboard-statusline-1 (verification_evidence, 2026-07-11)", docs/history/onboard-statusline/reports/review-correctness.md, "codex-hook-state-parity cells 2, 3, 5 (paired Codex lifecycle audit, exclusive plugin-first/repo-copy distribution, and fresh-host handler delivery; capped traces and reports, 2026-07-16)", "docs/specs/onboarding.md#R1", "docs/specs/onboarding.md#R2", "docs/specs/onboarding.md#R3", "docs/specs/onboarding.md#R4", "docs/specs/onboarding.md#E2", "docs/specs/onboarding.md#E3", "docs/specs/onboarding.md#E4", "docs/specs/onboarding.md#E5", "docs/specs/onboarding.md#E7", "docs/specs/onboarding.md#P7", "docs/specs/onboarding.md#P8", "docs/specs/onboarding.md#P9", "docs/specs/onboarding.md#P10", "docs/specs/onboarding.md#P11", "docs/specs/onboarding.md#P12"]
   authoritative_for: "onboarding: the default status display"
-  anchors: [packages/bee-rs/crates/bee/tests/statusline_contract.rs, .claude/statusline-command.sh, packages/bee/statusline/statusline-command.sh, .claude/, packages/bee-rs/crates/bee/, packages/bee-rs/crates/bee/src/onboard/source.rs, packages/bee-rs/crates/bee/src/devtools/statusline.rs, packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs, packages/bee-rs/crates/bee/src/onboard/tests.rs, .claude/settings.json, packages/bee-rs/crates/bee/src/onboard/templates.rs, .pi/extensions/bee-guard/, packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs]
+  anchors: [.claude/statusline-command.sh, packages/bee/statusline/statusline-command.sh, .claude/, packages/bee-rs/crates/bee/, packages/bee-rs/crates/bee/src/onboard/source.rs, packages/bee-rs/crates/bee/src/devtools/statusline.rs, packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs, .claude/settings.json, packages/bee-rs/crates/bee/src/onboard/templates.rs, .pi/extensions/bee-guard/]
   verified_at: 2026-11-10
   verified_commit: 471430df16c5b9bc6af2a3f891ee1180729d1916
 ---
@@ -157,8 +157,8 @@ flowchart LR
 - **R4** — The canonical script and a project's vendored copy must be
   byte-identical; a one-sided edit anywhere (including deleting the vendored copy
   while carrying the project-level entry) is drift and fails the standing guard
-  (`packages/bee-rs/crates/bee/tests/statusline_contract.rs`) (decision c6ee6b6e,
-  review finding P2-3).
+  (the removed `statusline_contract.rs`) (decision c6ee6b6e,
+  review finding P2-3). No automatic check compares the two copies since 2026-12-25.
 - **R4a** — **Canonical is the only edit site of the pair.** R4 says the two
   copies must match; this says which one to change. `onboard --apply` (and
   `bee dev regen` through it) overwrites the vendored copy from canonical, so a
@@ -169,8 +169,8 @@ flowchart LR
   `<repo>/bee` instead of `<repo>/.bee/bin/bee`, so the usage segment vanished,
   fail-open and silent, on any host re-vendored from canonical
   (statusline-binary-lookup, 2026-09-01).
-- **R5** — The command bee writes must satisfy R3's own detector, pinned by a
-  test — otherwise a host silently un-adopts on the next run.
+- **R5** — The command bee writes must satisfy R3's own detector —
+  otherwise a host silently un-adopts on the next run. No automatic check pins this since 2026-12-25.
 - **R6** — Pi keeps its native footer and shows active-branch assistant usage by
   provider/model. New tokens are input plus output plus cache-write tokens;
   cached tokens are cache-read tokens. Empty usage stays hidden, and display
@@ -229,10 +229,10 @@ All Rust paths below are relative to `packages/bee-rs/crates/bee/`.
 - `packages/bee/statusline/statusline-command.sh` — the canonical script, one file.
 - `packages/bee-rs/crates/bee/src/devtools/statusline.rs` — `bee dev statusline`, the token/cost line the
   script appends when it resolves a bee binary.
-- `packages/bee-rs/crates/bee/tests/statusline_contract.rs` — the standing guard: canonical/vendored
-  byte-equality plus the script's binary lookup.
+- the removed `statusline_contract.rs` — the standing guard: canonical/vendored
+  byte-equality plus the script's binary lookup. No automatic check guards this now.
 - `packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs:1023` — statusline detection test cases;
-  `packages/bee-rs/crates/bee/src/onboard/tests.rs` covers the full vendoring plan, apply, and convergence lifecycle.
+  the removed `onboard` unit tests covered the full vendoring plan, apply, and convergence lifecycle; no automatic check covers it now.
 - Host-side settings contract: `.claude/settings.json` → `statusLine.command`.
 - Second runtime, machine-level: `packages/bee-rs/crates/bee/src/onboard/templates.rs:179`
   (`CODEX_STATUS_LINE_BLOCK`), `packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs:521-546`
@@ -240,5 +240,5 @@ All Rust paths below are relative to `packages/bee-rs/crates/bee/`.
   `codex_statusline_next_text()`), `packages/bee-rs/crates/bee/src/onboard/plan.rs:679-680` (the
   `ensure_codex_statusline` action — `~/.codex/config.toml`, never repoRoot-joined).
 - Pi active-branch status: `.pi/extensions/bee-guard/` (module `model-usage.ts`, entry `index.ts`) owns aggregation and
-  lifecycle refresh. `packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs` drives the real extension
-  through restore, completed-turn, branch-change, and empty-branch cases.
+  lifecycle refresh. the removed `pi_plugin_contracts.rs` drives the real extension
+  through restore, completed-turn, branch-change, and empty-branch cases. It was removed; no automatic check covers the Pi status now.

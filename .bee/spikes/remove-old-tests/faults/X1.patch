@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/cells/proof.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/cells/proof.rs
+@@ -149,7 +149,7 @@
+             bad_ids.push(id);
+         }
+     }
+-    Ok(ProofCheck { blocking: !bad_ids.is_empty() || !unpaired.is_empty(), bad_ids, unpaired, proven_count, legacy_count, commits, patch_ids })
++    Ok(ProofCheck { blocking: !bad_ids.is_empty() && !unpaired.is_empty(), bad_ids, unpaired, proven_count, legacy_count, commits, patch_ids })
+ }
+ 
+ #[cfg(test)]

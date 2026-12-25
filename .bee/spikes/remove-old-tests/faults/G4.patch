@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs
+@@ -873,7 +873,7 @@
+ 
+     let inc_verify = cell.get("verify").and_then(|v| v.as_str()).map(str::trim).unwrap_or("");
+     let app_verify = approved.get("verify").and_then(|v| v.as_str()).map(str::trim).unwrap_or("");
+-    if inc_verify != app_verify {
++    if app_verify.is_empty() && inc_verify != app_verify {
+         return Err(mismatch("verify"));
+     }
+ 

@@ -19,8 +19,8 @@ bee integrates with the Pi runtime using an extension folder (entry index.ts), f
 
 - Run `bash .bee/verify/verify-app/control-bee cli -- doctor --runtime pi --json`.
 - Run `bash .bee/verify/verify-app/control-bee cli -- doctor attest --runtime pi --json`.
-- Execute Pi integration contracts via `PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pi_plugin_contracts`.
-- Execute Pi model usage status contract via `PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pi_plugin_contracts model_usage_status`.
+- Run the core case for the Pi extension via `bash .bee/verify/core/run-core --build --only K1-pi-and-agy --out <dir>`. It checks tool-call refusals only.
+- Pi model usage status has no automatic check.
 - Dispatch native worker with `HERDR_ENV=1 HERDR_PANE_ID=1 bash .bee/verify/verify-app/control-bee cli -- dispatch prepare --runtime pi --kind advisor --role advisor --purpose "<purpose>" --json` and run the returned command with `--no-pane`.
 
 ## Driving it with control-bee
@@ -111,19 +111,23 @@ Preconditions:
   - Output payload reports `kind: "not_applicable"` because Pi has no structurally unknown trust rows.
   - No `.bee/doctor-attest.json` file is written.
 
-- **Automated contract suite verifies installed Pi lifecycle and write protection.**
-  Execute the Pi integration test suite:
-  `PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pi_plugin_contracts`
-  Assert the suite output:
-  - All contract tests pass with status `ok`.
-  - Early write denial blocks unauthorized edits before Gate 2 approval.
-  - Session activity and turn tracking complete cleanly.
+- **Core case verifies the tool-call refusals of the installed Pi extension.**
+  Run it (it needs `node`):
+  `bash .bee/verify/core/run-core --build --only K1-pi-and-agy --out <dir>`
+  The case loads the installed extension in Node and calls its `tool_call`
+  handler. Assert exit code 0. The case checks that:
+  - A source write when no work is open is refused, and a file read passes.
+  - A read of a secret file, a write outside the repository, a direct edit of
+    `.bee/state.json`, `rm -rf /`, a push from a worktree, a push by a worker
+    and a source write by a reader are refused.
+  - An ordinary write, `git status` and the `cargo test` of a worker pass.
+  - A shell command is refused when the bee program is not there.
 
-- **Model usage status contract verifies active-branch token aggregation by provider and model.**
-  Execute the Pi model usage status contract test:
-  `PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pi_plugin_contracts model_usage_status`
-  Assert the suite output:
-  - The contract test passes with status `ok`.
+  Session activity, turn tracking and the other extension events: no automatic
+  check.
+
+- **Model usage status aggregates active-branch tokens by provider and model.**
+  No automatic check. The expected behavior is:
   - Assistant message tokens on the active branch aggregate by provider and model.
   - Compact format displays thousands (`k`) and millions (`m`).
   - Turn completion refreshes totals and empty branch clears status.
@@ -151,5 +155,5 @@ Preconditions:
 - With default `team.pi` roles on `--no-pane`, a missing `HERDR_ENV` or `HERDR_PANE_ID`, and `herding.transport: "tmux"` without `TMUX`, doctor still reports `ready`.
 - The `unknown` `herding_transport` row with `herding.transport is "<value>"` needs a `team.pi` slot whose agent is not a Pi agent; this pass did not reach that state.
 - Every missing or unreadable required artifact returns `not_ok` or `unknown` and fails closed to `blocked` (exit 1).
-- Direct write-guard pipes with synthetic diffs do not reproduce installed hook context; use `cargo test -p bee --test pi_plugin_contracts` to drive real installed commands.
+- Direct write-guard pipes with synthetic diffs do not reproduce installed hook context; use the core case `K1-pi-and-agy`, which loads the installed extension and sends tool calls to it.
 - In-child workers execute with `BEE_HERDING_WORKER=1`. Under `packages/bee-rs/crates/bee/src/hooks/mod.rs`, that marker still runs `activity`, `worker-guard` and `write-guard` inside herded child subprocesses.

@@ -11,7 +11,7 @@ bee:
   decisions: ["worktree-feature-parallelism (three lifecycle tiers realized by git config, no directory move)", cross-worktree-holds D1-D6 (the shared ledger module and its three seam taps)]
   sources: [docs/history/worktree-feature-parallelism/, "docs/specs/worktree-parallelism.md#S-the-three-tiers-what-merges-what-does-not", "docs/specs/worktree-parallelism.md#S-where-it-lives-reading-map"]
   authoritative_for: "worktree-parallelism: store lifecycle tiers, merge safety, and the implementation map"
-  anchors: [packages/bee-rs/crates/bee/tests/concurrency.rs]
+  anchors: []
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -98,6 +98,7 @@ against the pre-change catalog until the worker pointed it at the new build.
   `performCleanup`; claim-next tap in `templates/lib/cells.mjs`; guard tap in
   `templates/lib/guards.mjs` (`resolveHoldTopology` in all three, same shape).
 - Tests: resolver P40 regression, grant-resolve, worktree-store unit, worktree CLI e2e,
-  `packages/bee-rs/crates/bee/tests/concurrency.rs` (formerly scripts/tests/test_worktree_holds.mjs) (seam), `packages/bee-rs/crates/bee/tests/concurrency.rs` (formerly scripts/tests/test_worktree_holds_race.mjs)
+  the removed `concurrency.rs` (formerly scripts/tests/test_worktree_holds.mjs) (seam), the removed `concurrency.rs` (formerly scripts/tests/test_worktree_holds_race.mjs)
   (concurrency), claim-next foreign-skip rows in `test_cli_cells.mjs`, guard net + foreign
-  rows in `templates/tests/test_guards.mjs` (all discovered by the verify pipeline).
+  rows in `templates/tests/test_guards.mjs` (all discovered by the verify pipeline then). All are removed;
+  core `K4-claims-and-caps` covers one holder for each file, and no automatic check covers holds across worktrees.

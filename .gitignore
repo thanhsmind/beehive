@@ -60,3 +60,13 @@ dist/
 
 # nested agent worktrees: each one is a separate checkout
 .claude/worktrees/
+.claude/skills/acceptance/
+.claude/skills/acceptance-web/
+.agents/skills/acceptance/
+.agents/skills/acceptance-web/
+.claude/skills/core/
+.agents/skills/core/
+.bee/verify/core/cases/__pycache__/
+
+# acceptance run records are machine-local; verdict-events.jsonl stays tracked
+.bee/verdict-runs/

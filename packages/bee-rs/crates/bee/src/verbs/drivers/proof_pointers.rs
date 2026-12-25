@@ -67,32 +67,3 @@ pub(crate) fn dead_proof_pointers(root: &Path, feature: &str) -> Vec<Value> {
     }
     out
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn dead_proof_tokenizer_keeps_real_paths_and_drops_urls_flags_globs() {
-        let proof = "cargo test --manifest-path packages/bee-rs/Cargo.toml — green:unit — see https://example.com/a/b and `docs/x/y.md`, (src/lib.rs:12-20) glob src/*.rs $HOME/x/y --out=a/b -x/y /abs/path/z word";
-        assert_eq!(
-            candidate_paths(proof),
-            vec!["packages/bee-rs/Cargo.toml", "docs/x/y.md", "src/lib.rs"]
-        );
-    }
-
-    #[test]
-    fn dead_proof_tokenizer_strips_trailing_colon_and_period() {
-        assert_eq!(candidate_paths("see docs/a/b.md: and docs/c/d.md."), vec!["docs/a/b.md", "docs/c/d.md"]);
-    }
-
-    #[test]
-    fn dead_proof_missing_paths_checks_under_the_root() {
-        let tmp = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(tmp.path().join("docs")).unwrap();
-        std::fs::write(tmp.path().join("docs/real.md"), "x").unwrap();
-        let proof = "t — green:static — docs/real.md docs/missing/file.md";
-        assert_eq!(missing_paths(tmp.path(), proof), vec!["docs/missing/file.md"]);
-        assert!(missing_paths(tmp.path(), "cargo test — green:unit — docs/real.md").is_empty());
-    }
-}

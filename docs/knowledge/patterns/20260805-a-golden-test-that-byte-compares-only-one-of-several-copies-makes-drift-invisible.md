@@ -22,7 +22,7 @@ whose purpose was to catch that.
 
 The instance: `build_context_manifest` existed in three places — `verbs/knowledge/context.rs`,
 `verbs/drivers/kctx.rs`, and `verbs/knowledge/promote.rs`'s own resolver. The only byte-for-byte
-golden, `drivers/tests.rs:881-905` (`learned_context_agrees_with_the_knowledge_verb_port`), called
+golden, the removed `drivers` unit tests (`learned_context_agrees_with_the_knowledge_verb_port`), called
 the kctx copy alone. Editing `context.rs` and leaving kctx behind would have kept every test green
 while the two copies drifted — the exact invariant the golden exists to hold. The drift was not
 hypothetical: the two copies had already diverged, carrying different decision tags (`D27` in

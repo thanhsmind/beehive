@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D4, verify-results D9, deep-verify-stage D8, deep-verify-stage D10, deep-verify-stage D11, deep-verify-stage D12, ci-result-run-name D1]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)", docs/history/deep-verify-stage/CONTEXT.md]
   authoritative_for: "verify-pipeline: CI verdict per commit, release publish and CI result, merge door ci.merge_mode"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, scripts/release.sh, scripts/publish-assets.sh, scripts/ci-result.sh, packages/bee-rs/crates/bee/tests/ci_result.rs, .github/workflows/ci-result.yml, .github/workflows/release-binaries.yml, packages/bee-rs/crates/bee/src/scores.rs, packages/bee-rs/crates/bee/src/verbs/report_context.rs, packages/bee-rs/crates/bee/src/verbs/supervisor.rs, packages/bee-rs/crates/bee/src/verbs/report_scores.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, scripts/release.sh, scripts/publish-assets.sh, scripts/ci-result.sh, .github/workflows/ci-result.yml, .github/workflows/release-binaries.yml, packages/bee-rs/crates/bee/src/scores.rs, packages/bee-rs/crates/bee/src/verbs/report_context.rs, packages/bee-rs/crates/bee/src/verbs/supervisor.rs, packages/bee-rs/crates/bee/src/verbs/report_scores.rs]
   verified_at: 2026-12-24
   verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
@@ -34,7 +34,7 @@ Four releases were tagged while CI or Windows was red on the same commit, so the
 
 ## Release order
 
-The order is: local checks (affected tests, lint, live smoke), release commit, push of main, tag, push of the tag, wait for the publish job, check of the files, `OK`. No CI wait is between the push and the tag, and a test in `ci_group.rs` refuses one.
+The order is: local checks (affected tests, lint, live smoke), release commit, push of main, tag, push of the tag, wait for the publish job, check of the files, `OK`. No CI wait is between the push and the tag. The test in `ci_group.rs` that refused one was removed on 2026-12-25; no automatic check refuses it now.
 
 - CI and Windows still run the full `commands.test` on the release commit. For the beehive repo they do not block the release (deep-verify-stage D8). CI is read one time, after the files are there. The state is printed and never changes the exit code. A run that did not finish shows as `not finished`, never as passed.
 - A red tag run or nightly run files a bug by itself, and a red run never pulls a release back (D10).
@@ -62,7 +62,7 @@ For a Release binaries run the version tag that ends `display_title` comes befor
 
 Its concurrency group is per head branch with `queue: max`. The default queue keeps one pending run, so the three workflows of one tag would drop one of them and its bug. A wait for a release that is not there yet holds the group for up to 30 minutes.
 
-The wait limit is counted in whole clock seconds, so a limit of N seconds can end after little more than N-1. A test that expects the release to appear therefore sets a limit far above its run time; only the test of a release that never comes sets one second. With one second in every run, `a_release_that_is_not_there_yet_is_waited_for` failed now and then, when the clock changed second right after the start.
+The wait limit is counted in whole clock seconds, so a limit of N seconds can end after little more than N-1. A test that expects the release to appear therefore sets a limit far above its run time; only the test of a release that never comes sets one second. With one second in every run, `a_release_that_is_not_there_yet_is_waited_for` failed now and then, when the clock changed second right after the start. That test was removed on 2026-12-25; no automatic check covers the wait.
 
 A run that is not a `v*` tag run, a nightly or a manual run files nothing. A `v*` push is taken as a tag run by the form of the name.
 

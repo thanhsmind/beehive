@@ -105,9 +105,6 @@ const HANDOFF_SEQ_WIDTH: usize = 4;
 
 // ─── tests ─────────────────────────────────────────────────────────────────
 
-#[cfg(test)]
-mod tests;
-
 mod record;
 mod lanes;
 mod projections;

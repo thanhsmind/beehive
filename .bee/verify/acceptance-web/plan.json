@@ -1,0 +1,75 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "acceptance-web-sample",
+  "project": "beehive",
+  "goal_id": "web-trial",
+  "task_id": "web-trial-sample",
+  "profile": "code",
+  "goal": "An employee submits work, the CEO returns it, the employee submits it again and the CEO approves the right version.",
+  "author": "w-bac-9",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "When a person signs in with a wrong password, the application refuses and opens no session.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["wrong-password-refused"]
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "When the employee submits, the CEO returns and the employee submits again, each step shows the right person, version and state after a reload.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["employee-submits", "ceo-returns", "employee-resubmits"]
+    },
+    {
+      "criterion_id": "AC-03",
+      "text": "When an employee tries to approve, the application refuses and the work does not change.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["employee-cannot-approve"]
+    },
+    {
+      "criterion_id": "AC-04",
+      "text": "When the CEO approves, the approval is on the version that the employee submitted last.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["approval-on-current-version"]
+    },
+    {
+      "criterion_id": "AC-05",
+      "text": "When a person reloads the page after the approval, the work is still approved.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["state-survives-reload"]
+    },
+    {
+      "criterion_id": "AC-06",
+      "text": "The approval history shows each step in order with its person and note.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["approval-history"]
+    },
+    {
+      "criterion_id": "AC-07",
+      "text": "Each notice is stored for the right person, and nothing leaves this machine.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["notices-held", "no-outside-request"]
+    }
+  ],
+  "harness": [
+    ".bee/verify/acceptance-web/run-web-journey",
+    ".bee/verify/acceptance-web/journey",
+    ".bee/verify/acceptance-web/plan.json"
+  ],
+  "journeys": [
+    {
+      "id": "J1",
+      "command": "bash .bee/verify/acceptance-web/run-web-journey --out \"$BEE_ACCEPTANCE_EVIDENCE\"",
+      "covers": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05", "AC-06", "AC-07"],
+      "timeout_secs": 180
+    }
+  ],
+  "uat_required": true
+}

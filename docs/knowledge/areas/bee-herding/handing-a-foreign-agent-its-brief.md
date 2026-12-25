@@ -159,7 +159,7 @@ reservation, report, status-token, Result-form and Finish lines;
 token; `herding` adds one line asking for the proof line, a summary ending with
 the commit sha, and a blocked result file instead of a text token. Shared rules
 — one cell only, no reinterpretation, no comments, the `cell: <id>` trailer —
-render for both. A golden test pins the native render byte for byte.
+render for both. The golden test of the native render was removed on 2026-12-25; no automatic check pins it now.
 
 An advisor pane is now prefixed with the bee-elder body (compiled in as
 `embedded_agent_body`), delivering the read-only advisor contract above the

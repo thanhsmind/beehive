@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/hooks/agy_belt.rs
++++ b/packages/bee-rs/crates/bee/src/hooks/agy_belt.rs
+@@ -341,7 +341,7 @@
+                 return json!({ "decision": "deny", "reason": reason });
+             }
+             if let Some(hso) = obj.get("hookSpecificOutput").and_then(Value::as_object) {
+-                if hso.get("permissionDecision").and_then(Value::as_str) == Some("deny") {
++                if hso.get("permission_decision").and_then(Value::as_str) == Some("deny") {
+                     let reason = hso
+                         .get("permissionDecisionReason")
+                         .and_then(Value::as_str)

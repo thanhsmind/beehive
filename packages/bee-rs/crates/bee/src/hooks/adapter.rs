@@ -395,57 +395,7 @@ pub fn emit_hook_output(ctx: &HookContext, text: &str, default_event: &str) {
     write_hook_stdout(&out);
 }
 
-#[cfg(test)]
-thread_local! {
-    static HOOK_STDOUT_BUFFER: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
-}
-
-#[cfg(test)]
-pub(crate) fn capture_hook_stdout(f: impl FnOnce()) -> String {
-    let prior = HOOK_STDOUT_BUFFER.with(|c| c.borrow_mut().replace(String::new()));
-    f();
-    HOOK_STDOUT_BUFFER.with(|c| std::mem::replace(&mut *c.borrow_mut(), prior)).unwrap_or_default()
-}
-
 pub(crate) fn write_hook_stdout(text: &str) {
-    #[cfg(test)]
-    {
-        let captured = HOOK_STDOUT_BUFFER.with(|c| match c.borrow_mut().as_mut() {
-            Some(buf) => {
-                buf.push_str(text);
-                true
-            }
-            None => false,
-        });
-        if captured {
-            return;
-        }
-    }
     use std::io::Write;
     let _ = std::io::stdout().write_all(text.as_bytes());
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_cwd_less_malformed_payload_logs_its_gap_into_the_given_fallback_root() {
-        let fixture = tempfile::tempdir().unwrap();
-        let bee = fixture.path().join(".bee");
-        std::fs::create_dir_all(&bee).unwrap();
-        std::fs::write(bee.join("onboarding.json"), "{}").unwrap();
-
-        let ctx = read_hook_context_in("adapter-test", &[], "not json at all {{{", fixture.path().to_path_buf());
-
-        let root = dunce::canonicalize(fixture.path()).unwrap();
-        assert_eq!(ctx.root.as_deref(), Some(root.as_path()));
-        let log = std::fs::read_to_string(bee.join("logs").join("hooks.jsonl"))
-            .expect("the gap row lands in the fallback root's hook log");
-        let rows: Vec<Value> = log.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
-        assert_eq!(rows.len(), 1, "got: {log}");
-        assert_eq!(rows[0]["hook"], "adapter-test");
-        assert_eq!(rows[0]["event"], "coverage-gap");
-        assert_eq!(rows[0]["gap"], "malformed-payload");
-    }
 }

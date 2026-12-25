@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+repo="$(cd "$here/../../.." && pwd -P)"
+. "$here/lib.sh"
+
+usage='usage: run-core (--bee <binary> | --build) --out <dir> [--only K1,K2-merge] [--reverse] [--without-exceptions]'
+bee="" out="" only="" build=0 reverse=0 without_exceptions=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --build) build=1; shift; continue ;;
+    --reverse) reverse=1; shift; continue ;;
+    --without-exceptions) without_exceptions=1; shift; continue ;;
+    --with-exceptions) shift; continue ;;
+    --bee | --out | --only) [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value; $usage" ;;
+    *) die "unknown argument $1; $usage" ;;
+  esac
+  case "$1" in
+    --bee) bee="$2" ;;
+    --out) out="$2" ;;
+    --only) only="$2" ;;
+  esac
+  shift 2
+done
+
+[ -n "$out" ] || die "$usage"
+if [ "$build" -eq 1 ]; then
+  [ -z "$bee" ] || die "give --bee or --build, not both"
+else
+  [ -n "$bee" ] || die "$usage"
+  [ -x "$bee" ] || die "no program at $bee"
+fi
+
+python="$(find_python)" || die "python 3 is not on PATH"
+cases="$(select_cases "$here/cases" "$only")" || exit 2
+exceptions="$(select_cases "$here/exceptions" "$only")" || exit 2
+check_names "$only" "$cases" "$exceptions" || exit 2
+if [ "$reverse" -eq 1 ]; then
+  cases="$(printf '%s' "$cases" | sort -Vr)"
+  exceptions="$(printf '%s' "$exceptions" | sort -Vr)"
+fi
+
+clean_environment
+export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+
+mkdir -p "$out" || die "cannot make $out"
+out="$(cd "$out" && pwd -P)"
+run="$out/run-$(date +%Y%m%d-%H%M%S)-$$"
+mkdir -p "$run/cases" "$run/results" || die "cannot make $run"
+printf '%s\n' "$run" > "$out/latest"
+say "results in $run"
+
+if [ "$build" -eq 1 ]; then
+  say "build the program from $repo"
+  if ! bee="$(build_bee "$repo" "$run/build.log")"; then
+    tail -n 20 "$run/build.log" >&2
+    die "the build failed; see $run/build.log"
+  fi
+fi
+[ -x "$bee" ] || die "no program at $bee"
+bee="$(cd "$(dirname "$bee")" && pwd -P)/$(basename "$bee")"
+say "program $bee"
+
+started="$(date +%s)"
+shared_folders "$run" || die "cannot make the shared folders in $run"
+make_source "$repo" "$run/source" || die "cannot make $run/source"
+make_project "$bee" "$run" > "$run/project.log" 2>&1 || {
+  tail -n 20 "$run/project.log" >&2
+  die "cannot make the shared project; see $run/project.log"
+}
+picture "$python" "$bee" "$run" > "$run/baseline.json" || die "cannot read the shared project"
+say "one shared project $run/project"
+[ -z "$cases" ] || say "order $(printf '%s\n' "$cases" | case_names)"
+
+: > "$run/plan.txt"
+stopped=""
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  name="$(case_name "$file")"
+  if [ -n "$stopped" ]; then
+    printf 'stopped\t%s\t%s\n' "$name" "the run stopped after $stopped" >> "$run/plan.txt"
+    continue
+  fi
+  printf 'case\t%s\t\n' "$name" >> "$run/plan.txt"
+  run_case "$file" "$run" "$bee" "$repo" "$python"
+  if ! left_behind "$python" "$bee" "$run" > "$run/results/$name.left"; then
+    stopped="$name"
+  fi
+done <<< "$cases"
+
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  name="$(case_name "$file")"
+  if [ "$without_exceptions" -eq 1 ]; then
+    printf 'exception\t%s\t%s\n' "$name" "$(exception_reason "$file")" >> "$run/plan.txt"
+  elif [ -n "$stopped" ]; then
+    printf 'stopped\t%s\t%s\n' "$name" "the run stopped after $stopped" >> "$run/plan.txt"
+  else
+    printf 'case\t%s\t\n' "$name" >> "$run/plan.txt"
+    run_case "$file" "$run" "$bee" "$repo" "$python"
+    left_behind "$python" "$bee" "$run" > "$run/results/$name.left" || stopped="$name"
+  fi
+done <<< "$exceptions"
+
+judge_results "$python" "$run"
+status=$?
+say "$(($(date +%s) - started)) seconds"
+exit "$status"

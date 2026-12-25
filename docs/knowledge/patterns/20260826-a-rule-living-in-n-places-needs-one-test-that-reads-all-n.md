@@ -8,11 +8,11 @@ bee:
   id: pattern-20260826-a-rule-living-in-n-places-needs-one-test-that-reads-all-n
   lifecycle: active
   areas: [verify-pipeline, doctrine-layer]
-  sources: ["role-surface-cleanup rsc-2, 2026-08-25 — proof_gate's parity test went red the moment CI gained --no-fail-fast without commands.test moving in the same change", "packages/bee-rs/crates/bee/tests/proof_gate.rs (ci_runs_the_declared_test_command_and_adds_no_flags_to_it)"]
+  sources: ["role-surface-cleanup rsc-2, 2026-08-25 — proof_gate's parity test went red the moment CI gained --no-fail-fast without commands.test moving in the same change"]
   polarity: practice
   critical: false
-  evidence: exercised
-  evidence_ref: "proof_gate.rs pins both workflows' cargo test invocation byte-for-byte against .bee/config.json commands.test; observed failing red on a workflow-only edit before it reached main, 2026-08-25"
+  evidence: present
+  evidence_ref: the test that compared both workflows with .bee/config.json commands.test was removed on 2026-12-25; no check compares them now
 ---
 
 # A rule living in N places needs one test that reads all N
@@ -22,7 +22,8 @@ The declared test command lives in three files: `.bee/config.json`
 `.github/workflows/windows.yml`. Adding `--no-fail-fast` to the two workflows
 alone produced a red test within one suite run — before the drift ever reached
 main — because `proof_gate.rs` reads all three surfaces and diffs them
-byte-for-byte.
+byte-for-byte. That test was removed on 2026-12-25 (decision 3c8f8828), so no
+automatic check compares the three surfaces now. Compare them by hand.
 
 That is the pattern, and it earned its keep on first contact:
 

@@ -11,10 +11,10 @@ bee:
   sources: [".bee/cells/archive/auto-wait-mark/awm-2.json", "original feature: auto-wait-mark"]
   polarity: pitfall
   critical: true
-  evidence: wired
-  evidence_ref: "packages/bee-rs/crates/bee/src/hooks/session_close/tests.rs (stop_reads_the_transcript_exactly_once_per_turn and a_late_perf_refresh_failure_still_reads_the_transcript_exactly_once — a cfg(test) thread-local in reads.rs logs every path read_jsonl is called with, so the assertion counts reads instead of inspecting outcomes)"
-  signature_kind: "behavioral"
-  regression_test: "stop_reads_the_transcript_exactly_once_per_turn"
+  evidence: present
+  evidence_ref: the two unit tests that counted the transcript reads of one stop event were removed on 2026-12-25; no check counts them now
+  signature_kind: unguarded
+  unguarded_reason: "the test that counted transcript reads of one stop event was removed, and no core case can count file reads"
 ---
 
 # A "never do X twice" constraint is invisible to a suite that only asserts outcomes

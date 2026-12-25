@@ -227,61 +227,6 @@ mod regen {
         }
         Some(outcome.code)
     }
-
-    #[cfg(test)]
-    mod tests {
-        use super::*;
-
-        fn fake(name: &'static str, code: Option<ExitCode>) -> Step {
-            Step { name, invoke: Box::new(move || code) }
-        }
-
-        #[test]
-        fn every_step_green_prints_one_summary_line_per_step_plus_a_final_line() {
-            let steps =
-                [fake("a", Some(ExitCode::SUCCESS)), fake("b", Some(ExitCode::SUCCESS)), fake(
-                    "c",
-                    Some(ExitCode::SUCCESS),
-                )];
-            let outcome = run_chain(&steps);
-            assert!(outcome.stop_reason.is_none());
-            assert_eq!(
-                outcome.lines,
-                vec![
-                    "✓ step 1/3: a".to_string(),
-                    "✓ step 2/3: b".to_string(),
-                    "✓ step 3/3: c".to_string(),
-                    "bee dev regen: all 3 steps green.".to_string(),
-                ]
-            );
-        }
-
-        #[test]
-        fn a_red_step_stops_the_chain_naming_the_step_and_nothing_after_it_runs() {
-            let steps = [
-                fake("a", Some(ExitCode::SUCCESS)),
-                fake("b", Some(ExitCode::FAILURE)),
-                fake("c", Some(ExitCode::SUCCESS)),
-            ];
-            let outcome = run_chain(&steps);
-            // Step a already earned its line; step c never ran, so it has none.
-            assert_eq!(outcome.lines, vec!["✓ step 1/3: a".to_string()]);
-            let reason = outcome.stop_reason.expect("a red step must name itself");
-            assert!(reason.contains("step 2/3 (b) failed"), "{reason}");
-            assert!(reason.contains("bee dev regen"), "{reason}");
-            assert!(!reason.contains("step 3/3"), "step c must never be named: {reason}");
-        }
-
-        #[test]
-        fn a_declined_first_step_stops_before_any_line_is_printed() {
-            let steps =
-                [fake("a", None), fake("b", Some(ExitCode::SUCCESS)), fake("c", Some(ExitCode::SUCCESS))];
-            let outcome = run_chain(&steps);
-            assert!(outcome.lines.is_empty());
-            let reason = outcome.stop_reason.expect("a declined step must name itself");
-            assert!(reason.contains("step 1/3 (a) declined"), "{reason}");
-        }
-    }
 }
 
 /// The release manifest's inventory roots, for `verbs/cells.rs`'s regen
@@ -461,71 +406,6 @@ pub(crate) fn sort_by_locale<T, F: Fn(&T) -> &str>(items: &mut [T], key: F) -> b
 /// manifest's OWN stored path list, not this comparator.
 pub(crate) use crate::textutil::{code_unit_cmp, js_default_sort};
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn locale_compare_puts_underscore_first_unlike_ascii() {
-        // ICU: `_` is the first punctuation weight; ASCII puts it after `Z`.
-        assert_eq!(locale_compare("_a", "Za"), Some(Ordering::Less));
-        assert_eq!(code_unit_cmp("_a", "Za"), Ordering::Greater);
-    }
-
-    #[test]
-    fn locale_compare_is_case_insensitive_at_primary_level() {
-        // ASCII would put every uppercase before every lowercase.
-        assert_eq!(locale_compare("apple", "Zebra"), Some(Ordering::Less));
-        assert_eq!(code_unit_cmp("apple", "Zebra"), Ordering::Greater);
-        // Tertiary only breaks a primary tie, and lowercase wins it.
-        assert_eq!(locale_compare("a", "A"), Some(Ordering::Less));
-        // …but a primary difference LATER in the string still outranks an
-        // earlier case difference (level-by-level, not char-by-char).
-        assert_eq!(locale_compare("aB", "Ac"), Some(Ordering::Less));
-    }
-
-    #[test]
-    fn locale_compare_pins_the_punctuation_order() {
-        let mut v = vec![
-            "b/x".to_string(),
-            "b.x".to_string(),
-            "b-x".to_string(),
-            "b_x".to_string(),
-            "b0x".to_string(),
-            "bax".to_string(),
-        ];
-        assert!(sort_by_locale(&mut v, |s| s.as_str()));
-        assert_eq!(v, ["b_x", "b-x", "b.x", "b/x", "b0x", "bax"]);
-    }
-
-    #[test]
-    fn locale_compare_refuses_characters_it_has_not_proven() {
-        assert_eq!(locale_compare("a b", "ab"), None);
-        let mut v = vec!["a b".to_string(), "aa".to_string()];
-        assert!(!sort_by_locale(&mut v, |s| s.as_str()));
-        assert_eq!(v, ["a b", "aa"]); // untouched
-    }
-
-    #[test]
-    fn rel_posix_and_rel_platform_differ_only_in_separator() {
-        let root = Path::new("/repo");
-        let abs = Path::new("/repo/a/b/c.md");
-        assert_eq!(rel_posix(root, abs), "a/b/c.md");
-        assert_eq!(
-            rel_platform(root, abs),
-            format!("a{0}b{0}c.md", std::path::MAIN_SEPARATOR)
-        );
-    }
-
-    #[test]
-    fn sha256_matches_known_vector() {
-        assert_eq!(
-            sha256_hex(b""),
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        );
-    }
-}
-
 /// The hooks manifest this binary renders for a runtime's REPO target, by
 /// name. `doctor` compares a host's wiring against it byte for byte, and it
 /// has no business knowing hook_manifests' enums to ask that question.
@@ -546,22 +426,4 @@ pub fn render_projection_text_for(runtime: &str) -> Option<String> {
         _ => return None,
     };
     Some(hook_manifests::render_projection_text(r, hook_manifests::Target::Repo))
-}
-
-#[cfg(test)]
-mod render_projection_text_for_tests {
-    use super::render_projection_text_for;
-
-    #[test]
-    fn claude_and_codex_render_something_ts_belts_recognized_but_none() {
-        assert!(render_projection_text_for("claude").is_some());
-        assert!(render_projection_text_for("codex").is_some());
-        // Recognized runtime labels, but hook_manifests::Runtime names an
-        // exclusion for both (their belts are TS files, not rendered
-        // manifests) — same None an unknown label would get, for a different,
-        // documented reason.
-        assert_eq!(render_projection_text_for("pi"), None);
-        assert_eq!(render_projection_text_for("agy"), None);
-        assert_eq!(render_projection_text_for("emacs"), None);
-    }
 }

@@ -12,7 +12,7 @@ bee:
   authoritative_for: "discovery-wayfinding: pre-shaping discovery maps, their tickets, and their activation surfaces"
   owns.code: [packages/bee-rs/crates/bee/src/verbs/discovery.rs]
   owns.skills: [skills/bee-wayfinding/*]
-  owns.tests: [packages/bee-rs/crates/bee/tests/discovery_verbs.rs]
+  owns.tests: []
   anchors: [packages/bee-rs/crates/bee/src/verbs/discovery.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, skills/bee-wayfinding/SKILL.md, skills/bee-wayfinding/references/wayfinding-reference.md, skills/bee-shaping/references/gray-area-probes.md, skills/bee-wayfinding/, skills/bee-shaping/SKILL.md]
   verified_at: 2026-11-15
   verified_commit: a963c71a41249647b5aa15a64118f007f39c4c67

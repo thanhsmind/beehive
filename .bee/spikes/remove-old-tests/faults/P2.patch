@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs
+@@ -752,7 +752,7 @@
+     out.stdout
+         .unwrap_or_default()
+         .split('\u{0}')
+-        .any(|body| body.lines().any(|line| js_trim(line) == trailer))
++        .any(|body| body.lines().any(|line| js_trim(line).starts_with(&trailer)))
+ }
+ 
+ // ─── FULL-door topology (wf-1) ──────────────────────────────────────────────

@@ -1355,10 +1355,11 @@ pub(crate) fn run_merge_with_caller(
     // refuses (rather than guesses) on an invalid config value.
     let cleanup = resolve_cleanup_on_merge(&main_root, cleanup_flag, no_cleanup_flag)?;
 
-    if let Err(message) = full_suite::check(&main_root, &id, full_suite_waiver.as_deref()) {
-        return Some(ctx.fail(&message));
-    }
-    if let Err(message) = ci_door::check(&main_root, &id) {
+    let old_doors = || {
+        full_suite::check(&main_root, &id, full_suite_waiver.as_deref())?;
+        ci_door::check(&main_root, &id)
+    };
+    if let Err(message) = acceptance_door::check(&main_root, &id, old_doors) {
         return Some(ctx.fail(&message));
     }
 

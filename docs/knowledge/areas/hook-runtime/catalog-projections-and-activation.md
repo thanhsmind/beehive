@@ -11,7 +11,7 @@ bee:
   decisions: ["codex-hook-state-parity D1-D3, D8-D13", "codex-runtime-parity D1, D2", d91a8398-2d63-426b-a133-341568453200, "opencode-support D1, D2, D5, D6", opencode-250-registry D1-D4, "pi-support D1, D2, D3, D4 (named deviation), D5", "pi-beehive D1, D2, D6, D7", remove-opencode D2, 1edd8a90, b1a26071, 663c642e, 8d8ac85f, "c47fa930 (pi-worktree-session-relocation D1 — active-session replacement, no cwd mutation)", 1f947417 (pi-worktree-session-relocation D2 — forkFrom and switchSession), 85d85ede (pi-worktree-session-relocation D3 — CLI transition intent and Pi harness action), "0b4ff55b (pi-worktree-session-relocation D4 — enter after creation, exit before merge, no exit deletion)", 538c723d (pi-worktree-session-relocation D5 — zero-mutation worktree enter command for existing grant), 113e9f2c (pi-worktree-session-relocation D6 — Pi queues relocation until agent_settled)]
   sources: ["codex-hook-state-parity cells 2, 3, 5 (paired Codex subagent audit, package authority, exclusive hook-source arbitration, and fresh-host handler delivery; capped traces and reports, 2026-07-16)", "codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", "codex-native-runtime-v2 cnr2-2 (state-sync trigger extended at the generator sources to both runtimes' plan tools)", "opencode-support cells oc-2, oc-3, oc-6, oc-8, oc-9, oc-10 (OpenCode's own guard belt: live-proved throw-blocking, the apply_patch/lsp/list coverage-gate closures, and exit-0 repair/ask verdict honoring; capped traces in .bee/cells/, evidence in docs/history/opencode-support/discovery.md, 2026-08-11)", "opencode-support cell oc-12 (live nested-dispatch proof: the belt engaged correctly on a real cross-session hold and a real concurrent-worker git guard, and surfaced the session-identity gap named below; trace .bee/cells/archive/opencode-support/oc-12.json)", "opencode-support cell oc-13 (bee onboard --apply installs the belt; this concept's own Pointers correction landed in passing; trace .bee/cells/archive/opencode-support/oc-13.json)", "docs/specs/hook-runtime.md#B5", "docs/specs/hook-runtime.md#B6", "docs/specs/hook-runtime.md#R1", "docs/specs/hook-runtime.md#R6", "docs/specs/hook-runtime.md#E4", "docs/specs/hook-runtime.md#E5", "docs/specs/hook-runtime.md#E7", "docs/specs/hook-runtime.md#P3", "pi-support cell pis-1 (the Pi belt itself: .pi/extensions/bee-guard/, entry index.ts, enumerated tool map with fail-safe unknown-tool routing, per-call passivity, model-guard named exclusion; commit 9a36fe28, 2026-08-29)", "pi-support cell pis-2 (the pi dispatch door: DISPATCH_RUNTIMES/RUNTIMES widened, the pi_requires_herding refusal helper, the \"pi\" => None label arm, the hook_manifests.rs named exclusion extended to Pi, onboard copy_pi_extension; commit 954e6d3c, 2026-08-29)", "pi-beehive cells pib-1..pib-4, pib-6 (the Pi belt reaches per-event parity: the two passive measurement checkpoints wired, session-close fired at turn end, compaction boundary and shutdown with a reason filter, the continuation verdict enforced behind a shape gate, and the advisory-gap coverage gate generalised over both hand-authored belts with comment-stripped derivations; commits 5bb29c38, fe1b670d, 860f07a5, 7e831404, 8276f6cb, cd940171, 2026-09-02)", docs/history/pi-worktree-session-relocation/CONTEXT.md and plan.md]
   authoritative_for: "hook-runtime: the catalog of record, projection parity, and checkpoint activation"
-  anchors: [packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee/hooks/hooks.json, packages/bee/hooks/claude-hooks.json, .claude-plugin/plugin.json, .pi/extensions/bee-guard/, .agents/skills, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs]
+  anchors: [packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee/hooks/hooks.json, packages/bee/hooks/claude-hooks.json, .claude-plugin/plugin.json, .pi/extensions/bee-guard/, .agents/skills, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs]
   verified_at: 2026-11-10
   verified_commit: 471430df16c5b9bc6af2a3f891ee1180729d1916
 ---
@@ -245,7 +245,9 @@ recovery.
   runtime stays and runs (remove-opencode D2). The parity test lives in
   `belt_parity_contracts.rs`, carries no ignore mark, and covers Claude, Codex
   and Pi. The reason: while the OpenCode suite was parked, the parity test
-  inside it was parked too, so it hid the other three runtimes.
+  inside it was parked too, so it hid the other three runtimes. The owner removed
+  that test on 2026-12-25 (decision 3c8f8828). No automatic check compares the
+  runtimes now; core `K1-pi-and-agy` covers only the Pi and agy refusals.
 
 ## Edge Cases Settled
 
@@ -305,7 +307,7 @@ recovery.
   read against, and the disposition of every Pi extension-API change since,
   live in [the Pi version pin and capability audit](pi-version-pin-and-capability-audit.md). The model-guard exclusion is commented at the top of
   `index.ts` and asserted by name in the belt parity test
-  (`belt_parity_contracts.rs`), which derives the Pi rows from the TS source. The belt folder grew a
+  (`belt_parity_contracts.rs`), which derives the Pi rows from the TS source (removed 2026-12-25; no automatic check asserts the exclusion now). The belt folder grew a
   SECOND job with pi-result-mailbox: beside the guard routing it runs the
   result-inbox drain (`result-inbox.ts`, registered from `session_start` in
   `events.ts`, never at load time), so the same projection-shaped folder now
@@ -325,10 +327,11 @@ recovery.
   markers from shell tool results, deferring relocation until `agent_settled`, and
   executing session replacement via `SessionManager.forkFrom` and
   `ctx.switchSession` (contracts proven in
-  `packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs`, including end-to-end
+  the removed `pi_plugin_contracts.rs`, including end-to-end
   lifecycle parity test `pi_lifecycle_end_to_end_onboarded_repo_parity` covering session
   identity, early write denial, gate packet preview, intent anchor and purpose retention,
-  replayable proof, and concurrent herding allocations). Onboarding ships the
+  replayable proof, and concurrent herding allocations; all removed 2026-12-25,
+  and only the refusals have a check now, in core `K1-pi-and-agy`). Onboarding ships the
   belt from this checkout's own tree via the `copy_pi_extension` step
   (`onboard/apply.rs`, `onboard/plan.rs`).
   The belt file grew a FOURTH capability with pi-worker-surface (`6b7e8f49`,
@@ -365,11 +368,14 @@ recovery.
   returns exit 0. The row's hook must stay `write-guard`: the Pi belt suite
   (`pi_plugin_contracts.rs`) fails any routed pair whose blocking
   destination is anything else, which is also what keeps model-guard a named
-  exclusion here.
+  exclusion here. That suite was removed on 2026-12-25; no automatic check
+  refuses another destination now.
 <!-- /bee:not-a-deferral -->
 - Pi belt proofs:
-  `packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs` holds the tool
+  the removed `pi_plugin_contracts.rs` holds the tool
   routing and the deny, crash and missing-binary cases, and the fail-not-skip
   opt-out (R28) is `BEE_PI_SUITE_ALLOW_SKIP`.
-  `packages/bee-rs/crates/bee/tests/belt_parity_contracts.rs` holds the parity
-  run and the advisory-gap gate (R46).
+  the removed `belt_parity_contracts.rs` holds the parity
+  run and the advisory-gap gate (R46). Both suites were removed on 2026-12-25.
+  Core `K1-pi-and-agy` covers the deny and missing-binary cases; no automatic
+  check covers the routing table, the parity run or the advisory-gap gate.

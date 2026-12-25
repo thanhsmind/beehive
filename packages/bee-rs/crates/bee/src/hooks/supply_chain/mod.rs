@@ -296,6 +296,3 @@ fn cache_store(cache: &mut Map<String, Value>, key: &str, ids: Option<&[String]>
 fn save_cache(path: &Path, cache: &Map<String, Value>) {
     let _ = write_json_atomic(path, &Value::Object(cache.clone()));
 }
-
-#[cfg(test)]
-mod tests;

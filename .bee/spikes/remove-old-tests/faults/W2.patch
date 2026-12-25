@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs
+@@ -425,7 +425,7 @@
+     // HEAD's only reflog is `.git/worktrees/<id>/logs/HEAD`, gone with the
+     // directory and immediately gc-eligible. A mismatch is logged as the
+     // keep-reason itself, never silently resolved either way.
+-    match current_branch(&worktree_root) {
++    match current_branch(&worktree_root).or_else(|| Some(branch.clone())) {
+         None => {
+             return kept(format!(
+                 "{} is on a detached HEAD — its only reflog dies with the directory; keeping.",

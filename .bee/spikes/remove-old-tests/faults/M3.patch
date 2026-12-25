@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs
+@@ -655,7 +655,7 @@
+     // for the bookkeeping auto-commit's docs/history/<feature> scope.
+     let expected_branch = identity.feature.as_ref().map(|f| format!("wt/{f}"));
+     let branch_ok = match &expected_branch {
+-        Some(expected) => branch == *expected,
++        Some(_) => wt_branch_shaped(&branch),
+         None => wt_branch_shaped(&branch),
+     };
+     if !branch_ok {

@@ -74,27 +74,78 @@ pub const REF_CI: &str = "ci:";
 pub const REF_ARTIFACT: &str = "artifact:";
 pub const REF_RERUN: &str = "rerun:";
 
-pub const R_UNKNOWN_SCHEMA: &str = "unknown_schema_version";
-pub const R_DANGLING_EVIDENCE: &str = "dangling_evidence";
-pub const R_EVIDENCE_MISSING: &str = "evidence_missing";
-pub const R_CRITERIA_CHANGED: &str = "criteria_changed_since_lock";
-pub const R_IDENTITY_MISMATCH: &str = "identity_mismatch";
-pub const R_SELF_REPORTED: &str = "self_reported";
-pub const R_UNTRUSTED: &str = "untrusted_executor";
-pub const R_WRONG_REVISION: &str = "wrong_revision";
-pub const R_NO_EXPECTED_REVISION: &str = "no_expected_revision";
-pub const R_TEST_RED: &str = "test_red";
-pub const R_ZERO_TESTS: &str = "zero_tests";
-pub const R_CI_FAILED: &str = "ci_failed";
-pub const R_CI_CANCELLED: &str = "ci_cancelled";
-pub const R_CI_MISSING: &str = "ci_missing";
-pub const R_CI_REQUIREMENT_LOWERED: &str = "ci_requirement_lowered";
-pub const R_CI_PENDING: &str = "ci_pending";
-pub const R_DIGEST_MISMATCH: &str = "artifact_digest_mismatch";
-pub const R_RERUN_FAILED: &str = "rerun_failed";
-pub const R_STALE_RESULT: &str = "stale_result";
-pub const R_OPEN_P1: &str = "open_p1_review";
-pub const R_NO_REQUIRED: &str = "no_required_criteria";
+macro_rules! reason_codes {
+    ($($name:ident => $variant:ident $code:literal,)+) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Reason {
+            $($variant,)+
+        }
+
+        impl Reason {
+            pub fn parse(code: &str) -> Option<Reason> {
+                match code {
+                    $($code => Some(Reason::$variant),)+
+                    _ => None,
+                }
+            }
+        }
+
+        $(pub const $name: &str = $code;)+
+    };
+}
+
+reason_codes! {
+    R_UNKNOWN_SCHEMA => UnknownSchema "unknown_schema_version",
+    R_DANGLING_EVIDENCE => DanglingEvidence "dangling_evidence",
+    R_EVIDENCE_MISSING => EvidenceMissing "evidence_missing",
+    R_CRITERIA_CHANGED => CriteriaChanged "criteria_changed_since_lock",
+    R_IDENTITY_MISMATCH => IdentityMismatch "identity_mismatch",
+    R_SELF_REPORTED => SelfReported "self_reported",
+    R_UNTRUSTED => Untrusted "untrusted_executor",
+    R_WRONG_REVISION => WrongRevision "wrong_revision",
+    R_NO_EXPECTED_REVISION => NoExpectedRevision "no_expected_revision",
+    R_TEST_RED => TestRed "test_red",
+    R_ZERO_TESTS => ZeroTests "zero_tests",
+    R_CI_FAILED => CiFailed "ci_failed",
+    R_CI_CANCELLED => CiCancelled "ci_cancelled",
+    R_CI_MISSING => CiMissing "ci_missing",
+    R_CI_REQUIREMENT_LOWERED => CiRequirementLowered "ci_requirement_lowered",
+    R_CI_PENDING => CiPending "ci_pending",
+    R_DIGEST_MISMATCH => DigestMismatch "artifact_digest_mismatch",
+    R_RERUN_FAILED => RerunFailed "rerun_failed",
+    R_STALE_RESULT => StaleResult "stale_result",
+    R_OPEN_P1 => OpenP1 "open_p1_review",
+    R_NO_REQUIRED => NoRequired "no_required_criteria",
+    R_CASE_NOT_RUN => CaseNotRun "case_not_run",
+    R_CASE_SKIPPED => CaseSkipped "case_skipped",
+    R_CASE_FAILED => CaseFailed "case_failed",
+    R_RUNNER_ERROR => RunnerError "runner_error",
+    R_RUNNER_TIMEOUT => RunnerTimeout "runner_timeout",
+    R_WRONG_CRITERIA_REVISION => WrongCriteriaRevision "wrong_criteria_revision",
+    R_WRONG_EVIDENCE_KIND => WrongEvidenceKind "wrong_evidence_kind",
+    R_SUPERSEDED => Superseded "superseded_candidate",
+    R_NO_CANDIDATE => NoCandidate "no_candidate",
+    R_UNSTABLE => Unstable "unstable_result",
+    R_CONFLICTING => Conflicting "conflicting_results",
+    R_CRITERIA_UNCONFIRMED => CriteriaUnconfirmed "criteria_change_unconfirmed",
+    R_RECORD_CHANGED => RecordChanged "run_record_changed",
+    R_RECORD_MISSING => RecordMissing "run_record_missing",
+    R_REVOKED => Revoked "revoked",
+    R_NOT_VERIFIED => NotVerified "not_verified",
+    R_UAT_PENDING => UatPending "uat_pending",
+    R_UAT_DECLINED => UatDeclined "uat_declined",
+}
+
+pub const REF_RUN: &str = "acceptance-run:";
+pub const CRITERIA_REVISION: &str = "criteria_revision";
+pub const CURRENT_CANDIDATE: &str = "current_candidate";
+pub const RELEASE: &str = "release";
+pub const HISTORY: &str = "history";
+pub const REFUSED_RESULTS: &str = "refused_results";
+pub const CASES: &str = "cases";
+pub const CASE: &str = "case";
+pub const CI_CHECKS: &str = "ci_checks";
+pub const RUN_ID: &str = "run_id";
 
 pub const EXIT_CODE: &str = "exit_code";
 pub const RAN: &str = "ran";

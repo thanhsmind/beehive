@@ -290,7 +290,7 @@ explicit null counts, because a written key means the operator knows the
 vocabulary, and a present-but-null name resolves Budget at its own slot rather
 than falling through (role-edge-hardening D1). The boundary is pinned by a
 test proven to fail under the exact mutation the r2 review said the suite
-would miss.
+would miss. That test was removed on 2026-12-25; no automatic check holds the boundary now.
 
 Three more edges hardened by the same decision and by role-surface-cleanup D1:
 the ordered list never repeats a name, so the fall-through warn fires once per

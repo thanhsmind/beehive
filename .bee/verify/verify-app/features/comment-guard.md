@@ -66,8 +66,8 @@ Preconditions:
 - **Give the guard a code file to guard.** Run
   `printf 'fn f() {}\n' | control-bee put packages/bee-rs/crates/bee/src/x.rs`.
 - **Drive the refusal with a crafted hook payload.** The hook reads one JSON
-  object on stdin, exactly as `packages/bee-rs/crates/bee/tests/hook_contracts.rs`
-  (`a_comment_guard_deny_reaches_the_host_as_exit_two_on_stderr`) drives it. Run
+  object on stdin. The core case `K1-write-guard` sends such a payload and asserts
+  exit code 2 with `bee comment guard` on stderr. Run
   `printf '{"tool_name":"Edit","tool_input":{"file_path":"packages/bee-rs/crates/bee/src/x.rs","old_string":"fn f() {}","new_string":"// note\nfn f() {}"},"cwd":"<sandbox path>"}' | control-bee cli -- hook write-guard`.
   The `.exit` file holds `2`, stdout is EMPTY, and stderr opens with
   `bee comment guard denied this write:` naming

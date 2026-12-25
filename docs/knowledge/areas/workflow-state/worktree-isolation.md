@@ -121,7 +121,7 @@ checkout at all, nothing about this behavior changes today's write.
   folder, or anywhere else in the tree, is still found
   (`bee_tmp_skip_honors_platform_separator_paths`,
   `nested_checkout_outside_bee_tmp_is_still_found_alongside_skipped_tmp` in
-  `nested_checkout.rs`).
+  `nested_checkout.rs`; both removed, and no automatic check covers this skip).
 - R37 — A verification command that can run concurrently in two worktrees must
   keep mutable build artifacts inside the worktree it verifies. A shared Cargo
   target can serve an executable built from another checkout, so source review
@@ -229,4 +229,4 @@ checkout at all, nothing about this behavior changes today's write.
   control-root scoping), reports
   `docs/history/worktree-concurrency-guard/reports/`, and the Rust
   `hooks::write_guard` test suite (`tests.rs`, including the bidirectional
-  control-root-vs-root scoping proof).
+  control-root-vs-root scoping proof). That suite was removed on 2026-12-25; no automatic check covers the scoping now.

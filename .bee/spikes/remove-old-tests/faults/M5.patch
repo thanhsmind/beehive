@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs
+@@ -413,7 +413,7 @@
+     if let Some(feature) = identity.feature.as_deref() {
+         let dissent = crate::verbs::cells::feature_dissent_debt(main_root, feature)
+             .map_err(|_: crate::verbs::drivers::Delegate| MErr::Ex)?;
+-        if dissent.count > 0 {
++        if dissent.count > 1 {
+             let deferred = crate::verbs::cells::has_dissent_deferral_decision(main_root, feature)
+                 .map_err(|_: crate::verbs::drivers::Delegate| MErr::Ex)?;
+             if !deferred {

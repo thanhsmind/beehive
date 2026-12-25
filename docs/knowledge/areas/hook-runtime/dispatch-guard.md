@@ -263,6 +263,9 @@ decision auditable.
   `a_rendered_bee_agent_type_declares_its_own_tier`, `pinned_type_rule`,
   `a_generation_dispatch_names_its_agent_and_bee_build_is_allowed`,
   `marker_plus_param_agreement_rules`, `an_inferred_cli_tier_is_still_refused`.
+  These unit tests were removed on 2026-12-25. Core `K1-role-guards` covers only the plain refusals
+  (no tier, a role that is not configured, `general-purpose` for code). No automatic check covers the
+  type repair or the tier agreement rules.
 - Claude model-param allowlist advisor fold (B16, "Choice only"):
   `configured_model_set`, folding the resolved advisor model into the union.
   Evidence: cell cnt-7 (trace purged from .bee/cells/),

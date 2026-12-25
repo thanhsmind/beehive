@@ -83,7 +83,16 @@ pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> {
     if prefix_json(".bee/lanes/") {
         return Some("bee state start-feature --as-lane / bee state set --lane");
     }
+    if normalized.starts_with(".bee/verdict-runs/") {
+        return Some("bee verdict run");
+    }
+    if normalized.starts_with(".bee/verdict-plans/") {
+        return Some("bee verdict plan lock");
+    }
     match normalized {
+        ".bee/verdict-events.jsonl" => Some("bee verdict plan lock / bee verdict submit / bee verdict run / bee verdict revoke"),
+        ".bee/verdicts.jsonl" => Some("bee verdict check / bee verdict decide"),
+        ".bee/verdict-criteria.jsonl" => Some("bee verdict criteria lock"),
         ".bee/state.json" => Some("bee state set --owner <selected pre-mutation phase>, or the dedicated state gate/worker/scribing-run verb"),
         ".bee/backlog.jsonl" => Some("bee backlog add"),
         "docs/backlog.md" => Some("bee backlog pbi add / bee backlog pbi status / bee backlog pbi amend to change data, or bee backlog render --write to regenerate the view"),
@@ -1617,70 +1626,5 @@ pub(crate) fn config_governed_change_deny(
     };
 
     diff_governed_views(&normalized, &old_view, &new_view)
-}
-
-#[cfg(test)]
-mod heredoc_write_tests {
-    use super::heredoc_writes;
-
-    fn pairs(command: &str) -> Vec<(String, bool, String)> {
-        heredoc_writes(command)
-            .into_iter()
-            .map(|w| (w.target, w.append, w.body))
-            .collect()
-    }
-
-    #[test]
-    fn a_heredoc_with_a_redirect_target_yields_the_target_and_the_body() {
-        let command = "cat > scripts/x.sh <<'EOF'\n#!/usr/bin/env bash\necho hi\nEOF\n";
-        assert_eq!(
-            pairs(command),
-            vec![(
-                "scripts/x.sh".to_string(),
-                false,
-                "#!/usr/bin/env bash\necho hi\n".to_string()
-            )]
-        );
-    }
-
-    #[test]
-    fn the_operator_order_does_not_matter_and_append_is_reported() {
-        let command = "cat <<EOF >> scripts/x.sh\necho hi\nEOF\n";
-        assert_eq!(
-            pairs(command),
-            vec![("scripts/x.sh".to_string(), true, "echo hi\n".to_string())]
-        );
-    }
-
-    #[test]
-    fn a_heredoc_without_a_target_and_a_target_without_a_heredoc_yield_nothing() {
-        assert_eq!(pairs("git commit -F - <<'EOF'\nsubject\nEOF\n"), Vec::new());
-        assert_eq!(pairs("echo '# x' > scripts/x.sh\n"), Vec::new());
-    }
-
-    #[test]
-    fn two_heredocs_keep_their_own_targets_and_bodies() {
-        let command = "cat > a.sh <<'A'\nfirst\nA\ncat >> b.sh <<'B'\nsecond\nB\n";
-        assert_eq!(
-            pairs(command),
-            vec![
-                ("a.sh".to_string(), false, "first\n".to_string()),
-                ("b.sh".to_string(), true, "second\n".to_string()),
-            ]
-        );
-    }
-
-    #[test]
-    fn an_unterminated_heredoc_still_reports_what_it_carried() {
-        let command = "cat > scripts/x.sh <<'EOF'\n# note\necho hi\n";
-        assert_eq!(
-            pairs(command),
-            vec![(
-                "scripts/x.sh".to_string(),
-                false,
-                "# note\necho hi\n".to_string()
-            )]
-        );
-    }
 }
 

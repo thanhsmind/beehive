@@ -11,7 +11,7 @@ bee:
   decisions: [verify-parallel-runner, F4-D9]
   sources: ["contention-split cells cs-1/cs-2a/cs-2b/cs-3/cs-4 (locked tmp-swap render; traces in .bee/cells/, 2026-07-20)", "verify-parallel-runner (parallel pool, 2026-07-20, commit 6caceb4)", "hardening-1-7-10 cells 1710-1..1710-11 (2026-07-21 — session-id env scrubbing at both runner and bootstrap for hermetic local/CI parity; deterministic fs-barrier claim-race negative control, 10/10 both env modes; chmod-based write-failure simulations skip loudly under root; nested-clone isolation regression pins root resolution off the parent repo's git config)", "docs/specs/verify-pipeline.md#R4", "docs/specs/verify-pipeline.md#R5", "docs/specs/verify-pipeline.md#E2", "docs/specs/verify-pipeline.md#E3", "docs/specs/verify-pipeline.md#E4", "docs/specs/verify-pipeline.md#P5", "okf-integration-close-f4 cell f4-4 (the third identity variable — the agent-name prefix bee's own swarm rule mandates was manufacturing a false red in the coordination guards; trace in `.bee/cells/`, 2026-07-22)"]
   authoritative_for: "verify-pipeline: concurrency safety and hermetic runs"
-  anchors: [packages/bee-rs/crates/bee/tests/concurrency.rs, scripts/tests/, packages/bee-rs/crates/bee/src/devtools/skill_trees.rs]
+  anchors: [scripts/tests/, packages/bee-rs/crates/bee/src/devtools/skill_trees.rs]
   verified_at: 2026-08-16
   verified_commit: f87664cb054c489b8d5ad30139649540374a1fbc
 ---
@@ -97,13 +97,16 @@ place is `suite-topology-and-discovery.md`.
 
 ## Pointers (implementation)
 
-- Race and isolation proofs: `packages/bee-rs/crates/bee/tests/concurrency.rs`
+- Race and isolation proofs: the removed `concurrency.rs`
   — five ported oracles (`test_claim_race.mjs` → `one_claimant_wins_*`,
   `test_reservation_race.mjs` → `distinct_paths_*`/`one_reserver_wins_*`,
   `test_store_lock.mjs` → `store_lock_*`, `test_state_write_concurrency.mjs`
   → `a_concurrent_reader_never_sees_*`, `test_worktree_holds_race.mjs` →
   `every_mirrored_hold_survives_*`). The `scripts/tests/*.mjs` Node suites
   these ported are retired; no file under `scripts/tests/` exists anymore.
+  The Rust file was removed too, on 2026-12-25. Core `K4-claims-and-caps` now
+  races the claims, the reservations, the store lock and the atomic write; no
+  automatic check covers the mirrored holds.
 - `bee dev render-skill-trees` (`packages/bee-rs/crates/bee/src/devtools/skill_trees.rs`)
   still performs the locked tmp-swap render this concept describes; it has
   no dedicated native race-suite pointer of its own today (the retired

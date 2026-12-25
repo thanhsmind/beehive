@@ -1,0 +1,12 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs
+@@ -263,7 +263,8 @@
+     }
+ 
+     fn uat_approved_at(&self, sha: &str) -> Option<DateTime<Utc>> {
+-        let submitted = self.submit().filter(|s| s.revision == sha)?.at?;
++        self.submit().filter(|s| s.revision == sha)?;
++        let submitted = self.submits.iter().min_by_key(|s| s.seq)?.at?;
+         let approved = user_gate(self.root, self.locked.plan.feature.as_deref()?, UAT_GATE)?;
+         (approved > submitted).then_some(approved)
+     }

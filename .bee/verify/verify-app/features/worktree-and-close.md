@@ -191,8 +191,8 @@ Preconditions:
   Interactive extension command execution requires an interactive TUI context.
   If interactive TUI automation is absent in the driving environment (e.g. headless
   CI or non-interactive batch runners), record this environment limitation and
-  use the real-extension Node contract suite (`cargo test --test pi_plugin_contracts`)
-  as the explicit fallback. Never label that fallback `green:live` (it is `green:unit`).
+  report the relocation as not driven. No automatic check covers it:
+  `K1-pi-and-agy` calls only the tool-call handler of the extension.
 - **Proof.** Run `control-bee snapshot closed`. `git-log.txt` shows the merge
   commit, `cells/archive/demo-note/` holds the retired cell, and the `close`
   call's recorded `.out` file shows every door with `blocking: false`.

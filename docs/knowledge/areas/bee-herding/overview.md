@@ -13,7 +13,7 @@ bee:
   authoritative_for: "bee-herding: the four-role cockpit, its safety boundaries, and adoption"
   owns.code: [packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/herding/*, packages/bee-rs/crates/bee/src/herding/tmux.rs, packages/bee-rs/crates/fleet/src/backend/tmux.rs, packages/bee-rs/crates/fleet/src/screen.rs]
   owns.skills: [skills/bee-herding/*]
-  owns.tests: [packages/bee-rs/crates/fleet/tests/choreography.rs, packages/bee-rs/crates/fleet/tests/herdr_backend.rs, packages/bee-rs/crates/fleet/tests/tmux_backend.rs, packages/bee-rs/crates/fleet/tests/manifest_boundary.rs]
+  owns.tests: [packages/bee-rs/crates/fleet/tests/manifest_boundary.rs]
   anchors: [skills/bee-herding/references/route-prompt.md, skills/, .claude/skills, .agents/skills, skills/bee-herding/SKILL.md, packages/bee-rs/crates/bee/src/herding/control_loop.rs, skills/bee-herding/scripts/bootstrap-cockpit.sh, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/herding/notify.rs, packages/bee-rs/crates/bee/src/herding/pane_verbs.rs, packages/bee-rs/crates/fleet/src/backend/tmux.rs, packages/bee-rs/crates/fleet/src/screen.rs, skills/bee-herdr/SKILL.md]
   verified_at: 2026-11-10
   verified_commit: 471430df16c5b9bc6af2a3f891ee1180729d1916
@@ -313,8 +313,8 @@ helper `stall_word` in `herding.rs`.
   not among the live verbs and refuse by name; the manual `touch`/`rm` marker
   gesture is their only live form (see Data Dictionary). `status` is live
   (`herding.rs`, the `"status"` arm): enable state plus transport
-  `{ready, reason, pane_id, kind}`. Test coverage is inline:
-  the `#[cfg(test)] mod tests` block in `herding.rs`. The stall reason and the worktree
+  `{ready, reason, pane_id, kind}`. No automatic check covers
+  herding since 2026-12-25; its inline unit tests were removed. The stall reason and the worktree
   fingerprint are `stall_word`, `diff_frozen_secs`, `worktree_fingerprint` and the
   `stall_after_secs` knob reader in `herding.rs`; the notice goes through
   `append_message` in `packages/bee-rs/crates/bee/src/herding/notify.rs`.

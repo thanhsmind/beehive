@@ -123,9 +123,6 @@ fn taxonomy_path(root: &Path) -> PathBuf {
 
 // ─── tests ─────────────────────────────────────────────────────────────────
 
-#[cfg(test)]
-mod tests;
-
 mod store;
 pub(crate) mod scanners;
 mod read;

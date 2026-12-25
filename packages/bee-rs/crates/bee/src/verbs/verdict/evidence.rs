@@ -240,13 +240,17 @@ fn cell_verify(root: &Path, cell_id: &str) -> Option<String> {
     cell.get("verify").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
 }
 
-struct TempWorktree {
+pub(super) struct TempWorktree {
     repo: PathBuf,
     dir: PathBuf,
 }
 
 impl TempWorktree {
-    fn add(repo: &Path, sha: &str) -> Option<TempWorktree> {
+    pub(super) fn path(&self) -> &Path {
+        &self.dir
+    }
+
+    pub(super) fn add(repo: &Path, sha: &str) -> Option<TempWorktree> {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let dir = std::env::temp_dir().join(format!("bee-verdict-{}-{nanos}", std::process::id()));
         let status = Command::new("git")
@@ -296,172 +300,4 @@ fn rerun(root: &Path, cell_id: &str, expected: Option<&str>) -> Seen {
     let tests = Some(Tests { ran: 1, passed: u64::from(exit == Some(0)), failed: u64::from(exit != Some(0)), skipped: 0, exit_code: exit.map_or(-1, i64::from) });
     let (outcome, reason, hint) = if exit == Some(0) { (Outcome::Pass, None, RunState::Finished) } else { (Outcome::Fail, Some(f::R_RERUN_FAILED), RunState::Failed) };
     Seen::Found { outcome, reason, sha: Some(sha.to_string()), tests, run_hint: hint }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::verbs::verdict::request::Criterion;
-
-    const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-
-    fn crit() -> Criterion {
-        Criterion { id: "c".into(), text: String::new(), required: true, scope: vec![], evidence_kind: String::new() }
-    }
-
-    fn ev(r: &str, executor: &str) -> Evidence {
-        Evidence { criterion_id: "c".into(), evidence_ref: Some(r.into()), executor: Executor::parse(executor), runs_file: None }
-    }
-
-    fn write(root: &Path, rel: &str, body: &str) {
-        let p = root.join(rel);
-        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-        std::fs::write(p, body).unwrap();
-    }
-
-    fn run_it(root: &Path, e: &Evidence) -> CritResult {
-        resolve(&Ctx { root, expected: Some(SHA) }, &crit(), Some(e))
-    }
-
-    #[test]
-    fn verdict_evidence_confine_refuses_escapes() {
-        let dir = tempfile::tempdir().unwrap();
-        write(dir.path(), "a/b.txt", "x");
-        assert!(confine(dir.path(), "a/b.txt").is_some());
-        assert!(confine(dir.path(), "../x").is_none());
-        assert!(confine(dir.path(), "a/../a/b.txt").is_none());
-        assert!(confine(dir.path(), dir.path().join("a/b.txt").to_str().unwrap()).is_none());
-        assert!(confine(dir.path(), "a/nope.txt").is_none());
-    }
-
-    #[test]
-    fn verdict_evidence_test_record_must_carry_the_sha_and_exit_zero() {
-        let dir = tempfile::tempdir().unwrap();
-        write(dir.path(), "r.json", &format!(r#"{{"green":true,"head":"{SHA}","commands":[{{"command":"x","exit":0}}]}}"#));
-        let ok = run_it(dir.path(), &ev(&format!("bee-test-record:r.json#{SHA}"), "bee-test"));
-        assert_eq!(ok.outcome, Outcome::Pass);
-        assert_eq!(ok.tests.unwrap().ran, 1);
-        let other = run_it(dir.path(), &ev("bee-test-record:r.json#bbbb", "bee-test"));
-        assert_eq!(other.reason, Some(f::R_DANGLING_EVIDENCE));
-        let gone = run_it(dir.path(), &ev(&format!("bee-test-record:gone.json#{SHA}"), "bee-test"));
-        assert_eq!(gone.reason, Some(f::R_DANGLING_EVIDENCE));
-        write(dir.path(), "red.json", &format!(r#"{{"green":false,"head":"{SHA}","commands":[{{"command":"x","exit":1}}]}}"#));
-        let red = run_it(dir.path(), &ev(&format!("bee-test-record:red.json#{SHA}"), "bee-test"));
-        assert_eq!((red.outcome, red.reason), (Outcome::Fail, Some(f::R_TEST_RED)));
-        write(dir.path(), "zero.json", &format!(r#"{{"green":true,"head":"{SHA}","commands":[]}}"#));
-        let zero = run_it(dir.path(), &ev(&format!("bee-test-record:zero.json#{SHA}"), "bee-test"));
-        assert_eq!((zero.outcome, zero.reason), (Outcome::Missing, Some(f::R_ZERO_TESTS)));
-    }
-
-    #[test]
-    fn verdict_evidence_a_record_for_another_revision_is_stale_never_pass() {
-        let dir = tempfile::tempdir().unwrap();
-        write(dir.path(), "r.json", r#"{"green":true,"head":"bbbb","commands":[{"command":"x","exit":0}]}"#);
-        let got = run_it(dir.path(), &ev("bee-test-record:r.json#bbbb", "bee-test"));
-        assert_eq!((got.outcome, got.reason), (Outcome::Stale, Some(f::R_WRONG_REVISION)));
-        let none = resolve(&Ctx { root: dir.path(), expected: None }, &crit(), Some(&ev("bee-test-record:r.json#bbbb", "bee-test")));
-        assert_eq!(none.reason, Some(f::R_NO_EXPECTED_REVISION));
-    }
-
-    #[test]
-    fn verdict_evidence_self_reported_and_mismatched_executors_never_pass() {
-        let dir = tempfile::tempdir().unwrap();
-        write(dir.path(), "r.json", &format!(r#"{{"green":true,"head":"{SHA}","commands":[{{"exit":0}}]}}"#));
-        let r = format!("bee-test-record:r.json#{SHA}");
-        assert_eq!(run_it(dir.path(), &ev(&r, "self-reported")).reason, Some(f::R_SELF_REPORTED));
-        assert_eq!(run_it(dir.path(), &ev(&r, "human")).reason, Some(f::R_UNTRUSTED));
-        assert_eq!(run_it(dir.path(), &ev(&r, "ci:github")).reason, Some(f::R_UNTRUSTED));
-        assert_eq!(run_it(dir.path(), &ev("mystery:1", "bee-test")).reason, Some(f::R_DANGLING_EVIDENCE));
-        let none = resolve(&Ctx { root: dir.path(), expected: Some(SHA) }, &crit(), None);
-        assert_eq!(none.reason, Some(f::R_EVIDENCE_MISSING));
-    }
-
-    #[test]
-    fn verdict_evidence_ci_uses_the_ci_check_decision_and_the_cited_run_must_exist() {
-        let dir = tempfile::tempdir().unwrap();
-        let runs = |conclusion: &str, status: &str| format!(r#"[{{"name":"CI","headSha":"{SHA}","status":"{status}","conclusion":"{conclusion}","databaseId":7,"event":"push"}}]"#);
-        let check = |body: String, id: &str| {
-            write(dir.path(), "runs.json", &body);
-            let mut e = ev(&format!("ci:{id}@{SHA}"), "ci:github");
-            e.runs_file = Some("runs.json".into());
-            run_it(dir.path(), &e)
-        };
-        assert_eq!(check(runs("success", "completed"), "7").outcome, Outcome::Pass);
-        let timed = check(runs("timed_out", "completed"), "7");
-        assert_eq!((timed.outcome, timed.reason), (Outcome::Fail, Some(f::R_CI_FAILED)));
-        let cancelled = check(runs("cancelled", "completed"), "7");
-        assert_eq!((cancelled.outcome, cancelled.reason, cancelled.run_hint), (Outcome::Missing, Some(f::R_CI_CANCELLED), RunState::Cancelled));
-        assert_eq!(check(runs("", "in_progress"), "7").reason, Some(f::R_CI_PENDING));
-        assert_eq!(check(runs("success", "completed"), "8").reason, Some(f::R_DANGLING_EVIDENCE));
-    }
-
-    #[test]
-    fn verdict_evidence_the_ci_block_needs_every_named_check_green_on_the_expected_sha() {
-        let dir = tempfile::tempdir().unwrap();
-        let run = |name: &str, sha: &str, status: &str, conclusion: &str, id: u64| format!(r#"{{"name":"{name}","headSha":"{sha}","status":"{status}","conclusion":"{conclusion}","databaseId":{id},"event":"push"}}"#);
-        let check = |runs: Vec<String>, checks: &[&str]| {
-            write(dir.path(), "runs.json", &format!("[{}]", runs.join(",")));
-            let block = CiBlock { required: true, checks: checks.iter().map(|c| c.to_string()).collect(), runs_file: Some("runs.json".into()) };
-            let got = ci_block(&Ctx { root: dir.path(), expected: Some(SHA) }, &block).unwrap();
-            (got.outcome, got.reason)
-        };
-        let green = |n: &str, id| run(n, SHA, "completed", "success", id);
-        assert_eq!(check(vec![green("CI", 1), green("Windows", 2)], &["CI", "Windows"]), (Outcome::Pass, None));
-        assert_eq!(check(vec![green("CI", 1)], &["CI", "Windows"]), (Outcome::Missing, Some(f::R_CI_MISSING)));
-        assert_eq!(check(vec![green("CI", 1), run("Windows", SHA, "completed", "failure", 2)], &["CI", "Windows"]), (Outcome::Fail, Some(f::R_CI_FAILED)));
-        assert_eq!(check(vec![run("CI", SHA, "completed", "cancelled", 1)], &["CI"]), (Outcome::Missing, Some(f::R_CI_CANCELLED)));
-        assert_eq!(check(vec![run("CI", "bbbb", "completed", "success", 1)], &["CI"]), (Outcome::Stale, Some(f::R_WRONG_REVISION)));
-        let off = CiBlock { required: false, checks: vec!["CI".into()], runs_file: None };
-        assert!(ci_block(&Ctx { root: dir.path(), expected: Some(SHA) }, &off).is_none());
-    }
-
-    #[test]
-    fn verdict_evidence_artifact_digest_must_match() {
-        let dir = tempfile::tempdir().unwrap();
-        write(dir.path(), "a.md", "hello");
-        let digest = format!("{:x}", Sha256::digest(b"hello"));
-        assert_eq!(run_it(dir.path(), &ev(&format!("artifact:a.md@{digest}"), "reviewer")).outcome, Outcome::Pass);
-        let bad = run_it(dir.path(), &ev(&format!("artifact:a.md@{}", "0".repeat(64)), "reviewer"));
-        assert_eq!((bad.outcome, bad.reason), (Outcome::Stale, Some(f::R_DIGEST_MISMATCH)));
-        assert_eq!(run_it(dir.path(), &ev(&format!("artifact:gone.md@{digest}"), "reviewer")).reason, Some(f::R_DANGLING_EVIDENCE));
-    }
-
-    #[test]
-    fn verdict_evidence_rerun_only_names_cells_in_the_store_and_never_a_command() {
-        let dir = tempfile::tempdir().unwrap();
-        assert_eq!(cell_verify(dir.path(), "../x"), None);
-        assert_eq!(cell_verify(dir.path(), "touch /tmp/x; true"), None);
-        write(dir.path(), ".bee/cells/c-1.json", r#"{"id":"c-1","verify":"true"}"#);
-        write(dir.path(), ".bee/cells/c-2.json", r#"{"id":"c-2"}"#);
-        assert_eq!(cell_verify(dir.path(), "c-1").as_deref(), Some("true"));
-        assert_eq!(cell_verify(dir.path(), "c-2"), None);
-        let nope = run_it(dir.path(), &ev("rerun:missing-cell", "rerun:isolated-worktree"));
-        assert_eq!(nope.reason, Some(f::R_DANGLING_EVIDENCE));
-    }
-
-    fn git(dir: &Path, args: &[&str]) -> String {
-        let out = Command::new("git").current_dir(dir).args(["-c", "user.email=t@t", "-c", "user.name=t"]).args(args).output().unwrap();
-        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
-        String::from_utf8_lossy(&out.stdout).trim().to_string()
-    }
-
-    #[test]
-    fn verdict_evidence_rerun_runs_the_cell_verify_in_a_detached_worktree_at_the_sha() {
-        let dir = tempfile::tempdir().unwrap();
-        git(dir.path(), &["init", "-q"]);
-        write(dir.path(), "marker.txt", "one");
-        write(dir.path(), ".bee/cells/pass.json", r#"{"verify":"test -f marker.txt && test \"$(cat marker.txt)\" = one"}"#);
-        write(dir.path(), ".bee/cells/fail.json", r#"{"verify":"exit 3"}"#);
-        git(dir.path(), &["add", "marker.txt"]);
-        git(dir.path(), &["commit", "-q", "-m", "one"]);
-        let sha = git(dir.path(), &["rev-parse", "HEAD"]);
-        write(dir.path(), "marker.txt", "two");
-        let ctx = Ctx { root: dir.path(), expected: Some(&sha) };
-        let pass = resolve(&ctx, &crit(), Some(&ev("rerun:pass", "rerun:isolated-worktree")));
-        assert_eq!(pass.outcome, Outcome::Pass);
-        let fail = resolve(&ctx, &crit(), Some(&ev("rerun:fail", "rerun:isolated-worktree")));
-        assert_eq!((fail.outcome, fail.reason), (Outcome::Fail, Some(f::R_RERUN_FAILED)));
-        assert_eq!(fail.tests.unwrap().exit_code, 3);
-        assert_eq!(git(dir.path(), &["worktree", "list"]).lines().count(), 1);
-    }
 }

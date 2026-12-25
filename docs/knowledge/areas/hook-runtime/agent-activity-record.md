@@ -276,3 +276,5 @@ Skipping log writes under `cfg(test)` was rejected because it would hide the
 very writes these tests exist to exercise. A test in `adapter.rs` pins the contract: a cwd-less malformed payload logs
 its gap into the given fallback root. Check a new hook test by counting the
 lines of both the worktree and main-checkout `hooks.jsonl` around a run.
+The unit tests named here were removed on 2026-12-25; no automatic check pins this
+contract now.

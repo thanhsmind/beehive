@@ -13,7 +13,7 @@ bee:
   polarity: pitfall
   critical: true
   evidence: wired
-  evidence_ref: "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs (validate_new_cell calls assert_judge_obligation beside assert_regen_obligation; exercised end-to-end through the real `cells add` CLI door in packages/bee-rs/crates/bee/src/verbs/cells/tests.rs, jo-2)"
+  evidence_ref: packages/bee-rs/crates/bee/src/verbs/cells/validate.rs (validate_new_cell calls assert_judge_obligation beside assert_regen_obligation); the test of that door through cells add was removed on 2026-12-25
   signature_kind: "unguarded"
   unguarded_reason: "the lesson is a review habit of counting the live lane store and building fixtures from the measured shapes, and only the judge door's own tests exist, so nothing fails when a new guard ships with a one-record fixture"
 ---

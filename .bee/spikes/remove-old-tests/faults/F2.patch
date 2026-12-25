@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs
+@@ -8,7 +8,7 @@
+ const RECORD_RELATIVE: &str = ".bee/logs/test-results.json";
+ 
+ fn is_bookkeeping(path: &str) -> bool {
+-    path.starts_with(".bee/") || path.starts_with("docs/") || path.ends_with(".md")
++    path.starts_with(".bee/") || path.starts_with("docs/") || path.ends_with(".md") || path.ends_with(".json") || path.ends_with(".toml")
+ }
+ 
+ fn git_ok(cwd: &Path, args: &[&str]) -> Option<String> {

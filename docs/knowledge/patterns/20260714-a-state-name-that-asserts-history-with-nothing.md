@@ -14,7 +14,7 @@ bee:
   signature: is not settable directly — it is produced only by RECORDING a real scribing run
   signature_kind: signature
   signature_sample: is not settable directly — it is produced only by RECORDING a real scribing run
-  signature_source: "packages/bee-rs/crates/bee/src/verbs/state_group/store.rs:230"
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/state_group/store.rs:226"
 ---
 
 # A state name that ASSERTS history, with nothing checking it, becomes the shortcut

@@ -1,0 +1,11 @@
+--- a/scripts/install.sh
++++ b/scripts/install.sh
+@@ -366,7 +366,7 @@
+            && sha256_check want.txt >/dev/null 2>&1 ); then
+         chmod +x "$STATE_TMP_BIN/$PREBUILT_ASSET"
+         # Verified is not runnable: an old glibc on ARM Linux loads nothing.
+-        if "$STATE_TMP_BIN/$PREBUILT_ASSET" rs-info >/dev/null 2>&1; then
++        if [ -x "$STATE_TMP_BIN/$PREBUILT_ASSET" ]; then
+           BEE_BIN="$STATE_TMP_BIN/$PREBUILT_ASSET"
+           log "binary   $PREBUILT_TAG $PREBUILT_ASSET (checksum verified) — no build needed"
+         else

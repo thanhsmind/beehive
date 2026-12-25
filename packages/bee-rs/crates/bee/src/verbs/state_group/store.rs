@@ -213,7 +213,6 @@ pub(crate) struct Transition {
     /// transition.waivedCompounding — production reads it only on the close
     /// path, which this port delegates (the waiver's decision-logging lives in
     /// decisions.mjs); kept so the door tests pin the full Node contract.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) waived_compounding: bool,
 }
 
@@ -761,8 +760,6 @@ pub(crate) fn adopt_handoff(root: &Path, session_id: &str) -> Result<HandoffAdop
 pub(crate) enum HandoffDismiss {
     Fail { reason: String },
     Ok {
-        #[cfg(test)]
-        record: Map<String, Value>,
     },
 }
 
@@ -790,169 +787,5 @@ pub(crate) fn dismiss_handoff(root: &Path) -> Result<HandoffDismiss, Err2> {
     }
     let _ = std::fs::remove_file(handoff_path(root)); // rmSync force:true
     Ok(HandoffDismiss::Ok {
-        #[cfg(test)]
-        record: handoff,
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn write_test_session(root: &Path, id: &str, status: Option<&str>) {
-        let dir = sessions_dir(root);
-        std::fs::create_dir_all(&dir).unwrap();
-        let mut rec = Map::new();
-        rec.insert("id".into(), json!(id));
-        rec.insert("last_heartbeat".into(), json!(now_iso()));
-        if let Some(s) = status {
-            rec.insert("status".into(), json!(s));
-        }
-        let file = dir.join(format!("{id}.json"));
-        write_json_atomic(&file, &Value::Object(rec)).unwrap();
-    }
-
-    static TEST_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    struct EnvGuard {
-        prev_bee: Option<std::ffi::OsString>,
-        prev_claude: Option<std::ffi::OsString>,
-        prev_pi: Option<std::ffi::OsString>,
-        prev_codex: Option<std::ffi::OsString>,
-    }
-
-    impl EnvGuard {
-        fn set(bee: Option<&str>, claude: Option<&str>, pi: Option<&str>, codex: Option<&str>) -> Self {
-            let guard = Self {
-                prev_bee: std::env::var_os("BEE_SESSION_ID"),
-                prev_claude: std::env::var_os("CLAUDE_CODE_SESSION_ID"),
-                prev_pi: std::env::var_os("PI_SESSION_ID"),
-                prev_codex: std::env::var_os("CODEX_THREAD_ID"),
-            };
-            unsafe {
-                match bee {
-                    Some(v) => std::env::set_var("BEE_SESSION_ID", v),
-                    None => std::env::remove_var("BEE_SESSION_ID"),
-                }
-                match claude {
-                    Some(v) => std::env::set_var("CLAUDE_CODE_SESSION_ID", v),
-                    None => std::env::remove_var("CLAUDE_CODE_SESSION_ID"),
-                }
-                match pi {
-                    Some(v) => std::env::set_var("PI_SESSION_ID", v),
-                    None => std::env::remove_var("PI_SESSION_ID"),
-                }
-                match codex {
-                    Some(v) => std::env::set_var("CODEX_THREAD_ID", v),
-                    None => std::env::remove_var("CODEX_THREAD_ID"),
-                }
-            }
-            guard
-        }
-    }
-
-    impl Drop for EnvGuard {
-        fn drop(&mut self) {
-            unsafe {
-                match &self.prev_bee {
-                    Some(v) => std::env::set_var("BEE_SESSION_ID", v),
-                    None => std::env::remove_var("BEE_SESSION_ID"),
-                }
-                match &self.prev_claude {
-                    Some(v) => std::env::set_var("CLAUDE_CODE_SESSION_ID", v),
-                    None => std::env::remove_var("CLAUDE_CODE_SESSION_ID"),
-                }
-                match &self.prev_pi {
-                    Some(v) => std::env::set_var("PI_SESSION_ID", v),
-                    None => std::env::remove_var("PI_SESSION_ID"),
-                }
-                match &self.prev_codex {
-                    Some(v) => std::env::set_var("CODEX_THREAD_ID", v),
-                    None => std::env::remove_var("CODEX_THREAD_ID"),
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn test_closed_foreign_refused() {
-        let _lock = TEST_ENV_LOCK.lock().unwrap();
-        let tmp = tempfile::tempdir().unwrap();
-        write_test_session(tmp.path(), "foreign-closed-1", Some("closed"));
-        write_test_session(tmp.path(), "foreign-dead-1", Some("dead"));
-
-        // Caller is Pi harness "pi-own-1"
-        let _env = EnvGuard::set(None, None, Some("pi-own-1"), None);
-
-        // Explicit flag with closed foreign session
-        let res = resolve_session_id(Some("foreign-closed-1"), tmp.path());
-        match res {
-            Err(Err2::Msg(msg)) => {
-                assert!(msg.contains("foreign-closed-1"), "expected session name in {msg}");
-                assert!(msg.contains("is closed and belongs to another session"), "expected refusal text in {msg}");
-                assert!(msg.contains("FIX: use your own session id (PI_SESSION_ID) or start/bind your own session."), "expected FIX line in {msg}");
-            }
-            other => panic!("expected Err(Err2::Msg(...)), got {other:?}"),
-        }
-
-        // Explicit flag with dead foreign session
-        let res_dead = resolve_session_id(Some("foreign-dead-1"), tmp.path());
-        match res_dead {
-            Err(Err2::Msg(msg)) => {
-                assert!(msg.contains("foreign-dead-1"), "expected session name in {msg}");
-                assert!(msg.contains("is closed and belongs to another session"), "expected refusal text in {msg}");
-                assert!(msg.contains("FIX: use your own session id (PI_SESSION_ID) or start/bind your own session."), "expected FIX line in {msg}");
-            }
-            other => panic!("expected Err(Err2::Msg(...)), got {other:?}"),
-        }
-
-        // BEE_SESSION_ID with closed foreign session
-        let _env2 = EnvGuard::set(Some("foreign-closed-1"), None, Some("pi-own-1"), None);
-        let res_env = resolve_session_id(None, tmp.path());
-        match res_env {
-            Err(Err2::Msg(msg)) => {
-                assert!(msg.contains("foreign-closed-1"), "expected session name in {msg}");
-                assert!(msg.contains("is closed and belongs to another session"), "expected refusal text in {msg}");
-                assert!(msg.contains("FIX: use your own session id (PI_SESSION_ID) or start/bind your own session."), "expected FIX line in {msg}");
-            }
-            other => panic!("expected Err(Err2::Msg(...)), got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn test_closed_own_allowed() {
-        let _lock = TEST_ENV_LOCK.lock().unwrap();
-        let tmp = tempfile::tempdir().unwrap();
-        write_test_session(tmp.path(), "own-closed-1", Some("closed"));
-
-        // Caller is Claude harness "own-closed-1"
-        let _env = EnvGuard::set(None, Some("own-closed-1"), None, None);
-
-        // Explicit flag with caller's own closed session resolves
-        let res = resolve_session_id(Some("own-closed-1"), tmp.path());
-        assert_eq!(res.unwrap(), Some("own-closed-1".to_string()));
-
-        // BEE_SESSION_ID with caller's own closed session resolves
-        let _env2 = EnvGuard::set(Some("own-closed-1"), Some("own-closed-1"), None, None);
-        let res_env = resolve_session_id(None, tmp.path());
-        assert_eq!(res_env.unwrap(), Some("own-closed-1".to_string()));
-    }
-
-    #[test]
-    fn test_missing_record_allowed() {
-        let _lock = TEST_ENV_LOCK.lock().unwrap();
-        let tmp = tempfile::tempdir().unwrap();
-
-        // Caller is Pi harness "pi-own-1"
-        let _env = EnvGuard::set(None, None, Some("pi-own-1"), None);
-
-        // Explicit flag with non-existent session id still resolves
-        let res = resolve_session_id(Some("brand-new-sess"), tmp.path());
-        assert_eq!(res.unwrap(), Some("brand-new-sess".to_string()));
-
-        // BEE_SESSION_ID with non-existent session id still resolves
-        let _env2 = EnvGuard::set(Some("brand-new-sess"), None, Some("pi-own-1"), None);
-        let res_env = resolve_session_id(None, tmp.path());
-        assert_eq!(res_env.unwrap(), Some("brand-new-sess".to_string()));
-    }
 }

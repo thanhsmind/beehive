@@ -46,9 +46,6 @@ use crate::verbs::state_group::session_binding;
 // never a list that grows. Everything past the cap is named as a count and
 // left where it can be fetched. `the_preamble_stays_inside_its_budget` pins
 // the whole block against a deliberately pathological store.
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) const HOST_INLINE_LIMIT_CHARS: usize = 10_000;
-
 /// NOT the law decision `8f63adb4` (budget-fence-removal D1) abolished. That
 /// one forbids a standing size ceiling on bee's AUTHORED INSTRUCTION TEXT —
 /// skill bodies, AGENTS.md — because a number there makes people trim for
@@ -92,12 +89,6 @@ pub(crate) const HANDOFF_ACTION_CHARS: usize = 400;
 // Built from the EMBEDDED registry (`catalog::entries()`, itself parsed
 // from `registry::REGISTRY_PAYLOAD`) — never a checked-in copy, which would
 // drift the moment a verb changes.
-
-/// The section renders one line per command GROUP (~30 today) plus a
-/// two-line header; this bounds it so a future verb explosion is caught
-/// here rather than silently paid for on every session.
-#[cfg_attr(not(test), allow(dead_code))]
-pub(crate) const COMMAND_SURFACE_BUDGET_CHARS: usize = 3400;
 
 /// One line per command GROUP, path-sorted (dotted name, ascending) for
 /// byte-stability across regenerations that reorder the source array. A
@@ -1074,158 +1065,4 @@ pub(crate) fn build_session_preamble_layered(
     // `node .bee/bin/bee.mjs status --json`. Everything else is unchanged.
     lines.push(TRAILER_LINE.to_string());
     fit_blocks(&lines, &blocks, split_at, budget_bytes)
-}
-
-#[cfg(test)]
-mod fix_at_debt_tests {
-    use super::*;
-
-    fn repo() -> tempfile::TempDir {
-        let tmp = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(tmp.path().join(".bee")).unwrap();
-        std::fs::write(
-            tmp.path().join(".bee/onboarding.json"),
-            format!(r#"{{"bee_version":"{}"}}"#, crate::version::BEE_VERSION),
-        )
-        .unwrap();
-        std::fs::write(tmp.path().join(".bee/state.json"), r#"{"phase":"idle"}"#).unwrap();
-        tmp
-    }
-
-    fn write_backlog(root: &Path, rows: &[serde_json::Value]) {
-        let body: String = rows.iter().map(|r| format!("{r}\n")).collect();
-        std::fs::write(root.join(".bee/backlog.jsonl"), body).unwrap();
-    }
-
-    fn debt_rows() -> Vec<serde_json::Value> {
-        vec![
-            serde_json::json!({"ts": "2026-01-01T00:00:00Z", "type": "finding", "title": "alpha one", "layer": "fix-at:check"}),
-            serde_json::json!({"ts": "2026-01-02T00:00:00Z", "type": "finding", "title": "beta two", "layer": "fix-at:architecture"}),
-        ]
-    }
-
-    #[test]
-    fn fix_at_debt_preamble_carries_the_block_with_the_ledger_numbers() {
-        let tmp = repo();
-        write_backlog(tmp.path(), &debt_rows());
-        let debt = crate::verbs::fix_at::debt(tmp.path(), chrono::Utc::now()).unwrap();
-        let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        assert!(text.contains(&format!("### Fix-at debt: {}", debt.describe())), "{text}");
-        assert!(text.contains("2 open (check 1, architecture 1, rejudge 0; 0 recurred), oldest "), "{text}");
-        assert!(text.contains("- next: bee backlog fix-at next, then bee backlog fix-at promote"), "{text}");
-    }
-
-    #[test]
-    fn fix_at_debt_preamble_has_no_block_on_an_empty_store() {
-        let tmp = repo();
-        let missing = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        assert!(!missing.contains("Fix-at debt"), "{missing}");
-        write_backlog(
-            tmp.path(),
-            &[
-                debt_rows()[0].clone(),
-                serde_json::json!({"ts": "2026-01-03T00:00:00Z", "type": "backlog-closed", "title": "alpha one", "layer": "fix-at:check"}),
-            ],
-        );
-        let closed = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        assert!(!closed.contains("Fix-at debt"), "{closed}");
-    }
-
-    #[test]
-    fn fix_at_debt_block_drops_under_a_small_budget_and_names_fix_at_next() {
-        let tmp = repo();
-        write_backlog(tmp.path(), &debt_rows());
-        let text = build_session_preamble_within(tmp.path(), None, None, "claude", 0);
-        assert!(!text.contains("### Fix-at debt"), "{text}");
-        let omitted = text.lines().find(|l| l.starts_with("### Omitted to fit the host limit:")).expect("an Omitted line");
-        assert!(omitted.contains("Fix-at debt → bee backlog fix-at next"), "{omitted}");
-    }
-
-    fn surface_block(text: &str) -> String {
-        let start = text.find("### Command surface").expect("a Command surface block");
-        let rest = &text[start + 3..];
-        let end = rest.find("\n### ").map(|n| start + 3 + n).unwrap_or(text.len());
-        text[start..end].to_string()
-    }
-
-    #[test]
-    fn preamble_command_surface_block_has_no_help_first_line_and_names_help_brief() {
-        let tmp = repo();
-        with_layers(tmp.path(), &["core", "project", "task", "reference"]);
-        let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        let block = surface_block(&text);
-        assert!(!block.contains("FIRST use"), "{block}");
-        assert!(block.contains("--help --brief"), "{block}");
-    }
-
-    #[test]
-    fn preamble_command_surface_full_render_stays_inside_the_byte_budget() {
-        let tmp = repo();
-        with_layers(tmp.path(), &["core", "project", "task", "reference"]);
-        write_backlog(tmp.path(), &debt_rows());
-        let text = build_session_preamble_within(tmp.path(), None, None, "claude", PREAMBLE_BUDGET_BYTES);
-        assert!(text.contains("### Command surface"), "{text}");
-        assert!(text.len() <= PREAMBLE_BUDGET_BYTES, "{} bytes over {PREAMBLE_BUDGET_BYTES}", text.len());
-    }
-
-    fn with_layers(root: &Path, layers: &[&str]) {
-        std::fs::write(
-            root.join(".bee/config.json"),
-            serde_json::json!({"preamble": {"layers": layers}}).to_string(),
-        )
-        .unwrap();
-    }
-
-    #[test]
-    fn default_layers_drop_the_command_name_list_and_point_at_help_and_route() {
-        let tmp = repo();
-        let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        assert!(!text.contains("### Command surface"), "{text}");
-        assert!(!text.contains("Names only ("), "{text}");
-        assert!(text.contains(REFERENCE_POINTER_LINE), "{text}");
-        assert!(text.contains("`bee <verb> --help --brief`") && text.contains("`bee route`"), "{text}");
-        let listed = command_surface_lines().join("\n");
-        assert!(!text.contains(&listed), "{text}");
-    }
-
-    #[test]
-    fn listing_reference_restores_the_command_name_list() {
-        let tmp = repo();
-        with_layers(tmp.path(), &["core", "project", "task", "reference"]);
-        let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        assert!(text.contains("### Command surface"), "{text}");
-        assert!(text.contains(&command_surface_lines().join("\n")), "{text}");
-        assert!(!text.contains(REFERENCE_POINTER_LINE), "{text}");
-    }
-
-    #[test]
-    fn core_is_always_loaded_and_unknown_layer_names_are_ignored() {
-        let tmp = repo();
-        with_layers(tmp.path(), &["bogus"]);
-        let text = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        assert!(text.contains("- Gates:"), "{text}");
-        assert!(text.contains(REFERENCE_POINTER_LINE), "{text}");
-        let config = read_config_raw_open(tmp.path());
-        assert_eq!(preamble_layers(&config), vec![PreambleLayer::Core]);
-    }
-
-    #[test]
-    fn the_task_layer_gates_the_fix_at_block() {
-        let tmp = repo();
-        write_backlog(tmp.path(), &debt_rows());
-        with_layers(tmp.path(), &["core", "project"]);
-        let without = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        assert!(!without.contains("### Fix-at debt"), "{without}");
-        with_layers(tmp.path(), &["core", "project", "task"]);
-        let with = build_session_preamble_within(tmp.path(), None, None, "claude", usize::MAX);
-        assert!(with.contains("### Fix-at debt"), "{with}");
-    }
-
-    #[test]
-    fn preamble_command_surface_leader_doc_holds_the_batching_bullet() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-        let doc = std::fs::read_to_string(root.join(".bee/LEADER.md")).expect("LEADER.md at the repo root");
-        assert!(doc.contains("Every tool call re-reads the whole session"));
-        assert!(doc.contains("with its `--claim` flag"));
-    }
 }

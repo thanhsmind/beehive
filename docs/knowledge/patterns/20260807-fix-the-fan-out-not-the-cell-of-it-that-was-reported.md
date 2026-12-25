@@ -12,10 +12,10 @@ bee:
   sources: ["bee 2.2.6: kind==cell on the claude Agent transport was fixed and a written rationale shipped for leaving the rest", "audit 2026-08-07: four gaps — codex task_name was the bare cell id (prepare.rs:687), claude gather/reviewer/advisor rendered kind-plus-model, cli-exec carried no label field, and the guard read the label and only logged it (model_guard.rs:732)", "cells dlc-1 and dlc-2: full suite 1350 passed, 3 ignored", "traceable-runs cell trun-9 (trace .bee/cells/archive/traceable-runs/trun-9.json, 2026-08-14, three cap rounds): a shared reconciliation helper (deferred_debt_cleared) was extracted for the scribing-debt scan, but the first cap wired only two of six call sites and each of two rework rounds found more the prior round's own count had missed — see docs/knowledge/areas/workflow-state/deferred-work-queue.md"]
   polarity: pitfall
   critical: true
-  evidence: exercised
-  evidence_ref: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs (repair_dispatch_label runs once above the transport fan-out; tests bare_id_label_on_a_cell_dispatch_is_rewritten_to_carry_the_title, codex_spawn_label_repair_targets_task_name_from_message)"
-  signature_kind: "behavioral"
-  regression_test: "bare_id_label_on_a_cell_dispatch_is_rewritten_to_carry_the_title"
+  evidence: wired
+  evidence_ref: packages/bee-rs/crates/bee/src/hooks/model_guard.rs (repair_dispatch_label runs once above the transport fan-out); its two unit tests were removed on 2026-12-25
+  signature_kind: unguarded
+  unguarded_reason: "the test that rewrote a bare id label was removed, and the core role case checks only a refused dispatch"
 ---
 
 # Fix the fan-out, not the one cell of it that was reported

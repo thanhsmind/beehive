@@ -104,6 +104,8 @@ existing test edits its change forces; a separate tester, dispatched after
 the implementers cap and sharing no context with them, verifies the result
 independently and adds the missing tests. One light tester serves one
 feature: a `role: test` cell that depends on each code cell of the feature.
+With `acceptance.mode` `observe` or `enforce`, the tester is the Verifier and
+works from the plan locked before the code (`.bee/expertise/behavior-acceptance.md`).
 
 - A tester never edits product code. It writes tests, runs them, and caps
   at or above the proof floor of its cell; the floor table is the cap's

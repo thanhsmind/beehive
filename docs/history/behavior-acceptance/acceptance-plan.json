@@ -1,0 +1,95 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "behavior-acceptance-1",
+  "project": "beehive",
+  "goal_id": "beehive-testing-v2-20261225-2ff56ca4",
+  "task_id": "behavior-acceptance",
+  "feature": "behavior-acceptance",
+  "profile": "code",
+  "goal": "A person who gives work to bee sees a build confirmed only when the proof belongs to that exact build",
+  "author": "w-bac-5",
+  "criteria": [
+    {
+      "criterion_id": "AC-E01",
+      "text": "When a correct build has run all its journeys, bee says verified, each criterion has proof that opens, and the build still waits for the approval of the user",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["E01"]
+    },
+    {
+      "criterion_id": "AC-E02",
+      "text": "When a worker reports done on a new build and sends the green result of an old build, the new build stays unverified, the report names the old build, and the release stays blocked",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["E02"]
+    },
+    {
+      "criterion_id": "AC-E03",
+      "text": "When the real journey fails on a build and all other checks are green, bee says rejected and shows the expected result, the actual result and the way to repeat it",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["E03"]
+    },
+    {
+      "criterion_id": "AC-E04",
+      "text": "A repaired build is verified only after its own run, and an old event that comes two times does not replace the verdict and is not counted again",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["E04"]
+    },
+    {
+      "criterion_id": "AC-E05",
+      "text": "When a required case is skipped, or zero cases run with exit code 0, bee does not confirm the build and the report names the criterion that did not run",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["E05"]
+    },
+    {
+      "criterion_id": "AC-E06",
+      "text": "When the policy is turned off, the old policy works again, the required checks still stop a merge, and the history is whole",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["E06"]
+    },
+    {
+      "criterion_id": "AC-P03",
+      "text": "Proof that a worker states itself, criteria changed after the code, CI that failed or was cancelled, a missing approval, a changed journey and a double result line never pass a check or an approval that is missing",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["P03"]
+    },
+    {
+      "criterion_id": "AC-P04",
+      "text": "Each of the four known defects H1 to H4 shows on the old program and does not show on the new program",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["P04"]
+    },
+    {
+      "criterion_id": "AC-P05",
+      "text": "After a proved wrong verdict the policy is turned off, the verdict is withdrawn, the old flow works, and no record is lost",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["P05"]
+    }
+  ],
+  "harness": [".bee/verify/acceptance"],
+  "journeys": [
+    {
+      "id": "run-journeys",
+      "command": "bash .bee/verify/acceptance/run-journeys --build --out \"${XDG_STATE_HOME:-$HOME/.local/state}/bee-acceptance/$BEE_ACCEPTANCE_RUN_ID\"",
+      "covers": ["AC-E01", "AC-E02", "AC-E03", "AC-E04", "AC-E05", "AC-E06", "AC-P03", "AC-P04", "AC-P05"],
+      "timeout_secs": 1800
+    }
+  ],
+  "ci": {"required": true, "checks": ["CI", "Windows"]},
+  "uat_required": true,
+  "e2e_not_applicable": null,
+  "rollout": {
+    "off_switch": "bee config set --key acceptance.mode --value off",
+    "metric": "false accepts and false blocks, each with its numerator and denominator, from figures.json",
+    "alert": "one proved wrong verdict, or one merge while a required CI check is red",
+    "owner": "the owner of this repository",
+    "recovery": "turn the mode off, then run bee verdict revoke for the wrong verdict and judge the build again"
+  }
+}

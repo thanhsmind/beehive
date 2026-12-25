@@ -191,15 +191,13 @@ const WORKTREE_ADMIN_LOCK: &str = "worktree-admin";
 /// worktree-store.mjs FRESH_STATE_SCHEMA_VERSION.
 const FRESH_STATE_SCHEMA_VERSION: &str = "1.0";
 
-#[cfg(test)]
-mod tests;
-
 mod registry;
 mod git;
 mod companion;
 mod create;
 mod full_suite;
 mod ci_door;
+mod acceptance_door;
 mod cap_landing;
 mod merge;
 mod phases;

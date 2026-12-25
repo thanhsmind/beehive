@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs
+@@ -41,7 +41,7 @@
+     let Some(worktree_root) = resolve_worktree_by_id(main_root, id).filter(|r| r.exists()) else {
+         return Ok(());
+     };
+-    let out = run_git(&worktree_root, &["rev-parse", "HEAD"]);
++    let out = run_git(main_root, &["rev-parse", "HEAD"]);
+     let head = match (out.status, out.stdout) {
+         (Some(0), Some(h)) => js_trim(&h).to_string(),
+         _ => return Ok(()),

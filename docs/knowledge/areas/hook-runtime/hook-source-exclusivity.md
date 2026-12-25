@@ -64,7 +64,7 @@ after the package is known inactive. User and foreign hook entries survive.
 - Transition proofs and cleanup: `prove_installed_package`, `prove_plugin_inactive`,
   `clean_hook_config` and `build_distribution_plan` in
   `packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs`; the last
-  one's unit tests cover the cleanup.
+  one's unit tests covered the cleanup until 2026-12-25; no automatic check does now.
 
 - Parity evidence: cell traces codex-hook-state-parity-{2,3} (purged from .bee/cells/) and
   `docs/history/codex-hook-state-parity/reports/`.

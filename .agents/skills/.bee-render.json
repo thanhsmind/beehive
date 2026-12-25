@@ -104,7 +104,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "b17dbb00c0a346f32bd80f11621e31dc60ab5620494704135c5ac1857c9c0f6b"
+      "sha256": "dcb6dd2299301f0d365713d6bc904db535dae4a8a489e08ef6ca8b76f6f4a712"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -284,11 +284,11 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "18ca96373425c595d182b63c98c9abdd64b23f8609505129a98a264661539b85"
+      "sha256": "503d8c12311c9cd2d65e9ebf2f2939aae85e95a0ff06940539f30cca6e1c2eac"
     },
     {
       "name": "bee-tdd",
-      "sha256": "b1a81ee561bad966b632145d95e52973a36d1fad7e7c76eba54e6df6f544b349"
+      "sha256": "95fe987df4f5b5303771dbbe845aeb2ea496dd28b8c52c853db5bc942cfdbf62"
     },
     {
       "name": "bee-teach",

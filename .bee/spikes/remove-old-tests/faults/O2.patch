@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs
++++ b/packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs
+@@ -169,7 +169,7 @@
+         if command.contains(".bee/bin/hooks/bee-") {
+             return true;
+         }
+-        if command.contains(".bee/bin/bee") && command.contains(" hook ") {
++        if command.contains(".bee/bin/bee") {
+             return true;
+         }
+     }

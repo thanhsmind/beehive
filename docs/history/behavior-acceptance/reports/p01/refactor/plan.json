@@ -1,0 +1,37 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "p01-refactor",
+  "project": "sample",
+  "goal_id": "p01",
+  "task_id": "p01-refactor",
+  "feature": "p01-refactor",
+  "profile": "maintenance",
+  "goal": "The results are stored in another way and a person who uses the task runner sees no difference",
+  "author": "verifier-1",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "After a person resumes an interrupted task, the task has exactly one result, as before",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["resume-once"]
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "After a person resumes an interrupted task, the task ends, as before",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": ["resume-finishes"]
+    }
+  ],
+  "harness": ["journeys/resume.sh", "journeys/note.py"],
+  "journeys": [{ "id": "J1", "command": "bash journeys/resume.sh", "covers": ["AC-01", "AC-02"], "timeout_secs": 60 }],
+  "e2e_not_applicable": null,
+  "rollout": {
+    "off_switch": "go back to the previous build",
+    "metric": "tasks with a number of results other than one",
+    "alert": "one such task",
+    "owner": "sample owner",
+    "recovery": "go back to the previous build and copy the new results by hand"
+  }
+}

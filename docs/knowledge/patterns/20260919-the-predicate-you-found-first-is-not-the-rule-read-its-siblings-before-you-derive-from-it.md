@@ -11,7 +11,7 @@ bee:
   sources: [".bee/cells/archive/stage-gate-phase-parity/sgpp-1.json", "commit 5bcebcba2", "docs/history/stage-gate-phase-parity/plan.md (\u00a7 Revision 1 — corrected after the independent read)"]
   polarity: pitfall
   evidence: wired
-  evidence_ref: "packages/bee-rs/crates/bee/src/hooks/stage_tools.rs (allowed_tools_for, calling write_guard::is_gated_phase AND is_known_phase; the literal EXPECTED_WITHOUT_GATE table and stage_tools_table_covers_every_phase_the_write_guard_knows, which imports write_guard::KNOWN_PHASES so a phase added upstream fails here)"
+  evidence_ref: "packages/bee-rs/crates/bee/src/hooks/stage_tools.rs (allowed_tools_for calls write_guard::is_gated_phase AND is_known_phase); the table test over KNOWN_PHASES was removed on 2026-12-25"
 ---
 
 The Pi tool gate had to answer one question: in which phases may the model hold

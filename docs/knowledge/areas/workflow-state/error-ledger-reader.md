@@ -43,8 +43,8 @@ Read when: `bee report errors` shows a count you cannot place, a hook crash or s
 
 ## Pitfalls
 
-- Adding a flag to `report errors` changes the distinct flag-name count pinned in `catalog.rs`; `--by` was the only new name, so the pin moved once.
+- Adding a flag to `report errors` changed the distinct flag-name count pinned in `catalog.rs`; `--by` was the only new name, so the pin moved once. The pin was removed with the unit tests on 2026-12-25.
 - A new command name lengthens the session preamble's command-surface section; it sat 6 characters over its budget when `report errors` landed, so the budget constant was raised once, as an earlier verb did.
-- The registry payload has no generator in this tree; the entry is edited in `registry_payload.json` and checked by the registry tests.
+- The registry payload has no generator in this tree; the entry is edited in `registry_payload.json`. The registry tests were removed on 2026-12-25; `repository_text_rules.rs` checks only that command spellings pass the shape guard.
 - `eval run` added no new flag name (`--json` and `--dry-run` already existed), so the `catalog.rs` pin did not move; the entry did need hand edits in `registry_payload.json` for `eval.run`, and the `audit.log` and `upkeep.due` enums there list kinds by hand.
 - `bee upkeep due` counts error events for the `eval` item through `error_event_times` in `report_errors.rs`, the same merged read set; a second reader of the four sources would drift from this verb's count. `bee config set` refuses `eval.l1_min_hours` below 24 (`eval_refusal` in `config.rs`), so the L1 token bound cannot be loosened by a config write.

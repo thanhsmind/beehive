@@ -391,7 +391,7 @@ execution workers only after the session itself has entered the worktree.
   foreign feature's grant invisible. Tests
   `route_worktree_block_ignores_a_foreign_features_grant` and
   `route_worktree_block_never_declines_under_any_grant_shape`
-  (`state_group/tests.rs:1347,1395`). Evidence: trace `.bee/cells/archive/counter-teeth/ct-1.json`,
+  (the removed `state_group` unit tests; no automatic check covers them). Evidence: trace `.bee/cells/archive/counter-teeth/ct-1.json`,
   commit f6398f8e (state_group 48 passed, 0 failed, 2026-08-04).
 - Advisor consult for this whole slice:
   `docs/history/multisession-native/reports/advisor-digest-slice4.md`

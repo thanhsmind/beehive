@@ -11,7 +11,7 @@ bee:
   decisions: ["U6 (knowledge-usable, PBI p-355d4740): bee.critical earns a written bar — recurrence-prone AND cross-feature AND costly-when-missed; existing patterns re-graded to at most ~30 critical, re-grade recorded per-pattern in the commit, never a bulk strip)", "knowledge-in-the-flow D8 (feature outcomes and pack pull tracking in knowledge report)", "knowledge-useful-rules CONTEXT.md D5 (knowledge report records concept use counts and loaded-never-used findings)", "knowledge-skill-pair D5, D8 (the knowledge-wrong cap answer and its report section)", "peer-brief-craft D3 (principles_outcomes compares principle and holdout cells in the report)"]
   sources: ["docs/history/knowledge-outcome-measure/plan.md (D1-D5: the outcomes measure)", "docs/history/knowledge-usable/CONTEXT.md (U6 rationale: 85/101 critical = no filter; the ranker needs a selective pool)", "knowledge-usable cell ku-6 (the re-grade this concept authors; trace in `.bee/cells/`, 2026-08-10)", "knowledge-in-the-flow cell kitf-3 (feature outcomes by feature arm and pack pull rate in knowledge report, commit 8794b2917, 2026-11-09)", "CONTEXT.md docs/history/knowledge-in-the-flow/CONTEXT.md", "docs/history/knowledge-useful-rules/CONTEXT.md"]
   authoritative_for: "okf-profile: the bee.critical bar and what earns a pattern that label"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs, packages/bee-rs/crates/bee/tests/knowledge_outcomes.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs, packages/bee-rs/crates/bee/src/verbs/report_outcomes.rs]
   verified_at: 2026-11-10
   verified_commit: 2f0495d24e30048da79fa3d5dcc287605cf6869c
 ---
@@ -161,10 +161,11 @@ from `bee knowledge check --json` (D8a). The count feeds the first rank of the u
   `docs/knowledge/index.md`'s generated "Critical patterns" section (`bee knowledge index`).
 - The outcomes measure (B6): `build_outcomes`, `build_feature_outcomes`, and `build_pull_rate` in
   `packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs`, tested in
-  `packages/bee-rs/crates/bee/tests/knowledge_outcomes.rs` and
-  `packages/bee-rs/crates/bee/tests/knowledge_in_the_flow_e2e.rs`; plan
+  the removed `knowledge_outcomes.rs` and
+  the removed `knowledge_in_the_flow_e2e.rs`; plan
   `docs/history/knowledge-outcome-measure/plan.md` (D1-D5),
   `docs/history/knowledge-in-the-flow/plan.md` (D8).
+  Both test files were removed; no automatic check covers the outcomes measure now.
 - The use measure: `build_knowledge_used` in the same `report.rs`, reading `trace.knowledge_used` and
   `trace.no_knowledge_used` off closed cells and `learned_context` off cell prepare rows
   (`knowledge-useful-rules` CONTEXT.md D5; the trace shape is written in

@@ -11,7 +11,7 @@ bee:
   decisions: [i54-closeout D1 (dispatch schema converges on live-probed truth), 103a5608 (i54-closeout scope lock)]
   sources: ["i54-closeout cell i54-closeout-1 (helper + guard + doc converge on the live-probed codex 0.145.0 spawn_agent schema; round-trip tests both directions; trace in .bee/cells/, 2026-07-24)", "docs/history/i54-closeout/reports/validation-canary.md (live probe evidence: tool-schema self-inspection, override-rejection probe)", docs/history/i54-closeout/CONTEXT.md D1]
   authoritative_for: "hook-runtime: codex spawn_agent dispatch payload schema and schema-agnostic guard evaluation by tool name and marker"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, skills/bee-swarming/references/swarming-reference.md, packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, skills/bee-swarming/references/swarming-reference.md]
   verified_at: 2026-11-10
   verified_commit: 2f0495d24e30048da79fa3d5dcc287605cf6869c
 ---
@@ -88,7 +88,7 @@ emits `codex exec --sandbox read-only --ephemeral -` to guarantee filesystem rea
 - Doc: the Spawn row in `skills/bee-swarming/references/swarming-reference.md`.
 - Historical Node implementations (historical evidence):
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` (formerly packages/bee/lib/dispatch-prepare.mjs), `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly packages/bee/lib/dispatch-guard.mjs),
-  `packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs` (formerly scripts/tests/test_dispatch_prepare.mjs), and `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs).
+  the removed `drivers` unit tests (formerly scripts/tests/test_dispatch_prepare.mjs), and `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs).
 - Evidence: cell i54-closeout-1 (trace purged from .bee/cells/),
   `docs/history/i54-closeout/reports/validation-canary.md`,
   `docs/history/i54-closeout/reports/i54-closeout-1.md`.

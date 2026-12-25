@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs
+@@ -840,7 +840,7 @@
+         };
+         let current_sha256 = compute_plan_sha256(&bytes);
+         if let Some(approved_sha256) = approved_packet.get("plan_sha256").and_then(Value::as_str)
+-            && !approved_sha256.is_empty() && approved_sha256 != current_sha256 {
++            && approved_sha256.is_empty() && approved_sha256 != current_sha256 {
+                 return Err(format!(
+                     "addCells: approved gate preview is stale for feature \"{feature}\" (plan.md changed since preview was approved). FIX: run `bee gate --preview` and re-approve the shape gate before adding cells."
+                 ));

@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/hooks/agy_belt.rs
++++ b/packages/bee-rs/crates/bee/src/hooks/agy_belt.rs
+@@ -21,7 +21,7 @@
+ 
+ const NO_WRITE_PREFIXES: &[&str] = &["browser_", "capture_browser", "read_browser"];
+ 
+-const PATH_ARG_KEYS: &[&str] = &["Path", "AbsolutePath", "TargetFile", "File"];
++const PATH_ARG_KEYS: &[&str] = &["Path", "AbsolutePath", "File"];
+ 
+ const SUBAGENT_DENY_REASON: &str = "Direct invoke_subagent is disabled on agy. Run `bee dispatch prepare --runtime agy --kind cell|gather|reviewer|advisor --json` and dispatch through herding instead.";
+ 

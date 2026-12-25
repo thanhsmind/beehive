@@ -157,5 +157,5 @@ Degradation ladder, complete: **skills** (Claude Code/Codex with plugin, Pi and 
 ## Testing the skeleton
 
 - Each hook gets a fixture test: feed a recorded stdin payload, assert block/inject/silence (khuym's `test_onboard_khuym.mjs` style, no framework).
-- A parity test (`tests/belt_parity_contracts.rs`) asserts that every blocking rule and verdict shape reaches the helper, the Claude and Codex belts and the Pi belt, with each exception named. The Pi belt's own suite (`tests/pi_plugin_contracts.rs`) fails, and does not skip, without a `node` that runs TypeScript.
+- The core cases check the refusals: `K1-write-guard` and `K1-role-guards` through the hooks that Claude Code and Codex call, and `K1-pi-and-agy` through the Pi extension and the agy adapter (`bash .bee/verify/core/run-core --build --out <dir>`). No automatic check proves that each blocking rule and verdict shape reaches each belt. Without `node`, `K1-pi-and-agy` does not run and the whole run fails.
 - Pressure scenarios for the skill-side contracts (e.g., agent tries to work around a privacy block) live with the hive skill per the Iron Law.

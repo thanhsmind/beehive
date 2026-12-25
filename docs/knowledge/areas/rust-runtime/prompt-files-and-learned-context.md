@@ -139,7 +139,7 @@ file and a rename, with the executable bit set. It skips the item when
 the running binary is the target file, and when the target is a symlink
 into another checkout.
 
-## The vendored tree is pinned file for file (vendored-prompt-parity-guard D1, 2026-11-19)
+## The vendored tree was pinned file for file (vendored-prompt-parity-guard D1, 2026-11-19)
 
 In the bee repo, the test `vendored_prompts_match_source_file_for_file` in
 `packages/bee-rs/crates/bee/src/devtools/prompts.rs` reads the
@@ -150,6 +150,9 @@ directory, so no name list exists for a worker to narrow. It replaced the
 reliance on per-feature checks that loop over hand lists, one of which a
 worker narrowed so a stale vendored prompt passed; `peer-boot.md` had no
 vendored check before it.
+
+That test was removed on 2026-12-25 (decision 3c8f8828). No automatic check pins
+the vendored tree now, so compare the two folders after a prompt change.
 
 ## Open Gaps
 

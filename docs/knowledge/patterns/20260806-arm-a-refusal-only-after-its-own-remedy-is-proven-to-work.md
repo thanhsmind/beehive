@@ -13,9 +13,9 @@ bee:
   polarity: practice
   critical: true
   evidence: wired
-  evidence_ref: "packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs (the_lane_guard_holds_git_and_writes_but_never_the_unbind_that_escapes_it — the FIX command is run through the guard under the broken state and asserted allowed; proved red against the pre-fix ordering), and the `--help` exemption ahead of validation in packages/bee-rs/crates/bee/src/hooks/cli_shape.rs"
-  signature_kind: "behavioral"
-  regression_test: "the_lane_guard_holds_git_and_writes_but_never_the_unbind_that_escapes_it"
+  evidence_ref: packages/bee-rs/crates/bee/src/hooks/cli_shape.rs (the --help exemption sits ahead of validation); the unit test that ran the FIX command through the lane guard was removed on 2026-12-25
+  signature_kind: unguarded
+  unguarded_reason: "the lane guard test with its unbind escape was removed, and no core case drives a bound lane through that guard"
 ---
 
 # Arm a refusal only after its own remedy is proven to work
@@ -79,7 +79,8 @@ recurrence threshold, so the rule now has durable owners rather than prose alone
 - The lane guard's escape is pinned by a test that runs the FIX command through
   the guard under the broken state and asserts allow
   (`the_lane_guard_holds_git_and_writes_but_never_the_unbind_that_escapes_it`),
-  proved red against the pre-fix ordering.
+  proved red against the pre-fix ordering. That test was removed on 2026-12-25;
+  no automatic check pins the escape now.
 - The CLI-shape guard's `--help` exemption sits in front of its own required-
   parameter validation, tested on the parsed key rather than a raw token scan.
 - The generalization, added as a rule to `workflow-state/sessions-lanes-and-

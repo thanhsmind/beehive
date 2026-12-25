@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs
++++ b/packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs
+@@ -208,7 +208,7 @@
+ 
+ /// provenance: guards.mjs SECRET_PATTERNS + checkRead privacy half.
+ pub(crate) fn is_secret_path(normalized: &str) -> bool {
+-    let lower = normalized.to_lowercase();
++    let lower = normalized.to_string();
+     let base = &lower[lower.rfind(['/', '\\']).map(|i| i + 1).unwrap_or(0)..];
+     // /(^|[\\/])\.env(\.[A-Za-z0-9._-]+)?$/i
+     if base == ".env" {

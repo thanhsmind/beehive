@@ -1,0 +1,33 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "p01-document",
+  "project": "sample",
+  "goal_id": "p01",
+  "task_id": "p01-document",
+  "feature": "p01-document",
+  "profile": "docs",
+  "goal": "A new operator can bring an interrupted task to its end with the guide alone",
+  "author": "verifier-1",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "The guide names each command from the interrupted task to the check of the result, in the correct order",
+      "required": true,
+      "evidence_kind": "artifact"
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "The guide names the message and the exit code for a task that does not exist, and does not tell the operator to start it again without a check",
+      "required": true,
+      "evidence_kind": "artifact"
+    }
+  ],
+  "e2e_not_applicable": "The task delivers a document and changes no program. A reviewer reads the file and runs each command that it names.",
+  "rollout": {
+    "off_switch": "remove the guide",
+    "metric": "questions of operators about an interrupted task",
+    "alert": "one wrong command",
+    "owner": "sample owner",
+    "recovery": "put the previous version back"
+  }
+}

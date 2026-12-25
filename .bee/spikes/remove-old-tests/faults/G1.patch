@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs
++++ b/packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs
+@@ -227,7 +227,7 @@
+     // laneRecordFrom merge over defaultLaneRecord — the shared helper above,
+     // the same one sfg-1's claim-derived arm calls.
+     Ok(RecordResolution::Ok {
+-        record: lane_record_from(&bound, &record),
++        record: lane_record_from(&bound, state),
+         source: "lane",
+         session_unbound: false,
+     })

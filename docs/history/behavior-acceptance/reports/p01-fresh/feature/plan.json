@@ -1,0 +1,70 @@
+{
+  "schema": "bee-acceptance-plan/1",
+  "request_id": "p01-fresh-feature",
+  "project": "task-runner",
+  "goal_id": "p01-fresh",
+  "task_id": "p01-fresh-feature",
+  "profile": "code",
+  "goal": "A user sees all tasks and the state of each task with one command.",
+  "author": "verifier-w-bac-12",
+  "criteria": [
+    {
+      "criterion_id": "AC-01",
+      "text": "Given one finished task and one stopped task, when the user runs `list`, each task is on one line with the state that `results` gives for it.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "list-all-states"
+      ]
+    },
+    {
+      "criterion_id": "AC-02",
+      "text": "When the user resumes the stopped task and runs `list` again, the line of that task shows the new state.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "list-after-resume"
+      ]
+    },
+    {
+      "criterion_id": "AC-03",
+      "text": "When the user runs `list`, the state and the results of each task do not change.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "list-changes-nothing"
+      ]
+    },
+    {
+      "criterion_id": "AC-04",
+      "text": "When there is no task, `list` prints no line and no error, and stops with exit 0.",
+      "required": true,
+      "evidence_kind": "e2e",
+      "cases": [
+        "list-empty-store"
+      ]
+    }
+  ],
+  "harness": [
+    "journeys/list.sh",
+    "journeys/note.py"
+  ],
+  "journeys": [
+    {
+      "id": "J1",
+      "command": "bash journeys/list.sh",
+      "covers": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-04"
+      ],
+      "timeout_secs": 120
+    }
+  ],
+  "ci": {
+    "required": false,
+    "checks": []
+  },
+  "uat_required": true
+}

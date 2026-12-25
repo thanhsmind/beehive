@@ -6,7 +6,9 @@ software is usually made of: stored data, interfaces between systems,
 security, operations, performance, and the surfaces people use. Skills
 reference these files; the files never reference skills, tooling, or
 workflow state. Every guide is written in universal terms and must read
-as sound guidance dropped into any software repo.
+as sound guidance dropped into any software repo. One guide is the
+exception: [behavior-acceptance.md](behavior-acceptance.md) is a policy
+that a config key turns on, so it names that key, its roles and commands.
 
 One file per discipline. Voice: direct, rule-stating, judgment-teaching,
 with concrete micro-examples where a bare rule would be ambiguous. Every
@@ -45,6 +47,7 @@ and when to load it. Pick by task; never load all the guides at once.
 | [architecture.md](architecture.md) | Structure, boundaries, dependencies, anti-patterns |
 | [decisions.md](decisions.md) | How to make and record decisions |
 | [tests.md](tests.md) | What to test and how to judge coverage |
+| [behavior-acceptance.md](behavior-acceptance.md) | Proving the user result, when `acceptance.mode` is on |
 | [review.md](review.md) | Finding quality, severity, verification |
 | [documentation.md](documentation.md) | Specs a human can rebuild from |
 | [knowledge.md](knowledge.md) | Building the project's own knowledge layer |

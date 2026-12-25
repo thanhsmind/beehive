@@ -50,3 +50,8 @@ lead dispatch :: the own-project-supervisor playbook project-supervisor.md names
 lead mail :: the own-project-supervisor playbook project-supervisor.md and LEADER.md name it once cell ops-4 lands
 lead board :: the own-project-supervisor playbook project-supervisor.md names it once cell ops-4 lands
 lead task :: the own-project-supervisor playbook project-supervisor.md names it once cell ops-4 lands
+verdict decide :: the decision of a planned request, named in the acceptance contract and reached through the bee help of the verdict group
+verdict report :: the report of a planned request, named in the acceptance contract and reached through the bee help of the verdict group
+verdict revoke :: the withdrawal of a wrong verdict, named in the acceptance contract and reached through the bee help of the verdict group
+verdict run :: the registered acceptance runner, named in the acceptance contract and reached through the bee help of the verdict group
+verdict submit :: the build report of a planned request, named in the acceptance contract and reached through the bee help of the verdict group

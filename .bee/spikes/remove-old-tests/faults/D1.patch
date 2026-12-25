@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs
++++ b/packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs
+@@ -28,7 +28,7 @@
+ fn reading(sight: &Sight) -> Reading<'_> {
+     match sight {
+         Sight::Planned { head, standing } => {
+-            let same_build = standing.revision.as_deref() == Some(head.as_str());
++            let same_build = standing.revision.is_some();
+             let mut reasons = standing.reasons.clone();
+             if !same_build && standing.revision.is_some() {
+                 reasons.push(crate::verbs::verdict::fields::R_WRONG_REVISION.to_string());

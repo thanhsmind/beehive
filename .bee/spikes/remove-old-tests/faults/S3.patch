@@ -1,0 +1,12 @@
+--- a/packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs
++++ b/packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs
+@@ -387,8 +387,7 @@
+ const WRAPPER_SHELL_NAMES: [&str; 5] = ["sh", "bash", "dash", "zsh", "ksh"];
+ 
+ fn wrapper_basename(token: &str) -> String {
+-    let normalized = token.replace('\\', "/");
+-    normalized.rsplit('/').next().unwrap_or("").to_string()
++    token.replace('\\', "/")
+ }
+ 
+ fn is_wrapper_shell_name(basename: &str) -> bool {

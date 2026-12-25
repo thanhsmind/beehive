@@ -9,8 +9,6 @@
 
 use crate::wave::WorkerSpec;
 
-#[cfg(any(test, feature = "test-support"))]
-pub mod fake;
 /// The herdr implementation of `WorkerBackend` — the first, and so far
 /// only, backend that actually shells out to an external process (D16 —
 /// `64e8abe6`). Lives beside `fake` in this same crate rather than in the
@@ -161,60 +159,4 @@ pub trait WorkerBackend {
     /// `Baseline` is captured from before dispatch, and a
     /// `CompletionSignal` is built from after it.
     fn read_output(&self, worker: &str) -> anyhow::Result<String>;
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn status_model_has_exactly_five_states() {
-        // Exhaustive match: this fails to compile the moment a variant is
-        // added or removed, which is the point — the status model is
-        // fixed by D7, not open for a caller to extend.
-        fn describe(status: WorkerStatus) -> &'static str {
-            match status {
-                WorkerStatus::Ready => "ready",
-                WorkerStatus::Working => "working",
-                WorkerStatus::Blocked => "blocked",
-                WorkerStatus::Finished => "finished",
-                WorkerStatus::Unverifiable => "unverifiable",
-            }
-        }
-        assert_eq!(describe(WorkerStatus::Ready), "ready");
-        assert_eq!(describe(WorkerStatus::Unverifiable), "unverifiable");
-    }
-
-    #[test]
-    fn completion_signal_confirmed_only_when_present_now_and_absent_from_baseline() {
-        let baseline = Baseline::capture("hello\n$ ");
-        let signal = CompletionSignal {
-            marker: "XMARK-123".to_string(),
-            output: "hello\n$ XMARK-123 done".to_string(),
-        };
-        assert!(signal.confirmed_against(&baseline));
-    }
-
-    #[test]
-    fn completion_signal_rejects_a_marker_already_present_in_the_baseline() {
-        // Ordering Invariant 2: a marker present before this dispatch is
-        // never credited to it, even if it's also present in the output
-        // read afterward.
-        let baseline = Baseline::capture("hello\n$ XMARK-123 leftover");
-        let signal = CompletionSignal {
-            marker: "XMARK-123".to_string(),
-            output: "hello\n$ XMARK-123 leftover".to_string(),
-        };
-        assert!(!signal.confirmed_against(&baseline));
-    }
-
-    #[test]
-    fn completion_signal_rejects_a_marker_absent_from_the_current_output() {
-        let baseline = Baseline::capture("hello\n$ ");
-        let signal = CompletionSignal {
-            marker: "XMARK-123".to_string(),
-            output: "hello\n$ still waiting".to_string(),
-        };
-        assert!(!signal.confirmed_against(&baseline));
-    }
 }

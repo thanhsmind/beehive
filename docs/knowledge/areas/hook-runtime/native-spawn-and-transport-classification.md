@@ -65,8 +65,8 @@ cell dispatch, directing callers to configured herding/CLI routes.
   non-cell dispatches fall back to a read-only Codex command-line run; and
   native dispatch depends on runtime capability, with no proof of the model it
   really used. The old claim that Codex has no per-agent model selection by
-  design is gone, and a regression test refuses its return
-  (codex-reliability-closeout crc-3).
+  design is gone. The regression test that refused its return was removed on 2026-12-25
+  (codex-reliability-closeout crc-3), and no automatic check refuses it now.
 
 ## Edge Cases Settled
 

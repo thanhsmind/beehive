@@ -77,7 +77,7 @@ Guard denials use a sibling rule: an upper-case token in the text, else a bracke
 
 ## Test builds and a real ledger
 
-In a `cfg(test)` build the writer appends only when the root lies under the canonical `std::env::temp_dir()` (error-ledger-test-isolation D1). Before this, unit tests that ran the worker guard with no payload `cwd` resolved the root to the checkout running `cargo test` and wrote guard-deny rows into its real ledger; the eval loop then read them as worker friction (proposal `f614d2cac829`). A test that asserts on ledger rows therefore needs a temporary root; a row under any other root is dropped silently in test builds only. The release binary writes for any root. Existing polluted rows are not cleaned (D3).
+Until 2026-12-25 a `cfg(test)` build of the writer appended only when the root lies under the canonical `std::env::temp_dir()` (error-ledger-test-isolation D1). Before this, unit tests that ran the worker guard with no payload `cwd` resolved the root to the checkout running `cargo test` and wrote guard-deny rows into its real ledger; the eval loop then read them as worker friction (proposal `f614d2cac829`). A test that asserts on ledger rows therefore needs a temporary root; a row under any other root is dropped silently in test builds only. That test-only code went with the unit tests. The release binary writes for any root. Existing polluted rows are not cleaned (D3).
 
 ## Rejected options
 

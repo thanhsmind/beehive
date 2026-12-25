@@ -112,9 +112,11 @@ required state, commands, and observable proof.
   records the advisor synthesis.
 
 Runtime parity across supported runtimes (Claude, Codex, Pi, and agy) is
-exercised through both CLI driving recipes and automated harness contract suites
-(`cargo test -p bee --test pi_plugin_contracts` for Pi lifecycle, early write denial,
-gate preview, proof line verification, and concurrent herding allocations).
+exercised through CLI driving recipes and the core journeys. `K1-pi-and-agy`
+checks the refusals of the Pi extension and the agy adapter
+(`bash .bee/verify/core/run-core --build --only K1-pi-and-agy --out <dir>`).
+No automatic check drives the Pi lifecycle, the Pi gate preview, Pi proof lines
+or concurrent herding allocations.
 
 ## Fixtures
 

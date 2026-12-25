@@ -12,7 +12,7 @@ bee:
   authoritative_for: "advisor-protocol: purpose, vocabulary, actors"
   owns.code: [packages/bee-rs/crates/bee/src/verbs/state_group/advisor_ref.rs, "packages/bee-rs/crates/bee/src/verbs/drivers/*"]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/src/verbs/drivers/tests.rs]
+  owns.tests: []
 ---
 
 # Advisor Protocol — Purpose, Vocabulary, and Actors

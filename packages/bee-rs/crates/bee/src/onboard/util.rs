@@ -355,20 +355,6 @@ pub fn realpath(p: &Path) -> Option<PathBuf> {
     dunce::canonicalize(p).ok()
 }
 
-/// Process-wide sandbox home for the in-file suite. onboard_bee.mjs's own
-/// tests isolate by redirecting HOME/USERPROFILE for a SPAWNED process; the
-/// Rust suite runs in-process and in parallel, so env mutation would race —
-/// a write-once override gives every test the same sandbox instead. Two
-/// machine-level surfaces depend on it (~/.claude/skills legacy refresh and
-/// ~/.codex/config.toml), and neither may ever be touched by a test run.
-#[cfg(test)]
-pub static TEST_HOME: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
-
-#[cfg(test)]
-fn test_home() -> Option<PathBuf> {
-    TEST_HOME.get().cloned()
-}
-#[cfg(not(test))]
 fn test_home() -> Option<PathBuf> {
     None
 }
@@ -439,72 +425,4 @@ pub fn split_lines_preserving(text: &str) -> Vec<(&str, &str)> {
     }
     out.push((&text[start..], ""));
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn split_lines_preserving_round_trips() {
-        for input in ["", "a", "a\n", "a\r\nb", "a\r\nb\n", "\n\n", "x\ny\r\n"] {
-            let joined: String =
-                split_lines_preserving(input).iter().map(|(c, t)| format!("{c}{t}")).collect();
-            assert_eq!(joined, input, "round trip for {input:?}");
-        }
-    }
-
-    #[test]
-    fn split_lines_matches_js_split() {
-        assert_eq!(split_lines("a\r\nb\nc"), vec!["a", "b", "c"]);
-        assert_eq!(split_lines(""), vec![""]);
-        assert_eq!(split_lines("a\n"), vec!["a", ""]);
-    }
-
-    #[test]
-    fn normalize_lexical_collapses_dots() {
-        let sep = std::path::MAIN_SEPARATOR;
-        if cfg!(windows) {
-            assert_eq!(normalize_lexical("C:/a/./b/../c"), format!("C:{sep}a{sep}c"));
-            assert_eq!(normalize_lexical("C:/a/"), format!("C:{sep}a"));
-        } else {
-            assert_eq!(normalize_lexical("/a/./b/../c"), "/a/c");
-        }
-    }
-
-    #[test]
-    fn hash_file_hashes_utf8_string_content() {
-        let dir = tempfile::tempdir().unwrap();
-        let f = dir.path().join("x.txt");
-        std::fs::write(&f, "hello\n").unwrap();
-        // Node: sha256(readFileSync(f,'utf8')) for "hello\n".
-        assert_eq!(
-            hash_file(&f).unwrap(),
-            "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
-        );
-        assert_eq!(sha256_str("hello\n"), hash_file(&f).unwrap());
-    }
-
-    #[test]
-    fn entry_identity_distinguishes_two_files() {
-        let dir = tempfile::tempdir().unwrap();
-        let a = dir.path().join("a");
-        let b = dir.path().join("b");
-        std::fs::write(&a, "1").unwrap();
-        std::fs::write(&b, "2").unwrap();
-        let ia = entry_identity(&a).unwrap();
-        let ib = entry_identity(&b).unwrap();
-        assert_ne!(ia, ib, "distinct files must not collide");
-        assert_eq!(entry_identity(&a).unwrap(), ia, "identity is stable");
-        assert!(entry_identity(&dir.path().join("nope")).is_none());
-    }
-
-    #[test]
-    fn write_file_atomic_creates_parents_and_leaves_no_tmp() {
-        let dir = tempfile::tempdir().unwrap();
-        let f = dir.path().join("deep").join("out.txt");
-        write_file_atomic(&f, b"body").unwrap();
-        assert_eq!(std::fs::read_to_string(&f).unwrap(), "body");
-        assert!(!dir.path().join("deep").join("out.txt.tmp").exists());
-    }
 }

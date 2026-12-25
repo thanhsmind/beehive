@@ -11,7 +11,7 @@ bee:
   decisions: ["cli-surface-in-context Gate 2: the name-and-type index is carried every session and the description-per-flag variant is priced and declined (2026-08-06)", "8ef2bae6 (cli-ergonomics D1): exhaustive refusal — every problem named in one message"]
   sources: ["cells csc-1 through csc-4: docs/history/cli-surface-in-context/plan.md, 2026-08-06 — full suite 1341 passed, 3 ignored", "measured 2026-08-06: five invented flag names across two agents in one working session, every one a wrong name and none a misunderstood meaning", "measured 2026-08-06: 142 commands, 143 distinct flag names, rendered section 7,950 characters", "preamble-surface-slim cell pss-1 (grouped-name renderer in budget.rs, 7.9KB to 1.7KB, supersede decision logged; capture stub 6e9734f6, 2026-08-07)"]
   authoritative_for: "hook-runtime: the command surface carried in the session briefing"
-  anchors: [packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -75,7 +75,8 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   caller pay another round to learn what the refusing side already knew.
 
 - **R5 — The vocabulary ratchets.** The count of distinct flag names across the
-  catalog is pinned by a test. Nothing is renamed — the existing divergences
+  catalog was pinned by a test, removed on 2026-12-25, so no automatic check
+  holds the count now. Nothing is renamed — the existing divergences
   stand, including the same role being called one thing by one command and
   another by its neighbour — but introducing a NEW spelling for an existing idea
   now requires deliberately moving a number, which makes it a decision instead
@@ -109,7 +110,7 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
 ## Pointers (implementation)
 
 - Section render + size budget: `packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs`
-  (`PREAMBLE_BUDGET_BYTES`), tests in `packages/bee-rs/crates/bee/src/hooks/session_preamble/tests.rs`.
+  (`PREAMBLE_BUDGET_BYTES`), tests in the removed `session_preamble` unit tests. No automatic check covers the budget now.
   Cell `csc-1`, commit 7fc5439b.
 - Unknown-flag refusal + nearest spelling: `unknown_flags` / `nearest_flag` in
   `router.rs`, sharing `catalog::distance`. Cells `csc-2` (commit 0576f250) and

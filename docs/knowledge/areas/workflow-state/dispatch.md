@@ -11,7 +11,7 @@ bee:
   decisions: [30606de4-5fae-4c9d-9e3f-8f47a494f8a3 (one unified command entry point publishing a machine-readable catalog), bbc6bcea (shim-retire D1 — the legacy per-group forwarders are deleted; bee is the sole shipped CLI), 8ef2bae6 (cli-ergonomics D1 — exhaustive refusal, every problem + a runnable example in one message), "80b64c20 (packages-engine-move D1-D5: onboarding/distribution engine relocated to packages/bee/scripts, strict-flag validation universal, migration-tooling pattern)", "b0ef4f66 (packages-engine-move-3: capture add --text friction record corrected — never a silent no-op, message now names the actual unknown flag via a universal dispatcher-level check)", "knowledge-in-the-flow D2/D8 (feature pack rows, advisor rows, and feature-level holdout arm)"]
   sources: ["docs/history/knowledge-outcome-measure/plan.md (D2-D5: the holdout arm)", "harness-integration-adopt cells hia-1 and hia-2 (traces and reports, 2026-07-12)", "dispatcher-unify cells du-1..du-6 (traces and reports, 2026-07-12, flushed capture stubs b6a2233c/9e68432b)", "docs/specs/workflow-state.md#B8", "docs/specs/workflow-state.md#R12", "docs/specs/workflow-state.md#R13", "docs/specs/workflow-state.md#E10", "docs/specs/workflow-state.md#E11", "docs/specs/workflow-state.md#P6", "docs/specs/workflow-state.md#P10", docs/history/packages-engine-move/, "knowledge-in-the-flow cell kitf-1 (dispatch.jsonl pack rows with feature arm, commit b8b65b828, 2026-11-09)", "knowledge-in-the-flow cell kitf-2 (advisor prompt carries feature pack and logs feature arm, commit c28c5c490, 2026-11-09)", CONTEXT.md docs/history/knowledge-in-the-flow/CONTEXT.md]
   authoritative_for: "workflow-state: unified command discovery, validation, and dispatch"
-  anchors: [packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/state_group/workers.rs, packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs, packages/bee-rs/crates/bee/src/registry.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs, packages/bee-rs/crates/bee/src/verbs/decisions/read.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/tests.rs, packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/pack.rs]
+  anchors: [packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/state_group/workers.rs, packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs, packages/bee-rs/crates/bee/src/registry.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs, packages/bee-rs/crates/bee/src/verbs/decisions/read.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/pack.rs]
   verified_at: 2026-11-10
   verified_commit: 2f0495d24e30048da79fa3d5dcc287605cf6869c
 ---
@@ -238,7 +238,7 @@ test-shaped path, and 7 declare no `files` at all. The advisory arm is what
 covers it. Closing it properly needs a real cell field declaring test intent,
 which the "nothing new to forget to update" rule argues against inventing on
 a guess. It is deferred with that measurement attached, under trigger `the-mint-trap-s-advisory-arm-has-fired-o__d853e4c6`.
-A test asserts that such a cell CLAIMS.
+The test that asserted that such a cell CLAIMS was removed on 2026-12-25; no automatic check holds it now.
 
 **The ramp.** The refusal ships fully built, but while the ACTIVE decision set
 holds zero decisions tagged `contract:<name>` no cell could satisfy the rule,
@@ -499,8 +499,8 @@ pretending to be behaviour.
   `ContractReads` with the R16 tripwire. The path classifier it reuses is
   `path_looks_like_test` in
   `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs`. Tests:
-  `packages/bee-rs/crates/bee/src/verbs/cells/tests.rs` (refuse, allow, the
-  ramp's two states, and the named hole asserting it claims). Evidence:
+  the removed `cells` unit tests (refuse, allow, the
+  ramp's two states, and the named hole asserting it claims; removed, and no automatic check covers them). Evidence:
   `.bee/cells/archive/slp-contract-original-request/scor-5.json`.
 - Unknown-flag rejection (R14): `main()` in `the bee binary` (mirrored
   `.bee/bin/bee`), firing after `validate()` and before every handler
@@ -515,6 +515,6 @@ pretending to be behaviour.
   `docs/history/packages-engine-move/reports/packages-engine-move-3.md`.
 - Intent anchor and purpose verbatim retention (R15): verified in
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` and proven across the Pi
-  dispatch lifecycle in `packages/bee-rs/crates/bee/tests/pi_plugin_contracts.rs`
-  (`pi_lifecycle_end_to_end_onboarded_repo_parity`).
+  dispatch lifecycle in the removed `pi_plugin_contracts.rs`
+  (`pi_lifecycle_end_to_end_onboarded_repo_parity`), a suite removed on 2026-12-25; no automatic check covers it now.
 - Reviewer review head (agent-text-checks atc-4): the reviewer brief prints `Frozen review head: <sha>` so the head-equality check it asks for is runnable. The sha is `git rev-parse HEAD` in the feature worktree, else the store root, read at prepare time; `unknown` when unreadable, and the template then tells the reviewer to skip that check and say so. A caller-supplied `--review-head` was not added: the head a reviewer must match is the one at prepare time, and a second source would let the two drift. Every var a non-cell template names must be in `supported_vars_for` and in the non-cell render slice in `drivers/prepare.rs`, or the dispatch dies at the door. The worker `[HANDOFF]` token (own context, mid-cell, writes `.bee/HANDOFF.json`) and the session mark `handoff_context_tokens` (a leader, at a clean stop, `state handoff write`, then it continues in the same session; `own-project-handoff` D2 replaced `state handoff send` here) are separate mechanisms; both texts are right and are left alone.

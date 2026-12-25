@@ -1,0 +1,11 @@
+--- a/packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs
++++ b/packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs
+@@ -177,7 +177,7 @@
+     let make = |ecosystem, shape, rest_from| Some(Matched { ecosystem, shape, rest_from });
+     match head {
+         "npm" | "pnpm" | "yarn" | "bun" => match sub(1)? {
+-            "install" | "add" | "i" => make(Ecosystem::Npm, Shape::Install, 2),
++            "install" | "add" => make(Ecosystem::Npm, Shape::Install, 2),
+             "dlx" if head == "pnpm" || head == "yarn" => make(Ecosystem::Npm, Shape::Runner, 2),
+             _ => None,
+         },
