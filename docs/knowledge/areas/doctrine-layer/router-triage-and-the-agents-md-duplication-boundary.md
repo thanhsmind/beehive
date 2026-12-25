@@ -352,11 +352,13 @@ prints no route at all, is owned by [per-task route, tester pairing and proof fl
 grammar as the section above: `spoken:`, `classes:`, and an optional `signals:`
 line all sit ABOVE `applied_at:`, because the indented block after `applied_at:`
 is read as paths. `signals:` is optional: a comma list of tokens, each matching the route lane, a route flag
-(both case-insensitive) or, as a glob, a touched file. Rows of the class rank by signal matches, then fewer
-classes, then file order. At most `principles_cap` rows print (repo config key, default 7, a value below 1 falls
-back to 7), and the rest print as one extra line of slugs, lower-ranked rows of the same class that can still be
-applied by name. `bee orient`, the session preamble and the worker principles arm share that one ranked
-function; only the worker arm knows touched files (the cell's own) and passes them (pstack-guide-gaps D4, D5). `bee-principle-explain-the-number` and its benchmark checklist in `expertise/performance.md` § Measuring without lying to yourself come from pstack-guide-gaps D3.
+(both case-insensitive), the token `role:<role>` of a cell or, as a glob, a touched file. Rows of the class rank by
+signal matches, then fewer classes, then file order. `bee orient`, the session preamble and the worker prompt share
+that one ranking; only the worker prompt knows the cell, so only it passes files and role (pstack-guide-gaps D4, D5).
+`principles_cap` (repo config key, default 7, a value below 1 falls back to 7) cuts differently on the two sides. In
+`bee orient` and the preamble it is the number of rows printed, and the rest print as one extra line of slugs, still
+applicable by name. In the worker prompt it is the number of principles given as full text, and every other principle
+of the class has its own line (the block is described under Pointers, `prepare.rs`). `bee-principle-explain-the-number` and its benchmark checklist in `expertise/performance.md` § Measuring without lying to yourself come from pstack-guide-gaps D3.
 A cap or finish refuses a `principles_used` entry whose slug is no row here or whose changed part is empty; a
 known slug outside the routed list is accepted and recorded with `off_route: true` (same file, D5).
 
@@ -702,9 +704,13 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
   suites enforcing the pinned wording.
 - `packages/bee-rs/crates/bee/tests/pointer_integrity.rs` (formerly scripts/tests/test_skill_pointers.mjs) — the gate required by R8.
 - `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` — `cell_principles` builds the one typed block of a cell (principles-full-text
-  D1, D2, D5); the prompt and the prepare record both read that value, so they cannot disagree. Read when a worker prompt holds no full
-  principle text: the cell is in the `summary` arm, or its feature has no recorded route class (arm `none`, never asked at cap). The
-  control arm keeps one line for each principle and every chosen skill in full, so no cell loses its principles. The arm hashes
+  D1, D2, D3, D5); the prompt and the prepare record both read that value, so they cannot disagree. Read when a worker prompt holds
+  no full principle text: the cell chose none, and it is in the `summary` arm or its feature has no recorded route class (arm `none`
+  when the block has no principle at all). The block gives the chosen skills in full, never cut, then the ranked principles; each
+  principle not in full has one line that says when it applies, so the worker can tell when to open it, because the texts of a
+  class are too large to send whole. The `summary` arm is the control: one line for each ranked principle and every chosen skill
+  in full, so no cell loses its principles. Its share is half, chosen by the owner to reach the sample sooner; at 30 closed cells
+  in each arm the leader reports and the owner decides whether the control arm ends (D5, store `ae9a0b13`). The arm hashes
   `principles:<id>`, with a `role: test` cell hashing its first dependency's id, so an implementer and its tester share an arm; the
   Learned context holdout keeps its own key. The config key kept its old name, `principles_holdout_percent`.
 - `packages/bee-rs/crates/bee/src/verbs/skillstation_group.rs` — Read when: a chosen skill is "not in this prompt", or an edited hub
