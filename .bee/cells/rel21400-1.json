@@ -48,21 +48,60 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "rel140-deploy",
     "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "The worker ran the script; the leader ran the manifest check after the published binary was in place",
+      "The macOS files were not finished at the time of the final OK",
+      "sync-ack: Two version fields moved; no rule or verb changed"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-26T03:42:16.647Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "the script printed its final OK and the manifest check matched 986 files; https://github.com/thanhsmind/beehive/actions/runs/51891381399",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
-    "verify_command": null,
-    "claimed_at": "2026-12-26T03:25:00.504Z"
-  }
+    "verify_command": "bash scripts/release.sh 2.140.0 --wait-ci && bee dev release-manifest --check",
+    "claimed_at": "2026-12-26T03:25:00.504Z",
+    "knowledge_delta": [],
+    "sync_ack": "Two version fields moved; no rule or verb changed",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "commit_pending": "The release commit is made by scripts/release.sh and carries no cell trailer",
+    "changed_lines": 18,
+    "report": {
+      "outcome": "bee 2.140.0 is published: tag v2.140.0 on 3ca074a5b, public and Latest, with the two Linux files, the Windows file and SHA256SUMS; CI and Windows were green on that commit before the tag",
+      "commit": "3ca074a5b",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.140.0 --wait-ci && bee dev release-manifest --check — green:live — the script printed its final OK and the manifest check matched 986 files; https://github.com/thanhsmind/beehive/actions/runs/51891381399",
+      "deviations": [
+        "The worker ran the script; the leader ran the manifest check after the published binary was in place",
+        "The macOS files were not finished at the time of the final OK"
+      ],
+      "mistakes": [],
+      "patch_id": "98652cddeadfd1fd7c2ac885d4c18115f8a69308"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }
