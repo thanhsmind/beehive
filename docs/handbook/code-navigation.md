@@ -24,7 +24,7 @@ install or download a backend.
 About 500 MB on disk, and more scratch space while gopls is built.
 
 **Languages.** Only those that this release of bee names in
-`bee nav capabilities`; the install says which ones it does not read.
+`.bee/bin/bee nav capabilities`; the install says which ones it does not read.
 
 | Language | You must have also |
 |---|---|
@@ -137,8 +137,8 @@ Check it, then ask a real question:
 
 ```bash
 bee config explain --key code_nav.mode
-bee nav capabilities
-bee nav overview --file <file>
+.bee/bin/bee nav capabilities
+.bee/bin/bee nav overview --file <file>
 ```
 
 `capabilities` starts no server. Each row of `programs` must have `ok=true`. A
@@ -159,14 +159,14 @@ its last question and uses some hundreds of megabytes while it runs.
 
 | You want | Command |
 |---|---|
-| What is in this file | `bee nav overview --file <f>` |
-| One declaration and its text | `bee nav definition --file <f> --symbol <s>` |
-| Who uses a symbol | `bee nav references --file <f> --symbol <s>` |
-| The symbol around some lines | `bee nav annotate`, with `path:line` rows on stdin |
-| What works here | `bee nav capabilities` |
-| Is a backend running | `bee nav status` |
-| Stop it now | `bee nav stop` |
-| Counts of past questions | `bee nav report` |
+| What is in this file | `.bee/bin/bee nav overview --file <f>` |
+| One declaration and its text | `.bee/bin/bee nav definition --file <f> --symbol <s>` |
+| Who uses a symbol | `.bee/bin/bee nav references --file <f> --symbol <s>` |
+| The symbol around some lines | `.bee/bin/bee nav annotate`, with `path:line` rows on stdin |
+| What works here | `.bee/bin/bee nav capabilities` |
+| Is a backend running | `.bee/bin/bee nav status` |
+| Stop it now | `.bee/bin/bee nav stop` |
+| Counts of past questions | `.bee/bin/bee nav report` |
 
 A `<s>` is a path of names, such as `ReviewService.requestRework`. `.`, `/`
 and `::` separate the names.
@@ -236,16 +236,16 @@ on.
 
 ## 8. Status, stop and report
 
-`bee nav status` shows whether a backend runs, with its processes, memory
-(`rss_mb`), start time and count of queries, and one `backends` row for each
-language group. `bee nav stop` stops the backends of this worktree, and
-`bee nav stop --all` stops each of your backends. Neither `status`, `stop` nor
-`report` starts one.
+`.bee/bin/bee nav status` shows whether a backend runs, with its processes,
+memory (`rss_mb`), start time and count of queries, and one `backends` row for
+each language group. `.bee/bin/bee nav stop` stops the backends of this
+worktree, and `.bee/bin/bee nav stop --all` stops each of your backends. Neither
+`status`, `stop` nor `report` starts one.
 
-`bee nav report` reads `.bee/logs/nav.jsonl` and gives the counts, the share of
-answers that needed a text search (`fallback_share`), the p50 and p95 times, the
-highest memory and the missing parts. `--since <iso-time>` limits it. The log
-holds no path, no symbol name, no code and no shell text.
+`.bee/bin/bee nav report` reads `.bee/logs/nav.jsonl` and gives the counts, the
+share of answers that needed a text search (`fallback_share`), the p50 and p95
+times, the highest memory and the missing parts. `--since <iso-time>` limits it.
+The log holds no path, no symbol name, no code and no shell text.
 
 ## 9. What the agent gets
 
@@ -266,7 +266,7 @@ the search. Pi and agy agents do not get it.
    bee config unset --key code_nav.mode --local
    ```
 
-2. Stop what still runs: `bee nav stop --all`.
+2. Stop what still runs: `.bee/bin/bee nav stop --all`.
 3. Remove `code_nav.backend` from your global config.
 4. If you do not need the programs, remove `~/.local/share/bee-nav` (or your
    `--code-nav-dir`) yourself. The next install sets it up again unless you pass
@@ -280,9 +280,9 @@ was changed.
 These need the mode `auto`. With `off` or `shadow` nothing changes.
 
 - A worker prompt gets one command for each entry point of the map whose
-  language has its programs: `bee nav definition` for an entry point with a
-  symbol, else `bee nav overview`. It is an offer. Preparing the prompt starts
-  no backend.
+  language has its programs: `.bee/bin/bee nav definition` for an entry point
+  with a symbol, else `.bee/bin/bee nav overview`. It is an offer. Preparing the
+  prompt starts no backend.
 - `bee verify impact` and `bee verify affected` ask for the uses of each changed
   declaration, at most 20 in one command and one page each. A behavior of the
   map whose files use one gets its checks with the reason `reference`, the
@@ -292,7 +292,7 @@ These need the mode `auto`. With `off` or `shadow` nothing changes.
 - All starts and queries of one command share `start_secs` + `query_secs`. The
   rest is a gap. The backend keeps running.
 - The uses before a change come only from a saved answer. Run
-  `bee nav references ... --save` before you change a shared declaration.
+  `.bee/bin/bee nav references ... --save` before you change a shared declaration.
 
 ## Languages
 
@@ -387,7 +387,7 @@ interpreter, and neither cargo nor Go downloads anything. That costs some uses.
 
 - A required module that is not in your module cache makes the `references`
   answers of that module graph `partial` with `not_loaded`. Fill the cache, run
-  `bee nav stop`, and ask again.
+  `.bee/bin/bee nav stop`, and ask again.
 - A file behind an inactive build tag, or with `import "C"`, is not loaded.
 - Bee uses the `go.work` at the root, else the only listed one. With more than
   one `go.work` the answer is `partial`. A `go.work` that is above the root or

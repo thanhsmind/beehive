@@ -3,7 +3,7 @@ type: bee.area
 title: "Code navigation — bee nav, the contract code-nav-v35 and why an answer says what it does not know"
 description: "Why bee nav is off until an owner turns it on, why only the global config of the user names the backend programs, why an empty references answer is rare, and why partial coverage, unsupported, stale, ambiguous or timeout needs a text search."
 tags: [code-navigation, language-server, trust-boundary, contract]
-timestamp: 2026-12-26
+timestamp: 2026-12-27
 bee:
   id: code-navigation-overview
   lifecycle: active
@@ -15,7 +15,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/impact.rs]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/tests/nav_map.rs]
-  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs, packages/bee-rs/crates/bee/src/verbs/nav/agent.md, packages/bee-rs/crates/bee/src/verbs/nav/impact.rs, packages/bee-rs/crates/bee/src/verbs/verify/reference.rs, packages/bee-rs/crates/bee/tests/nav_map.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs, packages/bee-rs/crates/bee/src/verbs/nav/agent.md, packages/bee-rs/crates/bee/src/verbs/nav/impact.rs, packages/bee-rs/crates/bee/src/verbs/verify/reference.rs, packages/bee-rs/crates/bee/tests/nav_map.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs]
 ---
 
 # Code navigation — bee nav
@@ -233,6 +233,11 @@ goes out only when the programs of at least one language group pass the checks,
 because a command that cannot run costs the agent a turn. It names all the
 languages also where only one group is set up, so it says what `unsupported`
 means for the others. It has a limit of 90 words.
+
+Two faults kept a herded worker away from `bee nav`: the texts named `bee nav`,
+which gives exit 127 where no `bee` is on `PATH`, and the herding brief forbade
+it, so each command names `.bee/bin/bee nav` and the brief allows it under the
+same test, except in a read-only job, whose guard refuses it.
 
 ## Rejected ways to reach SWELSP
 

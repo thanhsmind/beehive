@@ -89,8 +89,8 @@ pub(crate) fn offers(root: &std::path::Path, entries: &[(&str, Option<&str>)]) -
     let mut lines: Vec<String> = Vec::new();
     for (file, symbol) in entries.iter().filter(|(file, _)| available(file)) {
         let command = match symbol {
-            Some(symbol) => format!("bee nav definition --file {} --symbol {}", quote(file), quote(symbol)),
-            None => format!("bee nav overview --file {}", quote(file)),
+            Some(symbol) => format!(".bee/bin/bee nav definition --file {} --symbol {}", quote(file), quote(symbol)),
+            None => format!(".bee/bin/bee nav overview --file {}", quote(file)),
         };
         let offer = if lines.is_empty() { OFFER } else { "" };
         lines.push(format!("    - {offer}from the project root: {command}"));

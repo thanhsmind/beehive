@@ -1211,8 +1211,9 @@ fn each_session_hears_of_the_commands_only_in_auto_with_a_usable_backend() {
         child.stdin.take().unwrap().write_all(payload.to_string().as_bytes()).unwrap();
         String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap()
     };
-    let told = |text: &str| text.contains("bee nav references --file");
+    let told = |text: &str| text.contains("`.bee/bin/bee nav references --file");
     assert!(told(&start("", "")), "the leader does not hear of the commands");
+    assert!(!start("", "").contains("`bee nav"), "a command that a project cannot run");
     assert!(told(&start("1", "")), "the worker does not hear of the commands");
     assert!(!told(&start("", "off")) && !told(&start("1", "off")));
     for mode in ["off", "shadow"] {
@@ -1222,6 +1223,37 @@ fn each_session_hears_of_the_commands_only_in_auto_with_a_usable_backend() {
     bench.config(json!({"backend": {"kind": "swelsp"}}));
     assert!(!told(&start("", "")) && !told(&start("1", "")), "no backend");
     assert!(bench.processes().is_empty(), "a session start started a backend");
+}
+
+#[test]
+fn a_herded_brief_allows_bee_nav_only_in_auto() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join(".bee/onboarding.json"), "{}");
+    let allowed = |extra: &[&str]| {
+        let args = [&["herding", "run", "--dry-run", "--json", "--task", "do it", "--agent", "claude"], extra].concat();
+        let mut command = bench.command(&root, &args);
+        for (key, _) in std::env::vars() {
+            if key.starts_with("BEE_") || key.starts_with("HERDR_") || key == "TMUX" {
+                command.env_remove(key);
+            }
+        }
+        let out = command.output().unwrap();
+        let said = String::from_utf8_lossy(&out.stdout).into_owned();
+        let value: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {said} {}", String::from_utf8_lossy(&out.stderr)));
+        let brief = value["brief"].as_str().unwrap_or_else(|| panic!("no brief in {said}")).to_string();
+        let sentence = brief.split_once("Never run any `bee` command except ").unwrap().1;
+        sentence.split_once(" Never claim").unwrap().0.to_string()
+    };
+    assert_eq!(allowed(&[]), "`bee herding notify` and `.bee/bin/bee nav` for reading.");
+    assert_eq!(allowed(&["--read-only"]), "`bee herding notify`.", "the read-only guard refuses bee nav");
+    for mode in ["off", "shadow"] {
+        bench.config(json!({"mode": mode}));
+        assert_eq!(allowed(&[]), "`bee herding notify`.", "{mode}");
+    }
+    bench.config(json!({"backend": {"kind": "swelsp"}}));
+    assert_eq!(allowed(&[]), "`bee herding notify`.", "no backend");
+    assert!(bench.processes().is_empty(), "a brief started a backend");
 }
 
 #[test]

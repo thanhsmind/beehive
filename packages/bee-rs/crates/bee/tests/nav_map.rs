@@ -53,7 +53,6 @@ impl Bench {
         let tools = bench.base.join("tools");
         program(&tools.join("python"), stub("WRAPPER"));
         program(&tools.join("node"), stub("NODE"));
-        std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_bee"), tools.join("bee")).unwrap();
         for (name, version, entry) in [("typescript-language-server", "5.1.3", "cli.mjs"), ("typescript", "5.9.3", "tsserver.js")] {
             write(&tools.join(name).join("package.json"), &json!({"version": version}).to_string());
             write(&tools.join(name).join("lib").join(entry), "");
@@ -79,6 +78,8 @@ impl Bench {
         bench.mode("auto");
         bench.put(".bee/onboarding.json", r#"{"version":1,"completed":true}"#);
         bench.put(".bee/config.json", "{}");
+        std::fs::create_dir_all(bench.root.join(".bee/bin")).unwrap();
+        std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_bee"), bench.root.join(".bee/bin/bee")).unwrap();
         bench.put(".gitignore", ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n");
         bench.put("tsconfig.json", "{}");
         bench.put("src/shared/notify.ts", SHARED);
@@ -262,12 +263,12 @@ fn dispatch_prepare_names_one_command_for_each_entry_point_and_starts_no_process
     bench.mode("auto");
     let offered = prepare();
     assert!(bench.untouched(), "dispatch prepare starts a process");
-    let added: Vec<&str> = offered.lines().filter(|line| line.contains("from the project root: bee nav")).collect();
+    let added: Vec<&str> = offered.lines().filter(|line| line.contains("from the project root: .bee/bin/bee nav")).collect();
     assert_eq!(
         added,
         [
-            "    - offer, not a duty; from the project root: bee nav definition --file 'src/screens/review.ts' --symbol 'reworkButton'",
-            "    - from the project root: bee nav overview --file 'src/screens/menu.ts'",
+            "    - offer, not a duty; from the project root: .bee/bin/bee nav definition --file 'src/screens/review.ts' --symbol 'reworkButton'",
+            "    - from the project root: .bee/bin/bee nav overview --file 'src/screens/menu.ts'",
         ],
         "{offered}"
     );
@@ -275,7 +276,6 @@ fn dispatch_prepare_names_one_command_for_each_entry_point_and_starts_no_process
     assert_eq!(without, plain.lines().collect::<Vec<_>>());
     for line in added {
         let command = line.split("project root: ").nth(1).unwrap();
-        let path = format!("{}:/usr/bin:/bin", bench.base.join("tools").display());
         let mut shell = Command::new("sh");
         let envs = bench.command(&[]);
         shell.args(["-c", &format!("{command} --json")]).current_dir(&bench.root);
@@ -285,7 +285,7 @@ fn dispatch_prepare_names_one_command_for_each_entry_point_and_starts_no_process
                 None => shell.env_remove(key),
             };
         }
-        let out = shell.env("PATH", path).output().unwrap();
+        let out = shell.env("PATH", "/usr/bin:/bin").output().unwrap();
         let answer: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{command}: {}", String::from_utf8_lossy(&out.stderr)));
         assert_eq!(answer["status"], "ok", "{command}: {answer}");
     }
