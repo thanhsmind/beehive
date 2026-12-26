@@ -162,8 +162,11 @@ necessary. A missing field is a named gap.
   check when a changed file matches `e2e.when`, or when `e2e.when` is absent,
   `risk` is `high` and the changed file matches the behavior directly.
 - A change that makes the map weaker does not lower its own duty
-  (`map_weakened`). Affected then needs `--accept-map-change "<reason>"
-  --approved-by <name>`.
+  (`map_weakened`). For a weaker or lost expectation, only a decision that names
+  the token closes the gap. `--accept-map-change "<reason>" --approved-by <name>`
+  closes only technical differences.
+- A behavior that is absent at the candidate, and that the change hits, keeps its
+  duty until a decision retires it.
 
 **Project config.** `verify` in `.bee/config.json` is optional:
 `budget.quick_secs` (default 30), `budget.affected_secs` (default 180) and
@@ -172,10 +175,40 @@ with the stage `quick`, `affected` or `full`. Another key gives
 `invalid_config`. A required item without `expect` is `unjudged`. Output that
 shows zero tests is not a pass.
 
+### The life cycle of the map
+
+Bee makes and updates the map from the approved work. `bee orient`,
+`bee cells add` and `bee dispatch prepare` show the map action. A good cap of
+a code cell writes the page and the index; when the work is committed, they get
+a commit of their own. A `test` cell writes none.
+The merge combines pages by behavior ID, and close queues the open map work.
+
+| State | Meaning |
+|---|---|
+| `discovered` | A trace of an entry point or an area. No approved criterion yet. |
+| `mapped` | An ID, a criterion, a result or a criterion with text, paths and a line. |
+| `verifiable` | Mapped, and a check with `run`, an `expect` that can pass and a `cost`. |
+| `verified` | Verifiable, and the newest affected or full record passed each affected check for the present files. |
+| `stale` | A path matches no file, or a file changed after the baseline with no passed record. |
+| `deprecated` | A criterion that starts with `deprecated:`. |
+
+Bee computes the state at each read and does not store it. The business data
+(`criteria`, `result`, `risk`, `expect`) comes only from an approved cell or a
+decision. The other fields can also come from the report of a worker or a
+verifier.
+
+The token of a change is `<feature>/<behavior>@<rev>`. A changed expectation
+uses `@<old rev>><new rev>`. A `rev` is a digest of the business data. A decision that
+names it allows that one change.
+
+`feature_map.write` in `.bee/config.json` is `auto` (default) or `off`. With
+`off` bee shows the same actions and writes nothing.
+
 ### Verify commands and results
 
 | Command | Effect |
 |---|---|
+| `bee verify map [--cell <id>] [--proposal <file>] [--apply]` | Shows the map actions, states and gaps. Writes only with `--apply`. |
 | `bee verify impact [--stage quick\|affected\|full] [--base <ref>]` | Prints the plan. Runs nothing and writes nothing. |
 | `bee verify quick` | Runs the selected cheap checks in the present checkout. |
 | `bee verify affected --base <ref> [--request-id <id>]` | Runs the missing duties on the committed candidate. It runs the tests of `bee test --affected` and writes the same record. |
