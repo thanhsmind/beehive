@@ -1,0 +1,165 @@
+# Automatic life cycle of the feature map — Context
+
+**Feature slug:** auto-feature-map
+**Date:** 2026-12-26
+**Shaping session:** complete
+**Scope:** Deep (map write path, onboarding, dispatch, cap, affected, merge, close, upkeep, prompts, for all host projects)
+**Request:** waggledance corr beehive-harness-v34-auto-map-20261226, run-520e299ace6bb628. The owner gave the PRD v3.4 with 20 harness cases (H45 to H64) and 6 prompt cases (P13 to P18). `PRD.md` and `scenarios.json` in this folder hold them.
+**Base:** main at e3da8979e, release 2.140.0. It holds feature-map-dev (v3.3).
+
+## Feature Boundary
+
+The harness makes and updates the feature map of a project from the approved work. The user names only the product request. No merge to main, push, release or upgrade of a real project is part of this work. The rules of harness-v32 and the contract verify-v33 stay in force, except where a decision below names the change.
+
+## What exists already and stays
+
+The map block `json bee-map` and its reader; the planner of `bee verify`; quick, affected and full; the locked plan and the verdict; the modes `off`, `observe` and `enforce`; the render of `.bee/verify/` by `bee onboard --verify-only --apply`; the store lock; the decision log; the deferred queue; `bee upkeep due`. This work adds no second map store, no schedule, no daemon, no network call and no LLM call.
+
+## Locked Decisions
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| D1 | One command, `bee verify map`, holds the write path. Without `--apply` it only reads. Onboarding, dispatch, cap, orient, merge and close call the same functions. No step depends on a skill that an agent must start. | PRD part 2 and 5: the harness acts, a locked skill does not. |
+| D2 | The only source is `.bee/verify/verify-app/`. The keys of the map block do not change. The source of an expectation is the text of `criteria`; an end of life is a criterion that starts with `deprecated:`. | A page that this version writes stays valid for bee 2.140.0, so a team can go back. |
+| D3 | Dispatch does not write a page. It makes the draft again each time from the cell, puts it over the present map and gives it to the worker. The cap writes the page. | A dispatch that nobody runs leaves nothing. A resume, another agent or a read-only project gets the same duties. |
+| D4 | The cap writes the map in the tree of the cell and commits only the files that it wrote, in one commit of its own, when the cell has a commit. In each other condition it leaves the files and names them. | A write after the commit of the worker would make the tree dirty and stop affected and the merge. The merge commits bookkeeping in the same way now. |
+| D5 | Business data (`criteria`, `result`, `risk`, `expect`) comes only from an approved cell or a decision. Technical data (`paths`, `depends_on`, `line`, `run`, `ready`, `reset`, `cost`, `timeout_secs`, `observe`) can come from the report of a worker or a verifier. | PRD part 4, the three sources of truth. |
+| D6 | A change that makes an expectation weaker needs a decision that names `<feature>/<behavior>@<rev>`. `rev` is a digest of the business data, so the decision fits one scope and one version. `--accept-map-change` closes only technical differences. | PRD: an approval of the map is not an approval to drop a duty. This replaces a part of feature-map-dev D10. |
+| D7 | A behavior that is absent at the candidate keeps its duty, also when git shows its files as deleted, unless a decision retires it. | H52. This removes a known limit of v3.3. |
+| D8 | Edits keep each byte that they do not change. A page that bee cannot read is not touched. | PRD: keep human text and unknown fields. |
+| D9 | The state of a behavior is computed at each read from the page, the files and the run records. It is not stored. | PRD: write only when the content changes. |
+| D10 | A conflict on the same business field writes neither side. Independent parts merge by ID, also in `bee worktree merge`. | H56. Two branches that each add a line to one index must not stop a merge. |
+| D11 | `feature_map.write` in `.bee/config.json` is `auto` (default) or `off`. With `off` bee computes and shows the same actions and writes nothing. It does not depend on `acceptance.mode`. | PRD: the trial can go back to read-only; no write is not a proof. |
+| D12 | Upkeep is due on work that is open, not on a new release tag alone. A try and a success are separate. A blocked run with the same condition is not due again. | PRD part 5. |
+| D13 | The prompts change at their source, with one short text for each role. No skill becomes self-starting. | PRD part 6. |
+| D14 | The acceptance matrix stays outside the shipped tree. Narrow contract cases enter the repository. | The same as feature-map-dev D16. |
+
+## Contract: verify-v34
+
+It extends verify-v33 of `docs/history/feature-map-dev/CONTEXT.md`.
+
+### Proposal
+
+One shape serves the planner (key `map` of a cell), the worker and the tester (key `map` of the report) and `--proposal <file>`:
+
+```json
+{"feature":"draft-review","title":"Review of a draft","summary":"An editor sends a draft back with a reason.",
+ "paths":["apps/api/drafts/**"],"depends_on":["packages/permissions/**"],
+ "behaviors":[{"id":"return-draft","line":"Send back button on the review page","result":"the author sees the reason after a reload",
+   "risk":"high","checks":[{"id":"return-api","method":"command","run":"node scripts/check-return.mjs","expect":[{"contains":"reason=typo"}],
+   "observe":"the stored reason after a second read","cost":{"secs":2,"starts":[]}}]}],
+ "decided":[{"behavior":"export/csv","change":"retire","why":"the owner asked to remove the CSV export"}]}
+```
+
+- Each key is optional. `behaviors[]` has the keys of the map block. `decided` counts only in a cell; `change` is `retire` or `expectation`.
+- An unknown key, a bad glob or a bad id refuses the whole proposal with the kind `invalid_proposal`. `bee cells add` and `bee cells update` do the same check on `map`.
+- `feature` and behavior ids match `[a-z0-9][a-z0-9-]{0,63}`.
+
+### Draft from a cell
+
+A cell with a code file and no proposal still gets a draft. A cell with the role `test` or `docs`, or with no code file, gets none.
+
+- **Page.** The first rule that fits: (1) `map.feature`; (2) the page that a file of the cell hits directly, the one with the most hits; (3) the page that it hits as a dependency or a consumer, when a word of the title of the page is in the cell; (4) a new page with the slug of the bee feature. When that name exists with paths in another package, the new name gets the name of its package in front. The result names the rule.
+- **Behavior.** The ids of `map.behaviors`, else the slug of the title of the cell. The slug maps letters with marks to ASCII; an empty slug becomes the cell id.
+- **Criteria.** One line for each `must_haves.truths`: `<bee feature>/<cell>#<n>: <text>`, else the title. With more than one behavior in `map.behaviors`, a behavior with its own `criteria` keeps them, and each truth that no behavior names goes to the first one.
+- **Paths.** The files of the cell, at the cap the files that changed. A new page takes them as page `paths`. A new behavior on an existing page takes those that no behavior covers, else all of them, as its own `paths`.
+- A field that nobody gave stays out. The gap names it.
+
+### Merge of a proposal into a page
+
+- A new behavior is added. For an existing one, new criteria, checks and paths are added.
+- A changed technical value is written when the page has the bytes that the writer read. A changed `line` keeps the behavior id.
+- A changed or removed business value is written only with a decision (D6). Otherwise the action is `needs_decision`: the page stays, and the result shows the present value, the proposed value and the token.
+- A new behavior from a report, with no approved criterion, is added without `criteria` and shows as `discovered`.
+- A report never removes something.
+- Each `run` and `ready` passes the check of outward commands, below.
+- **Text.** Bee edits only the bytes of the changed values inside the fence, adds a list item below `How to get to it` for a new `line` and below `Sub-features` for a new behavior, and leaves all other bytes. A page with no block gets a block at the end of its section that starts with `Driving it`, else at the end of the page.
+- **Index.** `features/README.md` gets one line for each page that it does not link.
+
+### Outward commands
+
+A `run` or `ready` with `git push`, a write of `gh`, a publish of a package or an image, `sudo`, `ssh`, `scp`, `kubectl`, `terraform apply`, `helm`, or a cloud CLI is `run_refused`. The scan follows the scripts of the cost scan. A proposal with it is written without that check, and the result names it. In a plan of any stage such a check is `missing` with `run_refused` and does not start. An item of `verify.required` in the config is the choice of the owner and is not in this rule.
+
+### Command `bee verify map`
+
+`bee verify map [--cell <id>] [--files <a,b>] [--proposal <file>] [--base <ref>] [--apply] [--json]`
+
+Without `--apply` it writes nothing, also no lock and no log. With `--apply` and no proposal it repairs: it makes the missing index and `SKILL.md`, links each page, and renders. The exit code is 0 when nothing is open, 3 when an action is `needs_decision` or `blocked`, 1 for a failed write and 2 for usage.
+
+Result `bee-map/1`: `{schema, event, project, write, baseline:{commit,source,limit}, actions:[{action,feature,behavior,why,fields,from,to,token,written}], behaviors:[{feature,behavior,state,reasons,evidence}], areas:[{path,why}], gaps, files_written, cost:{ms,files_read,llm_calls,environments}, limits, next}`.
+
+- `action`: `create`, `update`, `keep`, `mark_stale`, `deprecate`, `needs_decision`, `blocked`.
+- `state`: `discovered`, `mapped`, `verifiable`, `verified`, `stale`, `deprecated`.
+  - `mapped`: an id, a criterion, a result or a criterion text, paths and a line.
+  - `verifiable`: mapped, and one check or more with `run`, an `expect` that can pass and a `cost`.
+  - `verified`: verifiable, and the newest affected or full record of this checkout has each affected check of the behavior `passed` for the present snapshot.
+  - `stale`: a path matches no file, or a file of the behavior changed after the baseline and no passed record covers the present content.
+- **Baseline.** The newest of: the commit of the last affected or full record that is an ancestor of HEAD, and the last commit that changed `.bee/verify/verify-app/`. With no such commit, or in a shallow clone, or with no git, `limit` says so and no behavior is called unchanged.
+
+### Write
+
+Bee takes the store lock `feature-map` of the tree, reads again, compares the bytes with those of the plan, and merges again when they differ. It writes the page, then the index, then renders through the function of `onboard --verify-only --apply`. Each file is written by a rename. When one write fails, bee puts back the bytes of each file that this run wrote. After a kill, the next `--apply` completes the index and the render from the source. Bee writes only regular files below `.bee/verify/verify-app/` and its two rendered copies, never through a link. The render never calls the map code.
+
+### Onboarding
+
+A preview lists `seed_feature_map` and writes nothing. The apply makes, when absent: `.bee/verify/verify-app/SKILL.md` and `features/README.md`. The index has a list `Discovered areas` with the packages and entry points of manifests: at most 40 areas, 16 KB and 2 seconds; a cut names the number that it left out. A project with no manifest gets an empty list. No page, no install, no start, no network. The scaffold `SKILL.md` says that the project has no driver, and has `disable-model-invocation: true`, so it costs no start tokens. A verify-app of the project stays as it is; only a missing index is added. A second apply changes nothing. The notice that offers `bee-verifying` is replaced by one line that says bee fills the map from the work.
+
+### Dispatch and orient
+
+- `bee orient` prints one line and the packet key `feature_map`: pages, open gaps, stale behaviors since the baseline with its commit, and the next command.
+- `dispatch prepare` for a cell puts the draft over the pages in memory. The block `verify_plan` starts with `Prove these behaviors:`: the id, the entry, each criterion, the risk and what is unknown. Then the checks, the duties that wait and the gaps, as before. The envelope has `map_action`: the action, the page, the rule that chose it.
+- `cells add` prints the map action of the cell, so a planner sees it before the gate.
+
+### Cap
+
+After a good cap or finish of a code cell, bee applies the draft with the changed files and the `map` of the report. Then it repairs the paths of moved files from the renames of git. It stores `trace.map`: `{actions, files, commit, pending}` and prints one line. A failure of this step never changes the cap; `pending` names the cause. The commit has the message `Update the feature map for <title>` and the trailer `bee-map: <cell>`, holds only files that bee wrote and that were clean before, and leaves the index of the user as it is. A cell with the role `test` does not write at the cap, because its result fits one commit; its `map` goes to `pending`. A tester applies with `bee verify map --proposal <file> --apply` and commits before affected.
+
+`decided` of a cell whose execution gate is approved writes one decision at the cap with the token and the words of `why`.
+
+### Affected
+
+- A code cell of the feature with `trace.map` whose criterion is in no behavior of the candidate gives the open gap `request_missing`.
+- D6 and D7: without a covering decision the base checks of a lost or weaker behavior stay planned, and the gap `map_weakened` stays open, also with `--accept-map-change`.
+- A live behavior with no file at the candidate and no end of life gives an open `stale_path`.
+- A deprecated behavior with a covering decision has no duty. One without it keeps its duty.
+- `next` names `bee verify map --apply` when the map has work, and the decision command when a token is open.
+- A verdict uses the same rules.
+
+### Merge and close
+
+- When `git merge` stops, and each conflict is in `.bee/verify/verify-app/`, its rendered copies or `.bee/onboarding.json`, bee merges the pages by ID and field from the three versions, joins the index lines, takes the `onboarding.json` of main, renders and continues. When a business field differs, or another file is in conflict, it aborts as before and names both values.
+- `bee close` compares the map with the merged tree and prints the state of the behaviors of the feature. Open map work goes into the deferred queue with the kind `scribe`, one row for one feature. This does not block a close.
+
+### Upkeep
+
+- `bee upkeep due --kind verify` is due on: `never_run` when a page exists, `map_gaps`, `related_change` (a mapped file changed after the last success), `driver_failed` (the newest full record has a failure) and `owner_request`. A release tag stays an `info`.
+- `bee upkeep record --kind verify --outcome <clean|changed|blocked> [--scope <a,b>] [--note <text>]` appends the audit row `verify-upkeep` with the commit, the scope and a digest of the condition. `clean` with open gaps in its scope is refused. A run with a scope is no success of the whole project.
+- After `blocked`, the kind is not due while the digest of the condition is the same; `info` shows `blocked_pending`.
+
+### Limits that the report must state
+
+- Bee sees a change made outside bee only when bee runs again.
+- Bee and the agent are one system user. An agent can write a decision or edit a page by hand. The comparison with the base shows a weaker page.
+- The draft takes the words of the cell. Bee cannot tell if they are the words of the owner; the gate does that.
+- A criterion that a check does not really show is found by the verifier, not by bee.
+
+## Read set
+
+### Knowledge
+
+| Concept | Grade at read | Why it matters |
+|---------|---------------|----------------|
+| docs/knowledge/areas/verify-pipeline/feature-map-plan.md | unverified | the planner, the stages and the map |
+| docs/knowledge/areas/verify-pipeline/overview.md | suspect | the proof rules |
+
+### Code
+
+| Path | What it decides |
+|------|-----------------|
+| `packages/bee-rs/crates/bee/src/verbs/verify/plan.rs` | duties, gaps and the weaker map |
+| `packages/bee-rs/crates/bee/src/verbs/verify/map.rs` | the page reader |
+| `packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs` | the block of the worker prompt |
+| `packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs` | the cap |
+| `packages/bee-rs/crates/bee/src/onboard/apply.rs` | the render of verify-app |
+| `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs` | the merge |
+| `packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs` | when upkeep is due |
