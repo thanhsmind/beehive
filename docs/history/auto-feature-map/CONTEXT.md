@@ -53,7 +53,7 @@ One shape serves the planner (key `map` of a cell), the worker and the tester (k
 ```
 
 - Each key is optional. `behaviors[]` has the keys of the map block. `decided` counts only in a cell; `change` is `retire` or `expectation`.
-- An unknown key, a bad glob or a bad id refuses the whole proposal with the kind `invalid_proposal`. `bee cells add` and `bee cells update` do the same check on `map`.
+- An unknown key, a bad glob or a bad id refuses the whole proposal with the kind `invalid_proposal`. The refusal names the field and shows a valid example. In a proposal, one `expect` object is a list with this one item, because it can mean nothing else; a page keeps the list. `bee cells add` and `bee cells update` do the same check on `map`.
 - `feature` and behavior ids match `[a-z0-9][a-z0-9-]{0,63}`.
 
 ### Draft from a cell
