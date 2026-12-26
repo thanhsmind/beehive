@@ -4,6 +4,7 @@ mod edit;
 mod proposal;
 mod state;
 mod survey;
+mod swap;
 pub(crate) mod symbols;
 
 pub(crate) use super::cost::outward;

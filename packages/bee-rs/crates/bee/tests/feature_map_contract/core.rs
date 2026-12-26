@@ -532,3 +532,62 @@ fn a_page_is_never_written_past_the_read_limit_and_a_page_over_it_has_a_gap() {
     let ran = bee_in(&project, "", &["verify", "impact", "--stage", "quick", "--files", "src/send.js"]);
     assert!(ran.to_string().contains("over the read limit"), "{ran}");
 }
+
+#[cfg(target_os = "linux")]
+fn paged() -> (Project, std::fs::File, String) {
+    let project = Project::new();
+    project.write(PAGE, HAND_PAGE);
+    let file = project.propose("more", &json!({"feature": "send", "behaviors": [{"id": "resend", "line": "Resend link"}]}));
+    let held = std::fs::File::options().append(true).open(project.root.join(PAGE)).unwrap();
+    (project, held, file)
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_line_written_through_a_handle_that_was_open_before_the_apply_is_in_the_page_one_time() {
+    use std::io::Write as _;
+    let (project, mut held, file) = paged();
+    let running = project.start(&["--proposal", &file, "--apply"]);
+    std::thread::sleep(Duration::from_millis(400));
+    held.write_all(b"a late line of the owner\n").unwrap();
+    drop(held);
+    let out = running.wait_with_output().unwrap();
+    let page = project.read(PAGE);
+    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(page.matches("a late line of the owner\n").count(), 1, "{page}");
+    assert!(page.contains("Resend link"), "{page}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_page_that_stays_open_is_a_failed_write_that_names_it_and_keeps_the_handle_on_the_page() {
+    use std::io::Write as _;
+    let (project, mut held, file) = paged();
+    let start = Instant::now();
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    assert!(start.elapsed() >= Duration::from_secs(2), "{report}");
+    assert_eq!(code, 1, "{report}");
+    assert!(report["limits"].to_string().contains("features/send.md is held open"), "{report}");
+    assert_eq!(project.read(PAGE), HAND_PAGE);
+    held.write_all(b"still mine\n").unwrap();
+    assert_eq!(project.read(PAGE), format!("{HAND_PAGE}still mine\n"));
+}
+
+#[test]
+fn the_next_apply_completes_a_write_that_was_killed_after_the_swap() {
+    use std::os::unix::fs::MetadataExt as _;
+    let project = Project::new();
+    let bee_text = HAND_PAGE.replace("# Send", "# Send mail");
+    project.write(PAGE, &bee_text);
+    let old = ".bee/tmp/map-1-0.tmp";
+    project.write(old, &format!("{HAND_PAGE}\nsaved before the kill\n"));
+    let ino = std::fs::metadata(project.root.join(PAGE)).unwrap().ino();
+    let head = json!({"rel": PAGE, "ino": ino, "base": HAND_PAGE.len(), "ours": bee_text.len()});
+    project.write(&format!("{old}.swap"), &format!("{head}\n{HAND_PAGE}{bee_text}"));
+    let (code, report) = project.map(&["--apply"]);
+    assert_eq!(code, 0, "{report}");
+    let page = project.read(PAGE);
+    assert_eq!(page.matches("saved before the kill").count(), 1, "{page}");
+    assert!(page.starts_with("# Send mail\n"), "{page}");
+    assert!(!project.root.join(old).exists() && !project.root.join(format!("{old}.swap")).exists());
+}

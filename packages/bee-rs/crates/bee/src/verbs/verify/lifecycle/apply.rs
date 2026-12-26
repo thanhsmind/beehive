@@ -3,15 +3,14 @@ use super::super::plan::Pages;
 use super::edit::{self, Act, Action, MapGap, Note, Offer, Page, Settled};
 use super::proposal::{Decided, End, Origin, Proposal};
 use super::survey::{self, Survey};
+use super::swap::{self, present, Put};
 use super::symbols::{self, Follow, Sides, Text};
 use crate::verbs::verdict::{git, History, PAGE_DIR};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, TryLockError};
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 const LOCK: &str = "feature-map";
@@ -80,53 +79,24 @@ enum Stop {
     Failed(String),
 }
 
-fn present(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
-    match std::fs::read(path) {
-        Ok(bytes) => Ok(Some(bytes)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e),
+fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>, limits: &mut Vec<String>) -> Result<(), Stop> {
+    match swap::put(tree, rel, bytes, over, limits) {
+        Put::Written => Ok(()),
+        Put::Moved => Err(Stop::Moved(rel.to_string())),
+        Put::Failed(why) => Err(Stop::Failed(why)),
     }
-}
-
-fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>) -> Result<(), Stop> {
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let target = tree.join(rel);
-    let scratch = tree.join(".bee").join("tmp");
-    let tmp = scratch.join(format!("map-{}-{}.tmp", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)));
-    let failed = |e: std::io::Error| Stop::Failed(format!("cannot write {rel}: {e}"));
-    let ready = || -> std::io::Result<()> {
-        std::fs::create_dir_all(&scratch)?;
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let mut file = std::fs::File::create(&tmp)?;
-        file.write_all(bytes)?;
-        if let Ok(meta) = std::fs::metadata(&target) {
-            file.set_permissions(meta.permissions())?;
-        }
-        file.sync_all()
-    };
-    let done = ready().map_err(failed).and_then(|()| match present(&target).map_err(failed)? {
-        now if now.as_deref() == over => std::fs::rename(&tmp, &target).map_err(failed),
-        _ => Err(Stop::Moved(rel.to_string())),
-    });
-    if done.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    done
 }
 
 pub(crate) fn restore(tree: &Path, saved: &[Saved]) -> Vec<String> {
     let mut left = Vec::new();
     for file in saved.iter().rev() {
-        let target = tree.join(&file.path);
-        let back = present(&target).map_err(|e| e.to_string()).and_then(|now| match &file.before {
+        let back = present(&tree.join(&file.path)).map_err(|e| e.to_string()).and_then(|now| match &file.before {
             _ if now == file.before => Ok(()),
-            Some(bytes) => put(tree, &file.path, bytes, now.as_deref()).map_err(|stop| match stop {
+            Some(bytes) => put(tree, &file.path, bytes, now.as_deref(), &mut Vec::new()).map_err(|stop| match stop {
                 Stop::Moved(path) => format!("{path} changed while it was put back"),
                 Stop::Failed(why) => why,
             }),
-            None => std::fs::remove_file(&target).map_err(|e| e.to_string()),
+            None => swap::take(tree, &file.path, now.as_deref().unwrap_or_default()),
         });
         if let Err(why) = back {
             left.push(format!("{}: {why}", file.path));
@@ -135,7 +105,7 @@ pub(crate) fn restore(tree: &Path, saved: &[Saved]) -> Vec<String> {
     left
 }
 
-fn write_one(tree: &Path, rel: &str, change: &Change, saved: &mut Vec<Saved>, wrote: &mut Wrote) -> Result<(), Stop> {
+fn write_one(tree: &Path, rel: &str, change: &Change, saved: &mut Vec<Saved>, wrote: &mut Wrote, limits: &mut Vec<String>) -> Result<(), Stop> {
     if let Some(link) = link_in(tree, rel) {
         return Err(Stop::Failed(format!("{} is a link, and bee never writes through one", link.display())));
     }
@@ -153,7 +123,7 @@ fn write_one(tree: &Path, rel: &str, change: &Change, saved: &mut Vec<Saved>, wr
     if before.as_deref() != change.from.as_deref().map(str::as_bytes) {
         return Err(Stop::Moved(rel.to_string()));
     }
-    put(tree, rel, after, before.as_deref())?;
+    put(tree, rel, after, before.as_deref(), limits)?;
     saved.push(Saved { path: rel.to_string(), before });
     wrote.insert(rel.to_string(), after.to_vec());
     Ok(())
@@ -590,7 +560,10 @@ pub(crate) fn hold(root: &Path) -> Result<MapLock, String> {
     let start = Instant::now();
     loop {
         match file.try_lock() {
-            Ok(()) => return Ok(MapLock { _file: file }),
+            Ok(()) => {
+                swap::recover(root, &|rel| link_in(root, rel).is_some())?;
+                return Ok(MapLock { _file: file });
+            }
             Err(TryLockError::WouldBlock) if start.elapsed() < LOCK_WAIT => std::thread::sleep(LOCK_POLL),
             Err(TryLockError::WouldBlock) => return Err(format!("lock \"{LOCK}\" busy: another process still holds it after {} seconds", LOCK_WAIT.as_secs())),
             Err(TryLockError::Error(e)) => return Err(failed(e)),
@@ -606,7 +579,7 @@ fn attempt(root: &Path, plan: &Plan, out: &mut Written, wrote: &mut Wrote) -> Re
     let order = |path: &String| (*path == index_path(), path.clone());
     let mut paths: Vec<&String> = plan.changes.keys().collect();
     paths.sort_by_key(|p| order(p));
-    paths.into_iter().try_for_each(|path| write_one(root, path, &plan.changes[path], &mut out.saved, wrote))?;
+    paths.into_iter().try_for_each(|path| write_one(root, path, &plan.changes[path], &mut out.saved, wrote, &mut out.limits))?;
     if linked_tree(root) || !root.join(skill_path()).is_file() {
         return Ok(());
     }
