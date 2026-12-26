@@ -96,6 +96,7 @@
           "packages/bee-rs/crates/bee/src/**",
           "packages/bee-rs/crates/fleet/src/**",
           "packages/bee-rs/crates/bee/tests/core_journeys.rs",
+          "packages/bee-rs/crates/bee/tests/integration_queue_contract.rs",
           "packages/bee/**",
           "skills/**",
           "scripts/**",
@@ -112,7 +113,8 @@
           "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
         ],
         "commands": [
-          "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test core_journeys"
+          "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test core_journeys",
+          "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test integration_queue_contract"
         ]
       },
       {
@@ -135,18 +137,6 @@
         ],
         "commands": [
           "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules"
-        ]
-      },
-      {
-        "paths": [
-          "packages/bee-rs/crates/bee/src/integration_queue.rs",
-          "packages/bee-rs/crates/bee/src/lock.rs",
-          "packages/bee-rs/crates/bee/src/lease_store.rs",
-          "packages/bee-rs/crates/bee/src/verbs/worktree/**",
-          "packages/bee-rs/crates/bee/tests/integration_queue_contract.rs"
-        ],
-        "commands": [
-          "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test integration_queue_contract"
         ]
       }
     ]
