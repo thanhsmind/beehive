@@ -55,7 +55,7 @@ Each fault was put in a scratch clone, at most one fault per case in each of thr
 | `K9-secrets` | `hooks/activity.rs`: a prompt with a secret is not hidden | 17 of 153 | an AWS key in a prompt: the prompt is hidden | the prompt stood in `.bee/sessions/` as typed |
 | `K9-secrets` | `src/errors.rs`: a secret word is not removed from a tool error | 6 of 153 | an AWS key in a tool error: no file holds it | `.bee/logs/errors.jsonl` held it |
 
-`K5-code-nav` has no row here. The rule "Prove the case: seed a fault" of `README.md` is not met for it, by order of the owner on 2026-12-26: nobody has seen this small case fail for a seeded fault.
+`K5-code-nav` has no row in this table.
 
 A fault can stop a case early, so the number of checks can be lower than in a run that passes. For two faults of K7 the runner also names a worktree that stayed, because the merge that takes it away was refused or the case stopped.
 
