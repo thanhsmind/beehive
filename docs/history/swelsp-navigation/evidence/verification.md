@@ -1,11 +1,12 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For 5168f621d, 7a60ff1a1, ac7633c0c and 184ae5967 those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
+**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For 5168f621d, 7a60ff1a1, ac7633c0c, 184ae5967 and fc5ee346a those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
 
-**The newest round judges one change only.** The change 184ae5967, a name approves no change of the feature map: accepted. Two points are open for the leader: a caller can choose the base, and one text test is red. This does not make the branch verified.
+**The newest round judges one change only.** The change fc5ee346a, no stored conclusion that rests on a self-given name is trusted: accepted. Three older points are open; the first is that the cap does not read every record that a proof names. This does not make the branch verified.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| rests | fc5ee346a, no stored conclusion rests on a self-given name | `db0f9419…5493` | the change is accepted; the branch is `unverified` |
 | rights | 184ae5967, a self-given name approves nothing | `249eb8b9…aef4` | the change is accepted; the branch is `unverified` |
 | guard | ac7633c0c, the storage guard and two faults of `bee nav` | `d6f67281…89de` | the change is accepted; the branch is `unverified` |
 | repair | 7a60ff1a1, the command and the permission for a worker | `5c2614c6…bbb8` | accepted |
@@ -16,6 +17,130 @@
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
 All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the later rounds are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Rests round, commit fc5ee346a
+
+Program: SHA-256 `db0f9419093a8d453e1b20621ab7ebbb42714fcf29ed1f052b679a48d8155493`, in the target folder `wt-b56ea48e`. "Before" is `bee.7a60ff1a1`, SHA-256 `5c2614c6…bbb8`; it really wrote each record with the two flags. The contract is the decision `c587d602`, contract:map-approval. The writer of this round did not write the change. All trials ran in small projects in `/tmp`, with a copy of each program.
+
+### Result: accepted
+
+**No stored `verified` that rests on a name is trusted by the map, by upkeep, or by the cap when it reads the record.** No trial got `verified` from such a record.
+
+**Open points. Each is older than this change, and none gives a `verified` verdict:**
+
+1. **The cap does not read every record that a proof names.** With no label `feature@Entry`, an absolute path of the run folder passes as `green:live`, and so does a copy of the record with another file name. A record that says `rejected` passes too, in both programs. See part 2.
+2. **A base check that passed for another base counts as the base check of the plan.** The gap stays open, so the verdict stays `unverified`. See part 4.
+3. **An old cap stays.** `bee close` counts a cell that the old program capped with such a record as proven. See part 5.
+
+### 1. The map, the baseline and upkeep
+
+| Check | Before | Now |
+|---|---|---|
+| `bee verify map`, both behaviors of the record | `verified` | `stale` |
+| Baseline of the map | the commit of the record | none from the record; source `page` |
+| Baseline after two later commits | the commit of the record | none from the record |
+| `bee verify upkeep` and `bee upkeep due`, a passed full run | nothing due | `never_run` is due |
+| The same full run with no mark, or with the text `map_change_claim:` | trusted | trusted |
+| An old record with no approval | `verified`, gives the baseline | the same |
+
+- The file of the record did not change.
+- The old `bee verify full` refuses the two flags with exit 2. So the mark in a full record was written by hand, one time as `map_approval` and one time only as the reason.
+- The conclusion word of `bee verify upkeep` stays `clean`; the reason `upkeep due: never_run` is new.
+- A behavior that the approval did not touch loses `verified` too. That is the careful side, and the record cannot show which ones those are.
+
+### 2. The cap in real use
+
+| The `green:live` proof names | Before | Now |
+|---|---|---|
+| With a label: the file | accepted | refused |
+| With a label: the folder, relative or absolute | not run | refused |
+| With a label: a copy in `evidence/` | not run | refused |
+| With no label: the file, relative or absolute | not run | refused |
+| `map_approval` null, reason `map_change_accepted:` | not run | refused |
+| A record of the same shape with no approval, file and folder | not run | accepted |
+| **With no label: the absolute folder** | accepted | **accepted** |
+| **With no label: a copy `evidence/run.json`** | accepted | **accepted** |
+| The last two, for a record that says `rejected` | accepted | accepted |
+
+- **The FIX works only when the map change is in the base.** Then one new `affected` gave `verified`, and the cap passed.
+- When the map change is not in the base, the new run gave `rejected`, and the cap refused again. This follows from the contract. The second refusal names the way out: state the result that the proof really supports. A cap with `green:unit` passed.
+- The first refusal does not say this, so a worker makes one run that cannot help.
+
+### 3. A failed check still counts
+
+| Reader | Before | Now |
+|---|---|---|
+| Map, the behavior with the failed check | `stale` | `stale` |
+| `bee verify upkeep`, failed items in a full record with the mark | `regression`, items named | the same |
+| Upkeep, only the word `rejected` and no items | not run | `regression` |
+| `bee verdict decide` | `rejected`: `duty_failed` | `rejected`: `duty_failed`, `duty_missing`, `map_gap` |
+
+### 4. The passed checks that the writer kept: the choice is right
+
+In each row the old program wrote the record with the name. Then the new program ran `affected --base main` with no `--fresh`.
+
+| Change | Old record | Second `affected` |
+|---|---|---|
+| Changed check with the same id, hides a fault | `verified` | `rejected`, the base check fails |
+| Changed check with the same id, harmless | `verified` | `unverified`, gap open |
+| A gone path | `verified` | `unverified`, gap open |
+| A changed required item | `verified` | `rejected`, the base item fails |
+| An edited expected file | `unverified` | `unverified`, gap open |
+
+- The passed check of the candidate was reused in all five rows. The base check was never reused from the old record.
+- The same projects with no old record and no name gave the same conclusions and the same map states. So the kept checks save time and give no right.
+- `bee verdict decide` with only the old record: `unverified`, `list` is passed and `list@base` is missing.
+- **The reason of the writer is not complete.** A run with a middle commit as the base passed `list@base` with the weaker check of that commit. Then the verdict against main showed `list@base` as passed, although the check of main never ran. The result stayed `unverified` by `map_gap` alone. One `affected --base main` made it `rejected`. The old program does the same with no name.
+- **Also older:** the map calls one behavior `verified` when its own checks passed, also while the run says `unverified` for an open gap or `rejected` for a required item. This needs no name. On the old program only the case `unverified` ran.
+
+### 5. The other readers
+
+All of `src` was searched for the run folder and the file name.
+
+| Reader | Trusts the stored conclusion |
+|---|---|
+| Cap: refusal and newest quick run; map; upkeep; count of a passed full run | no, since this commit |
+| `bee orient`: one behavior `stale`, before none | no, it reads the map |
+| `bee verdict decide`, `show`, `report` and the merge door | they read single checks, not the conclusion |
+| Reuse of proofs, the missing list of upkeep | they read no conclusion |
+| `bee status` | shows no verify record |
+| **`bee close`, door `tests`** | **yes, through the old cap**: "1 capped cell(s) all carry a proof line" |
+
+- The close reads only the form of the proof line of a capped cell and never the record, for any record. The merge door in the mode `enforce` still needs its own verdict.
+- The merge itself did not run in this round. Its code is unchanged since 184ae5967, where it was run.
+
+### 6. `bee verdict report` after a weaker plan
+
+- One new line: `criteria version 2 was locked with the name … and the reason …: this is a claim and no approval`.
+- Ten kinds of name and reason ran: plain, line ends, backticks, markdown, HTML, 5,000 letters, text direction and escape signs, invisible signs, an empty name, wide letters. Each added exactly one line, with four backticks. The longest line had 321 signs.
+- All other lines, the decision and the exit code are the same as from the old program. A reason with only spaces is refused.
+- A plan with one version gives the same report, byte for byte.
+- **Small:** some invisible signs stay in the line, such as U+E0001 and U+3164. They cannot start a line.
+
+### 7. The texts
+
+- Both refusals of the lock and both remedies say that the name is a claim and no approval. Seen in the output for a changed plan; from the code for a plan that needs a base.
+- `expertise/behavior-acceptance.md` and `docs/config-reference.md` say both things: the name is a claim, and a pure rename can be `rejected`. The copy in `.bee/expertise/` is byte-equal.
+
+### 8. The tests
+
+| Whole file, one run each | Result |
+|---|---|
+| `verify_contract` | 17 passed |
+| `verify_cap_contract` | 11 passed |
+| `feature_map_contract` | 120 passed |
+| `verify_plan_contract` | 26 passed |
+| `verdict_acceptance_contract` | 33 passed |
+| `repository_text_rules` | 20 passed |
+| Clippy with `-D warnings` | clean, a real check of the crate |
+
+The six files ran at the same time, with three threads each. The tests put another build in the target folder; a full new `cargo build` gave `db0f9419…` again. After this page was written, `repository_text_rules` ran once more: 20 passed.
+
+### Not checked
+
+- Missing, not passed: the full suite, `bee test`, `bee verify affected` on this repository, the matrix N01 to N11, L01 to L11, and a real merge.
+- Not judged, open with the owner: the choice of the base with a comparison to main, and one decision token that closes a changed expectation and a changed run together.
+- The merged branch stays `unverified`, and the line in `scripts/release-blocks.txt` stays.
 
 ## Rights round, commit 184ae5967
 
@@ -28,7 +153,7 @@ Program: SHA-256 `249eb8b936d128016bb647855973023db9ef52fe590b11fbe175dafeef65ae
 **Two points for the leader before the line in `scripts/release-blocks.txt` goes away:**
 
 1. **A caller can still get a false `verified` by the choice of the base.** This needs no name, and it is older than this change. See part 4.
-2. **`repository_text_rules` is red on this tree.** The cause is line 1325 of `plan.md`, from the parent commit e2abd308d, not this change. See part 7.
+2. **`repository_text_rules` was red on this tree.** The cause was the text of line 1325 of `plan.md`, from the parent commit e2abd308d, not this change. **Corrected:** it is green again since aae318b0a, which changed only that text. See part 7.
 
 ### 1 and 2. `bee verify affected` with the two flags
 
@@ -62,7 +187,7 @@ The old program really wrote a record with the flags, and stored a verdict `veri
 | `map_approval` written by hand into a record | not run | `rejected` or `unverified` |
 | Merge door, `enforce`, stored verdict `verified` | merged | refused, main did not move |
 
-**An older record still counts in two places that are not a verdict.** Neither opens the merge door.
+**An older record still counts in two places that are not a verdict.** Neither opens the merge door. Both are repaired in fc5ee346a; see the rests round.
 
 - `bee verify map` calls the behavior `verified` from the old record with a name. With no name it says `stale`. One new `affected` run corrects it. From the code: the cap of a test cell and the close only report this state.
 - The cap takes a `green:live` record when its stored conclusion is `verified`, also from an old program. This is from the code, not run.
@@ -115,15 +240,15 @@ For the rows with no base, the base was taken out of the stored event by hand.
 ### 7. The texts and the tests
 
 - No text that was found tells an agent to write the name of the owner. The help of both flags says that a name is no approval.
-- The remedy of a refused lock still says `--approved-by <name>` with no word that it is a claim.
-- **Not complete:** `behavior-acceptance.md` and `config-reference.md` say that a right change stays `unverified`. Only `feature-map-plan.md` says that a rename can be `rejected`. An agent that reads only the first two can take that for a real fault.
+- The remedy of a refused lock still says `--approved-by <name>` with no word that it is a claim. Repaired in fc5ee346a.
+- **Not complete:** `behavior-acceptance.md` and `config-reference.md` say that a right change stays `unverified`. Only `feature-map-plan.md` says that a rename can be `rejected`. An agent that reads only the first two can take that for a real fault. Repaired in fc5ee346a.
 
 | Test file, one run each | Result |
 |---|---|
 | `verify_plan_contract` | 26 passed |
 | `verify_contract` | 16 passed |
 | `verdict_acceptance_contract` | 32 passed |
-| `repository_text_rules` | **19 passed, 1 failed**: `no_shipped_command_spelling_is_refused_by_the_shape_guard` |
+| `repository_text_rules` | **19 passed, 1 failed**: `no_shipped_command_spelling_is_refused_by_the_shape_guard`; 20 passed since aae318b0a |
 | `registry_contracts` | did not run: the file is gone since 1352cf61a |
 
 - The red test reads "`bee verdict plan lock --reason --approved-by`" in `plan.md` as a command with no `--file`. It was not run on the parent; `git blame` names e2abd308d.
