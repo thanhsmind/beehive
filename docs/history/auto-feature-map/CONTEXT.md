@@ -91,7 +91,7 @@ Result `bee-map/1`: `{schema, event, project, write, baseline:{commit,source,lim
 - `action`: `create`, `update`, `keep`, `mark_stale`, `deprecate`, `needs_decision`, `blocked`.
 - `state`: `discovered`, `mapped`, `verifiable`, `verified`, `stale`, `deprecated`.
   - `mapped`: an id, a criterion, a result or a criterion text, paths and a line.
-  - `verifiable`: mapped, and one check or more with `run`, an `expect` that can pass and a `cost`.
+  - `verifiable`: mapped, and one check or more with `run`, an `expect` that can pass and a `cost`. An exit code alone can never pass, by the rule of the judge; a new check of that kind gets a gap with the fix.
   - `verified`: verifiable, and the newest affected or full record of this checkout has each affected check of the behavior `passed` for the present snapshot.
   - `stale`: a path matches no file, or a file of the behavior changed after the baseline and no passed record covers the present content.
 - **Baseline.** The commit of the newest passed affected or full record that is an ancestor of HEAD; with no record, for each page the commit that made it. A later commit that only changes the page does not move it. With no such commit, or in a shallow clone, or with no git, `limit` says so and no behavior is called unchanged.
@@ -107,7 +107,7 @@ A preview lists `seed_feature_map` and writes nothing. The apply makes, when abs
 ### Dispatch and orient
 
 - `bee orient` prints one line and the packet key `feature_map`: pages, open gaps, stale behaviors since the baseline with its commit, and the next command.
-- `dispatch prepare` for a cell puts the draft over the pages in memory. The block `verify_plan` starts with `Prove these behaviors:`: the id, the entry, each criterion, the risk and what is unknown. Then the checks, the duties that wait and the gaps, as before. The envelope has `map_action`: the action, the page, the rule that chose it.
+- `dispatch prepare` for a cell puts the draft over the pages in memory. The block `verify_plan` starts with `Prove these behaviors:`: the id, the entry, each criterion, the risk and what is unknown. Then the checks, the duties that wait and the gaps, as before. The envelope has `map_action`: the action, the page, the rule that chose it, and `missing`: which of line, result, risk and check nobody gave.
 - `cells add` prints the map action of the cell, so a planner sees it before the gate.
 
 ### Cap
