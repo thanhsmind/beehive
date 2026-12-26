@@ -1,6 +1,8 @@
 mod config;
 mod cost;
+mod decided;
 mod judge;
+mod lifecycle;
 mod map;
 mod packages;
 mod plan;
@@ -10,6 +12,8 @@ mod snapshot;
 mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
+#[allow(unused_imports)]
+pub(crate) use lifecycle::{apply_for_cell, decided_for, draft_for, merge_pages, overlay, overview, parse_proposal, restore, seed_for, write_mode, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use plan::{Gap, GapKind, Item};
 pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome};
 
@@ -323,6 +327,10 @@ pub(crate) fn config_problem(merged: &Value) -> Option<String> {
     config::parse(merged.get("verify")).err()
 }
 
+pub(crate) fn feature_map_problem(merged: &Value) -> Option<String> {
+    lifecycle::config_problem(merged)
+}
+
 fn tests(checkout: &Checkout, base: Option<&str>, changed: &[String], files_given: bool) -> Tests {
     let root = checkout.root;
     let listed = |selection, commands, reason, requested| Tests { selection, commands, reason, requested, state: None, reused_from: None };
@@ -349,6 +357,11 @@ fn tests(checkout: &Checkout, base: Option<&str>, changed: &[String], files_give
 
 pub(crate) fn plan_for(root: &Path, request: &Request) -> Result<Report, Refusal> {
     plan_in(root, request, None, false)
+}
+
+#[allow(dead_code)]
+pub(crate) fn plan_over(root: &Path, request: &Request, drafted: &Pages) -> Result<Report, Refusal> {
+    plan_drafted(root, request, None, false, Some(drafted))
 }
 
 fn static_starts(root: &Path, command: &str) -> BTreeSet<map::Start> {
@@ -411,6 +424,7 @@ fn base_required(checkout: &Checkout, base: &str) -> Vec<config::Required> {
 struct At<'a> {
     tree: Tree,
     base: Option<&'a str>,
+    drafted: Option<&'a Pages>,
 }
 
 struct Assembled {
@@ -421,7 +435,8 @@ struct Assembled {
 
 fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], config: &config::Config, accepted: bool) -> Assembled {
     let candidate_files = checkout.files(&at.tree);
-    let candidate = checkout.pages(&at.tree, &candidate_files);
+    let mut candidate = checkout.pages(&at.tree, &candidate_files);
+    candidate.extend(at.drafted.into_iter().flatten().map(|(name, page)| (name.clone(), page.clone())));
     let (candidate_graph, mut unreadable) = checkout.graph(&at.tree, &candidate_files);
     let (base_files, base_pages, base_graph) = match at.base {
         Some(rev) => {
@@ -509,12 +524,16 @@ pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: 
         settings = crate::state::merge_config_overlay(&settings, &committed);
     }
     let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;
-    let at = At { tree: Tree::Commit(commit.to_string()), base };
+    let at = At { tree: Tree::Commit(commit.to_string()), base, drafted: None };
     let planned = assemble(&checkout, &at, Stage::Affected, changed, &config, accepted).planned;
     Ok(Duties { items: planned.planned, gaps: planned.gaps })
 }
 
 fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool) -> Result<Report, Refusal> {
+    plan_drafted(root, request, candidate, accepted, None)
+}
+
+fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool, drafted: Option<&Pages>) -> Result<Report, Refusal> {
     let config = config_of(root)?;
     let checkout = Checkout { root };
     let (base, changed) = checkout.base_and_changes(request)?;
@@ -523,7 +542,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
         (Stage::Affected | Stage::Full, Some(head)) => Tree::Commit(head.clone()),
         _ => Tree::Worktree,
     });
-    let at = At { tree, base: base.as_deref() };
+    let at = At { tree, base: base.as_deref(), drafted };
     let Assembled { mut planned, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, accepted);
     if request.stage == Stage::Full {
         planned.planned.extend(driver(&candidate, &candidate_files));
@@ -715,6 +734,11 @@ fn fail(kind: &str, message: &str, json: bool) -> ExitCode {
 }
 
 pub fn try_native(args: &[OsString], _t0: Instant) -> Option<ExitCode> {
+    if let Some(words) = args.iter().map(|a| a.to_str()).collect::<Option<Vec<&str>>>()
+        && let ["verify", "map", rest @ ..] = words.as_slice()
+    {
+        return Some(lifecycle::try_native(rest));
+    }
     let Some((cmd, json)) = parse(args) else {
         let [group, verb, rest @ ..] = args else { return None };
         let known = group == "verify" && ["impact", "quick", "affected", "full", "upkeep"].iter().any(|v| verb == v);

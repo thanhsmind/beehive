@@ -2,6 +2,7 @@ use crate::verbs::verdict::{page_items, Glob};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
+use std::ops::Range;
 
 const FENCE_INFO: &str = "json bee-map";
 
@@ -44,7 +45,7 @@ impl Start {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum CheckStage {
     #[default]
@@ -52,7 +53,7 @@ pub(crate) enum CheckStage {
     Full,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Risk {
     Low,
@@ -151,6 +152,7 @@ pub(crate) struct Behavior {
     pub(crate) observe: Option<String>,
     pub(crate) checks: Vec<Check>,
     pub(crate) incomplete: Vec<(String, &'static str)>,
+    pub(crate) held: Vec<(String, Vec<Expect>)>,
 }
 
 #[derive(Debug, Clone)]
@@ -288,6 +290,7 @@ fn behavior(raw: RawBehavior) -> Result<Behavior, String> {
     let at = |why: String| format!("behavior {id}: {why}");
     let mut checks = Vec::new();
     let mut incomplete = Vec::new();
+    let mut held = Vec::new();
     let mut ids = BTreeSet::new();
     for (index, check) in raw.checks.unwrap_or_default().into_iter().enumerate() {
         let check_id = filled(check.id).unwrap_or_else(|| (index + 1).to_string());
@@ -307,8 +310,10 @@ fn behavior(raw: RawBehavior) -> Result<Behavior, String> {
                 ready: filled(check.ready),
                 stage: check.stage.unwrap_or_default(),
             }),
-            (None, _) => incomplete.push((check_id, "method")),
-            (_, None) => incomplete.push((check_id, "run")),
+            (method, _) => {
+                held.push((check_id.clone(), expect));
+                incomplete.push((check_id, if method.is_none() { "method" } else { "run" }));
+            }
         }
     }
     let e2e = match raw.e2e {
@@ -325,6 +330,7 @@ fn behavior(raw: RawBehavior) -> Result<Behavior, String> {
         observe: filled(raw.observe),
         checks,
         incomplete,
+        held,
         id,
     })
 }
@@ -339,27 +345,25 @@ fn block(text: &str) -> Result<Block, String> {
     Ok(Block { paths: patterns(raw.paths)?, depends_on: patterns(raw.depends_on)?, behaviors })
 }
 
-fn fenced_blocks(page: &str) -> Result<Vec<String>, String> {
+pub(crate) fn fence_spans(page: &str) -> Result<Vec<Range<usize>>, String> {
     let mut blocks = Vec::new();
-    let mut open: Option<(usize, Option<String>)> = None;
-    for line in page.lines() {
+    let mut open: Option<(usize, Option<usize>)> = None;
+    let mut next = 0;
+    for line in page.split_inclusive('\n') {
+        let start = next;
+        next += line.len();
         let trimmed = line.trim_start();
         let ticks = trimmed.len() - trimmed.trim_start_matches('`').len();
-        match &mut open {
+        match open {
             None if ticks >= 3 => {
                 let ours = trimmed[ticks..].trim() == FENCE_INFO;
-                open = Some((ticks, ours.then(String::new)));
+                open = Some((ticks, ours.then_some(next)));
             }
-            None => {}
-            Some((width, body)) if ticks >= *width && trimmed[ticks..].trim().is_empty() => {
-                blocks.extend(body.take());
+            Some((width, body)) if ticks >= width && trimmed[ticks..].trim().is_empty() => {
+                blocks.extend(body.map(|from| from..start));
                 open = None;
             }
-            Some((_, Some(body))) => {
-                body.push_str(line);
-                body.push('\n');
-            }
-            Some(_) => {}
+            _ => {}
         }
     }
     match open {
@@ -369,11 +373,11 @@ fn fenced_blocks(page: &str) -> Result<Vec<String>, String> {
 }
 
 pub(crate) fn parse(text: &str) -> Page {
-    let body = match fenced_blocks(text) {
+    let body = match fence_spans(text) {
         Err(why) => Body::Invalid(why),
         Ok(blocks) => match blocks.as_slice() {
             [] => Body::NoData,
-            [one] => block(one).map_or_else(Body::Invalid, Body::Block),
+            [one] => block(&text[one.clone()]).map_or_else(Body::Invalid, Body::Block),
             _ => Body::Invalid(format!("a page has at most one `{FENCE_INFO}` fence")),
         },
     };

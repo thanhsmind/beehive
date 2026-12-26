@@ -1,0 +1,414 @@
+use super::super::map::{self, Body};
+use super::super::plan::Pages;
+use super::edit::{self, Act, Action, MapGap, Offer, Page};
+use super::proposal::{Decided, End, Origin, Proposal};
+use super::survey::{self, Survey};
+use crate::lock;
+use crate::verbs::verdict::{git, History, PAGE_DIR};
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+pub(crate) const LOCK: &str = "feature-map";
+const ONBOARDING: &str = ".bee/onboarding.json";
+const SKILL_NAME: &str = "verify-app";
+const SKILL: &str = "---\nname: verify-app\ndescription: Verify this project by its feature map. This project has no driver yet.\ndisable-model-invocation: true\n---\n\n# Verify this project\n\nThis project has no driver. Bee fills the feature map from the approved work. `features/README.md` lists its pages.\n";
+const AREAS_HEADING: &str = "Discovered areas";
+const PAGES_HEADING: &str = "Pages";
+
+pub(crate) fn skill_dir() -> &'static str {
+    PAGE_DIR.rsplit_once('/').map_or(PAGE_DIR, |(dir, _)| dir)
+}
+
+pub(crate) fn skill_path() -> String {
+    format!("{}/SKILL.md", skill_dir())
+}
+
+pub(crate) fn index_path() -> String {
+    format!("{PAGE_DIR}/README.md")
+}
+
+pub(crate) fn page_path(name: &str) -> String {
+    format!("{PAGE_DIR}/{name}.md")
+}
+
+fn index_text(survey: &Survey) -> String {
+    let mut out = format!("# Features\n\nOne page for each feature of the project.\n\n## {PAGES_HEADING}\n\n## {AREAS_HEADING}\n");
+    for area in &survey.areas {
+        out.push('\n');
+        out.push_str(&area.line());
+    }
+    if survey.left_out > 0 {
+        out.push_str(&format!("\n- {} more areas were left out.", survey.left_out));
+    }
+    if !survey.areas.is_empty() || survey.left_out > 0 {
+        out.push('\n');
+    }
+    out
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct Saved {
+    pub(crate) path: String,
+    pub(crate) before: Option<Vec<u8>>,
+}
+
+fn link_in(tree: &Path, rel: &str) -> Option<PathBuf> {
+    let mut at = tree.to_path_buf();
+    for part in Path::new(rel).components() {
+        at.push(part);
+        if std::fs::symlink_metadata(&at).is_ok_and(|m| m.is_symlink()) {
+            return Some(at);
+        }
+    }
+    None
+}
+
+fn put(tree: &Path, rel: &str, bytes: &[u8]) -> std::io::Result<()> {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let target = tree.join(rel);
+    let scratch = tree.join(".bee").join("tmp");
+    std::fs::create_dir_all(&scratch)?;
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let tmp = scratch.join(format!("map-{}-{}.tmp", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)));
+    let done = std::fs::File::create(&tmp).and_then(|mut file| {
+        file.write_all(bytes)?;
+        if let Ok(meta) = std::fs::metadata(&target) {
+            file.set_permissions(meta.permissions())?;
+        }
+        file.sync_all()?;
+        std::fs::rename(&tmp, &target)
+    });
+    if done.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done
+}
+
+pub(crate) fn restore(tree: &Path, saved: &[Saved]) -> Vec<String> {
+    let mut left = Vec::new();
+    for file in saved.iter().rev() {
+        let back = match &file.before {
+            Some(bytes) => put(tree, &file.path, bytes),
+            None => std::fs::remove_file(tree.join(&file.path)),
+        };
+        if let Err(e) = back
+            && !(file.before.is_none() && e.kind() == std::io::ErrorKind::NotFound)
+        {
+            left.push(format!("{}: {e}", file.path));
+        }
+    }
+    left
+}
+
+fn write_one(tree: &Path, rel: &str, bytes: &[u8], saved: &mut Vec<Saved>) -> Result<(), String> {
+    if let Some(link) = link_in(tree, rel) {
+        return Err(format!("{} is a link, and bee never writes through one", link.display()));
+    }
+    let full = tree.join(rel);
+    let before = match std::fs::symlink_metadata(&full) {
+        Ok(meta) if !meta.is_file() => return Err(format!("{rel} is not a regular file")),
+        Ok(meta) if meta.permissions().readonly() => return Err(format!("{rel} is read-only")),
+        Ok(_) => Some(std::fs::read(&full).map_err(|e| format!("cannot read {rel}: {e}"))?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(format!("cannot read {rel}: {e}")),
+    };
+    if before.as_deref() == Some(bytes) {
+        return Ok(());
+    }
+    put(tree, rel, bytes).map_err(|e| format!("cannot write {rel}: {e}"))?;
+    saved.push(Saved { path: rel.to_string(), before });
+    Ok(())
+}
+
+fn copies(tree: &Path) -> BTreeMap<String, Vec<u8>> {
+    let mut out = BTreeMap::new();
+    let mut open: Vec<String> = crate::onboard::verify_copy_dirs(tree).into_iter().map(|dir| format!("{dir}/{SKILL_NAME}")).collect();
+    if let Ok(bytes) = std::fs::read(tree.join(ONBOARDING)) {
+        out.insert(ONBOARDING.to_string(), bytes);
+    }
+    while let Some(dir) = open.pop() {
+        if link_in(tree, &dir).is_some() {
+            continue;
+        }
+        for entry in std::fs::read_dir(tree.join(&dir)).into_iter().flatten().flatten() {
+            let Ok(name) = entry.file_name().into_string() else { continue };
+            let rel = format!("{dir}/{name}");
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() => open.push(rel),
+                Ok(kind) if kind.is_file() => {
+                    if let Ok(bytes) = std::fs::read(entry.path()) {
+                        out.insert(rel, bytes);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+fn render(tree: &Path, saved: &mut Vec<Saved>, limits: &mut Vec<String>) -> Result<(), String> {
+    let before = copies(tree);
+    let rendered = crate::onboard::render_verify(tree, Some(SKILL_NAME));
+    let after = copies(tree);
+    for (path, bytes) in &after {
+        if before.get(path) != Some(bytes) {
+            saved.push(Saved { path: path.clone(), before: before.get(path).cloned() });
+        }
+    }
+    limits.extend(rendered.skipped.iter().map(|row| format!("not rendered: {}", row["reason"].as_str().unwrap_or(""))));
+    match rendered.failed.first() {
+        None => Ok(()),
+        Some(row) => Err(format!("cannot render {}: {}", row["path"].as_str().unwrap_or(""), row["error"].as_str().unwrap_or(""))),
+    }
+}
+
+pub(crate) struct Tree {
+    pub(crate) files: BTreeSet<String>,
+    pub(crate) pages: Pages,
+    pub(crate) texts: BTreeMap<String, String>,
+    pub(crate) titles: BTreeMap<String, String>,
+}
+
+fn title_of(text: &str) -> Option<String> {
+    text.lines().find_map(|line| line.strip_prefix("# ")).map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+}
+
+pub(crate) fn read(root: &Path) -> Tree {
+    let checkout = super::super::Checkout { root };
+    let files = checkout.files(&super::super::Tree::Worktree);
+    let mut texts = BTreeMap::new();
+    let mut pages = Pages::new();
+    for path in checkout.page_paths(&super::super::Tree::Worktree, &files) {
+        let Some(name) = path.strip_prefix(PAGE_DIR).and_then(|p| p.strip_prefix('/')).and_then(|p| p.strip_suffix(".md")) else { continue };
+        if name.contains('/') || name == "README" {
+            continue;
+        }
+        let Some(text) = checkout.read(&super::super::Tree::Worktree, &path) else { continue };
+        pages.insert(name.to_string(), map::parse(&text));
+        texts.insert(name.to_string(), text);
+    }
+    let titles = texts.iter().filter_map(|(name, text)| Some((name.clone(), title_of(text)?))).collect();
+    Tree { files, pages, texts, titles }
+}
+
+pub(crate) struct Part {
+    pub(crate) origin: Origin,
+    pub(crate) page: String,
+    pub(crate) title: String,
+    pub(crate) proposal: Proposal,
+}
+
+#[derive(Default)]
+pub(crate) struct Plan {
+    pub(crate) actions: Vec<Action>,
+    pub(crate) gaps: Vec<MapGap>,
+    pub(crate) changes: BTreeMap<String, String>,
+}
+
+impl Plan {
+    #[allow(dead_code)]
+    pub(crate) fn texts(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.changes.iter().filter_map(|(path, text)| Some((path.strip_prefix(PAGE_DIR)?.strip_prefix('/')?.strip_suffix(".md")?, text.as_str()))).filter(|(name, _)| *name != "README")
+    }
+}
+
+pub(crate) struct Scope<'a> {
+    pub(crate) parts: &'a [Part],
+    pub(crate) covered: &'a BTreeSet<String>,
+    pub(crate) outward: &'a dyn Fn(&str) -> Option<String>,
+    pub(crate) skill: bool,
+    pub(crate) index: bool,
+    pub(crate) moved: &'a BTreeMap<String, String>,
+}
+
+fn linked(index: &str, name: &str) -> bool {
+    [format!("({name}.md"), format!("(./{name}.md"), format!("`{name}.md`")].iter().any(|form| index.contains(form))
+}
+
+fn moved_paths(block: &mut Value, moved: &BTreeMap<String, String>) -> bool {
+    let mut changed = false;
+    let mut swap = |list: Option<&mut Value>| {
+        for item in list.and_then(Value::as_array_mut).into_iter().flatten() {
+            if let Some(new) = item.as_str().and_then(|old| moved.get(old)) {
+                *item = json!(new);
+                changed = true;
+            }
+        }
+    };
+    swap(block.get_mut("paths"));
+    swap(block.get_mut("depends_on"));
+    for behavior in block.get_mut("behaviors").and_then(Value::as_array_mut).into_iter().flatten() {
+        swap(behavior.get_mut("paths"));
+    }
+    changed
+}
+
+pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
+    let mut out = Plan::default();
+    let mut texts = tree.texts.clone();
+    let mut groups: Vec<(String, &Part, bool, Vec<&Decided>)> = Vec::new();
+    for part in scope.parts {
+        let mut retired: BTreeMap<String, Vec<&Decided>> = BTreeMap::new();
+        if matches!(part.origin, Origin::Cell(_)) {
+            for decided in part.proposal.decided.iter().filter(|d| d.change == End::Retire) {
+                retired.entry(decided.behavior.feature.to_string()).or_default().push(decided);
+            }
+        }
+        let own = retired.remove(&part.page).unwrap_or_default();
+        groups.push((part.page.clone(), part, true, own));
+        groups.extend(retired.into_iter().map(|(page, list)| (page, part, false, list)));
+    }
+    let empty = Proposal::default();
+    for (name, part, offered, retire) in groups {
+        let path = page_path(&name);
+        let text = texts.get(&name).cloned();
+        let there = std::fs::symlink_metadata(root.join(&path)).is_ok();
+        if (text.is_none() && there) || link_in(root, &path).is_some() {
+            out.actions.push(Action::new(Act::Blocked, &name, None, "the page cannot be read, so it is not touched"));
+            continue;
+        }
+        if text.is_none() && !offered {
+            out.actions.push(Action::new(Act::Blocked, &name, None, "decided names a page that is not there"));
+            continue;
+        }
+        let offer = Offer { proposal: if offered { &part.proposal } else { &empty }, retire, origin: &part.origin, covered: scope.covered, title: &part.title, outward: scope.outward };
+        let merged = edit::merge(&Page { name: &name, text: text.as_deref() }, &offer);
+        out.actions.extend(merged.actions);
+        out.gaps.extend(merged.gaps);
+        if let Some(text) = merged.text.filter(|new| texts.get(&name) != Some(new)) {
+            texts.insert(name.clone(), text.clone());
+            out.changes.insert(path, text);
+        }
+    }
+    if !scope.moved.is_empty() {
+        for (name, text) in texts.clone() {
+            let Some(span) = map::fence_spans(&text).ok().and_then(|s| s.into_iter().next()) else { continue };
+            let Ok(mut block) = serde_json::from_str::<Value>(&text[span]) else { continue };
+            if !matches!(map::parse(&text).body, Body::Block(_)) || !moved_paths(&mut block, scope.moved) {
+                continue;
+            }
+            if let Some(new) = edit::with_block(&text, &block) {
+                let mut action = Action::new(Act::Update, &name, None, "git renamed a file of the page");
+                action.fields = vec!["paths".to_string()];
+                action.to = json!(scope.moved);
+                out.actions.push(action);
+                texts.insert(name.clone(), new.clone());
+                out.changes.insert(page_path(&name), new);
+            }
+        }
+    }
+    let skill = skill_path();
+    if scope.skill && std::fs::symlink_metadata(root.join(&skill)).is_err() {
+        out.actions.push(Action::new(Act::Create, SKILL_NAME, None, format!("{skill} is missing")));
+        out.changes.insert(skill, SKILL.to_string());
+    }
+    if scope.index {
+        let path = index_path();
+        let present = std::fs::read_to_string(root.join(&path)).ok();
+        let there = std::fs::symlink_metadata(root.join(&path)).is_ok();
+        if present.is_none() && there {
+            out.actions.push(Action::new(Act::Blocked, SKILL_NAME, None, format!("{path} cannot be read, so it is not touched")));
+            return out;
+        }
+        if present.is_none() {
+            out.actions.push(Action::new(Act::Create, SKILL_NAME, None, format!("{path} is missing")));
+        }
+        let mut index = present.clone().unwrap_or_else(|| index_text(&survey::survey(root, &tree.files)));
+        for (name, text) in &texts {
+            if linked(&index, name) {
+                continue;
+            }
+            let title = title_of(text).unwrap_or_else(|| name.clone()).replace(['[', ']'], " ");
+            index = edit::add_item(&index, PAGES_HEADING, &format!("- [{title}]({name}.md)"));
+            out.actions.push(Action::new(Act::Update, name, None, "the index does not link the page"));
+        }
+        if present.as_ref() != Some(&index) {
+            out.changes.insert(path, index);
+        }
+    }
+    out
+}
+
+#[derive(Default)]
+pub(crate) struct Written {
+    pub(crate) saved: Vec<Saved>,
+    pub(crate) failed: Option<String>,
+    pub(crate) limits: Vec<String>,
+}
+
+pub(crate) fn hold(root: &Path) -> Result<lock::LockGuard, String> {
+    lock::acquire_store_lock(root, LOCK, lock::MAX_ATTEMPTS).map_err(|busy| busy.message())
+}
+
+pub(crate) fn linked_tree(root: &Path) -> bool {
+    git(root, History::AsShown, &["rev-parse", "--absolute-git-dir"]).is_some_and(|dir| Path::new(String::from_utf8_lossy(&dir).trim()).parent().and_then(Path::file_name).is_some_and(|name| name == "worktrees"))
+}
+
+pub(crate) fn write(root: &Path, plan: &Plan) -> Written {
+    let mut out = Written::default();
+    let order = |path: &String| (*path == index_path(), path.clone());
+    let mut paths: Vec<&String> = plan.changes.keys().collect();
+    paths.sort_by_key(|p| order(p));
+    let done = paths.into_iter().try_for_each(|path| write_one(root, path, plan.changes[path].as_bytes(), &mut out.saved)).and_then(|()| {
+        if linked_tree(root) || !root.join(skill_path()).is_file() {
+            Ok(())
+        } else {
+            render(root, &mut out.saved, &mut out.limits)
+        }
+    });
+    if let Err(why) = done {
+        let left = restore(root, &out.saved);
+        out.saved.clear();
+        out.failed = Some(if left.is_empty() { why } else { format!("{why}; not put back: {}", left.join(", ")) });
+    }
+    out
+}
+
+pub(crate) fn moved(root: &Path, tree: &Tree) -> BTreeMap<String, String> {
+    let lost: BTreeSet<String> = tree
+        .pages
+        .values()
+        .filter_map(|page| match &page.body {
+            Body::Block(block) => Some(block),
+            Body::NoData | Body::Invalid(_) => None,
+        })
+        .flat_map(|block| block.paths.iter().chain(&block.depends_on).chain(block.behaviors.iter().flat_map(|b| &b.paths)))
+        .filter(|p| !p.text.contains('*') && !tree.files.contains(&p.text))
+        .map(|p| p.text.clone())
+        .collect();
+    let mut out = BTreeMap::new();
+    if lost.is_empty() {
+        return out;
+    }
+    let read = |args: &[&str]| git(root, History::AsShown, args).map(|o| String::from_utf8_lossy(&o).into_owned()).unwrap_or_default();
+    let renames = |text: String| -> Vec<(String, String)> {
+        text.lines()
+            .filter_map(|line| {
+                let mut parts = line.split('\t');
+                parts.next().filter(|status| status.starts_with('R'))?;
+                Some((parts.next()?.to_string(), parts.next()?.to_string()))
+            })
+            .collect()
+    };
+    let mut steps = renames(read(&["log", "-M", "--diff-filter=R", "--name-status", "--format=", "--relative", "-n", "200"]));
+    steps.reverse();
+    steps.extend(renames(read(&["diff", "-M", "--name-status", "--diff-filter=R", "--relative", "HEAD", "--"])));
+    for old in lost {
+        let mut at = old.clone();
+        for (from, to) in &steps {
+            if *from == at {
+                at = to.clone();
+            }
+        }
+        if at != old && tree.files.contains(&at) {
+            out.insert(old, at);
+        }
+    }
+    out
+}

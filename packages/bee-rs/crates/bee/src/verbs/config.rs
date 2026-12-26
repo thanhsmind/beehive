@@ -427,6 +427,9 @@ fn run_validate(ctx: &GCtx) -> (Value, String) {
         if let Some(message) = crate::verbs::verify::config_problem(&merged_value(&restricted)) {
             problems.push(json!({"code": "invalid_config", "runtime": null, "slot": null, "file": null, "key": "verify", "message": message}));
         }
+        if let Some(message) = crate::verbs::verify::feature_map_problem(&merged_value(&restricted)) {
+            problems.push(json!({"code": "invalid_config", "runtime": null, "slot": null, "file": null, "key": "feature_map", "message": message}));
+        }
     }
     let mut text = if problems.is_empty() {
         "config validate: OK — the four config files parse and the team config has no problems.".to_string()

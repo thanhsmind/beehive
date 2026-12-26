@@ -4,6 +4,12 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 const DEPTH: usize = 5;
+const OUTWARD_PROGRAMS: [&str; 18] = ["sudo", "ssh", "scp", "kubectl", "helm", "aws", "gcloud", "gsutil", "bq", "az", "doctl", "fly", "flyctl", "heroku", "vercel", "netlify", "wrangler", "firebase"];
+const GH_GROUPS: [&str; 13] = ["pr", "issue", "release", "repo", "workflow", "run", "gist", "secret", "variable", "label", "cache", "ruleset", "project"];
+const GH_WRITES: [&str; 25] = [
+    "create", "edit", "delete", "merge", "close", "comment", "review", "upload", "reopen", "ready", "lock", "unlock", "set", "rename", "archive", "unarchive", "fork", "sync", "run", "enable",
+    "disable", "cancel", "rerun", "remove", "revert",
+];
 const EXPANSION_LIMIT: usize = 65536;
 const COMBINATION_LIMIT: usize = 64;
 const CONDITIONALS: [&str; 6] = ["ifdef", "ifndef", "ifeq", "ifneq", "else", "endif"];
@@ -38,6 +44,7 @@ pub(crate) struct Project<'a> {
 struct Walk<'a> {
     project: &'a Project<'a>,
     signs: BTreeSet<Sign>,
+    outward: BTreeSet<&'static str>,
     seen: BTreeSet<String>,
 }
 
@@ -47,13 +54,54 @@ struct Source<'a> {
     depth: usize,
 }
 
-pub(crate) fn scan(command: &str, project: &Project) -> Vec<Sign> {
-    let mut walk = Walk { project, signs: BTreeSet::new(), seen: BTreeSet::new() };
+fn walked<'a>(command: &str, project: &'a Project<'a>) -> Walk<'a> {
+    let mut walk = Walk { project, signs: BTreeSet::new(), outward: BTreeSet::new(), seen: BTreeSet::new() };
     let mut cwd = String::new();
     for (number, line) in numbered(command) {
         walk.line(&line, &Source { file: None, line: number, depth: 0 }, &mut cwd, "");
     }
-    walk.signs.into_iter().collect()
+    walk
+}
+
+pub(crate) fn scan(command: &str, project: &Project) -> Vec<Sign> {
+    walked(command, project).signs.into_iter().collect()
+}
+
+pub(crate) fn outward(command: &str, project: &Project) -> Option<&'static str> {
+    walked(command, project).outward.into_iter().next()
+}
+
+fn gh_writes(group: &str, verb: &str, rest: &[String]) -> bool {
+    if group == "api" {
+        let method = flag_value(rest, &["-X", "--method"]);
+        let fields = rest.iter().any(|w| matches!(w.split('=').next(), Some("-f" | "-F" | "--field" | "--raw-field" | "--input")));
+        return method.map_or(fields, |m| !m.eq_ignore_ascii_case("get"));
+    }
+    GH_GROUPS.contains(&group) && GH_WRITES.contains(&verb)
+}
+
+fn outward_at(tokens: &[String], at: usize) -> Option<&'static str> {
+    let rest = &tokens[at + 1..];
+    let mut words = operands(rest);
+    words.retain(|w| !w.starts_with('+'));
+    let first = words.first().copied().unwrap_or("");
+    let second = words.get(1).copied().unwrap_or("");
+    let has = |flag: &str| rest.iter().any(|w| w == flag);
+    let name = base_name(&tokens[at]);
+    let commanded = at == 0 || matches!(tokens[at - 1].as_str(), "-c" | "-lc" | "-ec" | "-exec");
+    match name {
+        "git" if first == "push" => Some("git push"),
+        "gh" if gh_writes(first, second, rest) => Some("a gh write"),
+        "npm" | "pnpm" | "yarn" | "bun" | "cargo" | "poetry" | "uv" | "flit" if first == "publish" || (first == "npm" && second == "publish") => Some("a package publish"),
+        "twine" if first == "upload" => Some("a package publish"),
+        "gem" if first == "push" => Some("a package publish"),
+        "dotnet" if first == "nuget" && second == "push" => Some("a package publish"),
+        "mvn" if words.contains(&"deploy") => Some("a package publish"),
+        "docker" | "podman" | "docker-compose" | "buildah" if first == "push" || second == "push" || has("--push") => Some("an image publish"),
+        "terraform" | "tofu" if matches!(first, "apply" | "destroy") => Some("terraform apply"),
+        _ if commanded => OUTWARD_PROGRAMS.iter().copied().find(|program| *program == name),
+        _ => None,
+    }
 }
 
 fn segments(line: &str, script_dir: &str) -> Vec<Vec<String>> {
@@ -269,7 +317,11 @@ impl Walk<'_> {
             return;
         }
         for segment in segments(line, script_dir) {
-            let tokens = &segment[command_at(&segment)..];
+            let command = command_at(&segment);
+            if segment[..command].iter().any(|w| base_name(w) == "sudo") {
+                self.outward.insert("sudo");
+            }
+            let tokens = &segment[command..];
             if tokens.first().is_some_and(|w| w == "cd") {
                 if let Some(to) = tokens.get(1) {
                     *cwd = if to.starts_with('$') || to == "." { cwd.clone() } else { join(cwd, to) };
@@ -277,6 +329,7 @@ impl Walk<'_> {
                 continue;
             }
             for at in 0..tokens.len() {
+                self.outward.extend(outward_at(tokens, at));
                 for start in signs_at(tokens, at) {
                     self.signs.insert(Sign { file: source.file.map(str::to_string), line: source.line, start });
                 }

@@ -715,6 +715,27 @@ fn write_failed_reason(failed: &[Value]) -> String {
     )
 }
 
+pub(crate) struct Rendered {
+    pub(crate) applied: Vec<Value>,
+    pub(crate) skipped: Vec<Value>,
+    pub(crate) failed: Vec<Value>,
+}
+
+pub(crate) fn render_verify(repo_root: &Path, only: Option<&str>) -> Rendered {
+    let onboarding = repo_root.join(".bee").join("onboarding.json");
+    if !util::read_json_if_exists(&onboarding).is_some_and(|v| v.is_object()) {
+        let skipped = vec![json!({"reason": "the project is not onboarded"})];
+        return Rendered { applied: Vec::new(), skipped, failed: Vec::new() };
+    }
+    let items: Vec<Value> = plan::compute_verify_skill_items(repo_root).into_iter().filter(|i| only.is_none_or(|name| i["skill"] == name)).collect();
+    let (applied, skipped, failed) = apply::apply_verify_only(repo_root, &items);
+    Rendered { applied, skipped, failed }
+}
+
+pub(crate) fn verify_copy_dirs(repo_root: &Path) -> Vec<String> {
+    plan::verify_render_targets(repo_root).into_iter().map(|(_, _, rel)| rel).collect()
+}
+
 fn run_verify_only(args: &Args) -> (ExitCode, Value) {
     let repo_root: PathBuf = match &args.repo_root {
         Some(r) => util::path_resolve(r),
@@ -735,8 +756,8 @@ fn run_verify_only(args: &Args) -> (ExitCode, Value) {
             }),
         );
     }
-    let items = plan::compute_verify_skill_items(&repo_root);
     if !args.apply {
+        let items = plan::compute_verify_skill_items(&repo_root);
         let status = if items.iter().any(|i| i["action"] == "copy_verify_skill") {
             "changes_needed"
         } else {
@@ -751,7 +772,7 @@ fn run_verify_only(args: &Args) -> (ExitCode, Value) {
             }),
         );
     }
-    let (applied, skipped, failed) = apply::apply_verify_only(&repo_root, &items);
+    let Rendered { applied, skipped, failed } = render_verify(&repo_root, None);
     let mut payload = json!({
         "repo_root": repo_root.to_string_lossy(),
         "status": "applied",
