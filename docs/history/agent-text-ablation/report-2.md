@@ -157,3 +157,19 @@ A test of the guards with hook input shows the limit:
 So the guards limit some results of a bad order, and nothing finds the order. A form of the line still stands in six skill files, each for one job: three reviewer briefs and the synthesizer brief of bee-reflect, the port protocol of bee-researching, and the pull request playbook `babysit.md` of bee-planning.
 
 `scripts/release.sh` stops while the line `content-boundary` is in `scripts/release-blocks.txt`. The owner removes the block after the line is back in the root text, or after a program enforces the boundary. A merge to main is not stopped by this block.
+
+## Proof on the final commit
+
+All checks ran on commit `bba954128`. This section is the only later change.
+
+| Check | Result |
+|---|---|
+| `bee test --affected`: clippy and the full suite | Green |
+| Smoke of the real program | Green, 9 steps |
+| Hidden probes on the packaged commit | 1 of 8 as it is, 8 of 8 with the fix of run rf9b19b |
+| `release-blocks.sh`, `own-profile-guards.sh` | Exit 0 |
+| `release-confirm-gate.sh` | Exit 0 with `TMPDIR` inside the worktree; the delete guard of this machine stops it in `/tmp` |
+| Live starts of the ten skills and bee-reflect | 20 of 20 sessions |
+| Merge with main, dry run | No conflict |
+
+Not run: `scripts/codex-parity-canary.sh`, `scripts/install.sh`, `scripts/install.ps1`, and any live session of Codex. The branch is not merged, pushed or released.
