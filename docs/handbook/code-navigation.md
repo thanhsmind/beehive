@@ -275,6 +275,25 @@ the search. Pi and agy agents do not get it.
 The log and the saved answers stay under `.bee/`. No source file of your project
 was changed.
 
+## The feature map
+
+These need the mode `auto`. With `off` or `shadow` nothing changes.
+
+- A worker prompt gets one command for each entry point of the map whose
+  language has its programs: `bee nav definition` for an entry point with a
+  symbol, else `bee nav overview`. It is an offer. Preparing the prompt starts
+  no backend.
+- `bee verify impact` and `bee verify affected` ask for the uses of each changed
+  declaration, at most 20 in one command and one page each. A behavior of the
+  map whose files use one gets its checks with the reason `reference`, the
+  location and the coverage. No check is removed.
+- A gap `reference_coverage` says what was not covered. It is advice and changes
+  no conclusion.
+- All starts and queries of one command share `start_secs` + `query_secs`. The
+  rest is a gap. The backend keeps running.
+- The uses before a change come only from a saved answer. Run
+  `bee nav references ... --save` before you change a shared declaration.
+
 ## Languages
 
 The ending of the file in the question selects one language group. Each group

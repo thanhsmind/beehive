@@ -90,6 +90,17 @@ pub(crate) struct Spec<'a> {
     pub(crate) root: &'a Root,
     pub(crate) programs: &'a Programs,
     pub(crate) settings: Settings,
+    pub(crate) leave: Option<Instant>,
+}
+
+impl Spec<'_> {
+    fn left(&self) -> bool {
+        self.leave.is_some_and(|at| Instant::now() >= at)
+    }
+
+    pub(crate) fn bounded(&self, limit: Duration) -> Duration {
+        self.leave.map_or(limit, |at| limit.min(at.saturating_duration_since(Instant::now())))
+    }
 }
 
 struct Prepared<'a> {
@@ -523,7 +534,8 @@ impl Prepared<'_> {
             return Ok(false);
         }
         let limit = Duration::from_secs(self.spec.settings.start_secs);
-        let _lock = crate::lock::acquire_kernel_lock(&self.folder.join("start.lock"), limit).ok_or(Reason::Start)?;
+        let _lock = crate::lock::acquire_kernel_lock(&self.folder.join("start.lock"), self.spec.bounded(limit))
+            .ok_or(if self.spec.left() { Reason::Busy } else { Reason::Start })?;
         let until = Instant::now() + limit;
         let held = loop {
             if self.usable() {
@@ -534,6 +546,9 @@ impl Prepared<'_> {
             }
             if self.replaceable() {
                 self.interrupt();
+            }
+            if self.spec.left() {
+                return Err(Reason::Busy);
             }
             if Instant::now() >= until {
                 self.interrupt();
@@ -552,6 +567,9 @@ impl Prepared<'_> {
             if !matches!(child.try_wait(), Ok(None)) {
                 stop_folder(&self.folder);
                 return Err(start_reason(&error));
+            }
+            if self.spec.left() {
+                return Err(Reason::Busy);
             }
             if Instant::now() >= until {
                 let _ = child.kill();
@@ -598,6 +616,9 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str, u
     }
     let mut started = false;
     for attempt in 0..2 {
+        if spec.left() {
+            return Err(Reason::Busy);
+        }
         let began = Instant::now();
         let fresh = prepared.start(sample)?;
         started |= fresh;
@@ -614,16 +635,16 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str, u
         }
         request["limit"] = json!(left.as_secs_f64());
         let moment = now_nanos();
-        let outcome = Lines::send(&prepared.socket, &request, left).and_then(|mut lines| {
+        let outcome = Lines::send(&prepared.socket, &request, spec.bounded(left)).and_then(|mut lines| {
             let queued = Instant::now();
-            match lines.next(limit) {
+            match lines.next(spec.bounded(limit)) {
                 Ok(_) => {}
                 Err(Lost::Deadline) => return Ok(None),
                 Err(Lost::Closed) => return Err(Lost::Closed),
             }
             let deadline = deadline + queued.elapsed();
             *until = Some(deadline);
-            lines.next(deadline.saturating_duration_since(Instant::now())).map(Some)
+            lines.next(spec.bounded(deadline.saturating_duration_since(Instant::now()))).map(Some)
         });
         match outcome {
             Ok(Some(value)) => {
@@ -635,6 +656,7 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str, u
                 return Ok(Answered { value, started, config_limit, resident_mb: resident / 1024 });
             }
             Ok(None) => return Err(Reason::Busy),
+            Err(Lost::Deadline) if spec.left() => return Err(Reason::Busy),
             Err(Lost::Deadline) => {
                 prepared.interrupt();
                 return Err(Reason::Query);

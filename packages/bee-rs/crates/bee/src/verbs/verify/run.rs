@@ -371,7 +371,7 @@ fn tests_item(commands: &[String], cause: Option<String>, state: State) -> Item 
         method: None,
         run: commands.join(" && "),
         observe: cause,
-        why: Why { hit: Hit::Required, file: None, packages: Vec::new() },
+        why: Why { hit: Hit::Required, file: None, packages: Vec::new(), reference: None },
         cost: ItemCost { secs: None, starts: None, basis: "unknown".to_string() },
         state,
         actual_ms: None,
@@ -482,6 +482,9 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
         report.reasons.push(format!("map_change_accepted: {} (approved by {})", approval.reason, approval.approved_by));
     }
     report.map_approval = options.accepted.clone();
+    if stage == Stage::Affected {
+        super::reference::add(work, &mut report, options.accepted.is_some());
+    }
     let forced = match &options.forced {
         Some((name, reason)) => force(&mut report, name, reason)?,
         None => BTreeSet::new(),

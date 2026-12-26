@@ -7,6 +7,8 @@ mod config;
 mod cursor;
 #[cfg(unix)]
 mod definition;
+#[cfg(unix)]
+mod impact;
 mod lang;
 #[cfg(unix)]
 mod log;
@@ -24,6 +26,8 @@ mod report;
 mod text;
 
 pub(crate) use config::config_problems;
+#[cfg(unix)]
+pub(crate) use impact::{impact, Candidate};
 
 use std::ffi::OsString;
 #[cfg(unix)]
@@ -66,6 +70,34 @@ pub(crate) struct Hit {
 
 const AGENT_TEXT: &str = include_str!("agent.md");
 
+pub(crate) const OFFER: &str = "offer, not a duty; ";
+
+fn quote(word: &str) -> String {
+    format!("'{}'", word.replace('\'', r"'\''"))
+}
+
+pub(crate) fn offers(root: &std::path::Path, entries: &[(&str, Option<&str>)]) -> Vec<String> {
+    let loaded = config::load(root);
+    if !cfg!(unix) || loaded.settings.mode != model::Mode::Auto {
+        return Vec::new();
+    }
+    let available = |file: &str| {
+        !file.chars().any(char::is_control)
+            && root.join(file).is_file()
+            && lang::Group::of(file).is_some_and(|group| reads(group) && loaded.programs(root, group).is_ok())
+    };
+    let mut lines: Vec<String> = Vec::new();
+    for (file, symbol) in entries.iter().filter(|(file, _)| available(file)) {
+        let command = match symbol {
+            Some(symbol) => format!("bee nav definition --file {} --symbol {}", quote(file), quote(symbol)),
+            None => format!("bee nav overview --file {}", quote(file)),
+        };
+        let offer = if lines.is_empty() { OFFER } else { "" };
+        lines.push(format!("    - {offer}from the project root: {command}"));
+    }
+    lines
+}
+
 pub(crate) fn agent_text(root: &std::path::Path) -> Option<&'static str> {
     let loaded = config::load(root);
     let ready = |group: lang::Group| reads(group) && loaded.programs(root, group).is_ok();
@@ -105,7 +137,7 @@ pub(crate) fn hook_context(cwd: &Path, hits: Vec<Hit>) -> Option<String> {
     let mut commits = None;
     for group in backend::live(&root) {
         let Ok(programs) = loaded.programs(root.path(), group) else { continue };
-        let spec = backend::Spec { root: &root, programs: &programs, settings: loaded.settings, reach: Reach::Attach };
+        let spec = backend::Spec { root: &root, programs: &programs, settings: loaded.settings, reach: Reach::Attach, leave: None };
         let Ok(mut client) = Client::new(spec) else { continue };
         let places = annotate::confirmed(&mut client, cwd, &hits, rows.room());
         if places.is_empty() {
@@ -245,6 +277,7 @@ struct Call {
     cwd: PathBuf,
     root: Result<Root, Reason>,
     loaded: Loaded,
+    leave: Option<Instant>,
 }
 
 #[cfg(unix)]
@@ -298,6 +331,9 @@ impl Call {
             held.reason
         };
         let programs = self.loaded.programs(root.path(), group).map_err(|held| refused(held, reply))?;
+        if self.leave.is_some_and(|at| Instant::now() >= at) {
+            return Err(Reason::Busy);
+        }
         for key in group.spec().keys {
             let Pin::Printed(pin) = key.pin else { continue };
             let limit = Duration::from_secs(self.loaded.settings.start_secs);
@@ -319,7 +355,7 @@ impl Call {
     ) -> Result<T, Reason> {
         let programs = self.programs(root, group, reply)?;
         reply.backend = Some(BackendId::of(&Commits::default(), group));
-        let mut client = Client::new(backend::Spec { root, programs: &programs, settings: self.loaded.settings, reach })?;
+        let mut client = Client::new(backend::Spec { root, programs: &programs, settings: self.loaded.settings, reach, leave: self.leave })?;
         let result = work(&mut client).and_then(|value| client.unchanged().map(|()| value));
         client.settle(result.as_ref().err().copied());
         cost.started |= client.started;
@@ -364,7 +400,7 @@ impl Call {
         let parts = ask.parts();
         let page = Cursor::of(op, &parts.each_ref().map(String::as_str), target.cursor.as_deref())?;
         let saving = (save && self.loaded.settings.mode == Mode::Auto)
-            .then(|| references::Saving { session: crate::session_identity::env_session_id() });
+            .then(|| references::Saving { session: crate::session_identity::env_session_id(), document: json!(reply.document) });
         let answer = self.run((root, group, Reach::Start), reply, cost, |client| {
             client.hold(ask.file, content);
             match op {
@@ -567,7 +603,7 @@ fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
         search_tracked: false,
         elapsed_ms: 0,
     };
-    let call = Call { cwd, root, loaded };
+    let call = Call { cwd, root, loaded, leave: None };
     let mut cost = log::Cost::default();
     let result = match command {
         Command::Capabilities { file } => call.capabilities(file.as_deref(), &mut reply),

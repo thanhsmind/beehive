@@ -2,7 +2,7 @@ use super::backend::Client;
 use super::cursor::{self, Cursor};
 use super::definition::{self, Declaration, Found, Place, Question};
 use super::lang::{Mention, Proof, Settling};
-use super::model::{Answer, Gap, Reason, Verdict};
+use super::model::{Answer, BackendId, Gap, Reason, Verdict};
 use super::overview::{Outline, Symbol};
 use super::text::Source;
 use serde_json::{json, Value};
@@ -365,6 +365,7 @@ fn group_value(group: &Group, uses: &[Value]) -> Value {
 
 pub(crate) struct Saving {
     pub(crate) session: Option<String>,
+    pub(crate) document: Value,
 }
 
 impl Saving {
@@ -381,7 +382,10 @@ impl Saving {
         }
         let git = |args: &[&str]| super::paths::git(root, args).ok().map(|out| String::from_utf8_lossy(&out).trim().to_string());
         let name = format!("{}.json", &super::paths::digest(format!("{query}\0{versions}").as_bytes())[..16]);
+        let backend = client.commits.as_ref().map(|held| BackendId::of(held, client.group()));
         let record = json!({
+            "backend": backend,
+            "document": self.document,
             "session": self.session,
             "root": root.to_str(),
             "branch": git(&["symbolic-ref", "--quiet", "--short", "HEAD"]),

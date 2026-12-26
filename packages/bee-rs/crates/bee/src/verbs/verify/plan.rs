@@ -25,6 +25,7 @@ pub(crate) enum GapKind {
     MapWeakened,
     RequestMissing,
     EntryUnresolved,
+    ReferenceCoverage,
 }
 
 impl GapKind {
@@ -41,6 +42,7 @@ impl GapKind {
             GapKind::MapWeakened => "map_weakened",
             GapKind::RequestMissing => "request_missing",
             GapKind::EntryUnresolved => "entry_unresolved",
+            GapKind::ReferenceCoverage => "reference_coverage",
         }
     }
 }
@@ -58,7 +60,7 @@ pub(crate) struct Gap {
 impl Gap {
     pub(crate) fn new(kind: GapKind, feature: Option<&str>, behavior: Option<&str>, detail: String) -> Gap {
         let open = match kind {
-            GapKind::NoData | GapKind::NoCost => false,
+            GapKind::NoData | GapKind::NoCost | GapKind::ReferenceCoverage => false,
             GapKind::MapMissing | GapKind::PageInvalid | GapKind::StalePath | GapKind::Unmapped | GapKind::NoCheck | GapKind::NoE2eCheck | GapKind::MapWeakened | GapKind::RequestMissing | GapKind::EntryUnresolved => true,
         };
         Gap { kind, feature: feature.map(str::to_string), behavior: behavior.map(str::to_string), file: None, detail, open }
@@ -227,6 +229,7 @@ pub(crate) enum Hit {
     Consumer,
     Full,
     Required,
+    Reference,
 }
 
 impl Hit {
@@ -237,6 +240,7 @@ impl Hit {
             Hit::Consumer => "consumer",
             Hit::Full => "full",
             Hit::Required => "required",
+            Hit::Reference => "reference",
         }
     }
 }
@@ -246,10 +250,22 @@ pub(crate) struct Why {
     pub(crate) hit: Hit,
     pub(crate) file: Option<String>,
     pub(crate) packages: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) reference: Option<Reference>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct Reference {
+    pub(crate) source: String,
+    pub(crate) location: String,
+    pub(crate) coverage: String,
 }
 
 impl Why {
     pub(crate) fn text(&self) -> String {
+        if let Some(found) = &self.reference {
+            return format!("{} by {} of {}, coverage {}", self.hit.word(), found.location, found.source, found.coverage);
+        }
         let mut out = self.hit.word().to_string();
         if let Some(file) = &self.file {
             out.push_str(&format!(" by {file}"));
@@ -537,7 +553,7 @@ impl Input<'_> {
                 } else {
                     (Hit::Consumer, consumed(file)?)
                 };
-                Some(Why { hit, file: Some(file.clone()), packages })
+                Some(Why { hit, file: Some(file.clone()), packages, reference: None })
             })
             .collect()
     }
@@ -814,7 +830,7 @@ impl Input<'_> {
             let hit = hits.into_iter().min_by_key(|why| why.hit);
             let touched = hit.is_some();
             let why = match (self.stage, hit) {
-                (Stage::Full, hit) => hit.unwrap_or(Why { hit: Hit::Full, file: None, packages: Vec::new() }),
+                (Stage::Full, hit) => hit.unwrap_or(Why { hit: Hit::Full, file: None, packages: Vec::new(), reference: None }),
                 (_, Some(hit)) => hit,
                 (_, None) => continue,
             };
@@ -890,7 +906,7 @@ impl Input<'_> {
             method: None,
             run: required.run.clone(),
             observe: None,
-            why: Why { hit: Hit::Required, file: None, packages: Vec::new() },
+            why: Why { hit: Hit::Required, file: None, packages: Vec::new(), reference: None },
             cost: self.cost_of(required.cost.as_ref(), &required.run, None).0,
             state: State::Planned,
             actual_ms: None,

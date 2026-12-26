@@ -1,4 +1,6 @@
 use crate::verbs::verify::{draft_for, map_action, plan_for, plan_over, preview, Draft, Gap, GapKind, Item, MapState, Preview, Report, Request, Risk, Stage};
+use crate::verbs::nav;
+use crate::verbs::test_impact::is_code_path;
 use serde_json::Value;
 use std::path::Path;
 
@@ -33,13 +35,17 @@ pub(crate) fn verify_block(tree: &Path, cell: &Value, tester: bool) -> String {
         Err(refusal) => unplanned(&format!("none could be made ({})", one_line(&refusal.message)), "this gap", tester),
     };
     match &drafted {
-        Some((preview, draft)) => format!("{}\n{checks}", behaviors_text(draft, preview)),
+        Some((preview, draft)) => {
+            let code = files_of(cell).iter().any(|file| is_code_path(file));
+            format!("{}\n{checks}", behaviors_text(tree, code, draft, preview))
+        }
         None => checks,
     }
 }
 
-fn behaviors_text(draft: &Draft, preview: &Preview) -> String {
+fn behaviors_text(tree: &Path, code: bool, draft: &Draft, preview: &Preview) -> String {
     let mut lines = vec!["Prove these behaviors:".to_string()];
+    let mut offered = false;
     for wanted in &draft.proposal.behaviors {
         let id = wanted.id.to_string();
         let mapped = preview.behavior(&id);
@@ -52,9 +58,14 @@ fn behaviors_text(draft: &Draft, preview: &Preview) -> String {
         lines.push(format!("- {}/{id} — entry: {}; risk: {}", draft.page, entry.as_deref().map_or_else(|| "unknown".to_string(), one_line), risk.unwrap_or("unknown")));
         let criteria = mapped.map_or(&wanted.criteria, |b| &b.criteria);
         lines.extend(criteria.iter().map(|c| format!("  - criterion: {}", one_line(c))));
-        let points: Vec<String> = mapped.map_or(&wanted.entry_points, |b| &b.entry_points).iter().map(|entry| one_line(&entry.label())).collect();
+        let entries = mapped.map_or(&wanted.entry_points, |b| &b.entry_points);
+        let points: Vec<String> = entries.iter().map(|entry| one_line(&entry.label())).collect();
         if !points.is_empty() {
             lines.push(format!("  - entry points: {}", points.join(", ")));
+            if code {
+                let asked: Vec<(&str, Option<&str>)> = entries.iter().map(|entry| (entry.file.as_str(), entry.symbol.as_deref())).collect();
+                lines.extend(offers(tree, &asked, &mut offered));
+            }
         }
         let unknown = preview.unknown(wanted);
         if !unknown.is_empty() {
@@ -62,6 +73,17 @@ fn behaviors_text(draft: &Draft, preview: &Preview) -> String {
         }
     }
     lines.join("\n")
+}
+
+fn offers(tree: &Path, entries: &[(&str, Option<&str>)], offered: &mut bool) -> Vec<String> {
+    let mut lines = nav::offers(tree, entries);
+    if *offered {
+        for line in &mut lines {
+            *line = line.replacen(nav::OFFER, "", 1);
+        }
+    }
+    *offered |= !lines.is_empty();
+    lines
 }
 
 fn unplanned(cause: &str, gap: &str, tester: bool) -> String {

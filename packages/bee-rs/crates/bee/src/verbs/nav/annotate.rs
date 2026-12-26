@@ -96,7 +96,7 @@ pub(crate) fn confirmed(client: &mut Client, cwd: &Path, hits: &[Hit], room: usi
     places
 }
 
-fn holding(outline: &Outline, line: usize) -> Option<&Symbol> {
+pub(crate) fn holding(outline: &Outline, line: usize) -> Option<&Symbol> {
     outline
         .symbols
         .iter()

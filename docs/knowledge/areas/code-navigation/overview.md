@@ -12,10 +12,10 @@ bee:
   decisions: [swelsp-navigation D1-D15 (docs/history/swelsp-navigation/CONTEXT.md), d7871ef2 (contract code-nav-v35)]
   sources: [docs/history/swelsp-navigation/CONTEXT.md, docs/history/swelsp-navigation/PRD.md, docs/history/swelsp-navigation/survey.md]
   authoritative_for: "code-navigation: the contract of bee nav, its trust boundary and what its answers prove"
-  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
+  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/impact.rs]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs]
-  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs, packages/bee-rs/crates/bee/src/verbs/nav/agent.md]
+  owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/tests/nav_map.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs, packages/bee-rs/crates/bee/src/verbs/nav/agent.md, packages/bee-rs/crates/bee/src/verbs/nav/impact.rs, packages/bee-rs/crates/bee/src/verbs/verify/reference.rs, packages/bee-rs/crates/bee/tests/nav_map.rs]
 ---
 
 # Code navigation — bee nav
@@ -74,10 +74,28 @@ or money: the evidence of the feature holds no A/B run.
   location is checked against the file on disk. Rejected: a cache with
   invalidation; a warm query of the language server took milliseconds, so it
   buys little and can serve stale data.
-- A failure is never a reason to drop a check. References can only add duties
-  to a verification plan. The link from references to the feature map is the
-  second slice and waits for the v3.4 map writer; until it ships, `bee nav`
-  has no write path.
+- A failure is never a reason to drop a check. References only add duties to a
+  verification plan. `bee nav` has no write path to the map; the v3.4 writer is
+  the only one.
+
+## The link to the feature map
+
+- Only `bee verify impact` and `affected` ask for references, after the v3.4
+  plan is made. `prepare`, `quick`, `full`, `upkeep` and the verdict share the
+  planner, so a query there would start a process where a user expects none.
+- The added checks come from a second run of the v3.4 planner over the files
+  that use a changed declaration. Rejected: items built by hand, a second place
+  for the rules of cost, state and base checks.
+- A changed line names its innermost symbol, but not a variable of one line in a
+  function. Its references stay in the function, so the caller of the function
+  would be missed.
+- All starts and queries of one command share `start_secs` + `query_secs`. At
+  the end Bee drops the connection and reports `busy`. It must not use the
+  per-query deadline path, which stops the backend and counts a failure.
+- A group that answers `loading` is not asked again in that command.
+- A backend that `impact` starts stays, as after each other query.
+- A rename with a move is v3.4 work. The case N03 asks that the criteria stay;
+  the cap also adds the truths of the cell as criteria, and that is not a loss.
 
 ## Language groups
 
