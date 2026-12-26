@@ -441,3 +441,200 @@ fn a_record_inside_the_window_gives_a_baseline_also_across_a_parent_outside_it()
     git(&project.root, &["merge", "-q", "--no-edit", "side"]);
     state_is(&project, "stale");
 }
+
+const ABORT: &str = "`git merge --abort`";
+const APPLY: &str = "`bee verify map --apply`";
+
+fn merged_project(main_adds_a_page: bool) -> (Project, String) {
+    let project = seeded();
+    apply(&project, &project.root, "base", &proposal("drafts", "open-draft", "the draft opens"));
+    project.commit();
+    let (id, at) = branch(&project, "one");
+    std::fs::write(at.join("src/send.js"), "export default 'one'\n").unwrap();
+    git(&at, &["commit", "-q", "-am", "code"]);
+    work(&project, &at, "one", &proposal("export", "export-csv", "the file arrives"));
+    if main_adds_a_page {
+        apply(&project, &project.root, "main-moves", &proposal("search", "find-draft", "the draft is found"));
+        project.commit();
+    }
+    (project, id)
+}
+
+fn main_dirty(value: &Value) -> String {
+    let message = value["error"].as_str().unwrap_or_else(|| panic!("{value}"));
+    assert!(message.starts_with("[WORKTREE_MERGE_MAIN_DIRTY]"), "{value}");
+    message.to_string()
+}
+
+fn lands_by_the_named_way(project: &Project, id: &str, at: &str) {
+    let (mut ok, mut value) = merge(project, id);
+    if !ok {
+        let message = main_dirty(&value);
+        let mid_merge = project.root.join(".git/MERGE_HEAD").exists();
+        assert_eq!(message.contains(ABORT), mid_merge, "{at}: {message}");
+        assert!(message.contains(APPLY), "{at}: {message}");
+        if mid_merge {
+            git(&project.root, &["merge", "--abort"]);
+        }
+        let out = bee(project, &project.root, &["verify", "map", "--apply"]);
+        assert!(matches!(out.status.code(), Some(0 | 3)), "{at}: {}", said(&out));
+        (ok, value) = merge(project, id);
+    }
+    assert!(ok, "{at}: {value}");
+    git(&project.root, &["merge-base", "--is-ancestor", "wt/one", "HEAD"]);
+    assert_eq!(project.read("src/send.js"), "export default 'one'\n", "{at}");
+    let index = project.read(&format!("{FEATURES}/README.md"));
+    let added = project.root.join(FEATURES).join("search.md").is_file().then_some("search");
+    for name in ["drafts", "export"].into_iter().chain(added) {
+        once(&index, &format!("({name}.md)"));
+    }
+    assert_eq!(project.read(".claude/skills/verify-app/features/README.md"), index, "{at}");
+    assert_eq!(clean(project), "", "{at}");
+}
+
+#[cfg(target_os = "linux")]
+fn kill_bee_from_git(project: &Project) {
+    use std::os::unix::fs::PermissionsExt;
+    let script = r#"#!/bin/sh
+case "$0" in *clean-filter) cat ;; esac
+[ -n "$KILL_AT" ] || exit 0
+n=$(($(cat "$KILL_COUNT" 2>/dev/null || echo 0) + 1))
+echo "$n" > "$KILL_COUNT"
+[ "$n" -eq "$KILL_AT" ] || exit 0
+child=$$
+p=$PPID
+while [ "$p" -gt 1 ]; do
+  if [ "$(cat /proc/$p/comm)" = bee ]; then
+    echo "$child" > "$KILL_COUNT.child"
+    kill -9 "$p"
+    exit 0
+  fi
+  child=$p
+  p=$(awk '/^PPid:/{print $2}' /proc/$p/status)
+done
+exit 0
+"#;
+    for name in ["hooks/post-index-change", "hooks/reference-transaction", "hooks/commit-msg", "clean-filter"] {
+        let path = project.root.join(".git").join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, script).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    std::fs::create_dir_all(project.root.join(".git/info")).unwrap();
+    std::fs::write(project.root.join(".git/info/attributes"), ".claude/** filter=kill\n.agents/** filter=kill\n").unwrap();
+    let filter = project.root.join(".git/clean-filter");
+    git(&project.root, &["config", "filter.kill.clean", &format!("'{}'", filter.display())]);
+}
+
+#[cfg(target_os = "linux")]
+fn killed_at(project: &Project, id: &str, point: u32) -> bool {
+    use std::os::unix::process::ExitStatusExt;
+    let home = project.root.parent().unwrap();
+    let count = home.join("kill-count");
+    let status = Command::new(env!("CARGO_BIN_EXE_bee"))
+        .args(["worktree", "merge", "--id", id, "--json"])
+        .current_dir(&project.root)
+        .env("HOME", home)
+        .env("BEEHIVE_CONFIG_DIR", home.join("config"))
+        .env("KILL_AT", point.to_string())
+        .env("KILL_COUNT", &count)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    if status.signal().is_none() {
+        return false;
+    }
+    let child = std::fs::read_to_string(home.join("kill-count.child")).unwrap();
+    let stat = format!("/proc/{}/stat", child.trim());
+    while std::fs::read_to_string(&stat).is_ok_and(|text| !text.contains(") Z ")) {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    expire_leases(&project.root.join(".bee/runtime/leases"));
+    for entry in std::fs::read_dir(project.root.join(".bee/locks")).into_iter().flatten() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "lock") {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+    true
+}
+
+#[cfg(target_os = "linux")]
+fn expire_leases(dir: &std::path::Path) {
+    for path in std::fs::read_dir(dir).into_iter().flatten().map(|entry| entry.unwrap().path()) {
+        if path.is_dir() {
+            expire_leases(&path);
+        } else if let Ok(mut lease) = serde_json::from_slice::<Value>(&std::fs::read(&path).unwrap())
+            && lease.get("expires_at").is_some()
+        {
+            lease["expires_at"] = json!("2000-01-01T00:00:00.000Z");
+            std::fs::write(&path, lease.to_string()).unwrap();
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_merge_killed_at_each_git_write_lands_by_the_named_way() {
+    for main_adds_a_page in [true, false] {
+        let mut points = 0;
+        for point in 1..200 {
+            let (project, id) = merged_project(main_adds_a_page);
+            kill_bee_from_git(&project);
+            if !killed_at(&project, &id, point) {
+                break;
+            }
+            points += 1;
+            lands_by_the_named_way(&project, &id, &format!("kill point {point}, main adds a page: {main_adds_a_page}"));
+        }
+        assert!((5..199).contains(&points), "{points} kill points");
+    }
+}
+
+#[test]
+fn a_stopped_merge_with_changed_copies_names_abort_apply_and_the_same_merge() {
+    let (project, id) = merged_project(false);
+    git(&project.root, &["merge", "--no-ff", "--no-commit", "wt/one"]);
+    let copy = ".claude/skills/verify-app/features/README.md";
+    project.write(copy, &format!("{}\nhalf a render\n", project.read(copy)));
+    let (ok, value) = merge(&project, &id);
+    assert!(!ok, "{value}");
+    let message = main_dirty(&value);
+    let order: Vec<usize> = [ABORT, APPLY, &format!("`bee worktree merge --id {id}`")].iter().map(|part| message.find(part).unwrap_or_else(|| panic!("{part}: {message}"))).collect();
+    assert!(order.is_sorted(), "{message}");
+    assert!(project.root.join(".git/MERGE_HEAD").exists(), "bee aborted the merge: {message}");
+}
+
+#[test]
+fn a_merge_of_a_person_with_a_clean_tree_is_not_aborted() {
+    let (project, id) = merged_project(true);
+    git(&project.root, &["merge", "-s", "ours", "--no-ff", "--no-commit", "wt/one"]);
+    let (ok, value) = merge(&project, &id);
+    assert!(!ok, "{value}");
+    assert!(main_dirty(&value).contains(ABORT), "{value}");
+    assert!(project.root.join(".git/MERGE_HEAD").exists(), "{value}");
+}
+
+#[test]
+fn changed_copies_alone_name_apply_and_other_dirty_files_do_not() {
+    let (project, id) = merged_project(true);
+    let copy = ".agents/skills/verify-app/features/README.md";
+    let kept = project.read(copy);
+    project.write(copy, &format!("{kept}\nhalf a render\n"));
+    let (ok, value) = merge(&project, &id);
+    assert!(!ok, "{value}");
+    let message = main_dirty(&value);
+    assert!(message.contains(APPLY) && !message.contains(ABORT), "{message}");
+    project.write("tools/other.js", "export default 9\n");
+    git(&project.root, &["add", "tools/other.js"]);
+    let refused = |what: &str| {
+        let (ok, value) = merge(&project, &id);
+        assert!(!ok, "{what}: {value}");
+        let message = main_dirty(&value);
+        assert!(!message.contains(APPLY) && !message.contains(ABORT), "{what}: {message}");
+    };
+    refused("a copy and another file");
+    project.write(copy, &kept);
+    refused("another file alone");
+}

@@ -279,6 +279,21 @@ fn capped_cells_for_landing(
         .collect()
 }
 
+fn merge_into_files(main_root: &Path, branch: &str) -> GitOut {
+    let unrun = GitOut { status: None, stdout: None, stderr: None };
+    let logs = ["bee-merge.out", "bee-merge.err"].map(|name| main_root.join(".git").join(name));
+    let [Ok(out), Ok(err)] = logs.each_ref().map(std::fs::File::create) else { return unrun };
+    let status = std::process::Command::new("git")
+        .args(["merge", "--no-ff", "--no-commit", "--", branch])
+        .current_dir(main_root)
+        .stdin(std::process::Stdio::null())
+        .stdout(out)
+        .stderr(err)
+        .status();
+    let [stdout, stderr] = logs.map(|log| std::fs::read(log).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned()));
+    status.map_or(unrun, |status| GitOut { status: status.code(), stdout, stderr })
+}
+
 pub(crate) fn merge_stage(
     main_root: &Path,
     id: &str,
@@ -537,12 +552,25 @@ pub(crate) fn merge_stage(
         .as_deref()
         .and_then(|b| merge_base_with_head(main_root, b));
     let mut bookkeeping_commit: Option<Value> = None;
+    if main_root.join(".git").join("MERGE_HEAD").exists() {
+        return Err(refuse_merge(
+            "WORKTREE_MERGE_MAIN_DIRTY",
+            format!(
+                "the MAIN checkout at {} has a merge in progress — bee does not abort it, because it can hold work of a person. {}",
+                p(main_root),
+                map_merge::way_out(id, true)
+            ),
+        ));
+    }
     if is_tree_dirty(main_root).map_err(MErr::Thrown)? {
         if !worktree_merge_commit_bookkeeping_enabled(main_root) {
+            let all = main_dirt_excluding(main_root, &[]).map_err(MErr::Thrown)?;
+            let paths = all.tracked.iter().filter_map(|row| row.get(3..)).chain(all.untracked.iter().map(String::as_str));
+            let way = if map_merge::only_map_dirt(main_root, paths) { format!(" {}", map_merge::way_out(id, false)) } else { String::new() };
             return Err(refuse_merge(
                 "WORKTREE_MERGE_MAIN_DIRTY",
                 format!(
-                    "the MAIN checkout at {} has uncommitted changes (\"git status --porcelain\" is non-empty) — commit or stash before merging.",
+                    "the MAIN checkout at {} has uncommitted changes (\"git status --porcelain\" is non-empty) — commit or stash before merging.{way}",
                     p(main_root)
                 ),
             ));
@@ -583,6 +611,18 @@ pub(crate) fn merge_stage(
             .partition(|u| map_merge::is_map_file(main_root, u));
         blocking_untracked.extend(unsweepable.iter().cloned());
         if !dirt.tracked.is_empty() || !blocking_untracked.is_empty() {
+            let paths = dirt.tracked.iter().filter_map(|row| row.get(3..)).chain(blocking_untracked.iter().map(String::as_str));
+            if map_merge::only_map_dirt(main_root, paths) {
+                return Err(refuse_merge(
+                    "WORKTREE_MERGE_MAIN_DIRTY",
+                    format!(
+                        "the MAIN checkout at {} has uncommitted changes of the feature map only, as a stopped merge leaves them:\n{}\n{}",
+                        p(main_root),
+                        dirt.tracked.iter().cloned().chain(blocking_untracked.iter().map(|u| format!("?? {u}"))).collect::<Vec<String>>().join("\n"),
+                        map_merge::way_out(id, false)
+                    ),
+                ));
+            }
             let offending = dirt
                 .tracked
                 .iter()
@@ -847,7 +887,7 @@ pub(crate) fn merge_stage(
         run_git(main_root, &["reset", "--", ".bee"]);
     }
 
-    let merge_result = run_git(main_root, &["merge", "--no-ff", "--no-commit", "--", &branch]);
+    let merge_result = merge_into_files(main_root, &branch);
     let unresolved = match merge_result.status {
         Some(0) => {
             if merge_head_file.exists() {

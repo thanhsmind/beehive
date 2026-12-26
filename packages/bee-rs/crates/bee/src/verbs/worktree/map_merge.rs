@@ -23,6 +23,16 @@ pub(crate) fn is_map_file(root: &Path, path: &str) -> bool {
     under(path, MAP_DIR) || is_copy(&copy_roots(root), path)
 }
 
+pub(crate) fn way_out(id: &str, in_merge: bool) -> String {
+    let abort = if in_merge { "`git merge --abort`, " } else { "" };
+    format!("Run in the MAIN checkout, in this order: {abort}`bee verify map --apply`, then the same merge (`bee worktree merge --id {id}`).")
+}
+
+pub(crate) fn only_map_dirt<'a>(root: &Path, paths: impl IntoIterator<Item = &'a str>) -> bool {
+    let mut paths = paths.into_iter().peekable();
+    paths.peek().is_some() && paths.all(|path| path == ONBOARDING || is_map_file(root, path))
+}
+
 fn git_bytes(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
     let out = std::process::Command::new("git").args(args).current_dir(root).stdin(std::process::Stdio::null()).output().ok()?;
     out.status.success().then_some(out.stdout)
