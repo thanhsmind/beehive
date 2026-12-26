@@ -472,16 +472,23 @@ unchanged stays `unchanged`.
   `scope_unreadable`.
 - The verdict, the merge door in `enforce` and `bee verify affected` and `full`
   also compare with the trusted base: the merge base of the build and HEAD of
-  the main checkout. The base of the plan or of `--base` only adds to it.
-- When the main checkout already holds the build, bee takes the trusted base
-  stored at its submit or decision. It joins the one from the default branch
-  (`origin/HEAD`, else main, else master; the local branch first, then the
-  remote-tracking ref when the local one is absent or holds the build) unless
-  each stored base was recorded with that branch as `target_branch`. The
-  upstream of a feature branch is never read. With no base the answer is `unverified` with
+  the main checkout, joined with the merge base of the build and the default
+  branch (`origin/HEAD`, else main, else master; the local branch first, then
+  the remote-tracking ref when the local one is absent or holds the build). The
+  base of the plan or of `--base` only adds to it. The upstream of a feature
+  branch is never read.
+- When the main checkout or the default branch already holds the build, bee
+  takes the trusted base stored at its submit or decision. A stored base counts
+  for the default branch only when it was recorded with that branch as
+  `target_branch`.
+- With no base of the default branch the answer is `unverified` with
   `target_unreadable`. A project that works directly on main with no remote gets
-  this answer. The way out: commit on a branch that is not the default one.
-- A merge is judged against the branch it goes to: HEAD of the main checkout.
+  this answer. The way out: commit on a branch that is not the default one. A
+  project whose default branch has another name than main or master needs
+  `git remote set-head origin --auto`.
+- A merge is judged by the same rule: the branch it goes to, HEAD of the main
+  checkout, and the default branch. What that branch has ahead of the default
+  one counts as a change of the build there.
 
 ### Read-back
 

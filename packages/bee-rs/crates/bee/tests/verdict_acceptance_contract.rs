@@ -1443,7 +1443,7 @@ fn a_base_recorded_on_a_weak_commit_is_joined_with_the_base_of_the_default_branc
     p.lock(&map_plan());
     let broken = build(&tree, "broken");
     let before = judged(&p, &broken);
-    assert_eq!(duties(&before), ["value missing"], "{before:#}");
+    assert_eq!(duties(&before), ["value missing", "value@base missing"], "{before:#}");
     git(&p.root, &["merge", "-q", "--ff-only", "y"]);
     let after = p.decide();
     assert_eq!(duties(&after), ["value missing", "value@base missing"], "{after:#}");
@@ -1488,4 +1488,92 @@ fn a_verdict_stays_after_its_merge_while_the_remote_tracking_ref_is_older() {
     git(&p.root, &["merge", "-q", "--ff-only", "work"]);
     expect(&p.show(), "verified", &[]);
     expect(&p.decide(), "verified", &[]);
+}
+
+fn on_x(change: fn(&Path)) -> (Project, PathBuf) {
+    let (p, _) = mapped_project("enforce");
+    git(&p.root, &["checkout", "-q", "-b", "x"]);
+    change(&p.root);
+    let (code, text) = p.text(&p.root, &["worktree", "new", "--feature", "demo"]);
+    assert_eq!(code, 0, "{text}");
+    let tree = p.base.join("repo--wt--demo");
+    p.lock(&map_plan());
+    (p, tree)
+}
+
+fn weak_x() -> (Project, PathBuf) {
+    on_x(|root| mapped(root, "bro"))
+}
+
+fn right_x() -> (Project, PathBuf) {
+    on_x(|root| {
+        build(root, "seed on x");
+    })
+}
+
+fn refused_merge_into_x(p: &Project, head: &str) {
+    let before = git(&p.root, &["rev-parse", "x"]);
+    let (code, text) = p.text(&p.root, &["worktree", "merge", "--id", "repo--wt--demo", "--detached", "--no-cleanup"]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("WORKTREE_MERGE_ACCEPTANCE") && text.contains(head), "{text}");
+    assert_eq!(git(&p.root, &["rev-parse", "x"]), before, "{text}");
+}
+
+fn proven(p: &Project, tree: &Path, sha: &str) -> (Value, Value) {
+    p.submit(sha);
+    p.run(sha, PASS_BOTH);
+    let (code, text) = p.text(tree, &["test"]);
+    assert_eq!(code, 0, "{text}");
+    let report = affected(p, tree, "x");
+    (report, p.decide())
+}
+
+#[test]
+fn a_weak_branch_in_the_main_checkout_takes_no_duty_of_the_default_branch_away() {
+    let (p, tree) = weak_x();
+    let broken = build(&tree, "broken");
+    let (report, verdict) = proven(&p, &tree, &broken);
+    assert_eq!(report["conclusion"], "rejected", "{report}");
+    assert_eq!(verdict["verification"], "rejected", "{verdict:#}");
+    assert_eq!(duties(&verdict), ["value passed", "value@base failed"], "{verdict:#}");
+    refused_merge_into_x(&p, &broken);
+}
+
+#[test]
+fn a_right_branch_ahead_of_the_default_branch_can_be_verified() {
+    let (p, tree) = right_x();
+    let right = build(&tree, "seed and more");
+    let (report, verdict) = proven(&p, &tree, &right);
+    assert_eq!(report["conclusion"], "verified", "{report}");
+    expect(&verdict, "verified", &[]);
+    assert_eq!(report["trusted_base"].as_array().unwrap().len(), 2, "{report}");
+    let (code, text) = p.text(&p.root, &["worktree", "merge", "--id", "repo--wt--demo", "--detached", "--no-cleanup"]);
+    assert_eq!(code, 0, "{text}");
+    expect(&p.decide(), "verified", &[]);
+}
+
+#[test]
+fn without_a_base_of_the_default_branch_the_build_is_unverified_and_names_the_reason() {
+    let (p, tree) = right_x();
+    git(&p.root, &["branch", "-m", "main", "trunk"]);
+    let right = build(&tree, "seed and more");
+    let (report, verdict) = proven(&p, &tree, &right);
+    assert_eq!(report["conclusion"], "unverified", "{report}");
+    assert!(report["reasons"].to_string().contains("target_unreadable: the base of the default branch is missing"), "{report}");
+    expect(&verdict, "unverified", &["target_unreadable"]);
+    refused_merge_into_x(&p, &right);
+}
+
+#[test]
+fn a_base_recorded_beside_another_branch_never_stands_for_the_default_branch() {
+    let (p, tree) = right_x();
+    let right = build(&tree, "seed and more");
+    let (_, verdict) = proven(&p, &tree, &right);
+    expect(&verdict, "verified", &[]);
+    git(&p.root, &["merge", "-q", "--ff-only", "wt/demo"]);
+    git(&p.root, &["branch", "-f", "main", &right]);
+    expect(&p.decide(), "unverified", &["target_unreadable"]);
+    git(&p.root, &["checkout", "-q", "main"]);
+    expect(&p.decide(), "unverified", &["target_unreadable"]);
+    expect(&p.decide(), "unverified", &["target_unreadable"]);
 }

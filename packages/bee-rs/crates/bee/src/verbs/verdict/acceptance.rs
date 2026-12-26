@@ -495,7 +495,7 @@ enum Ci {
 
 fn bases_of(locked: &Locked, trusted: &Trusted) -> Vec<String> {
     let mut bases: Vec<String> = locked.base.iter().cloned().collect();
-    bases.extend(trusted.found().iter().filter(|base| locked.base.as_ref() != Some(base)).cloned());
+    bases.extend(trusted.bases.iter().filter(|base| locked.base.as_ref() != Some(base)).cloned());
     bases
 }
 
@@ -794,7 +794,7 @@ fn map_hold(ledger: &Ledger, commit: &str, trusted: &Trusted) -> Option<MapHold>
 fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
     let Some(commit) = verdict[f::EXPECTED_REVISION].as_str().map(str::to_string) else { return };
     let trusted = trusted::of(ledger.root, &commit);
-    if trusted.bases.is_err() {
+    if trusted.missing.is_some() {
         add_reason(verdict, f::R_TARGET_UNREADABLE);
         lower_verified(verdict);
     }

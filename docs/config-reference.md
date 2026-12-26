@@ -455,9 +455,11 @@ same change: `bee verify` keeps the item of the base and reports
 `map_weakened`, until the change is in the base. No flag drops the kept duty.
 `bee verify affected` and `full` also keep each duty of the trusted base: the
 merge base of the build and HEAD of the main checkout, which is the branch a
-merge goes to. When that checkout already holds the build, bee uses the default
-branch (`origin/HEAD`, else main, else master). `--base` only adds to it.
-Without a trusted base the conclusion is `unverified` with `target_unreadable`.
+merge goes to, joined with the merge base of the build and the default branch
+(`origin/HEAD`, else main, else master), whatever branch the main checkout
+stands on. `--base` only adds to it. Without a base of the default branch the
+conclusion is `unverified` with `target_unreadable`. A repository whose default
+branch has another name records it with `git remote set-head origin --auto`.
 `--accept-map-change` of `bee verify affected`, with the `--approved-by` name
 that only the owner gives, records a claim in the reasons of the report and approves nothing, because a
 name from a caller proves no person. So also a right change of a check command

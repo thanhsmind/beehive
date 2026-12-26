@@ -7,10 +7,7 @@ use std::path::Path;
 pub(super) fn add(work: &Path, store: &Path, report: &mut Report) -> Result<Option<String>, String> {
     let Some(commit) = report.commit.clone() else { return Ok(Some("the checkout has no commit".to_string())) };
     let trusted = verdict::trusted_base(store, &commit);
-    let bases = match trusted.bases {
-        Ok(bases) => bases,
-        Err(why) => return Ok(Some(why)),
-    };
+    let bases = trusted.bases;
     let checkout = Checkout { root: work };
     let config = config_of(work).map_err(|refusal| refusal.message)?;
     for base in &bases {
@@ -41,5 +38,5 @@ pub(super) fn add(work: &Path, store: &Path, report: &mut Report) -> Result<Opti
         report.map.state = super::MapState::Gaps;
     }
     report.trusted_base = bases;
-    Ok(None)
+    Ok(trusted.missing)
 }
