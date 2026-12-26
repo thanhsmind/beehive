@@ -1,22 +1,22 @@
 ---
 type: bee.area
-title: "Verify Pipeline — the plan of a change from the feature map: bee verify impact and upkeep"
-description: "Why bee verify selects, defers or refuses a check: the json bee-map block, map_weakened, cost_contradicted, unmapped, map_missing, and what the cost scan cannot see."
+title: "Verify Pipeline — the plan and the stages of a change from the feature map: bee verify"
+description: "Why bee verify quick, affected and full select, defer or refuse a check: the json bee-map block, cost_high, cost_contradicted, over_budget, unmapped, map_weakened, no_check, local_incomplete, and this repository's own map with map-check."
 timestamp: 2026-12-26
 bee:
   id: verify-pipeline-feature-map-plan
   lifecycle: active
   areas: [verify-pipeline]
   required_context: [areas/verify-pipeline/overview.md]
-  decisions: [feature-map-dev D1, feature-map-dev D2, feature-map-dev D5, feature-map-dev D8, feature-map-dev D10]
-  sources: [docs/history/feature-map-dev/CONTEXT.md]
+  decisions: [feature-map-dev D1, feature-map-dev D2, feature-map-dev D3, feature-map-dev D4, feature-map-dev D5, feature-map-dev D6, feature-map-dev D7, feature-map-dev D8, feature-map-dev D9, feature-map-dev D10, feature-map-dev D11]
+  sources: [docs/history/feature-map-dev/CONTEXT.md, .bee/verify/verify-app/features/verify.md]
   authoritative_for: "verify-pipeline: the feature map plan, its gaps and the cost scan"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verify/run.rs, packages/bee-rs/crates/bee/src/verbs/verify/judge.rs, packages/bee-rs/crates/bee/src/verbs/verify/snapshot.rs, packages/bee-rs/crates/bee/src/verbs/verify/record.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/map.rs, packages/bee-rs/crates/bee/src/verbs/verify/plan.rs, packages/bee-rs/crates/bee/src/verbs/verify/cost.rs, packages/bee-rs/crates/bee/src/verbs/verify/packages.rs, packages/bee-rs/crates/bee/src/verbs/verify/config.rs, packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs, packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs, packages/bee-rs/crates/bee/src/verbs/cells/duties.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verify/run.rs, packages/bee-rs/crates/bee/src/verbs/verify/judge.rs, packages/bee-rs/crates/bee/src/verbs/verify/snapshot.rs, packages/bee-rs/crates/bee/src/verbs/verify/record.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/map.rs, packages/bee-rs/crates/bee/src/verbs/verify/plan.rs, packages/bee-rs/crates/bee/src/verbs/verify/cost.rs, packages/bee-rs/crates/bee/src/verbs/verify/packages.rs, packages/bee-rs/crates/bee/src/verbs/verify/config.rs, packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs, packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs, packages/bee-rs/crates/bee/src/verbs/cells/duties.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, .bee/verify/verify-app/map-check]
 ---
 
-# Verify Pipeline — the plan of a change from the feature map
+# Verify Pipeline — the plan and the stages of a change from the feature map
 
-Read when: `bee verify impact` defers a check you expected, a plan shows `map_weakened`, `cost_contradicted`, `unmapped`, `no_data` or `stale_path`, `upkeep` says `changes_needed` on a project with few blocks, or you build a caller of `plan_for`.
+Read when: `bee verify impact` defers a check you expected, a `bee verify quick` run ends `local_incomplete`, a plan shows `map_weakened`, `cost_contradicted`, `unmapped`, `no_data` or `stale_path`, `upkeep` says `changes_needed` on a project with few blocks, or you build a caller of `plan_for`.
 
 ## Why
 
@@ -24,20 +24,32 @@ Read when: `bee verify impact` defers a check you expected, a plan shows `map_we
 - A declared cost is a claim, and a script name proves nothing, so the scan follows what the command calls. A false sign only defers a check in quick; a missed sign starts a stack in a DEV turn. Where the scan can read a line two ways, it takes the expensive one.
 - The duties of the base and the candidate map are joined, and a base check is kept beside a changed one as `<check>@base`. Rejected: compare the two maps and report only, because then an edited expected value passes the change that made it.
 - A behavior that the candidate removes together with its files owes nothing, but it then covers only its own paths. It does not cover a shared file it merely depended on, or that file would get neither a duty nor a gap.
-- A page without a block is a `no_data` gap for every change, so a half-filled map never reads as complete.
+- A page without a block is a `no_data` gap for every change, so a half-filled map never reads as complete. The gap is advice and does not stop a result; `map_missing` for a code change does.
 
 - The prompt and the cap are callers, not planners. The prompt block holds only the files of the cell and at most 12 items, because a whole map makes a worker pick the expensive drive. Gaps that are only advice go last, so the cut drops them first.
 - A cap stores the duties and says `unverified`, also after a green quick run. It never refuses for a plan it cannot make; the gap is in `trace.verify`. The one refusal is a `green:live` line that names a `bee-verify/1` record that did not pass.
 - A quick run is shown at the cap only when its record covers the code files of the cell and is newer than the claim and the last edit of those files, so an old green run is not read as proof of new code.
 
-## Running a check (quick, affected, full)
+## The three stages
+
+- DEV proves the changed part with the cheapest real observation, and end-to-end proof waits for the time before the merge. So `quick` never runs an `e2e` check, an unknown cost, or a cost that starts an install, a clone, a stack, a worker, an end-to-end run or a full suite. The exceptions are a project rule of the stage `quick` and a forced `--check` with `--reason`.
+- `affected` never drops a duty for its cost, because a dropped duty reads like a passed one. Over `affected_secs` it says `over_affected_budget` and runs.
+- `affected` plans again from the diff of the committed candidate. A plan made while writing the code does not show what the final diff hits.
+- Exit 0 alone is `unjudged`: a command that prints nothing about the behavior proves nothing. A `static` check is the one method whose contract is the exit code.
+- A missing map never starts a full run and never gives an empty pass.
+- A pass counts again only for the same content, check and policy. A `high` risk behavior that passed only in `quick` runs again in `affected`.
+- The config keys of `verify` and their defaults are in `docs/config-reference.md`. The exact rules are the contract `verify-v33` in `docs/history/feature-map-dev/CONTEXT.md`.
+
+## Running a check
 
 - A check reuses the process group, scratch folder, owner record, limits and reclaim of the verdict runner, and the tests go through the code of `bee test --affected`. Rejected: a second runner, because a killed run would then need its own reclaim.
 - Every way of not passing is its own `State` value, and one function, `conclude`, makes the conclusion. A state that is new cannot read as a pass by default.
 - `contains` and `absent` look at stdout and stderr, because many test tools print their summary on stderr. `json` and `same_as` look at stdout only.
 - A full suite that is only the fallback stays unstarted also for a change with no code file, so a project with no test map reads `unverified` until `--with-full-tests`.
 - `full` runs the checks of the pages and the `control-*` driver, not the declared test commands.
-- A conclusion of `verified` can rest on no duty: a code change that hits only behaviors with `full` checks owes affected nothing. This follows the contract and is a known weak spot.
+- A hit behavior whose checks all wait for `full` gives the open gap `no_check` in `affected`. A hit behavior whose only checks are `e2e` checks that no rule asks for still owes nothing, so read the deferred list beside a `verified`.
+- A run whose scratch folder is not reclaimed is no pass (`not_reclaimed`).
+- One `--check` counts for each run; with several, only one applies.
 - SIGINT and SIGTERM mark the running and the remaining checks `cancelled` and still write the record. SIGKILL leaves the scratch folder to `bee verdict reclaim`.
 
 ## Boundaries
@@ -47,3 +59,11 @@ Read when: `bee verify impact` defers a check you expected, a plan shows `map_we
 - A required item of `verify` at the base that is absent or different now is kept as a duty and raises `map_weakened`, like a base check.
 - The scan sees text. A script whose path comes from a variable, an import of another module, and compiled code are not followed.
 - `upkeep` reads the pages of the checkout, so an edit counts before its commit. `affected` and `full` plans read HEAD.
+- The snapshot does not hold ignored build output, so a check on a built program must build it or name `build` in `starts`.
+- bee and the worker are one system user, so a worker can write past each record.
+
+## This repository's own map
+
+- A rebuild of the program after one source edit takes about a minute here, because the release profile has no incremental build. No check that runs the program fits the quick budget then. So `quick` gets only the clippy run (`lint`), which proves that the code compiles and nothing about its behavior; the behavior checks are duties of `affected`.
+- The sandbox checks of the pages are `.bee/verify/verify-app/map-check`. It onboards a new folder under `TMPDIR` and removes nothing. Rejected: the sandbox of `control-bee`, because its launch and cleanup delete folder trees, and a machine whose safe `rm` refuses a delete outside the workspace stops the launch with `SAFE-RM BLOCKED`.
+- A map block does not see into `map-check` or a test file. A weaker script or test raises no `map_weakened`; only a changed block does.
