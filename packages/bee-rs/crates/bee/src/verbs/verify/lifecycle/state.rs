@@ -5,9 +5,13 @@ use super::super::snapshot::Snapshotter;
 use crate::verbs::verdict::{git, History as Read, PAGE_DIR, RUN_DIR};
 use serde::Serialize;
 use serde_json::Value;
-use std::cell::OnceCell;
+use std::cell::{LazyCell, OnceCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::io::Write;
 use std::path::Path;
+use std::process::{Command, Stdio};
+
+const WINDOW: usize = 5000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -60,14 +64,13 @@ fn ran_on_its_commit(record: &Value) -> bool {
         && !record["reasons"].as_array().into_iter().flatten().filter_map(Value::as_str).any(|why| why.starts_with("candidate_changed") || why.starts_with("dirty_candidate"))
 }
 
-#[derive(Default)]
 struct History {
     parents: HashMap<String, Vec<String>>,
 }
 
 impl History {
     fn of_head(root: &Path) -> History {
-        let log = said(root, &["rev-list", "--parents", "HEAD"]).unwrap_or_default();
+        let log = said(root, &["rev-list", "--parents", "-n", &WINDOW.to_string(), "HEAD"]).unwrap_or_default();
         let parents = log.lines().filter_map(|line| {
             let mut words = line.split(' ').map(str::to_string);
             Some((words.next()?, words.collect()))
@@ -77,6 +80,10 @@ impl History {
 
     fn holds(&self, commit: &str) -> bool {
         self.parents.contains_key(commit)
+    }
+
+    fn cut(&self) -> bool {
+        self.parents.values().flatten().any(|parent| !self.holds(parent))
     }
 
     fn up_to(&self, commit: &str) -> HashSet<String> {
@@ -101,8 +108,16 @@ fn checks_passed(record: &Value, feature: &str, behavior: &Behavior) -> bool {
     wanted.peek().is_some() && wanted.all(|check| items(record, feature, behavior).any(|i| i["check"] == check.id.as_str() && i["state"] == "passed"))
 }
 
-fn added_in(root: &Path) -> BTreeMap<String, String> {
-    let log = said(root, &["log", "--diff-filter=A", "--name-only", "--relative", "--format=commit %H", "--", PAGE_DIR]).unwrap_or_default();
+fn said_of(root: &Path, commits: &History, args: &[&str]) -> Option<String> {
+    let mut child = Command::new("git").current_dir(root).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let list: String = commits.parents.keys().map(|commit| format!("{commit}\n")).collect();
+    let sent = child.stdin.take().is_some_and(|mut stdin| stdin.write_all(list.as_bytes()).is_ok());
+    let out = child.wait_with_output().ok()?;
+    (sent && out.status.success()).then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+fn added_in(root: &Path, window: &History) -> BTreeMap<String, String> {
+    let log = said_of(root, window, &["log", "--no-walk", "--stdin", "--diff-filter=A", "--name-only", "--relative", "--format=commit %H", "--", PAGE_DIR]).unwrap_or_default();
     let mut out = BTreeMap::new();
     let mut commit = "";
     for line in log.lines() {
@@ -139,12 +154,12 @@ impl Judge<'_> {
         checks_passed(record, feature, behavior) && items(record, feature, behavior).all(|i| i["state"] == "passed") && self.present(record)
     }
 
-    fn proven_at(&self, feature: &str, behavior: &Behavior, history: &History) -> Option<&str> {
+    fn proven_at(&self, feature: &str, behavior: &Behavior, holds: impl Fn(&str) -> bool) -> Option<&str> {
         self.records
             .iter()
             .filter(|r| ran_on_its_commit(r) && checks_passed(r, feature, behavior) && items(r, feature, behavior).all(|i| i["state"] != "failed"))
             .filter_map(|r| r["commit"].as_str())
-            .find(|commit| history.holds(commit))
+            .find(|commit| holds(commit))
     }
 
     fn state(&self, feature: &str, block: &Block, behavior: &Behavior, changed: Option<&BTreeSet<String>>) -> (State, Vec<String>, Vec<String>) {
@@ -183,6 +198,20 @@ impl Judge<'_> {
     }
 }
 
+fn unplaced(root: &Path, window: &History, missing: Vec<&String>) -> Option<String> {
+    if missing.is_empty() {
+        return None;
+    }
+    let tracked = window.cut().then(|| said(root, &["ls-tree", "--name-only", "HEAD", "--", &format!("{PAGE_DIR}/")])).flatten().unwrap_or_default();
+    let (older, loose): (Vec<&String>, Vec<&String>) = missing.into_iter().partition(|name| tracked.lines().any(|line| line == format!("{PAGE_DIR}/{name}.md")));
+    let older = (!older.is_empty()).then(|| {
+        let names: Vec<&str> = older.iter().map(|name| name.as_str()).collect();
+        format!("pages older than the newest {WINDOW} commits: {}, so their behaviors are not called unchanged", names.join(", "))
+    });
+    let loose = (!loose.is_empty()).then(|| "a page is not committed, so its behaviors are not called unchanged".to_string());
+    Some(older.into_iter().chain(loose).collect::<Vec<_>>().join("; "))
+}
+
 pub(crate) fn states(root: &Path, store: &Path, pages: &Pages, files: &BTreeSet<String>, base: Option<&str>) -> (Baseline, Vec<BehaviorState>) {
     let records = records(store);
     let now = OnceCell::new();
@@ -190,29 +219,31 @@ pub(crate) fn states(root: &Path, store: &Path, pages: &Pages, files: &BTreeSet<
     let judge = Judge { files, newest: records.first(), records: &records, snapshot: &snapshot };
     let mut baseline = Baseline::default();
     let shallow = said(root, &["rev-parse", "--is-shallow-repository"]);
-    let mut history = History::default();
+    let head = LazyCell::new(|| History::of_head(root));
+    let mut walks = false;
     let mut since: BTreeMap<String, String> = BTreeMap::new();
     match shallow.as_deref().map(str::trim) {
         None => baseline.limit = Some("there is no git here, so no behavior is called unchanged".to_string()),
         Some("true") => baseline.limit = Some("the clone is shallow, so no behavior is called unchanged".to_string()),
         Some(_) => {
-            history = History::of_head(root);
+            walks = true;
             let given = base.and_then(|rev| said(root, &["rev-parse", "--verify", "-q", &format!("{rev}^{{commit}}")])).map(|s| s.trim().to_string());
-            let recorded = || records.iter().filter(|r| passed(r)).filter_map(|r| r["commit"].as_str()).find(|c| history.holds(c)).map(str::to_string);
+            let recorded = || records.iter().filter(|r| passed(r)).filter_map(|r| r["commit"].as_str()).find(|c| head.holds(c)).map(str::to_string);
             if let Some(commit) = given {
                 baseline = Baseline { commit: Some(commit), source: Some("base"), limit: None };
             } else if let Some(commit) = recorded() {
                 baseline = Baseline { commit: Some(commit), source: Some("record"), limit: None };
             } else {
-                since = added_in(root);
                 baseline.source = Some("page");
-                if pages.keys().any(|name| !since.contains_key(name)) {
-                    baseline.limit = Some("a page is not committed, so its behaviors are not called unchanged".to_string());
+                let mapped: Vec<&String> = pages.iter().filter(|(_, page)| matches!(&page.body, Body::Block(block) if !block.behaviors.is_empty())).map(|(name, _)| name).collect();
+                if !mapped.is_empty() {
+                    since = added_in(root, &head);
+                    baseline.limit = unplaced(root, &head, mapped.into_iter().filter(|name| !since.contains_key(*name)).collect());
                 }
             }
         }
     }
-    let own_counts = baseline.source != Some("base");
+    let own_counts = walks && baseline.source != Some("base");
     let mut reached: BTreeMap<String, HashSet<String>> = BTreeMap::new();
     let mut diffs: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut out = Vec::new();
@@ -220,9 +251,8 @@ pub(crate) fn states(root: &Path, store: &Path, pages: &Pages, files: &BTreeSet<
         let Body::Block(block) = &page.body else { continue };
         let shared = baseline.commit.clone().or_else(|| since.get(feature).cloned());
         for behavior in &block.behaviors {
-            let own = judge.proven_at(feature, behavior, &history).filter(|own| {
-                own_counts && shared.as_ref().is_none_or(|shared| !reached.entry(shared.clone()).or_insert_with(|| history.up_to(shared)).contains(*own))
-            });
+            let proven = own_counts.then(|| judge.proven_at(feature, behavior, |commit| head.holds(commit))).flatten();
+            let own = proven.filter(|own| shared.as_ref().is_none_or(|shared| !reached.entry(shared.clone()).or_insert_with(|| head.up_to(shared)).contains(*own)));
             let changed = own.map(str::to_string).or_else(|| shared.clone()).map(|from| {
                 &*diffs.entry(from.clone()).or_insert_with(|| {
                     let diff = said(root, &["diff", "--name-only", "--no-renames", "--relative", &from, "--"]).unwrap_or_default();

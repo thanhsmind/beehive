@@ -1,7 +1,8 @@
 use super::Project;
 use serde_json::{json, Value};
+use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 const FEATURES: &str = ".bee/verify/verify-app/features";
 
@@ -387,5 +388,56 @@ fn a_failed_check_moves_no_baseline_and_a_reverted_file_is_stale() {
     state_is(&project, "verified");
     project.write("src/send.js", "export default 'send'\n");
     project.commit();
+    state_is(&project, "stale");
+}
+
+fn pile_up(project: &Project, commits: usize) {
+    let mut stream = String::from("commit refs/heads/main\ncommitter t <t@example.com> now\ndata 1\nx\nfrom refs/heads/main^0\n\n");
+    stream.push_str(&"commit refs/heads/main\ncommitter t <t@example.com> now\ndata 1\nx\n\n".repeat(commits - 1));
+    let mut child = Command::new("git")
+        .args(["fast-import", "--quiet", "--date-format=now"])
+        .current_dir(&project.root)
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(stream.as_bytes()).unwrap();
+    assert!(child.wait().unwrap().success());
+}
+
+fn baseline(project: &Project) -> Value {
+    answer(&bee(project, &project.root, &["verify", "map", "--json"]))["baseline"].clone()
+}
+
+#[test]
+fn a_page_and_a_record_older_than_the_window_give_no_baseline_and_no_stale_behavior() {
+    let project = half_mapped("cat src/send.js");
+    change_and_run(&project, "export default 2\n");
+    project.write("src/send.js", "export default 3\n");
+    project.commit();
+    state_is(&project, "stale");
+    pile_up(&project, 5001);
+    state_is(&project, "verifiable");
+    let found = baseline(&project);
+    assert_eq!((&found["source"], &found["commit"]), (&json!("page"), &Value::Null), "{found}");
+    assert!(found["limit"].as_str().unwrap().contains("older than the newest 5000 commits: drafts"), "{found}");
+}
+
+#[test]
+fn a_record_inside_the_window_gives_a_baseline_also_across_a_parent_outside_it() {
+    let project = half_mapped("cat src/send.js");
+    git(&project.root, &["branch", "side"]);
+    pile_up(&project, 5001);
+    project.write("src/send.js", "export default 2\n");
+    project.commit();
+    let out = bee(&project, &project.root, &["verify", "affected", "--base", "HEAD~1", "--json"]);
+    assert_eq!(answer(&out)["conclusion"], "verified", "{}", said(&out));
+    state_is(&project, "verified");
+    let found = baseline(&project);
+    assert_eq!((&found["source"], &found["limit"]), (&json!("record"), &Value::Null), "{found}");
+    git(&project.root, &["checkout", "-q", "side"]);
+    project.write("src/other.js", "export default 1\n");
+    project.commit();
+    git(&project.root, &["checkout", "-q", "main"]);
+    git(&project.root, &["merge", "-q", "--no-edit", "side"]);
     state_is(&project, "stale");
 }
