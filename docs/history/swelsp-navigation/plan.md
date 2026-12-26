@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-6 then judges again.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-6 then judges again.
 
 ## Role assignments
 
@@ -220,7 +220,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
 | snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
 | snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
 | snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-9 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
@@ -230,6 +230,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-7 | Write twelve A/B task pairs with hidden judges and a runner that measures bee nav off against auto | .bee/tmp/nav/ab/* | snav-6 | Each of the twelve tasks has a judge that fails on the start commit and passes on a right solution | contract cases and matrix run |
 | snav-14 | Give the storage guard a fresh measurement on a large repository and correct two small faults of bee nav | packages/bee-rs/crates/bee/src/storage/*, packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs, packages/bee-rs/crates/bee/src/verbs/storage_group.rs | snav-13 | After a guard that passed its time limit, a later command is judged by a measurement that was made after the first command | contract cases and matrix run |
 | snav-15 | A self-given name approves no change of the feature map | packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/router.rs | snav-14 | A name in --approved-by leaves each gap open, keeps each duty of the base and never makes a result verified | contract cases and matrix run |
+| snav-16 | Trust no stored conclusion that rests on a self-given name, and say that the name is a claim | packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/cells/duties.rs, packages/bee-rs/crates/bee/src/verbs/verdict/* | snav-15 | No reader of a stored verify record takes a conclusion that rests on a self-given name as verified | contract cases and matrix run |
 
 ```json
 [
@@ -662,7 +663,8 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "snav-12",
    "snav-13",
    "snav-14",
-   "snav-15"
+   "snav-15",
+   "snav-16"
   ],
   "decisions": [
    "D12"
@@ -1353,6 +1355,93 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "snav-16",
+  "feature": "swelsp-navigation",
+  "title": "Trust no stored conclusion that rests on a self-given name, and say that the name is a claim",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-15"
+  ],
+  "decisions": [
+   "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/verify/*",
+   "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract/*",
+   "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+   "docs/config-reference.md",
+   "docs/knowledge/areas/verify-pipeline/*",
+   "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+   "expertise/behavior-acceptance.md",
+   ".bee/expertise/behavior-acceptance.md",
+   ".bee/verify/verify-app/features/verify.md"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/swelsp-navigation/evidence/verification.md",
+   "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/state.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Three rests of snav-15, from the rights round of the page. (1) A record of `bee verify affected` that an older program wrote with a self-given approval still counts outside a verdict: `bee verify map` calls its behavior `verified`, and a cap accepts a green:live proof when the stored conclusion is `verified`. Such a record has `map_approval` that is not null, or a reason that starts with `map_change_accepted:`. Make one function that says if a stored record rests on a self-given approval, and use it at each reader of record.json that trusts a conclusion or takes a baseline: cells/duties.rs (the cap state and false_record_refusal), verify/lifecycle/state.rs, verify/lifecycle/edit.rs, verify/upkeep.rs and verify/record.rs; find each other reader. The conclusion of such a record counts as unverified for the new reading, no stored file changes, and the cap refuses with a reason and a FIX that names one new `bee verify affected --base <ref>`. A failed check in such a record still counts as failed. Keep a passed single check where its own proof does not rest on the approval, as the verdict does now, and say in the report what you kept and why. A record without approval gives the same result as before. (2) Texts: the remedies of `plan_change_needs_approval` and `scope_needs_base` in verdict/policy.rs, the two refusals in verdict/plan.rs and the line in verdict/report.rs that name --approved-by say in a few words that the name is recorded as a claim and is no approval. expertise/behavior-acceptance.md (source; render the copy with the command of the project) and docs/config-reference.md say, where they say that a right change stays `unverified`, that a pure rename can be `rejected` when the old check cannot run on the new name, and that this alone is no fault of the code. (3) `bee verdict report`: when a later version of the plan was locked with --reason and --approved-by, the report shows beside the criteria version the name and the reason, with the words that this is a claim and no approval; one line for each such lock, control characters and markdown of the caller made harmless and the length held short. No rule, verdict or exit code changes by this. Do not touch: the choice of the base and a comparison with main (the owner has the question), the tokens and D6 (a token closes a changed expectation and a changed run together; the owner has this too), D7, gates, UAT, guards, acceptance_door.rs, scripts/release-blocks.txt, q-52. Tests, red before the repair, narrow: an old record with a claim gives no `verified` in `bee verify map` and is refused at the cap, the same record without it passes both; the report shows the claim. Scratch only in a new folder of /tmp or in the temp folder of the tests, a few MB in all, and no `bee test`, `bee verify affected`, matrix or full suite: the storage area of this feature is over its limit. Run cargo by scripts/own-profile.sh, each narrow test one time after the repair, then repository_text_rules, clippy and one release build. What did not run is missing, not passed. Write no name of the owner in a real command or record of this repository. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "An old approval by name could still call a behavior verified, and an agent could read a name in a report as an approval.",
+   "out_of_scope": [
+    "the choice of the base",
+    "tokens and D6",
+    "gates, UAT and guards",
+    "a new way to approve"
+   ],
+   "truths": [
+    "No reader of a stored verify record takes a conclusion that rests on a self-given name as verified",
+    "Each text that names --approved-by in a refusal, and the report of a verdict, call the name a claim",
+    "A record without such a name gives the same result as before"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/verify/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No right gets weaker",
+    "No stored record changes",
+    "No rule of a verdict changes by the report",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
   "trace": {
    "worker": null,
    "outcome": null,
