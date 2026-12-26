@@ -1256,6 +1256,10 @@ def one_answer_of_both_programs(case, world):
     link("loop-b", "loop-a")
     filled(links / "stair x", False)
     named = root / "to-project"
+    for name, end, decoy in (("line", project / "k5-bin", good), ("line-near", "../project/k5-bin", good), ("line-through", project / "out", good), ("lines", project / "k5-bin", good), ("line-good", good, project / "k5-bin")):
+        link(name, decoy)
+        link(name + ("\n\n" if name == "lines" else "\n"), end)
+    link("li\nne", project / "k5-bin")
     rows = (
         ("a plain folder", project, good, True),
         ("a folder whose name starts with the name of the project", project, filled(root / "project-tools", True), True),
@@ -1278,6 +1282,14 @@ def one_answer_of_both_programs(case, world):
         ("a link with a space through the project", project, link("a b*", "../project/out"), False),
         ("the link name of the project", project, named / "k5-bin", False),
         ("a link through the link name of the project", project, link("by-name", "../to-project/out"), False),
+        ("a link target that ends in a newline and goes to the project", project, link("to-line", "line\n"), False),
+        ("a full link target that ends in a newline and goes to the project", project, link("to-full-line", f"{links}/line\n"), False),
+        ("a link target that ends in a newline, then a relative link to the project", project, link("to-line-near", "line-near\n"), False),
+        ("a link target that ends in a newline and goes through the project", project, link("to-line-through", "line-through\n"), False),
+        ("a link target that ends in two newlines", project, link("to-lines", "lines\n\n"), False),
+        ("a link target with a newline in it", project, link("to-middle", "li\nne"), False),
+        ("a link target that ends in a newline and stays outside", project, link("to-line-good", "line-good\n"), True),
+        ("a normal link beside the links with a newline", project, link("to-normal", "line"), True),
         ("a project behind a link, by its name", named, named / "k5-bin", False),
         ("a project behind a link, by its real path", named, project / "k5-bin", False),
         ("a project behind a link, through it", named, links / "through", False),
@@ -1300,6 +1312,24 @@ def one_answer_of_both_programs(case, world):
         ready = "code-nav Go: will be set up"
         for name, one, refusal in (("install.sh", first, "no usable Python"), ("setup.py", second, "git is not on PATH")):
             case.check(f"{label}: {name} {'uses' if trusted else 'refuses'} the program", one.code == 0 and (ready in one.out) == trusted and (refusal in one.out) != trusted, one.out[-600:])
+    (links / "py").mkdir()
+    link("py/python3.13", good / "python3.13")
+    link("py/python3.13\n", project / "k5-bin/python3.13")
+    for name in ("python3.13", "uv"):
+        for end, trusted in (("", True), ("\n", False)):
+            place = root / f"answer of {name}{len(end)}"
+            tool(place / "git", world.fake)
+            tool(place / name, f"#!/bin/sh\nprintf '%s\\n' '{links}/py/python3.13{end}'\n")
+            if name == "python3.13" and trusted:
+                tool(place / name, f"#!/bin/sh\nexec '{links}/py/python3.13' \"$@\"\n")
+            one = world.install("--dry-run", path=f"{place}{os.pathsep}{bare}", target=project, cwd=project / "k5-bin")
+            label = f"a {name} that names a path {'with a newline at the end' if end else 'that is good'}"
+            case.check(f"{label}: install.sh {'uses' if trusted else 'refuses'} it", one.code == 0 and ("code-nav Go: will be set up" in one.out) == trusted and ("no usable Python" in one.out) != trusted, one.out[-600:])
+    ended = root / "ended project\n"
+    filled(ended / "k5-bin", False)
+    for label, folder, trusted in (("its own folder", ended / "k5-bin", False), ("a link to it", link("to-ended", ended / "k5-bin"), False), ("a folder outside", good, True)):
+        one = Case.run(case, world.command("--plan", project=ended), root, extra=world.variables({"PATH": str(folder)}))
+        case.check(f"a project whose name ends in a newline, {label}: setup.py {'uses' if trusted else 'refuses'} the program", one.code == 0 and ("code-nav Go: will be set up" in one.out) == trusted, one.out[-600:])
     case.same("no program that a file of the project chooses runs", ran.read_text().splitlines() if ran.exists() else [], [])
     case.same("no file of a project changes", [moved(old, tree(held)) for old, held in zip(before, (project, starred))], [[], []])
 
