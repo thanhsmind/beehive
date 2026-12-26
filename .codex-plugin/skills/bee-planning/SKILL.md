@@ -187,7 +187,7 @@ module to a source file it already touches (`docs/knowledge/areas/workflow-state
 Each feature with code gets one light tester cell: a `role: test` cell that
 depends on each code cell, dispatched after the implementers cap, to a worker
 that shares no context with them (the Tester contract in `bee-swarming`). It
-runs the affected duties on the committed candidate, tests the affected code only, does not break the code on purpose and never
+runs the affected duties on the committed candidate, tests the affected code only and never
 runs the full suite. The implementer owns only the existing test edits its
 change forces. The tester proves the result: it names the existing checks
 first, what each proves and what stays open, and adds only for a material

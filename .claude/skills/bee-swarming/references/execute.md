@@ -132,9 +132,8 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
 - In a bug fix the tester needs no red of its own. It can cap with
   `<command> — green:live — <feature>@<entry> — <path>`, where the path is an evidence file
   that is not empty, never a URL.
-- A tester tests the affected code only. It does not break the code on
-  purpose, and it never runs the full suite: the deep run (`bee-deep-verify`)
-  and CI own those.
+- A tester tests the affected code only and never runs the full suite: CI
+  owns that.
 - A refused tool or action: respect the refusal, report the missing
   capability, and continue with the independent part. Do not reach the same
   effect by another route.
@@ -142,7 +141,8 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
   with the reproduction, the expected and actual results, and the evidence.
 - The leader answers a red tester by reopening the implementer cell and
   dispatching a fresh implementer. That prompt carries the tester's
-  `[BLOCKED]` block as a prior round. The tester re-runs after the new
-  implementer caps.
+  `[BLOCKED]` block as a prior round. After the new implementer caps, the
+  tester runs only the failed check and the checks that the new diff
+  affects; the other evidence stays good.
 - The tester returns one judge block for each code cell it tested beside its test report; the leader records them with `bee cells judge-record` (tier table: `bee-hive/references/gates-and-delegation.md`).
 - The tester's cap answers the principle question like any other cell's.

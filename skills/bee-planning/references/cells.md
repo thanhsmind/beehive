@@ -83,6 +83,11 @@ history.
    behavior) — plan the
    cell so that proof exists by cap time (rule: agents-proof-at-cap).
    "Manually check" is not an exit.
+   **Orders for checks.** The action of a tester cell names the criteria and
+   the checks that exist. A wider check quotes its source: the user, the PRD,
+   a mandatory project rule or CI. The same holds for a brief outside the cell
+   and for a reopen. The `Check limits` of the worker prompt
+   (`packages/bee/prompts/worker-cell.md`) stand above an order with no quote.
 4. **must_haves are contracts:** `why` (non-empty string: the reason the
    work matters), `out_of_scope` (array of strings, `[]` when none: what
    the worker must leave alone), `truths` (observable behavior),

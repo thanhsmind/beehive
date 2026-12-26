@@ -119,6 +119,9 @@ missing context; (2) `bee cells escalate --id <id>` and re-dispatch — the
 session model is this session, so that rung hands the blocker to you;
 (3) surface it to the user with the worker's diagnosis. If it invalidates the plan, return to bee-planning.
 A `[PARKED]` cell is never re-dispatched or escalated; it waits for the answer.
+A reopen names the failed or missing part and adds no other check; checks that a
+worker added by itself are no model for the next cell
+(`bee-planning/references/cells.md`, "Orders for checks").
 
 **`[PARKED]`:** the lane keeps running — keep dispatching ready cells. Set
 `bee state waiting-on set --kind question --subject "<question>"` only when no ready cell remains

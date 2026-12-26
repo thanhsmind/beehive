@@ -99,8 +99,8 @@ execution gate.>
 
 ## Test matrix
 <standard and below: the triad — happy path, edge cases, error paths — at
-its smallest demonstrating size. high-risk/hard-gate: the 12 dimensions of
-edge-dimensions.md, probes written per applicable dimension. Either way the
+its smallest demonstrating size. high-risk/hard-gate: the same, plus a row for
+a boundary that edge-dimensions.md shows to be open. Either way the
 tester cell runs the existing checks first and adds only for a material gap
 (`.bee/expertise/tests.md`). Skip a row for a case that does not count
 (`.bee/expertise/behavior-acceptance.md`, "Which risks count"). For each

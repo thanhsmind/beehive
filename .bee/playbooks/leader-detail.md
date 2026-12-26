@@ -175,8 +175,7 @@ A second worker runs the parity and pointer checks of a docs-only cell. The
 owner prefers team delegation because each role runs its own configured model.
 
 **One light tester for each feature.** When existing evidence is sufficient,
-the tester finishes with no new file. It does not break the code on purpose,
-because that belongs to the deep run and to the red-first proof of a bug fix.
+the tester finishes with no new file.
 
 ## agents-capture-line-at-close
 

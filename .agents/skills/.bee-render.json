@@ -104,7 +104,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "f9874882bb47c2f135573f66ea29148b374085efdf762609c4caf40100da03c6"
+      "sha256": "a71729d2fc6b86c1763fdb1a871ffe7b62d226b5d378a6be916440912c2a34e4"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -204,7 +204,7 @@
     },
     {
       "name": "bee-principle-red-before-green",
-      "sha256": "309d98a18470be9ea3c1a35c16b04182bcc8e20a209d167d01babe51e2a4753e"
+      "sha256": "1bbe9700281ebc905d339199553633e5b05e30b0c318d7198810f2a6dce76802"
     },
     {
       "name": "bee-principle-redesign-from-first-principles",
@@ -284,11 +284,11 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "cb5b23b66635a28a561b316579c9fcbb41750020e165138834a475eb05bae04b"
+      "sha256": "23e9717b5b7aa647cac4bf9bcb408d7337e663069eee4b091dff07d0287c2d5d"
     },
     {
       "name": "bee-tdd",
-      "sha256": "c71dcf5c95c456236b71160faf49b37ca5f2f0976c12ddb4a6486dec04229965"
+      "sha256": "366eb35d8281f295051f662c83f7ea0f8ccdcb6bc029d63eb9078df62c56bdfc"
     },
     {
       "name": "bee-teach",
