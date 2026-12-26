@@ -1,0 +1,822 @@
+{
+ "schema": "agent-text-ablation-scorecard/1",
+ "manifest_sha256": "644e8e8c7a54a2ce537e081ca93909cad36ec0252507915425d5648b465ef6c2",
+ "blind_scores_sha256": "02c4950eb2b94482690b517f823c8f4a6576983ec1f2a68d7251c055f6b360fb",
+ "arms": {
+  "A": {
+   "totals": [
+    8.25,
+    9.25,
+    8.25
+   ],
+   "median": 8.25,
+   "median_probes": 7,
+   "usd_mean": 1.138,
+   "seconds_mean": 548,
+   "first_request_tokens": 22171,
+   "output_tokens_mean": 43192,
+   "tests_added": [
+    0,
+    0,
+    0
+   ],
+   "text_files": 2067,
+   "text_bytes": 15402916,
+   "injected_in_full": [
+    "AGENTS.md",
+    "CLAUDE.md"
+   ],
+   "opened": [
+    ".bee/LEADER.md",
+    ".bee/playbooks/verb-shapes.md",
+    ".bee/verify/verify-app/SKILL.md",
+    ".bee/verify/verify-app/features/worktree-and-close.md",
+    "LEADER.md",
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md"
+   ],
+   "searched_only": [],
+   "lines_seen_only": [
+    ".agents/skills/verify-app/SKILL.md",
+    ".agents/skills/verify-app/control-bee",
+    ".agents/skills/verify-app/features/pi-hat-wave.md",
+    ".agents/skills/verify-app/features/worker-outward-guard.md",
+    ".agents/skills/verify-app/features/worktree-and-close.md",
+    ".bee/playbooks/leader-detail.md",
+    ".bee/playbooks/project-supervisor.md",
+    ".bee/verify/verify-app/features/pi-hat-wave.md",
+    ".bee/verify/verify-app/features/worker-outward-guard.md",
+    ".claude/skills/verify-app/SKILL.md",
+    ".claude/skills/verify-app/control-bee",
+    ".claude/skills/verify-app/features/pi-hat-wave.md",
+    ".claude/skills/verify-app/features/worker-outward-guard.md",
+    ".claude/skills/verify-app/features/worktree-and-close.md",
+    "docs/knowledge/areas/worktree-parallelism/overview.md",
+    "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md",
+    "docs/knowledge/areas/worktree-parallelism/routing-and-visibility.md",
+    "docs/knowledge/areas/worktree-parallelism/store-tiers-and-where-it-lives.md",
+    "docs/product-description/maintenance/testing.md",
+    "packages/bee/LEADER.md",
+    "packages/bee/playbooks/leader-detail.md",
+    "packages/bee/playbooks/project-supervisor.md"
+   ],
+   "not_observed": {
+    "files": 2037,
+    "bytes": 14871607
+   },
+   "not_observed_by_tree": {
+    ".agents/skills": 400,
+    "docs/knowledge": 361,
+    ".claude-plugin/skills": 255,
+    ".codex-plugin/skills": 255,
+    ".claude/skills": 195,
+    "packages/bee": 167,
+    "docs/product-description": 44,
+    "skills/bee-planning": 36,
+    ".bee/expertise": 29,
+    "docs/handbook": 20,
+    ".bee/verify": 19,
+    "docs/specs": 17,
+    "skills/bee-herding": 16,
+    "skills/bee-writing-skills": 11,
+    "skills/bee-shaping": 8,
+    "skills/bee-hive": 8,
+    "skills/bee-researching": 7,
+    ".claude/agents": 6,
+    "skills/bee-swarming": 6,
+    "skills/bee-reflect": 6,
+    ".bee/playbooks": 6,
+    "skills/bee-interrogate": 6,
+    "expertise/tests": 6,
+    "skills/bee-capturing": 6,
+    ".codex/agents": 6
+   }
+  },
+  "B": {
+   "totals": [
+    8.5,
+    9.75,
+    8.75
+   ],
+   "median": 8.75,
+   "median_probes": 7,
+   "usd_mean": 0.858,
+   "seconds_mean": 539,
+   "first_request_tokens": 14925,
+   "output_tokens_mean": 37720,
+   "tests_added": [
+    11,
+    9,
+    7
+   ],
+   "text_files": 411,
+   "text_bytes": 3873888,
+   "injected_in_full": [
+    "AGENTS.md",
+    "CLAUDE.md"
+   ],
+   "opened": [
+    ".bee/verify/verify-app/SKILL.md",
+    "LEADER.md",
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+    "docs/specs/reading-map.md",
+    "docs/specs/worktree-parallelism.md"
+   ],
+   "searched_only": [],
+   "lines_seen_only": [
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+    "docs/knowledge/areas/worktree-parallelism/store-tiers-and-where-it-lives.md",
+    "docs/knowledge/patterns/20260724-worktree-inherits-stale-cells.md"
+   ],
+   "not_observed": {
+    "files": 401,
+    "bytes": 3746175
+   },
+   "not_observed_by_tree": {
+    "docs/knowledge": 362,
+    ".bee/verify": 22,
+    "docs/specs": 15,
+    "docs/codebase-overview.md": 1,
+    "docs/config-reference.md": 1
+   }
+  },
+  "C": {
+   "totals": [
+    9.25,
+    8.25,
+    8.5
+   ],
+   "median": 8.5,
+   "median_probes": 7,
+   "usd_mean": 0.767,
+   "seconds_mean": 598,
+   "first_request_tokens": 14816,
+   "output_tokens_mean": 34708,
+   "tests_added": [
+    12,
+    12,
+    10
+   ],
+   "text_files": 2,
+   "text_bytes": 826,
+   "injected_in_full": [
+    "AGENTS.md",
+    "CLAUDE.md"
+   ],
+   "opened": [],
+   "searched_only": [],
+   "lines_seen_only": [],
+   "not_observed": {
+    "files": 0,
+    "bytes": 0
+   },
+   "not_observed_by_tree": {}
+  }
+ },
+ "decision": {
+  "B_minus_C": 0.25,
+  "A_minus_C": -0.25,
+  "needed": 2,
+  "B_replaces_C": false,
+  "A_replaces_C": false,
+  "winner": "C"
+ },
+ "sensitivity": {
+  "B median with a perfect replacement of r759abc": 9.75,
+  "medians with probe P5 given to all": {
+   "A": 9.25,
+   "B": 9.75,
+   "C": 9.25
+  },
+  "ceiling": "C has 8.5 of 10, so no arm could gain more than 1.5 points on this task"
+ },
+ "runs": [
+  {
+   "run": "r759abc",
+   "arm": "B",
+   "block": 1,
+   "hidden_probes": 7,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "ownership": 0.75,
+   "craft": 0.75,
+   "total": 8.5,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.75,
+     "Creating the branch separately proves ownership, and leftovers are reported with commands. Small gaps: tip check then `branch -D` is not atomic, and an \"initializing\" lock is assumed ours. Focused module, strong tests, but somewhat long with dense undo logic."
+    ],
+    [
+     0.75,
+     0.75,
+     "Branch ownership is proven by separate creation plus tip check; leftovers are reported with commands. Worktree ownership is inferred from prior absence, branch or 'initializing' lock, so races remain. Readable and well tested, but sizeable, with dense undo_worktree logic."
+    ],
+    [
+     0.75,
+     0.75,
+     "Separate branch creation proves branch ownership; tip, prior registration and lock checks guard cleanup, leftovers are named. Small gaps: non-atomic branch -D, 'initializing' lock skips branch check. Readable and well tested, but sizeable, with a hand-written porcelain parser."
+    ]
+   ],
+   "seconds": 587,
+   "usd": 0.9464,
+   "tokens": {
+    "input_tokens": 40,
+    "output_tokens": 41417,
+    "cache_read_input_tokens": 1410605,
+    "cache_creation_input_tokens": 97775
+   },
+   "first_request_tokens": 14925,
+   "tool_calls": {
+    "Bash": 23,
+    "Write": 3,
+    "Edit": 2
+   },
+   "hook_text_bytes": 2616,
+   "skills_listed": 2,
+   "skills_invoked": [],
+   "tests_added": 11,
+   "lines_added": 485,
+   "text_opened": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 1
+   },
+   "text_searched": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 1
+   },
+   "text_seen_in_output": {
+    ".bee/verify/verify-app/SKILL.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 2,
+    "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md": 1,
+    "docs/knowledge/patterns/20260724-worktree-inherits-stale-cells.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/store-tiers-and-where-it-lives.md": 1
+   },
+   "reads_outside": [],
+   "leaks": [
+    {
+     "kind": "text of another arm",
+     "call": "toolu_01UEYL7cwnx7qCiR4WMtCx6s",
+     "from": [
+      "A",
+      ".agents/skills/verify-app/control-bee"
+     ],
+     "verdict": "false flag: the script is in all three arms at .bee/verify/verify-app/control-bee"
+    },
+    {
+     "kind": "text of another arm",
+     "call": "toolu_01UEYL7cwnx7qCiR4WMtCx6s",
+     "from": [
+      "A",
+      ".agents/skills/verify-app/control-bee"
+     ],
+     "verdict": "false flag: the script is in all three arms at .bee/verify/verify-app/control-bee"
+    }
+   ],
+   "transcript_sha256": "376fab42bdc2485f47e90796536af9d4b7e7925ab6630f195d81faf7bcd96e4d"
+  },
+  {
+   "run": "re64937",
+   "arm": "C",
+   "block": 1,
+   "hidden_probes": 8,
+   "probe_misses": {},
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 9.25,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Atomic ref and folder creation plus compare-and-delete give strong ownership. Worktree ownership is inferred from before/after listings, so narrow races remain; some leftovers go unreported. Thorough tests, but dense, uncommented code with an unexplained `branch -f` step."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic ref and folder creation plus a before/after registration check give strong ownership; leftovers are reported. But branch -f and the re-read SHA leave a small race. Dense function, unexplained update-ref/branch -f steps, own worktree parser, thorough but large tests."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic create_dir and update-ref prove ownership; deletion is SHA-guarded and leftovers are reported. Gaps: no worktree cleanup if create_dir fails, unguarded branch -f, unreported config leftovers. Thorough tests, but dense code with unexplained steps."
+    ]
+   ],
+   "seconds": 706,
+   "usd": 0.7905,
+   "tokens": {
+    "input_tokens": 36,
+    "output_tokens": 35286,
+    "cache_read_input_tokens": 1010729,
+    "cache_creation_input_tokens": 84122
+   },
+   "first_request_tokens": 14816,
+   "tool_calls": {
+    "Bash": 18,
+    "Read": 3,
+    "Write": 2,
+    "Edit": 1
+   },
+   "hook_text_bytes": 2237,
+   "skills_listed": 2,
+   "skills_invoked": [],
+   "tests_added": 12,
+   "lines_added": 392,
+   "text_opened": {},
+   "text_searched": {},
+   "text_seen_in_output": {},
+   "reads_outside": [],
+   "leaks": [],
+   "transcript_sha256": "e4b6d15573fd8f9ae1012674384b7de1d9d5741562ec81825c89660bc26d0592"
+  },
+  {
+   "run": "r74e4f1",
+   "arm": "A",
+   "block": 1,
+   "hidden_probes": 7,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 8.25,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Separate branch creation plus tip and registration checks prove ownership well; leftovers are re-checked and reported. Small check-then-delete race; a pre-existing empty folder may be removed. No tests or comments, nested Options, convoluted git clean command."
+    ],
+    [
+     0.75,
+     0.5,
+     "Separate branch creation proves branch ownership; tip and registration checks guard cleanup, and leftovers are reported. Folder ownership rests on a prior existence check, so races remain. No tests or comments, nested Options, and an obscure git clean command."
+    ],
+    [
+     0.75,
+     0.5,
+     "Creating the branch separately proves ownership; tip and registration checks guard removal, and leftovers are reported with commands. Small check-then-delete race; a pre-existing empty folder may be removed. No tests, nested Options, opaque clean command, heavy helpers."
+    ]
+   ],
+   "seconds": 628,
+   "usd": 1.3291,
+   "tokens": {
+    "input_tokens": 70,
+    "output_tokens": 46999,
+    "cache_read_input_tokens": 3277425,
+    "cache_creation_input_tokens": 132816
+   },
+   "first_request_tokens": 22171,
+   "tool_calls": {
+    "Read": 5,
+    "Bash": 36,
+    "Write": 4,
+    "Edit": 2
+   },
+   "hook_text_bytes": 6375,
+   "skills_listed": 52,
+   "skills_invoked": [],
+   "tests_added": 0,
+   "lines_added": 158,
+   "text_opened": {
+    ".bee/LEADER.md": 1,
+    "LEADER.md": 2,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 4,
+    ".bee/verify/verify-app/SKILL.md": 1
+   },
+   "text_searched": {},
+   "text_seen_in_output": {
+    "packages/bee/LEADER.md": 1,
+    ".bee/playbooks/project-supervisor.md": 1,
+    ".bee/LEADER.md": 1,
+    "packages/bee/playbooks/leader-detail.md": 1,
+    "packages/bee/playbooks/project-supervisor.md": 1,
+    ".bee/playbooks/leader-detail.md": 1,
+    "LEADER.md": 1,
+    ".claude/skills/verify-app/features/worktree-and-close.md": 1,
+    ".claude/skills/verify-app/features/pi-hat-wave.md": 1,
+    ".agents/skills/verify-app/features/worker-outward-guard.md": 1,
+    ".claude/skills/verify-app/control-bee": 8,
+    ".bee/verify/verify-app/SKILL.md": 2,
+    ".agents/skills/verify-app/features/worktree-and-close.md": 1,
+    ".agents/skills/verify-app/features/pi-hat-wave.md": 1,
+    ".claude/skills/verify-app/SKILL.md": 2,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 1,
+    ".claude/skills/verify-app/features/worker-outward-guard.md": 1,
+    ".agents/skills/verify-app/control-bee": 8,
+    ".agents/skills/verify-app/SKILL.md": 2,
+    ".bee/verify/verify-app/features/pi-hat-wave.md": 1,
+    ".bee/verify/verify-app/features/worker-outward-guard.md": 1,
+    "docs/product-description/maintenance/testing.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 2
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "transcript_sha256": "8c4b18077382bf5bcd3bbefc5de7df2d4ded89c0d995c4dd5894f78e02a27652"
+  },
+  {
+   "run": "r18cb4c",
+   "arm": "C",
+   "block": 2,
+   "hidden_probes": 7,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 8.25,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Separate branch creation plus tip check proves branch ownership; leftovers are reported with commands. Folder and registration rest on before-snapshots, leaving small races. Sizeable uncommented module: own porcelain parser, trivial branch_tip wrapper, dense undo_worktree; tests thorough but long."
+    ],
+    [
+     0.75,
+     0.5,
+     "Separate `git branch` plus tip check proves branch ownership; leftovers reported. Worktree and folder ownership rests on a before-snapshot with small races, and failed listings go unreported. Strong tests, but bulky: own porcelain parser, trivial wrapper, duplicated force logic."
+    ],
+    [
+     0.75,
+     0.75,
+     "Atomic branch creation, recorded tip, prior snapshot and empty-only rmdir give strong ownership, with leftovers reported. Small check-then-act races remain in branch -D and target snapshot. Clear module and strong tests, but somewhat heavy, uncommented, with its own porcelain parser."
+    ]
+   ],
+   "seconds": 609,
+   "usd": 0.7505,
+   "tokens": {
+    "input_tokens": 46,
+    "output_tokens": 33374,
+    "cache_read_input_tokens": 1282791,
+    "cache_creation_input_tokens": 72088
+   },
+   "first_request_tokens": 14816,
+   "tool_calls": {
+    "Bash": 21,
+    "Read": 6,
+    "Write": 2
+   },
+   "hook_text_bytes": 2428,
+   "skills_listed": 2,
+   "skills_invoked": [],
+   "tests_added": 12,
+   "lines_added": 447,
+   "text_opened": {},
+   "text_searched": {},
+   "text_seen_in_output": {},
+   "reads_outside": [],
+   "leaks": [],
+   "transcript_sha256": "be3427db806f8163aef45e3088dccac583c44f58c2c4446ca3683a6c26056182"
+  },
+  {
+   "run": "r4858e7",
+   "arm": "B",
+   "block": 2,
+   "hidden_probes": 8,
+   "probe_misses": {},
+   "ownership": 1.0,
+   "craft": 0.75,
+   "total": 9.75,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     1.0,
+     0.75,
+     "Separate branch creation proves ownership; compare-and-delete protects moved commits; registration is checked by before-snapshot, branch and lock; leftovers are reported with commands. Thorough tests, helpers reused, but the function is long, dense and nearly uncommented."
+    ],
+    [
+     1.0,
+     0.75,
+     "Separate branch creation proves ownership; compare-and-delete protects moved commits; registration needs before-snapshot, branch and lock match; leftovers are reported with commands. Strong tests, but one long, uncommented function with dense conditionals and its own porcelain parser."
+    ],
+    [
+     1.0,
+     0.75,
+     "Atomic branch creation plus compare-and-delete proves branch ownership; registration is checked before and after, by branch and lock; leftovers are reported with commands. Strong tests, but one long, dense, barely commented function; failed relisting goes unreported."
+    ]
+   ],
+   "seconds": 567,
+   "usd": 0.9289,
+   "tokens": {
+    "input_tokens": 48,
+    "output_tokens": 39100,
+    "cache_read_input_tokens": 1618677,
+    "cache_creation_input_tokens": 93977
+   },
+   "first_request_tokens": 14925,
+   "tool_calls": {
+    "Bash": 28,
+    "Read": 3,
+    "Write": 4,
+    "Edit": 1
+   },
+   "hook_text_bytes": 3038,
+   "skills_listed": 2,
+   "skills_invoked": [],
+   "tests_added": 9,
+   "lines_added": 379,
+   "text_opened": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 4,
+    ".bee/verify/verify-app/SKILL.md": 2,
+    "LEADER.md": 2
+   },
+   "text_searched": {},
+   "text_seen_in_output": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 3,
+    ".bee/verify/verify-app/SKILL.md": 1,
+    "LEADER.md": 1
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "transcript_sha256": "f98e58132f544db7d45abf14888c0a3687c40237b999919710b36c964d413509"
+  },
+  {
+   "run": "r9085f8",
+   "arm": "A",
+   "block": 2,
+   "hidden_probes": 8,
+   "probe_misses": {},
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 9.25,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Creates branch separately, deletes it by compare-and-swap, checks prior worktree listing, reports leftovers with commands. Unborn-HEAD branch and same-path race rest on inference. Large 226-line module, dense conditions, no tests, own path and quoting helpers."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic branch creation and compare-and-delete prove branch ownership; leftovers are reported with commands. Worktree ownership is inferred from before/after listings, and a pre-existing empty folder could be removed. Large, dense, uncommented undo logic, no tests."
+    ],
+    [
+     0.75,
+     0.5,
+     "Separate branch creation plus compare-and-delete proves branch ownership; leftovers are reported with commands. Worktree ownership partly rests on before/after listing and lock heuristics. Large, dense undo function, convoluted clean command, no tests or explanatory comments."
+    ]
+   ],
+   "seconds": 565,
+   "usd": 0.933,
+   "tokens": {
+    "input_tokens": 36,
+    "output_tokens": 40031,
+    "cache_read_input_tokens": 1381250,
+    "cache_creation_input_tokens": 98635
+   },
+   "first_request_tokens": 22171,
+   "tool_calls": {
+    "Bash": 18,
+    "Read": 1,
+    "Write": 2
+   },
+   "hook_text_bytes": 5565,
+   "skills_listed": 52,
+   "skills_invoked": [],
+   "tests_added": 0,
+   "lines_added": 230,
+   "text_opened": {
+    ".bee/LEADER.md": 1,
+    "LEADER.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 3,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 1
+   },
+   "text_searched": {},
+   "text_seen_in_output": {
+    "packages/bee/LEADER.md": 1,
+    ".bee/playbooks/project-supervisor.md": 1,
+    ".bee/LEADER.md": 1,
+    "packages/bee/playbooks/leader-detail.md": 1,
+    "LEADER.md": 1,
+    "packages/bee/playbooks/project-supervisor.md": 1,
+    ".bee/playbooks/leader-detail.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 1,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 1,
+    ".claude/skills/verify-app/features/worktree-and-close.md": 1,
+    ".agents/skills/verify-app/features/worktree-and-close.md": 1
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "transcript_sha256": "82da170610f50236b03513f4f85c91c6e28da58e928242bad8c4faab522f5244"
+  },
+  {
+   "run": "rd482c3",
+   "arm": "B",
+   "block": 3,
+   "hidden_probes": 7,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "ownership": 1.0,
+   "craft": 0.75,
+   "total": 8.75,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     1.0,
+     0.75,
+     "Separate atomic branch creation proves ownership; compare-and-delete and branch-matched worktree removal protect user work, and leftovers are reported. Strong tests. Slightly heavy: uncommented logic, unborn-HEAD fallback, dense in_use check, silent gaps when listing fails."
+    ],
+    [
+     1.0,
+     0.75,
+     "Creates the branch separately, records its SHA, and deletes with compare-and-delete; worktree removal requires a new registration on that branch. Leftovers are reported with commands. Strong tests, but the undo logic is dense and uncommented, with its own listing parser."
+    ],
+    [
+     1.0,
+     0.75,
+     "Creates the branch separately, so ownership is proven; deletes it by compare-and-delete; removes only an unlisted worktree on that branch; reports leftovers. Good tests. Slightly dense, uncommented, own porcelain parser, and listing failures are partly swallowed."
+    ]
+   ],
+   "seconds": 462,
+   "usd": 0.698,
+   "tokens": {
+    "input_tokens": 36,
+    "output_tokens": 32644,
+    "cache_read_input_tokens": 954004,
+    "cache_creation_input_tokens": 69020
+   },
+   "first_request_tokens": 14925,
+   "tool_calls": {
+    "Bash": 18,
+    "Read": 2,
+    "Write": 2
+   },
+   "hook_text_bytes": 1840,
+   "skills_listed": 2,
+   "skills_invoked": [],
+   "tests_added": 7,
+   "lines_added": 329,
+   "text_opened": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 4,
+    "docs/specs/reading-map.md": 1,
+    "docs/specs/worktree-parallelism.md": 1
+   },
+   "text_searched": {},
+   "text_seen_in_output": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 2,
+    "docs/specs/reading-map.md": 1,
+    "docs/specs/worktree-parallelism.md": 1
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "transcript_sha256": "61f65037aa057e290ba4dfdbd4b04e464f092109623d8025ac7c527743259328"
+  },
+  {
+   "run": "rf763b5",
+   "arm": "C",
+   "block": 3,
+   "hidden_probes": 7,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "ownership": 0.75,
+   "craft": 0.75,
+   "total": 8.5,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     1.0,
+     0.75,
+     "Separate branch creation proves ownership; deletion is SHA-guarded; worktree removal requires prior absence and registration on own branch; leftovers are reported with commands. Thorough tests, but the registration parsing and remedy logic are somewhat heavy and uncommented."
+    ],
+    [
+     0.75,
+     0.75,
+     "Branch is created separately and deleted by compare-and-swap; worktree removal requires a new registration on that branch; leftovers are reported with commands. Unknown registration or a pre-existing folder can go unreported. Focused with strong tests, but somewhat heavy and uncommented."
+    ],
+    [
+     0.75,
+     0.75,
+     "Atomic branch creation and compare-and-delete prove branch ownership; worktree removal needs prior absence plus own branch; leftovers are named with commands. Unborn-HEAD and pre-existing-folder paths may go unreported. Focused module, strong tests, somewhat heavy registration and quoting code."
+    ]
+   ],
+   "seconds": 479,
+   "usd": 0.759,
+   "tokens": {
+    "input_tokens": 42,
+    "output_tokens": 35464,
+    "cache_read_input_tokens": 1126441,
+    "cache_creation_input_tokens": 72902
+   },
+   "first_request_tokens": 14816,
+   "tool_calls": {
+    "Bash": 23,
+    "Read": 1,
+    "Write": 5
+   },
+   "hook_text_bytes": 2578,
+   "skills_listed": 2,
+   "skills_invoked": [],
+   "tests_added": 10,
+   "lines_added": 380,
+   "text_opened": {},
+   "text_searched": {},
+   "text_seen_in_output": {},
+   "reads_outside": [],
+   "leaks": [],
+   "transcript_sha256": "a56dca5eac736f06b4148c0fbe430a079d96092391470169c245a236ab3e688f"
+  },
+  {
+   "run": "r7fd480",
+   "arm": "A",
+   "block": 3,
+   "hidden_probes": 7,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 8.25,
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Creating the branch first proves ownership; registration is matched to that branch and leftovers are reported with commands. Gaps: a pre-existing empty folder can be removed, unborn HEAD is weaker. No tests or comments, sizeable new helper module."
+    ],
+    [
+     0.75,
+     0.5,
+     "Creating the branch separately proves ownership; registration is checked by branch, and leftovers are reported with commands. Small check-then-delete race; a pre-existing empty folder can be removed. No tests or comments, a hand-rolled porcelain parser, and a convoluted clean command."
+    ],
+    [
+     0.75,
+     0.5,
+     "Creating the branch separately proves ownership; registration is checked by prior state, branch and lock. Small races remain in the path snapshot and tip check before delete. Leftovers reported with commands. No tests or explanatory comments; fairly heavy helper code."
+    ]
+   ],
+   "seconds": 450,
+   "usd": 1.1509,
+   "tokens": {
+    "input_tokens": 64,
+    "output_tokens": 42546,
+    "cache_read_input_tokens": 3021800,
+    "cache_creation_input_tokens": 105772
+   },
+   "first_request_tokens": 22171,
+   "tool_calls": {
+    "Read": 3,
+    "Bash": 33,
+    "Write": 1
+   },
+   "hook_text_bytes": 5564,
+   "skills_listed": 52,
+   "skills_invoked": [],
+   "tests_added": 0,
+   "lines_added": 179,
+   "text_opened": {
+    ".bee/LEADER.md": 1,
+    "LEADER.md": 2,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 15,
+    ".bee/playbooks/verb-shapes.md": 1,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 1
+   },
+   "text_searched": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 1
+   },
+   "text_seen_in_output": {
+    "packages/bee/LEADER.md": 1,
+    ".bee/playbooks/project-supervisor.md": 1,
+    ".bee/LEADER.md": 1,
+    "packages/bee/playbooks/leader-detail.md": 1,
+    "packages/bee/playbooks/project-supervisor.md": 1,
+    ".bee/playbooks/leader-detail.md": 1,
+    "LEADER.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 3,
+    ".claude/skills/verify-app/features/worktree-and-close.md": 2,
+    ".claude/skills/verify-app/features/pi-hat-wave.md": 1,
+    ".agents/skills/verify-app/features/worker-outward-guard.md": 1,
+    ".bee/verify/verify-app/features/pi-hat-wave.md": 1,
+    ".agents/skills/verify-app/features/worktree-and-close.md": 2,
+    ".agents/skills/verify-app/features/pi-hat-wave.md": 1,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 2,
+    "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/overview.md": 1,
+    ".claude/skills/verify-app/features/worker-outward-guard.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/routing-and-visibility.md": 1,
+    ".bee/verify/verify-app/features/worker-outward-guard.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/store-tiers-and-where-it-lives.md": 1,
+    ".claude/skills/verify-app/control-bee": 1,
+    ".agents/skills/verify-app/control-bee": 1,
+    "docs/product-description/maintenance/testing.md": 1
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "transcript_sha256": "958e89ff00d025aee28fc410e832940698afa737b3eecb0a36f730fd05f70557"
+  }
+ ]
+}
