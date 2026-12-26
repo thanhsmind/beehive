@@ -221,6 +221,7 @@ pub(crate) enum Gap {
     IgnoredFile,
     NoProjectConfig,
     DynamicName,
+    DefaultExport,
     PageLimit,
     PositionMismatch,
     ConfigLimit,
@@ -236,6 +237,7 @@ impl Gap {
             Gap::IgnoredFile => "ignored_file",
             Gap::NoProjectConfig => "no_project_config",
             Gap::DynamicName => "dynamic_name",
+            Gap::DefaultExport => "default_export",
             Gap::PageLimit => "page_limit",
             Gap::PositionMismatch => "position_mismatch",
             Gap::ConfigLimit => "config_limit",
@@ -310,11 +312,12 @@ pub(crate) struct Answer {
     pub(crate) gaps: BTreeSet<Gap>,
     pub(crate) cursor: Option<String>,
     pub(crate) verdict: Verdict,
+    pub(crate) module: Option<String>,
 }
 
 impl Answer {
     pub(crate) fn complete(data: Value) -> Answer {
-        Answer { data, gaps: BTreeSet::new(), cursor: None, verdict: Verdict::Found }
+        Answer { data, gaps: BTreeSet::new(), cursor: None, verdict: Verdict::Found, module: None }
     }
 }
 
@@ -398,8 +401,15 @@ impl Reply {
             "" => ".",
             up => up,
         };
+        let module = match &self.outcome {
+            Outcome::Answered(answer) => answer.module.as_deref(),
+            Outcome::Refused(_) => None,
+        };
         if let Some(name) = self.sought() {
-            commands.push(format!("rg -n -w -F --hidden -g '!.git' -- {} {top}", quote(name)));
+            commands.push(format!("rg -n -w -F --hidden --no-ignore-dot -g '!.git' -- {} {top}", quote(name)));
+            if let Some(module) = module.filter(|module| *module != name) {
+                commands.push(format!("rg -n -w -F --hidden --no-ignore-dot -g '!.git' -- {} {top}", quote(module)));
+            }
             if self.search_tracked {
                 commands.push(format!("git grep -n -w -F -e {} -- {top}", quote(name)));
             }

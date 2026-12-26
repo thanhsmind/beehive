@@ -2,12 +2,12 @@ use super::backend::Client;
 use super::cursor::{self, Cursor};
 use super::model::{Answer, Gap, Reason, Verdict};
 use super::overview::{Outline, Symbol};
-use super::paths::Root;
+use super::paths::{Root, Running, GIT_LIMIT};
 use super::text::{Script, Source};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 const USES_ASKED: usize = 20;
 const SHOWN_CHARS: usize = 160;
@@ -122,25 +122,25 @@ pub(crate) fn place(client: &Client, uri: &str) -> Place {
 }
 
 pub(crate) fn holders(root: &Root, name: &str) -> Result<Vec<String>, Reason> {
+    matching(root, &["-w"], &[name])
+}
+
+pub(crate) fn matching(root: &Root, how: &[&str], patterns: &[&str]) -> Result<Vec<String>, Reason> {
     let search = |others: &[&str]| {
-        Command::new("git")
-            .current_dir(root.path())
-            .args(["grep", "-l", "-z", "-I", "-w", "-F"])
-            .args(others)
-            .args(["-e", name, "--"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|_| Reason::BackendFailed)
+        let mut command = Command::new("git");
+        command.current_dir(root.path()).args(["grep", "-l", "-z", "-I", "-F"]).args(how).args(others);
+        for pattern in patterns {
+            command.args(["-e", pattern]);
+        }
+        Running::of(command.arg("--")).ok_or(Reason::BackendFailed)
     };
     let mut found = BTreeSet::new();
     for child in [search(&[])?, search(&["--untracked"])?] {
-        let out = child.wait_with_output().map_err(|_| Reason::BackendFailed)?;
-        if !matches!(out.status.code(), Some(0 | 1)) {
+        let (code, out) = child.within(GIT_LIMIT).ok_or(Reason::BackendFailed)?;
+        if !matches!(code, Some(0 | 1)) {
             return Err(Reason::BackendFailed);
         }
-        found.extend(out.stdout.split(|b| *b == 0).filter(|p| !p.is_empty()).filter_map(|p| String::from_utf8(p.to_vec()).ok()));
+        found.extend(out.split(|b| *b == 0).filter(|p| !p.is_empty()).filter_map(|p| String::from_utf8(p.to_vec()).ok()));
     }
     Ok(found.into_iter().collect())
 }
@@ -410,5 +410,5 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor) -> Resu
             data["via"] = json!(via);
         }
     }
-    Ok(Answer { data, gaps, cursor: next, verdict })
+    Ok(Answer { data, gaps, cursor: next, verdict, module: None })
 }

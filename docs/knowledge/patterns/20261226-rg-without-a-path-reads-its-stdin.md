@@ -31,3 +31,7 @@ A second trap sits beside it. `rg` with a path still skips a file that
 `.gitignore` matches, also when git tracks the file, and `git grep --untracked`
 skips it too. A search that must cover what `git ls-files -co --exclude-standard`
 lists needs a tracked search beside the untracked one.
+
+A third one: `rg` also skips what `.ignore` and `.rgignore` name, which git does
+not read. A search that must cover the files that git lists passes
+`--no-ignore-dot`.

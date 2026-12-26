@@ -394,11 +394,10 @@ class Backend:
                 return
             self.stopping = True
         if self.record.owns_file():
-            for path in (self.config["socket"], self.record.path):
-                try:
-                    os.unlink(path)
-                except OSError:
-                    pass
+            try:
+                os.unlink(self.config["socket"])
+            except OSError:
+                pass
         os.close(self.lock)
         polite = threading.Thread(target=self.upstream.stop, daemon=True)
         polite.start()
@@ -408,6 +407,11 @@ class Backend:
         signal_recorded(known, signal.SIGTERM)
         time.sleep(0.3)
         signal_recorded(known, signal.SIGKILL)
+        if self.record.owns_file():
+            try:
+                os.unlink(self.record.path)
+            except OSError:
+                pass
         os._exit(0)
 
     def gone(self, connection):
@@ -486,6 +490,14 @@ class Backend:
         finally:
             self.worker.release()
 
+    def beat(self):
+        path = os.path.join(self.config["folder"], "beat")
+        try:
+            os.utime(path)
+        except OSError:
+            with open(path, "a"):
+                pass
+
     def run(self, listening):
         listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         early = self.config["socket"] + "~"
@@ -497,11 +509,13 @@ class Backend:
         listener.bind(early)
         os.chmod(early, 0o600)
         listener.listen(32)
+        self.beat()
         os.rename(early, self.config["socket"])
         listening()
         listener.settimeout(0.2)
         self.last = time.monotonic()
         while True:
+            self.beat()
             try:
                 connection, _ = listener.accept()
             except socket.timeout:
@@ -519,10 +533,6 @@ def abandon(record):
     with record.lock:
         known = dict(record.spawned)
     signal_recorded(known, signal.SIGKILL)
-    try:
-        os.unlink(record.path)
-    except OSError:
-        pass
     os._exit(1)
 
 
@@ -533,7 +543,18 @@ def give_up(record):
         abandon(record)
 
 
+def named(limit):
+    ready, _, _ = select.select([0], [], [], limit)
+    word = os.read(0, 3) if ready else b""
+    null = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null, 0)
+    os.close(null)
+    return word == b"go\n"
+
+
 def serve(config):
+    if not named(config["start_secs"]):
+        os._exit(0)
     os.set_inheritable(config["lock"], False)
     watcher, guard = watchdog(config["lock"])
     record = Record(config, guard, watcher)

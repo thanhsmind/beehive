@@ -392,6 +392,12 @@ fn last_word(held: &[u8]) -> &[u8] {
     &held[start..]
 }
 
+pub(crate) struct Imported {
+    pub(crate) spec: String,
+    pub(crate) names: Vec<String>,
+    pub(crate) reexports: bool,
+}
+
 impl Script {
     pub(crate) fn of(text: &str) -> Script {
         let bytes = text.as_bytes();
@@ -541,8 +547,131 @@ impl Script {
         found
     }
 
+    pub(crate) fn imports_of(&self) -> Vec<Imported> {
+        let mut found = Vec::new();
+        for (from, to, region) in &self.regions {
+            let quoted = *region == Region::Quoted && *from > 0 && matches!(self.code[from - 1], b'\'' | b'"' | b'`');
+            if !quoted {
+                continue;
+            }
+            let Some(spec) = self.text.get(*from..*to) else { continue };
+            let before = self.code[..from - 1].trim_ascii_end();
+            let (statement, called) = match before.strip_suffix(b"(") {
+                Some(rest) if matches!(last_word(rest.trim_ascii_end()), b"require" | b"import") => (rest, true),
+                Some(_) => continue,
+                None if matches!(last_word(before), b"from" | b"import") => (before, false),
+                None => continue,
+            };
+            let openers: &[&[u8]] = if called { &[b"const", b"let", b"var", b"import", b"export"] } else { &[b"import", b"export"] };
+            let mut at = statement.len();
+            let mut opened = None;
+            while at > 0 && !(called && statement[at - 1] == b';') {
+                at -= 1;
+                let starts = at == 0 || !(word_byte(statement[at - 1]) || statement[at - 1] == b'.');
+                if starts && openers.contains(&leading_word(&statement[at..])) {
+                    opened = Some(at);
+                    break;
+                }
+            }
+            let start = opened.unwrap_or(statement.len());
+            let clause = &statement[start..];
+            let star = clause.strip_prefix(b"export").map(<[u8]>::trim_ascii_start).and_then(|rest| rest.strip_prefix(b"*"));
+            let reexports = leading_word(clause) == b"export" && !star.is_some_and(|rest| leading_word(rest.trim_ascii_start()) != b"as");
+            let mut names: Vec<String> = self
+                .words(start, statement.len())
+                .filter(|word| !matches!(*word, "import" | "export" | "from" | "const" | "let" | "var" | "as" | "type" | "require" | "await"))
+                .map(str::to_string)
+                .collect();
+            names.push("default".to_string());
+            found.push(Imported { spec: spec.to_string(), names, reexports });
+        }
+        found
+    }
+
+    fn words(&self, from: usize, to: usize) -> impl Iterator<Item = &str> {
+        let mut at = from;
+        std::iter::from_fn(move || {
+            while at < to && !word_byte(self.code[at]) {
+                at += 1;
+            }
+            if at >= to {
+                return None;
+            }
+            let start = at;
+            at += leading_word(&self.code[at..to]).len();
+            self.text.get(start..at)
+        })
+    }
+
+    pub(crate) fn hands_on(&self, names: &[String]) -> bool {
+        let code = &self.code;
+        let holds = |word: &[u8]| word != b"default" && names.iter().any(|name| name.as_bytes() == word);
+        (0..code.len()).any(|at| {
+            if at > 0 && (word_byte(code[at - 1]) || code[at - 1] == b'.') {
+                return false;
+            }
+            let word = leading_word(&code[at..]);
+            let rest = code[at + word.len()..].trim_ascii_start();
+            if word == b"module" {
+                let value = rest.strip_prefix(b".exports").map(<[u8]>::trim_ascii_start).and_then(|r| r.strip_prefix(b"="));
+                return value.is_some_and(|value| holds(leading_word(value.trim_ascii_start())));
+            }
+            if word != b"export" {
+                return false;
+            }
+            if let Some(value) = rest.strip_prefix(b"=") {
+                return holds(leading_word(value.trim_ascii_start()));
+            }
+            if leading_word(rest) == b"default" {
+                return holds(leading_word(rest[b"default".len()..].trim_ascii_start()));
+            }
+            let Some(list) = rest.strip_prefix(b"{") else { return false };
+            let end = list.iter().position(|b| *b == b'}').unwrap_or(list.len());
+            list[..end].split(|b| !word_byte(*b)).any(holds) && leading_word(list.get(end + 1..).unwrap_or_default().trim_ascii_start()) != b"from"
+        })
+    }
+
+    pub(crate) fn without_comments(&self) -> String {
+        let mut held = self.text.clone().into_bytes();
+        for (from, to, region) in &self.regions {
+            if *region == Region::Comment {
+                held[*from..*to].fill(b' ');
+            }
+        }
+        for at in 0..held.len() {
+            if self.code[at] == b',' {
+                let next = self.code[at + 1..].iter().find(|b| !b.is_ascii_whitespace());
+                if matches!(next, Some(b'}' | b']')) {
+                    held[at] = b' ';
+                }
+            }
+        }
+        String::from_utf8_lossy(&held).into_owned()
+    }
+
+    fn exported_by_value(&self, name_at: usize, name: &str) -> bool {
+        let code = &self.code;
+        let name = name.as_bytes();
+        (0..code.len()).any(|at| {
+            if !code[at..].starts_with(name) || (at > 0 && (word_byte(code[at - 1]) || code[at - 1] == b'.')) {
+                return false;
+            }
+            let after = &code[at + name.len()..];
+            if after.first().is_some_and(|b| word_byte(*b)) || at == name_at {
+                return false;
+            }
+            let rest = after.iter().position(|b| !matches!(b, b' ' | b'\t' | b'\r')).map_or(&after[after.len()..], |p| &after[p..]);
+            let ends = matches!(rest.first(), None | Some(b';' | b'\n')) || matches!(leading_word(rest), b"as" | b"satisfies");
+            let before = code[..at].trim_ascii_end();
+            let assigned = before.strip_suffix(b"=").map(<[u8]>::trim_ascii_end);
+            let by_default = last_word(before) == b"default" && last_word(without_word(before)) == b"export";
+            let by_assignment = assigned.is_some_and(|left| last_word(left) == b"export" || left.ends_with(b"module.exports"));
+            ends && (by_default || by_assignment)
+        })
+    }
+
     pub(crate) fn default_export(&self, name_at: usize, name: &str) -> bool {
-        if self.local_names(name).contains(&"default") {
+        if self.local_names(name).contains(&"default") || self.exported_by_value(name_at, name) {
             return true;
         }
         let mut before = self.code[..name_at].trim_ascii_end();

@@ -135,7 +135,7 @@ pub(crate) fn around(client: &mut Client, places: Vec<(String, usize)>) -> Resul
         gaps.insert(Gap::PositionMismatch);
     }
     let context = (context.len() > CONTEXT_HEAD.len()).then_some(context);
-    Ok((context, Answer { data: Value::Null, gaps, cursor: None, verdict: Verdict::Found }))
+    Ok((context, Answer { data: Value::Null, gaps, cursor: None, verdict: Verdict::Found, module: None }))
 }
 
 pub(crate) fn answer(client: &mut Client, cwd: &Path, input: Input) -> Result<Answer, Reason> {
@@ -190,5 +190,5 @@ pub(crate) fn answer(client: &mut Client, cwd: &Path, input: Input) -> Result<An
         gaps.insert(Gap::PositionMismatch);
     }
     let verdict = if none { Verdict::NoLocation } else { Verdict::Found };
-    Ok(Answer { data: json!({"annotations": annotations, "skipped": skipped}), gaps, cursor: None, verdict })
+    Ok(Answer { data: json!({"annotations": annotations, "skipped": skipped}), gaps, cursor: None, verdict, module: None })
 }

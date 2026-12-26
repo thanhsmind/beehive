@@ -26,7 +26,7 @@ pub(crate) use config::config_problems;
 
 use std::ffi::OsString;
 #[cfg(unix)]
-use std::io::{Read, Write};
+use std::io::Write;
 use std::process::ExitCode;
 use std::time::Instant;
 #[cfg(unix)]
@@ -346,8 +346,10 @@ impl Call {
         if !SUPPORTED_PLATFORM {
             return Err(Reason::Platform);
         }
-        let mut bytes = Vec::new();
-        let _ = std::io::stdin().lock().take(annotate::INPUT_LIMIT).read_to_end(&mut bytes);
+        let (bytes, closed) = paths::input(annotate::INPUT_LIMIT, paths::INPUT_SILENCE);
+        if !closed {
+            reply.notes.push("stdin stayed open without input; only the lines read so far were used".to_string());
+        }
         let input = annotate::Input::parse(&String::from_utf8_lossy(&bytes));
         self.run(root, reply, cost, |client| annotate::answer(client, &self.cwd, input))
     }

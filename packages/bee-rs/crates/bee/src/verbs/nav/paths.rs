@@ -1,18 +1,85 @@
 use super::model::Reason;
-use crate::verbs::verdict::{git, History};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{channel, Receiver};
+use std::time::{Duration, Instant};
 
 pub(crate) const FILE_LIMIT: u64 = 2 * 1024 * 1024;
+pub(crate) const GIT_LIMIT: Duration = Duration::from_secs(10);
+
+pub(crate) const INPUT_SILENCE: Duration = Duration::from_secs(10);
+
+pub(crate) fn input(limit: u64, silence: Duration) -> (Vec<u8>, bool) {
+    let mut held = Vec::new();
+    let mut chunk = [0u8; 16 * 1024];
+    let wait = i32::try_from(silence.as_millis()).unwrap_or(i32::MAX);
+    while (held.len() as u64) < limit {
+        let mut ready = libc::pollfd { fd: 0, events: libc::POLLIN, revents: 0 };
+        // SAFETY: poll reads and writes the one pollfd that the count names.
+        if unsafe { libc::poll(&mut ready, 1, wait) } == 0 {
+            return (held, false);
+        }
+        // SAFETY: read writes at most the length of the buffer into it.
+        let count = unsafe { libc::read(0, chunk.as_mut_ptr().cast(), chunk.len()) };
+        match usize::try_from(count) {
+            Ok(0) | Err(_) => break,
+            Ok(count) => held.extend_from_slice(&chunk[..count]),
+        }
+    }
+    held.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+    (held, true)
+}
+
+pub(crate) struct Running {
+    child: Child,
+    out: Receiver<Vec<u8>>,
+}
+
+impl Running {
+    pub(crate) fn of(command: &mut Command) -> Option<Running> {
+        let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+        let mut pipe = child.stdout.take()?;
+        let (sent, out) = channel();
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            if pipe.read_to_end(&mut held).is_ok() {
+                let _ = sent.send(held);
+            }
+        });
+        Some(Running { child, out })
+    }
+
+    pub(crate) fn within(mut self, limit: Duration) -> Option<(Option<i32>, Vec<u8>)> {
+        let until = Instant::now() + limit;
+        let out = self.out.recv_timeout(limit).ok();
+        while matches!(self.child.try_wait(), Ok(None)) && out.is_some() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        match (out, self.child.try_wait()) {
+            (Some(out), Ok(Some(status))) => Some((status.code(), out)),
+            _ => {
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+                None
+            }
+        }
+    }
+}
+
+pub(crate) fn git(dir: &Path, args: &[&str]) -> Option<Vec<u8>> {
+    let (code, out) = Running::of(Command::new("git").current_dir(dir).args(args))?.within(GIT_LIMIT)?;
+    (code == Some(0)).then_some(out)
+}
 
 #[derive(Clone, Debug)]
 pub(crate) struct Root(PathBuf);
 
 impl Root {
     pub(crate) fn of(cwd: &Path) -> Option<Root> {
-        let out = git(cwd, History::AsShown, &["rev-parse", "--show-toplevel"])?;
+        let out = git(cwd, &["rev-parse", "--show-toplevel"])?;
         let top = String::from_utf8(out).ok()?;
         Path::new(top.trim_end_matches('\n')).canonicalize().ok().map(Root)
     }
@@ -38,20 +105,20 @@ impl Root {
     }
 
     pub(crate) fn tracked_but_ignored_holds(&self, name: &str) -> bool {
-        let out = git(&self.0, History::AsShown, &["ls-files", "-z", "--cached", "--ignored", "--exclude-standard"]).unwrap_or_default();
+        let out = git(&self.0, &["ls-files", "-z", "--cached", "--ignored", "--exclude-standard"]).unwrap_or_default();
         let ignored: Vec<&str> = out.split(|b| *b == 0).filter(|p| !p.is_empty()).filter_map(|p| std::str::from_utf8(p).ok()).collect();
         if ignored.is_empty() {
             return false;
         }
         let mut args = vec!["--literal-pathspecs", "grep", "-q", "-I", "-w", "-F", "-e", name, "--"];
         args.extend(ignored);
-        git(&self.0, History::AsShown, &args).is_some()
+        git(&self.0, &args).is_some()
     }
 
     pub(crate) fn listed(&self, specs: &[&str]) -> Vec<String> {
         let mut args = vec!["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"];
         args.extend_from_slice(specs);
-        let out = git(&self.0, History::AsShown, &args).unwrap_or_default();
+        let out = git(&self.0, &args).unwrap_or_default();
         out.split(|b| *b == 0)
             .filter(|p| !p.is_empty())
             .filter_map(|p| String::from_utf8(p.to_vec()).ok())

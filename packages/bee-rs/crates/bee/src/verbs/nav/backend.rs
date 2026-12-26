@@ -4,13 +4,13 @@ use super::overview::{self, Outline};
 use super::paths::{self, Content, Root};
 use super::process::{self, Proc};
 use super::text::Unit;
-use crate::verbs::verdict::{git, History};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{Read, Write};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -21,6 +21,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const PROGRAM: &str = include_str!("program.py");
 const SOCKET_LIMIT: usize = 100;
 const CONFIG_FILES: usize = 200;
+const PING: Duration = Duration::from_secs(3);
+const BEAT: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Deserialize)]
 struct Record {
@@ -103,7 +105,7 @@ pub(crate) struct Answered {
 
 fn config_digest(root: &Root, listed: &HashSet<String>, idle_secs: u64) -> (String, bool) {
     let mut seen = format!("idle {idle_secs}\n").into_bytes();
-    let head = git(root.path(), History::AsShown, &["rev-parse", "--absolute-git-dir"])
+    let head = paths::git(root.path(), &["rev-parse", "--absolute-git-dir"])
         .and_then(|out| String::from_utf8(out).ok())
         .and_then(|dir| std::fs::read(Path::new(dir.trim_end_matches('\n')).join("HEAD")).ok());
     seen.extend(head.unwrap_or_default());
@@ -167,9 +169,61 @@ struct Lines {
     held: Vec<u8>,
 }
 
+fn line_full(error: &std::io::Error) -> bool {
+    if cfg!(target_os = "linux") {
+        error.kind() == std::io::ErrorKind::WouldBlock
+    } else {
+        error.kind() == std::io::ErrorKind::ConnectionRefused
+    }
+}
+
+fn try_connect(socket: &Path) -> std::io::Result<UnixStream> {
+    let bytes = socket.as_os_str().as_bytes();
+    // SAFETY: sockaddr_un is plain data, so all zeros is a valid value of it.
+    let mut address: libc::sockaddr_un = unsafe { std::mem::zeroed() };
+    if bytes.len() >= address.sun_path.len() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    address.sun_family = libc::AF_UNIX as libc::sa_family_t;
+    for (held, byte) in address.sun_path.iter_mut().zip(bytes) {
+        *held = *byte as libc::c_char;
+    }
+    // SAFETY: socket takes plain integers.
+    let descriptor = unsafe { libc::socket(libc::AF_UNIX, libc::SOCK_STREAM, 0) };
+    if descriptor < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: the descriptor is new and open, and nothing else owns it.
+    let stream = UnixStream::from(unsafe { OwnedFd::from_raw_fd(descriptor) });
+    // SAFETY: fcntl with F_SETFD takes plain integers.
+    unsafe { libc::fcntl(stream.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) };
+    stream.set_nonblocking(true)?;
+    let length = std::mem::size_of::<libc::sockaddr_un>() as libc::socklen_t;
+    // SAFETY: the address is a whole sockaddr_un that lives over the call, and the length is its size.
+    if unsafe { libc::connect(stream.as_raw_fd(), std::ptr::from_ref(&address).cast(), length) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    stream.set_nonblocking(false)?;
+    Ok(stream)
+}
+
+fn connect(socket: &Path, until: Instant) -> Result<UnixStream, Lost> {
+    loop {
+        match try_connect(socket) {
+            Ok(stream) => return Ok(stream),
+            Err(e) if line_full(&e) || e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(_) => return Err(Lost::Closed),
+        }
+        if Instant::now() >= until {
+            return Err(Lost::Deadline);
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 impl Lines {
-    fn send(socket: &Path, request: &Value) -> Result<Lines, Lost> {
-        let mut stream = UnixStream::connect(socket).map_err(|_| Lost::Closed)?;
+    fn send(socket: &Path, request: &Value, limit: Duration) -> Result<Lines, Lost> {
+        let mut stream = connect(socket, Instant::now() + limit)?;
         stream.set_write_timeout(Some(Duration::from_secs(5))).map_err(|_| Lost::Closed)?;
         stream.write_all(format!("{request}\n").as_bytes()).map_err(|_| Lost::Closed)?;
         Ok(Lines { stream, held: Vec::new() })
@@ -197,7 +251,10 @@ impl Lines {
 }
 
 fn ping(socket: &Path, limit: Duration) -> bool {
-    Lines::send(socket, &json!({"op": "ping"})).and_then(|mut lines| lines.next(limit)).is_ok_and(|v| v["ok"] == true)
+    let until = Instant::now() + limit;
+    Lines::send(socket, &json!({"op": "ping"}), limit)
+        .and_then(|mut lines| lines.next(until.saturating_duration_since(Instant::now())))
+        .is_ok_and(|v| v["ok"] == true)
 }
 
 fn stop_folder(folder: &Path) -> Option<i32> {
@@ -208,7 +265,7 @@ fn stop_folder(folder: &Path) -> Option<i32> {
         let mut processes = record.processes.clone();
         processes.push(record.leader());
         if record.leader().alive() {
-            let _ = Lines::send(&socket, &json!({"op": "shutdown"})).and_then(|mut l| l.next(Duration::from_secs(1)));
+            let _ = Lines::send(&socket, &json!({"op": "shutdown"}), Duration::from_secs(1)).and_then(|mut l| l.next(Duration::from_secs(1)));
         }
         if let Some(later) = Record::read(folder) {
             processes.extend(later.processes);
@@ -223,16 +280,41 @@ fn stop_folder(folder: &Path) -> Option<i32> {
 }
 
 impl Prepared<'_> {
+    fn ping_limit(&self) -> Duration {
+        PING.min(Duration::from_secs(self.spec.settings.query_secs))
+    }
+
+    fn beating(&self) -> bool {
+        std::fs::metadata(self.folder.join("beat"))
+            .and_then(|m| m.modified())
+            .is_ok_and(|at| at.elapsed().map_or(true, |age| age < BEAT))
+    }
+
+    fn name(&self, pid: i32) -> Result<(), Reason> {
+        let Some(leader) = Proc::of(pid) else { return Ok(()) };
+        let record = json!({
+            "root": self.root,
+            "pid": leader.pid,
+            "start": leader.start,
+            "digest": self.digest,
+            "idle_secs": self.spec.settings.idle_secs,
+            "started_at": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+            "queries": 0,
+            "processes": [{"pid": leader.pid, "start": leader.start}],
+        });
+        crate::fsutil::write_json_atomic(&self.folder.join("record.json"), &record).map_err(|_| Reason::RuntimeUnusable)
+    }
+
     fn usable(&self) -> bool {
         Record::read(&self.folder).is_some_and(|r| r.digest == self.digest && r.root == self.root && r.leader().alive())
-            && ping(&self.socket, Duration::from_secs(self.spec.settings.query_secs))
+            && ping(&self.socket, self.ping_limit())
     }
 
     fn replaceable(&self) -> bool {
         Record::read(&self.folder).filter(|r| r.leader().alive()).is_some_and(|r| {
             r.digest != self.digest
                 || r.root != self.root
-                || (self.socket.exists() && !ping(&self.socket, Duration::from_secs(self.spec.settings.query_secs)))
+                || (self.socket.exists() && !ping(&self.socket, self.ping_limit()))
         })
     }
 
@@ -272,7 +354,7 @@ impl Prepared<'_> {
             .env("SERENA_HOME", self.folder.join("serena"))
             .env("npm_config_offline", "true")
             .current_dir(&self.folder)
-            .stdin(Stdio::null())
+            .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(log);
         let inherited = held.as_raw_fd();
@@ -287,7 +369,19 @@ impl Prepared<'_> {
                 Ok(())
             });
         }
-        command.spawn().map_err(|_| Reason::BackendMissing)
+        let mut child = command.spawn().map_err(|_| Reason::BackendMissing)?;
+        let gate = child.stdin.take();
+        let named = i32::try_from(child.id()).map_err(|_| Reason::BackendFailed).and_then(|pid| self.name(pid));
+        if let Err(reason) = named {
+            drop(gate);
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(reason);
+        }
+        if let Some(mut gate) = gate {
+            let _ = gate.write_all(b"go\n");
+        }
+        Ok(child)
     }
 
     fn start(&self, sample: &str) -> Result<bool, Reason> {
@@ -386,7 +480,7 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str, u
         }
         request["limit"] = json!(left.as_secs_f64());
         let moment = now_nanos();
-        let outcome = Lines::send(&prepared.socket, &request).and_then(|mut lines| {
+        let outcome = Lines::send(&prepared.socket, &request, left).and_then(|mut lines| {
             let queued = Instant::now();
             match lines.next(limit) {
                 Ok(_) => {}
@@ -423,10 +517,10 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str, u
 }
 
 fn attached(prepared: &Prepared, request: &Value, limit: Duration, config_limit: bool) -> Result<Answered, Reason> {
-    if !prepared.usable() {
+    if !prepared.beating() || !prepared.usable() {
         return Err(Reason::Start);
     }
-    let mut lines = Lines::send(&prepared.socket, request).map_err(|_| Reason::BackendFailed)?;
+    let mut lines = Lines::send(&prepared.socket, request, limit).map_err(|_| Reason::BackendFailed)?;
     lines.next(limit).map_err(|_| Reason::Busy)?;
     let value = lines.next(limit).map_err(|_| Reason::Query)?;
     Ok(Answered { value, started: false, config_limit, resident_mb: 0 })
@@ -642,18 +736,8 @@ pub(crate) fn status(root: &Root) -> Value {
 }
 
 fn output_within(command: &mut Command, limit: Duration) -> Option<String> {
-    let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
-    let until = Instant::now() + limit;
-    while matches!(child.try_wait(), Ok(None)) {
-        if Instant::now() >= until {
-            let _ = child.kill();
-            let _ = child.wait();
-            return None;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    let out = child.wait_with_output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    let (code, out) = paths::Running::of(command)?.within(limit)?;
+    (code == Some(0)).then(|| String::from_utf8_lossy(&out).trim().to_string())
 }
 
 pub(crate) fn python_versions(python: &Path, limit: Duration) -> Option<Value> {

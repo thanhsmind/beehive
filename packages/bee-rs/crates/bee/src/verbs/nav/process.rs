@@ -46,6 +46,10 @@ pub(crate) fn resident_kb(pid: i32) -> u64 {
 }
 
 impl Proc {
+    pub(crate) fn of(pid: i32) -> Option<Proc> {
+        identity(pid).map(|start| Proc { pid, start })
+    }
+
     pub(crate) fn alive(&self) -> bool {
         self.pid > 1 && identity(self.pid).as_deref() == Some(self.start.as_str())
     }

@@ -497,7 +497,7 @@ All keys are optional.
 |---|---|---|
 | `code_nav.mode` | `off`: each query is `unsupported` with `mode_off`, starts nothing and writes nothing in the project. `auto`: queries run. `shadow`: queries run and go to the log, and the caller gets `unsupported` with `shadow`. The environment variable `BEE_NAV=off` turns it off for one session. No variable turns it on | `off` |
 | `code_nav.start_secs` | time limit for the start of the backend, 1 to 120 | `8` |
-| `code_nav.query_secs` | time limit for one query, 1 to 60 | `3` |
+| `code_nav.query_secs` | time limit for one query, 1 to 60 | `10` |
 | `code_nav.max_groups` | groups in one page, 1 to 500 | `30` |
 | `code_nav.page_bytes` | bytes in one page, 512 to 65536 | `8192` |
 | `code_nav.idle_secs` | idle time before the backend ends, 1 to 3600 | `300` |

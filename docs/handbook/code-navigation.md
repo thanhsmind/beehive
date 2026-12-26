@@ -157,6 +157,7 @@ the text too. The answer prints the `rg` and read commands for that under
 | `backend_paused` | Two failures in a row. A new session asks again |
 | `runtime_unusable` | The runtime folder is not yours, is a link, or its path is too long |
 | `no_git`, `platform`, `language`, `file_too_large`, `encoding` | This file or project has no support. Read the file |
+| `default_export` (coverage) | A file imports the module of a default export and no use in it is confirmed. Search for the module name too |
 
 ## 6. Shadow
 
@@ -227,7 +228,7 @@ All keys are optional. The first seven go in any config layer.
 |---|---|---|---|
 | `code_nav.mode` | `off`, `auto` or `shadow` | `off` | |
 | `code_nav.start_secs` | Time limit for the start of the backend | `8` | 1 to 120 |
-| `code_nav.query_secs` | Time limit for one query | `3` | 1 to 60 |
+| `code_nav.query_secs` | Time limit for one query | `10` | 1 to 60 |
 | `code_nav.max_groups` | Groups in one page | `30` | 1 to 500 |
 | `code_nav.page_bytes` | Bytes in one page | `8192` | 512 to 65536 |
 | `code_nav.idle_secs` | Idle time before the backend ends | `300` | 1 to 3600 |

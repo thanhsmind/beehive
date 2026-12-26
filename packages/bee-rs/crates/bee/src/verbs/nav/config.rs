@@ -16,7 +16,7 @@ pub(crate) struct Settings {
 
 const NUMBERS: [(&str, u64, u64, u64); 6] = [
     ("start_secs", 8, 1, 120),
-    ("query_secs", 3, 1, 60),
+    ("query_secs", 10, 1, 60),
     ("max_groups", 30, 1, 500),
     ("page_bytes", 8192, 512, 65536),
     ("idle_secs", 300, 1, 3600),
