@@ -57,7 +57,7 @@ One shape serves the planner (key `map` of a cell), the worker and the tester (k
 
 ### Draft from a cell
 
-A cell with a code file and no proposal still gets a draft. A cell with the role `test` or `docs`, with no code file, or with `behavior_change: false` and no `map`, gets none: a cleanup makes no new behavior and gives no `request_missing`.
+A cell with a code file and no proposal still gets a draft. A cell with the role `test` or `docs`, with no code file, or with `behavior_change: false` and no `map`, gets none: a cleanup makes no new behavior and gives no `request_missing`. Only the field that the planner wrote in the cell counts. The value in the `trace` is a default of the program and is never read here, so a feature cell that left the field out still gets its draft.
 
 - **Page.** The first rule that fits: (1) `map.feature`; (2) the page that a file of the cell hits directly, the one with the most hits; (3) the page that it hits as a dependency or a consumer, or that has a path in the same package, when a word of the title of the page is in the cell. When more than one page fits, the page with the slug of the bee feature comes first, then the page with the most such words; (4) a new page with the slug of the bee feature. When that name exists with paths in another package, the new name gets the name of its package in front. The result names the rule.
 - **Behavior.** The ids of `map.behaviors`, else the slug of the title of the cell. The slug maps letters with marks to ASCII; an empty slug becomes the cell id.
