@@ -2,7 +2,7 @@
 type: bee.area
 title: "Verify Pipeline — the life cycle of the feature map: bee writes it from the approved work"
 description: "Why bee writes the verify-app map itself and when it refuses a value: bee verify map, needs_decision, blocked, discovered, stale, feature map pending at a cap, a merge that aborts on a map file, feature_map.write off, upkeep record clean refused, blocked_pending."
-timestamp: 2026-12-26
+timestamp: 2026-12-27
 bee:
   id: verify-pipeline-feature-map-lifecycle
   lifecycle: active
@@ -77,6 +77,7 @@ Why not a plain rename: a line that a person saves after bee compared the file, 
 
 ## Who sets which value
 
+- A row of the decision log is a note and no approval (snav-21, contract:trusted-target point 2). An agent can write one, and the cap writes one by itself, so a row that closed a gap let an agent end a duty of main. The planner and the open requests get no confirmed token until a channel exists that an agent cannot write. The row still lets bee write the changed page, because the page proves nothing while the duty of main stays. Only a base that already holds a behavior as `deprecated:` ends it. Rejected: a switch or a config key for the old rule. Consequence: with `enforce` the merge door of bee takes no weaker map until a channel exists, and after main itself holds the change nothing is open for a weaker map. Limit: a criterion that main dropped without `deprecated:` stays listed as `request_missing` in close, upkeep and overview.
 - Business values (`criteria`, `result`, `risk`, `e2e`, `expect`) come from an approved cell or a decision. Technical values can come from the report of a worker or a verifier (D5).
 - A `--proposal` file without `--cell` is a report. A new behavior from it gets no `criteria`, `result`, `risk` or `e2e`, and the gap names the token that a decision must hold. Such a behavior shows `discovered`. A new check of a report keeps its `expect`; a change of a present `expect` needs a decision.
 - A cell with the role `test` or `docs`, with no code file, or with `behavior_change: false` and no `map`, gives no draft. So `--cell` of such a cell adds nothing. A cleanup that got a draft added a second behavior with no check and turned a proven file `unverified`. Only the field of the cell counts: the cap writes `false` into the trace of a cell that left it out, so a rule on the trace would drop the draft of real feature work.
@@ -92,7 +93,7 @@ Whether an expectation can give a pass is one rule, shared by the state and the 
 ## At the cap
 
 - The commit holds only files that bee wrote and that were clean before. A dirty file or a failed commit puts the bytes back, and `trace.map.pending` names the cause, because the map never refuses a cap. Read `pending` when a capped cell has no page.
-- The write that caps a cell with a draft already stores `trace.map.pending: started`. A kill between that write and the page left a capped cell with no `trace.map`, and `affected` said `verified` with the criterion on no page. The page decides if the work is open, not the mark, so the repair command writes only the page. Each surface takes the open ones from `unproven_requests`, so only a covering decision closes a criterion that a page once held. Rejected: skip each criterion that a page once held, which hid a removal with no decision.
+- The write that caps a cell with a draft already stores `trace.map.pending: started`. A kill between that write and the page left a capped cell with no `trace.map`, and `affected` said `verified` with the criterion on no page. The page decides if the work is open, not the mark, so the repair command writes only the page. Each surface takes the open ones from `unproven_requests`, so a criterion that a page once held closes only when the page holds it again, or when the base already holds its behavior as `deprecated:`. Rejected: skip each criterion that a page once held, which hid a removal with no decision.
 - The cap holds a kernel lock of its own around write and commit. Its name is not the map lock, which the write inside it takes again. With a store lock, a killed cap made the next one wait and left its map pending.
 - With no git, or when the work of the cell is not committed, bee writes the files and leaves them beside that work.
 - A report map that cannot be read is dropped alone and named in `pending`. Refused as a whole, one text in `expect` also lost the draft of the cell.

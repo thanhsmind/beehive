@@ -1,5 +1,5 @@
 use super::plan::State;
-use super::{add_items, assemble, config_of, duty_identity, At, Assembled, Checkout, Knowledge, Report, Tree};
+use super::{add_items, assemble, config_of, duty_identity, At, Assembled, Checkout, Report, Tree};
 use crate::verbs::verdict;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -18,7 +18,7 @@ pub(super) fn add(work: &Path, store: &Path, report: &mut Report) -> Result<Opti
         changed.extend(recorded);
         let changed: Vec<String> = changed.into_iter().collect();
         let at = At { tree: Tree::Commit(commit.clone()), base: Some(base), drafted: None };
-        let Assembled { planned, few_checks, .. } = assemble(&checkout, &at, report.kind, &changed, &config, Knowledge::Decisions);
+        let Assembled { planned, few_checks, .. } = assemble(&checkout, &at, report.kind, &changed, &config);
         add_items(&mut report.planned, planned.planned);
         add_items(&mut report.deferred, planned.deferred);
         for gap in planned.gaps {

@@ -238,9 +238,10 @@ fn expecting(project: &Project, name: &str, expect: Value) -> String {
 }
 
 fn next_token(report: &Value) -> String {
-    let next = report["next"].as_array().unwrap().iter().filter_map(Value::as_str).find(|n| n.starts_with("bee decisions log")).unwrap_or_else(|| panic!("{report}"));
-    assert!(report["next"].to_string().contains("you may end with unverified"), "{report}");
-    next.split('"').nth(1).unwrap().strip_suffix(": <why>").unwrap().to_string()
+    let next = report["next"].as_array().unwrap().iter().filter_map(Value::as_str).find(|n| n.starts_with("different: ")).unwrap_or_else(|| panic!("{report}"));
+    let said = report["next"].to_string();
+    assert!(said.contains("you may end with unverified") && said.contains("is a note and no approval") && !said.contains("bee decisions log --decision"), "{report}");
+    next.split_once("; token ").unwrap().1.to_string()
 }
 
 fn decide(project: &Project, token: &str) {
@@ -280,7 +281,7 @@ fn a_cell_adds_an_expect_item_to_a_present_check_without_a_decision() {
 }
 
 #[test]
-fn a_first_business_value_of_a_report_has_the_decision_command_and_is_named_once() {
+fn a_first_business_value_of_a_report_has_its_token_and_is_named_once() {
     let project = Project::new();
     project.write(PAGE, HAND_PAGE);
     let new = json!({"id": "resend", "line": "Resend link", "result": "sent again", "risk": "low"});
@@ -311,6 +312,7 @@ fn the_token_after_an_apply_that_added_an_expect_item_is_the_one_that_works() {
     decide(&project, &next_token(&report));
     let (code, report) = project.map(&["--proposal", &file, "--apply"]);
     assert_eq!(code, 0, "{report}");
+    assert!(report["actions"].to_string().contains("a logged decision is a note and no approval, so acceptance stays unverified"), "{report}");
     assert!(project.read(PAGE).contains("\"result\": \"kept\""), "{}", project.read(PAGE));
 }
 

@@ -451,7 +451,7 @@ fn an_expected_file_that_is_not_utf8_is_compared_by_its_bytes() {
 
 #[test]
 fn an_approval_after_a_move_leaves_no_old_path_unmapped() {
-    for (said, conclusion) in [(200, "rejected"), (403, "verified")] {
+    for said in [200, 403] {
         let (found, run) = {
             let project = Project::new();
             project.write("packages/api/status.json", r#"{"status":403}"#);
@@ -473,8 +473,8 @@ fn an_approval_after_a_move_leaves_no_old_path_unmapped() {
             let run = project.verify("affected", &args);
             (gaps(&run), run)
         };
-        assert!(found.is_empty(), "{run}");
-        assert_eq!(run["conclusion"], conclusion, "{run}");
+        assert_eq!(found, ["map_weakened"], "{run}");
+        assert_eq!(run["conclusion"], "rejected", "{run}");
     }
 }
 
@@ -593,7 +593,7 @@ fn a_check_that_calls_affected_or_a_verdict_run_is_an_end_to_end_start() {
 const CLAIMED: [&str; 8] = ["--base", "main", "--with-full-tests", "no test map", "--accept-map-change", "the owner read the new map", "--approved-by", "owner"];
 
 #[test]
-fn a_removed_permission_check_stays_until_a_decision_names_its_exact_token() {
+fn a_removed_permission_check_stays_also_after_a_decision_names_its_exact_token() {
     let project = Project::new();
     project.write("packages/api/guard.js", "export const allowed = false\n");
     project.map("packages/api", vec![check("value", "echo ok")]);
@@ -610,9 +610,9 @@ fn a_removed_permission_check_stays_until_a_decision_names_its_exact_token() {
     let token = tokens(&held).remove(0);
     let (name, rev) = token.split_once('@').unwrap();
     assert_eq!((name, rev.len()), ("perm/guard", 12), "{held}");
-    assert!(held["next"].to_string().contains(&format!("bee decisions log --decision \\\"{token}")), "{held}");
     let said = held["next"].to_string();
-    assert!(said.contains("record it only after their own answer") && !said.contains("close each"), "{held}");
+    assert!(said.contains("different: perm/guard: ") && said.contains(&token) && !said.contains("bee decisions log --decision"), "{held}");
+    assert!(said.contains("only the owner can confirm") && said.contains("is a note and no approval") && said.contains("you may end with unverified") && !said.contains("close each"), "{held}");
 
     let old: String = rev.chars().map(|c| if c == '0' { '1' } else { '0' }).collect();
     for wrong in [format!("{name}@{old}"), format!("perm/other@{rev}")] {
@@ -622,9 +622,43 @@ fn a_removed_permission_check_stays_until_a_decision_names_its_exact_token() {
         assert_eq!(still["conclusion"], "unverified", "{still}");
     }
     project.decide(&token);
-    let retired = project.verify("affected", &CLAIMED);
-    assert!(tokens(&retired).is_empty() && !names(&retired, "planned").contains(&"refused -".to_string()), "{retired}");
-    assert_eq!(retired["conclusion"], "verified", "{retired}");
+    let noted = project.verify("affected", &CLAIMED);
+    assert_eq!((&noted["map"], names(&noted, "planned")), (&held["map"], names(&held, "planned")), "{noted}");
+    assert_eq!(noted["conclusion"], "unverified", "{noted}");
+}
+
+#[test]
+fn an_old_row_of_the_main_store_with_the_token_of_the_owner_closes_no_gap() {
+    let project = Project::new();
+    project.map("packages/api", vec![check("value", "echo ok"), check("kept", "echo ok")]);
+    project.branch();
+    project.map("packages/api", vec![check("value", "echo ok")]);
+    project.write("packages/api/send.js", "export default 2\n");
+    project.commit();
+
+    let held = project.verify("affected", &CLAIMED);
+    let token = tokens(&held).remove(0);
+    let row = json!({"id": "0b6f0000-0000-4000-8000-000000000001", "type": "decide", "date": "2020-01-01T00:00:00.000Z", "source": "user", "decision": format!("{token}: the owner approves it."), "rationale": "the owner"});
+    project.write(".bee/decisions.jsonl", &format!("{row}\n"));
+    let after = project.verify("affected", &CLAIMED);
+    assert_eq!((&after["map"], names(&after, "planned")), (&held["map"], names(&held, "planned")), "{after}");
+    assert!(names(&after, "planned").contains(&"kept -".to_string()), "{after}");
+    assert_eq!(after["conclusion"], "unverified", "{after}");
+}
+
+#[test]
+fn a_behavior_that_main_already_deprecated_asks_for_nothing() {
+    let project = Project::new();
+    let ended = json!({"id": "send", "line": "Send button", "risk": "high", "criteria": ["deprecated: the owner removed it"], "checks": [check("value", "echo ok")]});
+    page(&project, "api", "packages/api", ended);
+    project.branch();
+    project.git(&["rm", "-q", ".bee/verify/verify-app/features/api.md"]);
+    project.write("packages/api/send.js", "export default 2\n");
+    project.commit();
+
+    let run = project.verify("affected", &CLAIMED);
+    assert!(!gaps(&run).contains(&"map_weakened".to_string()) && tokens(&run).is_empty(), "{run}");
+    assert!(names(&run, "planned").is_empty() && names(&run, "deferred").is_empty(), "{run}");
 }
 
 #[test]
@@ -690,7 +724,7 @@ fn a_renamed_file_stays_open_with_a_self_given_name() {
 }
 
 #[test]
-fn a_deprecated_behavior_ends_only_with_a_decision_and_a_live_one_with_no_file_is_stale() {
+fn a_deprecated_mark_of_the_candidate_keeps_the_duty_and_a_live_one_with_no_file_is_stale() {
     let project = Project::new();
     project.map("packages/api", vec![check("value", "echo ok")]);
     project.branch();
@@ -703,12 +737,14 @@ fn a_deprecated_behavior_ends_only_with_a_decision_and_a_live_one_with_no_file_i
     assert_eq!(gaps(&held), ["map_weakened", "stale_path", "no_check"], "{held}");
     assert!(held["next"].to_string().contains("bee verify map --apply"), "{held}");
     project.decide(&tokens(&held)[0]);
-    let still = project.verify("affected", &CLAIMED);
-    assert_eq!(gaps(&still), ["stale_path", "no_check"], "{still}");
-
     let base = json!({"id": "send", "line": "Send button", "risk": "low", "checks": [check("value", "echo ok")]});
     let found = tokens(&held)[0].split_once('@').unwrap().1.split_once('>').unwrap().0.to_string();
     project.decide(&format!("api/{}@{found}", base["id"].as_str().unwrap()));
+    let still = project.verify("affected", &CLAIMED);
+    assert_eq!((&still["map"], names(&still, "planned")), (&held["map"], names(&held, "planned")), "{still}");
+    assert_eq!(still["conclusion"], "unverified", "{still}");
+
+    project.git(&["branch", "-f", "main", "HEAD"]);
     let ended = project.verify("affected", &CLAIMED);
     assert!(gaps(&ended).is_empty() && names(&ended, "planned").is_empty(), "{ended}");
 }
@@ -736,7 +772,7 @@ fn a_new_check_that_pushes_never_starts_and_a_check_of_the_base_runs_as_before()
 }
 
 #[test]
-fn an_edited_or_deleted_expected_file_closes_only_with_a_decision_on_its_content() {
+fn an_edited_or_deleted_expected_file_stays_open_also_with_a_decision_on_its_content() {
     let project = Project::new();
     let mut listed = check("list", "cat fixtures/list.txt");
     listed["expect"] = json!([{"same_as": "fixtures/list.txt"}]);
@@ -755,8 +791,9 @@ fn an_edited_or_deleted_expected_file_closes_only_with_a_decision_on_its_content
         assert!(token.starts_with("api/send@") && token.contains('>'), "{token}");
         assert_eq!(token.ends_with(">e3b0c44298fc"), deleted, "{token}");
         project.decide(&token);
-        let closed = project.verify("affected", &CLAIMED);
-        assert!(!gaps(&closed).contains(&"map_weakened".to_string()), "{closed}");
+        let noted = project.verify("affected", &CLAIMED);
+        assert!(gaps(&noted).contains(&"map_weakened".to_string()) && tokens(&noted).contains(&token), "{noted}");
+        assert_eq!(noted["conclusion"], held["conclusion"], "{noted}");
     }
 }
 

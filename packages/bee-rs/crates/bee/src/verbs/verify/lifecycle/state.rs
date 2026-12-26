@@ -1,3 +1,4 @@
+use super::super::decided::ended_in;
 use super::super::judge::can_give_pass;
 use super::super::map::{entry_points, Behavior, Block, Body, CheckStage};
 use super::super::plan::Pages;
@@ -145,6 +146,7 @@ pub(crate) fn deprecated(behavior: &Behavior) -> bool {
 }
 
 struct Judge<'a> {
+    main: &'a Pages,
     files: &'a BTreeSet<String>,
     records: &'a [Value],
     snapshot: &'a dyn Fn() -> Option<String>,
@@ -168,7 +170,7 @@ impl Judge<'_> {
     }
 
     fn state(&self, feature: &str, block: &Block, behavior: &Behavior, changed: Option<&BTreeSet<String>>) -> (State, Vec<String>, Vec<String>) {
-        if deprecated(behavior) {
+        if deprecated(behavior) && ended_in(self.main, feature, &behavior.id) {
             return (State::Deprecated, Vec::new(), Vec::new());
         }
         let paths = block.paths_of(behavior);
@@ -224,7 +226,8 @@ pub(crate) fn states(root: &Path, store: &Path, pages: &Pages, files: &BTreeSet<
     let records = records(store);
     let now = OnceCell::new();
     let snapshot = || now.get_or_init(|| Snapshotter::default().take(root).ok()).clone();
-    let judge = Judge { files, records: &records, snapshot: &snapshot };
+    let main = super::super::main_pages(root);
+    let judge = Judge { main: &main, files, records: &records, snapshot: &snapshot };
     let mut baseline = Baseline::default();
     let shallow = said(root, &["rev-parse", "--is-shallow-repository"]);
     let head = LazyCell::new(|| History::of_head(root));

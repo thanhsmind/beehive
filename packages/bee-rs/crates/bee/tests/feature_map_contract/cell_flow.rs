@@ -521,54 +521,99 @@ fn a_check_with_no_cost_is_advice_and_its_pass_proves_the_behavior() {
 
 const TAXONOMY: &str = "docs/decisions/taxonomy.json";
 
-fn words(line: &str) -> Vec<String> {
-    let mut out = vec![String::new()];
-    let mut quoted = false;
-    for c in line.chars() {
-        match c {
-            '"' => quoted = !quoted,
-            ' ' if !quoted => out.push(String::new()),
-            _ => out.last_mut().unwrap().push(c),
-        }
-    }
-    out
-}
-
-fn decision_command(report: &Value) -> String {
-    let next = report["next"].as_array().unwrap().iter().filter_map(Value::as_str);
-    next.into_iter().find(|n| n.starts_with("bee decisions log")).unwrap_or_else(|| panic!("{report}")).to_string()
+fn sending(id: &str) -> Value {
+    let mut first = cell(id, "code", &["src/send.js"], "a mail leaves");
+    first["map"] = json!({"behaviors": [{"id": "send-one", "result": "the mail is stored", "checks": [{"id": "run", "method": "command", "run": "node src/send.js", "expect": [{"contains": "stored"}], "observe": "the output", "cost": {"secs": 1, "starts": []}}]}]});
+    first
 }
 
 #[test]
-fn a_printed_decision_command_runs_in_a_project_with_a_taxonomy() {
-    let placeholder = "<a tag of docs/decisions/taxonomy.json>";
-    for (tags, wanted) in [(json!([{"name": "cli"}]), placeholder), (json!([{"name": "cli"}, {"name": "feature-map"}]), "feature-map"), (json!([{"name": "feature-map"}, {"name": "verify"}]), "verify")] {
-        let project = project("{}");
-        project.write(TAXONOMY, &json!({"schema_version": 1, "tags": tags}).to_string());
-        project.commit();
-        let mut first = cell("one", "code", &["src/send.js"], "a mail leaves");
-        first["map"] = json!({"behaviors": [{"id": "send-one", "result": "the mail is stored", "checks": [{"id": "run", "method": "command", "run": "node src/send.js", "expect": [{"contains": "stored"}], "observe": "the output", "cost": {"secs": 1, "starts": []}}]}]});
-        claim(&project, &first);
-        work(&project, "one", "src/send.js");
-        cap(&project, "one", "src/send.js", json!({}));
-        project.git(&["branch", "-f", "main", "HEAD"]);
+fn a_weaker_map_prints_no_decision_command_and_says_what_is_different() {
+    let project = project("{}");
+    claim(&project, &sending("one"));
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    project.git(&["branch", "-f", "main", "HEAD"]);
 
-        project.write(".bee/tmp/weaker.json", &json!({"feature": "fx", "behaviors": [{"id": "send-one", "result": "nothing is stored"}]}).to_string());
-        let mapped = bee(&project, &["verify", "map", "--json", "--proposal", ".bee/tmp/weaker.json"]);
-        let mapped: Value = serde_json::from_slice(&mapped.stdout).unwrap_or_else(|_| panic!("{}", said(&mapped)));
-        let page = project.read(PAGE);
-        assert!(page.contains("\"contains\": \"stored\""), "{page}");
-        project.write(PAGE, &page.replace("\"contains\": \"stored\"", "\"contains\": \"s\""));
-        project.commit();
-        let proven = affected(&project);
-        for report in [&mapped, &proven] {
-            let command = decision_command(report);
-            assert!(command.contains(&format!("--tags {}", if wanted == placeholder { format!("\"{wanted}\"") } else { wanted.to_string() })), "{command}");
-            let filled = command.replace(placeholder, "cli");
-            let argv = words(filled.strip_prefix("bee ").unwrap());
-            ok(&project, &argv.iter().map(String::as_str).collect::<Vec<_>>());
-        }
+    project.write(".bee/tmp/weaker.json", &json!({"feature": "fx", "behaviors": [{"id": "send-one", "result": "nothing is stored"}]}).to_string());
+    let mapped = bee(&project, &["verify", "map", "--json", "--proposal", ".bee/tmp/weaker.json"]);
+    let mapped: Value = serde_json::from_slice(&mapped.stdout).unwrap_or_else(|_| panic!("{}", said(&mapped)));
+    let page = project.read(PAGE);
+    assert!(page.contains("\"contains\": \"stored\""), "{page}");
+    project.write(PAGE, &page.replace("\"contains\": \"stored\"", "\"contains\": \"s\""));
+    project.commit();
+    let proven = affected(&project);
+    for report in [&mapped, &proven] {
+        let next = report["next"].to_string();
+        assert!(next.contains("different: fx/send-one: ") && !next.contains("bee decisions log --decision"), "{report}");
+        assert!(next.contains("only the owner can confirm") && next.contains("is a note and no approval") && next.contains("you may end with unverified"), "{report}");
     }
+}
+
+#[test]
+fn a_hand_logged_token_leaves_a_missing_request_open() {
+    let project = project("{}");
+    claim(&project, &sending("one"));
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    let page = project.read(PAGE);
+    assert!(page.contains("fx/one#1: a mail leaves"), "{page}");
+    project.write(PAGE, &page.replace("fx/one#1: a mail leaves", "a mail may leave"));
+    project.commit();
+    let held = affected(&project);
+    assert!(open_kinds(&held).contains(&"request_missing".to_string()), "{held}");
+    let detail = held["map"]["gaps"].as_array().unwrap().iter().find(|g| g["kind"] == "request_missing").unwrap()["detail"].as_str().unwrap().to_string();
+    let token = detail.split_once("; token ").unwrap().1;
+    let decision = json!({"id": "0b6f0000-0000-4000-8000-000000000003", "type": "decide", "date": "2026-01-01T00:00:00.000Z", "decision": format!("Change {token}."), "rationale": "the owner"});
+    project.write(".bee/decisions.jsonl", &format!("{decision}\n"));
+    let noted = affected(&project);
+    assert!(open_kinds(&noted).contains(&"request_missing".to_string()), "{noted}");
+    assert_ne!(noted["conclusion"], "verified", "{noted}");
+}
+
+#[test]
+fn a_token_that_the_cap_wrote_writes_the_page_and_ends_no_duty_before_main_holds_it() {
+    let project = project("{}");
+    claim(&project, &sending("one"));
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    project.git(&["branch", "-f", "main", "HEAD"]);
+
+    let mut retire = cell("two", "code", &["src/send.js"], "the send is gone");
+    retire["map"] = json!({"behaviors": [{"id": "quiet"}], "decided": [{"behavior": "fx/send-one", "change": "retire", "why": "the owner removed it"}]});
+    claim(&project, &retire);
+    work(&project, "two", "src/send.js");
+    let printed = cap(&project, "two", "src/send.js", json!({}));
+    assert!(printed.contains("a logged decision is a note and no approval, so acceptance stays unverified"), "{printed}");
+    assert!(project.read(".bee/decisions.jsonl").contains("fx/send-one@"), "{printed}");
+    assert!(project.read(PAGE).contains("deprecated: the owner removed it"), "{printed}");
+
+    let state = |project: &Project| {
+        let out = bee(project, &["verify", "map", "--json"]);
+        let map: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", said(&out)));
+        map["behaviors"].as_array().unwrap().iter().find(|b| b["behavior"] == "send-one").unwrap()["state"].clone()
+    };
+    let owed = |report: &Value| report["planned"].as_array().unwrap().iter().any(|i| i["behavior"] == "send-one" && i["check"] == "run");
+    let run = affected(&project);
+    assert!(owed(&run), "{run}");
+    assert_ne!(run["conclusion"], "verified", "{run}");
+    assert_ne!(state(&project), "deprecated");
+    let never_run = |project: &Project| said(&bee(project, &["upkeep", "due", "--json"])).contains("behavior(s) have a check and nothing has passed");
+    project.write(".bee/verify/verify-app/SKILL.md", "# verify\n");
+    assert!(never_run(&project));
+
+    project.git(&["branch", "-f", "main", "HEAD"]);
+    assert_eq!(state(&project), "deprecated");
+    assert!(!never_run(&project));
+    let page = project.read(PAGE);
+    let start = page.find("```json bee-map\n").unwrap() + "```json bee-map\n".len();
+    let end = start + page[start..].find("\n```").unwrap();
+    let mut block: Value = serde_json::from_str(&page[start..end]).unwrap();
+    block["behaviors"].as_array_mut().unwrap().retain(|b| b["id"] != "send-one");
+    project.write(PAGE, &format!("{}{block}{}", &page[..start], &page[end..]));
+    project.commit();
+    let gone = affected(&project);
+    assert!(!open_kinds(&gone).iter().any(|k| k == "map_weakened" || k == "request_missing") && !owed(&gone), "{gone}");
 }
 
 fn retiring(project: &Project, why: &str) -> String {

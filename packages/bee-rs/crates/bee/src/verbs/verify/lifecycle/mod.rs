@@ -13,7 +13,7 @@ pub(crate) use swap::{present as swap_present, put as swap_put, take as swap_tak
 #[allow(unused_imports)]
 pub(crate) use draft::{Draft, Rule};
 #[allow(unused_imports)]
-pub(crate) use edit::{merge_pages, Act, Action, Conflict, MapGap, Note};
+pub(crate) use edit::{merge_pages, Act, Action, Conflict, MapGap, Note, NOTE_ONLY};
 pub(crate) use proposal::Proposal;
 pub(crate) use state::{Baseline, BehaviorState, State};
 pub(crate) use survey::Area;
@@ -70,13 +70,6 @@ pub(crate) fn write_mode(root: &Path) -> Result<WriteMode, String> {
 
 pub(crate) fn config_problem(merged: &Value) -> Option<String> {
     mode_of(merged).err()
-}
-
-pub(in crate::verbs::verify) fn tags_flag(main: &Path) -> String {
-    let Ok(Some(taxonomy)) = crate::verbs::cells::load_taxonomy(main) else { return String::new() };
-    let names = taxonomy.tags.iter().filter_map(|tag| tag["name"].as_str()).chain(taxonomy.candidates.iter().map(String::as_str)).collect::<Vec<_>>();
-    let tag = ["verify", "feature-map"].into_iter().find(|tag| names.contains(tag));
-    format!(" --tags {}", tag.unwrap_or("\"<a tag of docs/decisions/taxonomy.json>\""))
 }
 
 fn main_of(tree: &Path) -> PathBuf {
@@ -202,7 +195,7 @@ fn run(request: &Run, parts: &dyn Fn(&Tree) -> Result<Vec<Part>, String>, extra:
     let held = writes.then(|| apply::hold(root)).transpose();
     let tree = apply::read(root);
     let parts = parts(&tree)?;
-    let mut covered = decided::named(&main_of(root), root);
+    let mut covered = decided::logged(&main_of(root), root);
     covered.extend(extra.iter().cloned());
     let moved = if request.moves { apply::moved(root, &tree) } else { BTreeMap::new() };
     let refused = |command: &str| outward_in(root, &tree, command);
@@ -267,7 +260,7 @@ fn tokens_of(root: &Path, tree: &Tree, draft: &Draft) -> Vec<(String, String)> {
     if asked.is_empty() {
         return Vec::new();
     }
-    let covered = decided::named(&main_of(root), root);
+    let covered = decided::logged(&main_of(root), root);
     let refused = |command: &str| outward_in(root, tree, command);
     let moved = BTreeMap::new();
     let parts = [cell_part(draft)];
@@ -320,7 +313,7 @@ impl Preview {
 
 pub(crate) fn preview(root: &Path, draft: &Draft) -> Preview {
     let tree = apply::read(root);
-    let mut covered = decided::named(&main_of(root), root);
+    let mut covered = decided::logged(&main_of(root), root);
     covered.extend(tokens_of(root, &tree, draft).into_iter().map(|(token, _)| token));
     let refused = |command: &str| outward_in(root, &tree, command);
     let moved = BTreeMap::new();
@@ -431,7 +424,7 @@ fn open_in(root: &Path, pages: &Pages, cells: &[Value]) -> Vec<(String, String)>
     if unwritten(pages, cells).is_empty() {
         return Vec::new();
     }
-    unproven_requests(root, cells, pages, &decided::named_at(root)).into_iter().filter(|u| u.open).map(|u| (u.cell, u.detail)).collect()
+    unproven_requests(root, cells, pages, &super::main_pages(root)).into_iter().map(|u| (u.cell, u.detail)).collect()
 }
 
 pub(crate) fn open_requests(root: &Path, cells: &[Value]) -> Vec<(String, String)> {
@@ -446,21 +439,21 @@ pub(crate) struct Unproven {
     pub(crate) feature: Option<String>,
     pub(crate) behavior: Option<String>,
     pub(crate) detail: String,
-    pub(crate) open: bool,
 }
 
-pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages, named: &BTreeSet<String>) -> Vec<Unproven> {
+pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages, base: &Pages) -> Vec<Unproven> {
     let mut out = Vec::new();
     for (cell, key) in unwritten(candidate, cells) {
         let Some((page, was)) = once_held(root, &key) else {
-            out.push(Unproven { feature: None, behavior: None, detail: format!("no behavior holds the criterion {key} of the capped cell {cell}; run `{}`", repair_command(&cell)), cell, open: true });
+            out.push(Unproven { feature: None, behavior: None, detail: format!("no behavior holds the criterion {key} of the capped cell {cell}; run `{}`", repair_command(&cell)), cell });
             continue;
         };
-        let lost = decided::Token::lost(&page, &was).to_string();
+        if decided::ended_in(base, &page, &was.id) {
+            continue;
+        }
         let now = blocks_of(candidate).find(|(name, _)| **name == page).and_then(|(_, block)| block.behaviors.iter().find(|b| b.id == was.id));
-        let token = now.map_or_else(|| lost.clone(), |now| decided::Token::changed(&page, &was, now).to_string());
-        let open = !(named.contains(&token) || named.contains(&lost));
-        out.push(Unproven { feature: Some(page), behavior: Some(was.id.clone()), detail: format!("the criterion {key} of the capped cell {cell} is gone; run `{}`; token {token}", repair_command(&cell)), cell, open });
+        let token = now.map_or_else(|| decided::Token::lost(&page, &was), |now| decided::Token::changed(&page, &was, now));
+        out.push(Unproven { feature: Some(page), behavior: Some(was.id.clone()), detail: format!("the criterion {key} of the capped cell {cell} is gone; run `{}`; token {token}", repair_command(&cell)), cell });
     }
     out
 }
@@ -815,7 +808,7 @@ fn unnamed(found: Vec<MapGap>, planned: &[MapGap]) -> Vec<MapGap> {
 }
 
 fn whole_points(root: &Path, main: &Path, tree: &Tree) -> Vec<String> {
-    let covered = decided::named(main, root);
+    let covered = decided::logged(main, root);
     let moved = apply::moved(root, tree);
     let refused = |command: &str| outward_in(root, tree, command);
     let plan = apply::plan(root, tree, &Scope { parts: &[], covered: &covered, outward: &refused, skill: true, index: true, moved: &moved, follow: true });
@@ -918,17 +911,19 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
     }
     let others = (other > 0).then(|| format!("{other} other open points: `bee verify map` with no proposal shows them"));
     limits.extend(others.clone());
-    let asked = plan.actions.iter().filter(|a| a.action == Act::NeedsDecision).filter_map(|a| a.token.as_deref());
+    let at = |feature: &str, behavior: Option<&str>| behavior.map_or_else(|| feature.to_string(), |b| format!("{feature}/{b}"));
+    let asked = plan.actions.iter().filter(|a| a.action == Act::NeedsDecision).filter_map(|a| {
+        Some((a.token.as_deref()?, at(&a.feature, a.behavior.as_deref()), a.fields.join(", ")))
+    });
     let held = gaps.iter().filter_map(|g| match &g.note {
-        Note::Waits { token, .. } => token.as_deref(),
+        Note::Waits { token, fields } => Some((token.as_deref()?, at(&g.feature, g.behavior.as_deref()), fields.join(", "))),
         Note::Plain | Note::DeadCheck | Note::NoCost | Note::Missing(_) => None,
     });
-    let mut named = BTreeSet::new();
-    let tags = tags_flag(&main_of(root));
+    let mut seen = BTreeSet::new();
     let mut next: Vec<String> = asked
         .chain(held)
-        .filter(|token| named.insert(*token))
-        .map(|token| format!("bee decisions log --decision \"{token}: <why>\" --rationale \"<the words of the owner in their answer>\"{tags} --relation none"))
+        .filter(|(token, _, _)| seen.insert(*token))
+        .map(|(token, at, fields)| format!("different: {at}: {fields}; token {token}"))
         .collect();
     if !next.is_empty() {
         next.push(super::OWNER_ANSWER.to_string());

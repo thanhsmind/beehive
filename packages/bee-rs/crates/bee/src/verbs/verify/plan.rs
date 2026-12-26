@@ -1,6 +1,6 @@
 use super::config::{Config, Required, Stage};
 use super::cost::Sign;
-use super::decided::{deprecated, retires, Token};
+use super::decided::{deprecated, Token};
 use super::lifecycle::symbols::Follow;
 use super::map::{any_match, entry_points, Behavior, Block, Body, Check, CheckStage, Cost, Entry, Expect, Method, Page, Pattern, Risk, Start};
 use super::packages::{join, Graph};
@@ -346,7 +346,6 @@ pub(crate) struct Input<'a> {
     pub(crate) renames: &'a BTreeMap<String, String>,
     pub(crate) config: &'a Config,
     pub(crate) base_required: &'a [Required],
-    pub(crate) named: &'a BTreeSet<String>,
     pub(crate) outward: Option<&'a dyn Fn(&str) -> bool>,
     pub(crate) scan: &'a dyn Fn(&str) -> Vec<Sign>,
     pub(crate) content: &'a dyn Fn(Side, &str) -> Option<Vec<u8>>,
@@ -728,11 +727,8 @@ impl Input<'_> {
         !self.hits(changed, &[Seen { block: was.block, behavior: was.behavior, side: Side::Base }]).is_empty()
     }
 
-    fn ended(&self, feature: &str, base: Option<&Behavior>, candidate: Option<&Behavior>) -> bool {
-        match candidate {
-            Some(now) => deprecated(now) && retires(self.named, feature, base.unwrap_or(now)),
-            None => base.is_some_and(|was| retires(self.named, feature, was)),
-        }
+    fn ended(base: Option<&Behavior>, candidate: Option<&Behavior>) -> bool {
+        base.is_some_and(deprecated) && candidate.is_none_or(deprecated)
     }
 
     fn weakened(&self, changed: &[String], feature: &str) -> (Vec<Loss>, BTreeSet<String>) {
@@ -745,13 +741,13 @@ impl Input<'_> {
             let homes = here.map_or_else(|| self.elsewhere(was), |now| vec![now]);
             if homes.is_empty() {
                 let deleted = moved && !self.files_of(was).any(|f| self.renames.contains_key(f));
-                if !self.ended(feature, Some(behavior), None) && (!deleted || self.touches(changed, was)) {
+                if !Self::ended(Some(behavior), None) && (!deleted || self.touches(changed, was)) {
                     let token = Some(Token::lost(feature, behavior));
                     lost.push(Loss { behavior: behavior.id.clone(), why: "the behavior is absent at the candidate".to_string(), token });
                 }
                 continue;
             }
-            if homes.iter().any(|now| self.ended(feature, Some(behavior), Some(now.behavior))) {
+            if homes.iter().any(|now| Self::ended(Some(behavior), Some(now.behavior))) {
                 continue;
             }
             let found: Vec<Loss> = homes.iter().flat_map(|now| self.lost(changed, feature, was, *now, moved)).collect();
@@ -761,10 +757,6 @@ impl Input<'_> {
             lost.extend(found);
         }
         (lost, carried)
-    }
-
-    fn open(&self, loss: &Loss) -> bool {
-        loss.token.as_ref().is_none_or(|token| !self.named.contains(&token.to_string()))
     }
 
     fn feature(&self, changed: &[String], feature: &str, out: &mut Plan) -> BTreeSet<String> {
@@ -777,9 +769,7 @@ impl Input<'_> {
                 None => loss.why.clone(),
                 Some(token) => format!("{}; token {token}", loss.why),
             };
-            let mut found = gap(GapKind::MapWeakened, Some(&loss.behavior), detail);
-            found.open = self.open(loss);
-            found
+            gap(GapKind::MapWeakened, Some(&loss.behavior), detail)
         }));
         let mut ids: Vec<&str> = candidate.into_iter().chain(base).flat_map(|b| b.behaviors.iter().map(|b| b.id.as_str())).collect();
         let mut listed = BTreeSet::new();
@@ -800,17 +790,16 @@ impl Input<'_> {
                 out.gaps.push(gap(GapKind::EntryUnresolved, Some(id), detail));
             }
             let ended = match now {
-                Some(now) => self.ended(feature, find(base, id), Some(now)),
-                None => !carried.contains(id) && self.ended(feature, find(base, id), None),
+                Some(now) => Self::ended(find(base, id), Some(now)),
+                None => !carried.contains(id) && Self::ended(find(base, id), None),
             };
             if ended {
                 out.ended.insert((feature.to_string(), id.to_string()));
             }
             let losses: Vec<&Loss> = weakened.iter().filter(|loss| loss.behavior == id).collect();
-            let undecided = losses.iter().any(|loss| loss.token.is_some() && self.open(loss));
-            let unsettled = losses.is_empty() || losses.iter().any(|loss| self.open(loss));
+            let business = losses.iter().any(|loss| loss.token.is_some());
             let base_stays = sides.iter().any(|s| s.side == Side::Base && !self.retired(s.block, s.behavior));
-            let base_owed = !ended && !carried.contains(id) && if base_stays { unsettled } else { undecided };
+            let base_owed = !ended && !carried.contains(id) && (base_stays || business);
             let hits = self.hits(changed, &sides);
             covered.extend(hits.iter().filter(|why| !gone || why.hit == Hit::Direct).filter_map(|why| why.file.clone()));
             let hit = hits.into_iter().min_by_key(|why| why.hit);

@@ -1,6 +1,6 @@
 use super::map::{any_match, Body};
 use super::plan::{Defer, Gap, GapKind, Hit, Item, Reference, State, Why};
-use super::{assemble, config_of, At, Checkout, Knowledge, Report, Stage, Tree};
+use super::{assemble, config_of, At, Checkout, Report, Stage, Tree};
 use serde::Serialize;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -41,7 +41,7 @@ pub(super) fn add(root: &Path, report: &mut Report) {
     }
     let checkout = Checkout { root };
     let at = At { tree: commit.map_or(Tree::Worktree, Tree::Commit), base: report.base.as_deref(), drafted: None };
-    let wider = assemble(&checkout, &at, report.kind, &used, &config, Knowledge::Decisions);
+    let wider = assemble(&checkout, &at, report.kind, &used, &config);
     let held: BTreeSet<(String, String)> = {
         let items = report.planned.iter().chain(&report.deferred);
         let named = items.filter_map(|item| Some((item.feature.clone()?, item.behavior.clone())));

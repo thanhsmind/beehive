@@ -1,6 +1,6 @@
 use super::{default_gate_approved, lane_record_gates, log_decision, proof_path_is_url};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{apply_for_cell, conclusion_of, decided_for, draft_for, few_checks_now, owed, plan_for, plan_written, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, PROVE_EACH, SCHEMA, STARTED};
+use crate::verbs::verify::{apply_for_cell, conclusion_of, decided_for, draft_for, few_checks_now, owed, plan_for, plan_written, restore, NOTE_ONLY, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, PROVE_EACH, SCHEMA, STARTED};
 use crate::verbs::worktree::{commit_unsigned, run_git, run_git_stdin};
 use serde_json::{json, Map, Value};
 use std::fs::{File, TryLockError};
@@ -259,7 +259,7 @@ fn log_decided(store: &Path, tree: &Path, cell: &Value, files_changed: &[String]
     }
     let Some(draft) = draft_for(tree, cell, files_changed)? else { return Ok(()) };
     for (token, why) in decided_for(tree, &draft) {
-        let rationale = format!("cell {} of an approved execution gate", cell["id"].as_str().unwrap_or(""));
+        let rationale = format!("note of cell {} of an approved execution gate, not an approval", cell["id"].as_str().unwrap_or(""));
         log_decision(store, &format!("{token}: {why}"), &rationale, &["verify", "feature-map"]).map_err(|_| format!("the decision for {token} cannot be logged"))?;
     }
     Ok(())
@@ -321,9 +321,12 @@ pub(crate) fn cap_map_line(map: &Value) -> String {
         return format!("feature map: pending — {}", why.replace(['\r', '\n'], " "));
     }
     let count = map["files"].as_array().map_or(0, Vec::len);
-    match map["commit"].as_str() {
+    let noted = map["actions"].as_array().into_iter().flatten().any(|a| a["token"].is_string() && a["written"] == true);
+    let note = if noted { format!("; {NOTE_ONLY}") } else { String::new() };
+    let line = match map["commit"].as_str() {
         Some(sha) => format!("feature map: {count} file(s) committed as {}", sha.get(..9).unwrap_or(sha)),
         None if count > 0 => format!("feature map: {count} file(s) written, not committed"),
         None => "feature map: no change".to_string(),
-    }
+    };
+    line + &note
 }

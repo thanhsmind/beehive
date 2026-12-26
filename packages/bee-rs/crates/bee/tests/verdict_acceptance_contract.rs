@@ -1146,7 +1146,7 @@ fn a_harness_file_that_replaced_a_file_of_the_build_is_named() {
 }
 
 #[test]
-fn a_base_check_that_failed_before_the_decision_leaves_the_verdict_after_it() {
+fn a_base_check_that_failed_before_the_decision_stays_in_the_verdict_after_it() {
     let map = |project: &Project, word: &str| {
         let checks = json!([{"id": "value", "method": "command", "run": "cat app.txt", "expect": [{"contains": word}], "cost": {"secs": 2, "starts": []}}]);
         let block = json!({"paths": ["app.txt"], "behaviors": [{"id": "send", "line": "Send button", "risk": "low", "checks": checks}]});
@@ -1188,10 +1188,10 @@ fn a_base_check_that_failed_before_the_decision_leaves_the_verdict_after_it() {
     assert_eq!(affected(&project)["conclusion"], "rejected");
     assert_eq!(project.decide()["verification"], "rejected");
     decide(&token);
-    let free = affected(&project);
-    assert_eq!(free["conclusion"], "verified", "{free}");
+    let noted = affected(&project);
+    assert_eq!(noted["conclusion"], "rejected", "{noted}");
     let verdict = project.decide();
-    assert_eq!(verdict["verification"], "verified", "{verdict}");
+    assert_eq!(verdict["verification"], "rejected", "{verdict}");
 }
 
 fn mapped(dir: &Path, word: &str) {

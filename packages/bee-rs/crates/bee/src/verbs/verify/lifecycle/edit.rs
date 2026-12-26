@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 
 const DEPRECATED: &str = "deprecated:";
+pub(crate) const NOTE_ONLY: &str = "a logged decision is a note and no approval, so acceptance stays unverified";
 const SUB_FEATURES: &str = "Sub-features";
 const HOW_TO: &str = "How to get to it";
 const DRIVING: &str = "Driving it";
@@ -715,7 +716,7 @@ impl Merge<'_> {
     }
 
     fn waits(&mut self, behavior: &str, fields: Vec<String>, token: Option<String>) {
-        let detail = format!("{} come only from an approved cell or a decision that names {}", fields.join(", "), token.as_deref().unwrap_or_default());
+        let detail = format!("{} come only from an approved cell; token {}; {NOTE_ONLY}", fields.join(", "), token.as_deref().unwrap_or_default());
         self.gap(behavior, detail, Note::Waits { fields, token });
     }
 
@@ -873,7 +874,7 @@ impl Merge<'_> {
             self.waits(&id, sorted.held.iter().map(|h| h.field.clone()).collect(), token.clone());
         }
         if changes && !covered {
-            let mut action = Action::new(Act::NeedsDecision, self.name, Some(&id), "a business value changes only with a decision that names the token");
+            let mut action = Action::new(Act::NeedsDecision, self.name, Some(&id), "a business value is not written from a report; only the owner confirms it, and bee has no channel for that now");
             action.fields = sorted.held.iter().map(|h| h.field.clone()).collect();
             action.from = sorted.held.iter().map(|h| (h.field.clone(), h.from.clone())).collect::<Map<_, _>>().into();
             action.to = sorted.held.iter().map(|h| (h.field.clone(), h.to.clone())).collect::<Map<_, _>>().into();
@@ -886,7 +887,7 @@ impl Merge<'_> {
             }
             return;
         }
-        let mut action = Action::new(Act::Update, self.name, Some(&id), if covered { "a decision names the change" } else { "new or technical values" });
+        let mut action = Action::new(Act::Update, self.name, Some(&id), if covered { NOTE_ONLY } else { "new or technical values" });
         action.from = change.fields.iter().map(|k| (k.clone(), present.get(k).cloned().unwrap_or(Value::Null))).collect::<Map<_, _>>().into();
         action.to = change.fields.iter().map(|k| (k.clone(), change.object[k].clone())).collect::<Map<_, _>>().into();
         action.fields = change.fields.clone();
@@ -915,7 +916,8 @@ impl Merge<'_> {
         let Some(base) = parsed(&Value::Object(present.clone())) else { return };
         let token = Token::lost(self.name, &base).to_string();
         let covered = self.offer.covered.contains(&token);
-        let mut action = Action::new(if covered { Act::Deprecate } else { Act::NeedsDecision }, self.name, Some(&id), decided.why.trim());
+        let why = if covered { format!("{}; {NOTE_ONLY}", decided.why.trim()) } else { decided.why.trim().to_string() };
+        let mut action = Action::new(if covered { Act::Deprecate } else { Act::NeedsDecision }, self.name, Some(&id), why);
         action.fields = vec!["criteria".to_string()];
         action.from = json!(criteria);
         criteria.push(format!("{DEPRECATED} {}", decided.why.trim()));
@@ -1208,15 +1210,10 @@ impl super::Overview {
         let store = super::main_of(root);
         let (_, behaviors) = super::state::states(root, &store, &tree.pages, &tree.files, None);
         let gaps: Vec<(String, String)> = super::open_quality(&tree).into_iter().map(|g| (g.behavior.map_or_else(|| g.feature.clone(), |b| format!("{}/{b}", g.feature)), g.detail)).collect();
-        let checked = tree
-            .pages
-            .values()
-            .filter_map(|page| match &page.body {
-                map::Body::Block(block) => Some(block),
-                map::Body::NoData | map::Body::Invalid(_) => None,
-            })
-            .flat_map(|block| &block.behaviors)
-            .filter(|b| !b.checks.is_empty() && !super::state::deprecated(b))
+        let checked = behaviors
+            .iter()
+            .filter(|state| state.state != super::State::Deprecated)
+            .filter(|state| matches!(tree.pages.get(&state.feature).map(|page| &page.body), Some(map::Body::Block(block)) if block.behaviors.iter().any(|b| b.id == state.behavior && !b.checks.is_empty())))
             .count();
         let dir = format!("{}/", super::apply::skill_dir());
         let full = super::super::upkeep::newest_full(&store);

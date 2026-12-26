@@ -17,7 +17,7 @@ pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
 pub(crate) use map::Entry;
 #[allow(unused_imports)]
-pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, few_checks_now, map_action, merge_pages, open_requests, overview, owed, repair_command, PROVE_EACH, STARTED, preview, Preview, parse_proposal, restore, undo, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
+pub(crate) use lifecycle::{NOTE_ONLY, apply_for_cell, closing, decided_for, draft_for, few_checks_now, map_action, merge_pages, open_requests, overview, owed, repair_command, PROVE_EACH, STARTED, preview, Preview, parse_proposal, restore, undo, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use lifecycle::{complete_writes, swap_present, swap_put, swap_take, swap_unopened, Put};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
 pub(crate) use record::{affected_outcomes, conclusion_of, duty_identity, self_approved, Outcome, Seen};
@@ -44,7 +44,7 @@ use std::process::{Command, ExitCode, Stdio};
 use std::time::Instant;
 
 pub(crate) const SCHEMA: &str = "bee-verify/1";
-pub(crate) const OWNER_ANSWER: &str = "only the owner can confirm a changed expectation: show them the exact difference and record it only after their own answer";
+pub(crate) const OWNER_ANSWER: &str = "only the owner can confirm a changed expectation, and bee has no channel for that now: a row of `bee decisions log` is a note and no approval, so it closes no gap";
 pub(crate) const OPEN_END: &str = "you may repair the code, add a missing check or take a weaker map back; only the owner can confirm a changed expectation; you may end with unverified and the list of what is missing";
 const EXIT_USAGE: u8 = 2;
 const EXIT_REGRESSION: u8 = 1;
@@ -507,6 +507,13 @@ fn driver(candidate: &Pages, files: &BTreeSet<String>, ended: &BTreeSet<(String,
     })
 }
 
+fn main_pages(root: &Path) -> Pages {
+    let checkout = Checkout { root };
+    let Some(rev) = DEFAULT_BASES.iter().find_map(|name| checkout.commit(name)) else { return Pages::new() };
+    let tree = Tree::Commit(rev);
+    checkout.pages(&tree, &checkout.files(&tree))
+}
+
 fn base_required(checkout: &Checkout, base: &str) -> Vec<config::Required> {
     let text = checkout.read(&Tree::Commit(base.to_string()), ".bee/config.json");
     let value: Option<Value> = text.and_then(|text| serde_json::from_str(&text).ok());
@@ -532,7 +539,7 @@ struct Assembled {
     candidate_files: BTreeSet<String>,
 }
 
-fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], config: &config::Config, knows: Knowledge) -> Assembled {
+fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], config: &config::Config) -> Assembled {
     let candidate_files = checkout.files(&at.tree);
     let mut candidate = checkout.pages(&at.tree, &candidate_files);
     candidate.extend(at.drafted.into_iter().flatten().map(|(name, page)| (name.clone(), page.clone())));
@@ -562,15 +569,11 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         Side::Candidate => checkout.bytes(&at.tree, path),
         Side::Base => at.base.and_then(|rev| checkout.bytes(&Tree::Commit(rev.to_string()), path)),
     };
-    let named = match knows {
-        Knowledge::Nothing => BTreeSet::new(),
-        Knowledge::Decisions => decided::named_at(checkout.root),
-    };
     let cells = match (stage, at.base) {
         (Stage::Quick, _) | (_, None) => Vec::new(),
         (_, Some(base)) => feature_cells(checkout.root, base, &at.tree),
     };
-    let requested = lifecycle::unproven_requests(checkout.root, &cells, &candidate, &named);
+    let requested = lifecycle::unproven_requests(checkout.root, &cells, &candidate, &base_pages);
     let few_checks = lifecycle::few_checks(&candidate, &cells.iter().filter_map(|cell| cell["feature"].as_str()).collect());
     let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }).is_some();
     let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
@@ -592,7 +595,6 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
         base_required: &was_required,
-        named: &named,
         outward: at.base.map(|_| &outward as &dyn Fn(&str) -> bool),
         stage,
         changed,
@@ -609,9 +611,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         within: &within,
     });
     planned.gaps.extend(requested.into_iter().map(|missing| {
-        let mut gap = Gap::new(GapKind::RequestMissing, missing.feature.as_deref(), missing.behavior.as_deref(), missing.detail);
-        gap.open = missing.open;
-        gap
+        Gap::new(GapKind::RequestMissing, missing.feature.as_deref(), missing.behavior.as_deref(), missing.detail)
     }));
     unreadable.sort();
     unreadable.dedup();
@@ -689,7 +689,7 @@ pub(crate) struct Duties {
     pub(crate) from_base: BTreeSet<(Option<String>, String, String)>,
 }
 
-pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String], knows: Knowledge) -> Result<Duties, String> {
+pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String], _: Knowledge) -> Result<Duties, String> {
     let checkout = Checkout { root };
     let mut settings = crate::state::read_config_value(root);
     let committed = checkout.read(&Tree::Commit(commit.to_string()), ".bee/config.json");
@@ -698,7 +698,7 @@ pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: 
     }
     let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;
     let at = At { tree: Tree::Commit(commit.to_string()), base, drafted: None };
-    let planned = assemble(&checkout, &at, Stage::Affected, changed, &config, knows).planned;
+    let planned = assemble(&checkout, &at, Stage::Affected, changed, &config).planned;
     Ok(Duties { items: planned.planned, gaps: planned.gaps, from_base: planned.from_base })
 }
 
@@ -716,7 +716,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, drafted
         _ => Tree::Worktree,
     });
     let at = At { tree, base: base.as_deref(), drafted };
-    let Assembled { mut planned, few_checks, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, Knowledge::Decisions);
+    let Assembled { mut planned, few_checks, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config);
     if request.stage == Stage::Full {
         planned.planned.extend(driver(&candidate, &candidate_files, &planned.ended));
     }

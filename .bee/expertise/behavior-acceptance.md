@@ -170,9 +170,10 @@ necessary. A missing field is a named gap.
   check when a changed file matches `e2e.when`, or when `e2e.when` is absent,
   `risk` is `high` and the changed file matches the behavior directly.
 - A change that makes the map weaker does not lower its own duty
-  (`map_weakened`). For a weaker or lost expectation, only a decision that names
-  the token closes the gap. The owner makes that decision: show them the exact
-  difference and record it only after their own answer. A technical difference (paths, `run`, `cost`,
+  (`map_weakened`). Only the owner can confirm a weaker or lost expectation,
+  and bee has no channel for that now: a row of the decision log that names the
+  token is a note, which lets `bee verify map` write the page and closes no gap.
+  Show the owner the exact difference. A technical difference (paths, `run`, `cost`,
   `ready`, `timeout_secs`, a renamed expected file, a changed required item)
   closes only when the change is in the base. Only the owner gives
   `--approved-by`. `--accept-map-change` with a name records a claim of the owner
@@ -191,7 +192,7 @@ necessary. A missing field is a named gap.
   and the map change is not in the base yet, a new run cannot help: state the
   result that the proof really supports.
 - A behavior that is absent at the candidate, and that the change hits, keeps its
-  duty until a decision retires it.
+  duty. It ends only when the base itself already holds it as `deprecated:`.
 
 **Project config.** `verify` in `.bee/config.json` is optional:
 `budget.quick_secs` (default 30), `budget.affected_secs` (default 180) and
