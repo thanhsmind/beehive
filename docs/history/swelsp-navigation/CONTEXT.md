@@ -36,7 +36,7 @@ An agent asks Bee for the outline of a file, one definition, or the places that 
 
 ### Config
 
-Merged config, all keys optional: `code_nav: {mode, start_secs: 8, query_secs: 3, max_groups: 30, page_bytes: 8192, idle_secs: 300, max_open: 40}`. A value outside a sane range is a usage error of `bee config validate` and falls back to the default in `bee nav` with a line in `notes`.
+Merged config, all keys optional: `code_nav: {mode, start_secs: 8, query_secs: 10, max_groups: 30, page_bytes: 8192, idle_secs: 300, max_open: 40}`. A value outside a sane range is a usage error of `bee config validate` and falls back to the default in `bee nav` with a line in `notes`.
 
 Global config only: `code_nav.backend: {kind: "swelsp", python, node, typescript_language_server, tsserver}`, four absolute paths. `typescript_language_server` and `tsserver` are the JavaScript files `lib/cli.mjs` and `lib/tsserver.js`. Bee checks each path two times: as written it is absolute and outside the real root, and after links are resolved it is a regular file outside the real root. Bee runs the path as written, because a Python environment is a link. Else the reason is `backend_untrusted`, or `backend_missing` when nothing is there.
 
@@ -51,7 +51,7 @@ A `symbol` is a path of names with `.`, `/` or `::`. It matches a declaration wh
 `{schema, op, status, reason, backend: {name, version, server} | null, mode, document: {file, version} | null, coverage: {state, reasons}, elapsed_ms, truncated, cursor, data, fallback, notes}`
 
 - `version` is the first 16 hex digits of the SHA-256 of the bytes on disk.
-- `coverage.state` is `complete` or `partial`. Reasons: `text_only_matches`, `open_limit`, `outside_root`, `ignored_file`, `no_project_config`, `page_limit`, `position_mismatch`, `config_limit`, `dynamic_name` (the name is also in a string or a template), `no_declaration` (the file neither declares nor uses the name). `reasons` is empty only for `complete`, and for a state that is not `ok` or `empty`: there `reason` says why.
+- `coverage.state` is `complete` or `partial`. Reasons: `text_only_matches`, `open_limit`, `outside_root`, `ignored_file`, `no_project_config`, `page_limit`, `position_mismatch`, `config_limit`, `dynamic_name` (the name is also in a string or a template), `default_export` (a file names the module of a default export and has no confirmed use), `no_declaration` (the file neither declares nor uses the name). `reasons` is empty only for `complete`, and for a state that is not `ok` or `empty`: there `reason` says why.
 - `fallback` is present for each result except `ok` with the coverage `complete`: `{why, commands}` with `rg` and read commands that a user can run as they are. The commands name the file of the question, quoted, in each state, except a file outside the root.
 - A public line is a line of `rg`: it starts at 1 and ends at LF. The CR of a CRLF is not a column. A column starts at 1 and counts Unicode code points. The server counts UTF-16 units, or the unit that it names in `positionEncoding`, and its lines also end at CR, U+2028 and U+2029; Bee converts inside.
 - Text output has the same facts in fewer bytes. An agent reads it by default.
@@ -104,7 +104,9 @@ Each session start, of a leader, a worker and a verifier, gets at most 90 words 
 - **references** gives the locations by file and enclosing symbol. A location with no enclosing symbol is in the group `null`. Each location has a `kind`: `import`, `call`, `type`, `write` or `reference`, from the tokens around it. `reference` is the answer when it is not clear. Text matches of the name that the server did not confirm are in `data.unconfirmed`, by file with a count and the first lines. Files are opened in this order: the file of the question, then by path. `--save` writes `.bee/tmp/nav/evidence/<digest of the query and the versions>.json` with the session, the root, the branch, the `HEAD` commit and the result, so that another session of this worktree can read it.
 - **a loading project**: an answer counts only when the project of the file is loaded. Bee waits for the load inside `query_secs`, and gives `timeout` when the time ends. All pages of one query have the same `total`.
 - **the query limit**: `query_secs` counts for all requests of one command together, from the time that the backend is ready.
-- **a default export** can have another name in each file that imports it. When no project config lets the server follow it, the answer is `ok` with `no_project_config`, and never `empty`.
+- **a default export** can have another name in each file that imports it. A listed file that names the module in an import, and in which the server confirmed no use, makes the coverage `partial` with `default_export`, or `no_project_config` when the project has no config. The answer is then never `empty`, and the fallback also searches for the name of the module.
+- **each wait has an end**: a connect, a read, `stop` and the mode `off` end within the limits also when the backend process is frozen or its line is full. From the moment that a backend process exists, a record names it, so `stop` can end it.
+- **the fallback finds what git lists**: also a file that `.ignore` or `.rgignore` names.
 - **one read**: the version, the text and the positions of an answer come from the same bytes of an open file that Bee checked. Bee checks the open file, not only its path.
 - **another local name**: a use under a changed name (`import { x as y }`, `export { x as y }`) is a use. Bee accepts a location when the token there is the name, or a local name that such a clause of that file gives to it.
 - **the exact text** keeps the line ends of the file, so a CRLF file gives CRLF.
