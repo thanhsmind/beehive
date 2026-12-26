@@ -69,7 +69,6 @@ impl Project {
     fn branch(&self) {
         self.commit();
         git(&self.root, &["checkout", "-q", "-b", "work"]);
-        git(&self.root, &["update-ref", "refs/remotes/origin/work", "HEAD"]);
     }
 
     fn bee(&self, args: &[&str]) -> Output {
@@ -466,7 +465,6 @@ fn locked_on(project: Project) -> (Project, PathBuf) {
     git(&project.root, &["commit", "-q", "-m", "harness", "journeys"]);
     git(&project.root, &["checkout", "-q", "work"]);
     git(&project.root, &["rebase", "-q", "--autostash", "main"]);
-    git(&project.root, &["update-ref", "refs/remotes/origin/work", "HEAD"]);
     project.commit();
     let locked = project.bee(&["verdict", "plan", "lock", "--file", "../plan.json"]);
     assert!(locked.status.success(), "{}{}", String::from_utf8_lossy(&locked.stdout), String::from_utf8_lossy(&locked.stderr));

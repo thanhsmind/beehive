@@ -64,7 +64,6 @@ impl Project {
     fn branch(&self) {
         self.commit();
         self.git(&["checkout", "-q", "-b", "work"]);
-        self.git(&["update-ref", "refs/remotes/origin/work", "HEAD"]);
     }
 
     fn plan(&self, args: &[&str]) -> Value {

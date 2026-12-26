@@ -43,7 +43,6 @@ struct Project {
     _tmp: tempfile::TempDir,
     base: PathBuf,
     root: PathBuf,
-    work: PathBuf,
 }
 
 impl Project {
@@ -64,9 +63,15 @@ impl Project {
         git(&root, &["config", "user.name", "verifier"]);
         git(&root, &["add", "-A"]);
         git(&root, &["commit", "-q", "-m", "seed"]);
-        let work = base.join("work");
-        git(&root, &["worktree", "add", "-q", "-b", "work", work.to_str().unwrap()]);
-        Project { _tmp: tmp, base, root, work }
+        git(&root, &["checkout", "-q", "-b", "work"]);
+        Project { _tmp: tmp, base, root }
+    }
+
+    fn split(&self) -> PathBuf {
+        let work = self.base.join("work");
+        git(&self.root, &["checkout", "-q", "main"]);
+        git(&self.root, &["worktree", "add", "-q", "-B", "work", work.to_str().unwrap()]);
+        work
     }
 
     fn observed() -> Project {
@@ -205,7 +210,7 @@ fn times_in_history(verdict: &Value, run_id: &str) -> usize {
 #[test]
 fn the_right_build_with_another_criteria_revision_is_unverified() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     let old_run = p.run(&a, PASS_BOTH);
     let mut changed = plan();
     changed["criteria"][0]["text"] = json!("The first result is right and there is only one");
@@ -231,7 +236,7 @@ fn the_right_build_with_another_criteria_revision_is_unverified() {
 #[test]
 fn a_real_run_from_an_unregistered_executor_is_unverified() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let run = p.run(&a, PASS_BOTH);
     for executor in ["runner:other", "runner:bee-acceptance-2", "bee-test", "reviewer"] {
@@ -249,7 +254,7 @@ fn a_real_run_from_an_unregistered_executor_is_unverified() {
 #[test]
 fn a_failure_beside_a_gap_is_rejected_and_lists_both() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, &[("one", "fail")]);
     let verdict = p.decide();
@@ -261,7 +266,7 @@ fn a_failure_beside_a_gap_is_rejected_and_lists_both() {
     let mut two_cases = plan();
     two_cases["criteria"][0]["cases"] = json!(["one", "three"]);
     p.lock(&two_cases);
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, &[("three", "skip"), ("one", "fail"), ("two", "pass")]);
     expect(&p.decide(), "rejected", &["case_failed", "case_skipped"]);
@@ -276,7 +281,7 @@ fn a_gap_with_no_failure_beside_it_is_unverified() {
         ("zero cases", &[], "case_not_run", "missing"),
     ];
     for (what, outcomes, reason, second) in gaps {
-        let sha = build(&p.work, what);
+        let sha = build(&p.root, what);
         p.submit(&sha);
         p.run(&sha, outcomes);
         let verdict = p.decide();
@@ -284,7 +289,7 @@ fn a_gap_with_no_failure_beside_it_is_unverified() {
         assert_eq!(reasons(&verdict), [reason], "{what}: {verdict:#}");
         assert_eq!((outcome(&verdict, "AC-01"), outcome(&verdict, "AC-02")), ("missing", second), "{what}: {verdict:#}");
     }
-    let whole = build(&p.work, "whole");
+    let whole = build(&p.root, "whole");
     p.submit(&whole);
     p.run(&whole, PASS_BOTH);
     expect(&p.decide(), "verified", &[]);
@@ -293,7 +298,7 @@ fn a_gap_with_no_failure_beside_it_is_unverified() {
 #[test]
 fn a_run_that_is_sent_again_counts_once() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let run = p.run(&a, FIRST_FAILS);
     expect(&p.check(&p.request("first", &a, &run)), "rejected", &["case_failed"]);
@@ -312,11 +317,11 @@ fn a_run_that_is_sent_again_counts_once() {
 #[test]
 fn an_event_id_that_was_used_for_an_old_build_does_not_judge_the_new_one() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let run_a = p.run(&a, PASS_BOTH);
     expect(&p.check(&p.request("event", &a, &run_a)), "verified", &[]);
-    let b = build(&p.work, "b");
+    let b = build(&p.root, "b");
     p.submit(&b);
     let run_b = p.run(&b, PASS_BOTH);
 
@@ -335,7 +340,7 @@ fn an_event_id_that_was_used_for_an_old_build_does_not_judge_the_new_one() {
 #[test]
 fn a_run_record_that_was_edited_never_verifies() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let run = p.run(&a, FIRST_FAILS);
     let record = std::fs::read_to_string(p.record(&run)).unwrap();
@@ -350,7 +355,7 @@ fn a_run_record_that_was_edited_never_verifies() {
 fn a_verdict_falls_when_its_run_record_changes_or_goes() {
     for (reason, remove) in [("run_record_changed", false), ("run_record_missing", true)] {
         let p = Project::observed();
-        let a = build(&p.work, "a");
+        let a = build(&p.root, "a");
         p.submit(&a);
         let run = p.run(&a, PASS_BOTH);
         expect(&p.decide(), "verified", &[]);
@@ -369,7 +374,7 @@ fn a_verdict_falls_when_its_run_record_changes_or_goes() {
 fn an_unstable_case_stays_unverified_until_the_files_of_the_build_change() {
     for order in [[FIRST_FAILS, PASS_BOTH], [PASS_BOTH, FIRST_FAILS]] {
         let p = Project::observed();
-        let a = build(&p.work, "a");
+        let a = build(&p.root, "a");
         p.submit(&a);
         let runs = order.map(|outcomes| p.run(&a, outcomes));
         let verdict = p.decide();
@@ -378,12 +383,12 @@ fn an_unstable_case_stays_unverified_until_the_files_of_the_build_change() {
             assert_eq!(times_in_history(&verdict, run), 1, "{verdict:#}");
         }
 
-        let same_files = empty_commit(&p.work);
+        let same_files = empty_commit(&p.root);
         p.submit(&same_files);
         p.run(&same_files, PASS_BOTH);
         expect(&p.decide(), "unverified", &["unstable_result"]);
 
-        let repaired = build(&p.work, "b");
+        let repaired = build(&p.root, "b");
         p.submit(&repaired);
         p.run(&repaired, PASS_BOTH);
         expect(&p.decide(), "verified", &[]);
@@ -396,7 +401,7 @@ fn a_journey_that_passes_its_time_limit_is_stopped_and_proves_nothing() {
     let mut short = plan();
     short["journeys"][0]["timeout_secs"] = json!(1);
     p.lock(&short);
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let survivor = p.base.join("survivor");
     let then = format!("(sleep 4; touch '{}') & sleep 60", survivor.display());
@@ -405,7 +410,7 @@ fn a_journey_that_passes_its_time_limit_is_stopped_and_proves_nothing() {
     assert!(start.elapsed() < Duration::from_secs(30), "the run waited {:?}", start.elapsed());
     assert_eq!(run["journeys"][0]["timed_out"], true, "{run:#}");
     expect(&p.decide(), "unverified", &["runner_timeout"]);
-    assert_eq!(git(&p.root, &["worktree", "list"]).lines().count(), 2);
+    assert_eq!(git(&p.root, &["worktree", "list"]).lines().count(), 1);
     std::thread::sleep(Duration::from_secs(6).saturating_sub(start.elapsed()));
     assert!(!survivor.exists(), "a child of the journey outlived the time limit");
 }
@@ -413,7 +418,7 @@ fn a_journey_that_passes_its_time_limit_is_stopped_and_proves_nothing() {
 #[test]
 fn evidence_that_leaves_its_folder_is_never_stored() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let outside = p.base.join("outside.txt");
     std::fs::write(&outside, "text-of-another-place").unwrap();
@@ -443,7 +448,7 @@ fn a_pass_that_names_evidence_that_was_not_kept_does_not_count() {
         ("an entry that is not a path", json!(["note.txt", 7])),
     ] {
         let p = Project::observed();
-        let a = build(&p.work, "a");
+        let a = build(&p.root, "a");
         p.submit(&a);
         let mut first = line("one", "pass");
         first["evidence"] = evidence.clone();
@@ -455,14 +460,14 @@ fn a_pass_that_names_evidence_that_was_not_kept_does_not_count() {
         assert_eq!(outcome(&verdict, "AC-02"), "pass", "{what}: {verdict:#}");
         expect(&p.check(&p.request("sent-by-hand", &a, run["run_id"].as_str().unwrap())), "unverified", &["dangling_evidence"]);
 
-        let b = build(&p.work, "b");
+        let b = build(&p.root, "b");
         p.submit(&b);
         let mut failed = line("one", "fail");
         failed["evidence"] = evidence;
         p.run_with(&b, &[failed, line("two", "pass")], "");
         expect(&p.decide(), "rejected", &["case_failed"]);
 
-        let c = build(&p.work, "c");
+        let c = build(&p.root, "c");
         p.submit(&c);
         p.run(&c, PASS_BOTH);
         expect(&p.decide(), "verified", &[]);
@@ -482,6 +487,7 @@ fn refused_merge(p: &Project, head: &str) -> String {
 #[test]
 fn enforce_merges_only_a_head_that_has_its_own_verified_verdict() {
     let p = Project::new("enforce");
+    git(&p.root, &["checkout", "-q", "main"]);
     let (code, text) = p.text(&p.root, &["worktree", "new", "--feature", "demo"]);
     assert_eq!(code, 0, "{text}");
     let tree = p.base.join("repo--wt--demo");
@@ -574,7 +580,7 @@ fn a_pass_that_shows_no_result_or_read_back_or_reset_does_not_count() {
     let mut write = plan();
     write["criteria"][0]["read_back"] = json!(true);
     p.lock(&write);
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let mut bare = line("two", "pass");
     bare["evidence"] = json!(["empty.txt"]);
@@ -582,14 +588,14 @@ fn a_pass_that_shows_no_result_or_read_back_or_reset_does_not_count() {
     p.run_with(&a, &[line("one", "pass"), bare], then);
     expect(&p.decide(), "unverified", &["case_no_evidence", "read_back_missing"]);
 
-    let b = build(&p.work, "b");
+    let b = build(&p.root, "b");
     p.submit(&b);
     let mut same = line("one", "pass");
     same["read_back"] = json!("note.txt");
     p.run_with(&b, &[same.clone(), line("two", "pass")], "");
     expect(&p.decide(), "unverified", &["read_back_missing"]);
 
-    let c = build(&p.work, "c");
+    let c = build(&p.root, "c");
     p.submit(&c);
     same["read_back"] = json!("view.txt");
     let reset = json!({"reset": "failed", "after": "one", "reason": "the row stayed"});
@@ -605,9 +611,9 @@ fn a_pass_that_shows_no_result_or_read_back_or_reset_does_not_count() {
 fn an_entry_point_that_did_not_run_and_a_file_that_was_not_planned_are_named() {
     let p = Project::new("observe");
     p.lock(&two_entry_points());
-    std::fs::write(p.work.join("extra.txt"), "x").unwrap();
-    git(&p.work, &["add", "extra.txt"]);
-    let a = build(&p.work, "a");
+    std::fs::write(p.root.join("extra.txt"), "x").unwrap();
+    git(&p.root, &["add", "extra.txt"]);
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, &[("one", "pass")]);
     let verdict = p.decide();
@@ -618,7 +624,7 @@ fn an_entry_point_that_did_not_run_and_a_file_that_was_not_planned_are_named() {
     let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
     assert!(report.contains("demo@detail (missing") && report.contains("extra.txt"), "{report}");
 
-    let b = build(&p.work, "b");
+    let b = build(&p.root, "b");
     p.submit(&b);
     p.run(&b, FIRST_FAILS);
     expect(&p.decide(), "rejected", &["case_failed", "scope_not_planned"]);
@@ -633,23 +639,23 @@ fn a_build_on_a_branch_older_than_the_locked_head_is_judged_by_its_own_changes()
     git(&p.root, &["commit", "-q", "-m", "main moved"]);
     p.lock(&plan());
 
-    git(&p.work, &["checkout", "-q", "-b", "old", &seed]);
-    let a = build(&p.work, "a");
+    git(&p.root, &["checkout", "-q", "-b", "old", &seed]);
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, PASS_BOTH);
     expect(&p.decide(), "verified", &[]);
 
-    std::fs::write(p.work.join("main.txt"), "from main").unwrap();
-    git(&p.work, &["add", "main.txt"]);
-    let same = build(&p.work, "b");
+    std::fs::write(p.root.join("main.txt"), "from main").unwrap();
+    git(&p.root, &["add", "main.txt"]);
+    let same = build(&p.root, "b");
     p.submit(&same);
     p.run(&same, PASS_BOTH);
     let verdict = p.decide();
     expect(&verdict, "unverified", &["scope_not_planned"]);
     assert_eq!(verdict["unplanned_files"], json!(["main.txt"]), "{verdict:#}");
 
-    git(&p.work, &["checkout", "-q", "--orphan", "lone"]);
-    let lone = build(&p.work, "c");
+    git(&p.root, &["checkout", "-q", "--orphan", "lone"]);
+    let lone = build(&p.root, "c");
     for unreadable in [&seed, &lone] {
         p.submit(unreadable);
         p.run(unreadable, PASS_BOTH);
@@ -660,19 +666,23 @@ fn a_build_on_a_branch_older_than_the_locked_head_is_judged_by_its_own_changes()
 #[test]
 fn a_build_on_branches_that_merged_each_other_hides_no_file_of_the_branch() {
     let p = Project::new("observe");
-    git(&p.work, &["checkout", "-q", "-b", "old"]);
-    let commit = |dir: &Path, name: &str| {
-        std::fs::write(dir.join(name), name).unwrap();
-        git(dir, &["add", name]);
-        git(dir, &["commit", "-q", "-m", name]);
-        git(dir, &["rev-parse", "HEAD"])
+    git(&p.root, &["checkout", "-q", "main"]);
+    git(&p.root, &["branch", "old"]);
+    let commit = |name: &str| {
+        std::fs::write(p.root.join(name), name).unwrap();
+        git(&p.root, &["add", name]);
+        git(&p.root, &["commit", "-q", "-m", name]);
+        git(&p.root, &["rev-parse", "HEAD"])
     };
-    let main_only = commit(&p.root, "main.txt");
-    commit(&p.work, "extra.txt");
+    let main_only = commit("main.txt");
+    git(&p.root, &["checkout", "-q", "old"]);
+    commit("extra.txt");
+    git(&p.root, &["checkout", "-q", "main"]);
     git(&p.root, &["merge", "-q", "--no-edit", "old"]);
     p.lock(&plan());
-    git(&p.work, &["merge", "-q", "--no-edit", &main_only]);
-    let crossed = git(&p.work, &["rev-parse", "HEAD"]);
+    git(&p.root, &["checkout", "-q", "old"]);
+    git(&p.root, &["merge", "-q", "--no-edit", &main_only]);
+    let crossed = git(&p.root, &["rev-parse", "HEAD"]);
     p.submit(&crossed);
     p.run(&crossed, PASS_BOTH);
     let verdict = p.decide();
@@ -683,7 +693,7 @@ fn a_build_on_branches_that_merged_each_other_hides_no_file_of_the_branch() {
 #[test]
 fn a_lock_that_only_adds_needs_no_approval_and_keeps_the_history_of_the_build() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, FIRST_FAILS);
 
@@ -710,7 +720,7 @@ fn a_name_on_a_lock_after_a_submit_verifies_nothing_without_the_user() {
         p.ok(&[&["plan", "lock", "--file", &file, "--reason", "r", "--approved-by", "owner"], more].concat())
     };
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, PASS_BOTH);
     let mut weaker = plan();
@@ -732,7 +742,7 @@ fn a_name_on_a_lock_after_a_submit_verifies_nothing_without_the_user() {
         })
         .collect();
     std::fs::write(events, without_base).unwrap();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, PASS_BOTH);
     named(&p, &plan(), &["--base", &seed]);
@@ -786,7 +796,7 @@ fn a_new_lock_accounts_for_each_way_to_reach_the_feature() {
 #[test]
 fn a_pass_from_an_older_policy_must_run_again() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, PASS_BOTH);
     let verdict = p.decide();
@@ -819,7 +829,7 @@ fn configure(p: &Project, limits: Value) {
 }
 
 fn checkouts(p: &Project) -> usize {
-    git(&p.root, &["worktree", "list", "--porcelain"]).lines().filter(|l| l.starts_with("worktree ") && !l.ends_with("/work")).count()
+    git(&p.root, &["worktree", "list", "--porcelain"]).lines().filter(|l| l.starts_with("worktree ")).count()
 }
 
 fn running(pid: &str) -> bool {
@@ -869,7 +879,7 @@ fn refused(p: &Project, args: &[&str], kind: &str) {
 #[test]
 fn a_killed_run_is_reclaimed_only_by_its_owner_record_and_marker() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     let mut live = start_long_run(&p, &a);
     let id = live.run_id.clone();
     let reclaim = ["reclaim", "--run-id", id.as_str()];
@@ -910,7 +920,7 @@ fn a_killed_run_is_reclaimed_only_by_its_owner_record_and_marker() {
 #[test]
 fn the_next_run_sweeps_a_dead_run_and_max_runs_counts_the_live_ones() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     configure(&p, json!({"max_runs": 1}));
     let mut live = start_long_run(&p, &a);
     refused(&p, &["run", "--request-id", "req-1", "--revision", &a], "too_many_runs");
@@ -926,7 +936,7 @@ fn the_next_run_sweeps_a_dead_run_and_max_runs_counts_the_live_ones() {
 #[cfg(target_os = "linux")]
 fn a_live_run_is_known_by_its_lock_and_not_by_the_process_table() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     configure(&p, json!({"max_runs": 1}));
     let mut live = start_long_run(&p, &a);
     let id = live.run_id.clone();
@@ -965,7 +975,7 @@ fn a_live_run_is_known_by_its_lock_and_not_by_the_process_table() {
 #[test]
 fn a_run_is_measured_and_held_only_to_the_limits_of_the_config() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let lines = [line("one", "pass"), line("two", "pass")];
     let temp = p.base.join("tmpdir.txt");
@@ -1009,7 +1019,7 @@ fn a_run_is_measured_and_held_only_to_the_limits_of_the_config() {
 #[test]
 fn a_folder_that_stays_is_named_and_no_case_of_the_run_passes() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let kept = p.base.join("kept.txt");
     let lines = [line("one", "pass"), line("two", "pass")];
@@ -1031,6 +1041,7 @@ fn a_folder_that_stays_is_named_and_no_case_of_the_run_passes() {
 #[test]
 fn a_changed_submodule_is_named_whatever_the_git_settings_say() {
     let p = Project::new("observe");
+    git(&p.root, &["checkout", "-q", "main"]);
     let pin = |sha: &str| {
         git(&p.root, &["update-index", "--add", "--cacheinfo", &format!("160000,{sha},mod")]);
     };
@@ -1041,10 +1052,10 @@ fn a_changed_submodule_is_named_whatever_the_git_settings_say() {
     pin(&first);
     git(&p.root, &["commit", "-q", "-m", "a submodule"]);
     git(&p.root, &["config", "diff.ignoreSubmodules", "all"]);
-    git(&p.work, &["merge", "-q", "--ff-only", "main"]);
+    git(&p.root, &["checkout", "-q", "-B", "work"]);
     p.lock(&plan());
-    git(&p.work, &["update-index", "--add", "--cacheinfo", &format!("160000,{},mod", git(&p.root, &["rev-parse", "HEAD"]))]);
-    let a = build(&p.work, "a");
+    pin(&git(&p.root, &["rev-parse", "HEAD"]));
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, PASS_BOTH);
     let verdict = p.decide();
@@ -1076,7 +1087,7 @@ fn a_new_lock_refuses_artifact_proof_that_no_run_is_read_for() {
 #[test]
 fn a_pass_whose_kept_evidence_is_changed_or_gone_is_missing_and_a_failure_stays() {
     let p = Project::observed();
-    let a = build(&p.work, "a");
+    let a = build(&p.root, "a");
     p.submit(&a);
     let run = p.run(&a, PASS_BOTH);
     let stored = p.decide();
@@ -1093,7 +1104,7 @@ fn a_pass_whose_kept_evidence_is_changed_or_gone_is_missing_and_a_failure_stays(
     let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
     assert!(report.contains("Run the journeys again"), "{report}");
 
-    let b = build(&p.work, "b");
+    let b = build(&p.root, "b");
     p.submit(&b);
     let mut second = line("two", "pass");
     second["read_back"] = json!("view.txt");
@@ -1106,7 +1117,7 @@ fn a_pass_whose_kept_evidence_is_changed_or_gone_is_missing_and_a_failure_stays(
     expect(&shown, "unverified", &["dangling_evidence"]);
     assert_eq!((outcome(&shown, "AC-01"), outcome(&shown, "AC-02")), ("pass", "missing"), "{shown:#}");
 
-    let c = build(&p.work, "c");
+    let c = build(&p.root, "c");
     p.submit(&c);
     p.run(&c, FIRST_FAILS);
     let failed = p.decide();
@@ -1121,9 +1132,9 @@ fn a_pass_whose_kept_evidence_is_changed_or_gone_is_missing_and_a_failure_stays(
 #[test]
 fn a_harness_file_that_replaced_a_file_of_the_build_is_named() {
     let p = Project::observed();
-    std::fs::write(p.work.join("journeys/replay.sh"), "exit 1\n").unwrap();
-    git(&p.work, &["add", "journeys/replay.sh"]);
-    let a = build(&p.work, "a");
+    std::fs::write(p.root.join("journeys/replay.sh"), "exit 1\n").unwrap();
+    git(&p.root, &["add", "journeys/replay.sh"]);
+    let a = build(&p.root, "a");
     p.submit(&a);
     p.run(&a, PASS_BOTH);
     let verdict = p.decide();
@@ -1138,28 +1149,28 @@ fn a_base_check_that_failed_before_the_decision_leaves_the_verdict_after_it() {
     let map = |project: &Project, word: &str| {
         let checks = json!([{"id": "value", "method": "command", "run": "cat app.txt", "expect": [{"contains": word}], "cost": {"secs": 2, "starts": []}}]);
         let block = json!({"paths": ["app.txt"], "behaviors": [{"id": "send", "line": "Send button", "risk": "low", "checks": checks}]});
-        let dir = if word == "seed" { &project.root } else { &project.work };
-        let pages = dir.join(".bee/verify/verify-app/features");
+        let pages = project.root.join(".bee/verify/verify-app/features");
         std::fs::create_dir_all(&pages).unwrap();
         std::fs::write(pages.join("api.md"), format!("# Api\n\n## How to get to it\n\n- Send button\n\n```json bee-map\n{block}\n```\n")).unwrap();
-        git(dir, &["add", "-A"]);
-        git(dir, &["commit", "-q", "--allow-empty", "-m", word]);
+        git(&project.root, &["add", "-A"]);
+        git(&project.root, &["commit", "-q", "--allow-empty", "-m", word]);
     };
     let project = Project::new("observe");
     std::fs::write(project.root.join(".gitignore"), ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n").unwrap();
+    git(&project.root, &["checkout", "-q", "main"]);
     map(&project, "seed");
     let base = git(&project.root, &["rev-parse", "HEAD"]);
-    git(&project.work, &["merge", "-q", "--ff-only", "main"]);
+    git(&project.root, &["checkout", "-q", "-B", "work"]);
     let mut scoped = plan();
     scoped["scope"][0]["paths"].as_array_mut().unwrap().push(json!(".bee/verify/**"));
     project.lock(&scoped);
     map(&project, "next");
-    let sha = build(&project.work, "next");
+    let sha = build(&project.root, "next");
     project.submit(&sha);
     project.run(&sha, PASS_BOTH);
     let affected = |project: &Project| {
         let args = ["verify", "affected", "--json", "--fresh", "--base", &base, "--with-full-tests", "no test map"];
-        project.json(project.command(&project.work, &args).output().unwrap(), "verify affected").1
+        project.json(project.command(&project.root, &args).output().unwrap(), "verify affected").1
     };
     let held = affected(&project);
     assert_eq!(held["conclusion"], "rejected", "{held}");
@@ -1192,12 +1203,13 @@ fn mapped(dir: &Path, word: &str) {
     git(dir, &["commit", "-q", "--allow-empty", "-m", word]);
 }
 
-fn mapped_project(mode: &str) -> Project {
+fn mapped_project(mode: &str) -> (Project, PathBuf) {
     let p = Project::new(mode);
+    git(&p.root, &["checkout", "-q", "main"]);
     std::fs::write(p.root.join(".gitignore"), ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n").unwrap();
     mapped(&p.root, "seed");
-    git(&p.work, &["merge", "-q", "--ff-only", "main"]);
-    p
+    let work = p.split();
+    (p, work)
 }
 
 fn map_plan() -> Value {
@@ -1219,7 +1231,7 @@ fn duties(verdict: &Value) -> Vec<String> {
 #[test]
 fn a_base_that_holds_a_weaker_map_takes_no_duty_of_main_away() {
     for late in [false, true] {
-        let p = mapped_project("enforce");
+        let (p, _) = mapped_project("enforce");
         let (code, text) = p.text(&p.root, &["worktree", "new", "--feature", "demo"]);
         assert_eq!(code, 0, "{text}");
         let tree = p.base.join("repo--wt--demo");
@@ -1251,17 +1263,17 @@ fn a_base_that_holds_a_weaker_map_takes_no_duty_of_main_away() {
 
 #[test]
 fn a_passed_check_of_another_base_counts_for_no_duty_of_main() {
-    let p = mapped_project("observe");
+    let (p, work) = mapped_project("observe");
     let mut scoped = map_plan();
     scoped["scope"][0]["paths"].as_array_mut().unwrap().push(json!("app.txt"));
     p.lock(&scoped);
-    mapped(&p.work, "br");
-    let other = git(&p.work, &["rev-parse", "HEAD"]);
-    mapped(&p.work, "bro");
-    let broken = build(&p.work, "broken");
+    mapped(&work, "br");
+    let other = git(&work, &["rev-parse", "HEAD"]);
+    mapped(&work, "bro");
+    let broken = build(&work, "broken");
     p.submit(&broken);
     p.run(&broken, PASS_BOTH);
-    let report = affected(&p, &p.work, &other);
+    let report = affected(&p, &work, &other);
     assert_eq!(report["conclusion"], "rejected", "{report}");
     assert!(duties(&p.decide()).contains(&"value@base failed".to_string()));
 
@@ -1283,7 +1295,7 @@ fn a_passed_check_of_another_base_counts_for_no_duty_of_main() {
 
 #[test]
 fn a_main_that_went_on_gives_no_loss_and_a_verdict_stays_after_its_merge() {
-    let p = mapped_project("enforce");
+    let (p, _) = mapped_project("enforce");
     let (code, text) = p.text(&p.root, &["worktree", "new", "--feature", "demo"]);
     assert_eq!(code, 0, "{text}");
     let tree = p.base.join("repo--wt--demo");
@@ -1311,6 +1323,7 @@ fn a_main_that_went_on_gives_no_loss_and_a_verdict_stays_after_its_merge() {
 #[test]
 fn a_build_with_no_trusted_base_is_unverified_and_says_why() {
     let p = Project::new("observe");
+    git(&p.root, &["checkout", "-q", "main"]);
     p.lock(&plan());
     let a = build(&p.root, "a");
     p.submit(&a);
@@ -1335,20 +1348,25 @@ fn judged(p: &Project, sha: &str) -> Value {
 #[test]
 fn a_detached_main_checkout_is_the_target_at_its_commit() {
     let p = Project::new("observe");
+    let work = p.split();
     git(&p.root, &["checkout", "-q", "--detach"]);
     p.lock(&plan());
-    let a = build(&p.work, "a");
+    let a = build(&work, "a");
     expect(&judged(&p, &a), "verified", &[]);
     git(&p.root, &["checkout", "-q", "--detach", &a]);
     expect(&p.decide(), "verified", &[]);
     let b = build(&p.root, "b");
-    expect(&judged(&p, &b), "unverified", &["target_unreadable"]);
+    expect(&judged(&p, &b), "verified", &[]);
+    let c = build(&p.root, "c");
+    git(&p.root, &["branch", "-f", "main", &c]);
+    expect(&judged(&p, &c), "unverified", &["target_unreadable"]);
 }
 
 #[test]
 fn a_shallow_clone_without_the_branch_point_is_unverified() {
     let whole = Project::new("observe");
-    build(&whole.work, "a");
+    build(&whole.root, "a");
+    git(&whole.root, &["checkout", "-q", "main"]);
     std::fs::write(whole.root.join("other.txt"), "x").unwrap();
     git(&whole.root, &["add", "other.txt"]);
     git(&whole.root, &["commit", "-q", "-m", "main moved"]);
@@ -1363,4 +1381,69 @@ fn a_shallow_clone_without_the_branch_point_is_unverified() {
         let sha = git(&p.root, &["rev-parse", "origin/work"]);
         expect(&judged(&p, &sha), verification, wanted);
     }
+}
+
+#[test]
+fn a_pushed_weak_branch_is_no_base_of_the_build() {
+    let p = Project::new("observe");
+    std::fs::write(p.root.join(".gitignore"), ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n").unwrap();
+    git(&p.root, &["checkout", "-q", "main"]);
+    mapped(&p.root, "seed");
+    let remote = p.base.join("remote.git");
+    git(&p.base, &["init", "-q", "--bare", remote.to_str().unwrap()]);
+    git(&p.root, &["remote", "add", "origin", remote.to_str().unwrap()]);
+    git(&p.root, &["push", "-q", "origin", "main"]);
+    git(&p.root, &["checkout", "-q", "-b", "x"]);
+    mapped(&p.root, "bro");
+    git(&p.root, &["push", "-q", "origin", "x"]);
+    let weak = git(&p.root, &["rev-parse", "HEAD"]);
+    p.lock(&map_plan());
+    let broken = build(&p.root, "broken");
+    let verdict = judged(&p, &broken);
+    let submitted = std::fs::read_to_string(p.root.join(".bee/verdict-events.jsonl")).unwrap();
+    let from_main = submitted.contains(&format!("\"trusted_base\":[\"{}\"]", git(&p.root, &["rev-parse", "main"])));
+    let report = affected(&p, &p.root, &weak);
+    let after = p.decide();
+    assert_eq!((from_main, duties(&verdict), report["conclusion"].as_str(), after["verification"].as_str()), (true, vec!["value missing".to_string(), "value@base missing".to_string()], Some("rejected"), Some("rejected")), "{report}");
+}
+
+#[test]
+fn one_checkout_is_judged_against_the_default_branch_of_the_repository() {
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    expect(&judged(&p, &a), "verified", &[]);
+
+    let p = Project::new("observe");
+    git(&p.root, &["checkout", "-q", "main"]);
+    git(&p.root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    p.lock(&plan());
+    let b = build(&p.root, "b");
+    expect(&judged(&p, &b), "verified", &[]);
+    git(&p.root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    let c = build(&p.root, "c");
+    expect(&judged(&p, &c), "unverified", &["target_unreadable"]);
+
+    let p = Project::observed();
+    git(&p.root, &["branch", "-m", "main", "trunk"]);
+    let d = build(&p.root, "d");
+    expect(&judged(&p, &d), "unverified", &["target_unreadable"]);
+    git(&p.root, &["update-ref", "refs/remotes/origin/trunk", "trunk"]);
+    git(&p.root, &["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk"]);
+    expect(&p.decide(), "verified", &[]);
+}
+
+#[test]
+fn a_base_recorded_on_a_weak_commit_is_joined_with_the_base_of_the_default_branch() {
+    let (p, _) = mapped_project("observe");
+    git(&p.root, &["checkout", "-q", "-b", "x"]);
+    mapped(&p.root, "bro");
+    let tree = p.base.join("tree");
+    git(&p.root, &["worktree", "add", "-q", "-b", "y", tree.to_str().unwrap()]);
+    p.lock(&map_plan());
+    let broken = build(&tree, "broken");
+    let before = judged(&p, &broken);
+    assert_eq!(duties(&before), ["value missing"], "{before:#}");
+    git(&p.root, &["merge", "-q", "--ff-only", "y"]);
+    let after = p.decide();
+    assert_eq!(duties(&after), ["value missing", "value@base missing"], "{after:#}");
 }

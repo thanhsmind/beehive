@@ -454,7 +454,9 @@ An edit that removes or changes a `required` item does not lower the duty of the
 same change: `bee verify` keeps the item of the base and reports
 `map_weakened`, until the change is in the base. No flag drops the kept duty.
 `bee verify affected` and `full` also keep each duty of the trusted base: the
-merge base of the build and HEAD of the main checkout. `--base` only adds to it.
+merge base of the build and HEAD of the main checkout, which is the branch a
+merge goes to. When that checkout already holds the build, bee uses the default
+branch (`origin/HEAD`, else main, else master). `--base` only adds to it.
 Without a trusted base the conclusion is `unverified` with `target_unreadable`.
 `--accept-map-change "<reason>" --approved-by <name>` of `bee verify affected`
 records a claim in the reasons of the report and approves nothing, because a

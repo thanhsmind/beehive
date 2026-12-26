@@ -50,10 +50,17 @@ fn recorded(main: &Path, candidate: &str) -> Vec<String> {
     bases.into_iter().collect()
 }
 
-fn remote(main: &Path, branch: &str, candidate: &str) -> Option<Vec<String>> {
-    let upstream = line(main, &["rev-parse", "--symbolic-full-name", &format!("{branch}@{{upstream}}")]).filter(|name| name.starts_with("refs/remotes/"));
-    let tracking = commit_of(main, &upstream.unwrap_or_else(|| format!("refs/remotes/origin/{branch}")))?;
-    outside(main, &tracking, candidate)
+fn default_branch(main: &Path) -> Option<String> {
+    let named = line(main, &["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]).and_then(|name| name.strip_prefix("refs/remotes/origin/").map(str::to_string));
+    named.or_else(|| {
+        let there = |name: &&str| [format!("refs/remotes/origin/{name}"), format!("refs/heads/{name}")].iter().any(|full| commit_of(main, full).is_some());
+        ["main", "master"].into_iter().find(there).map(str::to_string)
+    })
+}
+
+fn from_default(main: &Path, candidate: &str) -> Option<Vec<String>> {
+    let name = default_branch(main)?;
+    [format!("refs/remotes/origin/{name}"), format!("refs/heads/{name}")].iter().find_map(|full| outside(main, &commit_of(main, full)?, candidate))
 }
 
 pub(crate) fn of(root: &Path, candidate: &str) -> Trusted {
@@ -70,10 +77,14 @@ pub(crate) fn of(root: &Path, candidate: &str) -> Trusted {
         (Some(head), Some(candidate)) => match forks(&main, head, &candidate) {
             None => Err(format!("git finds no common commit of the build and {target}; in a shallow clone run git fetch --unshallow")),
             Some(found) if !found.contains(&candidate) => Ok(found),
-            Some(_) => Some(recorded(&main, &candidate))
-                .filter(|bases| !bases.is_empty())
-                .or_else(|| branch.as_deref().and_then(|branch| remote(&main, branch, &candidate)))
-                .ok_or_else(|| format!("the build is already in {target}, no earlier submit or decide recorded its base, and no remote-tracking branch of it lacks the build; build on a branch in its own worktree, leave the main checkout on {target}, then submit again")),
+            Some(_) => {
+                let bases: BTreeSet<String> = recorded(&main, &candidate).into_iter().chain(from_default(&main, &candidate).unwrap_or_default()).collect();
+                if bases.is_empty() {
+                    Err(format!("the build is already in {target}, no earlier submit or decide recorded its base, and the default branch of the repository, local or remote-tracking, has no commit that lacks the build; commit on a branch that is not the default branch, or build in a worktree and leave the main checkout on {target}, then submit again"))
+                } else {
+                    Ok(bases.into_iter().collect())
+                }
+            }
         },
     };
     Trusted { branch, commit, bases }

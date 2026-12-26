@@ -20,7 +20,6 @@ fn project(config: &str) -> Project {
     project.write(".bee/state.json", &json!({"phase": "swarming", "feature": "fx", "approved_gates": {"context": true, "shape": true, "execution": true, "review": false}}).to_string());
     project.commit();
     project.git(&["checkout", "-q", "-b", "work"]);
-    project.git(&["update-ref", "refs/remotes/origin/work", "HEAD"]);
     ok(&project, &["state", "route", "--set", "--class", "feature", "--lane", "tiny", "--flags", "", "--files", "1"]);
     project
 }
