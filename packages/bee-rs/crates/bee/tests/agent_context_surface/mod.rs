@@ -223,6 +223,36 @@ fn section_pointer_problems(short: &str, detail: &str) -> Vec<String> {
     problems
 }
 
+fn root_citations(text: &str) -> Vec<String> {
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut names = Vec::new();
+    for (start, mark) in flat.match_indices("AGENTS.md") {
+        let rest = &flat[start + mark.len()..];
+        let rest = rest.strip_prefix('`').unwrap_or(rest);
+        let mut list = rest.strip_prefix(" (").or_else(|| rest.strip_prefix(", "));
+        while let Some((name, tail)) = list.and_then(|item| item.strip_prefix('"')).and_then(|item| item.split_once('"')) {
+            names.push(name.to_string());
+            list = tail.strip_prefix(", ");
+        }
+    }
+    names
+}
+
+fn dead_root_citation_problems(files: &[(String, String)], root: &str) -> Vec<String> {
+    let root = root.split_whitespace().collect::<Vec<_>>().join(" ");
+    files
+        .iter()
+        .flat_map(|(path, text)| root_citations(text).into_iter().map(move |name| (path, name)))
+        .filter(|(_, name)| !root.contains(name.as_str()))
+        .map(|(path, name)| format!("{path}: cites AGENTS.md for {name:?}, which AGENTS.md does not have"))
+        .collect()
+}
+
+fn cites_the_root(path: &str) -> bool {
+    path == "packages/bee/LEADER.md"
+        || ["packages/bee/prompts/", "packages/bee/playbooks/", "skills/", "expertise/"].iter().any(|tree| path.starts_with(tree))
+}
+
 fn leader_texts() -> (String, String) {
     let read = |path: &str| std::fs::read_to_string(repo_root().join(path)).unwrap_or_else(|error| panic!("{path}: {error}"));
     (read("packages/bee/LEADER.md"), read("packages/bee/playbooks/leader-detail.md"))
@@ -346,4 +376,27 @@ fn a_dead_pointer_and_an_unreachable_section_are_reported() {
     assert_eq!(problems.len(), 3, "{problems:#?}");
     assert!(problems[0].ends_with("\u{a7} Gone."), "{problems:#?}");
     assert!(problems[1].ends_with(": Two") && problems[2].ends_with(": Orphan"), "{problems:#?}");
+}
+
+#[test]
+fn every_quoted_root_citation_is_in_agents_md() {
+    let files: Vec<(String, String)> = tracked_files()
+        .into_iter()
+        .filter(|path| cites_the_root(path))
+        .filter_map(|path| std::fs::read_to_string(repo_root().join(&path)).ok().map(|text| (path, text)))
+        .collect();
+    let root = std::fs::read_to_string(repo_root().join("AGENTS.md")).expect("AGENTS.md");
+    let problems = dead_root_citation_problems(&files, &root);
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn a_citation_of_a_missing_root_rule_is_reported() {
+    let files = vec![(
+        "a.md".to_string(),
+        "See `AGENTS.md` (\"Kept rule\", \"Gone one\") and (AGENTS.md, \"Gone\ntwo\"). Plain (AGENTS.md) and `AGENTS.md`, \"Kept\nrule\".".to_string(),
+    )];
+    let problems = dead_root_citation_problems(&files, "## Kept\nrule\n");
+    assert_eq!(problems.len(), 2, "{problems:#?}");
+    assert!(problems[0].contains("\"Gone one\"") && problems[1].contains("\"Gone two\""), "{problems:#?}");
 }

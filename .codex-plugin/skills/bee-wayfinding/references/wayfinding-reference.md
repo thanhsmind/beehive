@@ -201,7 +201,7 @@ For prototype tickets — the cheap mock a with-user ticket resolves on.
    reservations release --agent <name> --cell <effort>-wayfinding`).
 3. Log the settled decision: `bee decisions log --relation
    touches:<id>` (or `supersedes:<id>`, or `none` if it settles
-   nothing prior — the relation flag is required, AGENTS.md). This is
+   nothing prior — the relation flag is required, `.bee/LEADER.md`). This is
    the single source of the decision; the ticket and the map both cite
    its ID rather than restate it.
 4. Update MAP.md's "Decisions so far": add one line — the decision ID

@@ -706,6 +706,8 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
   (agent-text-ablation D5). Do not copy a `LEADER.md` sentence into it.
   `packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs` turns that copy and a dead section pointer red, because only a reader could see them before;
   it reads the sources in `packages/bee/`, not the vendored copies, and it has no size limit on purpose.
+  The same file turns a quoted citation of `AGENTS.md` red when the root file lacks the name (cell ata-7). It sees only quoted names:
+  a bare `(AGENTS.md)` beside a removed rule passes, so grep for those by hand when a root rule leaves.
 - `skills/bee-hive/references/routing-and-contracts.md` — where deferred detail lands.
 - scripts/tests/test_gate_bypass_doctrine.mjs (retired with the Node runtime, 2026-08-02), packages/bee/tests/test_misc.mjs (retired with the Node runtime, 2026-08-02) — the
   suites enforcing the pinned wording.

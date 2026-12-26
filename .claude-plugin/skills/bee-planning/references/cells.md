@@ -34,7 +34,7 @@ situations; it never transcribes the steps into `plan.md`. The steps live in
 that file, in one home, and are read there; a copied list goes stale and can
 be satisfied by transcription. A step that does not apply stays VISIBLE and
 carries its recorded reason — "named deviation is the system working"
-(`AGENTS.md` ("Judgment and deviation")). A skipped step is never a refusal:
+(`.bee/LEADER.md` ("Judgment and deviation")). A skipped step is never a refusal:
 nothing in a playbook blocks anything.
 
 **Which principles a class routes.** `bee orient` names them in the session
