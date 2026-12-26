@@ -137,7 +137,11 @@ Read this part when a verdict reads `duty_missing`, `duty_failed` or `map_gap`, 
 - A failed item or red tests of any affected run of the commit reject, also for a behavior that journeys cover, and a later green run of the same commit does not clear it. An item that failed only because the verdict case failed is not counted: the case history of the verdict already judges it, and an approved change of the criteria must be able to start that history again.
 - A pass of an affected run counts only with its evidence files unchanged and its scratch folder reclaimed. So an item that a journey case proved, which has no evidence of its own, never counts as a second proof.
 - `verify` of the config is read from the store checkout with the committed `.bee/config.json` of the candidate laid over it. The candidate alone was rejected because a local setting of the store would be lost.
-- A map change that `bee verify affected --accept-map-change` approved stays a `map_gap` in the verdict. The contract gives the approval to affected only; guess: a verdict should need a new locked base, and no command moves it today.
+- An approved map change reaches the verdict as data in the affected record. The reason line of the record was rejected as the source: parsing free text would let a reason that names a person count as an approval.
+- With a counting approval, a failure of a dropped base duty no longer rejects, also from a run before the approval. Keeping it was rejected: the old check must fail after a behavior changes on purpose, and the commit could then never be verified. Every other failure still rejects.
+- "The same map" means the pages with a block and the `verify.required` items. Comparing pages alone was rejected, because the approval also drops a kept required item. A prose edit of a page with no block does not count as a change.
+- An affected run with `--request-id` does not run a duty that journey cases cover, so it records no failure of a kept base check for that behavior.
+- The merge line of the mode `off` has no locked plan, so it reads no approval.
 
 ## Reason codes
 

@@ -101,6 +101,18 @@ pub(crate) enum Outcome {
     Failed,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct MapApproval {
+    pub(crate) reason: String,
+    pub(crate) approved_by: String,
+}
+
+pub(crate) struct Approved {
+    pub(crate) run_id: String,
+    pub(crate) base: String,
+    pub(crate) approval: MapApproval,
+}
+
 pub(crate) struct Seen {
     pub(crate) feature: Option<String>,
     pub(crate) behavior: String,
@@ -122,12 +134,27 @@ fn seen(store: &Path, item: &Value, reclaimed: bool) -> Option<Seen> {
     Some(Seen { feature: item["feature"].as_str().map(str::to_string), behavior: item["behavior"].as_str()?.to_string(), check: item["check"].as_str()?.to_string(), outcome })
 }
 
-pub(crate) fn affected_outcomes(store: &Path, commit: &str) -> Vec<Seen> {
+fn affected_records(store: &Path, commit: &str) -> Vec<Value> {
     let runs = std::fs::read_dir(store.join(".bee").join(RUN_DIR)).into_iter().flatten().flatten();
     let records = runs.filter_map(|run| serde_json::from_slice::<Value>(&std::fs::read(run.path().join(RECORD)).ok()?).ok());
-    let mine = records.filter(|r| r["schema"] == super::SCHEMA && r["stage"] == Stage::Affected.word() && r["commit"] == commit);
+    records.filter(|r| r["schema"] == super::SCHEMA && r["stage"] == Stage::Affected.word() && r["commit"] == commit).collect()
+}
+
+pub(crate) fn map_approvals(store: &Path, commit: &str) -> Vec<Approved> {
+    let mut found: Vec<Approved> = affected_records(store, commit)
+        .into_iter()
+        .filter_map(|mut record| {
+            let approval = serde_json::from_value(record["map_approval"].take()).ok()?;
+            Some(Approved { run_id: record["run_id"].as_str()?.to_string(), base: record["base"].as_str()?.to_string(), approval })
+        })
+        .collect();
+    found.sort_unstable_by(|a, b| b.run_id.cmp(&a.run_id));
+    found
+}
+
+pub(crate) fn affected_outcomes(store: &Path, commit: &str) -> Vec<Seen> {
     let mut out = Vec::new();
-    for record in mine {
+    for record in affected_records(store, commit) {
         let reclaimed = record["resources"]["not_reclaimed"] != true;
         out.extend(record["planned"].as_array().into_iter().flatten().filter_map(|item| seen(store, item, reclaimed)));
         if record["tests"]["state"] == "red" {

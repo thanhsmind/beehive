@@ -11,7 +11,7 @@ mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
 pub(crate) use plan::{Gap, GapKind, Item};
-pub(crate) use record::{affected_outcomes, Outcome};
+pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome};
 
 use self::cost::Project;
 use self::map::{Body, Start};
@@ -164,6 +164,7 @@ pub(crate) struct Report {
     pub(crate) cost: CostReport,
     pub(crate) conclusion: Option<Conclusion>,
     pub(crate) reasons: Vec<String>,
+    pub(crate) map_approval: Option<MapApproval>,
     pub(crate) next: Vec<String>,
     pub(crate) resources: Option<Value>,
     pub(crate) limits: &'static [&'static str],
@@ -439,7 +440,19 @@ pub(crate) struct Duties {
     pub(crate) gaps: Vec<Gap>,
 }
 
-pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String]) -> Result<Duties, String> {
+fn map_of(checkout: &Checkout, rev: &str) -> String {
+    let tree = Tree::Commit(rev.to_string());
+    let mut pages = checkout.pages(&tree, &checkout.files(&tree));
+    pages.retain(|_, page| !matches!(page.body, Body::NoData));
+    format!("{:?}", (pages, base_required(checkout, rev)))
+}
+
+pub(crate) fn stands_for_base(root: &Path, other: &str, base: &str, commit: &str) -> bool {
+    let checkout = Checkout { root };
+    git(root, History::AsCommitted, &["merge-base", "--is-ancestor", other, commit]).is_some() && map_of(&checkout, other) == map_of(&checkout, base)
+}
+
+pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String], accepted: bool) -> Result<Duties, String> {
     let checkout = Checkout { root };
     let mut settings = crate::state::read_config_value(root);
     let committed = checkout.read(&Tree::Commit(commit.to_string()), ".bee/config.json");
@@ -448,7 +461,7 @@ pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: 
     }
     let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;
     let at = At { tree: Tree::Commit(commit.to_string()), base };
-    let planned = assemble(&checkout, &at, Stage::Affected, changed, &config, false).planned;
+    let planned = assemble(&checkout, &at, Stage::Affected, changed, &config, accepted).planned;
     Ok(Duties { items: planned.planned, gaps: planned.gaps })
 }
 
@@ -495,6 +508,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
         cost: CostReport { planned_secs, actual_ms: None, environments: BTreeMap::new() },
         conclusion: None,
         reasons: over.into_iter().collect(),
+        map_approval: None,
         next: Vec::new(),
         resources: None,
         limits: &LIMITS,
@@ -629,7 +643,7 @@ fn parse(args: &[OsString]) -> Option<(Cmd, bool)> {
                 _ => return None,
             };
             let accepted = match (take("--accept-map-change"), take("--approved-by")) {
-                (Some(reason), Some(by)) => Some((reason, by)),
+                (Some(reason), Some(approved_by)) => Some(MapApproval { reason, approved_by }),
                 (None, None) => None,
                 _ => return None,
             };

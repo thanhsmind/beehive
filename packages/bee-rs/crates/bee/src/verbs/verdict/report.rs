@@ -246,6 +246,7 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         format!("- criteria version {}", ledger.locked.revision),
         environment_line(ledger),
     ]);
+    out.extend(approval_line(verdict));
     out.extend(ci_lines(ledger, verdict));
     out.extend([
         format!("- verdicts: `.bee/{}`", f::VERDICT_FILE),
@@ -253,6 +254,12 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         format!("- run records: `.bee/{RUN_DIR}/`"),
     ]);
     out.join("\n")
+}
+
+fn approval_line(verdict: &Value) -> Option<String> {
+    let approval = &verdict[f::MAP_APPROVAL];
+    let (reason, by, run) = (approval[f::REASON].as_str()?, approval[f::APPROVED_BY].as_str()?, approval[f::RUN_ID].as_str()?);
+    Some(format!("- map change approved by {by} in run {run}: {reason}"))
 }
 
 pub(super) fn render(root: &Path, request_id: &str) -> Result<String, Refusal> {

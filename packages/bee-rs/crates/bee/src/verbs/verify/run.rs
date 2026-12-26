@@ -28,7 +28,7 @@ pub(super) struct Options {
     pub(super) request_id: Option<String>,
     pub(super) full_tests: Option<String>,
     pub(super) fresh: bool,
-    pub(super) accepted: Option<(String, String)>,
+    pub(super) accepted: Option<super::MapApproval>,
 }
 
 static CANCELLED: AtomicBool = AtomicBool::new(false);
@@ -457,9 +457,10 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     };
     let request = Request { stage, base: options.base.clone(), files: options.files.clone() };
     let mut report = super::plan_in(work, &request, None, options.accepted.is_some())?;
-    if let Some((reason, by)) = &options.accepted {
-        report.reasons.push(format!("map_change_accepted: {reason} (approved by {by})"));
+    if let Some(approval) = &options.accepted {
+        report.reasons.push(format!("map_change_accepted: {} (approved by {})", approval.reason, approval.approved_by));
     }
+    report.map_approval = options.accepted.clone();
     let forced = match &options.forced {
         Some((name, reason)) => force(&mut report, name, reason)?,
         None => BTreeSet::new(),
