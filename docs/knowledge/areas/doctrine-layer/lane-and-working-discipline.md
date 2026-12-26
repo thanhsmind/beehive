@@ -11,7 +11,7 @@ bee:
   decisions: ["lane-ceremony-v3 D1-D10 (docs/history/lane-ceremony-v3/CONTEXT.md, 2026-07-19)", "f21efe6e (tree-hygiene D1/D4 — one canonical scratch home, the write-guard that enforces it)", I51 (issues-46-53 — claim-triggered baseline), I53a (issues-46-53 — sweeper reaches what the guard produces), "8ef2bae6 (cli-ergonomics D3 — scoped red-first, the small-lane parallel criterion, schema-first; 2026-07-24)", "lane-lean D1/D2 (evidence demotion default-on, ladder reaches tiny; 2026-07-27)", lane-lean D3 (small-diff standard review wave runs inline; 2026-07-27), "validation-diet D1/D5/D6/D9/D10 (docs/history/validation-diet/CONTEXT.md, 2026-07-28)", "proactive-leader-intake D3/D4 (423e1664, b34fdea9 — the plan check is the plan-step hat wave on advisor-kind seats; 2026-08-30)", "pstack-adoption D1/D2/D3/D4/D5 (docs/history/pstack-adoption/CONTEXT.md, 2026-09-01 — the route class gets a procedure: four cited playbooks, the perf class, the checkable-CoS refusal, and the dismissed-findings duty)", "code-shape-doctrine D1/D2/D3/D4/D5 (docs/history/code-shape-doctrine/CONTEXT.md, 2026-09-01 — four code-shape rules placed in the worker brief rather than the always-loaded contract)", "pstack-gaps D1/D2/D3 (docs/history/pstack-gaps/CONTEXT.md, 2026-09-01 — the research class gains named Trace and Provenance sweep procedures, homed once in bee-researching)", "bee-playbooks D1/D2/D3/D4/D5/D6 (docs/history/bee-playbooks/CONTEXT.md, 2026-09-24 — the playbook word becomes first-class vocabulary in AGENTS.md, a fresh craft comparison against pstack's 23-playbook catalog is recorded, and content ships as the ninth, first non-code, route class)", "playbook-file-split D1/D2/D3/D4/D5/D6 (docs/history/playbook-file-split/CONTEXT.md, 2026-09-25 — supersedes bee-playbooks D1/D2/D4 (c2aa0417/fe8ff6a5/ac42cc07): each class's playbook body moves from a shared file's `### <class>` section to its own file under `bee-planning/playbooks/`, and citation shifts from heading-anchor to file path)", "tiny-bound-delegation D1-D5 (docs/history/tiny-bound-delegation/CONTEXT.md, 2026-11-09)"]
   sources: ["lane-ceremony-v3 cells lcv3-1..lcv3-4 (traces in .bee/cells/, reports docs/history/lane-ceremony-v3/reports/, 2026-07-19 — plan freeze, lane work-packet shapes, product-file caps, test-anchored flags, intake-first classification; each RED-first against the doctrine assertion suite)", "tree-hygiene (cell th-6, 2026-07-21 — write-guard scratch-shape denial + the three competing prose homes collapsed into one doctrine rule)", "docs/specs/doctrine-layer.md#R13", "docs/specs/doctrine-layer.md#R14", "docs/specs/doctrine-layer.md#R15", "docs/specs/doctrine-layer.md#R16", "docs/specs/doctrine-layer.md#R17", "issues-46-53 cells i-3 (GH #51 — the baseline gate is claim-triggered and lives in the execution discipline; GH #53-adjacent — a guard that directs writes obliges the sweeper to reach there; traces in `.bee/cells/`, 2026-07-23)", "lane-lean cells ll-1..ll-2 (traces in .bee/cells/, 2026-07-27 — re-lane demotion default-on + tiny ladder, diff-scaled review wave; skill-text cells, verified by skill_lint + release-manifest check)", "validation-diet cells vd-9/vd-12 (traces in .bee/cells/, reports docs/history/validation-diet/reports/, 2026-07-28 — the predictive-validation stage's two survivors folded into the shape step, the feasibility matrix and its delta rule retired with no replacement, the never-author-as-evidence rule added, and the disposable-proof area narrowed to two uses)", "bee-playbooks cells bpb-1..bpb-3 (traces in .bee/cells/, 2026-09-24 — AGENTS.md vocabulary pointer, the content class end to end, and the pstack-playbooks-gap-check research artifact plus its two backlogged open gaps)", "playbook-file-split cells pfs-1..pfs-2 (traces in .bee/cells/, 2026-09-25 — the 9-file split plus the rewritten class_playbook_parity fence, then the citer/regen sweep)"]
   authoritative_for: "doctrine-layer: lane classification and working discipline"
-  anchors: [packages/bee-rs/crates/bee/tests/route_class_parity.rs, packages/bee/prompts/worker-cell.md, packages/bee/agents/bee-worker.md.tmpl, skills/bee-hive/references/gates-and-delegation.md, expertise/behavior-acceptance.md, expertise/tests.md, expertise/README.md, expertise/INDEX.md, packages/bee/LEADER.md, skills/bee-swarming/references/execute.md, skills/bee-planning/references/cells.md, skills/bee-planning/references/plan-artifact.md, skills/bee-planning/SKILL.md, skills/bee-tdd/SKILL.md]
+  anchors: [packages/bee-rs/crates/bee/tests/route_class_parity.rs, packages/bee/prompts/worker-cell.md, packages/bee/agents/bee-worker.md.tmpl, skills/bee-hive/references/gates-and-delegation.md, expertise/behavior-acceptance.md, expertise/tests.md, expertise/README.md, expertise/INDEX.md, packages/bee/LEADER.md, skills/bee-swarming/references/execute.md, skills/bee-planning/references/cells.md, skills/bee-planning/references/plan-artifact.md, skills/bee-planning/SKILL.md, skills/bee-tdd/SKILL.md, packages/bee-rs/crates/bee/src/storage/run.rs, packages/bee-rs/crates/bee/src/storage/reclaim.rs, packages/bee-rs/crates/bee/src/storage/record.rs, packages/bee-rs/crates/bee/src/storage/store.rs, packages/bee-rs/crates/bee/src/storage/charge.rs, packages/bee-rs/crates/bee/src/storage/limits.rs, packages/bee-rs/crates/bee/src/verbs/storage_group.rs]
   verified_at: 2026-11-10
   verified_commit: 6b4942a0131b8ee1657aa314495e01bb74823e91
 ---
@@ -368,6 +368,27 @@ govern the working residue of a cell rather than its content.
   swallowing it. The general rule: when one mechanism decides where by-products
   go, the mechanism that reclaims them is specified against that same shape, not
   against the shape someone assumed.
+
+- **R17c — Test data is not scratch, so `bee tmp sweep` must not reach it
+  (storage-budget D3-D6, D13).** Read when a run ends with `storage_limit`,
+  `bee storage clean` says `waits_for_owner` or keeps a run, or a new entry
+  point starts a test. Managed runs live in `.bee/test-runs/`, outside R17's
+  two homes, because the sweep judges a folder by its name and these folders
+  are judged by an owner record and a lock. Commands and the Rust interface:
+  docs/handbook/storage-budget.md. The reasons the code does not show:
+  - The lock is the only proof of life. A process id is not visible from
+    another sandbox.
+  - A run stops at the limit only when its own charge grew since the feature
+    was under it. Without that, an idle run stops for another run's bytes.
+  - The 24 hours ignore the config: a lower value would remove failure data
+    earlier than the owner approved.
+  - Safety checks run before the permission check, so a host that refuses
+    removal still names a link or a changed record.
+  - A link inside `data/` is removed as a link. Keeping each link left the
+    rejected result: `data/` stays on disk after ordinary builds.
+  - The seal in the owner record finds a careless change. It is not a
+    signature.
+  - A child that leaves the process group is not stopped and not seen.
 
 - **R17b — An artifact is never authored for the sole purpose of being
   deleted once it has served as evidence, and the scratch spike location is
