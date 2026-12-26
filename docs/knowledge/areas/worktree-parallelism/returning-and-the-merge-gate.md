@@ -418,6 +418,18 @@ gap:
 - A caller with no resolvable session identity (no `BEE_SESSION_ID`, no live session
   record) still gets a stable sessionless lease identity rather than a refusal — merge
   has never required session identity to run solo, and this cell does not change that.
+- **A dead request never blocks the line** (auto-feature-map, contract section
+  `Merge queue`). The symptom was `INTEGRATION_QUEUE_TIMEOUT`, `1 ahead`, on every later
+  merge: a merge killed before it got the processor lease, or one that reached its wait
+  bound, left a `queued` record that only its own process ran. The owner of a record is now
+  whoever holds the kernel lock on the file beside it. A process number was rejected,
+  because two sandboxes do not see each other's processes; so was a heartbeat, because a
+  stopped (`SIGSTOP`) process is alive and keeps its place. The record says that it has
+  such a lock, so a record of an older bee is told apart even when a lock file of the same
+  sequence number lies there, and that record is abandoned only after one hour. Two
+  boundaries: a merge killed while it holds a store lock (`integration-queue`,
+  `worktree-admin`) leaves it until the 30-second stale takeover of `lock.rs`, and the
+  processor lease of a dead merge is still waited out for its TTL.
 - Tests (the Node suites went on 2026-08-02): `test_integration_queue.mjs` (14 checks, deterministic seams — a virtual `now`
   drives dead-processor takeover, no real sleeps), `test_worktree_store.mjs` (+4, the
   `checkProcessorLease`/`onVerifyTick` wiring), and the removed `worktree` unit tests (formerly scripts/tests/test_worktree_merge_queue.mjs)
