@@ -5,7 +5,6 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 
 tmp="$(cd "$(mktemp -d)" && pwd -P)"
-trap 'rm -rf "$tmp" || printf "left %s behind\n" "$tmp" >&2' EXIT
 
 failures=0
 expect() {
@@ -75,5 +74,6 @@ streamed() {
 }
 expect 'output streams while cargo runs' 0 '' streamed
 
+printf 'scratch folder: %s\n' "$tmp"
 [ "$failures" -eq 0 ] || exit 1
 echo 'own-profile guards: all cases hold'
