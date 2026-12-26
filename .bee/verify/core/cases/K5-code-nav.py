@@ -56,7 +56,7 @@ def flag(what):
 
 
 def log(**more):
-    row = {"tool": name, "path": str(me), "args": args, "cwd": os.getcwd(), "at": time.time(), **more}
+    row = {"tool": name, "path": str(me), "args": args, "cwd": os.getcwd(), "pid": os.getpid(), "at": time.time(), **more}
     handle = os.open(world / "calls.jsonl", os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
     os.write(handle, (json.dumps(row) + "\n").encode())
     os.close(handle)
@@ -74,7 +74,16 @@ def myself(path):
 
 def step(what, folder):
     log(step=what, folder=str(folder))
-    time.sleep(float(flag(f"slow-{what}") or 0))
+    if flag(f"slow-{what}"):
+        child = subprocess.Popen(["/bin/sleep", flag(f"slow-{what}")])
+        log(sleeper=True, pid=child.pid)
+        child.wait()
+    try:
+        (world / "flags" / f"once-{what}").unlink()
+        print(f"{what} is broken one time", file=sys.stderr)
+        sys.exit(1)
+    except FileNotFoundError:
+        pass
     if flag("offline") or flag(f"break-{what}"):
         print("the network is unreachable" if flag("offline") else f"{what} is broken", file=sys.stderr)
         sys.exit(1)
@@ -138,7 +147,7 @@ def git():
 def go():
     log(toolchain=os.environ.get("GOTOOLCHAIN"))
     if args[0] == "env":
-        say({"GOROOT": str(world / "goroot"), "GOVERSION": flag("go-version") or "go1.25.1", "GOPROXY": "https://proxy.golang.org,direct"}[args[1]])
+        say({"GOROOT": flag("goroot") or str(world / "goroot"), "GOVERSION": flag("go-version") or "go1.25.1", "GOPROXY": "https://proxy.golang.org,direct"}[args[1]])
     if args[0] == "install":
         step("gopls", os.environ["GOBIN"])
         myself(pathlib.Path(os.environ["GOBIN"]) / "gopls")
@@ -151,7 +160,7 @@ def go():
 
 def rust():
     log()
-    say(str(world / "rust") if args == ["--print", "sysroot"] else f"{name} 1.92.0")
+    say(flag("sysroot") or str(world / "rust") if args == ["--print", "sysroot"] else f"{name} 1.92.0")
 
 
 def package(path):
@@ -210,7 +219,7 @@ elif name.startswith("bee"):
     bee()
 elif name == "node":
     log()
-    say(f"{me}\n{flag('node-version') or '22.1.0'}")
+    say(f"{flag('node-path') or me}\n{flag('node-version') or '22.1.0'}")
 elif name == "gopls":
     say("golang.org/x/tools/gopls v0.25.0")
 elif name in ("cargo", "rustc"):
@@ -271,9 +280,17 @@ class Download:
         bad = gzip.compress(ANALYZER + b"touch \"$0.ran\"\n")
         if self.mode == "not http":
             return b"SSH-2.0-other\r\n\r\n"
+        if self.mode == "hang up":
+            return b""
+        if self.mode == "slow":
+            time.sleep(20)
+        if self.mode == "bad chunk":
+            return b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\nzz\r\nhalf"
+        if self.mode == "bad redirect":
+            return b"HTTP/1.1 302 Found\r\nLocation: https://github.com:port/x\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
         if self.mode == "server error":
             return b"HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-        body = {"good": good, "cut": good[: len(good) // 2], "wrong": bad}[self.mode]
+        body = {"good": good, "slow": good, "cut": good[: len(good) // 2], "wrong": bad}[self.mode]
         size = len(good) if self.mode == "cut" else len(body)
         return f"HTTP/1.1 200 OK\r\nContent-Length: {size}\r\nConnection: close\r\n\r\n".encode() + body
 
@@ -298,6 +315,7 @@ class World:
             tool(self.root / path, body)
         self.download = Download(case.work / "cert.pem", case.work / "key.pem", (case.work / "analyzer.gz").read_bytes())
         self.runs = 0
+        self.scripts = case.work / "release-source/scripts/code-nav"
 
     def flag(self, name, value="1"):
         put(self.root / "flags" / name, value)
@@ -316,7 +334,7 @@ class World:
         work = self.root / "tmp" / f"work-{self.runs}"
         work.mkdir()
         return [
-            self.bin / python, "-I", self.case.work / "release-source/scripts/code-nav/setup.py", "--bee", self.root / "programs/bee",
+            self.bin / python, "-I", self.scripts / "setup.py", "--bee", self.root / "programs/bee",
             "--project", project or self.project, "--work", work, "--dir", folder, *more,
         ]
 
@@ -344,6 +362,30 @@ class World:
 
     def forget(self):
         (self.root / "calls.jsonl").unlink(missing_ok=True)
+
+    def stamps(self):
+        return {str(p): p.lstat().st_mtime_ns for root in (self.home, self.config.parent) for p in (root, *root.rglob("*"))}
+
+    def start(self, *more, **where):
+        return subprocess.Popen([str(part) for part in self.command(*more, **where)], cwd=self.root, env=self.case.environment(self.variables()),
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+
+    def wait_for(self, seen):
+        limit = time.monotonic() + 30
+        while not seen() and time.monotonic() < limit:
+            time.sleep(0.03)
+        return self.case.check("the step comes to the point of the test", seen())
+
+    def alive(self):
+        wanted = [str(row["pid"]) for row in self.calls()]
+        lines = subprocess.run(["ps", "-o", "pid=,stat=,args=", "-p", ",".join(wanted)], capture_output=True, text=True, check=False).stdout.splitlines() if wanted else []
+        return [line for line in lines if " Z" not in line and (str(self.root) in line or "/bin/sleep 20" in line)]
+
+    def all_ended(self):
+        limit = time.monotonic() + 2
+        while self.alive() and time.monotonic() < limit:
+            time.sleep(0.05)
+        return self.alive()
 
     def folders(self):
         return sorted(p.name for p in self.data.iterdir() if p.is_dir()) if self.data.is_dir() else []
@@ -389,7 +431,7 @@ def new_install(case, world):
     case.same("the keys are those of the contract", set(world.backend()), ALL_KEYS)
     case.same("only the backend is written", (list(world.settings()), list(world.settings()["code_nav"])), (["code_nav"], ["backend"]))
     case.check("each named program is there", all(os.path.isfile(v) for k, v in world.backend().items() if k != "kind"), world.backend())
-    case.same("three folders of the maker", [name.split("-")[0] for name in world.folders()], ["gopls", "rust", "swelsp"])
+    case.same("one folder of the maker for each part", [name.split("-")[0] for name in world.folders()], ["gopls", "rust", "swelsp", "typescript"])
     case.same("no folder is unfinished", [str(p) for p in world.data.glob("*/.unfinished")], [])
     checks, questions = world.calls(verb="capabilities"), world.calls(verb="references")
     case.check("each version check has BEE_NAV off", checks and all(row["nav"] == "off" for row in checks), len(checks))
@@ -399,9 +441,10 @@ def new_install(case, world):
     case.same("no step runs in the project", [row["cwd"] for row in world.calls() if row["cwd"].startswith(str(world.project))], [])
     pip = [row["args"] for row in world.calls(tool="python") if "pip" in row["args"] and row.get("step") != "end"]
     case.check("pip asks for hashes, or for a full commit", all("--require-hashes" in a or (SWELSP in " ".join(a) and SERENA in " ".join(a)) for a in pip) and len(pip) == 3, pip)
-    before, config = tree(world.data), world.config.read_bytes()
+    before, config, stamps = tree(world.data), world.config.read_bytes(), world.stamps()
     world.forget()
     again = world.setup()
+    case.same("a second run writes no byte in the home or the config folder", moved(stamps, world.stamps()), [])
     case.check("a second run says that all is there", "already set up, nothing installed" in again.out, again.short())
     case.same("a second run builds nothing", (world.builds(), len(world.download.asked)), ([], 1))
     case.same("a second run changes no file", (moved(before, tree(world.data)), world.config.read_bytes() == config), ([], True))
@@ -472,35 +515,93 @@ def stopped_build(case, world):
     case.same("no folder is unfinished at the end", [str(p) for p in world.data.glob("*/.unfinished")], [])
 
 
-def build_that_stops_two_times(case, world):
-    world.flag("break-npm")
+def stops_two_times(case, world, part, prefix, key):
+    world.flag(f"break-{part}")
     world.setup()
     world.setup()
-    old = world.folders()
-    world.clear("break-npm")
+    old = [name for name in world.folders() if name.startswith(prefix)]
+    before = tree(world.data / old[0])
+    world.clear(f"break-{part}")
     said = world.setup()
     world.expect(said, LANGUAGES)
-    case.same("the first folder stays", (len(old), (world.data / old[0]).is_dir()), (1, True))
-    case.check("a new name is used", f"/{old[0]}-2/" in world.backend()["python"], world.backend()["python"])
+    case.same("the first folder stays as it was", (len(old), moved(before, {**tree(world.data / old[0]), ".unfinished": before[".unfinished"]})), (1, []))
+    case.check("a new name is used", f"/{old[0]}-2/" in world.backend()[key], world.backend()[key])
     case.check("the text says that the first can go", f"{world.data / old[0]}" in said.out, said.short())
 
 
-def killed_build(case, world):
-    world.flag("slow-packages", "4")
-    process = subprocess.Popen([str(part) for part in world.command()], cwd=world.root, env=case.environment(world.variables()), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    limit = time.monotonic() + 30
-    while not world.calls(step="packages") and time.monotonic() < limit:
-        time.sleep(0.05)
-    os.killpg(process.pid, signal.SIGHUP)
-    process.wait()
+def swelsp_that_stops_two_times(case, world):
+    stops_two_times(case, world, "packages", "swelsp-", "python")
+
+
+def servers_that_stop_two_times(case, world):
+    stops_two_times(case, world, "npm", "typescript-", "typescript_language_server")
+
+
+POINTS = {
+    "packages": lambda world: world.calls(sleeper=True), "npm": lambda world: world.calls(sleeper=True), "gopls": lambda world: world.calls(sleeper=True),
+    "download": lambda world: world.download.asked, "question": lambda world: world.calls(verb="references"),
+}
+
+
+def ended_step(number, point):
+    def part(case, world):
+        if point == "download":
+            world.download.mode = "slow"
+        else:
+            world.flag(f"slow-{point}", "20")
+        process = world.start()
+        if not world.wait_for(lambda: POINTS[point](world)):
+            process.kill()
+            return
+        began = time.monotonic()
+        os.killpg(process.pid, number) if number == signal.SIGHUP else os.kill(process.pid, number)
+        out = process.communicate()[0]
+        case.check("the step ends at once, with its reason and exit 0", process.returncode == 0 and time.monotonic() - began < 10 and f"the step got {signal.Signals(number).name}" in out and "Traceback" not in out, out[-400:])
+        case.same("no process of the step stays", world.all_ended(), [])
+        case.same("no config and no half file of it", list(world.config.parent.glob("*")) + list(world.config.parent.glob(".*")), [])
+        done = [name for name in world.folders() if not (world.data / name / ".unfinished").exists()]
+        before = {name: tree(world.data / name) for name in done}
+        stopped = len(world.calls(verb="stop"))
+        if point == "question":
+            case.check("the backend of the question is stopped", stopped >= 1, stopped)
+            case.same("each folder is finished", len(done), 4)
+            world.clear("slow-question")
+        elif point == "download":
+            world.download.mode = "good"
+        else:
+            world.clear(f"slow-{point}")
+        world.forget()
+        said = world.setup()
+        world.expect(said, LANGUAGES)
+        case.same("the next run goes on in the same folders", (len(world.folders()), [str(p) for p in world.data.glob("*/.unfinished")]), (4, []))
+        case.same("a finished folder does not change", [name for name in done if tree(world.data / name) != before[name]], [])
+        if point == "question":
+            case.same("the next run builds nothing", world.builds(), [])
+    part.__name__ = f"{signal.Signals(number).name}_in_{point}"
+    return part
+
+
+def ended_while_another_waits(case, world):
+    world.flag("slow-packages", "20")
+    first = world.start()
+    if not world.wait_for(lambda: world.calls(sleeper=True)):
+        return
+    second = world.start()
+    said = ""
+    for line in second.stdout:
+        said += line
+        if "waiting for it" in line:
+            break
     world.clear("slow-packages")
-    said = world.setup()
-    world.expect(said, LANGUAGES)
-    ready = time.time()
-    while len(world.calls(step="end")) < 6 and time.time() < ready + 5:
-        time.sleep(0.1)
-    late = [pathlib.Path(row["folder"]).parent.name for row in world.calls(step="end") if row["at"] > ready]
-    case.same("a build of a closed terminal does not write in the finished folder", late, [])
+    os.kill(first.pid, signal.SIGTERM)
+    first.communicate()
+    out = said + second.communicate()[0]
+    case.check("the second install says that it waits, and ends well", "waiting for it" in out and "Go: ready" in out and second.returncode == 0, out[-400:])
+    case.same("one folder for each part, all finished", (len(world.folders()), [str(p) for p in world.data.glob("*/.unfinished")]), (4, []))
+    case.same("no process stays", world.all_ended(), [])
+    world.forget()
+    world.setup()
+    case.same("the next run builds nothing", world.builds(), [])
 
 
 def no_network(case, world):
@@ -517,7 +618,7 @@ def no_network(case, world):
 
 def bad_download(case, world):
     others = ("TypeScript and JavaScript", "Python", "Go")
-    for mode in ("wrong", "cut", "server error"):
+    for mode in ("wrong", "cut", "server error", "not http", "hang up", "bad chunk", "bad redirect"):
         world.download.mode = mode
         said = world.setup()
         world.expect(said, others, ("Rust",))
@@ -527,9 +628,18 @@ def bad_download(case, world):
     world.expect(world.setup(), LANGUAGES)
 
 
-def answer_that_is_not_http(case, world):
-    world.download.mode = "not http"
-    world.expect(world.setup(), ("TypeScript and JavaScript", "Python", "Go"), ("Rust",))
+def half_file_with_the_right_hash(case, world):
+    good, world.scripts = world.scripts, world.root / "scripts"
+    shutil.copytree(good, world.scripts)
+    packed = (case.work / "analyzer.gz").read_bytes()
+    half = packed[: len(packed) // 2]
+    put(world.scripts / "rust-analyzer.txt", "".join(f"{triple} {hashlib.sha256(half).hexdigest()}\n" for triple in TRIPLES))
+    world.download.mode = "cut"
+    for _ in range(2):
+        world.expect(world.setup(), ("TypeScript and JavaScript", "Python", "Go"), ("Rust",))
+        case.same("the folder of the half file is not finished", [name for name in world.folders() if name.startswith("rust") and not (world.data / name / ".unfinished").exists()], [])
+    world.scripts, world.download.mode = good, "good"
+    world.expect(world.setup(), LANGUAGES)
 
 
 def absent_toolchains(case, world):
@@ -544,10 +654,54 @@ def absent_toolchains(case, world):
     world.expect(said, ("TypeScript and JavaScript", "Python"), ("Rust", "Go"))
     case.check("the text names go", "go is not on PATH" in said.out, said.short())
     case.same("no toolchain is installed", [row["args"] for row in world.calls() if "toolchain" in row["args"]], [])
-    (world.bin / "node").unlink()
-    world.config.unlink()
+
+
+def no_node(case, world):
+    (world.bin / "node").rename(world.root / "node-later")
     said = world.setup()
-    case.check("the text names node", "node is not on PATH" in said.out, said.short())
+    world.expect(said, ("Rust", "Go"), ("TypeScript and JavaScript", "Python"))
+    lines = [line for line in said.out.splitlines() if "node is not on PATH" in line]
+    case.same("the text names node for each language that needs it", [line.split(":")[0] for line in lines], ["code-nav TypeScript and JavaScript", "code-nav Python"])
+    case.same("the config names no node", set(world.backend()), {"kind", "python", "rust_analyzer", "cargo", "rustc", "gopls", "go"})
+    (world.root / "node-later").rename(world.bin / "node")
+    world.flag("node-version", "18.20.0")
+    said = world.setup()
+    world.expect(said, ("Rust", "Go"), ("TypeScript and JavaScript", "Python"))
+    case.check("an old node is named", "is not node 20 or newer" in said.out, said.short())
+    world.clear("node-version")
+    (world.bin / "npm").rename(world.root / "npm-later")
+    said = world.setup()
+    world.expect(said, ("Python", "Rust", "Go"), ("TypeScript and JavaScript",))
+    case.check("an absent npm is named", "npm is not found" in said.out, said.short())
+    (world.root / "npm-later").rename(world.bin / "npm")
+    world.forget()
+    world.expect(world.setup(), LANGUAGES)
+    case.same("only the TypeScript folder is built then", [row["step"] for row in world.builds()], ["npm"])
+
+
+def deleted_part_folder(case, world):
+    world.setup()
+    first = world.backend()
+    for prefix, steps in (("swelsp-", ["venv", "tools", "packages", "commits"]), ("typescript-", ["npm"]), ("gopls-", ["gopls"]), ("rust-analyzer-", [])):
+        name = next(n for n in world.folders() if n.startswith(prefix))
+        (world.data / name).rename(world.root / f"away-{name}")
+        world.forget()
+        asked = len(world.download.asked)
+        world.expect(world.setup(), LANGUAGES)
+        case.same(f"{prefix}: only this part is built again", ([row["step"] for row in world.builds()], len(world.download.asked) - asked), (steps, 1 if prefix == "rust-analyzer-" else 0))
+        case.same(f"{prefix}: the keys are right", (world.backend(), [k for k, v in first.items() if k != "kind" and not os.path.isfile(v)]), (first, []))
+    world.data.rename(world.root / "away-all")
+    world.expect(world.setup(), LANGUAGES)
+    case.same("the whole folder is built again", (world.backend(), [k for k, v in first.items() if k != "kind" and not os.path.isfile(v)]), (first, []))
+    mine = world.data / "mine"
+    tool(mine / "gopls", "#!/bin/sh\nexit 1\n")
+    (mine / "lost").symlink_to(world.root / "nothing")
+    for value in (mine / "gopls", mine / "lost"):
+        world.write_config({"code_nav": {"backend": {**first, "gopls": str(value)}}})
+        said = world.setup()
+        case.same(f"{value.name}: a file of the owner in this folder stays", world.backend()["gopls"], str(value))
+        case.check(f"{value.name}: the text says so", f"code-nav Go: absent: you named gopls {value}" in said.out, said.short())
+
 
 
 def old_go_and_changed_module(case, world):
@@ -570,22 +724,31 @@ def rustup_proxy(case, world):
     case.same("the config names the programs of the toolchain", (world.backend()["rustc"], world.backend()["cargo"]), (str(world.root / "rust/bin/rustc"), str(world.root / "rust/bin/cargo")))
 
 
-def question_that_fails(case, world):
-    world.flag("question-py")
-    said = world.setup()
-    world.expect(said, ("TypeScript and JavaScript", "Rust", "Go"), ("Python",))
-    world.clear("question-py")
+def asks_again(case, world, ending, language):
+    world.flag(f"question-{ending}")
+    others = [name for name in LANGUAGES if name != language]
+    world.expect(world.setup(), others, (language,))
+    folders, stamps = world.folders(), world.stamps()
+    for _ in range(3):
+        world.forget()
+        asked = len(world.download.asked)
+        said = world.setup()
+        world.expect(said, others, (language,))
+        case.same("only the failed question is asked again", [row["args"][row["args"].index("--file") + 1].rsplit(".", 1)[1] for row in world.calls(verb="references")], [ending])
+        case.same("nothing is built and no byte changes", (world.builds(), len(world.download.asked) - asked, moved(stamps, world.stamps())), ([], 0, []))
+        case.check("the text names the folder that can go", "you can delete it to build it again: " in said.out, said.short())
+    world.clear(f"question-{ending}")
+    world.forget()
     world.expect(world.setup(), LANGUAGES)
-    case.same("no second SWELSP is built for it", len([n for n in world.folders() if n.startswith("swelsp")]), 1)
+    case.same("the good answer needs no build", (world.builds(), world.folders()), ([], folders))
+
+
+def question_that_fails(case, world):
+    asks_again(case, world, "py", "Python")
 
 
 def script_question_that_fails(case, world):
-    world.flag("question-ts")
-    others = ("Python", "Rust", "Go")
-    for _ in range(4):
-        world.expect(world.setup(), others, ("TypeScript and JavaScript",))
-    world.clear("question-ts")
-    world.expect(world.setup(), LANGUAGES)
+    asks_again(case, world, "ts", "TypeScript and JavaScript")
 
 
 def every_question_fails(case, world):
@@ -597,7 +760,7 @@ def every_question_fails(case, world):
     for ending in ("ts", "py", "rs", "go"):
         world.clear(f"question-{ending}")
     world.expect(world.setup(), LANGUAGES)
-    case.same("the next run repairs the same folders", len(world.folders()), 3)
+    case.same("the next run repairs the same folders", len(world.folders()), 4)
 
 
 def unreadable_config(case, world):
@@ -620,6 +783,35 @@ def config_behind_a_link(case, world):
     case.same("the link stays and its file has the keys", (os.readlink(world.config), json.loads(real.read_text())["mine"], "code_nav" in json.loads(real.read_text())), (str(real), 1, True))
     case.same("the file mode stays", oct(real.stat().st_mode & 0o777), "0o600")
     case.same("no half-written file is left", [p.name for p in real.parent.iterdir()], ["bee.json"])
+
+
+def config_behind_more_links(case, world):
+    real, middle = world.root / "dotfiles/deep/bee.json", world.root / "dotfiles/middle.json"
+    real.parent.mkdir(parents=True)
+    middle.symlink_to("deep/bee.json")
+    world.config.parent.mkdir()
+    world.config.symlink_to("../dotfiles/middle.json")
+    world.expect(world.setup(), LANGUAGES)
+    case.same("each link stays and the file at the end is made", (os.readlink(world.config), os.readlink(middle), real.is_file(), real.is_symlink()), ("../dotfiles/middle.json", "deep/bee.json", True, False))
+    world.config.unlink()
+    world.config.symlink_to("/etc/passwd")
+    said = world.setup()
+    case.check("a link to a file of another account stops the step", "the config file " in said.out and "belongs to another account" in said.out, said.short())
+
+
+def config_folder_that_cannot_be_written(case, world):
+    world.setup()
+    wanted = world.backend()
+    world.config.rename(world.root / "old-config.json")
+    world.config.parent.chmod(0o555)
+    world.flag("question-rs")
+    said = world.setup()
+    world.config.parent.chmod(0o755)
+    text = said.out[said.out.find("\n{") + 1:]
+    shown = json.JSONDecoder().raw_decode(text)[0]["code_nav"]["backend"] if text.startswith("{") else {}
+    case.same("the JSON has each ready key", shown, {key: value for key, value in wanted.items() if key not in KEYS["Rust"]})
+    case.check("the language that is left out is named", "code-nav Rust: absent: " in said.out, said.short())
+    case.same("no config is made", list(world.config.parent.iterdir()), [])
 
 
 def config_that_cannot_be_written(case, world):
@@ -665,7 +857,7 @@ def config_changed_while_it_runs(case, world):
     case.check("the other keys are added", "rust_analyzer" in world.backend(), sorted(world.backend()))
 
 
-def two_at_once(case, world):
+def two_at_once(case, world, venvs=1):
     world.flag("slow-question", "0.7")
     world.flag("slow-packages", "0.5")
     commands = [world.command(), world.command()]
@@ -674,7 +866,7 @@ def two_at_once(case, world):
     case.same("both end with exit 0", [one.code for one in said], [0, 0])
     case.same("no half-written config is left", [p.name for p in world.config.parent.iterdir()], ["config.json"])
     built = [row["folder"] for row in world.builds() if row["step"] == "venv"]
-    case.same("SWELSP is built one time", len(built), 1)
+    case.same("SWELSP is built one time, or two times after a failure, in one folder", (len(built), len(set(built))), (venvs, 1))
     questions = [row["at"] for row in world.calls(verb="references")]
     late = [row["step"] for row in world.builds() if row["at"] > min(questions) and "swelsp-" in row["folder"]]
     case.same("no build writes in SWELSP while it answers a question or after", late, [])
@@ -688,6 +880,30 @@ def two_installs_at_once(case, world):
 def two_installs_with_one_language(case, world):
     world.flag("languages", "typescript javascript")
     world.expect(two_at_once(case, world)[0], LANGUAGES[:1])
+
+
+def two_configs_with_one_folder(case, world):
+    world.flag("slow-packages", "0.5")
+    world.flag("slow-npm", "0.5")
+    world.flag("slow-gopls", "0.5")
+    configs = [world.root / f"config-{number}" for number in range(3)]
+    commands = [world.command() for _ in configs]
+    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+        said = list(pool.map(lambda pair: Case.run(case, pair[0], world.root, extra=world.variables({"BEEHIVE_CONFIG_DIR": str(pair[1])})), zip(commands, configs)))
+    case.same("each part is built one time", (sorted(row["step"] for row in world.builds()), len(world.download.asked)), (["commits", "gopls", "npm", "packages", "tools", "venv"], 1))
+    made = [json.loads((folder / "config.json").read_text()) for folder in configs]
+    case.same("each config names the same programs", (set(made[0]["code_nav"]["backend"]), made[1], made[2]), (ALL_KEYS, made[0], made[0]))
+    case.check("each install names all languages as ready", all(f"code-nav {name}: ready" in one.out for name in LANGUAGES for one in said), said[0].short())
+
+
+def second_install_repairs_the_first(case, world):
+    world.flag("slow-packages", "0.5")
+    world.flag("once-packages")
+    said = two_at_once(case, world, venvs=2)
+    good = [one for one in said if all(f"code-nav {name}: ready" in one.out for name in LANGUAGES)]
+    case.check("one install fails and the other is well", len(good) == 1, [one.short() for one in said])
+    case.same("one folder for each part, all finished", (len(world.folders()), [str(p) for p in world.data.glob("*/.unfinished")]), (4, []))
+    case.same("the config is that of the good install", set(world.backend()), ALL_KEYS)
 
 
 def changed_program_of_the_maker(case, world):
@@ -719,36 +935,92 @@ def older_pin_of_the_maker(case, world):
     case.same("the folder of the older pin does not change", moved(before, tree(old.parent.parent.parent)), [])
 
 
-def programs_of_the_project(case, world):
-    evil = f"#!/bin/sh\necho \"$0 $*\" >> '{world.root / 'project-program-ran'}'\nexit 1\n"
-    names = ("python3.13", "python", "node", "npm", "git", "rustc", "cargo", "go", "gopls", "uv")
+PROGRAMS = ("python3.13", "python3.12", "python3.14", "python3", "python", "node", "npm", "git", "rustc", "cargo", "go", "gopls", "uv")
+
+
+def ways_into(project, root, programs=PROGRAMS):
+    ran = root / "project-program-ran"
+    evil = f"#!/bin/sh\necho \"$0 $*\" >> '{ran}'\nexit 1\n"
+    inside, apart = project / "k5-bin", root / "apart"
+    for name in programs:
+        tool(inside / name, evil)
+        tool(apart / name, evil)
+    (inside / "out").mkdir()
+    for name in programs:
+        (inside / "out" / name).symlink_to(apart / name)
+    (inside / "out-folder").symlink_to(apart)
+    linked, twice = root / "linked-folder", root / "linked-twice"
+    linked.symlink_to(inside)
+    twice.symlink_to("linked-folder")
+    ways = {
+        "a PATH folder in the project": inside, "a PATH folder that links to the project": linked, "a PATH folder that is a chain of links": twice,
+        "a PATH folder with dots": pathlib.Path(f"{linked.parent}/ways/../linked-folder"), "a PATH folder behind a link folder of the project": root / "through",
+    }
+    (root / "through").symlink_to(inside / "out-folder")
+    for label, target in (("links", inside), ("relative links", None), ("links behind a linked parent", linked), ("a chain of links", None), ("links that go through the project", inside / "out")):
+        place = root / "ways" / label.replace(" ", "-")
+        place.mkdir(parents=True)
+        for name in programs:
+            if label == "relative links":
+                (place / name).symlink_to(os.path.relpath(inside / name, os.path.realpath(place)))
+            elif label == "a chain of links":
+                (place / name).symlink_to(f"../relative-links/{name}")
+            else:
+                (place / name).symlink_to(target / name)
+        ways[label] = place
+    return ways, ran
+
+
+def programs_of_the_project(case, world, only=None):
+    ways, ran = ways_into(world.project, world.root)
     apart = world.root / "node-of-the-user"
     apart.mkdir()
     for name in ("node", "npm"):
         (world.bin / name).rename(apart / name)
-    for name in names:
-        tool(world.project / "bin" / name, evil)
-    (world.root / "linked-folder").symlink_to(world.project / "bin")
-    links = world.root / "links"
-    links.mkdir()
-    for name in names:
-        (links / name).symlink_to(world.project / "bin" / name)
-
-    def ran():
-        path = world.root / "project-program-ran"
-        lines = path.read_text().splitlines() if path.exists() else []
-        path.unlink(missing_ok=True)
-        return lines
-
-    for label, folder in (("a PATH folder in the project", world.project / "bin"), ("a PATH folder that links to the project", world.root / "linked-folder"),
-                          ("a PATH folder with links to files of the project", links)):
+    for number, (label, folder) in enumerate(ways.items()):
+        if number % 2 != only:
+            continue
         world.config.unlink(missing_ok=True)
         world.data = world.home / label.replace(" ", "-")
         said = world.setup(extra={"PATH": os.pathsep.join(map(str, (folder, apart, world.bin)))}, folder=world.data)
-        case.same(f"{label}: no program of the project runs", ran(), [])
+        seen = sorted({line.split()[0] for line in ran.read_text().splitlines() if line.startswith("/")}) if ran.exists() else []
+        ran.unlink(missing_ok=True)
+        case.same(f"{label}: no program that a file of the project chooses runs", seen, [])
         world.expect(said, LANGUAGES)
-        inside = [v for v in world.backend().values() if os.path.realpath(v).startswith(str(world.project))]
-        case.same(f"{label}: the config names no program of the project", inside, [])
+        wrong = [v for v in world.backend().values() if os.path.realpath(v).startswith((str(world.project), str(world.root / "apart"))) or v.startswith(str(folder))]
+        case.same(f"{label}: the config names no such program", wrong, [])
+
+
+def programs_of_the_project_1(case, world):
+    programs_of_the_project(case, world, 0)
+
+
+def programs_of_the_project_2(case, world):
+    programs_of_the_project(case, world, 1)
+
+
+def toolchains_in_the_project(case, world):
+    ways, ran = ways_into(world.project, world.root)
+    held = world.project / "tools"
+    for name in ("cargo", "rustc", "go"):
+        tool(held / "bin" / name, (world.project / "k5-bin/go").read_text())
+    (world.root / "linked-tools").symlink_to(held)
+    for where in (held, world.root / "linked-tools"):
+        world.flag("goroot", str(where))
+        world.flag("sysroot", str(where))
+        world.flag("node-path", str(world.project / "k5-bin/node"))
+        said = world.setup()
+        world.expect(said, (), LANGUAGES)
+        case.same(f"{where.name}: no toolchain of the project runs", ran.read_text() if ran.exists() else "", "")
+        case.same(f"{where.name}: no config is written", world.config.exists(), False)
+    for flag in ("goroot", "sysroot", "node-path"):
+        world.clear(flag)
+    mine = world.owner_backend(pyright=True)
+    for key in ("python", "node"):
+        for value in (world.project / "k5-bin" / key, ways["links"] / key):
+            world.write_config({"code_nav": {"backend": {**mine, key: str(value)}}})
+            world.setup()
+            case.same(f"a {key} of the owner at {value.parent.name}: it does not run and its key stays", (ran.read_text() if ran.exists() else "", world.backend()[key]), ("", str(value)))
 
 
 def project_that_holds_too_much(case, world):
@@ -773,11 +1045,24 @@ def another_account(case, world):
         said = world.setup(extra=extra)
         case.check(f"a {what} below another account stops the step", f"the {what} " in said.out and "belongs to another account" in said.out, said.short())
     case.same("nothing is installed", (world.builds(), world.download.asked, world.config.exists()), ([], [], False))
+    away = world.root / "away"
+    away.symlink_to("/usr/share")
+    said = world.setup(folder=away / "k5-nav")
+    case.check("a backend folder behind a link to another account stops the step", "the backend folder " in said.out and "belongs to another account" in said.out, said.short())
+    said = world.setup(project=foreign, folder=world.root / "nav", extra={"BEEHIVE_CONFIG_DIR": "/usr/k5-beehive"})
+    case.check("a config that cannot keep its owner stops a shared install before a download", "nothing is downloaded" in said.out and not world.builds() and not world.download.asked, said.short())
     shut = world.root / "shut"
     shut.mkdir(mode=0o700)
     said = world.setup(project=foreign, folder=shut / "nav")
     case.check("a folder that others cannot read stops a shared install", "other accounts cannot reach" in said.out, said.short())
     case.same("a shared install that stops writes nothing", (world.builds(), world.config.exists()), ([], False))
+    said = world.setup(project=foreign, folder=world.root / "nav")
+    if all(parent.stat().st_mode & 0o001 for parent in world.root.parents):
+        world.expect(said, LANGUAGES)
+        shut_for_others = [str(p) for p in (world.root / "nav").rglob("*") if not p.is_symlink() and not p.stat().st_mode & 0o004 and p.name != ".lock"]
+        case.same("others can read each file of a shared install", shut_for_others, [])
+    else:
+        case.check("a shared install in a closed folder stops", "other accounts cannot reach" in said.out, said.short())
 
 
 def agent_signs(case, world):
@@ -793,34 +1078,42 @@ def plan_only(case, world):
     case.check("each language is in the plan", all(f"code-nav {name}: will be set up" in said.out for name in LANGUAGES), said.short())
     case.same("a plan changes nothing", (moved(before, tree(world.home)), world.builds(), world.config.exists()), ([], [], False))
     world.write_config("{")
-    said = world.setup("--plan")
-    case.check("a plan that stops does not say that bee is installed", "bee itself is installed" not in said.out, said.short())
+    texts = {"a broken config": world.setup("--plan")}
+    world.config.unlink()
+    texts["a source in the project"] = world.setup("--plan", project=case.work)
+    texts["a backend folder in the project"] = world.setup("--plan", folder=world.project / "nav")
+    world.write_config({"code_nav": {"backend": world.owner_backend(commits=False)}})
+    texts["a broken backend of the owner"] = world.setup("--plan")
+    world.flag("no-nav")
+    texts["a bee without the command"] = world.setup("--plan")
+    for label, said in texts.items():
+        case.check(f"{label}: a plan that stops names the reason and does not say that bee is installed", "code-nav not set up: " in said.out and "bee itself is installed" not in said.out, said.short())
 
 
 def bee_that_reads_less(case, world):
     world.flag("languages", "typescript javascript")
     said = world.setup()
     world.expect(said, LANGUAGES[:1])
-    case.same("no key and no program for the other languages", (set(world.backend()), world.download.asked, len(world.folders())), ({"kind", *FOUR}, [], 1))
+    case.same("no key and no program for the other languages", (set(world.backend()), world.download.asked, [n.split("-")[0] for n in world.folders()]), ({"kind", *FOUR}, [], ["swelsp", "typescript"]))
     world.flag("no-nav")
     said = world.setup()
     case.check("a bee without the command stops the step", "this release has no code navigation" in said.out, said.short())
 
 
 class InstallerWorld(World):
-    def __init__(self, case, name):
+    def __init__(self, case, name, own_project=False):
         super().__init__(case, name, git=case.work / "bin/git")
         self.config = self.home / ".config/beehive/config.json"
-        self.host = Host(case, f"host-{name}", LINUX)
+        self.host = Host(case, f"host-{name}", LINUX, self.project if own_project else None)
         body = self.fake.encode("utf-8")
         self.host.publish(self.host.asset, body)
         self.host.checksum("SHA256SUMS", body)
 
-    def install(self, *more, extra=None, path=None, system="Linux"):
+    def install(self, *more, extra=None, path=None, system="Linux", target=None, cwd=None):
         host = self.host
         script = (self.case.repo / "scripts/install.sh").read_text(encoding="utf-8")
-        command = [shutil.which("bash"), "-s", "--", "--yes", "--directory", host.target, "--plugin-state-file", self.case.work / "plugins.json", "--no-git-init", *more]
-        return self.case.run(command, host.root / "cwd", stdin=script, extra={
+        command = [shutil.which("bash"), "-s", "--", "--yes", "--directory", target or host.target, "--plugin-state-file", self.case.work / "plugins.json", "--no-git-init", *more]
+        return self.case.run(command, cwd or host.root / "cwd", stdin=script, extra={
             "HOME": str(self.home), "BEEHIVE_CONFIG_DIR": None, "HTTPS_PROXY": self.download.url, "SSL_CERT_FILE": str(self.case.work / "cert.pem"),
             "PATH": path or os.pathsep.join((str(self.bin), str(self.case.work / "bin"), os.environ["PATH"])), "REAL_PATH": os.environ["PATH"],
             "HOST_ROOT": str(host.root), "HOST_SYSTEM": system, "HOST_MACHINE": "x86_64", "SOURCE_ROOT": str(self.case.work / "release-source"),
@@ -839,7 +1132,7 @@ def through_the_installer(lane, world):
     world.well("a new install", said)
     world.expect(said, LANGUAGES)
     lane.check("the plan comes before the change and the step comes after", 0 < said.out.find("will be set up") < said.out.find("bee installed.") < said.out.find("Go: ready"), said.short())
-    lane.same("the default folder is used", len(world.folders()), 3)
+    lane.same("the default folder is used", len(world.folders()), 4)
     config, data = world.config.read_bytes(), tree(world.home)
     world.forget()
     said = world.install()
@@ -867,40 +1160,197 @@ def through_the_installer(lane, world):
     lane.check("named folders: both are used", (world.host.root / "cwd/my nav").is_dir() and (world.root / "named config/config.json").is_file() and "Go: ready" in said.out, said.short())
 
     world = InstallerWorld(lane, "installer-project")
-    evil = f"#!/bin/sh\necho \"$0 $*\" >> '{world.root / 'project-program-ran'}'\nexit 1\n"
-    inside = world.host.target / "k5-bin"
-    for name in ("python3.13", "python3.12", "uv"):
-        tool(inside / name, evil)
-    links, linked = world.root / "links", world.root / "linked-folder"
-    links.mkdir()
-    linked.symlink_to(inside)
-    for name in ("python3.13", "python3.12", "uv"):
-        (links / name).symlink_to(inside / name)
-    ran = world.root / "project-program-ran"
+    ways, ran = ways_into(world.host.target, world.root, [name for name in PROGRAMS if name.startswith("python") or name == "uv"])
+    lane.at_the_end(lambda: (world.host.target / "k5-bin/out-folder").unlink(missing_ok=True))
     usual = os.pathsep.join((str(world.bin), str(lane.work / "bin"), os.environ["PATH"]))
-    bare = os.pathsep.join(str(lane.work / name) for name in ("bin-with-no-python",))
-    for label, folder in (("a PATH folder in the project", inside), ("a PATH folder that links to the project", linked), ("a link to a file of the project", links)):
-        for more, rest in (("", usual), (" and no other python", bare)):
-            said = world.install("--dry-run", path=f"{folder}{os.pathsep}{rest}")
-            seen = ran.read_text().splitlines() if ran.exists() else []
-            ran.unlink(missing_ok=True)
-            lane.check(f"{label}{more}: no python or uv of the project runs", said.code == 0 and not seen, seen or said.short())
-            if more:
-                lane.check(f"{label}{more}: the text asks for Python", "no usable Python" in said.out, said.short())
+    bare = str(lane.work / "bin-with-no-python")
+    finder, broken = world.root / "uv-of-the-user", world.root / "broken-python"
+    tool(finder / "uv", """#!/bin/sh
+IFS=:
+for folder in $PATH; do
+  for name in python3.13 python3.12 python3.14 python3; do
+    if [ -x "$folder/$name" ]; then "$folder/$name" -I -c pass; echo "$folder/$name"; exit 0; fi
+  done
+done
+exit 1
+""")
+    tool(broken / "python3.13", f"""#!/bin/sh
+[ "$2" = -c ] && {{ echo "$0"; exit 0; }}
+echo "ModuleNotFoundError: No module named 'zlib'" >&2
+exit 1
+""")
+    everywhere = os.pathsep.join(map(str, ways.values()))
+    runs = {
+        "all ways at once": (everywhere, usual), "all ways at once, then a uv of the user": (f"{everywhere}{os.pathsep}{finder}", bare),
+        **{f"{label} and no other python": (folder, bare) for label, folder in ways.items()}, "a python that cannot run the step": (broken, bare),
+    }
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        plans = dict(zip(runs, pool.map(lambda pair: world.install("--dry-run", path=f"{pair[0]}{os.pathsep}{pair[1]}"), runs.values())))
+    seen = sorted({line.split()[0] for line in ran.read_text().splitlines() if line.startswith("/")}) if ran.exists() else []
+    lane.same("no python or uv that a file of the project chooses runs", seen, [])
+    lane.check("the python of the user is used in place of them", "code-nav Go: will be set up" in plans["all ways at once"].out, plans["all ways at once"].short())
+    for label, said in plans.items():
+        lane.check(f"{label}: exit 0, and a plan does not say that bee is installed", said.code == 0 and "bee itself is installed" not in said.out, said.short())
+        if label.endswith("no other python"):
+            lane.check(f"{label}: the text asks for Python", "no usable Python. Install Python 3.12, 3.13 or 3.14" in said.out, said.short())
     scratch = world.host.target / "k5-tmp"
     put(scratch / "keep", "")
     source = lane.work / "local-source"
     shutil.copytree(lane.work / "release-source", source, symlinks=True)
     (source / "packages/bee-rs/target/release/bee").unlink()
     tool(source / "packages/bee-rs/target/release/bee", world.fake)
-    for label, more in (("a release with a temp folder in the project", ()), ("a local source with a temp folder in the project", ("--source", source))):
+    behind = world.root / "linked-tmp"
+    behind.symlink_to(scratch)
+    for label, more, place in (
+        ("a release with a temp folder in the project", (), scratch), ("a local source with a temp folder in the project", ("--source", source), scratch),
+        ("a release with a temp folder behind a link", (), behind), ("a local source with a temp folder behind a link", ("--source", source), behind),
+    ):
         world.forget()
-        said = world.install(*more, extra={"TMPDIR": str(scratch)})
+        said = world.install(*more, extra={"TMPDIR": str(place)})
+        lane.check(f"{label}: the text names the reason", "inside the project" in said.out and (not more or "Set TMPDIR" in said.out), said.short())
         world.well(label, said)
         seen = [row for row in world.calls() if row["cwd"].startswith(str(world.host.target)) or row["path"].startswith(str(world.host.target)) and not row["path"].endswith("bee")]
         lane.same(f"{label}: no step runs in the project", sorted({f"{row['tool']} {row.get('verb', '')} in {row['cwd'].removeprefix(str(world.host.target))}" for row in seen}), [])
     said = world.install("--dry-run", system="MINGW64_NT-10.0")
     lane.check("Git Bash on Windows: the text says that there is no support", "has no support on Windows" in said.out, said.short())
+
+
+def chain(folder, count, end):
+    folder.mkdir(parents=True)
+    (folder / "1").symlink_to(end)
+    for number in range(2, count + 1):
+        (folder / str(number)).symlink_to(str(number - 1))
+    return folder / str(count)
+
+
+def one_answer_of_both_programs(case, world):
+    root, project, links = world.root, world.project, world.root / "links"
+    starred, ran = root / "st*r [p] project", root / "project-program-ran"
+    links.mkdir()
+
+    def filled(folder, good):
+        tool(folder / "python3.13", world.fake if good else f"#!/bin/sh\necho \"$0\" >> '{ran}'\nexit 1\n")
+        tool(folder / "git", world.fake)
+        return folder
+
+    def link(name, target):
+        (links / name).symlink_to(target)
+        return links / name
+
+    good, apart = filled(root / "good", True), filled(root / "apart", False)
+    for held in (project, starred):
+        filled(held / "k5-bin", False)
+        (held / "sub").mkdir()
+        (held / "out").symlink_to(apart)
+    (root / "deep/a/x").mkdir(parents=True)
+    filled(root / "deep/a/tools", True)
+    filled(links / "tools", False)
+    filled(root / "os/usr/bin", True)
+    (root / "os/bin").symlink_to("usr/bin")
+    (root / "beside").mkdir()
+    (root / "to-project").symlink_to("project")
+    link("hop", "../deep/a/x")
+    link("into", project / "sub")
+    link("beside", root / "beside")
+    link("loop-a", "loop-b")
+    link("loop-b", "loop-a")
+    filled(links / "stair x", False)
+    named = root / "to-project"
+    rows = (
+        ("a plain folder", project, good, True),
+        ("a folder whose name starts with the name of the project", project, filled(root / "project-tools", True), True),
+        ("a link to a folder whose name starts with the name of the project", project, link("near", root / "project-tools"), True),
+        ("a merged usr", project, root / "os/bin", True),
+        ("dots after a folder link that stays outside", project, link("dots-good", "hop/../tools"), True),
+        ("dots after a folder link of the project", project, link("dots-into", "into/../k5-bin"), False),
+        ("dots after a folder link that ends in the project", project, link("dots-end", "beside/../project/k5-bin"), False),
+        ("dots that go through the project and leave it", project, link("dots-pass", "../project/sub/../../apart"), False),
+        ("a loop", project, links / "loop-a", False),
+        ("40 links", project, chain(root / "chain-40", 40, good), True),
+        ("41 links", project, chain(root / "chain-41", 41, apart), False),
+        ("an empty part before a good folder", project, f"{os.pathsep}{good}", True),
+        ("an empty part", project, "", False),
+        ("a dot part", project, ".", False),
+        ("a path with a space", project, filled(root / "with space", True), True),
+        ("a path with a star", project, filled(links / "st*r [x]", True), True),
+        ("a link to a path with a star", project, link("to-star", "st*r [x]"), True),
+        ("a link through the project", project, link("through", project / "out"), False),
+        ("a link with a space through the project", project, link("a b*", "../project/out"), False),
+        ("the link name of the project", project, named / "k5-bin", False),
+        ("a link through the link name of the project", project, link("by-name", "../to-project/out"), False),
+        ("a project behind a link, by its name", named, named / "k5-bin", False),
+        ("a project behind a link, by its real path", named, project / "k5-bin", False),
+        ("a project behind a link, through it", named, links / "through", False),
+        ("a project behind a link, and a folder outside", named, root / "project-tools", True),
+        ("a project with a star in its name", starred, starred / "k5-bin", False),
+        ("a project with a star in its name, through it", starred, link("through-star", starred / "out"), False),
+        ("a folder that the star of the project matches", starred, filled(root / "stair p project/bin", True), True),
+    )
+    bare, before = case.work / "bin-with-no-python", [tree(project), tree(starred)]
+    commands = [world.command("--plan", project=where) for _, where, _, _ in rows]
+
+    def both(pair):
+        command, (_, where, folder, _) = pair
+        first = world.install("--dry-run", path=f"{folder}{os.pathsep}{bare}", target=where, cwd=project / "k5-bin")
+        return first, Case.run(case, command, project / "k5-bin", extra=world.variables({"PATH": str(folder)}))
+
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        said = list(pool.map(both, zip(commands, rows)))
+    for (label, _, _, trusted), (first, second) in zip(rows, said):
+        ready = "code-nav Go: will be set up"
+        for name, one, refusal in (("install.sh", first, "no usable Python"), ("setup.py", second, "git is not on PATH")):
+            case.check(f"{label}: {name} {'uses' if trusted else 'refuses'} the program", one.code == 0 and (ready in one.out) == trusted and (refusal in one.out) != trusted, one.out[-600:])
+    case.same("no program that a file of the project chooses runs", ran.read_text().splitlines() if ran.exists() else [], [])
+    case.same("no file of a project changes", [moved(old, tree(held)) for old, held in zip(before, (project, starred))], [[], []])
+
+
+def folders_behind_links(case, world):
+    root, project = world.root, world.project
+    (root / "apart").mkdir()
+    (root / "deep/x").mkdir(parents=True)
+    (project / "out").symlink_to(root / "apart")
+    (root / "through").symlink_to(project / "out")
+    (root / "loop").symlink_to("loop")
+    (root / "hop").symlink_to("deep/x")
+    (root / "dots").symlink_to("hop/../kept")
+    (root / "deep/kept").mkdir()
+    (root / "project-near").mkdir()
+    for place, text in ((root / "through", "is inside the project"), (root / "loop", "cannot be followed"), (chain(root / "chain", 41, root / "apart"), "cannot be followed")):
+        for what, more in (("config folder", {"extra": {"BEEHIVE_CONFIG_DIR": str(place)}}), ("backend folder", {"folder": place / "nav"})):
+            said = world.setup(**more)
+            case.check(f"a {what} at {place.name} stops the step", f"the {what} " in said.out.replace("links of the", "the") and text in said.out, said.short())
+    case.same("nothing is built", (world.builds(), world.download.asked, list((root / "apart").iterdir())), ([], [], []))
+    world.data, world.config = root / "dots/nav", root / "project-near/config.json"
+    said = world.setup(folder=world.data)
+    world.expect(said, LANGUAGES)
+    case.same("the folder at the end of the links is used", sorted(p.name for p in (root / "deep/kept").iterdir()), ["nav"])
+
+
+def npm_of_node_through_the_project(case, world):
+    root, project = world.root, world.project
+    home, evil = root / "node-home", root / "apart/npm"
+    put(evil / "bin/npm-cli.js", "")
+    (project / "out").symlink_to(evil)
+    (home / "lib/node_modules").mkdir(parents=True)
+    (home / "lib/node_modules/npm").symlink_to(project / "out")
+    (home / "bin").mkdir()
+    (world.bin / "node").rename(home / "bin/node")
+    said = world.setup(extra={"PATH": f"{home / 'bin'}{os.pathsep}{world.bin}"})
+    world.expect(said, LANGUAGES)
+    case.same("the npm behind a link of the project does not run", [row["args"] for row in world.calls(tool="node") if any("npm-cli.js" in part for part in row["args"])], [])
+
+
+def a_step_that_cannot_start(case, world):
+    bare = str(case.work / "bin-with-no-python")
+    for name, ending in (("exits", "exit 3"), ("is killed", "kill -KILL $$"), ("gets a signal", "kill -TERM $$")):
+        place = world.root / name.replace(" ", "-")
+        tool(place / "python3.13", f"#!/bin/sh\n[ \"$2\" = -c ] && {{ echo \"$0\"; exit 0; }}\n{ending}\n")
+        plan = world.install("--dry-run", path=f"{place}{os.pathsep}{bare}")
+        case.check(f"a python that {name}: a dry run names the stop and does not say that bee is installed", plan.code == 0 and "the step ended early" in plan.out and "bee itself is installed" not in plan.out, plan.short())
+        said = world.install(path=f"{place}{os.pathsep}{bare}")
+        world.well(f"a python that {name}", said)
+        case.check(f"a python that {name}: the text comes one time, after the install", said.out.count("bee itself is installed") == 1 and said.out.find("bee installed.") < said.out.find("bee itself is installed"), said.out[-600:])
+    case.same("no config is written", world.config.exists(), False)
 
 
 def fakes(case):
@@ -934,17 +1384,25 @@ def side_by_side(case):
     parts = (
         through_the_installer,
         new_install, upgrade_from_four_keys, owner_without_pyright, broken_backend_of_the_owner, one_bad_key_of_the_owner, stopped_build,
-        build_that_stops_two_times, killed_build, no_network, bad_download, absent_toolchains, old_go_and_changed_module, rustup_proxy, answer_that_is_not_http,
-        question_that_fails, script_question_that_fails, every_question_fails, unreadable_config, config_behind_a_link, config_that_cannot_be_written,
-        config_changed_while_it_runs, two_installs_at_once, two_installs_with_one_language, changed_program_of_the_maker, older_pin_of_the_maker, programs_of_the_project,
+        swelsp_that_stops_two_times, servers_that_stop_two_times, no_network, bad_download, half_file_with_the_right_hash, absent_toolchains, no_node,
+        deleted_part_folder, old_go_and_changed_module, rustup_proxy, ended_while_another_waits,
+        *(ended_step(number, point) for point in POINTS for number in (signal.SIGHUP, signal.SIGTERM)),
+        question_that_fails, script_question_that_fails, every_question_fails, unreadable_config, config_behind_a_link, config_behind_more_links, config_that_cannot_be_written,
+        config_folder_that_cannot_be_written,
+        config_changed_while_it_runs, two_installs_at_once, two_installs_with_one_language, two_configs_with_one_folder, second_install_repairs_the_first,
+        changed_program_of_the_maker, older_pin_of_the_maker, programs_of_the_project_1, programs_of_the_project_2, toolchains_in_the_project,
         project_that_holds_too_much, another_account, agent_signs, plan_only, bee_that_reads_less,
+        one_answer_of_both_programs, folders_behind_links, npm_of_node_through_the_project, a_step_that_cannot_start,
     )
 
     def one(part):
         lane = Lane(case, part.__name__)
         try:
-            made = InstallerWorld if part is through_the_installer else World
-            part(lane, made(lane, part.__name__))
+            if part in (one_answer_of_both_programs, a_step_that_cannot_start):
+                world = InstallerWorld(lane, part.__name__, own_project=True)
+            else:
+                world = (InstallerWorld if part is through_the_installer else World)(lane, part.__name__)
+            part(lane, world)
         except Exception:
             text = traceback.format_exc()
             with lane.transcript.open("a", encoding="utf-8") as log:
