@@ -58,9 +58,15 @@ Useful flags (same semantics in both scripts):
 | `--no-hooks`                  | `-NoHooks`      | Skip repo-local hook wiring for Claude Code                                                                                                |
 | `--no-git-init`               | `-NoGitInit`    | Greenfield: don't offer`git init`                                                                                                        |
 | `--source <path>`             | `-Source …`    | Use a local bee checkout instead of cloning                                                                                                |
+| `--no-code-nav`               | `-NoCodeNav`    | Skip the setup of the `bee nav` backend                                                                                                    |
+| `--code-nav-dir <dir>`        | —                 | Folder for that backend (default `${XDG_DATA_HOME:-~/.local/share}/bee-nav`)                                                             |
 | `-y`                          | `-Yes`          | Non-interactive: skips every question, including the design-pack question                                                                 |
 
 **Greenfield** (new/empty directory): the script creates the directory, offers `git init`, and installs everything fresh. **Brownfield** (existing repo): existing `AGENTS.md`/`CLAUDE.md` content is preserved byte-for-byte outside the managed BEE markers; `.bee/` state, decisions, and cells are never overwritten; `.claude/settings.json` merges get a `.bak` backup; re-running is idempotent (`up_to_date`). Run `--dry-run` first if you want to see the plan before anything is written.
+
+### Code navigation backend (`bee nav`)
+
+On Linux and macOS, `install.sh` also sets up the backend of `bee nav` for the account that runs it, after bee itself is installed and checked. It needs Python 3.12 to 3.14, git, and node 20 or newer with npm. It uses about 500 MB on disk. It writes only `code_nav.backend` in your global config and never turns the function on. An agent session and Windows install nothing. A failure leaves bee installed, names the reason and ends with exit code 0; run the same command again. The languages, the pins and the other cases are in [the owner page](docs/handbook/code-navigation.md).
 
 The script uses the manual-copy route for skills. If you prefer the Claude Code **plugin route** (hooks ship automatically, centrally updatable), use Option A below instead and then run only step 3.
 

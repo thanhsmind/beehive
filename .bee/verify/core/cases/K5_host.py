@@ -80,13 +80,14 @@ class Host:
     def checksum(self, name, of):
         self.publish(name, f"{hashlib.sha256(of).hexdigest()}  {self.asset}\n")
 
-    def install(self, cargo=True, *more):
+    def install(self, cargo=True, *more, code_nav=False):
         tools = self.case.work / ("bin" if cargo else "bin-with-no-cargo")
         path = f"{tools}{os.pathsep}{os.environ['PATH']}" if cargo else str(tools)
         script = (self.case.repo / "scripts/install.sh").read_text(encoding="utf-8")
         command = [
             shutil.which("bash"), "-s", "--", "--yes", "--directory", self.target,
             "--plugin-state-file", self.case.work / "plugins.json", "--no-git-init", *more,
+            *([] if code_nav else ["--no-code-nav"]),
         ]
         return self.case.run(command, self.root / "cwd", stdin=script, extra={
             "PATH": path, "REAL_PATH": os.environ["PATH"], "HOST_ROOT": str(self.root), "HOST_SYSTEM": self.system[0],
