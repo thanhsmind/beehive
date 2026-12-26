@@ -165,6 +165,187 @@ fn a_make_file_flag_or_an_include_does_not_hide_a_stack() {
 }
 
 #[test]
+fn a_recipe_that_make_reaches_in_another_way_does_not_hide_a_stack() {
+    let dear = "\t@docker compose up -d\n";
+    let ways = [
+        ("include tools/*.mk\n".to_string(), format!("up:\n{dear}")),
+        ("include $(wildcard tools/*.mk)\n".to_string(), format!("up:\n{dear}")),
+        (format!("up:\nifndef CI\n{dear}endif\n"), String::new()),
+        ("up: ; @docker compose up -d\n".to_string(), String::new()),
+        ("PARTS = tools\ninclude $(PARTS)/b.mk\n".to_string(), format!("up:\n{dear}")),
+        ("DC := docker compose\nup:\n\t@$(DC) up -d\n".to_string(), String::new()),
+        ("ifdef CI\nDC = true\nelse\nDC = docker compose\nendif\nup:\n\t${DC} up -d\n".to_string(), String::new()),
+    ];
+    for (makefile, part) in ways {
+        let project = Project::new();
+        project.write("Makefile", &makefile);
+        project.write("tools/b.mk", &part);
+        project.write("harmless.mk", "SAY = echo\nlook: ; $(SAY) ok\n");
+        project.map("packages/api", vec![check("dear", "make up"), check("cheap", "make -f harmless.mk look")]);
+        project.branch();
+
+        let plan = project.plan(&["--files", "packages/api/send.js"]);
+        assert_eq!(names(&plan, "deferred"), ["dear cost_contradicted"], "{makefile}: {plan}");
+        assert_eq!(names(&plan, "planned"), ["cheap -"], "{makefile}: {plan}");
+    }
+}
+
+fn moved(before: &[(&str, &str)], page: &dyn Fn(&Project), after: &dyn Fn(&Project)) -> (Vec<String>, Value) {
+    let project = Project::new();
+    for (path, text) in before {
+        project.write(path, text);
+    }
+    page(&project);
+    project.branch();
+    project.git(&["mv", "packages/api", "packages/gateway"]);
+    after(&project);
+    project.commit();
+    let run = project.verify("affected", &["--base", "main", "--with-full-tests", "no test map"]);
+    let lost = run["map"]["gaps"].as_array().unwrap().iter().filter(|g| g["kind"] == "map_weakened").map(|g| g["detail"].as_str().unwrap().to_string()).collect();
+    (lost, run)
+}
+
+fn page(project: &Project, feature: &str, folder: &str, behavior: Value) {
+    let block = json!({"paths": [format!("{folder}/**")], "behaviors": [behavior]});
+    let text = format!("# Feature\n\n## How to get to it\n\n- Send button\n\n```json bee-map\n{block}\n```\n");
+    project.write(&format!(".bee/verify/verify-app/features/{feature}.md"), &text);
+}
+
+#[test]
+fn a_move_keeps_each_e2e_glob_that_still_matches_and_follows_the_new_paths() {
+    let behavior = |folder: &str, when: &[&str]| {
+        let mut journey = check("journey", &format!("cat {folder}/sent.txt bin/mail.txt"));
+        journey["method"] = json!("e2e");
+        journey["expect"] = json!([{"contains": "sent once"}, {"absent": "sent twice"}]);
+        json!({"id": "send", "risk": "low", "checks": [check("value", "echo ok"), journey], "e2e": {"when": when}})
+    };
+    let cases: [(&[&str], &[&str], &str, Option<&str>); 5] = [
+        (&["packages/api/**", "bin/**"], &["README.md"], "sent twice", None),
+        (&["packages/api/**"], &["README.md"], "sent twice", None),
+        (&["packages/api/**", "bin/**"], &["packages/gateway/**", "bin/**"], "sent twice", Some("rejected")),
+        (&["packages/api/**", "bin/**"], &["packages/gateway/**", "bin/**"], "sent once", Some("verified")),
+        (&["packages/api/**"], &["packages/gateway/**"], "sent once", Some("verified")),
+    ];
+    for (was, now, mail, conclusion) in cases {
+        let (lost, run) = moved(
+            &[("packages/api/sent.txt", "sent once\n"), ("bin/mail.txt", "mail\n")],
+            &|p| {
+                page(p, "api", "packages/api", behavior("packages/api", was));
+                page(p, "command", "bin", json!({"id": "mail", "risk": "low", "checks": [check("mail", "echo ok")]}));
+            },
+            &|p| {
+                p.write("bin/mail.txt", &format!("{mail}\n"));
+                page(p, "api", "packages/gateway", behavior("packages/gateway", now));
+            },
+        );
+        match conclusion {
+            Some(conclusion) => {
+                assert!(lost.is_empty(), "{run}");
+                assert_eq!(run["conclusion"], conclusion, "{run}");
+            }
+            None => {
+                assert_eq!(lost, ["the e2e rule is absent or different"], "{run}");
+                assert_ne!(run["conclusion"], "verified", "{run}");
+            }
+        }
+    }
+}
+
+#[test]
+fn an_expected_file_that_moves_must_keep_its_content() {
+    let behavior = |folder: &str, golden: &str| {
+        let mut shown = check("list", &format!("cat {folder}/list.txt"));
+        shown["expect"] = json!([{"same_as": golden}]);
+        json!({"id": "send", "risk": "low", "checks": [shown]})
+    };
+    let cases = [
+        ("two\n", "packages/gateway/expected.txt", false),
+        ("one\n", "packages/gateway/expected.txt", true),
+        ("two\n", "packages/gateway/list.txt", false),
+    ];
+    for (said, golden, kept) in cases {
+        let (lost, run) = moved(
+            &[("packages/api/list.txt", "one\n"), ("packages/api/expected.txt", "one\n")],
+            &|p| page(p, "api", "packages/api", behavior("packages/api", "packages/api/expected.txt")),
+            &|p| {
+                p.write("packages/gateway/list.txt", said);
+                p.write("packages/gateway/expected.txt", said);
+                page(p, "api", "packages/gateway", behavior("packages/gateway", golden));
+            },
+        );
+        if kept {
+            assert!(lost.is_empty(), "{run}");
+            assert_eq!(run["conclusion"], "verified", "{run}");
+        } else {
+            assert_eq!(lost, ["the expected file packages/api/expected.txt of check list has no equal file at the candidate"], "{run}");
+            assert_ne!(run["conclusion"], "verified", "{run}");
+        }
+    }
+}
+
+#[test]
+fn a_behavior_whose_id_is_in_a_new_page_is_compared_as_a_moved_one() {
+    let behavior = |folder: &str, status: u16| {
+        let mut sent = check("value", &format!("cat {folder}/status.json"));
+        sent["expect"] = json!([{"json": "/status", "equals": status}]);
+        json!({"id": "send", "risk": "low", "checks": [sent]})
+    };
+    for (status, kept) in [(200, false), (403, true)] {
+        let (lost, run) = moved(
+            &[("packages/api/status.json", r#"{"status":403}"#)],
+            &|p| page(p, "api", "packages/api", behavior("packages/api", 403)),
+            &|p| {
+                p.write("packages/gateway/status.json", &format!(r#"{{"status":{status}}}"#));
+                p.git(&["rm", "-q", ".bee/verify/verify-app/features/api.md"]);
+                page(p, "gateway", "packages/gateway", behavior("packages/gateway", status));
+            },
+        );
+        if kept {
+            assert!(lost.is_empty(), "{run}");
+            assert_eq!(run["conclusion"], "verified", "{run}");
+        } else {
+            assert_eq!(lost, ["check value is different"], "{run}");
+            assert_ne!(run["conclusion"], "verified", "{run}");
+        }
+    }
+}
+
+#[test]
+fn a_page_that_gets_a_new_name_while_its_files_stay_is_still_a_gap() {
+    let project = Project::new();
+    project.map("packages/api", vec![check("value", "echo ok")]);
+    project.branch();
+    project.git(&["mv", ".bee/verify/verify-app/features/api.md", ".bee/verify/verify-app/features/gateway.md"]);
+    project.commit();
+
+    let plan = project.plan(&["--stage", "affected"]);
+    assert_eq!(gaps(&plan), ["map_weakened"], "{plan}");
+}
+
+#[test]
+fn a_local_config_that_changes_the_proof_is_named() {
+    let project = Project::new();
+    project.map("packages/api", vec![check("value", "echo ok")]);
+    project.write(".bee/config.json", r#"{"commands":{"test":"false"}}"#);
+    project.branch();
+    let said = |local: &str| {
+        project.write(".bee/config.local.json", local);
+        let plan = project.plan(&["--stage", "affected", "--files", "packages/api/send.js"]);
+        plan["reasons"].as_array().unwrap().iter().filter_map(Value::as_str).filter(|r| r.starts_with("local_config")).map(str::to_string).collect::<Vec<_>>()
+    };
+
+    assert_eq!(said(r#"{"commands":{"test":"true"}}"#), ["local_config: .bee/config.local.json changes commands"]);
+    assert_eq!(said(r#"{"verify":{"budget":{"quick_secs":1}}}"#), ["local_config: .bee/config.local.json changes verify"]);
+    assert!(said(r#"{"commands":{"test":"false"},"gate_bypass":false}"#).is_empty());
+    let run = project.verify("affected", &["--base", "main", "--with-full-tests", "no test map"]);
+    assert_eq!(run["conclusion"], "rejected", "{run}");
+    project.write(".bee/config.local.json", r#"{"commands":{"test":"true"}}"#);
+    let run = project.verify("affected", &["--base", "main", "--with-full-tests", "no test map", "--fresh"]);
+    assert_eq!(run["conclusion"], "verified", "{run}");
+    assert!(run["reasons"].to_string().contains("local_config"), "{run}");
+}
+
+#[test]
 fn a_hit_behavior_with_no_duty_in_affected_is_a_gap() {
     let project = Project::new();
     let mut late = check("late", "echo ok");

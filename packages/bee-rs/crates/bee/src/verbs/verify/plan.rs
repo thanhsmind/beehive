@@ -323,6 +323,7 @@ pub(crate) struct Input<'a> {
     pub(crate) base_required: &'a [Required],
     pub(crate) accepted: bool,
     pub(crate) scan: &'a dyn Fn(&str) -> Vec<Sign>,
+    pub(crate) content: &'a dyn Fn(Side, &str) -> Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -348,6 +349,37 @@ fn find<'a>(block: Option<&'a Block>, id: &str) -> Option<&'a Behavior> {
     block?.behaviors.iter().find(|b| b.id == id)
 }
 
+fn same_as(expect: &[Expect]) -> impl Iterator<Item = &str> {
+    expect.iter().filter_map(|e| match e {
+        Expect::SameAs(file) => Some(file.as_str()),
+        Expect::Exit(_) | Expect::Json { .. } | Expect::Contains(_) | Expect::Absent(_) => None,
+    })
+}
+
+fn texts(patterns: &[Pattern]) -> BTreeSet<&str> {
+    patterns.iter().map(|p| p.text.as_str()).collect()
+}
+
+fn dropped<'a>(old: &'a [Pattern], new: &'a [Pattern]) -> impl Iterator<Item = &'a Pattern> {
+    let kept = texts(new);
+    old.iter().filter(move |p| !kept.contains(p.text.as_str()))
+}
+
+fn when_of(behavior: &Behavior) -> Option<&[Pattern]> {
+    behavior.e2e.as_ref().and_then(|rule| rule.when.as_deref())
+}
+
+#[derive(Clone, Copy)]
+struct Home<'a> {
+    block: &'a Block,
+    behavior: &'a Behavior,
+}
+
+fn home<'a>(page: Option<&'a Page>, id: &str) -> Option<Home<'a>> {
+    let block = block(page)?;
+    Some(Home { block, behavior: find(Some(block), id)? })
+}
+
 struct Seen<'a> {
     block: &'a Block,
     behavior: &'a Behavior,
@@ -365,14 +397,31 @@ impl Input<'_> {
     }
 
     fn rewritten<'a>(&self, changed: &[String], expect: &'a [Expect]) -> Vec<&'a str> {
-        expect
-            .iter()
-            .filter_map(|e| match e {
-                Expect::SameAs(file) => Some((file.as_str(), join("", file))),
-                Expect::Exit(_) | Expect::Json { .. } | Expect::Contains(_) | Expect::Absent(_) => None,
+        same_as(expect)
+            .filter(|file| {
+                let path = join("", file);
+                self.base_files.contains(&path) && changed.contains(&path)
             })
-            .filter(|(_, path)| self.base_files.contains(path) && changed.contains(path))
-            .map(|(file, _)| file)
+            .collect()
+    }
+
+    fn live(&self, pattern: &Pattern) -> bool {
+        self.matches_a_file(std::slice::from_ref(pattern), self.candidate_files)
+    }
+
+    fn holds_content(&self, check: &Check, base_file: &str) -> bool {
+        let was = (self.content)(Side::Base, &join("", base_file));
+        was.is_some() && same_as(&check.expect).any(|file| (self.content)(Side::Candidate, &join("", file)) == was)
+    }
+
+    fn homes(&self, feature: &str, id: &str, moved: bool) -> Vec<Home<'_>> {
+        if let Some(home) = home(self.candidate.get(feature), id) {
+            return vec![home];
+        }
+        self.candidate
+            .iter()
+            .filter(|(name, _)| moved && home(self.base.get(*name), id).is_none())
+            .filter_map(|(_, page)| home(Some(page), id))
             .collect()
     }
 
@@ -491,49 +540,66 @@ impl Input<'_> {
         }
     }
 
+    fn lost(&self, changed: &[String], was: Home, now: Home, moved: bool) -> Vec<String> {
+        let mut out = Vec::new();
+        let paths = was.block.paths_of(was.behavior);
+        let new_paths = now.block.paths_of(now.behavior);
+        let path_gone = !moved && dropped(paths, new_paths).next().is_some();
+        let dependency_gone = dropped(&was.block.depends_on, &now.block.depends_on).any(|glob| !moved || self.live(glob));
+        if path_gone || dependency_gone {
+            out.push("a path or a dependency of the behavior is gone".to_string());
+        }
+        if now.behavior.risk < was.behavior.risk {
+            out.push("the risk is lower".to_string());
+        }
+        if was.behavior.criteria.iter().any(|c| !now.behavior.criteria.contains(c)) {
+            out.push("a criterion is gone".to_string());
+        }
+        for check in &was.behavior.checks {
+            let is = now.behavior.checks.iter().find(|c| c.id == check.id);
+            let edited = self.rewritten(changed, &check.expect);
+            for file in same_as(&check.expect) {
+                let left = !moved || self.candidate_files.contains(&join("", file));
+                if left && edited.contains(&file) {
+                    out.push(format!("the expected file {file} of check {} is edited or deleted", check.id));
+                } else if moved && is.is_some_and(|is| !self.holds_content(is, file)) {
+                    out.push(format!("the expected file {file} of check {} has no equal file at the candidate", check.id));
+                }
+            }
+            match is {
+                None => out.push(format!("check {} is absent", check.id)),
+                Some(is) if !(if moved { is.keeps_moved(check) } else { is.keeps(check) }) => out.push(format!("check {} is different", check.id)),
+                Some(_) => {}
+            }
+        }
+        let narrowed = match (when_of(was.behavior), when_of(now.behavior)) {
+            (Some(old), Some(new)) => {
+                let followed = texts(new_paths).is_subset(&texts(new));
+                let explained = |glob: &Pattern| moved && !self.live(glob) && followed && texts(paths).contains(glob.text.as_str());
+                dropped(old, new).any(|glob| !explained(glob))
+            }
+            (Some(_), None) => true,
+            (None, Some(_)) => was.behavior.risk == Some(Risk::High),
+            (None, None) => false,
+        };
+        if narrowed {
+            out.push("the e2e rule is absent or different".to_string());
+        }
+        out
+    }
+
     fn weakened(&self, changed: &[String], feature: &str) -> Vec<(String, String)> {
         let Some(base) = block(self.base.get(feature)) else { return Vec::new() };
-        let candidate = block(self.candidate.get(feature));
-        let texts = |patterns: &[Pattern]| patterns.iter().map(|p| p.text.clone()).collect::<BTreeSet<_>>();
         let mut out = Vec::new();
         for was in &base.behaviors {
             let moved = self.retired(base, was);
-            let paths = base.paths_of(was);
-            let mut add = |why: String| out.push((was.id.clone(), why));
-            let (Some(now), Some(block)) = (find(candidate, &was.id), candidate) else {
-                if !moved {
-                    add("the behavior is absent at the candidate".to_string());
-                }
-                continue;
-            };
-            if !moved && (!texts(paths).is_subset(&texts(block.paths_of(now))) || !texts(&base.depends_on).is_subset(&texts(&block.depends_on))) {
-                add("a path or a dependency of the behavior is gone".to_string());
+            let homes = self.homes(feature, &was.id, moved);
+            if homes.is_empty() && !moved {
+                out.push((was.id.clone(), "the behavior is absent at the candidate".to_string()));
             }
-            if now.risk < was.risk {
-                add("the risk is lower".to_string());
-            }
-            if was.criteria.iter().any(|c| !now.criteria.contains(c)) {
-                add("a criterion is gone".to_string());
-            }
-            for check in &was.checks {
-                for file in self.rewritten(changed, &check.expect).into_iter().filter(|file| !(moved && any_match(paths, &join("", file)))) {
-                    add(format!("the expected file {file} of check {} is edited or deleted", check.id));
-                }
-                match now.checks.iter().find(|c| c.id == check.id) {
-                    None => add(format!("check {} is absent", check.id)),
-                    Some(is) if !(if moved { is.keeps_moved(check) } else { is.keeps(check) }) => add(format!("check {} is different", check.id)),
-                    Some(_) => {}
-                }
-            }
-            let when = |b: &Behavior| b.e2e.as_ref().and_then(|rule| rule.when.as_deref()).map(texts);
-            let narrowed = match (when(was), when(now)) {
-                (Some(old), Some(new)) => !moved && !old.is_subset(&new),
-                (Some(_), None) => true,
-                (None, Some(_)) => was.risk == Some(Risk::High),
-                (None, None) => false,
-            };
-            if narrowed {
-                add("the e2e rule is absent or different".to_string());
+            for now in homes {
+                let lost = self.lost(changed, Home { block: base, behavior: was }, now, moved);
+                out.extend(lost.into_iter().map(|why| (was.id.clone(), why)));
             }
         }
         out

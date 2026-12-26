@@ -15,7 +15,8 @@ pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval,
 
 use self::cost::Project;
 use self::map::{Body, Start};
-use self::plan::{Input, Pages};
+use self::plan::{Input, Pages, Side};
+use crate::config_layers::{self, CorruptPolicy, Layer};
 use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::test_impact;
@@ -337,7 +338,21 @@ pub(crate) fn plan_for(root: &Path, request: &Request) -> Result<Report, Refusal
 fn static_starts(root: &Path, command: &str) -> BTreeSet<map::Start> {
     let checkout = Checkout { root };
     let read = |path: &str| checkout.read(&Tree::Worktree, path);
-    cost::scan(command, &Project { read: &read, package_dir: &|_| None }).into_iter().map(|sign| sign.start).collect()
+    let matching = |glob: &str| matching(&checkout.files(&Tree::Worktree), glob);
+    cost::scan(command, &Project { read: &read, package_dir: &|_| None, matching: &matching }).into_iter().map(|sign| sign.start).collect()
+}
+
+fn matching(files: &BTreeSet<String>, glob: &str) -> Vec<String> {
+    let patterns = map::patterns(Some(vec![glob.to_string()])).unwrap_or_default();
+    files.iter().filter(|f| map::any_match(&patterns, f)).cloned().collect()
+}
+
+fn local_config(root: &Path) -> Option<String> {
+    let layers = config_layers::build_layers(root, config_layers::global_config_dir().as_deref(), CorruptPolicy::FailOpen);
+    let with = config_layers::merge_layers(&layers);
+    let without = config_layers::merge_layers(&layers.into_iter().filter(|(layer, _)| *layer != Layer::Local).collect());
+    let changed: Vec<&str> = ["commands", "test_impact", "verify"].into_iter().filter(|key| with.get(*key) != without.get(*key)).collect();
+    (!changed.is_empty()).then(|| format!("local_config: .bee/config.local.json changes {}", changed.join(", ")))
 }
 
 fn driver(candidate: &Pages, files: &BTreeSet<String>) -> Option<plan::Item> {
@@ -410,8 +425,12 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     let scan = |command: &str| {
         seen.borrow_mut()
             .entry(command.to_string())
-            .or_insert_with(|| cost::scan(command, &Project { read: &read, package_dir: &package_dir }))
+            .or_insert_with(|| cost::scan(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }))
             .clone()
+    };
+    let content = |side: Side, path: &str| match side {
+        Side::Candidate => checkout.read(&at.tree, path),
+        Side::Base => at.base.and_then(|rev| checkout.read(&Tree::Commit(rev.to_string()), path)),
     };
     let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
@@ -426,6 +445,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         base_files: &base_files,
         config,
         scan: &scan,
+        content: &content,
     });
     unreadable.sort();
     unreadable.dedup();
@@ -518,7 +538,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
         missing: Vec::new(),
         cost: CostReport { planned_secs, actual_ms: None, environments: BTreeMap::new() },
         conclusion: None,
-        reasons: over.into_iter().collect(),
+        reasons: over.into_iter().chain(local_config(root)).collect(),
         map_approval: None,
         next: Vec::new(),
         resources: None,

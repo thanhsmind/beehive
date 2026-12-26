@@ -1,9 +1,11 @@
 use super::map::Start;
 use super::packages::join;
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 const DEPTH: usize = 5;
+const EXPANSION_LIMIT: usize = 65536;
+const CONDITIONALS: [&str; 6] = ["ifdef", "ifndef", "ifeq", "ifneq", "else", "endif"];
 const VALUE_FLAGS: [&str; 22] = [
     "-C", "-c", "-f", "-p", "--prefix", "--cwd", "--project-directory", "--file", "--dir", "--filter", "-w", "--workspace", "--env-file", "--profile",
     "--manifest-path", "-j", "--jobs", "--target", "--target-dir", "--features", "--color", "--config",
@@ -29,6 +31,7 @@ impl Sign {
 pub(crate) struct Project<'a> {
     pub(crate) read: &'a dyn Fn(&str) -> Option<String>,
     pub(crate) package_dir: &'a dyn Fn(&str) -> Option<String>,
+    pub(crate) matching: &'a dyn Fn(&str) -> Vec<String>,
 }
 
 struct Walk<'a> {
@@ -404,9 +407,11 @@ impl Walk<'_> {
             for rule in book.rules.iter().filter(|r| r.target == target) {
                 wanted.extend(rule.needs.iter().cloned());
                 let mut at = dir.clone();
-                for (number, line) in logical_lines(rule.recipe.iter().map(|(number, line)| (*number, line.as_str()))) {
-                    let line = line.trim_start().trim_start_matches(['@', '-', '+']).replace("$(MAKE)", "make");
-                    self.line(&line, &Source { file: Some(&rule.file), line: number, depth }, &mut at, &dir);
+                for (number, line) in &rule.recipe {
+                    for line in book.expand(line) {
+                        let line = line.trim_start().trim_start_matches(['@', '-', '+']).replace("$(MAKE)", "make");
+                        self.line(&line, &Source { file: Some(&rule.file), line: *number, depth }, &mut at, &dir);
+                    }
                 }
             }
         }
@@ -418,47 +423,120 @@ impl Walk<'_> {
         }
         let Some(text) = (self.project.read)(file) else { return };
         let mut open = 0;
-        for (index, line) in text.lines().enumerate() {
+        for (number, line) in numbered(&text) {
             if line.starts_with('\t') {
                 let from = book.rules.len() - open;
                 for rule in &mut book.rules[from..] {
-                    rule.recipe.push((index + 1, line.to_string()));
+                    rule.recipe.push((number, line.clone()));
                 }
                 continue;
             }
-            let mut words = line.split('#').next().unwrap_or("").split_whitespace();
-            if matches!(words.next(), Some("include" | "-include" | "sinclude")) {
+            let code = line.split('#').next().unwrap_or("").trim();
+            let Some(first) = code.split_whitespace().next() else { continue };
+            if CONDITIONALS.contains(&first) {
+                continue;
+            }
+            if matches!(first, "include" | "-include" | "sinclude") {
                 open = 0;
-                for name in words {
-                    let name = name.replace("$(CURDIR)/", "").replace("${CURDIR}/", "");
-                    self.makefile(&join(dir, &name), dir, book);
-                }
+                self.include(&code[first.len()..], dir, book);
                 continue;
             }
-            let Some((targets, needs)) = line.split_once(':') else {
-                if !line.trim().is_empty() && !comment(line) {
-                    open = 0;
-                }
+            if let Some((name, value, append)) = variable(code) {
+                open = 0;
+                book.assign(name, value, append);
+                continue;
+            }
+            let Some((targets, rest)) = line.split_once(':') else {
+                open = 0;
                 continue;
             };
-            if comment(line) || needs.starts_with('=') || targets.contains('=') || targets.starts_with('.') {
-                open = 0;
+            open = 0;
+            if targets.contains('=') || rest.starts_with('=') || targets.starts_with('.') {
                 continue;
             }
-            let needs: Vec<String> = needs.split(';').next().unwrap_or("").split_whitespace().map(str::to_string).collect();
-            open = 0;
-            for target in targets.split_whitespace() {
-                book.rules.push(MakeRule { file: file.to_string(), target: target.to_string(), needs: needs.clone(), recipe: Vec::new() });
+            let (needs, inline) = match rest.split_once(';') {
+                Some((needs, inline)) if !needs.contains('#') => (needs, Some(inline)),
+                _ => (rest.split('#').next().unwrap_or(""), None),
+            };
+            let needs: Vec<String> = book.words(needs);
+            for target in book.words(targets) {
+                let recipe = inline.map(|inline| (number, inline.to_string())).into_iter().collect();
+                book.rules.push(MakeRule { file: file.to_string(), target, needs: needs.clone(), recipe });
                 open += 1;
             }
         }
     }
+
+    fn include(&self, names: &str, dir: &str, book: &mut MakeBook) {
+        for names in book.expand(names) {
+            let names = names.replace("$(CURDIR)/", "").replace("${CURDIR}/", "").replace("$(wildcard", " ").replace(')', " ");
+            for name in names.split_whitespace() {
+                let path = join(dir, name);
+                let found = if name.contains('*') { (self.project.matching)(&path) } else { vec![path] };
+                for file in found {
+                    self.makefile(&file, dir, book);
+                }
+            }
+        }
+    }
+}
+
+fn variable(code: &str) -> Option<(&str, &str, bool)> {
+    let (head, value) = code.split_once('=')?;
+    let append = head.ends_with('+');
+    let head = head.trim_end_matches([':', '?', '+']).trim();
+    let name = ["export ", "override "].iter().fold(head, |name, word| name.strip_prefix(word).unwrap_or(name).trim_start());
+    (!name.is_empty() && !name.contains([':', ' ', '\t', '$'])).then(|| (name, value.trim(), append))
 }
 
 #[derive(Default)]
 struct MakeBook {
     read: BTreeSet<String>,
     rules: Vec<MakeRule>,
+    values: BTreeMap<String, Vec<String>>,
+}
+
+impl MakeBook {
+    fn assign(&mut self, name: &str, value: &str, append: bool) {
+        let values = self.values.entry(name.to_string()).or_default();
+        if append && !values.is_empty() {
+            for held in values {
+                held.push(' ');
+                held.push_str(value);
+            }
+        } else {
+            values.push(value.to_string());
+        }
+    }
+
+    fn expand(&self, text: &str) -> BTreeSet<String> {
+        let choices = self.values.values().map(Vec::len).max().unwrap_or(1);
+        (0..choices)
+            .map(|choice| {
+                let mut out = text.to_string();
+                for _ in 0..DEPTH {
+                    let before = out.clone();
+                    for (name, values) in &self.values {
+                        let Some(value) = values.get(choice).or_else(|| values.last()) else { continue };
+                        for form in [format!("$({name})"), format!("${{{name}}}")] {
+                            if out.len() < EXPANSION_LIMIT {
+                                out = out.replace(&form, value);
+                            }
+                        }
+                    }
+                    if out == before {
+                        break;
+                    }
+                }
+                out
+            })
+            .collect()
+    }
+
+    fn words(&self, text: &str) -> Vec<String> {
+        let words: BTreeSet<String> = self.expand(text).iter().flat_map(|t| t.split_whitespace().map(str::to_string)).collect();
+        words.into_iter().collect()
+    }
 }
 
 struct MakeRule {
