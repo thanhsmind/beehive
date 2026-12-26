@@ -28,7 +28,7 @@ tutorial skipped: the handbook page of snav-5 is the page of the caller.
 - D9: see CONTEXT.md. Cells: snav-2, snav-3
 - D10: see CONTEXT.md. Cells: snav-2, snav-5, snav-13
 - D11: see CONTEXT.md. Cells: snav-13
-- D12: see CONTEXT.md. Cells: snav-4, snav-6, snav-11
+- D12: see CONTEXT.md. Cells: snav-4, snav-6, snav-11, snav-7
 - D13: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-11, snav-12, snav-13
 - D14: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-12
 - D15: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-12
@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 is last and judges the final commit.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test.
 
 ## Role assignments
 
@@ -227,6 +227,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-11 | Write the checks L01 to L11 for the new languages from the contract before the code is seen | .bee/tmp/nav/langmatrix/* | — | run-langmatrix prints one result line for each case L01 to L11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-12 | Tell owners and agents about Python, Rust and Go in bee nav | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-9, snav-10 | No text says that only TypeScript and JavaScript work, and each key of the contract is in the reference | contract cases and matrix run |
 | snav-13 | Use the entry points of the feature map in bee nav and add uses of changed code to the verification plan | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/verbs/verify/* | snav-10 | A worker prompt for a behavior with an entry point holds one command that works as it is written | contract cases and matrix run |
+| snav-7 | Write twelve A/B task pairs with hidden judges and a runner that measures bee nav off against auto | .bee/tmp/nav/ab/* | snav-6 | Each of the twelve tasks has a judge that fails on the start commit and passes on a right solution | contract cases and matrix run |
 
 ```json
 [
@@ -1089,7 +1090,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
   "affects_skills": [],
   "affects_specs": [],
   "skills": [],
-  "action": "Build the contract part `Slice 2: the map (after v3.4)` on the merged code of v3.4. (1) One ready command for each entry point in the worker prompt. (2) The reason `reference`, added only by the commands impact and affected after the plan of v3.4 is made, never inside the functions that prepare, quick, full, upkeep and the verdict share; gaps of the kind `reference_coverage` that are not open; one limit for starts and queries that stops no backend; at most 20 declarations and one page each. `--save` gets `backend` and `document`. (3) Do not build the proposal for a rename or a move: v3.4 has no function that replaces an entry. Report the N03 part same_id_one_write as not_run with this reason. Read first how v3.4 names gaps, items and proposals, and add no second store and no second writer. Write one narrow test for each of these: with the mode off impact gives the bytes of v3.4; dispatch prepare in the mode auto starts no process; a partial answer leaves the conclusion as it was; a changed shared function adds the behavior of its caller. (4) Turn on the parts of the present matrix that wait for this slice: N01 entry_from_old_map, N06 old_checks_stay, N11 map_is_readable, in .bee/tmp/nav/matrix/cases.py; write what each checks from PRD.md part 4 and this contract, not from the code. The verifier judges these parts after you. Test only what this cell changes: nav_map, the feature map tests of v3.4, and the cases N01, N06 and N11 one time. Do not run the whole matrix, langmatrix or any prove, kill or attack series. The only programs that may use a scratch config are the contract tests of cargo and the two runners; write no driver that sets BEEHIVE_CONFIG_DIR; when a guard refuses a command, follow its remedy or stop that part and report it. Change .bee/config.json only with the Edit tool. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "action": "Build the contract part `Slice 2: the map (after v3.4)` on the merged code of v3.4. (1) One ready command for each entry point in the worker prompt. (2) The reason `reference`, added only by the commands impact and affected after the plan of v3.4 is made, never inside the functions that prepare, quick, full, upkeep and the verdict share; gaps of the kind `reference_coverage` that are not open; one limit for starts and queries that stops no backend; at most 20 declarations and one page each. `--save` gets `backend` and `document`. (3) Write no function that replaces an entry: v3.4 owns the move. Turn on the N03 part same_id_one_write, which cases.py has as a fixed not_run, with exactly the case of the PRD and the contract paragraph `A rename or a move`: a shared function gets a new name and moves to another file with the same body, only its own name differs; one cap writes the page one time, the id, the criteria and the checks stay, the new entry replaces the old one, and no gap entry_unresolved stays. Do not add a changed line to this case. When it fails, leave it red and report it; do not weaken it. Read first how v3.4 names gaps, items and proposals, and add no second store and no second writer. Write one narrow test for each of these: with the mode off impact gives the bytes of v3.4; dispatch prepare in the mode auto starts no process; a partial answer leaves the conclusion as it was; a changed shared function adds the behavior of its caller. (4) Turn on the parts of the present matrix that wait for this slice: N01 entry_from_old_map, N03 same_id_one_write, N06 old_checks_stay, N11 map_is_readable, in .bee/tmp/nav/matrix/cases.py; write what each checks from PRD.md part 4 and this contract, not from the code. The verifier judges these parts after you. Test only what this cell changes: nav_map, the feature map tests of v3.4, and the cases N01, N03, N06 and N11 one time. Do not run the whole matrix, langmatrix or any prove, kill or attack series. The only programs that may use a scratch config are the contract tests of cargo and the two runners; write no driver that sets BEEHIVE_CONFIG_DIR; when a guard refuses a command, follow its remedy or stop that part and report it. Change .bee/config.json only with the Edit tool. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
   "must_haves": {
    "why": "An agent that starts from a behavior reads whole files to find the right function, and a check plan does not see who uses the changed code.",
    "out_of_scope": [
@@ -1118,6 +1119,72 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_map",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  }
+ },
+ {
+  "id": "snav-7",
+  "feature": "swelsp-navigation",
+  "title": "Write twelve A/B task pairs with hidden judges and a runner that measures bee nav off against auto",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "open",
+  "deps": [
+   "snav-6"
+  ],
+  "decisions": [
+   "D12",
+   "d7871ef2-47c6-473b-9a33-19efef38ffc2"
+  ],
+  "files": [
+   ".bee/tmp/nav/ab/*"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/swelsp-navigation/PRD.md",
+   "docs/history/swelsp-navigation/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Build the A/B test of PRD.md part 7 in .bee/tmp/nav/ab. You wrote no product code and you do not know a result. (1) Two repositories: the snapshots zustand-6fd8b392.tar and bee-ts-495ca4295.tar in .bee/tmp/nav/matrix/vendor. The global config of this machine has only the TypeScript and JavaScript backend, so all tasks are in these languages. (2) Twelve tasks, six for each repository: two of reading, two of repairing a fault, two of refactoring over several files. A task is a request that a developer would write; it names no tool, not bee nav, and no file that the request would not name. Choose tasks where a text search is enough as often as tasks where the symbol matters, so that the set favors no arm; write for each task which kind it is, before a run. (3) One hidden judge for each task, a script outside the copy that the agent sees: for reading, the JSON answer against a set that you made by hand from the source; for a repair, the behavior through node with type stripping, and the parts that must not change; for a refactor, the types with the typescript 5.9.3 of the backend against the errors of the start commit, the old names gone, the behavior the same. A judge gives pass or fail with a reason and does not know the arm. Show for each judge one time that the start commit fails and that your own solution passes; that is the whole test of a judge. (4) A runner: for each run a fresh copy below .bee/tmp/nav/ab/runs with its own git repository and one commit, onboarded with the built program of the brief; arm A has the mode off, arm B has only `bee config set --key code_nav.mode --value auto --local`; the real global config stays as it is and BEEHIVE_CONFIG_DIR is not set. The agent starts through `bee herding run` with the same model (sonnet), the same limits and the same rights in both arms. The order in a pair alternates, half of the pairs of each repository start with B. In half of the B runs the backend is warm (one query before the clock starts), in the other half it is cold; write which. The two runs of a pair go one after the other; at most three pairs at the same time. Before the first B run check that `bee config get --key code_nav.backend --global` gives a value, else stop. (5) Measure for each run from the transcript: pass or fail, input, cache and output tokens, output tokens of search and read calls, number of calls by tool, calls of bee nav and their fallback, time, highest memory of the backend, and cost only when a price is in the data; else tokens apart and no claim on money. Keep each run, failed ones too; a run that breaks for a reason of the machine is written down and repeated one time at most. (6) A report program that writes the table for each pair, the sums for each repository, warm and cold apart, cost or tokens for each passed task (undefined when none passed), p50 and p95, and the rule of PRD.md part 7 with its thresholds. Try the runner with one pair on a small extra task that is not one of the twelve. Do NOT run the twelve pairs; the leader starts them. No change of a shared or global config, no install, no network beyond the model, no removal of a file. Write no comment in code. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "Without a fair comparison nobody can say if bee nav helps.",
+   "out_of_scope": [
+    "product code",
+    "a run of the twelve pairs",
+    "a change of the default mode"
+   ],
+   "truths": [
+    "Each of the twelve tasks has a judge that fails on the start commit and passes on a right solution",
+    "One command runs one named pair and one command writes the table from the kept runs"
+   ],
+   "artifacts": [
+    {
+     "path": ".bee/tmp/nav/ab/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No task names bee nav",
+    "No judge knows the arm",
+    "The global config does not change",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "python3 .bee/tmp/nav/ab/run.py --list",
   "trace": {
    "worker": null,
    "outcome": null,
