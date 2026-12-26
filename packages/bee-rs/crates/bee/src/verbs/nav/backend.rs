@@ -98,6 +98,7 @@ struct Prepared<'a> {
     folder: PathBuf,
     socket: PathBuf,
     digest: String,
+    manifests: Vec<String>,
 }
 
 pub(crate) struct Answered {
@@ -275,7 +276,13 @@ fn prepare<'a>(spec: &'a Spec<'a>, listed: &HashSet<String>) -> Result<(Prepared
         return Err(Reason::RuntimeUnusable);
     }
     let (digest, config_limit) = config_digest(spec.root, listed, spec.settings.idle_secs, spec.programs.group)?;
-    Ok((Prepared { spec, root, folder, socket, digest }, config_limit))
+    let manifests = match spec.programs.group.spec().project_files {
+        ProjectFiles::OnDisk(names) => {
+            listed.iter().filter(|path| names.contains(&path.rsplit('/').next().unwrap_or(path))).cloned().collect()
+        }
+        ProjectFiles::Listed(_) => Vec::new(),
+    };
+    Ok((Prepared { spec, root, folder, socket, digest, manifests }, config_limit))
 }
 
 enum Lost {
@@ -448,6 +455,7 @@ impl Prepared<'_> {
             "socket": self.socket.to_str(),
             "root": self.root,
             "sample": sample,
+            "manifests": self.manifests,
             "idle_secs": settings.idle_secs,
             "start_secs": settings.start_secs,
             "load_secs": settings.load_secs,
@@ -688,6 +696,9 @@ impl<'a> Client<'a> {
     pub(crate) fn new(spec: Spec<'a>) -> Result<Client<'a>, Reason> {
         let reader = spec.programs.group.spec().reader.ok_or(Reason::Language)?;
         let listed = spec.root.everything()?;
+        if !reader.serves(&listed, &project_files(spec.root, &listed, spec.programs.group)) {
+            return Err(Reason::Language);
+        }
         Ok(Client {
             spec,
             reader,
@@ -812,7 +823,7 @@ impl<'a> Client<'a> {
         for name in names {
             let file = self.load(name)?;
             let raw = value["outlines"].get(name).ok_or(Reason::BackendFailed)?;
-            found.insert(name.clone(), overview::outline(raw, &file.content.text, self.unit)?);
+            found.insert(name.clone(), overview::outline(raw, &file.content.text, self.unit, self.reader.container())?);
         }
         Ok(found)
     }

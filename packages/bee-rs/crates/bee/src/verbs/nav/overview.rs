@@ -45,7 +45,12 @@ fn unnamed(name: &str) -> bool {
     name.is_empty() || name.starts_with('<') || name.ends_with(" callback")
 }
 
+const OBJECT: u64 = 19;
+
+pub(crate) type Container = fn(&str) -> Option<&str>;
+
 struct Walk<'a> {
+    container: Container,
     source: Source<'a>,
     unit: Unit,
     symbols: Vec<Symbol>,
@@ -91,6 +96,13 @@ impl Walk<'_> {
                 self.visit(children, parents)?;
                 continue;
             }
+            let holder = (node.get("kind").and_then(Value::as_u64) == Some(OBJECT)).then(|| (self.container)(name)).flatten();
+            if let Some(holder) = holder {
+                parents.push(holder.to_string());
+                self.visit(children, parents)?;
+                parents.pop();
+                continue;
+            }
             let selected = node.get("selectionRange").and_then(|r| self.span(r)).and_then(|(from, to)| {
                 let held = self.source.slice(from, to)?.find(name)?;
                 Some(from + held)
@@ -125,11 +137,11 @@ pub(crate) struct Outline {
     pub(crate) mismatch: bool,
 }
 
-pub(crate) fn outline(raw: &Value, text: &str, unit: Unit) -> Result<Outline, Reason> {
+pub(crate) fn outline(raw: &Value, text: &str, unit: Unit, container: Container) -> Result<Outline, Reason> {
     if !raw.is_array() && !raw.is_null() {
         return Err(Reason::BackendFailed);
     }
-    let mut walk = Walk { source: Source::new(text), unit, symbols: Vec::new(), unnamed: 0, mismatch: false };
+    let mut walk = Walk { container, source: Source::new(text), unit, symbols: Vec::new(), unnamed: 0, mismatch: false };
     walk.visit(raw, &mut Vec::new())?;
     Ok(Outline { symbols: walk.symbols, unnamed: walk.unnamed, mismatch: walk.mismatch })
 }

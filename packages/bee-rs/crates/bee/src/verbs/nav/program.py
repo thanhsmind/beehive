@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+import tomllib
 
 FILE_LIMIT = 2 * 1024 * 1024
 
@@ -258,11 +259,18 @@ class Script:
     def wait_load(self, deadline, seen):
         pass
 
+    def changed(self, upstream, limit):
+        pass
+
+    def load_state(self, upstream, names):
+        return None
+
 
 class Python:
     language = "python"
     background = True
     ids = {".py": "python", ".pyi": "python"}
+    skipped = (".git", "node_modules", "__pycache__")
 
     def __init__(self):
         self.scanned = threading.Event()
@@ -270,7 +278,7 @@ class Python:
     def states(self, root):
         found = {}
         for folder, names, files in os.walk(root):
-            names[:] = [name for name in names if name not in (".git", "node_modules", "__pycache__")]
+            names[:] = [name for name in names if name not in self.skipped]
             for name in files:
                 if os.path.splitext(name)[1].lower() not in self.ids:
                     continue
@@ -318,8 +326,184 @@ class Python:
                 raise Fail("backend_failed", "the server did not report the end of its load")
             seen()
 
+    def changed(self, upstream, limit):
+        pass
 
-GROUPS = {"script": Script, "python": Python}
+    def load_state(self, upstream, names):
+        return None
+
+
+SYSROOT_NOTICE = re.compile(r"Workspace `[^`\n]*` has sysroot errors: .*?try installing `rust-src`[^\n]*", re.DOTALL)
+
+
+def cargo_settings(folder, user_home):
+    while True:
+        holder = os.path.join(folder, ".cargo")
+        if os.path.realpath(holder) != user_home:
+            for name in ("config", "config.toml"):
+                path = os.path.join(holder, name)
+                if os.path.isfile(path):
+                    yield path
+        above = os.path.dirname(folder)
+        if above == folder:
+            return
+        folder = above
+
+
+def loads_code(path, seen):
+    real = os.path.realpath(path)
+    if real in seen:
+        return False
+    seen.add(real)
+    try:
+        with open(real, "rb") as handle:
+            found = tomllib.load(handle)
+        if any(key.startswith(("LD_", "DYLD_")) or key == "GCONV_PATH" for key in found.get("env", {})):
+            return True
+        included = found.get("include", [])
+        for entry in [included] if isinstance(included, str) else included:
+            name = entry["path"] if isinstance(entry, dict) else entry
+            target = os.path.join(os.path.dirname(path), name)
+            if os.path.isfile(target) and loads_code(target, seen):
+                return True
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return True
+    return False
+
+
+class Rust(Python):
+    language = "rust"
+    ids = {".rs": "rust"}
+    skipped = (".git", "node_modules", "target")
+
+    def __init__(self):
+        self.status = {}
+        self.refused = []
+
+    def check(self, config):
+        for key in ("rust_analyzer", "cargo", "rustc"):
+            if not os.path.isfile(config[key]):
+                raise Fail("backend_incompatible", f"{key} is not a file")
+
+    def environment(self, config):
+        folder = config["folder"]
+        user_home = os.environ["CARGO_HOME"]
+        own_home = os.path.join(folder, "cargo")
+        os.makedirs(own_home, exist_ok=True)
+        for name in ("registry", "git", "config", "config.toml"):
+            held, link = os.path.join(user_home, name), os.path.join(own_home, name)
+            if os.path.islink(link):
+                os.unlink(link)
+            if os.path.exists(held) and not os.path.lexists(link):
+                os.symlink(held, link)
+        target = os.path.join(folder, "target")
+        os.environ.update(
+            CARGO=config["cargo"],
+            RUSTC=config["rustc"],
+            CARGO_BUILD_RUSTC=config["rustc"],
+            RUSTC_WRAPPER="",
+            RUSTC_WORKSPACE_WRAPPER="",
+            CARGO_BUILD_RUSTC_WRAPPER="",
+            CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER="",
+            CARGO_ENCODED_RUSTFLAGS="",
+            CARGO_ENCODED_RUSTDOCFLAGS="",
+            CARGO_HOME=own_home,
+            CARGO_TARGET_DIR=target,
+            CARGO_BUILD_BUILD_DIR=target,
+            CARGO_NET_OFFLINE="true",
+        )
+        return os.path.realpath(user_home)
+
+    def linked(self, config, user_home):
+        root = config["root"]
+        listed = {os.path.join(root, name) for name in config["manifests"] if os.path.basename(name) == "Cargo.toml"}
+        found = []
+        for manifest in sorted(listed):
+            command = [config["cargo"], "locate-project", "--workspace", "--message-format", "plain", "--manifest-path", manifest]
+            try:
+                out = subprocess.run(command, cwd=config["folder"], capture_output=True, text=True, timeout=config["start_secs"])
+                held = out.stdout.strip() if out.returncode == 0 else manifest
+            except (OSError, subprocess.TimeoutExpired):
+                held = manifest
+            if held not in listed:
+                self.refused.append(f"the workspace of {manifest} is {held}, which git does not list")
+            elif held not in found:
+                found.append(held)
+        safe = []
+        for manifest in found:
+            if any(loads_code(path, set()) for path in cargo_settings(os.path.dirname(manifest), user_home)):
+                self.refused.append(f"a cargo config of {manifest} sets a loader variable or cannot be read")
+            else:
+                safe.append(manifest)
+        return safe or [{"crates": []}]
+
+    def install(self, config):
+        from solidlsp import ls_process
+        from solidlsp.language_servers.rust_analyzer import RustAnalyzer
+
+        projects = self.linked(config, self.environment(config))
+        provider = need(RustAnalyzer, "DependencyProvider")
+        need(provider, "_ensure_rust_analyzer_installed")
+        need(provider, "_get_or_install_core_dependency")
+        need(provider, "_create_launch_command")
+        provider._ensure_rust_analyzer_installed = staticmethod(lambda: config["rust_analyzer"])
+        provider._get_or_install_core_dependency = lambda _: config["rust_analyzer"]
+        provider._create_launch_command = lambda _, core: [core]
+        initialize_params = need(RustAnalyzer, "_get_initialize_params")
+
+        def params(root):
+            value = dict(initialize_params(root))
+            options = value["initializationOptions"]
+            options["linkedProjects"] = projects
+            options["cargo"]["buildScripts"] = {"enable": False}
+            options["cargo"]["metadataExtraArgs"] = ["--locked", "--offline"]
+            options["procMacro"] = {"enable": False}
+            options["checkOnSave"] = False
+            return value
+
+        RustAnalyzer._get_initialize_params = staticmethod(params)
+        process = need(ls_process, "LanguageServerProcess")
+        register = need(process, "on_notification")
+        group = self
+
+        def watched(server, method, callback):
+            if method != "experimental/serverStatus":
+                return register(server, method, callback)
+
+            def reported(message):
+                group.status = dict(message)
+                return callback(message)
+
+            return register(server, method, reported)
+
+        process.on_notification = watched
+
+    def quiet(self, deadline, seen):
+        while not self.status.get("quiescent"):
+            if time.monotonic() > deadline:
+                raise Fail("loading", "the server has not finished its load")
+            seen()
+            time.sleep(0.05)
+
+    def wait_load(self, deadline, seen):
+        self.quiet(deadline, seen)
+
+    def changed(self, upstream, limit):
+        upstream.server.server.send_request("rust-analyzer/analyzerStatus", {})
+        self.quiet(time.monotonic() + limit, lambda: None)
+
+    def load_state(self, upstream, names):
+        notice = SYSROOT_NOTICE.sub("", str(self.status.get("message") or "")).strip()
+        reduced = bool(self.refused or notice or self.status.get("health") == "error")
+        orphans = []
+        for name in names:
+            position = {"textDocument": {"uri": upstream.uri(name)}, "position": {"line": 0, "character": 0}}
+            if not upstream.server.server.send_request("experimental/parentModule", position):
+                orphans.append(name)
+        return {"reduced": reduced, "orphans": orphans, "detail": (self.refused + [notice])[0][:400]}
+
+
+GROUPS = {"script": Script, "python": Python, "rust": Rust}
 
 
 class Upstream:
@@ -398,7 +582,7 @@ class Upstream:
             raise Fail("content_changed", "the file grew")
         return data
 
-    def refresh(self):
+    def refresh(self, limit):
         from pathlib import Path
 
         before, now = self.states, self.group.states(self.root)
@@ -407,10 +591,11 @@ class Upstream:
         if changes:
             events = [{"uri": Path(path).as_uri(), "type": kind} for path, kind in changes]
             self.server.server.send_notification("workspace/didChangeWatchedFiles", {"changes": events})
+            self.group.changed(self, limit)
         self.states = now
 
     def query(self, request):
-        self.refresh()
+        self.refresh(float(request.get("limit", 30)) * 0.8)
         operation = request["op"]
         relative = request["file"]
         names = [relative] + [name for name in request.get("open", []) if name != relative]
@@ -458,6 +643,8 @@ class Upstream:
                 answer["raw"] = send.references(target)
                 if request.get("projects"):
                     answer["loaded"] = self.loaded([name for name in names if self.uri(name) in opened])
+            if "load" in request:
+                answer["load"] = self.group.load_state(self, request["load"])
             return answer
         finally:
             for uri in opened:

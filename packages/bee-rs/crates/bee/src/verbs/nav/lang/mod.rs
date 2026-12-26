@@ -13,9 +13,11 @@ use super::references::Confirmed;
 #[cfg(unix)]
 use super::model::{Gap, Reason};
 #[cfg(unix)]
+use super::overview::Container;
+#[cfg(unix)]
 use super::text::{Region, Use};
 #[cfg(unix)]
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -107,6 +109,14 @@ pub(crate) trait Language: Sync {
     fn lex(&self, text: &str) -> Box<dyn Lexed>;
 
     fn reads_as_text(&self, file: &str) -> bool;
+
+    fn serves(&self, _listed: &HashSet<String>, _project_files: &[String]) -> bool {
+        true
+    }
+
+    fn container(&self) -> Container {
+        |_| None
+    }
 
     fn originals(&self, _text: &str, _name: &str) -> Option<Vec<String>> {
         None

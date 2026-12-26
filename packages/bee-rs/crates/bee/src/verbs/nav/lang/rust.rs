@@ -42,5 +42,8 @@ pub(super) const SPEC: Spec = Spec {
     environment,
     outline_search: r"^\s*(pub(\([^)]*\))?\s+)?(async\s+)?(unsafe\s+)?(fn|struct|enum|trait|impl|type|const|static|mod)\b",
     #[cfg(unix)]
-    reader: None,
+    reader: Some(&reading::Rust),
 };
+
+#[cfg(unix)]
+mod reading;

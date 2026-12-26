@@ -12,10 +12,10 @@ bee:
   decisions: [swelsp-navigation D1-D15 (docs/history/swelsp-navigation/CONTEXT.md), d7871ef2 (contract code-nav-v35)]
   sources: [docs/history/swelsp-navigation/CONTEXT.md, docs/history/swelsp-navigation/PRD.md, docs/history/swelsp-navigation/survey.md]
   authoritative_for: "code-navigation: the contract of bee nav, its trust boundary and what its answers prove"
-  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
+  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs]
-  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs]
+  owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs]
 ---
 
 # Code navigation — bee nav
@@ -113,6 +113,43 @@ or money: the evidence of the feature holds no A/B run.
 - `annotate` starts a `script` backend as before, and attaches to the others
   only when one runs.
 
+## Rust: why a repository cannot run code through the server
+
+Each claim was seen with rust-analyzer 0.3.3162 and cargo 1.100.1 on a machine
+without rustup.
+
+- The environment beats `.cargo/config.toml` for `rustc`, the wrappers and the
+  rustflags. Empty rustflags matter: rust-analyzer sets `RUSTC_BOOTSTRAP` for
+  some cargo calls, so a rustflag of the project could load a codegen backend.
+  The cost is that code behind a `cfg` from rustflags is inactive.
+- No variable clears the `[env]` table of a cargo config, and it reaches each
+  `rustc` that cargo or rust-analyzer starts. A `LD_PRELOAD` there would load a
+  library of the project. So a workspace whose config files set a loader
+  variable, or cannot be parsed, is not given to the server, and references are
+  `partial` with `not_loaded`. Rejected: the same variable set empty in the
+  environment, because `force = true` wins over it.
+- A `cargo` in `$CARGO_HOME/bin` wins over `CARGO`. The server therefore gets a
+  `CARGO_HOME` in the backend folder that links only the registry, the git
+  checkouts and the config files of the user.
+- With no project at all the server searches by itself and would read a
+  `rust-project.json`. An empty inline project stops that search.
+
+## Rust: what the load hides
+
+- The message of `experimental/serverStatus` is the sign of a smaller load, such
+  as a missing `Cargo.lock`. The notice about a missing `rust-src` is ignored,
+  or each answer on such a machine would be `partial`. Without `rust-src` a use
+  inside `println!` or `assert!`, or behind a type of the standard library, is
+  not resolved; it stays a text match.
+- A file that holds the name and has no parent module gives `not_loaded`.
+- rust-analyzer leaves the uses of a new name out of its references, so Bee asks
+  for the definition at each match, as for Python.
+- A call through a trait leads to the trait, not to the implementation. For a
+  declaration in a `trait` or an `impl ... for` block, a match that leads
+  elsewhere therefore stays unconfirmed.
+- An `impl` block is a container of names and no symbol of its own, else the
+  name of each type would be `ambiguous`.
+
 ## The backend
 
 - One backend serves one real worktree root, one language group, one set of
@@ -149,8 +186,9 @@ run costs the agent a turn.
 
 ## Known limits
 
-- TypeScript, JavaScript and Python. Rust, Go, Vue, Svelte and other languages
+- TypeScript, JavaScript, Python and Rust. Go, Vue, Svelte and other languages
   give `unsupported`.
+- Rust names that a macro or a build script makes are not seen.
 - Python names that `getattr`, `importlib` or an assignment makes are not
   followed. A string that holds the name gives `partial`.
 - Linux and macOS only.
