@@ -15,7 +15,7 @@ pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
 pub(crate) use map::Entry;
 #[allow(unused_imports)]
-pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, open_requests, overview, owed, repair_command, STARTED, preview, Preview, parse_proposal, restore, undo, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
+pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, few_checks_now, map_action, merge_pages, open_requests, overview, owed, repair_command, PROVE_EACH, STARTED, preview, Preview, parse_proposal, restore, undo, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use lifecycle::{complete_writes, swap_present, swap_put, swap_take, swap_unopened, Put};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
 pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome, Seen};
@@ -179,6 +179,8 @@ pub(crate) struct Report {
     pub(crate) reasons: Vec<String>,
     pub(crate) map_approval: Option<MapApproval>,
     pub(crate) next: Vec<String>,
+    #[serde(skip)]
+    pub(crate) few_checks: Vec<String>,
     pub(crate) resources: Option<Value>,
     pub(crate) limits: &'static [&'static str],
     pub(crate) policy: Budget,
@@ -514,6 +516,7 @@ pub(crate) enum Knowledge {
 
 struct Assembled {
     planned: plan::Plan,
+    few_checks: Vec<String>,
     candidate: Pages,
     candidate_files: BTreeSet<String>,
 }
@@ -552,10 +555,12 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         Knowledge::Nothing => BTreeSet::new(),
         Knowledge::Decisions | Knowledge::DecisionsAndApproval => decided::named_at(checkout.root),
     };
-    let requested = match (stage, at.base) {
+    let cells = match (stage, at.base) {
         (Stage::Quick, _) | (_, None) => Vec::new(),
-        (_, Some(base)) => lifecycle::unproven_requests(checkout.root, &feature_cells(checkout.root, base, &at.tree), &candidate, &named),
+        (_, Some(base)) => feature_cells(checkout.root, base, &at.tree),
     };
+    let requested = lifecycle::unproven_requests(checkout.root, &cells, &candidate, &named);
+    let few_checks = lifecycle::few_checks(&candidate, &cells.iter().filter_map(|cell| cell["feature"].as_str()).collect());
     let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }).is_some();
     let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
     let within = |file: &str| symbols::within(checkout.root, file);
@@ -605,7 +610,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         gap.open = true;
         gap
     }));
-    Assembled { planned, candidate, candidate_files }
+    Assembled { planned, few_checks, candidate, candidate_files }
 }
 
 fn feature_cells(root: &Path, base: &str, tree: &Tree) -> Vec<Value> {
@@ -690,7 +695,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepte
     });
     let at = At { tree, base: base.as_deref(), drafted };
     let knows = if accepted { Knowledge::DecisionsAndApproval } else { Knowledge::Decisions };
-    let Assembled { mut planned, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, knows);
+    let Assembled { mut planned, few_checks, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, knows);
     if request.stage == Stage::Full {
         planned.planned.extend(driver(&candidate, &candidate_files, &planned.ended));
     }
@@ -725,6 +730,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepte
         reasons: over.into_iter().chain(local_config(root)).collect(),
         map_approval: None,
         next: Vec::new(),
+        few_checks,
         resources: None,
         limits: &LIMITS,
         policy: config.budget,

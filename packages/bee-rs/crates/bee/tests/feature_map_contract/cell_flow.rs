@@ -456,6 +456,29 @@ fn the_cap_names_the_behavior_with_no_check_and_tells_the_tester() {
 }
 
 #[test]
+fn a_behavior_with_fewer_checks_than_criteria_names_them_until_each_has_one() {
+    let project = project("{}");
+    let mut part = cell("one", "code", &["src/send.js"], "the owner sends a mail");
+    part["must_haves"]["truths"] = json!(["the owner sends a mail", "an editor gets 403"]);
+    part["map"] = proven("src/send.js");
+    claim(&project, &part);
+    work(&project, "one", "src/send.js");
+    let printed = cap(&project, "one", "src/send.js", json!({}));
+    let few = "fx/send has 2 criteria and 1 check(s): fx/one#1: the owner sends a mail | fx/one#2: an editor gets 403";
+    assert!(printed.contains(&format!("few checks: {few}")), "{printed}");
+    let before = affected(&project);
+    assert_eq!(before["conclusion"], "verified", "{before}");
+    assert!(before["next"].to_string().contains(few), "{before}");
+
+    let right = json!({"feature": "fx", "behaviors": [{"id": "send", "checks": [{"id": "editor", "method": "command", "run": "cat src/send.js", "expect": [{"contains": "one"}], "observe": "the right", "cost": {"secs": 1, "starts": []}}]}]});
+    ok(&project, &["verify", "map", "--proposal", &project.propose("right", &right), "--apply"]);
+    project.commit();
+    let after = affected(&project);
+    assert!(!after["next"].to_string().contains("criteria and"), "{after}");
+    assert!(after["planned"].as_array().unwrap().iter().any(|i| i["check"] == "editor"), "{after}");
+}
+
+#[test]
 fn the_next_command_after_a_preview_names_the_same_input() {
     let project = project("{}");
     let path = project.propose("part", &json!({"feature": "fx", "behaviors": [{"id": "send", "line": "Send link"}]}));

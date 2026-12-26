@@ -465,6 +465,25 @@ pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages,
     out
 }
 
+pub(crate) const PROVE_EACH: &str = "give each criterion that no check shows its own check, a refused right too; when the present checks show them all, there is nothing to do";
+
+pub(crate) fn few_checks(pages: &Pages, features: &BTreeSet<&str>) -> Vec<String> {
+    let own = |line: &str| line.split_once('/').is_some_and(|(feature, rest)| features.contains(feature) && rest.contains('#'));
+    blocks_of(pages)
+        .flat_map(|(name, block)| block.behaviors.iter().map(move |b| (name, b)))
+        .filter_map(|(name, b)| {
+            let live = b.criteria.iter().filter(|c| !c.starts_with("deprecated:")).count();
+            let mine: Vec<&str> = b.criteria.iter().map(String::as_str).filter(|c| own(c)).collect();
+            let few = !b.checks.is_empty() && !mine.is_empty() && live == b.criteria.len() && live > b.checks.len();
+            few.then(|| format!("{name}/{} has {live} criteria and {} check(s): {}", b.id, b.checks.len(), mine.join(" | ")))
+        })
+        .collect()
+}
+
+pub(crate) fn few_checks_now(root: &Path, feature: &str) -> Vec<String> {
+    few_checks(&apply::read(root).pages, &BTreeSet::from([feature]))
+}
+
 pub(crate) struct Closing {
     pub(crate) states: Vec<(String, String, String)>,
     pub(crate) open: Vec<String>,

@@ -154,6 +154,7 @@ A leader can shorten a prompt, so the cap of a test cell is the place that a tes
 - `drive --full` still covers a page until each of its behaviors has a check.
 - A deprecated behavior with a covering decision has no duty. One without it keeps its duty.
 - `next` names `bee verify map --apply` when the map has work, and the decision command when a token is open.
+- When a behavior of the feature has fewer checks than criteria, `next` and the cap name its criteria and the command that adds a check (H47). It is a hint and changes no conclusion, because one check can show more than one criterion.
 - A verdict uses the same rules.
 
 ### Merge queue
@@ -184,7 +185,7 @@ A leader can shorten a prompt, so the cap of a test cell is the place that a tes
 - Bee sees a change made outside bee only when bee runs again.
 - Bee and the agent are one system user. An agent can write a decision or edit a page by hand. The comparison with the base shows a weaker page.
 - The draft takes the words of the cell. Bee cannot tell if they are the words of the owner; the gate does that.
-- A criterion that a check does not really show is found by the verifier, not by bee.
+- Bee counts checks against criteria and names the criteria when there are fewer checks. It cannot tell if a check really shows its criterion; the verifier finds that.
 
 ## Read set
 

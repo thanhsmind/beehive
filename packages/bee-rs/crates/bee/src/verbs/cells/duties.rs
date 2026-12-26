@@ -1,6 +1,6 @@
 use super::{default_gate_approved, evidence_bases, lane_record_gates, live_proof_path, log_decision, proof_path_is_url, LIVE_PROOF_FIX};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, owed, plan_for, plan_written, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, SCHEMA, STARTED};
+use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, few_checks_now, owed, plan_for, plan_written, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, PROVE_EACH, SCHEMA, STARTED};
 use crate::verbs::worktree::{commit_unsigned, run_git, run_git_stdin};
 use serde_json::{json, Map, Value};
 use std::fs::{File, TryLockError};
@@ -48,8 +48,14 @@ fn newest_quick(store: &Path, code: &[&str], since: Option<SystemTime>) -> Value
 
 pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, files_changed: &[Value], map_written: bool) -> Option<Value> {
     let mut verify = code_verify(store, tree, cell, files_changed, map_written);
+    let feature = cell.get("feature").and_then(Value::as_str).unwrap_or_default();
+    if let Some(verify) = &mut verify {
+        let few = few_checks_now(tree, feature);
+        if !few.is_empty() {
+            verify["few_checks"] = json!(few);
+        }
+    }
     if cell.get("role").and_then(Value::as_str) == Some("test") {
-        let feature = cell.get("feature").and_then(Value::as_str).unwrap_or_default();
         let cells = crate::verbs::cells::list_cells(store, Some(feature), None).unwrap_or_default();
         let behaviors: Vec<Value> = owed(tree, feature, &cells).into_iter().map(|(behavior, lacks)| json!({"behavior": behavior, "lacks": lacks})).collect();
         if !behaviors.is_empty() {
@@ -131,6 +137,9 @@ pub(crate) fn cap_verify_line(verify: &Value) -> String {
     }
     if !behaviors.is_empty() {
         line.push_str("\nnext: `bee verify map --proposal <file> --apply`, then `bee verify affected --base <ref>`");
+    }
+    for few in verify["few_checks"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+        line.push_str(&format!("\nfew checks: {}; {PROVE_EACH}: `bee verify map --proposal <file> --apply`", few.replace(['\r', '\n'], " ")));
     }
     line
 }
