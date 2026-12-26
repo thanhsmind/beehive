@@ -159,7 +159,10 @@
         "severity": "consider",
         "new_evidence": "The registered skill_rule checked program code and packages/bee only; the orders are in skills/ (e.g. bee-planning/playbooks/feature/feature.md:20,58,97).",
         "worker": "worker-ata-9",
-        "recorded_at": "2026-12-26T02:15:39.704Z"
+        "recorded_at": "2026-12-26T02:15:39.704Z",
+        "verdict": "accept",
+        "verdict_reason": "Correct. Cell ata-11 (3ba44a377) took the flag off the nine skills after live sessions showed the lost starts, and a test now refuses an order for a skill with the flag.",
+        "answered_at": "2026-12-26T03:23:45.796Z"
       }
     ],
     "knowledge_delta": [
@@ -271,7 +274,25 @@
       "patch_id": "55f980e55d3fd4fb6fd07d05ba0589e286fab3d4"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Nine skills that the user starts by name are no longer in the first request and still start by name",
+            "artifact": "superseded by ata-11 and decision b299e256: the flag was taken back on the nine skills because live starts were lost"
+          },
+          {
+            "requirement": "Each worker agent has a description of at most two short sentences and no fact is lost",
+            "artifact": "packages/bee/agents/bee-worker.md.tmpl"
+          }
+        ],
+        "recorded_at": "2026-12-26T03:24:10.295Z",
+        "recorded_by": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 120527,

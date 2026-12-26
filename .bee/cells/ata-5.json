@@ -122,7 +122,29 @@
       "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md is far past 300 lines and was not split"
     ],
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A sentence that is in both leader files turns a test red",
+            "artifact": "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs"
+          },
+          {
+            "requirement": "A pointer to a missing section turns a test red",
+            "artifact": "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs heading check with a negative control"
+          },
+          {
+            "requirement": "The guard script deletes no folder",
+            "artifact": "scripts/tests/own-profile-guards.sh"
+          }
+        ],
+        "recorded_at": "2026-12-26T03:24:10.199Z",
+        "recorded_by": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 55691,

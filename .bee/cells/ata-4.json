@@ -192,7 +192,29 @@
     "warnings": [
       "advisory: this cap's commit changes 1150 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
     ],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "AGENTS.md is the minimal root of the evaluation plus the one line that a test pins",
+            "artifact": "AGENTS.md"
+          },
+          {
+            "requirement": "leader-detail.md holds only what LEADER.md does not say",
+            "artifact": ".bee/playbooks/leader-detail.md"
+          },
+          {
+            "requirement": "bee-recall and bee-reflect start only when the user names them",
+            "artifact": "bee-reflect keeps the flag; bee-recall was given back by ata-11 with decision b299e256, a named change of this truth"
+          }
+        ],
+        "recorded_at": "2026-12-26T03:24:10.166Z",
+        "recorded_by": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 151643,

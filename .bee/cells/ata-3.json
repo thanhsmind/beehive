@@ -115,7 +115,24 @@
       ]
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each guard has a red and a green observation with output",
+            "artifact": "tester reports of ata-3 name a red and a green run for each guard"
+          },
+          {
+            "requirement": "Each removed rule has a home or is named as lost",
+            "artifact": "docs/history/agent-text-ablation/report-2.md"
+          }
+        ],
+        "recorded_at": "2026-12-26T03:24:10.143Z",
+        "recorded_by": "448febcf-a8e8-4721-97eb-4a9ab910235c"
+      }
+    ]
   },
   "usage": {
     "new": 222178,

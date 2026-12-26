@@ -155,7 +155,29 @@
       "release-identity-and-version-parity.md is over 300 lines"
     ],
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "scripts/release.sh stops while a release block is open",
+            "artifact": "scripts/tests/release-blocks.sh"
+          },
+          {
+            "requirement": "The boundary cannot leave the root text without an open release block",
+            "artifact": "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs"
+          },
+          {
+            "requirement": "The rollback probes run from the repository and see each form of the branch race",
+            "artifact": "scripts/probes/worktree-new-rollback.py"
+          }
+        ],
+        "recorded_at": "2026-12-26T03:24:10.270Z",
+        "recorded_by": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 99574,

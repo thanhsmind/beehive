@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[4] /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/agent-text-ablation/scripts/probes/worktree-new-rollback.py",
-    "asked_at": "2026-12-26T03:06:00.321Z",
+    "subject": "[4] `python3 -I .bee/tmp/ata-run.py ata-12 ata-w12`: lỗi prompt skew; sau khi chạy lại, `bee cells show --id ata-12 --json`: trạng thái clai",
+    "asked_at": "2026-12-26T03:15:22.942Z",
     "session": "448febcf-a8e8-4721-97eb-4a9ab910235c"
   },
   "route": {

@@ -1203,6 +1203,7 @@
     "evaluation",
     "contract:release-blocks",
     "contract:skill-flag-orders",
-    "contract:content-boundary"
+    "contract:content-boundary",
+    "contract:release-wait-ci"
   ]
 }
