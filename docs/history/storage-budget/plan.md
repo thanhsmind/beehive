@@ -186,15 +186,6 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
 }
 ```
 
-## Cells
-
-- sb-1: managed run, limits, reclaim, status, audit.
-- sb-2: shared cache.
-- sb-3: logs.
-- sb-4: entry points and guard.
-- sb-5: core journeys.
-- sb-6: independent proof.
-
 ## Risk map
 
 | Component | Risk | Lands in | Proof |
@@ -202,3 +193,440 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
 | A removal of a file that bee did not make | HIGH | sb-1 | sb-6 with a link, a foreign file and a live run |
 | A limit that hides a test | HIGH | sb-1, sb-4 | sb-6 reads the exit code and the record |
 | A project blocked after an upgrade | HIGH | sb-4 | sb-6 with old data above the limit |
+
+## Cells
+
+```json
+[
+ {
+  "id": "sb-1",
+  "feature": "storage-budget",
+  "title": "Give each test run a managed folder with limits, reclaim, status and audit",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [],
+  "decisions": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6",
+   "D9",
+   "D11"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/storage/*",
+   "packages/bee-rs/crates/bee/src/main.rs",
+   "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+   "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "packages/bee-rs/crates/bee/src/registry.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+   "docs/handbook/storage-budget.md"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Build the module src/storage (limits, charge, run, reclaim, audit) and the verbs `bee storage status|clean|audit|run` from D1 to D6, D9 and D11. Give limits::now a test clock through an environment variable that only makes data look older in a store that has a test marker, so a check can simulate 24 hours without a real wait. Expose a small Rust interface for sb-4: start a run, execute a command in it, end it. Record the interface in docs/handbook/storage-budget.md. Reserve the subcommand name `cache` for sb-2. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "The defaults apply with no config; a config makes a limit lower and never higher",
+    "Two runs of one feature in two worktrees count together, and the run that passes the limit is stopped with its own exit code and the result storage_limit",
+    "A pass removes data/ and keeps kept/; a failure, a stop and a crash keep data/ until 24 hours after the end",
+    "A run whose lock is held is never reclaimed, also when its process id is not visible",
+    "A link, a mount, a path outside the root, a changed owner record and a foreign entry are refused and named",
+    "Many small files reach the limit through the charge of 4,096 bytes for each entry"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/storage/*",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D1, D2, D3, D4, D5, D6, D9, D11"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract"
+ },
+ {
+  "id": "sb-2",
+  "feature": "storage-budget",
+  "title": "Share unchanging runtimes one time for the machine inside the cache limits",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "sb-1"
+  ],
+  "decisions": [
+   "D1",
+   "D2",
+   "D8",
+   "D9",
+   "D11"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/storage/cache.rs",
+   "packages/bee-rs/crates/bee/src/storage/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   "packages/bee-rs/crates/bee/tests/storage_cache.rs",
+   "docs/handbook/storage-budget.md"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Build `bee storage cache path|put|release|list` from D8 and D9 on the interface of sb-1. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "Two projects that ask for one key at the same time get one read-only entry and one build",
+    "200 MB for a project and 2 GB for the machine count one time for each inode, not for each agent",
+    "An entry with a live user is never removed; the least recently used free entry goes first",
+    "A build that stops leaves no entry that looks complete",
+    "status says machine, account or degraded with the reason"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/storage/cache.rs",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D1, D2, D8, D9, D11"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit",
+    "No change of a right or of a cache that bee did not make"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_cache"
+ },
+ {
+  "id": "sb-3",
+  "feature": "storage-budget",
+  "title": "Turn the logs of bee at 10 MB and read the old copies",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "sb-1"
+  ],
+  "decisions": [
+   "D1",
+   "D10"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/fsutil.rs",
+   "packages/bee-rs/crates/bee/src/storage/logs.rs",
+   "packages/bee-rs/crates/bee/src/storage/mod.rs",
+   "packages/bee-rs/crates/bee/src/lock.rs",
+   "packages/bee-rs/crates/bee/src/verbs/report_*.rs",
+   "packages/bee-rs/crates/bee/src/verbs/timings.rs",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/*",
+   "packages/bee-rs/crates/bee/src/herding/*",
+   "packages/bee-rs/crates/bee/src/hooks/*",
+   "packages/bee-rs/crates/bee/tests/storage_logs.rs",
+   "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "First list each writer and reader of .bee/logs. Then turn a log in one shared place, and give the readers one shared way to read the old copies and the current file. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "Two processes that append at the limit lose no line and make one turn",
+    "Two old copies stay at most",
+    "Each reader that proves a cap, a dispatch or a cost finds a row in an old copy",
+    "decisions, cells, backlog and audit records never turn"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/fsutil.rs",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D1, D10"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_logs"
+ },
+ {
+  "id": "sb-4",
+  "feature": "storage-budget",
+  "title": "Use the limits in bee test, the cell and merge tests, the write guard and the session start",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "sb-1"
+  ],
+  "decisions": [
+   "D4",
+   "D7",
+   "D12"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+   "packages/bee-rs/crates/bee/src/hooks/write_guard/*",
+   "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+   "packages/bee-rs/crates/bee/src/storage/growth.rs",
+   "packages/bee-rs/crates/bee/src/storage/mod.rs",
+   "packages/bee-rs/crates/bee/tests/storage_entry_points.rs",
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   "packages/bee/LEADER.md",
+   ".bee/LEADER.md"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Connect the interface of sb-1 to the entry points of D12 and build the growth check of D7. Add one short rule to the leader doctrine: a test that makes data runs through `bee storage run`. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "bee test and the declared tests of a cell and of a merge run in a managed folder; a storage limit is red with a clear text",
+    "Old data from before an upgrade does not block a project; growth above the limit refuses a shell command that names a scratch path and names the way out",
+    "bee storage commands and plain reads always pass the guard",
+    "The guard measures with a time limit and a stored result, so a normal command stays fast",
+    "A session start reclaims finished runs and never blocks on a failure"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D4, D7, D12"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_entry_points"
+ },
+ {
+  "id": "sb-5",
+  "feature": "storage-budget",
+  "title": "Run the core journeys inside a managed folder with an empty Git template",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "sb-1"
+  ],
+  "decisions": [
+   "D3",
+   "D5",
+   "D12"
+  ],
+  "files": [
+   ".bee/verify/core/run-core",
+   ".bee/verify/core/lib.sh",
+   ".bee/verify/core/README.md"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Put the heavy part of a run in the managed run of sb-1 and set GIT_TEMPLATE_DIR in lib.sh. When the program under test has no storage verb, keep the old behavior and say so in one line. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "No sample hook is copied into a test repository",
+    "After a pass only the results, the transcripts and the small logs stay; after a failure the project of the case stays 24 hours",
+    "Ten passes in a row do not grow the used space without an end",
+    "The verdict and the exit code of run-core are the same as before for a pass, a failure and a case that did not run"
+   ],
+   "artifacts": [
+    {
+     "path": ".bee/verify/core/run-core",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D3, D5, D12"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash .bee/verify/core/run-core --build --only K6-gates --out .bee/tmp/storage-budget/core"
+ },
+ {
+  "id": "sb-6",
+  "feature": "storage-budget",
+  "title": "Prove the storage limits on isolated projects",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "open",
+  "deps": [
+   "sb-1",
+   "sb-2",
+   "sb-3",
+   "sb-4",
+   "sb-5"
+  ],
+  "decisions": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6",
+   "D7",
+   "D8",
+   "D9",
+   "D10",
+   "D11",
+   "D12"
+  ],
+  "files": [
+   ".bee/verify/core/cases/K10-storage.py",
+   ".bee/verify/core/README.md",
+   ".bee/tmp/storage-budget/*"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "You did not write the code. Read CONTEXT.md, write the case from it before you read the implementation, then run it on the committed candidate and run `bee verify affected --base main`. Report each entry point as pass, fail, missing or skipped. Measure a representative set before (base e3da8979e) and after. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "Two isolated projects at the same time stay inside small limits",
+    "Pass, failure, simulated 24 hours, crash and a live run each give the state of D5",
+    "A file outside the scope has the same SHA-256 before and after each reclaim",
+    "Repeated runs do not grow without an end; the numbers before and after are in the result"
+   ],
+   "artifacts": [
+    {
+     "path": ".bee/verify/core/cases/K10-storage.py",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit",
+    "No change of the code under test"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash .bee/verify/core/run-core --build --only K10-storage --out .bee/tmp/storage-budget/core"
+ }
+]
+```
