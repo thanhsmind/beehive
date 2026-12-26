@@ -248,7 +248,13 @@ Preconditions:
           },
           "timeout_secs": 900
         }
-      ]
+      ],
+      "criteria": [
+        "H52: two branches that add different behaviors to one page merge without a loss",
+        "H53: two different values for one business field stop the merge and name both"
+      ],
+      "result": "main has the behaviors of both branches, or the merge names the conflict",
+      "risk": "high"
     }
   ]
 }

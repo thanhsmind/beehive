@@ -156,7 +156,14 @@ Preconditions:
      },
      "timeout_secs": 900
     }
-   ]
+   ],
+   "criteria": [
+    "H48: a second task finds the page and the ids of the first one and adds to them",
+    "H49: an old page keeps each of its bytes when it gets data",
+    "H56: a second run changes no byte"
+   ],
+   "result": "the map of the project follows the approved work and no business value changes without a decision",
+   "risk": "high"
   },
   {
    "id": "upkeep-record",
@@ -202,7 +209,12 @@ Preconditions:
      },
      "timeout_secs": 900
     }
-   ]
+   ],
+   "criteria": [
+    "H64: an upkeep run is recorded with its outcome and commit, and is not due again while nothing changed"
+   ],
+   "result": "bee upkeep due says why the verification needs work, or that it does not",
+   "risk": "medium"
   }
  ]
 }

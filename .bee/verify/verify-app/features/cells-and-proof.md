@@ -247,7 +247,13 @@ Preconditions:
      },
      "timeout_secs": 900
     }
-   ]
+   ],
+   "criteria": [
+    "H47: the cap of a code cell writes its approved behavior on one page with no skill and no question",
+    "P15: the cap of a tester names each behavior that has no passed check"
+   ],
+   "result": "the page of the feature is there after the cap and the cap never fails because of the map",
+   "risk": "high"
   }
  ]
 }
