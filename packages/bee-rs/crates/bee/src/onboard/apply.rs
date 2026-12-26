@@ -15,6 +15,7 @@
 
 use super::agents::compute_agents_sync_record;
 use super::hooks_wiring as hw;
+use super::journal;
 use super::merge::{merge_agents_content, merge_gitignore_content};
 use super::migration::{apply_worktree_migration, build_migration_conflict_reason, stranded_json};
 use super::notices::compose_agents_header;
@@ -419,7 +420,7 @@ fn posix_basename(p: &str) -> &str {
 fn apply_copy_verify_skill(
     repo_root: &Path,
     name: &str,
-    target_dir: &Path,
+    copy: &str,
     runtime: &str,
     writes: &mut Writes,
 ) -> Result<Vec<(String, String)>, String> {
@@ -445,6 +446,7 @@ fn apply_copy_verify_skill(
             marker_errors.join("; ")
         ));
     }
+    let target_dir = &join_rel(repo_root, copy);
     let mut target_walk = super::render::Walk::default();
     match lstat_if_exists(target_dir) {
         Some(st) if st.is_symlink => {
@@ -467,6 +469,13 @@ fn apply_copy_verify_skill(
         }
         None => {}
     }
+    let about_to_write: Vec<(&str, &str)> = source_walk
+        .files
+        .iter()
+        .filter(|(rel, hash)| target_walk.file_hash(rel) != Some(hash.as_str()))
+        .map(|(rel, hash)| (rel.as_str(), hash.as_str()))
+        .collect();
+    journal::announce(repo_root, copy, &about_to_write)?;
     if !writes.mkdir(target_dir) {
         return Ok(source_walk.files);
     }
@@ -505,7 +514,7 @@ pub(super) fn apply_verify_only(
                 match apply_copy_verify_skill(
                     repo_root,
                     skill,
-                    &join_rel(repo_root, rel),
+                    rel,
                     runtime_for_target_kind(kind),
                     &mut writes,
                 ) {
@@ -528,6 +537,7 @@ pub(super) fn apply_verify_only(
         }
     }
     if !recorded.is_empty() {
+        let copies: Vec<String> = recorded.keys().cloned().collect();
         let onboarding_path = repo_root.join(".bee").join("onboarding.json");
         if let Some(mut onboarding) = read_json_if_exists(&onboarding_path) {
             if let Some(root) = onboarding.as_object_mut() {
@@ -542,10 +552,12 @@ pub(super) fn apply_verify_only(
                 }
             }
             writes.begin("write_onboarding", &Value::Null, &Value::Null);
-            writes.write(
+            if writes.write(
                 &onboarding_path,
                 format!("{}\n", jsjson::stringify_pretty(&onboarding)).as_bytes(),
-            );
+            ) {
+                writes.check(&onboarding_path, journal::settle(repo_root, &copies));
+            }
         }
     }
     (applied, skipped, writes.failed_rows(repo_root))
@@ -1362,7 +1374,7 @@ pub fn apply_computed_plan(
                 match apply_copy_verify_skill(
                     repo_root,
                     skill,
-                    &target,
+                    rel,
                     runtime_for_target_kind(kind),
                     &mut writes,
                 ) {
@@ -1486,6 +1498,7 @@ pub fn apply_computed_plan(
         .cloned()
         .unwrap_or_default();
     let mut verify_skills = prior_verify;
+    let copies: Vec<String> = recorded_verify.keys().cloned().collect();
     for (rel, hashes) in recorded_verify {
         verify_skills.insert(rel, hashes);
     }
@@ -1551,7 +1564,9 @@ pub fn apply_computed_plan(
             applied.push(json!({"action": "write_onboarding", "path": ".bee/onboarding.json"}));
         }
     }
-    if !writes.failed.is_empty() {
+    if writes.failed.is_empty() {
+        writes.check(&onboarding_path, journal::settle(repo_root, &copies));
+    } else {
         applied.retain(|i| i["action"] != "write_onboarding");
     }
     let mut render_failed = Vec::new();

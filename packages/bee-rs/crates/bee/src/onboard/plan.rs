@@ -12,6 +12,7 @@
 // order the JS object literal declares.
 
 use super::agents::compute_agent_file_plan;
+use super::journal::Journal;
 use super::hooks_wiring as hw;
 use super::merge::{
     agents_block_present, claude_md_has_dispatch_section, claude_md_imports_agents,
@@ -755,13 +756,14 @@ fn verify_host_edit(
     source_walk: &Walk,
     target_walk: &Walk,
     record: Option<&Value>,
+    written_by_bee: impl Fn(&str, &str) -> bool,
 ) -> Option<String> {
     let record = record.and_then(Value::as_object);
     for (rel, source_hash) in &source_walk.files {
         let Some(installed_hash) = target_walk.file_hash(rel) else {
             continue;
         };
-        if installed_hash == source_hash {
+        if installed_hash == source_hash || written_by_bee(rel, installed_hash) {
             continue;
         }
         match record.and_then(|r| r.get(rel)).and_then(Value::as_str) {
@@ -822,6 +824,7 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
     };
     let targets = verify_render_targets(repo_root);
     let recorded = verify_record(repo_root);
+    let journal = Journal::read(repo_root);
     for entry in entries {
         // Enumeration is the WHOLE root, deliberately not
         // `list_bee_skill_entries` — that helper filters on the `bee-` prefix,
@@ -894,7 +897,7 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
                         ));
                         continue;
                     }
-                    if !verify_skill_drifted(&source_walk, &target_walk) {
+                    if !verify_skill_drifted(&source_walk, &target_walk) && !journal.holds_copy(&rel) {
                         continue;
                     }
                     let host_edit = verify_host_edit(
@@ -903,6 +906,7 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
                         &source_walk,
                         &target_walk,
                         recorded.as_ref().and_then(|r| r.get(&rel)),
+                        |file, hash| journal.holds(&rel, file, hash),
                     );
                     match host_edit {
                         None => {

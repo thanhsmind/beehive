@@ -71,6 +71,7 @@ mod agents;
 pub(crate) mod agy_belt;
 pub(crate) mod apply;
 pub(crate) mod hooks_wiring;
+mod journal;
 mod merge;
 mod migration;
 mod notices;

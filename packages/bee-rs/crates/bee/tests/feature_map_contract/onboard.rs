@@ -162,3 +162,93 @@ fn three_hundred_packages_give_forty_areas_and_the_rest_as_a_number() {
     assert!(areas.ends_with("\n\n260 more areas were left out.\n"), "{index}");
     assert!(took < Duration::from_secs(2), "{took:?}");
 }
+
+const RECORD_BLOCK: &str = ".bee/onboarding.json.tmp";
+const EDITS: &str = "has edits bee did not write";
+
+fn seeded() -> Project {
+    let project = fresh();
+    project.commit();
+    onboard(&project, &["--apply"]);
+    project
+}
+
+fn change(project: &Project, path: &str, line: &str) {
+    let text = project.read(path);
+    project.write(path, &format!("{text}\n{line}\n"));
+}
+
+fn stopped_before_the_record(project: &Project, args: &[&str]) {
+    let record = project.read(".bee/onboarding.json");
+    std::fs::create_dir(project.root.join(RECORD_BLOCK)).unwrap();
+    let home = project.root.parent().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bee"))
+        .args(["onboard", "--json", "--repo-root"])
+        .arg(&project.root)
+        .args(args)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .env("HOME", home)
+        .env("BEEHIVE_CONFIG_DIR", home.join("config"))
+        .env_remove("BEE_JS_ENTRY")
+        .output()
+        .unwrap();
+    std::fs::remove_dir(project.root.join(RECORD_BLOCK)).unwrap();
+    assert!(!out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(project.read(".bee/onboarding.json"), record);
+}
+
+fn repairs_after_stops(args: &[&str]) {
+    let project = seeded();
+    for line in ["second", "third"] {
+        change(&project, SKILL, line);
+        stopped_before_the_record(&project, args);
+        assert_eq!(project.read(COPY), project.read(SKILL));
+    }
+    change(&project, SKILL, "fourth");
+    let repaired = onboard(&project, args);
+    assert!(!repaired.to_string().contains(EDITS), "{repaired}");
+    assert_eq!(project.read(COPY), project.read(SKILL));
+    change(&project, SKILL, "fifth");
+    let later = onboard(&project, args);
+    assert!(!later.to_string().contains(EDITS), "{later}");
+    assert_eq!(project.read(COPY), project.read(SKILL));
+}
+
+#[test]
+fn a_render_that_stopped_before_its_record_is_repaired() {
+    repairs_after_stops(&["--verify-only", "--apply"]);
+}
+
+#[test]
+fn an_onboard_that_stopped_before_its_record_is_repaired() {
+    repairs_after_stops(&["--apply"]);
+}
+
+#[test]
+fn a_run_with_nothing_to_copy_repairs_the_record_of_a_stopped_run() {
+    let project = seeded();
+    change(&project, SKILL, "second");
+    stopped_before_the_record(&project, &["--verify-only", "--apply"]);
+    onboard(&project, &["--verify-only", "--apply"]);
+    change(&project, SKILL, "third");
+    let later = onboard(&project, &["--verify-only", "--apply"]);
+    assert!(!later.to_string().contains(EDITS), "{later}");
+    assert_eq!(project.read(COPY), project.read(SKILL));
+    settles(&project);
+}
+
+#[test]
+fn an_edit_of_the_owner_after_a_stopped_run_is_kept_and_named() {
+    let project = seeded();
+    change(&project, SKILL, "second");
+    stopped_before_the_record(&project, &["--verify-only", "--apply"]);
+    change(&project, COPY, "owner");
+    let mine = project.read(COPY);
+    change(&project, SKILL, "third");
+    for args in [&["--verify-only", "--apply"][..], &["--apply"][..]] {
+        let kept = onboard(&project, args);
+        assert!(kept.to_string().contains(EDITS), "{kept}");
+        assert!(kept.to_string().contains(".claude/skills/verify-app"), "{kept}");
+        assert_eq!(project.read(COPY), mine);
+    }
+}
