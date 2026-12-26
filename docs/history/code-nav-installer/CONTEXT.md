@@ -29,7 +29,7 @@ An owner runs the standard install command. A new install and an upgrade then al
 | D12 | Linux and macOS have the step. On Windows, also in Git Bash, the text says that `bee nav` has no support there. | `bee nav` gives `platform` on Windows. |
 | D13 | The languages are TypeScript and JavaScript, Python, Rust and Go, and only those that `bee nav capabilities` of this install names. Python uses the pyright 1.1.403 of the venv. Rust uses rust-analyzer, `cargo` and `rustc`. Go uses gopls and `go`. | The owner: "Tôi cần thêm python rust và golang". A key that bee does not read has no use. |
 | D14 | The Rust and the Go toolchain belong to the user; the step never installs one. A toolchain that is absent stops only its language. The text names the language, the part that is absent and the retry. | One language must not stop another. |
-| D15 | All downloads are in the install step. gopls is built with `GOTOOLCHAIN=auto` there, in scratch folders. A question of bee downloads nothing. | The contract of v3.5. |
+| D15 | All downloads are in the install step. gopls is built with `GOTOOLCHAIN=auto` there, in scratch folders. The step leaves nothing that a question must download; the runtime of v3.5 keeps its own questions offline. | The contract of v3.5. |
 
 ## Languages
 
@@ -40,7 +40,7 @@ An owner runs the standard install command. A new install and an upgrade then al
 | Rust | the files that the runtime names | rust-analyzer 2026-12-21 | cargo and rustc; `rust-src` for the standard library |
 | Go | the files that the runtime names | gopls v0.25.0 | Go 1.21 or newer |
 
-All need Python 3.12 to 3.14 and git for SWELSP itself. The schema of the keys is draft 1 of the leader of v3.5: `kind`, `python`, `node`, `typescript_language_server`, `tsserver`, `pyright`, `rust_analyzer`, `cargo`, `rustc`, `gopls`, `go`.
+All need Python 3.12 to 3.14 and git for SWELSP itself. The leader of v3.5 owns the schema of the keys, agreed on 2026-12-26: `kind`, `python`, `node`, `typescript_language_server`, `tsserver`, `pyright`, `rust_analyzer`, `cargo`, `rustc`, `gopls`, `go`.
 
 ## Extension of 2026-12-26
 
