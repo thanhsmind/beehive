@@ -2,7 +2,6 @@
 name: bee-show-me-your-work
 description: >-
   Keep a reviewable decision trail for long-running or unattended work: a TSV log, one row per decision (what, why, evidence, result). Use when the user types /bee-show-me-your-work or a human reviews the run later. Not for recording a settled rule (bee decisions log).
-disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee

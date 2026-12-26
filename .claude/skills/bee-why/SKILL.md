@@ -1,7 +1,6 @@
 ---
 name: bee-why
 description: "Answer why this repo is the way it is, from recorded evidence, never memory. Use when the user types /bee-why or asks for the recorded reason behind a rule, guard, threshold or design (\"why was X built this way\"). Not for how code runs (bee-how), learning (bee-teach) or outside libraries."
-disable-model-invocation: true
 metadata:
   skillstation_alias: bee-why
 ---

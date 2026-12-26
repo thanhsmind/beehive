@@ -2,7 +2,6 @@
 name: bee-recall
 description: >-
   Rebuild recent working context from bee's records, session transcripts and the shared record, then hand back a current-state brief. Use when the user types /bee-recall or asks to catch up or where they left off. Not for resuming one session (session-pickup) or a why (bee-why).
-disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee

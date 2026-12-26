@@ -9,7 +9,7 @@ bee:
   lifecycle: active
   areas: [verify-pipeline]
   decisions: ["skill-trigger-cases D2+D3+D4 (39b02fdb): one fixture of briefs with expect and near cases, and a brief never names its skill", "skill-trigger-cases D5+D6+D7 (516b603e): a model-free fence runs in the declared suite and an opt-in eval asks a real agent", "skill-description-trim D1-D3 (docs/history/skill-description-trim/CONTEXT.md): every routable description fits 300 characters and the eval must not fall below its baseline"]
-  anchors: [packages/bee-rs/crates/bee/tests/skill_triggers.rs, packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json, skills/bee-writing-skills/SKILL.md]
+  anchors: [packages/bee-rs/crates/bee/tests/skill_triggers.rs, packages/bee-rs/crates/bee/tests/fixtures/skill-triggers.json, skills/bee-writing-skills/SKILL.md, packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs]
   verified_at: 2026-12-13
   verified_commit: 98ab1b762d05960bb8b95fca58a889a1a471d364
 ---
@@ -67,7 +67,7 @@ Adapted from the Seatworks plugin's skill-trigger tests (`docs/history/research/
 - Principle skills have no cases; a fixture keyed on class and flags, judged against the router's output, is filed as backlog.
 - Descriptions the eval shows as confused are not rewritten here; that is a follow-up per skill once the eval has data, filed as backlog.
 - The fence proves coverage and shape, never routing quality; only the paid eval measures that.
-- The fence does not read `disable-model-invocation`. A skill with that flag keeps its cases and stays green, although the host does not list it and does not let the model start it from plain words or from a bee step. Nine skills took the flag after round 2 of the agent text ablation, to leave the first request. Playbooks still order some of them by name; a leader that follows one reads the skill file by its path.
+- The fence does not read `disable-model-invocation`, so a skill with that flag keeps its cases and stays green although the host does not list it. Live sessions showed that the Skill tool refuses such a skill, tells the agent not to do its work by other means, and that some plain-word starts are lost. So a flag that only saves first-request tokens is rejected for a skill that a bee step orders, and reading the skill file by its path is no substitute. The guard in `repository_text_rules` (`agent_context_surface`) fails when a skill, leader, playbook or prompt text names a flagged skill outside its listed pairs. It works per file and skill: a second order in a listed file stays green.
 - With haiku, four briefs that expect no skill score zero both before and after the description cut; skill-description-trim D3 does not name them. The fixture's briefs that expect no skill include the bee release, "the slice is finished — merge it", and the AGENTS.md convention; the subsystem spec brief is not one of them, since it expects `bee-technical-writing`. Haiku names some skill for each of them, sometimes one that does not exist. The total moves by about three briefs from run to run, so one run cannot judge a small change (skill-description-trim D3).
 - The eval calls the agent once per brief and run, in series, and prints nothing until the end: about an hour per run. A parallel runner does the same work in about four minutes.
 

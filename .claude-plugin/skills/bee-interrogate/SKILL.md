@@ -2,7 +2,6 @@
 name: bee-interrogate
 description: >-
   Run independent reviewers adversarially over a change, then judge their findings as the lead and return one verdict, applying nothing. Use when the user types /bee-interrogate or asks to interrogate, stress-test or tear apart a change. Not for the review gate (bee-reviewing).
-disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee
