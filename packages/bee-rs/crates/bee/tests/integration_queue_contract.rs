@@ -168,6 +168,19 @@ fn signal(child: &Child, signal: i32, group: bool) {
     assert_eq!(unsafe { libc::kill(if group { -id } else { id }, signal) }, 0);
 }
 
+fn stop_outside_the_short_lock(project: &Project, child: &Child) {
+    let locks = project.root.join(".bee/locks");
+    until("a stop while the merge only waits", || {
+        signal(child, libc::SIGSTOP, false);
+        std::thread::sleep(Duration::from_millis(20));
+        let waits = !std::fs::read_dir(&locks).unwrap().any(|entry| entry.unwrap().file_name().to_string_lossy().starts_with("integration-queue-"));
+        if !waits {
+            signal(child, libc::SIGCONT, false);
+        }
+        waits
+    });
+}
+
 fn kill(mut child: Child) {
     signal(&child, libc::SIGKILL, true);
     child.wait().unwrap();
@@ -338,9 +351,10 @@ fn a_stopped_merge_keeps_its_place() {
     until("the first merge in its commit", || project.landed().len() == 1);
     let stopped = project.spawn(&second, 60_000);
     until("the record of the second merge", || project.records().len() == 2);
-    signal(&stopped, libc::SIGSTOP, false);
+    stop_outside_the_short_lock(&project, &stopped);
     project.release();
-    assert_eq!(answer(running)["ok"], true);
+    let value = answer(running);
+    assert_eq!(value["ok"], true, "{value}");
     let value = project.merge(&third, 1_200);
     assert_eq!(value["code"], "INTEGRATION_QUEUE_TIMEOUT", "{value}");
     assert_eq!(project.statuses(), ["done", "queued", "timed_out"]);
