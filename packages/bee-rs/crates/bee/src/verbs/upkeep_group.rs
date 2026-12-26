@@ -163,7 +163,7 @@ fn release_and_never_run(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<
 
 struct VerifyState {
     reasons: Vec<Entry>,
-    gaps: Vec<(String, String)>,
+    open: Vec<(Option<String>, String)>,
     condition: String,
 }
 
@@ -198,7 +198,7 @@ fn verify_state(root: &Path) -> VerifyState {
         hash.update(bytes);
     }
     let condition = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    VerifyState { reasons, gaps: facts.gaps, condition }
+    VerifyState { reasons, open: facts.open_points(), condition }
 }
 
 fn verify_signals(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<Entry>, info: &mut Vec<Entry>) {
@@ -807,9 +807,9 @@ fn parse_record(flags: &Flags) -> Result<Record, String> {
 fn record(root: &Path, wanted: &Record) -> Result<Value, String> {
     let state = verify_state(root);
     let inside = |at: &str| wanted.scope.is_empty() || wanted.scope.iter().any(|s| at == s || at.strip_prefix(s.as_str()).is_some_and(|rest| rest.starts_with('/')));
-    let open: Vec<String> = state.gaps.iter().filter(|(at, _)| inside(at)).map(|(at, detail)| format!("{at}: {detail}")).collect();
+    let open: Vec<String> = state.open.into_iter().filter(|(at, _)| at.as_deref().is_none_or(inside)).map(|(_, what)| what).collect();
     if wanted.outcome == Ran::Clean && !open.is_empty() {
-        return Err(format!("upkeep record: clean is refused while {} gap(s) are open in the scope: {}. FIX: close them, or record changed or blocked.", open.len(), named(&open)));
+        return Err(format!("upkeep record: clean is refused while {} point(s) are open in the scope: {}. FIX: close them, or record changed or blocked.", open.len(), named(&open)));
     }
     let commit = run_git(root, &["rev-parse", "--verify", "-q", "HEAD"]).stdout.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     let note = [wanted.outcome.name(), wanted.note.as_str()].join(" ").trim().to_string();

@@ -931,6 +931,11 @@ fn three(path: &str, base: Option<&Value>, ours: Option<&Value>, theirs: Option<
         (Some(Value::Array(a)), Some(Value::Array(b))) if matches!(key, "criteria" | "paths" | "depends_on") => {
             let was: Vec<Value> = base.and_then(Value::as_array).cloned().unwrap_or_default();
             let keyed_line = |v: &Value| v.as_str().and_then(criterion_key).map(str::to_string);
+            let added = |side: &[Value], other: &[Value]| side.iter().any(|v| !was.contains(v) && !other.contains(v));
+            let rewrote_one_line = was.iter().any(|v| keyed_line(v).is_none() && !a.contains(v) && !b.contains(v));
+            if key == "criteria" && rewrote_one_line && added(a, b) && added(b, a) {
+                return conflict(out);
+            }
             let mut merged: Vec<Value> = a.iter().filter(|v| !was.contains(v) || b.contains(v)).cloned().collect();
             for value in b.iter().filter(|v| !was.contains(v) && !a.contains(v)) {
                 if keyed_line(value).is_some_and(|key| merged.iter().any(|m| keyed_line(m).as_deref() == Some(key.as_str()))) {
@@ -1034,6 +1039,7 @@ pub(crate) struct UpkeepFacts {
     pub(crate) stale: Vec<String>,
     pub(crate) checked: usize,
     pub(crate) failed: Vec<String>,
+    pub(crate) missing: Vec<String>,
     pub(crate) full_passed: bool,
     pub(crate) map: Vec<(String, Vec<u8>)>,
 }
@@ -1046,6 +1052,29 @@ fn passed_full(store: &std::path::Path) -> bool {
             .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
             .is_some_and(|r| r["stage"] == "full" && matches!(r["conclusion"].as_str(), Some("local_pass" | "verified")))
     })
+}
+
+impl UpkeepFacts {
+    pub(crate) fn open_points(&self) -> Vec<(Option<String>, String)> {
+        let gaps = self.gaps.iter().map(|(at, detail)| (Some(at.clone()), format!("gap {at}: {detail}")));
+        let stale = self.stale.iter().map(|at| (Some(at.clone()), format!("stale {at}")));
+        let failed = self.failed.iter().map(|at| ((!at.starts_with("conclusion ")).then(|| at.clone()), format!("failed {at}")));
+        let missing = self.missing.iter().map(|at| (Some(at.clone()), format!("missing {at}")));
+        gaps.chain(stale).chain(failed).chain(missing).collect()
+    }
+}
+
+fn missing_in(store: &std::path::Path, run_id: &str) -> Vec<String> {
+    let path = store.join(".bee").join(crate::verbs::verdict::RUN_DIR).join(run_id).join("record.json");
+    let record = std::fs::read(path).ok().and_then(|raw| serde_json::from_slice::<Value>(&raw).ok()).unwrap_or_default();
+    let text = |item: &Value, key: &str| item[key].as_str().unwrap_or("?").to_string();
+    record["missing"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|item| item["state"] != "failed")
+        .map(|item| format!("{}/{}/{}", text(item, "feature"), text(item, "behavior"), text(item, "check")))
+        .collect()
 }
 
 impl super::Overview {
@@ -1065,11 +1094,13 @@ impl super::Overview {
             .filter(|b| !b.checks.is_empty() && !super::state::deprecated(b))
             .count();
         let dir = format!("{}/", super::apply::skill_dir());
+        let full = super::super::upkeep::newest_full(&store);
         UpkeepFacts {
+            missing: full.as_ref().map(|run| missing_in(&store, &run.run_id)).unwrap_or_default(),
             gaps,
             stale: behaviors.iter().filter(|b| b.state == super::State::Stale).map(|b| format!("{}/{}", b.feature, b.behavior)).collect(),
             checked,
-            failed: super::super::upkeep::newest_full(&store).map(|run| run.failed).unwrap_or_default(),
+            failed: full.map(|run| run.failed).unwrap_or_default(),
             full_passed: passed_full(&store),
             map: tree.files.iter().filter(|f| f.starts_with(&dir)).map(|f| (f.clone(), std::fs::read(root.join(f)).unwrap_or_default())).collect(),
         }

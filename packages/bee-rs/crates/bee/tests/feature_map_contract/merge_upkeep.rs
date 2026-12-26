@@ -124,6 +124,84 @@ fn one_criterion_with_two_values_aborts_and_names_both() {
     assert!(!project.root.join(".git/MERGE_HEAD").exists());
 }
 
+fn two_edits_of_one_plain_line(first_to: &[&str], second_to: &[&str]) -> (Project, bool, Value) {
+    let project = seeded();
+    let block = json!({"behaviors": [{"id": "open-draft", "line": "Button open", "criteria": ["the draft opens"], "result": "seen", "risk": "low"}]});
+    project.write(&format!("{FEATURES}/drafts.md"), &format!("# Drafts\n\n```json bee-map\n{}\n```\n", serde_json::to_string_pretty(&block).unwrap()));
+    project.commit();
+    let (first, one) = branch(&project, "one");
+    let (second, two) = branch(&project, "two");
+    for (at, lines) in [(&one, first_to), (&two, second_to)] {
+        let path = at.join(FEATURES).join("drafts.md");
+        let to = lines.iter().map(|l| format!("\"{l}\"")).collect::<Vec<_>>().join(", ");
+        let page = std::fs::read_to_string(&path).unwrap().replace("\"the draft opens\"", &to);
+        std::fs::write(&path, page).unwrap();
+        git(at, &["commit", "-q", "-am", "edit"]);
+    }
+    assert!(merge(&project, &first).0);
+    let (ok, value) = merge(&project, &second);
+    (project, ok, value)
+}
+
+#[test]
+fn two_rewrites_of_one_plain_criterion_abort_and_name_both() {
+    let (project, ok, value) = two_edits_of_one_plain_line(&["it opens in one second"], &["it opens in a new tab"]);
+    assert!(!ok, "{value}");
+    let message = value["message"].as_str().unwrap();
+    assert!(message.contains("it opens in one second") && message.contains("it opens in a new tab"), "{message}");
+    assert_eq!(clean(&project), "");
+}
+
+#[test]
+fn two_added_criteria_beside_a_plain_one_join() {
+    let (project, ok, value) = two_edits_of_one_plain_line(&["the draft opens", "it is titled"], &["the draft opens", "it is dated"]);
+    assert!(ok, "{value}");
+    let page = project.read(&format!("{FEATURES}/drafts.md"));
+    for line in ["the draft opens", "it is titled", "it is dated"] {
+        once(&page, line);
+    }
+}
+
+fn checked(run: &str) -> Project {
+    let project = seeded();
+    let mut value = proposal("drafts", "open-draft", "the draft opens");
+    value["behaviors"][0]["checks"] = json!([{"id": "open", "method": "command", "run": run, "expect": [{"contains": "sent"}], "observe": "the word sent", "cost": {"secs": 1, "starts": []}}]);
+    apply(&project, &project.root, "base", &value);
+    let page = format!("{FEATURES}/drafts.md");
+    let text = project.read(&page);
+    let head = "\"id\": \"open-draft\",";
+    assert!(text.contains(head), "{text}");
+    project.write(&page, &text.replace(head, &format!("{head} \"criteria\": [\"the draft opens\"], \"result\": \"seen\", \"risk\": \"low\",")));
+    project.commit();
+    project
+}
+
+#[test]
+fn clean_is_taken_after_a_full_pass() {
+    let project = checked("echo sent");
+    let full = bee(&project, &project.root, &["verify", "full", "--json"]);
+    let out = record(&project, &["--outcome", "clean", "--scope", "drafts"]);
+    assert!(out.status.success(), "{}\n{}", said(&full), said(&out));
+}
+
+#[test]
+fn clean_is_refused_on_a_failed_or_missing_check_of_the_scope() {
+    let project = checked("false");
+    let full = bee(&project, &project.root, &["verify", "full", "--json"]);
+    let refused = record(&project, &["--outcome", "clean", "--scope", "drafts"]);
+    assert!(!refused.status.success() && said(&refused).contains("failed drafts/open-draft/open"), "{}\n{}", said(&full), said(&refused));
+    assert!(record(&project, &["--outcome", "clean", "--scope", "other"]).status.success());
+    let runs = project.root.join(".bee/verdict-runs");
+    let at = std::fs::read_dir(&runs).unwrap().next().unwrap().unwrap().path().join("record.json");
+    let mut saved: Value = serde_json::from_slice(&std::fs::read(&at).unwrap()).unwrap();
+    saved["planned"] = json!([]);
+    saved["missing"] = json!([{"feature": "drafts", "behavior": "open-draft", "check": "open", "state": "missing", "reason": "not_run"}]);
+    saved["conclusion"] = json!("unverified");
+    std::fs::write(&at, saved.to_string()).unwrap();
+    let refused = record(&project, &["--outcome", "clean"]);
+    assert!(!refused.status.success() && said(&refused).contains("missing drafts/open-draft/open"), "{}", said(&refused));
+}
+
 #[test]
 fn a_product_conflict_beside_a_map_conflict_aborts() {
     let project = seeded();

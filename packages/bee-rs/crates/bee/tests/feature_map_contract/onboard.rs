@@ -85,6 +85,8 @@ fn an_upgrade_seeds_and_the_write_switch_and_verify_only_do_not() {
     let off = onboard(&project, &["--apply"]);
     assert_eq!(seeds(&off, "applied"), 0, "{off}");
     assert!(!exists(&project, SKILL));
+    assert!(!notices(&off).contains(LINE), "{off}");
+    assert!(notices(&off).contains("feature_map.write is \\\"off\\\""), "{off}");
     project.write(".bee/config.json", "{}");
     onboard(&project, &["--verify-only", "--apply"]);
     assert!(!exists(&project, SKILL));

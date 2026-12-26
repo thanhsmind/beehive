@@ -453,6 +453,8 @@ pub fn knowledge_notices(repo_root: &Path) -> Vec<String> {
     Vec::new()
 }
 
+const FEATURE_MAP_OFF_NOTICE: &str = "bee writes nothing into this project's feature map, because feature_map.write is \"off\" in .bee/config.json. Set feature_map.write to \"auto\" to have bee fill the map from the approved work.";
+
 /// staleAdvisorNotices (l. 2645): warn, never error.
 ///
 /// Also carries the `commands.verify` retirement notice (2.1.0). Same shape,
@@ -484,6 +486,8 @@ pub fn stale_advisor_notices(repo_root: &Path) -> Vec<String> {
         });
     } else if has_own_verify_app(repo_root) {
         notices.push(VERIFICATION_UPKEEP_POINTER.to_string());
+    } else if matches!(crate::verbs::verify::write_mode(repo_root), Ok(crate::verbs::verify::WriteMode::Off)) {
+        notices.push(FEATURE_MAP_OFF_NOTICE.to_string());
     } else {
         notices.push(FEATURE_MAP_NOTICE.to_string());
     }

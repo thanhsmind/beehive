@@ -100,6 +100,7 @@ pub const PORTED: &[&str] = &[
     "knowledge check|index|list|context",
     "tmp sweep",
     "upkeep due [--kind knowledge|verify|fix-at|curator|eval|ci|deep] [--root <path>] [--json]",
+    "upkeep record --kind verify --outcome <clean|changed|blocked> [--scope <a,b>] [--note <text>] [--json]",
     "deep-verify start|range|record|void|check",
     "plan check [--feature <slug>] [--json]",
     "verify impact [--stage quick|affected|full] [--base <ref>] [--files <a,b>] [--json]",
