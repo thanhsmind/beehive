@@ -543,3 +543,55 @@ fn the_close_reads_the_record_that_a_capped_cell_names() {
     assert_eq!(ours.len(), 1, "{value}");
     assert_eq!(ours[0]["path"], record.to_str().unwrap(), "{value}");
 }
+
+#[test]
+fn a_text_that_only_speaks_of_the_schema_passes_at_the_cap_and_at_the_close() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.write("evidence/note.md", "A record has the schema bee-verify/1 and a conclusion.");
+    project.write("evidence/run.log", "wrote {\"schema\": \"bee-verify/1\", \"conclusion\": \"rejected\"}\nthen stopped");
+    project.write("evidence/source.rs", "pub(crate) const SCHEMA: &str = \"bee-verify/1\";");
+    project.write("evidence/block.js", "{ const schema = \"bee-verify/1\"; }");
+    project.write(".bee/verdict-runs/v1/run.json", r#"{"schema":"bee-verdict-run/1","run_id":"v1"}"#);
+    project.write(".bee/verdict-runs/v1/evidence/shot.png", &"x".repeat(9 * 1024 * 1024));
+    project.write(".bee/verdict-runs/v1/big.png", &"x".repeat(9 * 1024 * 1024));
+    let mut capped = Vec::new();
+    for (n, reason) in [
+        "seen in evidence/note.md",
+        "seen in evidence/run.log",
+        "seen in evidence/source.rs",
+        "seen in evidence/block.js",
+        "seen in .bee/verdict-runs/v1/evidence/shot.png",
+        "approve@Button — .bee/verdict-runs/v1/big.png",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let id = format!("fx-{}", n + 1);
+        project.add(&cell(&id, "code", &["src/a.js"], "true"));
+        let out = project.cap(&id, &format!("true — green:live — {reason}"));
+        assert!(out.status.success(), "{reason}: {}", text(&out));
+        capped.push(id);
+    }
+    let mut tester = cell("fx-9", "test", &["src/a.js"], "true");
+    tester["deps"] = json!(capped);
+    project.add(&tester);
+    let out = project.cap("fx-9", "true — green:unit — seen");
+    assert!(out.status.success(), "{}", text(&out));
+    let (_, value) = close(&project);
+    assert_eq!(tests_door(&value)["blocking"], false, "{value}");
+}
+
+#[test]
+fn a_copy_of_a_record_that_is_cut_or_too_large_is_refused() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let large = json!({"schema": "bee-verify/1", "conclusion": "rejected", "pad": "x".repeat(9 * 1024 * 1024)});
+    project.write("evidence/cut.json", " \n {\n  \"schema\" : \"bee-verify/1\",\n  \"conclusion\": ");
+    project.write("evidence/large.json", &large.to_string());
+    for (reason, why) in [("seen in evidence/cut.json", "does not parse"), ("seen in evidence/large.json", "size limit")] {
+        let out = project.cap("fx-1", &format!("true — green:live — {reason}"));
+        let said = text(&out);
+        assert!(!out.status.success(), "{reason}: {said}");
+        assert!(said.contains(why) && said.contains("FIX"), "{reason}: {said}");
+    }
+}

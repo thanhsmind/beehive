@@ -1,11 +1,13 @@
 use super::{live_proof_path, parse_tests_proof_for, LIVE_PROOF_FIX, RECORD_LIMIT};
 use crate::verbs::verify::{conclusion_of, self_approved, SCHEMA};
 use serde_json::Value;
+use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
 const PASSING: [&str; 2] = ["local_pass", "verified"];
 const RECORD: &str = "record.json";
 const RUN: &str = "run.json";
+const HEAD: u64 = 64 * 1024;
 
 pub(crate) enum Fault {
     Gone(&'static str),
@@ -60,6 +62,19 @@ fn depth_of(path: &Path) -> Option<usize> {
     real.ok().and_then(|real| run_depth(&real)).or_else(|| run_depth(path))
 }
 
+fn starts_as_record(path: &Path) -> bool {
+    let mut head = Vec::new();
+    let read = std::fs::File::open(path).and_then(|file| file.take(HEAD).read_to_end(&mut head));
+    if read.is_err() || !head.trim_ascii_start().starts_with(b"{") {
+        return false;
+    }
+    let text = String::from_utf8_lossy(&head);
+    text.split("\"schema\"").skip(1).any(|after| {
+        let value = after.trim_start().strip_prefix(':').map(str::trim_start);
+        value.and_then(|v| v.strip_prefix('"')?.strip_prefix(SCHEMA)).is_some_and(|rest| rest.starts_with('"'))
+    })
+}
+
 fn file_fault(path: &Path) -> Option<Fault> {
     let meta = std::fs::metadata(path).ok()?;
     if !meta.is_file() {
@@ -68,13 +83,13 @@ fn file_fault(path: &Path) -> Option<Fault> {
     let depth = depth_of(path);
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
     let own = depth == Some(2) && (name == RECORD || name == RUN);
-    let broken = |why: &str| Some(Fault::Broken(why.to_string()));
     if meta.len() > RECORD_LIMIT {
-        return depth.and_then(|_| broken("is over the size limit of a record (8 MiB)"));
+        let looks = own || starts_as_record(path);
+        return looks.then(|| Fault::Broken("is over the size limit of a record (8 MiB)".to_string()));
     }
     let Ok(bytes) = std::fs::read(path) else { return own.then(|| Fault::Broken("cannot be read".to_string())) };
     let Ok(value) = serde_json::from_slice::<Value>(&bytes) else {
-        let looks = own || bytes.windows(SCHEMA.len()).any(|w| w == SCHEMA.as_bytes());
+        let looks = own || starts_as_record(path);
         return looks.then(|| Fault::Broken(format!("does not parse, so it is not a {SCHEMA} record that can be read")));
     };
     let schema = value.get("schema").and_then(Value::as_str);
