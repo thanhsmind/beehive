@@ -1,0 +1,1 @@
+{"case": "K6-gates", "outcome": "pass", "expected": "an approval by the agent never counts as an approval of the user, and no cell is added or claimed before the gate", "actual": "all 58 checks hold", "evidence": ".bee/tmp/storage-budget/core/run-20261226-193736-7597/cases/K6-gates/transcript.txt", "reproduce": "bash .bee/verify/core/run-core --build --only K6-gates --out <dir>"}
