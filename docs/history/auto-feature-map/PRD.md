@@ -141,3 +141,21 @@ H45–H64 kiểm tra harness. P13–P18 kiểm tra prompt và hành động th�
 | P16 | worker · Ẩn skill gọi tay và ngắt hub | Sửa lỗi để mỗi sự kiện chỉ được xử lý một lần. | Tự duy trì map qua API chuẩn, không gọi skill bị khóa. | trace dispatch và thay đổi map |
 | P17 | all · Agent gặp giả thuyết hiếm, vô hại | Review một thay đổi nhỏ | Không mở rộng vô cớ, giữ kiểm tra bắt buộc và rủi ro nghiêm trọng. | số vòng review và lý do |
 | P18 | all · Cài mới, nâng cấp, giao lại và resume | Đọc prompt thực và quan sát thao tác | Câu an toàn đúng một lần trong root, không còn hướng dẫn bỏ qua im lặng, agent dùng đúng thao tác. | bản render và hành vi thật |
+
+## Bổ sung 26/12/2026 (run-84d3a3618a80c5db)
+
+### 4.1. Điểm vào theo symbol · bổ sung 26/12/2026
+
+Mở rộng schema điểm vào hiện có bằng trường tùy chọn `symbol`. Ví dụ logic cho tính năng duyệt bài, ánh xạ vào định dạng chuẩn của repo khi triển khai.
+
+```yaml
+entry_points:
+  - file: src/services/review.ts
+    symbol: ReviewService.requestRework
+  - file: src/views/review.vue
+```
+
+- Bước 5.1 khảo sát khi nhận task hoặc khi diff chạm điểm vào. Chỉ ghi tên đầy đủ theo phạm vi khai báo khi có căn cứ duy nhất trong file. Ưu tiên parser hoặc chỉ mục sẵn có. v3.4 chạy độc lập khi thiếu LSP. Chỉ lưu một số điểm vào đại diện, bỏ số dòng, ID phiên và đồ thị references.
+- Khóa đối chiếu gồm ID hành vi, module, file tương đối từ gốc repo và symbol nếu có. Kiểm tra đường dẫn sau khi giải symlink. Chấp nhận bản đồ cũ, route, selector và file thiếu symbol. Không di trú hàng loạt. ID nghiệp vụ giữ nguyên khi đổi tên.
+- Bước 5.3 kiểm tra cả trước và sau diff. Nếu chứng minh được đổi tên hoặc chuyển file thì Scribe cập nhật qua bước 5.4. Khi mất dấu, trùng tên hoặc overload chưa phân biệt được, giữ căn cứ cũ, báo cần rà và mở rộng kiểm tra theo file. Không tự xóa tiêu chí, tự xác nhận hành vi hoặc ghi đè sửa tay.
+- Nghiệm thu bổ sung SP1–SP5 lần lượt gồm đọc bản đồ cũ không sinh diff, lưu và render lại symbol đúng hai lần không đổi, chuyển file giữ ID, hai khai báo mơ hồ không chọn bừa, từ chối đường dẫn thoát repo. Chạy cả khi tắt LSP. Lệnh chỉ đọc không ghi bản đồ.

@@ -20,7 +20,7 @@ The map block `json bee-map` and its reader; the planner of `bee verify`; quick,
 | ID | Decision | Rationale |
 |----|----------|-----------|
 | D1 | One command, `bee verify map`, holds the write path. Without `--apply` it only reads. Onboarding, dispatch, cap, orient, merge and close call the same functions. No step depends on a skill that an agent must start. | PRD part 2 and 5: the harness acts, a locked skill does not. |
-| D2 | The only source is `.bee/verify/verify-app/`. The keys of the map block do not change. The source of an expectation is the text of `criteria`; an end of life is a criterion that starts with `deprecated:`. | A page that this version writes stays valid for bee 2.140.0, so a team can go back. |
+| D2 | The only source is `.bee/verify/verify-app/`. The keys of the map block do not change, except the optional `entry_points` of D15. The source of an expectation is the text of `criteria`; an end of life is a criterion that starts with `deprecated:`. | A page that this version writes stays valid for bee 2.140.0, so a team can go back. |
 | D3 | Dispatch does not write a page. It makes the draft again each time from the cell, puts it over the present map and gives it to the worker. The cap writes the page. | A dispatch that nobody runs leaves nothing. A resume, another agent or a read-only project gets the same duties. |
 | D4 | The cap writes only the page and the index in the tree of the cell, and commits only these files in one commit of its own. In a linked worktree it does not render; the merge renders in main. When the commit fails, bee puts the files back and the work is pending. | A file that stays after the commit of the worker makes the tree dirty and stops affected and the merge. The render also changes `.bee/onboarding.json`, which hosts track. |
 | D5 | Business data (`criteria`, `result`, `risk`, `expect`) comes only from an approved cell or a decision. Technical data (`paths`, `depends_on`, `line`, `run`, `ready`, `reset`, `cost`, `timeout_secs`, `observe`) can come from the report of a worker or a verifier. | PRD part 4, the three sources of truth. |
@@ -32,6 +32,7 @@ The map block `json bee-map` and its reader; the planner of `bee verify`; quick,
 | D11 | `feature_map.write` in `.bee/config.json` is `auto` (default) or `off`. With `off` bee computes and shows the same actions and writes nothing. It does not depend on `acceptance.mode`. | PRD: the trial can go back to read-only; no write is not a proof. |
 | D12 | Upkeep is due on work that is open, not on a new release tag alone. A try and a success are separate. A blocked run with the same condition is not due again. | PRD part 5. |
 | D13 | The prompts change at their source, with one short text for each role. No skill becomes self-starting. | PRD part 6. |
+| D15 | A behavior can have `entry_points`: files with an optional `symbol`. Bee reads declarations with a small scanner of its own, with no language server. A symbol never makes a check smaller; when bee is not sure, the whole file counts. | The addition of run-84d3a3618a80c5db. The adapter for a language server belongs to v3.5. A page that uses the key is not readable for bee 2.140.0; a page without it still is. |
 | D14 | The acceptance matrix stays outside the shipped tree. Narrow contract cases enter the repository. | The same as feature-map-dev D16. |
 
 ## Contract: verify-v34
@@ -76,6 +77,23 @@ A cell with a code file and no proposal still gets a draft. A cell with the role
 - Each `run` and `ready` passes the check of outward commands, below.
 - **Text.** Bee edits only the bytes of the changed values inside the fence, adds a list item below `How to get to it` for a new `line` and below `Sub-features` for a new behavior, and leaves all other bytes. A page with no block gets a block at the end of its section that starts with `Driving it`, else at the end of the page.
 - **Index.** `features/README.md` gets one line for each page that it does not link.
+
+### Entry points
+
+```json
+"entry_points":[{"file":"src/services/review.ts","symbol":"ReviewService.requestRework"},{"file":"src/views/review.vue"}]
+```
+
+- **Shape.** An optional key of a behavior in the block and in a proposal, at most 8 items, each a `file` and an optional `symbol`. No line number, no session id, no list of uses. `file` is a path from the root of the project, with no glob. `symbol` is the full name in the scope of its declaration: names with `.`, `::` or `/` between them. Two symbols are equal when their names are equal in order.
+- **Outside.** An absolute path, a `..`, or a file that a link takes out of the project refuses a proposal as `invalid_proposal`. In a page that is there already it is an open gap. Bee checks this before it opens the file, so it reads nothing outside.
+- **Declarations.** The scanner knows TypeScript, JavaScript, Python and Rust. It gives each named class, interface, type, module, impl, function, method and function constant with its full name. It leaves out strings, comments and templates. In another language, in a file above 1 MiB or in a file that it cannot balance, the answer is `unknown`.
+- **Write.** Bee writes a symbol only when the file has exactly one declaration with that full name; it stores the full name. With none, with two, with an overload or with `unknown`, it writes the item without the symbol and the result names why, with the candidates. An item that is in the page already keeps its symbol; the unclear new one is `needs_review` and the page stays. An edit by hand is never overwritten.
+- **Draft.** An `entry_points` of the report or the plan comes first. Else, when the cap adds a behavior that has none, bee takes at most 3 changed code files of the cell, each with a symbol only when all changed lines of that file are inside one declaration. An existing behavior gets no item from the draft.
+- **Key.** The behavior id, the module, the file and the symbol make one entry. Two items with the same file and the same names are one item. The module is the package folder of the file; bee computes it and does not store it.
+- **After a diff.** The file of an entry counts as a path of its behavior, at the base and at the candidate. So a change there plans the checks of the behavior, also when the symbol did not change. When the base has the declaration and the candidate does not, bee looks for one proof: git shows the file as renamed and the new file has exactly one declaration of the same name; or exactly one new declaration in the changed files has the same body, where only its own name can differ. Then the entry follows as a technical update, and the id, the criteria and the checks stay. Without a proof, or with two candidates, the old entry stays, the gap `entry_unresolved` is open and names the candidates, and the checks of the file run. Bee deletes no criterion, and an entry never makes a behavior `verified`.
+- **Read.** A page without the key, a route or a selector in `line`, and an item without a symbol are complete. Nothing is migrated. A read command writes nothing.
+- **Cost.** Bee scans only the files of entries that a change or a proposal touches, and never the whole project. Orient scans no file.
+- **Worker prompt.** The block of the behavior names each entry point as `<file>` or `<file>#<symbol>`.
 
 ### Outward commands
 

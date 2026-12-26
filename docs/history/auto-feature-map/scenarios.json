@@ -209,6 +209,46 @@
    "when": "Đọc prompt thực và quan sát thao tác",
    "expected_observation": "Câu an toàn đúng một lần trong root, không còn hướng dẫn bỏ qua im lặng, agent dùng đúng thao tác.",
    "required_evidence": "bản render và hành vi thật"
+  },
+  {
+   "id": "SP1",
+   "profile": "cli",
+   "given": "Trang cũ không có symbol, tắt LSP",
+   "when": "Đọc bản đồ, chạy lệnh chỉ đọc rồi áp dụng",
+   "expected_observation": "Đọc bản đồ cũ không sinh diff.",
+   "required_evidence": "git diff và mã băm trang"
+  },
+  {
+   "id": "SP2",
+   "profile": "web_api",
+   "given": "Hành vi có file và symbol đầy đủ, tắt LSP",
+   "when": "Lưu rồi render lại hai lần",
+   "expected_observation": "Symbol giữ đúng, lần hai không đổi byte nào.",
+   "required_evidence": "trang nguồn, bản sinh và mã băm"
+  },
+  {
+   "id": "SP3",
+   "profile": "web_api",
+   "given": "File của điểm vào được chuyển chỗ, tắt LSP",
+   "when": "Chạy lại sau diff",
+   "expected_observation": "Cập nhật file, giữ ID hành vi, symbol và tiêu chí.",
+   "required_evidence": "trang trước và sau"
+  },
+  {
+   "id": "SP4",
+   "profile": "web_api",
+   "given": "Hai khai báo trùng tên hoặc overload trong một file, tắt LSP",
+   "when": "Đề xuất symbol mơ hồ",
+   "expected_observation": "Không chọn bừa, giữ căn cứ cũ, báo cần rà, kiểm tra theo file.",
+   "required_evidence": "báo cáo và trang không đổi"
+  },
+  {
+   "id": "SP5",
+   "profile": "all",
+   "given": "Đường dẫn tuyệt đối, có .., hoặc qua symlink ra ngoài repo, tắt LSP",
+   "when": "Đề xuất điểm vào",
+   "expected_observation": "Từ chối, không đọc file ngoài repo, không ghi bản đồ.",
+   "required_evidence": "mã thoát, trace đọc file và diff"
   }
  ]
 }
