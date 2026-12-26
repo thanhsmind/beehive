@@ -14,6 +14,7 @@ use std::fs::{self, File};
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::Instant;
 
 const SCHEMA: &str = "bee-cache-entry/1";
 const MARKER: &str = "bee.json";
@@ -431,21 +432,48 @@ fn published(cache: &Cache, key: &Key) -> Result<bool, Refusal> {
     Ok(true)
 }
 
-fn fill(cache: &Cache, key: &Key, staging: &Path, source: &Source, output_to_stderr: bool) -> Result<(), Refusal> {
+fn build(key: &Key, staging: &Path, argv: &[OsString], output_to_stderr: bool, limit: u64) -> Result<(), Refusal> {
+    let tree = staging.join(TREE);
+    let not_run = |e: std::io::Error| Refusal::new("build_failed", format!("bee cannot run {}: {e}", argv[0].to_string_lossy()));
+    let no_entry = |why: String| Refusal::new("build_failed", format!("the build of `{}` {why}; bee made no entry", key.as_str()));
+    let mut command = Command::new(&argv[0]);
+    command.args(&argv[1..]).env(BUILD_DIR_VAR, &tree).stdin(Stdio::null());
+    if output_to_stderr {
+        command.stdout(std::io::stderr());
+    }
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let _signals = shared::Signals::watch();
+    let mut child = command.spawn().map_err(not_run)?;
+    let mut pace = shared::Pace::new();
+    let (ran, stopped) = shared::wait_or_stop(&mut child, || {
+        if shared::interrupted() {
+            return Some(no_entry("was stopped by a signal".to_string()));
+        }
+        if !pace.due() {
+            return None;
+        }
+        let began = Instant::now();
+        let size = measure(staging, &mut HashSet::new()).charge;
+        pace.ran(began);
+        (size > limit).then(|| Refusal::new("storage_limit", format!("`{}` passed {limit} bytes, the limit of the cache, while bee built it; bee stopped the build and made no entry", key.as_str())))
+    })
+    .map_err(not_run)?;
+    shared::kill_group(child.id());
+    match stopped {
+        Some(why) => Err(why),
+        None if !ran.success() => Err(no_entry(format!("ended with {ran}"))),
+        None => Ok(()),
+    }
+}
+
+fn fill(cache: &Cache, key: &Key, staging: &Path, source: &Source, output_to_stderr: bool, limit: u64) -> Result<(), Refusal> {
     let tree = staging.join(TREE);
     let failed = |e: std::io::Error| degraded(&cache.root, e);
     match source {
         Source::Folder(from) => copy_tree(from, &tree, &[&cache.root, from])?,
         Source::Build(argv) => {
-            let mut command = Command::new(&argv[0]);
-            command.args(&argv[1..]).env(BUILD_DIR_VAR, &tree).stdin(Stdio::null());
-            if output_to_stderr {
-                command.stdout(std::io::stderr());
-            }
-            let ran = command.status().map_err(|e| Refusal::new("build_failed", format!("bee cannot run {}: {e}", argv[0].to_string_lossy())))?;
-            if !ran.success() {
-                return Err(Refusal::new("build_failed", format!("the build of `{}` ended with {ran}; bee made no entry", key.as_str())));
-            }
+            build(key, staging, argv, output_to_stderr, limit)?;
             check_links(&tree, &[&cache.root])?;
         }
     }
@@ -480,12 +508,13 @@ pub(crate) fn put(store: &Store, key: &Key, source: &Source, output_to_stderr: b
     fs::create_dir(&staging).map_err(failed)?;
     crate::fsutil::write_json_atomic(&staging.join(MARKER), &json!({"schema": SCHEMA, "key": key.as_str()})).map_err(failed)?;
     fs::create_dir(staging.join(TREE)).map_err(failed)?;
-    let filled = fill(&cache, key, &staging, source, output_to_stderr);
+    let limits = limits_of(store);
+    let limit = limits.project_cache_bytes.min(limits.machine_cache_bytes);
+    let filled = fill(&cache, key, &staging, source, output_to_stderr, limit);
     let _store = cache.lock(&cache.root.join(STORE_LOCK))?;
     let room = filled.and_then(|()| {
         let size = measure(&staging, &mut HashSet::new()).charge;
-        let limits = limits_of(store);
-        if size > limits.project_cache_bytes.min(limits.machine_cache_bytes) {
+        if size > limit {
             return Err(Refusal::new("storage_limit", format!("`{}` has {size} bytes, more than the whole limit of the cache", key.as_str())));
         }
         make_room(store, &cache, key, Incoming { size, not_on_disk: 0, check_only: false }, &actor, owner_command)

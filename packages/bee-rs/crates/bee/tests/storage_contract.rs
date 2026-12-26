@@ -250,6 +250,27 @@ fn a_fast_command_over_the_limit_is_never_a_pass() {
     assert_eq!((code, out["result"].as_str(), out["data"].as_str()), (90, Some("storage_limit"), Some("retained")), "{out}");
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn the_stop_at_the_limit_ends_a_writer_below_timeout_and_nothing_outside_the_run() {
+    let fixture = Fixture::new(200_000);
+    let mut outsider = Command::new("sleep").arg("60").spawn().unwrap();
+    let script = "timeout 20 sh -c 'i=0; while [ $i -lt 300 ]; do head -c 10000 /dev/zero >> \"$BEE_RUN_DIR/w\"; i=$((i+1)); sleep 0.05; done' >/dev/null 2>&1; :";
+    let (code, out) = fixture.run("f", &[], script);
+    let written = fixture.run_dir("f", &out["run_id"]).join("data/w");
+    let at_stop = std::fs::metadata(&written).unwrap().len();
+    std::thread::sleep(Duration::from_millis(600));
+    let later = std::fs::metadata(&written).unwrap().len();
+    let stat = std::fs::read_to_string(format!("/proc/{}/stat", outsider.id())).unwrap();
+    let untouched = outsider.try_wait().unwrap().is_none() && !stat.rsplit_once(')').unwrap().1.trim_start().starts_with(['T', 'Z']);
+    outsider.kill().unwrap();
+    outsider.wait().unwrap();
+
+    assert_eq!((code, out["result"].as_str()), (90, Some("storage_limit")), "{out}");
+    assert_eq!(at_stop, later, "the writer went on after the stop");
+    assert!(untouched, "a process outside the run got a signal");
+}
+
 #[test]
 fn a_held_lock_and_a_crash_keep_the_data() {
     let fixture = Fixture::new(5_000_000);

@@ -11,7 +11,7 @@ bee:
   decisions: ["storage-budget D8", "storage-budget D9", "storage-budget D13"]
   sources: ["cell sb-2"]
   authoritative_for: "rust-runtime: the users, publishing and removal of the shared storage cache"
-  anchors: [packages/bee-rs/crates/bee/src/storage/cache.rs, packages/bee-rs/crates/bee/tests/storage_cache.rs]
+  anchors: [packages/bee-rs/crates/bee/src/storage/cache.rs, packages/bee-rs/crates/bee/src/storage/shared.rs, packages/bee-rs/crates/bee/tests/storage_cache.rs]
 ---
 
 # Shared cache
@@ -25,6 +25,9 @@ Read when: an entry stays although nobody uses it, a cache call says `no_run`, o
   therefore keeps its entries held. This is the price of never removing an entry under a user.
 - The removal order is decided before anything is removed. When the free entries are not enough, nothing goes.
 - A build on a host that refuses removal cannot take back its own staging folder. A copy of a folder is
-  measured before it starts for this reason. A build command cannot be measured in advance.
+  measured before it starts for this reason. A build command cannot be measured in advance, so bee
+  measures `staging/` while it runs.
+- The build has its own process group, so that a stop also reaches a background child of the build.
+  A terminal signal then reaches only bee, which stops the build itself.
 - Bee removes only a folder in its cache that carries its own marker, so a shared folder that an owner names
   may hold other data.

@@ -40,6 +40,8 @@ It lives one time for the machine. Writable data stays in the run.
   that makes a sample. Bee checks the form. It cannot check that the digest is right.
 - Two callers that ask for one key at the same time get one build and one entry. The second caller waits.
 - Bee builds in `staging/` and publishes with one rename. A build that stops leaves no entry.
+- While a command builds, bee measures `staging/`. At the smaller cache limit bee stops the command with each
+  of its processes, makes no entry and gives `storage_limit`.
 - An entry is read-only. Its content must work at any path, because bee moves it after the build.
 - A link in an entry must not lead out of the entry. An absolute link to a place outside the cache stays.
 - A user of an entry is a managed run. `path` records the run. The entry is in use while the lock of the run
@@ -110,6 +112,13 @@ The folder is `.bee/test-runs/<feature>/<run-id>/` in the checkout where the run
 | `git-template/` | An empty folder for `GIT_TEMPLATE_DIR`. |
 
 The command gets no standard input.
+
+At the limit, and at a signal, bee stops the process group of the command and each descendant of the command,
+also one in its own group, such as a command that `timeout` starts. It signals no other process.
+A process that left the group and whose parent ended before the stop is not found in this way.
+
+A caller that captures the output waits at most 2 seconds after the command ends. When a process still holds
+the run, a passed run names it as `in_use` and keeps `data/`.
 
 ### The temp path
 
@@ -200,7 +209,9 @@ let ended = run.end()?;
 `status` and each audit row of that run say `test_clock`.
 
 The checks of the cache are in `tests/storage_cache.rs`, and of the logs in `tests/storage_logs.rs`.
-No check removes a cache entry: the order of removal is proved by what a refusal names.
+The order of removal is proved by what a refusal names. One `ignored` check in `tests/storage_cache.rs`
+removes a cache entry and a stopped build.
+The wait for captured output has a unit test in `storage/run.rs`.
 
 The checks in `tests/storage_contract.rs` that need a real removal, or a host that refuses one,
 are marked `ignored`. A normal test run reports them as ignored, which means not run.

@@ -1,6 +1,7 @@
 #![cfg(unix)]
 
 use serde_json::{json, Value};
+use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
@@ -168,6 +169,18 @@ fn a_build_that_stops_leaves_no_entry() {
     let again = projects.json("one", &["storage", "cache", "put", "--key", &key("tool"), "--", "sh", "-c", "echo whole > \"$BEE_CACHE_BUILD_DIR/whole\""]);
     assert_eq!(again["built"], true, "{again}");
     assert!(!PathBuf::from(again["path"].as_str().unwrap()).join("half").exists());
+
+    projects.limits("one", json!({"project_cache_bytes": 200_000}));
+    let finished = projects.base.join("finished");
+    let grows = format!(
+        "i=0; while [ $i -lt 100 ]; do head -c 10000 /dev/zero >> \"$BEE_CACHE_BUILD_DIR/big\"; i=$((i+1)); sleep 0.05; done; touch '{}'",
+        finished.display()
+    );
+    let stopped = projects.json("one", &["storage", "cache", "put", "--key", &key("big"), "--", "sh", "-c", &grows]);
+    assert_eq!(stopped["kind"], "storage_limit", "{stopped}");
+    assert!(stopped.to_string().contains("while bee built it"), "{stopped}");
+    assert!(!finished.exists(), "the build ran to its end");
+    assert_eq!(projects.entry("one", "big"), Value::Null);
 }
 
 #[test]
@@ -266,4 +279,34 @@ fn the_scope_says_account_machine_or_degraded_and_bad_input_makes_no_entry() {
     assert_eq!(alone["kind"], "no_run", "{alone}");
     let list = projects.list("one");
     assert_eq!((&list["entries"], &list["stopped_builds"]), (&json!([]), &json!([])), "{list}");
+}
+
+#[test]
+#[ignore = "NOT RUN: removes data; the owner or CI runs it with BEE_STORAGE_REMOVAL_TESTS=1 and --ignored"]
+fn removal_the_oldest_free_entry_goes_first_and_a_stopped_build_is_swept() {
+    assert!(std::env::var("BEE_STORAGE_REMOVAL_TESTS").is_ok_and(|v| v == "1"), "NOT RUN: set BEE_STORAGE_REMOVAL_TESTS=1");
+    let host = std::fs::read("/etc/beehive/storage.json").is_ok_and(|raw| serde_json::from_slice::<Value>(&raw).is_ok_and(|v| v["agent_reclaim"] == true));
+    assert!(host || std::io::stdin().is_terminal(), "NOT RUN: it needs a host file or a terminal that permits a removal");
+    let projects = Projects::new();
+    let source = projects.base.join("source");
+    let put = |entry: &str| {
+        let mut command = projects.command("one", &["storage", "cache", "put", "--key", &key(entry), "--from", source.to_str().unwrap(), "--json"]);
+        command.env_remove("CLAUDECODE").stdin(Stdio::inherit());
+        parsed(&command.output().unwrap())
+    };
+    let failed = projects.json("one", &["storage", "cache", "put", "--key", &key("half"), "--", "sh", "-c", "echo half > \"$BEE_CACHE_BUILD_DIR/half\"; exit 3"]);
+    assert_eq!(failed["kind"], "build_failed", "{failed}");
+    let stopped = projects.list("one")["stopped_builds"].as_array().unwrap().clone();
+    assert_eq!(stopped.len(), 1, "{stopped:?}");
+
+    assert_eq!(put("old")["built"], true);
+    assert!(!Path::new(stopped[0].as_str().unwrap()).exists(), "the stopped build is swept");
+    assert_eq!(put("newer")["built"], true);
+    let each = projects.entry("one", "old")["charge"].as_u64().unwrap();
+    projects.limits("one", json!({"project_cache_bytes": 2 * each + 40_000}));
+    assert_eq!(put("third")["built"], true);
+    assert_eq!(projects.entry("one", "old"), Value::Null);
+    assert!(projects.entry("one", "newer").is_object() && projects.entry("one", "third").is_object());
+    let audit = projects.json("one", &["storage", "audit"]).to_string();
+    assert!(audit.contains("least recently used") && audit.contains("a stopped build"), "{audit}");
 }

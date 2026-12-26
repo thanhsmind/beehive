@@ -388,7 +388,15 @@ govern the working residue of a cell rather than its content.
     rejected result: `data/` stays on disk after ordinary builds.
   - The seal in the owner record finds a careless change. It is not a
     signature.
-  - A child that leaves the process group is not stopped. It is seen through the
+  - A stop ends the process tree, not only the group: `timeout` puts its command
+    in its own group, and it wrote on after the stop. The tree is frozen from
+    the top first, so a stopped parent cannot reuse a process id for a stranger.
+    Rejected: a signal to the group of a descendant, which a process outside the
+    run can join.
+  - Captured output is read for a short time after the command ends. A wait for
+    the end of the pipe hung on a descendant that kept it.
+  - A child that leaves the process group and outlives the command is not
+    stopped. It is seen through the
     lock handle that it inherits, and on Linux through `/proc`. The group alone
     was rejected: after `setsid` a pass could free `data/` under a live process.
     So a killed bee leaves the run live while its command still runs.

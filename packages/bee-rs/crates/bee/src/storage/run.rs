@@ -8,51 +8,13 @@ use std::collections::HashSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 pub(crate) const EXIT_STORAGE_LIMIT: u8 = 90;
 pub(crate) const EXIT_STOPPED: u8 = 130;
 const GROUP_WAIT: Duration = Duration::from_secs(2);
-
-static INTERRUPTED: AtomicBool = AtomicBool::new(false);
-
-#[cfg(unix)]
-extern "C" fn interrupted(_signal: libc::c_int) {
-    INTERRUPTED.store(true, Ordering::SeqCst);
-}
-
-#[cfg(unix)]
-struct Signals(Vec<(libc::c_int, libc::sighandler_t)>);
-
-#[cfg(unix)]
-impl Signals {
-    fn watch() -> Signals {
-        let handler = interrupted as extern "C" fn(libc::c_int) as libc::sighandler_t;
-        // SAFETY: the handler only stores to an atomic, which is async-signal-safe, and Drop restores what was there.
-        Signals([libc::SIGINT, libc::SIGTERM, libc::SIGHUP].into_iter().map(|s| (s, unsafe { libc::signal(s, handler) })).collect())
-    }
-}
-
-#[cfg(unix)]
-impl Drop for Signals {
-    fn drop(&mut self) {
-        for (signal, before) in &self.0 {
-            // SAFETY: `before` is the disposition that libc::signal returned for this same signal.
-            unsafe { libc::signal(*signal, *before) };
-        }
-    }
-}
-
-#[cfg(not(unix))]
-struct Signals;
-
-#[cfg(not(unix))]
-impl Signals {
-    fn watch() -> Signals {
-        Signals
-    }
-}
+const PIPE_WAIT: Duration = Duration::from_secs(2);
 
 #[cfg(unix)]
 fn group_ended(pid: u32) -> bool {
@@ -233,14 +195,40 @@ fn shorten_temp(record: &mut Record) -> std::io::Result<()> {
     record.write()
 }
 
-fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<Vec<u8>> {
-    std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
+struct Drain {
+    bytes: Arc<Mutex<Vec<u8>>>,
+    reader: std::thread::JoinHandle<()>,
+}
+
+impl Drain {
+    fn of<R: Read + Send + 'static>(pipe: Option<R>) -> Drain {
+        let bytes = Arc::new(Mutex::new(Vec::new()));
+        let held = Arc::downgrade(&bytes);
+        let reader = std::thread::spawn(move || {
+            let Some(mut pipe) = pipe else { return };
+            let mut block = [0; 8192];
+            loop {
+                match pipe.read(&mut block) {
+                    Ok(0) => return,
+                    Ok(read) => {
+                        if let Some(bytes) = held.upgrade() {
+                            bytes.lock().unwrap_or_else(PoisonError::into_inner).extend_from_slice(&block[..read]);
+                        }
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                    Err(_) => return,
+                }
+            }
+        });
+        Drain { bytes, reader }
+    }
+
+    fn take_by(self, deadline: Instant) -> Vec<u8> {
+        while !self.reader.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
         }
-        bytes
-    })
+        std::mem::take(&mut *self.bytes.lock().unwrap_or_else(PoisonError::into_inner))
+    }
 }
 
 impl Run {
@@ -281,8 +269,7 @@ impl Run {
         std::os::unix::process::CommandExt::process_group(command, 0);
         command.stdin(Stdio::null());
         self.held.lend_lock(command);
-        INTERRUPTED.store(false, Ordering::SeqCst);
-        let _signals = Signals::watch();
+        let _signals = shared::Signals::watch();
         let mut child = match command.spawn() {
             Ok(child) => child,
             Err(e) => {
@@ -291,31 +278,22 @@ impl Run {
                 return Err(e);
             }
         };
-        let (out, err) = (drain(child.stdout.take()), drain(child.stderr.take()));
-        let mut stop = None;
-        let status = loop {
-            if let Some(status) = child.try_wait()? {
-                break status;
+        let (out, err) = (Drain::of(child.stdout.take()), Drain::of(child.stderr.take()));
+        let (status, mut stop) = shared::wait_or_stop(&mut child, || {
+            if shared::interrupted() {
+                Some(Outcome::Stopped)
+            } else {
+                (self.meter.pace.due() && self.over_limit()).then_some(Outcome::StorageLimit)
             }
-            if INTERRUPTED.load(Ordering::SeqCst) {
-                stop = Some(Outcome::Stopped);
-            } else if self.meter.pace.due() && self.over_limit() {
-                stop = Some(Outcome::StorageLimit);
-            }
-            if stop.is_some() {
-                shared::kill_group(child.id());
-                let _ = child.kill();
-                break child.wait()?;
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        };
+        })?;
         shared::kill_group(child.id());
         self.groups_ended &= group_ended(child.id());
-        let (stdout, stderr) = (out.join().unwrap_or_default(), err.join().unwrap_or_default());
+        let deadline = Instant::now() + PIPE_WAIT;
+        let (stdout, stderr) = (out.take_by(deadline), err.take_by(deadline));
         if stop.is_none() && self.over_limit() {
             stop = Some(Outcome::StorageLimit);
         }
-        if stop.is_none() && INTERRUPTED.load(Ordering::SeqCst) {
+        if stop.is_none() && shared::interrupted() {
             stop = Some(Outcome::Stopped);
         }
         let outcome = stop.unwrap_or(if status.success() { Outcome::Passed } else { Outcome::Failed });
@@ -370,5 +348,29 @@ impl Run {
             _ => Data::Retained(stamp(reclaim::free_at(&state))),
         };
         Ok(Ended { outcome, data, keep_problems: state.keep_problems, limit_text })
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn captured_output_does_not_wait_for_a_descendant_that_keeps_the_pipe() {
+        let base = tempfile::tempdir().unwrap().keep();
+        let store = Store::of(&base);
+        let mut run = start(&store, Feature::parse("f").unwrap(), Vec::new()).unwrap();
+        let mut command = Command::new("sh");
+        command.args(["-c", "setsid sleep 6 & echo said"]).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let began = Instant::now();
+        let output = run.execute(&mut command).unwrap();
+        let waited = began.elapsed();
+        let ended = run.end().unwrap();
+
+        assert!(waited < Duration::from_secs(5), "{waited:?}");
+        assert_eq!(output.stdout, b"said\n");
+        let Data::Refused(why) = ended.data else { panic!("the holder of the data is not reported") };
+        assert_eq!(why.kind, "in_use", "{}", why.message);
+        assert!(why.message.contains("process "), "{}", why.message);
     }
 }
