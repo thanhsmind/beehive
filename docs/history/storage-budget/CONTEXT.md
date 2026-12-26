@@ -31,7 +31,9 @@ The physical estimate is Exclusive plus Set shared of `btrfs filesystem du -s --
 - **D10 Logs.** Only a named list of event logs turns at 10 MB. A gate record such as `test-results.json` never turns. A log that a gate reads as proof turns only when each of its readers reads the old copies too. The stores of decisions, cells, backlog and audit are records and never turn.
 - **D11 Commands.** `bee storage status`, `bee storage clean` (a preview; `--apply` removes), `bee storage audit`, `bee storage run`, `bee storage cache`. All work offline and without waggledance.
 - **D12 Entry points.** `bee test`, the declared tests of a cell and of a merge, and `run-core` use a managed run. A session start reclaims finished runs with a short time limit, where D13 permits it.
-- **D13 Who can remove.** A person at a terminal can always remove what D6 permits. For an agent session or a hook, the host decides. The host file `/etc/beehive/storage.json` with `"agent_reclaim": true` or `false` is the answer; no project, no user config and no environment variable can change it. With no such file, the answer is `false` when the host has a managed agent policy (`/etc/claude-code/CLAUDE.md` or `managed-settings.json` exists), and `true` on another host. With `false`, bee removes nothing in an agent session: it marks the run `waits_for_owner`, counts it, refuses a new start at the limit, and gives the exact command for the owner. It looks for no other way.
+- **D13 Who can remove.** A person at a terminal can always remove what D6 permits. For an agent session or a hook, the host decides. The host file `/etc/beehive/storage.json` with `"agent_reclaim": true` or `false` is the answer; no project, no user config and no environment variable can change it. With no such file, the answer is `false` when the host has a managed agent policy (`/etc/claude-code/CLAUDE.md` or `managed-settings.json` exists), and `true` on another host after D14 is met. With `false`, bee removes nothing in an agent session: it marks the run `waits_for_owner`, counts it, refuses a new start at the limit, and gives the exact command for the owner. It looks for no other way.
+
+- **D14 Proof before the automatic removal.** A check that did not run is counted as not run, never as passed: it is an ignored test, and each report gives passed, failed and not run. The automatic removal stays off on each host with no host file until all three are true: the scope protection of sb-7 is checked, the committed revision builds, and a real removal has valid evidence from a place that permits it. Until then bee marks a run `waits_for_owner`. A person can still remove by command.
 
 ## Out of scope
 
@@ -39,7 +41,7 @@ The runtime of `bee nav`, the installer of its backend, a release, an upgrade of
 
 ## Proof limits on this machine
 
-The machine policy forbids an agent to clean up, also after a test. Thus an agent proves here: limits, charge, stop, locks, refusals, previews, the audit of a refusal, and D13 with `false`. The tests that remove a file need `BEE_STORAGE_REMOVAL_TESTS=1`. They run in CI or by the owner, and until then each report names them as not run.
+The machine policy forbids an agent to clean up, also after a test. Thus an agent proves here: limits, charge, stop, locks, refusals, previews, the audit of a refusal, and D13 with `false`. The tests that remove a file need `BEE_STORAGE_REMOVAL_TESTS=1`. They run in CI or by the owner, and until then each report counts them as not run. State of sb-1: 9 passed, 2 not run, and 30 related checks passed.
 
 ## Coordination
 
