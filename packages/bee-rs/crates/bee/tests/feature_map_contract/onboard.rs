@@ -157,6 +157,8 @@ fn three_hundred_packages_give_forty_areas_and_the_rest_as_a_number() {
     assert_eq!(code, 0, "{out}");
     let index = project.read(INDEX);
     assert_eq!(index.matches("- `packages/").count(), 40, "{index}");
-    assert!(index.contains("- 260 more areas were left out."), "{index}");
+    let areas = index.split_once("## Discovered areas\n").unwrap().1;
+    assert_eq!(areas.lines().filter(|line| line.starts_with("- ")).count(), 40, "{index}");
+    assert!(areas.ends_with("\n\n260 more areas were left out.\n"), "{index}");
     assert!(took < Duration::from_secs(2), "{took:?}");
 }

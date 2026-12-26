@@ -3,15 +3,18 @@ use super::super::plan::Pages;
 use super::edit::{self, Act, Action, MapGap, Offer, Page};
 use super::proposal::{Decided, End, Origin, Proposal};
 use super::survey::{self, Survey};
-use crate::lock;
 use crate::verbs::verdict::{git, History, PAGE_DIR};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{File, TryLockError};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
-pub(crate) const LOCK: &str = "feature-map";
+const LOCK: &str = "feature-map";
+const LOCK_WAIT: Duration = Duration::from_secs(5);
+const LOCK_POLL: Duration = Duration::from_millis(50);
 const ONBOARDING: &str = ".bee/onboarding.json";
 const SKILL_NAME: &str = "verify-app";
 const SKILL: &str = "---\nname: verify-app\ndescription: Verify this project by its feature map. This project has no driver yet.\ndisable-model-invocation: true\n---\n\n# Verify this project\n\nThis project has no driver. Bee fills the feature map from the approved work. `features/README.md` lists its pages.\n";
@@ -40,11 +43,11 @@ fn index_text(survey: &Survey) -> String {
         out.push('\n');
         out.push_str(&area.line());
     }
-    if survey.left_out > 0 {
-        out.push_str(&format!("\n- {} more areas were left out.", survey.left_out));
-    }
-    if !survey.areas.is_empty() || survey.left_out > 0 {
+    if !survey.areas.is_empty() {
         out.push('\n');
+    }
+    if survey.left_out > 0 {
+        out.push_str(&format!("\n{} more areas were left out.\n", survey.left_out));
     }
     out
 }
@@ -342,8 +345,25 @@ pub(crate) struct Written {
     pub(crate) limits: Vec<String>,
 }
 
-pub(crate) fn hold(root: &Path) -> Result<lock::LockGuard, String> {
-    lock::acquire_store_lock(root, LOCK, lock::MAX_ATTEMPTS).map_err(|busy| busy.message())
+pub(crate) struct MapLock {
+    _file: File,
+}
+
+pub(crate) fn hold(root: &Path) -> Result<MapLock, String> {
+    let dir = crate::lock::locks_dir(root);
+    let path = dir.join(LOCK);
+    let failed = |e: std::io::Error| format!("cannot lock {}: {e}", path.display());
+    std::fs::create_dir_all(&dir).map_err(failed)?;
+    let file = File::options().write(true).create(true).truncate(false).open(&path).map_err(failed)?;
+    let start = Instant::now();
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(MapLock { _file: file }),
+            Err(TryLockError::WouldBlock) if start.elapsed() < LOCK_WAIT => std::thread::sleep(LOCK_POLL),
+            Err(TryLockError::WouldBlock) => return Err(format!("lock \"{LOCK}\" busy: another process still holds it after {} seconds", LOCK_WAIT.as_secs())),
+            Err(TryLockError::Error(e)) => return Err(failed(e)),
+        }
+    }
 }
 
 pub(crate) fn linked_tree(root: &Path) -> bool {

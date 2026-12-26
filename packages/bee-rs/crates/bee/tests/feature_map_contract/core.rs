@@ -1,6 +1,8 @@
 use super::Project;
 use serde_json::{json, Value};
 use std::os::unix::fs::PermissionsExt;
+use std::process::Stdio;
+use std::time::{Duration, Instant};
 
 const PAGE: &str = ".bee/verify/verify-app/features/send.md";
 const INDEX: &str = ".bee/verify/verify-app/features/README.md";
@@ -154,6 +156,37 @@ fn two_processes_that_add_behaviors_at_one_time_keep_both() {
     for name in names {
         assert!(page.contains(&format!("\"id\": \"{name}\"")) && page.contains(&format!("- {name} link")), "{name}: {page}");
     }
+}
+
+#[test]
+fn a_killed_write_does_not_delay_the_next_one() {
+    let project = Project::new();
+    let file = project.propose("send", &proposal(vec![behavior("send", "node check.js")]));
+    project.write("../stall/git", "#!/bin/sh\nif ls .bee/locks/feature-map* >/dev/null 2>&1; then : >\"$STALLED\"; exec sleep 30; fi\nPATH=\"$REAL_PATH\" exec git \"$@\"\n");
+    mode(&project, "../stall/git", 0o755);
+    let stalled = project.root.join("../stalled");
+    let real = std::env::var("PATH").unwrap();
+    let mut held = project
+        .command(&["--proposal", &file, "--apply"])
+        .env("PATH", format!("{}:{real}", project.root.join("../stall").display()))
+        .env("REAL_PATH", &real)
+        .env("STALLED", &stalled)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let waiting = Instant::now();
+    while !stalled.exists() {
+        assert!(held.try_wait().unwrap().is_none() && waiting.elapsed() < Duration::from_secs(20), "the write never stopped under the lock");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    held.kill().unwrap();
+    held.wait().unwrap();
+    let start = Instant::now();
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    assert_eq!(code, 0, "{report}");
+    assert!(start.elapsed() < Duration::from_secs(4), "{:?}", start.elapsed());
+    assert!(project.read(PAGE).contains("node check.js"));
 }
 
 #[test]
