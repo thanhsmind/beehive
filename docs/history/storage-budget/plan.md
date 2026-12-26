@@ -573,7 +573,8 @@ sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4 and sb-8. Then sb-6 on t
    "sb-3",
    "sb-4",
    "sb-5",
-   "sb-7"
+   "sb-7",
+   "sb-8"
   ],
   "decisions": [
    "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
