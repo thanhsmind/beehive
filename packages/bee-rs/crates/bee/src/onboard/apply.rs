@@ -402,22 +402,6 @@ fn posix_basename(p: &str) -> &str {
     }
 }
 
-/// The write half of plan.rs section 8 (verification-ships-to-hosts D3):
-/// render ONE host-generated `.bee/verify/<name>/` into ONE runtime skill
-/// home. `Some(reason)` is a loud per-skill skip, exactly as `apply_sync_skill`
-/// reports one.
-///
-/// It is modelled on the `copy_expertise` arm above, NOT on `apply_sync_skill`:
-/// it creates directories and writes rendered bytes, and it has no cleanup
-/// phase at all. `apply_remove_skill`, `remove_dir_all`, `remove_dir` and
-/// `remove_file` are unreachable from here by construction — a `verify-*`
-/// directory in a runtime home that bee never generated is data this code
-/// cannot delete, and neither is an extra file a host dropped INSIDE a
-/// rendered one. Staleness belongs to `bee-verify-upkeep`, in a git working
-/// tree, where a deletion is reviewable.
-///
-/// Every plan-time check is re-run here so a plan-to-apply race fails closed
-/// rather than writing through a link that appeared in between.
 #[derive(Default)]
 struct Copied {
     hashes: Map<String, Value>,
@@ -442,12 +426,29 @@ struct Due<'a> {
     before: Option<Vec<u8>>,
 }
 
+/// The write half of plan.rs section 8 (verification-ships-to-hosts D3):
+/// render ONE host-generated `.bee/verify/<name>/` into ONE runtime skill
+/// home. `Some(reason)` is a loud per-skill skip, exactly as `apply_sync_skill`
+/// reports one.
+///
+/// It is modelled on the `copy_expertise` arm above, NOT on `apply_sync_skill`:
+/// it creates directories and writes rendered bytes, and it has no cleanup
+/// phase at all. `apply_remove_skill`, `remove_dir_all`, `remove_dir` and
+/// `remove_file` are unreachable from here by construction — a `verify-*`
+/// directory in a runtime home that bee never generated is data this code
+/// cannot delete, and neither is an extra file a host dropped INSIDE a
+/// rendered one. Staleness belongs to `bee-verify-upkeep`, in a git working
+/// tree, where a deletion is reviewable.
+///
+/// Every plan-time check is re-run here so a plan-to-apply race fails closed
+/// rather than writing through a link that appeared in between.
 fn apply_copy_verify_skill(
     repo_root: &Path,
     name: &str,
     copy: &str,
     runtime: &str,
     judged: Option<&Walk>,
+    may_write: &dyn Fn(&str, &[u8]) -> bool,
     writes: &mut Writes,
     copies: &mut CopyWrites,
 ) -> Result<Copied, String> {
@@ -526,6 +527,10 @@ fn apply_copy_verify_skill(
             keep_edit(repo_root, copy, rel, &mut out);
             continue;
         }
+        if now.as_deref().is_some_and(|now| recorded_hash(repo_root, copy, rel) != found && !may_write(&format!("{copy}/{rel}"), now)) {
+            keep_edit(repo_root, copy, rel, &mut out);
+            continue;
+        }
         due.push(Due { rel, bytes, hash, before: now });
     }
     let about_to_write: Vec<(&str, &str)> = due.iter().map(|d| (d.rel, d.hash.as_str())).collect();
@@ -571,6 +576,7 @@ pub(super) fn apply_verify_only(
     repo_root: &Path,
     items: &[Value],
     judged: &Judged,
+    may_write: &dyn Fn(&str, &[u8]) -> bool,
 ) -> (Vec<Value>, Vec<Value>, Vec<Value>, CopyWrites) {
     let mut writes = Writes::default();
     let mut copies = CopyWrites::default();
@@ -592,6 +598,7 @@ pub(super) fn apply_verify_only(
                     rel,
                     runtime_for_target_kind(kind),
                     judged.get(rel),
+                    may_write,
                     &mut writes,
                     &mut copies,
                 ) {
@@ -1465,6 +1472,7 @@ pub fn apply_computed_plan(
                     rel,
                     runtime_for_target_kind(kind),
                     judged.get(rel),
+                    &|_, _| true,
                     &mut writes,
                     &mut copy_writes,
                 ) {
@@ -1673,7 +1681,7 @@ pub fn apply_computed_plan(
                 writes.check::<()>(&at, Err(std::io::Error::other(why)));
             }
             Ok(_) => {
-                let rendered = super::render_verify(repo_root, None);
+                let rendered = super::render_verify(repo_root, None, &|_, _| true);
                 for row in rendered.skipped {
                     if !skipped_skills.contains(&row) {
                         skipped_skills.push(row);

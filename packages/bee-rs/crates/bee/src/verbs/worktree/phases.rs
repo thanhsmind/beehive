@@ -316,6 +316,14 @@ fn merge_into_files(main_root: &Path, branch: &str, [(out_path, out), (err_path,
     status.map_or(GitOut { status: None, stdout: None, stderr: None }, |status| GitOut { status: status.code(), stdout, stderr })
 }
 
+fn stays_in(aborted: &map_merge::Aborted) -> String {
+    let mut out: String = aborted.moved.iter().map(|note| format!(" {note}")).collect();
+    if !aborted.kept.is_empty() {
+        out.push_str(&format!(" {} has edits bee did not write; the text stays in the file.", aborted.kept.join(", ")));
+    }
+    out
+}
+
 pub(crate) fn merge_stage(
     main_root: &Path,
     id: &str,
@@ -577,10 +585,12 @@ pub(crate) fn merge_stage(
     let git_dir = absolute_git_dir(main_root).map_err(|why| refuse_merge_output(main_root, why))?;
     let merge_head_file = git_dir.join("MERGE_HEAD");
     if merge_head_file.exists() {
+        map_merge::refresh(main_root);
+        let saved = map_merge::save_edits(main_root, &current_branch(&worktree_root).unwrap_or_else(|| "MERGE_HEAD".to_string()));
         return Err(refuse_merge(
             "WORKTREE_MERGE_MAIN_DIRTY",
             format!(
-                "the MAIN checkout at {} has a merge in progress — bee does not abort it, because it can hold work of a person. {}",
+                "the MAIN checkout at {} has a merge in progress — bee does not abort it, because it can hold work of a person. {saved}{}",
                 p(main_root),
                 map_merge::way_out(id, true)
             ),
@@ -917,15 +927,15 @@ pub(crate) fn merge_stage(
     let unresolved = match merge_result.status {
         Some(0) => {
             if merge_head_file.exists() {
-                map_merge::render_clean(main_root);
+                map_merge::render_clean(main_root, &branch);
             }
             None
         }
-        _ => map_merge::resolve(main_root).err(),
+        _ => map_merge::resolve(main_root, &branch).err(),
     };
     if let Some(differs) = unresolved {
-        run_git(main_root, &["merge", "--abort"]);
-        if let Err(reason) = main_untouched_proof(main_root, &pre_merge_head, &merge_head_file) {
+        let aborted = map_merge::abort(main_root, &branch);
+        if let Err(reason) = main_untouched_proof(main_root, &pre_merge_head, &merge_head_file, &aborted.kept) {
             return Err(refuse_merge(
                 "WORKTREE_MERGE_ABORT_FAILED",
                 format!(
@@ -941,8 +951,9 @@ pub(crate) fn merge_stage(
         result.insert("branch".into(), json!(branch));
         result.insert("worktreeRoot".into(), json!(p(&worktree_root)));
         let named = if differs.is_empty() { String::new() } else { format!(" The feature map could not be merged: {}.", differs.join("; ")) };
+        let stays = stays_in(&aborted);
         result.insert("message".into(), json!(format!(
-            "\"git merge --no-ff {branch}\" hit a textual conflict — the merge was aborted and {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); bee does not auto-resolve a textual conflict.{named}",
+            "\"git merge --no-ff {branch}\" hit a textual conflict — the merge was aborted and {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); bee does not auto-resolve a textual conflict.{named}{stays}",
             p(main_root)
         )));
         result.insert("output".into(), json!(format!(
@@ -1222,8 +1233,8 @@ pub(crate) fn merge_finish(
             check_merge_fence(main_root, id, pre_merge_head, merge_head_file, staged_tree_hash)
         });
         if let Some(fence_drift) = fence_drift {
-            run_git(main_root, &["merge", "--abort"]);
-            if let Err(reason) = main_untouched_proof(main_root, pre_merge_head, merge_head_file) {
+            let aborted = map_merge::abort(main_root, branch);
+            if let Err(reason) = main_untouched_proof(main_root, pre_merge_head, merge_head_file, &aborted.kept) {
                 return Err(refuse_merge(
                     "WORKTREE_MERGE_ABORT_FAILED",
                     format!(
@@ -1235,8 +1246,9 @@ pub(crate) fn merge_finish(
             return Err(refuse_merge(
                 "WORKTREE_MERGE_FENCE_DRIFT",
                 format!(
-                    "the staged merge was aborted before commit because the P3 re-check (advisor condition C2) detected drift while the 'worktree-admin' lock was released between staging and finishing: {fence_drift}. {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); no merge commit exists.",
-                    p(main_root)
+                    "the staged merge was aborted before commit because the P3 re-check (advisor condition C2) detected drift while the 'worktree-admin' lock was released between staging and finishing: {fence_drift}. {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); no merge commit exists.{}",
+                    p(main_root),
+                    stays_in(&aborted)
                 ),
             ));
         }
@@ -1250,13 +1262,14 @@ pub(crate) fn merge_finish(
         // so even an unexpected prompt has nowhere to read from.
         let commit_result = commit_unsigned(main_root, merge_message, &[]);
         if commit_result.status != Some(0) {
-            run_git(main_root, &["merge", "--abort"]);
+            let aborted = map_merge::abort(main_root, branch);
             return Err(refuse_merge(
                 "WORKTREE_MERGE_COMMIT_FAILED",
                 format!(
-                    "\"git commit\" failed for the staged merge of {branch} ({}) — the staged merge was aborted; {} was left untouched.",
+                    "\"git commit\" failed for the staged merge of {branch} ({}) — the staged merge was aborted; {} was left untouched.{}",
                     commit_result.fail_text(),
-                    p(main_root)
+                    p(main_root),
+                    stays_in(&aborted)
                 ),
             ));
         }
@@ -1510,7 +1523,7 @@ pub(crate) fn merge_finish(
     // The `finally` safety net: an unexpected exit that never committed and
     // never aborted must not strand a staged merge on main.
     if !committed && merge_head_file.exists() {
-        run_git(main_root, &["merge", "--abort"]);
+        map_merge::abort(main_root, branch);
     }
     outcome
 }

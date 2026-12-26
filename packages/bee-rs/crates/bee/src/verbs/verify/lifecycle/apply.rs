@@ -135,7 +135,7 @@ fn write_one(tree: &Path, rel: &str, change: &Change, saved: &mut Vec<Saved>, wr
 
 fn render(tree: &Path, saved: &mut Vec<Saved>, wrote: &mut Wrote, limits: &mut Vec<String>) -> Result<(), String> {
     let before = present(&tree.join(ONBOARDING)).ok().flatten();
-    let rendered = crate::onboard::render_verify(tree, Some(SKILL_NAME));
+    let rendered = crate::onboard::render_verify(tree, Some(SKILL_NAME), &|_, _| true);
     if let Ok(Some(after)) = present(&tree.join(ONBOARDING))
         && before.as_ref() != Some(&after)
     {
@@ -580,7 +580,7 @@ fn merged_again(root: &Path, plan: &Plan) -> Plan {
     fresh
 }
 
-fn undo(root: &Path, saved: Vec<Saved>, wrote: &Wrote) -> Vec<String> {
+pub(crate) fn undo(root: &Path, saved: Vec<Saved>, wrote: &BTreeMap<String, Vec<u8>>) -> Vec<String> {
     let (ours, theirs): (Vec<Saved>, Vec<Saved>) = saved.into_iter().partition(|file| present(&root.join(&file.path)).is_ok_and(|now| now.as_ref() == wrote.get(&file.path) || now == file.before));
     let mut left = put_back(root, &ours, wrote);
     left.extend(theirs.iter().map(|file| format!("{}: it changed after bee wrote it", file.path)));

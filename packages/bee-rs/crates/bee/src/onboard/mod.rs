@@ -729,7 +729,7 @@ pub(crate) fn copy_leads_out(repo_root: &Path, rel: &str) -> bool {
     plan::verify_copy_refusal(repo_root, rel).is_some()
 }
 
-pub(crate) fn render_verify(repo_root: &Path, only: Option<&str>) -> Rendered {
+pub(crate) fn render_verify(repo_root: &Path, only: Option<&str>, may_write: &dyn Fn(&str, &[u8]) -> bool) -> Rendered {
     let onboarding = repo_root.join(".bee").join("onboarding.json");
     if !util::read_json_if_exists(&onboarding).is_some_and(|v| v.is_object()) {
         let skipped = vec![json!({"reason": "the project is not onboarded"})];
@@ -738,7 +738,7 @@ pub(crate) fn render_verify(repo_root: &Path, only: Option<&str>) -> Rendered {
     let completed = complete_writes(repo_root);
     let (items, judged) = plan::compute_verify_skill_items(repo_root);
     let items: Vec<Value> = items.into_iter().filter(|i| only.is_none_or(|name| i["skill"] == name)).collect();
-    let (applied, skipped, mut failed, copies) = apply::apply_verify_only(repo_root, &items, &judged);
+    let (applied, skipped, mut failed, copies) = apply::apply_verify_only(repo_root, &items, &judged, may_write);
     if let Err(why) = completed {
         failed.push(json!({"action": "copy_verify_skill", "path": ".bee/tmp", "error": why}));
     }
@@ -747,6 +747,11 @@ pub(crate) fn render_verify(repo_root: &Path, only: Option<&str>) -> Rendered {
 
 pub(crate) fn verify_copy_dirs(repo_root: &Path) -> Vec<String> {
     plan::verify_render_targets(repo_root).into_iter().map(|(_, _, rel)| rel).collect()
+}
+
+pub(crate) fn verify_copy_bytes(repo_root: &Path, path: &str, source: &[u8]) -> Vec<u8> {
+    let kind = plan::verify_render_targets(repo_root).into_iter().find(|(_, _, dir)| path.strip_prefix(dir.as_str()).is_some_and(|rest| rest.starts_with('/'))).map_or("", |(kind, _, _)| kind);
+    render::render_skill_bytes(source, render::runtime_for_target_kind(kind))
 }
 
 fn run_verify_only(args: &Args) -> (ExitCode, Value) {
@@ -785,7 +790,7 @@ fn run_verify_only(args: &Args) -> (ExitCode, Value) {
             }),
         );
     }
-    let Rendered { applied, mut skipped, failed, limits, .. } = render_verify(&repo_root, None);
+    let Rendered { applied, mut skipped, failed, limits, .. } = render_verify(&repo_root, None, &|_, _| true);
     skipped.extend(limits.iter().map(|limit| json!({"reason": limit})));
     let mut payload = json!({
         "repo_root": repo_root.to_string_lossy(),

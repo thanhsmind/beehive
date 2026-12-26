@@ -15,8 +15,8 @@ pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
 pub(crate) use map::Entry;
 #[allow(unused_imports)]
-pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, open_requests, overview, owed, repair_command, STARTED, preview, Preview, parse_proposal, restore, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
-pub(crate) use lifecycle::{complete_writes, swap_present, swap_put, Put};
+pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, open_requests, overview, owed, repair_command, STARTED, preview, Preview, parse_proposal, restore, undo, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
+pub(crate) use lifecycle::{complete_writes, swap_present, swap_put, swap_take, Put};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
 pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome, Seen};
 

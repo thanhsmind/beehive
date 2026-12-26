@@ -236,15 +236,21 @@ impl Aside {
 
     fn remember(&mut self, rel: &str, base: &[u8], ours: &[u8]) -> std::io::Result<()> {
         let at = beside(&self.path);
+        let mut part = at.clone().into_os_string();
+        part.push(".part");
+        let part = PathBuf::from(part);
         let head = serde_json::json!({"rel": rel, "ino": ident(&std::fs::metadata(&self.path)?), "base": base.len(), "ours": ours.len()});
-        let mut file = File::options().write(true).create_new(true).open(&at)?;
+        let mut file = File::options().write(true).create(true).truncate(true).open(&part)?;
         let _ = file.lock();
         let mut row = format!("{head}\n").into_bytes();
         row.extend_from_slice(base);
         row.extend_from_slice(ours);
-        let done = file.write_all(&row).and_then(|()| file.sync_all());
+        if let Err(e) = file.write_all(&row).and_then(|()| file.sync_all()).and_then(|()| std::fs::rename(&part, &at)) {
+            let _ = std::fs::remove_file(&part);
+            return Err(e);
+        }
         self.record = Some((file, at));
-        done
+        Ok(())
     }
 
     fn forget(&mut self) {
@@ -504,7 +510,7 @@ pub(crate) fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>, lim
     run(limits).unwrap_or_else(|e| Put::Failed(format!("cannot write {rel}: {e}")))
 }
 
-pub(super) fn take(tree: &Path, rel: &str, wrote: &[u8]) -> Result<(), String> {
+pub(crate) fn take(tree: &Path, rel: &str, wrote: &[u8]) -> Result<(), String> {
     let target = tree.join(rel);
     let run = || -> std::io::Result<bool> {
         let mut aside = Aside::new(tree, wrote, &target)?;

@@ -701,3 +701,109 @@ fn changed_copies_alone_name_apply_and_other_dirty_files_do_not() {
     project.write(copy, &kept);
     refused("another file alone");
 }
+
+#[cfg(unix)]
+fn merge_beside_a_person(project: &Project, id: &str, after_git_merge: &[(&str, &str)]) -> (bool, Value, String) {
+    use std::os::unix::fs::PermissionsExt;
+    let home = project.root.parent().unwrap();
+    let real = Command::new("sh").args(["-c", "command -v git"]).output().unwrap();
+    let real = String::from_utf8(real.stdout).unwrap().trim().to_string();
+    let saves: String = after_git_merge.iter().map(|(path, line)| format!("printf '%s\\n' '{line}' >> '{path}'; ")).collect();
+    let shim = home.join("shim");
+    std::fs::create_dir_all(&shim).unwrap();
+    std::fs::write(shim.join("git"), format!("#!/bin/sh\nif [ \"$1 $2\" = 'merge --no-ff' ]; then '{real}' \"$@\"; code=$?; {saves}exit $code; fi\nexec '{real}' \"$@\"\n")).unwrap();
+    std::fs::set_permissions(shim.join("git"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+    HOST_ENV.iter().for_each(|name| {
+        command.env_remove(name);
+    });
+    let path = format!("{}:{}", shim.display(), std::env::var("PATH").unwrap());
+    let out = command.args(["worktree", "merge", "--id", id, "--json"]).current_dir(&project.root).env("HOME", home).env("BEEHIVE_CONFIG_DIR", home.join("config")).env("PATH", path).output().unwrap();
+    let value = answer(&out);
+    (value["ok"] == true, value, String::from_utf8_lossy(&out.stderr).into_owned())
+}
+
+#[cfg(unix)]
+fn named_copy(message: &str) -> &str {
+    message.split("that text is in ").nth(1).and_then(|rest| rest.split(", and ").next()).unwrap_or_else(|| panic!("{message}"))
+}
+
+#[cfg(unix)]
+fn kept_and_not_committed(project: &Project, path: &str, line: &str) {
+    once(&project.read(path), line);
+    let committed = git(&project.root, &["show", &format!("HEAD:{path}")]);
+    assert!(!committed.contains(line), "{path} in the commit: {committed}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_line_saved_in_a_copy_during_a_merge_stays_and_is_not_committed() {
+    for main_adds_a_page in [true, false] {
+        let (project, id) = merged_project(main_adds_a_page);
+        let copy = ".claude/skills/verify-app/features/README.md";
+        let (ok, value, warned) = merge_beside_a_person(&project, &id, &[(copy, "a note of a person")]);
+        assert!(ok, "{value}");
+        assert!(warned.contains(copy) || warned.contains(".claude/skills/verify-app"), "{warned}");
+        kept_and_not_committed(&project, copy, "a note of a person");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_line_saved_in_a_source_page_during_a_merge_is_not_committed() {
+    let (project, id) = merged_project(false);
+    let page = format!("{FEATURES}/export.md");
+    let (ok, value, warned) = merge_beside_a_person(&project, &id, &[(&page, "a note of a person")]);
+    assert!(ok, "{value}");
+    kept_and_not_committed(&project, &page, "a note of a person");
+    let copy = ".claude/skills/verify-app/features/export.md";
+    assert!(!git(&project.root, &["show", &format!("HEAD:{copy}")]).contains("a note of a person"), "{warned}");
+    assert!(warned.contains(copy), "{warned}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_page_in_conflict_that_a_person_wrote_in_stops_the_merge_and_names_the_file_with_the_line() {
+    let (project, id) = merged_project(true);
+    let page = format!("{FEATURES}/README.md");
+    let head = git(&project.root, &["rev-parse", "HEAD"]);
+    let (ok, value, _) = merge_beside_a_person(&project, &id, &[(&page, "a note of a person")]);
+    assert!(!ok, "{value}");
+    assert_eq!(value["code"], "MERGE_CONFLICT", "{value}");
+    let message = value["message"].as_str().unwrap();
+    assert!(message.contains(&format!("{page}: it has edits bee did not write")), "{value}");
+    once(&std::fs::read_to_string(named_copy(message)).unwrap(), "a note of a person");
+    assert_eq!((git(&project.root, &["rev-parse", "HEAD"]), clean(&project)), (head, String::new()));
+    assert!(!project.root.join(".git/MERGE_HEAD").exists(), "{value}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_merge_that_git_stops_on_a_product_file_keeps_a_line_saved_in_a_page() {
+    let (project, id) = merged_project(true);
+    project.write("src/send.js", "export default 'main'\n");
+    git(&project.root, &["commit", "-q", "-am", "main code"]);
+    let page = format!("{FEATURES}/README.md");
+    let copy = ".claude/skills/verify-app/features/README.md";
+    let (ok, value, _) = merge_beside_a_person(&project, &id, &[(&page, "a note in the page"), (copy, "a note in the copy")]);
+    assert!(!ok, "{value}");
+    assert_eq!(value["code"], "MERGE_CONFLICT", "{value}");
+    once(&std::fs::read_to_string(named_copy(value["message"].as_str().unwrap())).unwrap(), "a note in the page");
+    once(&project.read(copy), "a note in the copy");
+    assert!(!project.root.join(".git/MERGE_HEAD").exists(), "{value}");
+}
+
+#[test]
+fn a_merge_left_in_progress_copies_a_page_a_person_wrote_in_before_it_names_the_abort() {
+    let (project, id) = merged_project(true);
+    let out = Command::new("git").args(["merge", "--no-ff", "--no-commit", "wt/one"]).current_dir(&project.root).output().unwrap();
+    assert!(!out.status.success(), "{}", said(&out));
+    let page = format!("{FEATURES}/README.md");
+    project.write(&page, &format!("{}\na note of a person\n", project.read(&page)));
+    let (ok, value) = merge(&project, &id);
+    assert!(!ok, "{value}");
+    let message = main_dirty(&value);
+    let copy = message.split("(copy in ").nth(1).and_then(|rest| rest.split(')').next()).unwrap_or_else(|| panic!("{message}"));
+    once(&std::fs::read_to_string(copy).unwrap(), "a note of a person");
+    once(&project.read(&page), "a note of a person");
+}
