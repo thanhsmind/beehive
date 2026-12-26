@@ -189,7 +189,7 @@
         "cases/K5-code-nav.py": "2c3fa1828dbbc1cbf5f8cb86bcd67f9c92ea43dccf1384d8db8bea77b24b405c",
         "cases/K5-installer.py": "331445bbc7934921ffd73e853b93221ffb3214d70d64bfe43261c6077ec2eb4b",
         "cases/K5-onboard.py": "68a98208b1b9b4ac38aa30f333adc96b393bfd0e6f5625a620e4a2c43e112e08",
-        "cases/K5_host.py": "574e164d4b00c5cc1f4fa0d8106c015d34d2d4c58b8361bb0a192537f596e537",
+        "cases/K5_host.py": "dfff651720b4e1db7df53e70522cb98c2e96d0d0c2c95d54d984eef5d6a68ec8",
         "cases/K5_shared.py": "97312b37d8aef110f346dfa5ca5c8112122f5326d3c5d3f3f3bbc2ee3d51ecd4",
         "cases/K6-gates.py": "e153045201f749b2dd94843be92b755dc2c0924084ea0d986a6b05ba6a0d4bfc",
         "cases/K7-test-records.py": "ffd42baa2f0cde9f159590701b4d572ad96a5d8434a071ff8b0878854021ce6f",
@@ -215,7 +215,7 @@
         "cases/K5-code-nav.py": "2c3fa1828dbbc1cbf5f8cb86bcd67f9c92ea43dccf1384d8db8bea77b24b405c",
         "cases/K5-installer.py": "331445bbc7934921ffd73e853b93221ffb3214d70d64bfe43261c6077ec2eb4b",
         "cases/K5-onboard.py": "68a98208b1b9b4ac38aa30f333adc96b393bfd0e6f5625a620e4a2c43e112e08",
-        "cases/K5_host.py": "574e164d4b00c5cc1f4fa0d8106c015d34d2d4c58b8361bb0a192537f596e537",
+        "cases/K5_host.py": "dfff651720b4e1db7df53e70522cb98c2e96d0d0c2c95d54d984eef5d6a68ec8",
         "cases/K5_shared.py": "97312b37d8aef110f346dfa5ca5c8112122f5326d3c5d3f3f3bbc2ee3d51ecd4",
         "cases/K6-gates.py": "e153045201f749b2dd94843be92b755dc2c0924084ea0d986a6b05ba6a0d4bfc",
         "cases/K7-test-records.py": "ffd42baa2f0cde9f159590701b4d572ad96a5d8434a071ff8b0878854021ce6f",
@@ -251,5 +251,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T19:33:00.767Z"
+  "updated_at": "2026-12-26T19:54:07.133Z"
 }

@@ -402,7 +402,7 @@ fn a_long_checkout_gets_a_short_temp_path_and_git_does_not_leave_data() {
         ready.display(),
         go.display(),
     );
-    let running = fixture.run_in(&fixture.repo, "f", &[], &script).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let running = fixture.run_in(&fixture.repo, "f", &[], &script).env("TMPDIR", std::env::temp_dir()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     wait_for(&ready);
     let temp = PathBuf::from(std::fs::read_to_string(&ready).unwrap().trim());
     let bound = std::os::unix::net::UnixListener::bind(temp.join("s"));

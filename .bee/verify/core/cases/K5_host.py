@@ -277,7 +277,7 @@ def npm():
 
 
 def git():
-    if "clone" in args and any("swelsp" in part or "serena" in part for part in args):
+    if "clone" in args and any(part.startswith("https://") and ("swelsp" in part or "serena" in part) for part in args):
         log()
         sys.exit(0)
     if "init" in args:

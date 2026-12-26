@@ -884,7 +884,8 @@ fn a_live_run_is_known_by_its_lock_and_not_by_the_process_table() {
     refused(&p, &["run", "--request-id", "req-1", "--revision", &a], "too_many_runs");
     assert!(live.scratch.join("j-J1/tree/app.txt").is_file());
     assert_eq!(checkouts(&p), 2);
-    let inherited = std::fs::read_dir(format!("/proc/{}/fd", live.journey)).unwrap().filter_map(|e| std::fs::read_link(e.unwrap().path()).ok()).any(|to| to.ends_with("alive.lock"));
+    let held = std::fs::canonicalize(folder.join("alive.lock")).unwrap();
+    let inherited = std::fs::read_dir(format!("/proc/{}/fd", live.journey)).unwrap().filter_map(|e| std::fs::read_link(e.unwrap().path()).ok()).any(|to| to == held);
     assert!(!inherited, "the journey holds the lock of the run");
 
     std::fs::rename(folder.join("alive.lock"), folder.join("aside.lock")).unwrap();
