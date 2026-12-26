@@ -1,11 +1,12 @@
 use super::charge::{measure, Usage};
-use super::record::{stamp, Held, Outcome, Record, State, DATA, KEPT, LOCK_FILE, TEMPLATE};
+use super::record::{stamp, Held, Outcome, Record, State, TempPath, DATA, KEPT, LOCK_FILE, TEMPLATE};
 use super::reclaim::{self, Actor, Freed};
 use super::{audit, shared, Feature, KeepPath, Limits, Refusal, Store};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -175,13 +176,14 @@ pub(crate) fn start(store: &Store, feature: Feature, keep: Vec<KeepPath>) -> Res
             Err(e) => return Err(failed(e)),
         }
     }
-    let record = Record::new(store, feature, run_id, keep);
+    let mut record = Record::new(store, feature, run_id, keep);
     let dir = record.dir();
     let alive = shared::lock(&dir.join(LOCK_FILE), true).map_err(failed)?;
     record.write().map_err(failed)?;
     for part in [DATA.to_string(), format!("{DATA}/tmp"), KEPT.to_string(), TEMPLATE.to_string()] {
         std::fs::create_dir(dir.join(part)).map_err(failed)?;
     }
+    shorten_temp(&mut record).map_err(failed)?;
     let own = measure(&dir, &mut HashSet::new()).charge;
     Ok(Run {
         store: store.clone(),
@@ -193,6 +195,42 @@ pub(crate) fn start(store: &Store, feature: Feature, keep: Vec<KeepPath>) -> Res
         exit_code: None,
         groups_ended: true,
     })
+}
+
+#[cfg(unix)]
+fn link_folder(target: &Path, link: &Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(target, link)
+}
+
+#[cfg(not(unix))]
+fn link_folder(_target: &Path, _link: &Path) -> std::io::Result<()> {
+    Err(std::io::Error::other("this system gets no short link"))
+}
+
+fn shorten_temp(record: &mut Record) -> std::io::Result<()> {
+    let target = record.long_temp();
+    let base = std::env::temp_dir();
+    let mut why = format!("{} is not an absolute folder", base.display());
+    for attempt in 0..16 {
+        if !base.is_absolute() {
+            break;
+        }
+        let digest = format!("{:x}", Sha256::digest(format!("{}/{attempt}", target.display()).as_bytes()));
+        let link = base.join(format!("bee-{}", &digest[..10]));
+        record.temp = Some(TempPath::Short(link.clone()));
+        record.write()?;
+        match link_folder(&target, &link) {
+            Ok(()) => return Ok(()),
+            Err(e) => {
+                why = format!("bee cannot make {}: {e}", link.display());
+                if e.kind() != std::io::ErrorKind::AlreadyExists {
+                    break;
+                }
+            }
+        }
+    }
+    record.temp = Some(TempPath::Long(why));
+    record.write()
 }
 
 fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<Vec<u8>> {
@@ -230,15 +268,19 @@ impl Run {
         }
         let dir = self.held.record.dir();
         let data = dir.join(DATA);
+        let temp = self.held.record.temp_dir();
+        let ceiling = std::env::join_paths([&data, &dir]).map_err(std::io::Error::other)?;
         command
-            .env("TMPDIR", data.join("tmp"))
-            .env("TMP", data.join("tmp"))
-            .env("TEMP", data.join("tmp"))
+            .env("TMPDIR", &temp)
+            .env("TMP", &temp)
+            .env("TEMP", &temp)
+            .env("GIT_CEILING_DIRECTORIES", ceiling)
             .env("BEE_RUN_DIR", &data)
             .env("GIT_TEMPLATE_DIR", dir.join(TEMPLATE));
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(command, 0);
         command.stdin(Stdio::null());
+        self.held.lend_lock(command);
         INTERRUPTED.store(false, Ordering::SeqCst);
         let _signals = Signals::watch();
         let mut child = match command.spawn() {
@@ -289,31 +331,43 @@ impl Run {
     }
 
     pub(crate) fn end(self) -> Result<Ended, Refusal> {
-        let outcome = self.outcome.unwrap_or(Outcome::Failed);
-        let record = &self.held.record;
+        let Run { store, held, limits, actor, meter, outcome, exit_code, groups_ended } = self;
+        let outcome = outcome.unwrap_or(Outcome::Failed);
+        let record = held.record.clone();
         let dir = record.dir();
         let failed = |e: std::io::Error| Refusal::new("degraded", format!("bee cannot write the end of run {}: {e}", record.run_id));
-        let mut state = State::ended(outcome, record.now(), self.exit_code);
-        state.keep_problems = reclaim::keep(record);
-        state.free_at_once = outcome == Outcome::Passed && self.groups_ended && state.keep_problems.is_empty();
+        let mut state = State::ended(outcome, record.now(), exit_code);
+        state.keep_problems = reclaim::keep(&record);
         state.write(&dir).map_err(failed)?;
+        let held = held.retake().ok();
+        let busy = reclaim::in_use(&record, held.is_none());
+        if busy.is_none() {
+            state.free_at_once = outcome == Outcome::Passed && groups_ended && state.keep_problems.is_empty();
+            state.write(&dir).map_err(failed)?;
+            if actor.may_remove() {
+                reclaim::drop_temp_link(&record);
+            }
+        }
         let limit_text = (outcome == Outcome::StorageLimit).then(|| {
-            let measured = measure_feature(&self.store, &record.feature);
-            limit_text(&record.feature, self.meter.total, self.limits.test_data_bytes, &measured.holders)
+            let measured = measure_feature(&store, &record.feature);
+            limit_text(&record.feature, meter.total, limits.test_data_bytes, &measured.holders)
         });
         if matches!(outcome, Outcome::StorageLimit | Outcome::Stopped) {
-            let detail = json!({"charge": self.meter.total, "limit": self.limits.test_data_bytes});
-            audit::append(&self.store, Some(record), &self.actor, "stopped", outcome.as_str(), detail).map_err(failed)?;
+            let detail = json!({"charge": meter.total, "limit": limits.test_data_bytes});
+            audit::append(&store, Some(&record), &actor, "stopped", outcome.as_str(), detail).map_err(failed)?;
         }
-        let data = if state.free_at_once {
-            match reclaim::free(&self.store, &self.held, &mut state, &self.actor, "passed") {
+        let data = match (held, busy) {
+            (Some(held), None) if state.free_at_once => match reclaim::free(&store, &held, &mut state, &actor, "passed") {
                 Ok(Freed::Removed(detail)) => Data::Freed(detail),
                 Ok(Freed::Nothing) => Data::Freed(Value::Null),
                 Ok(Freed::WaitsForOwner(command)) => Data::WaitsForOwner(command),
                 Err(why) => Data::Refused(why),
+            },
+            (_, Some(why)) if outcome == Outcome::Passed => {
+                audit::append(&store, Some(&record), &actor, "refused", why.kind, json!({"asked_for": "passed", "why": why.message})).map_err(failed)?;
+                Data::Refused(why)
             }
-        } else {
-            Data::Retained(stamp(reclaim::free_at(&state)))
+            _ => Data::Retained(stamp(reclaim::free_at(&state))),
         };
         Ok(Ended { outcome, data, keep_problems: state.keep_problems, limit_text })
     }

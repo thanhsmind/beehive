@@ -22,33 +22,16 @@ const NEXT_DAY: &str = "2030-01-02T01:00:00Z";
 const SOON: &str = "2030-01-01T23:00:00Z";
 
 fn host_permits_agents() -> bool {
-    match std::fs::read("/etc/beehive/storage.json") {
-        Ok(raw) => serde_json::from_slice::<Value>(&raw).is_ok_and(|v| v["agent_reclaim"] == true),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            !Path::new("/etc/claude-code/CLAUDE.md").exists() && !Path::new("/etc/claude-code/managed-settings.json").exists()
-        }
-        Err(_) => false,
-    }
+    std::fs::read("/etc/beehive/storage.json").is_ok_and(|raw| serde_json::from_slice::<Value>(&raw).is_ok_and(|v| v["agent_reclaim"] == true))
 }
 
 fn removal_tests_asked() -> bool {
     std::env::var("BEE_STORAGE_REMOVAL_TESTS").is_ok_and(|v| v == "1")
 }
 
-fn a_pass_removes_nothing_here(test: &str) -> bool {
-    let fine = !host_permits_agents() || removal_tests_asked();
-    if !fine {
-        eprintln!("NOT RUN: {test} removes files on this host; set BEE_STORAGE_REMOVAL_TESTS=1");
-    }
-    fine
-}
-
-fn may_run_a_removal_test(test: &str) -> bool {
-    let fine = removal_tests_asked() && (host_permits_agents() || std::io::stdin().is_terminal());
-    if !fine {
-        eprintln!("NOT RUN: {test} removes files; it needs BEE_STORAGE_REMOVAL_TESTS=1 and a host or a terminal that permits it");
-    }
-    fine
+fn require_a_permitted_removal() {
+    assert!(removal_tests_asked(), "NOT RUN: set BEE_STORAGE_REMOVAL_TESTS=1");
+    assert!(host_permits_agents() || std::io::stdin().is_terminal(), "NOT RUN: it needs a host file or a terminal that permits a removal");
 }
 
 fn git(dir: &Path, args: &[&str]) {
@@ -69,8 +52,13 @@ struct Fixture {
 
 impl Fixture {
     fn new(limit: u64) -> Fixture {
+        Fixture::named(limit, "repo")
+    }
+
+    fn named(limit: u64, name: &str) -> Fixture {
         let base = std::fs::canonicalize(tempfile::tempdir().unwrap().keep()).unwrap();
-        let repo = base.join("repo");
+        let repo = base.join(name);
+        std::fs::create_dir_all(base.join("t")).unwrap();
         std::fs::create_dir_all(repo.join(".bee")).unwrap();
         std::fs::create_dir_all(base.join("config")).unwrap();
         std::fs::write(repo.join(".bee/onboarding.json"), "{}").unwrap();
@@ -92,7 +80,7 @@ impl Fixture {
         for var in AGENT_VARS {
             command.env_remove(var);
         }
-        command.env("CLAUDECODE", "1").stdin(Stdio::null());
+        command.env("CLAUDECODE", "1").env("TMPDIR", self.base.join("t")).stdin(Stdio::null());
         command
     }
 
@@ -197,13 +185,17 @@ fn a_bad_feature_or_keep_path_starts_nothing() {
 #[test]
 fn a_run_gets_its_own_folder_and_a_failure_keeps_data_for_24_hours() {
     let fixture = Fixture::new(5_000_000);
-    let script = "echo \"$TMPDIR|$BEE_RUN_DIR|$GIT_TEMPLATE_DIR\" > \"$BEE_RUN_DIR/env\"; ls -A \"$GIT_TEMPLATE_DIR\" > \"$BEE_RUN_DIR/template\"; echo r > \"$BEE_RUN_DIR/report\"; exit 7";
+    let script = "echo \"$TMPDIR|$BEE_RUN_DIR|$GIT_TEMPLATE_DIR\" > \"$BEE_RUN_DIR/env\"; echo \"$TMP|$TEMP|$(readlink \"$TMPDIR\")\" > \"$BEE_RUN_DIR/temp\"; ls -A \"$GIT_TEMPLATE_DIR\" > \"$BEE_RUN_DIR/template\"; echo r > \"$BEE_RUN_DIR/report\"; exit 7";
     let (code, out) = fixture.run("f", &["--keep", "report"], script);
     assert_eq!((code, out["result"].as_str(), out["data"].as_str()), (7, Some("failed"), Some("retained")), "{out}");
     let dir = fixture.run_dir("f", &out["run_id"]);
     let data = dir.join("data");
     let env = std::fs::read_to_string(data.join("env")).unwrap();
-    assert_eq!(env.trim(), format!("{}|{}|{}", data.join("tmp").display(), data.display(), dir.join("git-template").display()));
+    let record: Value = serde_json::from_slice(&std::fs::read(dir.join("owner.json")).unwrap()).unwrap();
+    let link = record["temp_link"].as_str().unwrap();
+    assert!(link.starts_with(fixture.base.join("t").to_str().unwrap()), "{record}");
+    assert_eq!(env.trim(), format!("{link}|{}|{}", data.display(), dir.join("git-template").display()));
+    assert_eq!(std::fs::read_to_string(data.join("temp")).unwrap().trim(), format!("{link}|{link}|{}", data.join("tmp").display()));
     assert_eq!(std::fs::read_to_string(data.join("template")).unwrap(), "");
     assert_eq!(std::fs::read_to_string(dir.join("kept/report")).unwrap(), "r\n");
     assert_eq!(std::fs::read_to_string(fixture.repo.join(".bee/test-runs/.gitignore")).unwrap(), "*\n");
@@ -253,9 +245,6 @@ fn two_worktrees_count_together_and_only_the_run_that_passes_the_limit_stops() {
 
 #[test]
 fn a_fast_command_over_the_limit_is_never_a_pass() {
-    if !a_pass_removes_nothing_here("a_fast_command_over_the_limit_is_never_a_pass") {
-        return;
-    }
     let fixture = Fixture::new(200_000);
     let (code, out) = fixture.run("f", &[], "head -c 400000 /dev/urandom > \"$BEE_RUN_DIR/a\"");
     assert_eq!((code, out["result"].as_str(), out["data"].as_str()), (90, Some("storage_limit"), Some("retained")), "{out}");
@@ -275,7 +264,14 @@ fn a_held_lock_and_a_crash_keep_the_data() {
 
     running.kill().unwrap();
     running.wait().unwrap();
-    let row = fixture.status_row(&id);
+    assert_eq!(fixture.status_row(&id)["state"], "live", "the orphan command still holds the lock");
+    let began = Instant::now();
+    let mut row = fixture.status_row(&id);
+    while row["state"] == "live" {
+        assert!(began.elapsed() < Duration::from_secs(20), "{row}");
+        std::thread::sleep(Duration::from_millis(50));
+        row = fixture.status_row(&id);
+    }
     assert_eq!((row["state"].as_str(), row["data"].as_bool()), (Some("crashed"), Some(true)), "{row}");
     assert_eq!(fixture.status_row(&id)["ended_at"], row["ended_at"], "the end time is written one time");
 
@@ -342,11 +338,10 @@ fn a_link_a_changed_record_a_lost_lock_and_a_foreign_entry_are_named() {
 }
 
 #[test]
+#[ignore = "NOT RUN: removes data; the owner or CI runs it with BEE_STORAGE_REMOVAL_TESTS=1 and --ignored"]
 fn an_agent_session_without_permission_removes_nothing_and_names_the_command() {
-    if host_permits_agents() {
-        eprintln!("NOT RUN: this host permits agent reclaim");
-        return;
-    }
+    assert!(removal_tests_asked(), "NOT RUN: set BEE_STORAGE_REMOVAL_TESTS=1");
+    assert!(!host_permits_agents(), "NOT RUN: it needs a host that refuses agent reclaim");
     let fixture = Fixture::new(5_000_000);
     let passed = fixture.run_in(&fixture.repo, "f", &[], "echo x > \"$BEE_RUN_DIR/x\"").env(CLOCK, START).output().unwrap();
     let report = parsed(&passed);
@@ -354,6 +349,9 @@ fn an_agent_session_without_permission_removes_nothing_and_names_the_command() {
     let id = report["run_id"].as_str().unwrap();
     let command = format!("bee storage clean --run {id} --apply");
     assert!(report["data_detail"]["command"].as_str().unwrap().contains(&command), "{report}");
+    let dir = fixture.run_dir("f", &report["run_id"]);
+    let record: Value = serde_json::from_slice(&std::fs::read(dir.join("owner.json")).unwrap()).unwrap();
+    assert_eq!(std::fs::read_link(record["temp_link"].as_str().unwrap()).unwrap(), dir.join("data/tmp"), "a caller that may not remove keeps the link");
 
     let failed = fixture.run_in(&fixture.repo, "g", &[], "echo y > \"$BEE_RUN_DIR/y\"; exit 1").env(CLOCK, START).output().unwrap();
     let failed_dir = fixture.run_dir("g", &parsed(&failed)["run_id"]);
@@ -374,6 +372,130 @@ fn an_agent_session_without_permission_removes_nothing_and_names_the_command() {
     assert!(!rows.is_empty() && rows.iter().all(|r| r["reason"] == "waits_for_owner" && r["test_clock"] == true), "{rows:?}");
 }
 
+#[test]
+fn a_long_checkout_gets_a_short_temp_path_and_git_does_not_leave_data() {
+    let fixture = Fixture::named(5_000_000, &"long-checkout-".repeat(8));
+    let (ready, go) = (fixture.base.join("ready"), fixture.base.join("go"));
+    let script = format!(
+        "git -C \"$BEE_RUN_DIR\" rev-parse --show-toplevel > \"$BEE_RUN_DIR/at_data\" 2>&1; echo $? >> \"$BEE_RUN_DIR/at_data\"; mkdir \"$TMPDIR/sub\"; git -C \"$TMPDIR/sub\" rev-parse --show-toplevel > /dev/null 2>&1; echo $? > \"$BEE_RUN_DIR/below\"; env -u GIT_CEILING_DIRECTORIES git -C \"$BEE_RUN_DIR\" rev-parse --show-toplevel > \"$BEE_RUN_DIR/without\"; echo \"$TMPDIR\" > {0}.part; mv {0}.part {0}; while [ ! -e {1} ]; do sleep 0.05; done; exit 1",
+        ready.display(),
+        go.display(),
+    );
+    let running = fixture.run_in(&fixture.repo, "f", &[], &script).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    wait_for(&ready);
+    let temp = PathBuf::from(std::fs::read_to_string(&ready).unwrap().trim());
+    let bound = std::os::unix::net::UnixListener::bind(temp.join("s"));
+    let long = std::os::unix::net::UnixListener::bind(std::fs::read_link(&temp).unwrap().join("s2"));
+    std::fs::write(&go, "").unwrap();
+    let (code, out) = finish(running);
+    assert_eq!(code, 1, "{out}");
+    assert!(bound.is_ok(), "{}: {bound:?}", temp.display());
+    assert!(long.is_err(), "the long path is too long for a socket");
+    let data = fixture.run_dir("f", &out["run_id"]).join("data");
+    let at_data = std::fs::read_to_string(data.join("at_data")).unwrap();
+    assert!(at_data.contains("not a git repository") && at_data.ends_with("128\n"), "{at_data}");
+    assert_eq!(std::fs::read_to_string(data.join("below")).unwrap(), "128\n");
+    assert_eq!(std::fs::read_to_string(data.join("without")).unwrap().trim(), fixture.repo.to_str().unwrap());
+}
+
+#[test]
+fn a_temp_link_that_cannot_be_made_leaves_the_long_path_and_the_record_says_so() {
+    let fixture = Fixture::new(5_000_000);
+    let out = fixture.run_in(&fixture.repo, "f", &[], "echo \"$TMPDIR\" > \"$BEE_RUN_DIR/temp\"; exit 1").env("TMPDIR", fixture.base.join("absent")).output().unwrap();
+    let dir = fixture.run_dir("f", &parsed(&out)["run_id"]);
+    assert_eq!(std::fs::read_to_string(dir.join("data/temp")).unwrap().trim(), dir.join("data/tmp").to_str().unwrap());
+    let record: Value = serde_json::from_slice(&std::fs::read(dir.join("owner.json")).unwrap()).unwrap();
+    assert!(record["temp_link"].is_null() && record["temp_long"].as_str().unwrap().contains("cannot make"), "{record}");
+    assert_eq!(fixture.status_row(&parsed(&out)["run_id"])["state"], "failed", "the record with the long path is still sealed");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_descendant_outside_the_group_keeps_data_and_is_named() {
+    let fixture = Fixture::new(5_000_000);
+    let pid_file = fixture.base.join("pid");
+    let script = format!(
+        "echo x > \"$BEE_RUN_DIR/x\"; setsid env -i /bin/sh -c 'echo $$ > {0}.part; mv {0}.part {0}; exec sleep 60' </dev/null >/dev/null 2>&1 & while [ ! -e {0} ]; do sleep 0.02; done",
+        pid_file.display(),
+    );
+    let (code, out) = fixture.run("f", &[], &script);
+    let pid = std::fs::read_to_string(&pid_file).unwrap().trim().to_string();
+    let named = format!("process {pid}");
+    let row = fixture.status_row(&out["run_id"]);
+    let refused = parsed(&fixture.bee(&["storage", "clean", "--run", out["run_id"].as_str().unwrap(), "--apply", "--json"]));
+    let alive = Command::new("kill").args(["-0", &pid]).status().unwrap().success();
+    assert!(Command::new("kill").args(["-KILL", &pid]).status().unwrap().success());
+
+    assert!(alive, "bee never stops the process");
+    assert_eq!((code, out["data"].as_str(), out["data_detail"]["kind"].as_str()), (0, Some("kept"), Some("in_use")), "{out}");
+    assert!(out["data_detail"]["reason"].as_str().unwrap().contains(&named), "{out}");
+    assert_eq!(row["state"], "live", "the descendant holds the lock: {row}");
+    assert!(row["processes"].to_string().contains(&pid), "{row}");
+    assert!(refused["runs"][0]["reason"].as_str().unwrap().contains(&named), "{refused}");
+    assert!(fixture.run_dir("f", &out["run_id"]).join("data/x").exists());
+    assert!(fixture.audit().iter().any(|r| r["action"] == "refused" && r["reason"] == "in_use"));
+
+    let began = Instant::now();
+    let mut row = fixture.status_row(&out["run_id"]);
+    while row["state"] == "live" {
+        assert!(began.elapsed() < Duration::from_secs(20), "{row}");
+        std::thread::sleep(Duration::from_millis(50));
+        row = fixture.status_row(&out["run_id"]);
+    }
+    let hours = |key: &str| chrono::DateTime::parse_from_rfc3339(row[key].as_str().unwrap()).unwrap();
+    assert_eq!((row["state"].as_str(), (hours("free_at") - hours("ended_at")).num_hours()), (Some("passed"), 24), "{row}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_visible_process_that_works_in_data_refuses_a_removal() {
+    let fixture = Fixture::new(5_000_000);
+    let (_, out) = fixture.run("f", &[], "echo x > \"$BEE_RUN_DIR/x\"; exit 1");
+    let id = out["run_id"].as_str().unwrap();
+    let data = fixture.run_dir("f", &out["run_id"]).join("data");
+    let mut inside = Command::new("sleep").arg("60").current_dir(&data).spawn().unwrap();
+    let mut by_name = Command::new("sleep").arg("60").env("BEE_RUN_DIR", &data).current_dir(&fixture.base).spawn().unwrap();
+    let preview = parsed(&fixture.bee(&["storage", "clean", "--run", id, "--json"]));
+    let applied = fixture.bee(&["storage", "clean", "--run", id, "--apply", "--json"]);
+    let still = inside.try_wait().unwrap().is_none() && by_name.try_wait().unwrap().is_none();
+    let pids = [inside.id(), by_name.id()];
+    for child in [&mut inside, &mut by_name] {
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
+
+    assert!(still, "bee never stops a process");
+    assert_eq!(applied.status.code(), Some(1));
+    for sweep in [preview, parsed(&applied)] {
+        let row = &sweep["runs"][0];
+        assert_eq!((row["decision"].as_str(), row["kind"].as_str()), (Some("kept"), Some("in_use")), "{sweep}");
+        for pid in pids {
+            assert!(row["reason"].as_str().unwrap().contains(&format!("process {pid}")), "{sweep}");
+        }
+    }
+    assert!(data.join("x").exists());
+}
+
+#[test]
+fn status_physical_gives_the_btrfs_estimate_or_not_measured() {
+    let fixture = Fixture::new(5_000_000);
+    let (_, out) = fixture.run("f", &[], "head -c 100000 /dev/urandom > \"$BEE_RUN_DIR/a\"; exit 1");
+    let dir = fixture.run_dir("f", &out["run_id"]);
+    let has_btrfs = Command::new("btrfs").args(["filesystem", "du", "-s", "--raw"]).arg(&dir).output().is_ok_and(|o| o.status.success());
+    let estimates = |status: &Value| [status["features"][0]["usage"]["physical_estimate"].clone(), status["features"][0]["runs"][0]["usage"]["physical_estimate"].clone()];
+    let physical = estimates(&fixture.json(&["storage", "status", "--physical"]));
+    for estimate in &physical {
+        if has_btrfs {
+            assert!(estimate.is_u64(), "{physical:?}");
+        } else {
+            assert_eq!(estimate, "not measured");
+        }
+    }
+    assert_eq!(estimates(&fixture.json(&["storage", "status"])), [json!("not measured"), json!("not measured")]);
+    let without = fixture.command(&fixture.repo, &["storage", "status", "--physical", "--json"]).env("PATH", fixture.base.join("t")).output().unwrap();
+    assert_eq!(estimates(&parsed(&without)), [json!("not measured"), json!("not measured")]);
+}
+
 fn owner(fixture: &Fixture, args: &[&str]) -> Command {
     let mut command = fixture.command(&fixture.repo, args);
     command.env_remove("CLAUDECODE").stdin(Stdio::inherit());
@@ -381,10 +503,9 @@ fn owner(fixture: &Fixture, args: &[&str]) -> Command {
 }
 
 #[test]
+#[ignore = "NOT RUN: removes data; the owner or CI runs it with BEE_STORAGE_REMOVAL_TESTS=1 and --ignored"]
 fn removal_a_pass_frees_data_and_keeps_kept() {
-    if !may_run_a_removal_test("removal_a_pass_frees_data_and_keeps_kept") {
-        return;
-    }
+    require_a_permitted_removal();
     let fixture = Fixture::new(5_000_000);
     let outside = fixture.base.join("precious");
     std::fs::write(&outside, "p").unwrap();
@@ -394,21 +515,23 @@ fn removal_a_pass_frees_data_and_keeps_kept() {
     assert_eq!((out["result"].as_str(), out["data"].as_str()), (Some("passed"), Some("freed")), "{out}");
     let dir = fixture.run_dir("f", &out["run_id"]);
     assert!(!dir.join("data").exists() && dir.join("kept/report").exists() && dir.join("owner.json").exists());
+    let record: Value = serde_json::from_slice(&std::fs::read(dir.join("owner.json")).unwrap()).unwrap();
+    assert!(std::fs::symlink_metadata(record["temp_link"].as_str().unwrap()).is_err(), "the short link is gone: {record}");
     assert_eq!(std::fs::read_to_string(&outside).unwrap(), "p");
     let again = parsed(&owner(&fixture, &["storage", "clean", "--apply", "--json"]).output().unwrap());
     assert_eq!(again["runs"], json!([]));
     let removed: Vec<Value> = fixture.audit().into_iter().filter(|r| r["action"] == "removed").collect();
     assert_eq!(removed.len(), 1, "{removed:?}");
-    for key in ["path", "files", "bytes", "reason", "time", "actor"] {
+    assert!(removed[0]["fs_free_note"].as_str().unwrap().contains("other programs"), "{removed:?}");
+    for key in ["path", "files", "bytes", "reason", "time", "actor", "fs_free_before", "fs_free_after"] {
         assert!(!removed[0][key].is_null(), "{key}: {removed:?}");
     }
 }
 
 #[test]
+#[ignore = "NOT RUN: removes data; the owner or CI runs it with BEE_STORAGE_REMOVAL_TESTS=1 and --ignored"]
 fn removal_a_failed_run_is_freed_after_24_hours_or_by_its_name() {
-    if !may_run_a_removal_test("removal_a_failed_run_is_freed_after_24_hours_or_by_its_name") {
-        return;
-    }
+    require_a_permitted_removal();
     let fixture = Fixture::new(5_000_000);
     let fail = |feature: &str| {
         let out = fixture.run_in(&fixture.repo, feature, &[], "echo x > \"$BEE_RUN_DIR/x\"; exit 1").env(CLOCK, START).output().unwrap();

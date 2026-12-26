@@ -11,7 +11,7 @@ use std::process::{Command, ExitCode, Stdio};
 use std::time::Instant;
 
 enum Asked {
-    Status,
+    Status { physical: bool },
     Audit,
     Cache,
     Clean { run: Option<String>, apply: bool },
@@ -21,7 +21,7 @@ enum Asked {
 impl Asked {
     fn name(&self) -> &'static str {
         match self {
-            Asked::Status => "storage status",
+            Asked::Status { .. } => "storage status",
             Asked::Audit => "storage audit",
             Asked::Cache => "storage cache",
             Asked::Clean { .. } => "storage clean",
@@ -44,7 +44,7 @@ fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
         Some(at) => (&rest[..at], rest[at + 1..].to_vec()),
         None => (rest, Vec::new()),
     };
-    let (mut json, mut apply, mut run, mut feature, mut keep) = (false, false, None, None, Vec::new());
+    let (mut json, mut apply, mut physical, mut run, mut feature, mut keep) = (false, false, false, None, None, Vec::new());
     let mut tokens = flags.iter().map(|a| a.to_str());
     while let Some(token) = tokens.next() {
         let token = token?;
@@ -52,6 +52,7 @@ fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
         let mut value = || inline.clone().or_else(|| tokens.next().flatten().map(str::to_string));
         match (verb, name) {
             (_, "--json") if inline.is_none() => json = true,
+            ("status", "--physical") if inline.is_none() => physical = true,
             ("clean", "--apply") if inline.is_none() => apply = true,
             ("clean", "--run") => run = Some(value()?),
             ("run", "--feature") => feature = Some(value()?),
@@ -60,7 +61,7 @@ fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
         }
     }
     let asked = match verb {
-        "status" if split.is_none() => Asked::Status,
+        "status" if split.is_none() => Asked::Status { physical },
         "audit" if split.is_none() => Asked::Audit,
         "clean" if split.is_none() => Asked::Clean { run, apply },
         "run" if !command.is_empty() => Asked::Run { feature: feature?, keep, command },
@@ -110,12 +111,13 @@ fn status_text(report: &Value) -> String {
     for feature in rows(&report["features"]) {
         let usage = &feature["usage"];
         lines.push(format!(
-            "{}: charge {} of {} bytes; files {}; logical bytes {}; physical estimate not measured; freed not measured{}{}",
+            "{}: charge {} of {} bytes; files {}; logical bytes {}; physical estimate {}; freed not measured{}{}",
             word(&feature["feature"]),
             usage["charge"],
             feature["limit"],
             usage["files"],
             usage["logical_bytes"],
+            usage["physical_estimate"].as_u64().map_or_else(|| "not measured".to_string(), |bytes| format!("{bytes} bytes")),
             if usage["incomplete"] == true { "; incomplete" } else { "" },
             if feature["test_clock"] == true { "; test_clock" } else { "" },
         ));
@@ -235,8 +237,8 @@ fn managed_run(store: &Store, feature: &str, keep: &[String], argv: &[OsString],
 
 fn serve(store: &Store, asked: &Asked, use_json: bool) -> u8 {
     match asked {
-        Asked::Status => {
-            let report = status::report(store);
+        Asked::Status { physical } => {
+            let report = status::report(store, *physical);
             say(&report, use_json, || status_text(&report));
             0
         }

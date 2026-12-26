@@ -25,6 +25,12 @@ pub(crate) fn stamp(time: DateTime<Utc>) -> String {
     time.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TempPath {
+    Short(PathBuf),
+    Long(String),
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct Record {
     pub(crate) run_id: String,
@@ -35,6 +41,7 @@ pub(crate) struct Record {
     pub(crate) started_at: String,
     pub(crate) keep: Vec<KeepPath>,
     pub(crate) test_clock: bool,
+    pub(crate) temp: Option<TempPath>,
 }
 
 fn seal(body: &Value) -> String {
@@ -53,6 +60,7 @@ impl Record {
             started_at: stamp(test_clock.unwrap_or_else(Utc::now)),
             keep,
             test_clock: test_clock.is_some(),
+            temp: None,
         }
     }
 
@@ -64,8 +72,20 @@ impl Record {
         Store::runs_of(&self.checkout).join(self.feature.as_str()).join(&self.run_id)
     }
 
+    pub(crate) fn long_temp(&self) -> PathBuf {
+        self.dir().join(DATA).join("tmp")
+    }
+
+    pub(crate) fn temp_dir(&self) -> PathBuf {
+        let long = self.long_temp();
+        match &self.temp {
+            Some(TempPath::Short(link)) if std::fs::read_link(link).is_ok_and(|to| to == long) => link.clone(),
+            _ => long,
+        }
+    }
+
     fn body(&self) -> Value {
-        json!({
+        let mut body = json!({
             "schema": SCHEMA,
             "run_id": self.run_id,
             "feature": self.feature.as_str(),
@@ -75,7 +95,13 @@ impl Record {
             "started_at": self.started_at,
             "keep": self.keep.iter().map(KeepPath::as_str).collect::<Vec<_>>(),
             "test_clock": self.test_clock,
-        })
+        });
+        match &self.temp {
+            Some(TempPath::Short(link)) => body["temp_link"] = json!(link.to_string_lossy()),
+            Some(TempPath::Long(why)) => body["temp_long"] = json!(why),
+            None => {}
+        }
+        body
     }
 
     pub(crate) fn write(&self) -> std::io::Result<()> {
@@ -95,7 +121,12 @@ impl Record {
         let v: Value = serde_json::from_slice(&raw).map_err(|_| named("the owner record is not JSON"))?;
         let text = |key: &str| v.get(key).and_then(Value::as_str).ok_or_else(|| named("a field of the owner record is missing"));
         let keep = v.get("keep").and_then(Value::as_array).ok_or_else(|| named("a field of the owner record is missing"))?;
+        let temp = match (v.get("temp_link").and_then(Value::as_str), v.get("temp_long").and_then(Value::as_str)) {
+            (Some(link), _) => Some(TempPath::Short(PathBuf::from(link))),
+            (None, why) => why.map(|why| TempPath::Long(why.to_string())),
+        };
         let record = Record {
+            temp,
             run_id: text("run_id")?.to_string(),
             feature: Feature::parse(text("feature")?)?,
             checkout: PathBuf::from(text("checkout")?),
@@ -206,6 +237,29 @@ impl Held {
     pub(crate) fn new(record: Record, file: File) -> Held {
         Held { record, file }
     }
+
+    pub(crate) fn retake(self) -> Result<Held, Record> {
+        let Held { record, file } = self;
+        drop(file);
+        match super::shared::lock(&record.dir().join(LOCK_FILE), false) {
+            Ok(file) => Ok(Held { record, file }),
+            Err(_) => Err(record),
+        }
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn lend_lock(&self, command: &mut std::process::Command) {
+        use std::os::fd::AsRawFd;
+        use std::os::unix::process::CommandExt;
+        let fd = self.file.as_raw_fd();
+        // SAFETY: the closure runs between fork and exec and only calls fcntl, which is async-signal-safe, on the lock handle that this run keeps open.
+        unsafe {
+            command.pre_exec(move || if libc::fcntl(fd, libc::F_SETFD, 0) == -1 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub(crate) fn lend_lock(&self, _command: &mut std::process::Command) {}
 
     #[cfg(unix)]
     pub(crate) fn still_holds(&self) -> bool {
