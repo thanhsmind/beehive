@@ -99,14 +99,13 @@ a project rule or the user asks now. Stop when the changed part is shown.
 Record entry point and evidence in the cell trace; keep failed attempts. Clean
 up owned scratch with the runner. Do not accept your own work, and add no
 speculative retry, fallback or helper layer.
-Feature map: check each changed behavior at the lowest reliable cost. Return
-what you observed, and each check that still has to run, in the key `map` of
-your report (`behaviors[]` with `id`, `line`, `paths`, `checks`,
-`entry_points`: `file` and, if known, `symbol`, the full declaration name; never
-a line number; bee drops an unclear symbol). Keep the
-approved expectation; bee writes the pages at the cap.
-A check needs an `expect` that shows the value (`contains`, `json`,
-`same_as`), because an exit code alone proves nothing.
+Feature map: check each changed behavior at the lowest reliable cost. Report
+what you saw and what must still run in `map` (`behaviors[]`: `id`, `line`,
+`paths`, `checks`, `entry_points` with `file` and any known full `symbol`; no
+line number; bee drops an unclear symbol). Keep the approved expectation; bee
+writes pages. In a check, `expect` is a list showing the value (`contains`,
+`json`, `same_as`); an exit code alone proves nothing:
+`{"id":"c1","method":"command","run":"node check.mjs","expect":[{"contains":"total=3"}]}`
 {{/if}}
 {{#if role_test}}
 
@@ -118,8 +117,9 @@ end-to-end one. Missing proof is `unverified`; a confirmed failure is
 `rejected`. Reuse existing journeys first.
 Write a check that the feature map misses with
 `bee verify map --proposal <file> --apply`, and commit it before affected.
-A check needs an `expect` that shows the value (`contains`, `json`,
-`same_as`), because an exit code alone proves nothing.
+In a check, `expect` is a list that shows the value (`contains`, `json`,
+`same_as`); an exit code alone proves nothing:
+`{"id":"c1","method":"command","run":"node check.mjs","expect":[{"contains":"total=3"}]}`
 If the evidence is sufficient, report it without creating new test files.
 Spend extra checks on credible failure paths and high-impact consequences.
 Never drop a required check because its triggering condition is rare.

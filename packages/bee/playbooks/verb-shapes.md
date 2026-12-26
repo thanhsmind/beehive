@@ -28,7 +28,7 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 
 ## Feature map
 
-- The `map` key of a cell or of a report takes `feature`, `title`, `summary`, `paths`, `depends_on` and `behaviors[]` with the keys of the map block, also `entry_points` (`file`, optional `symbol`). A cell also takes `decided[]` (`behavior`, `change` `retire` or `expectation`, `why`). An unknown key, a bad glob or a bad id is `invalid_proposal`.
+- The `map` key of a cell or of a report takes `feature`, `title`, `summary`, `paths`, `depends_on` and `behaviors[]` with the keys of the map block, also `entry_points` (`file`, optional `symbol`). A cell also takes `decided[]` (`behavior`, `change` `retire` or `expectation`, `why`). An unknown key, a bad glob or a bad id is `invalid_proposal`. One `expect` object is a list of one here; a page keeps the list.
 - `bee verify map` reads only; `--apply` writes. It exits 3 on `needs_decision` or `blocked`. A weaker expectation needs a decision that names the printed token.
 - A good cap writes the map, in a commit of its own when the work is committed, or keeps the cause in `trace.map.pending`; the cap stays good. Repair with `bee verify map --apply`.
 - `bee worktree merge` merges map pages by ID. Two values for one business field stop the merge and print both.

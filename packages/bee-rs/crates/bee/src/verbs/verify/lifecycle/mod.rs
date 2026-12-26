@@ -110,13 +110,11 @@ fn cell_part(draft: &Draft) -> Part {
 
 fn report_part(proposal: Proposal, fallback: Option<&str>) -> Result<Part, String> {
     let Some(page) = proposal.feature.as_ref().map(|f| f.to_string()).or_else(|| fallback.map(str::to_string)) else {
-        return Err("the proposal names no feature".to_string());
+        return Err(proposal::refused("feature: the proposal names no feature; add \"feature\": \"<name>\""));
     };
     let title = proposal.title.clone().unwrap_or_else(|| page.replace('-', " "));
     Ok(Part { origin: Origin::Report, page, title, proposal })
 }
-
-const VALID_MAP: &str = r#"{"behaviors":[{"id":"return-draft","checks":[{"id":"return-api","method":"command","run":"node scripts/check-return.mjs","expect":[{"contains":"reason=typo"}]}]}]}"#;
 
 fn own_ids(map: &Value, page: Option<&str>) -> Result<Value, String> {
     let mut map = map.clone();
@@ -124,7 +122,7 @@ fn own_ids(map: &Value, page: Option<&str>) -> Result<Value, String> {
     for behavior in map.get_mut("behaviors").and_then(Value::as_array_mut).into_iter().flatten() {
         let Some((at, id)) = behavior["id"].as_str().and_then(|text| text.split_once('/')).map(|(at, id)| (at.to_string(), id.to_string())) else { continue };
         if at != own {
-            return Err(format!("behavior id \"{at}/{id}\" names the page {at}, and this map is for the page {own}"));
+            return Err(format!("behavior id \"{at}/{id}\" names the page {at}, and this map is for the page {own}: write \"{id}\""));
         }
         behavior["id"] = Value::String(id);
     }
@@ -133,17 +131,16 @@ fn own_ids(map: &Value, page: Option<&str>) -> Result<Value, String> {
 
 fn reported(map: &Value, page: Option<&str>) -> Result<Part, String> {
     own_ids(map, page)
-        .and_then(|map| {
-            proposal::parse(&map).map_err(|why| proposal::blamed(&map).map_or_else(|| why.clone(), |part| format!("{part}: {why}")))
-        })
+        .map_err(|why| proposal::refused(&why))
+        .and_then(|map| proposal::parse(&map))
         .and_then(|proposal| report_part(proposal, page))
-        .map_err(|why| format!("invalid_proposal in the report: {why}. A valid map: {VALID_MAP}"))
+        .map_err(|why| format!("invalid_proposal in the report: {why}"))
 }
 
 fn outside_entry(root: &Path, proposal: &Proposal) -> Option<String> {
     let mut entries = proposal.behaviors.iter().flat_map(|b| &b.entry_points);
     let found = entries.find(|entry| !symbols::within(root, &entry.file))?;
-    Some(format!("entry_points file \"{}\" leads outside the project", found.file))
+    Some(proposal::refused(&format!("entry_points file \"{}\" leads outside the project: give a path from the project root", found.file)))
 }
 
 pub(crate) fn parse_proposal(value: &Value) -> Result<Proposal, String> {
@@ -735,13 +732,13 @@ fn input(options: &Options, root: &Path, main: &Path) -> Result<Input, Failure> 
         Some(path) => {
             let at = std::env::current_dir().map_or_else(|_| root.join(path), |cwd| cwd.join(path));
             let text = std::fs::read_to_string(at).map_err(|e| failure("usage")(format!("cannot read {path}: {e}")))?;
-            let value: Value = serde_json::from_str(&text).map_err(|e| failure("invalid_proposal")(e.to_string()))?;
+            let value: Value = serde_json::from_str(&text).map_err(|e| failure("invalid_proposal")(proposal::refused(&format!("the file is not JSON: {e}"))))?;
             let proposal = proposal::parse(&value).map_err(failure("invalid_proposal"))?;
             if let Some(why) = outside_entry(root, &proposal) {
                 return Err(failure("invalid_proposal")(why));
             }
             if cell.is_none() && proposal.feature.is_none() {
-                return Err(failure("invalid_proposal")("the proposal names no feature, and no --cell gives one".to_string()));
+                return Err(failure("invalid_proposal")(proposal::refused("feature: the proposal names no feature, and no --cell gives one; add \"feature\": \"<name>\"")));
             }
             Some(proposal)
         }

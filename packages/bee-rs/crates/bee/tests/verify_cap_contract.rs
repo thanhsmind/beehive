@@ -291,3 +291,68 @@ fn a_herded_brief_names_the_cell_verify_and_the_verify_commands_of_the_role() {
     let unknown = project.brief("fx-9", &[]);
     assert!(!unknown.contains("# Proof command"), "{unknown}");
 }
+
+fn example_of(prompt: &str) -> String {
+    let found = prompt.lines().find_map(|line| line.strip_prefix('`')?.strip_suffix('`').filter(|inner| inner.starts_with("{\"id\"")));
+    found.unwrap_or_else(|| panic!("no check example in {prompt}")).to_string()
+}
+
+fn offer(checks: Value) -> Value {
+    json!({"feature": "list", "paths": ["src/**"], "behaviors": [{"id": "t", "line": "List button", "checks": checks}]})
+}
+
+impl Project {
+    fn apply(&self, proposal: &Value) -> Output {
+        self.write(".bee/tmp/offer.json", &proposal.to_string());
+        self.bee(&["verify", "map", "--proposal", ".bee/tmp/offer.json", "--apply", "--json"])
+    }
+
+    fn page(&self) -> String {
+        std::fs::read_to_string(self.root.join(".bee/verify/verify-app/features/list.md")).unwrap()
+    }
+}
+
+#[test]
+fn the_check_that_the_prompt_shows_is_read_from_a_report_as_it_stands() {
+    let project = Project::new(None);
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    project.add(&cell("fx-2", "test", &["src/b.js"], "true"));
+    let shown = example_of(&project.prompt("fx-1"));
+    assert_eq!(example_of(&project.prompt("fx-2")), shown);
+    let check: Value = serde_json::from_str(&shown).unwrap();
+    assert!(check["id"].is_string() && check["method"].is_string() && check["run"].is_string() && check["expect"].is_array(), "{shown}");
+
+    let report = json!({"outcome": "done", "commit": "none", "files": ["src/a.js"], "tests": "true — green:unit — touched a.js", "deviations": [], "map": offer(json!([check]))});
+    let out = project.bee(&["cells", "cap", "--id", "fx-1", "--report", &report.to_string(), "--files", "src/a.js", "--outcome", "done"]);
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(project.trace("fx-1")["map"]["pending"].is_null(), "{}", text(&out));
+    assert!(project.page().contains(check["run"].as_str().unwrap()), "{}", project.page());
+}
+
+#[test]
+fn one_expect_object_of_a_proposal_gives_the_page_of_the_list() {
+    let pages: Vec<String> = [json!([{"contains": "ok"}]), json!({"contains": "ok"})]
+        .into_iter()
+        .map(|expect| {
+            let project = Project::new(None);
+            let out = project.apply(&offer(json!([{"id": "one", "method": "command", "run": "cat src/a.js", "expect": expect}])));
+            assert!(out.status.success(), "{}", text(&out));
+            project.page()
+        })
+        .collect();
+    assert_eq!(pages[0], pages[1]);
+}
+
+#[test]
+fn a_refused_check_names_its_field_the_expected_keys_and_the_check_of_the_prompt() {
+    let project = Project::new(None);
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let shown = example_of(&project.prompt("fx-1"));
+    let out = project.apply(&offer(json!([{"id": "one", "command": "cat src/a.js"}])));
+    let value: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", text(&out)));
+    assert_eq!((out.status.code(), value["kind"].as_str()), (Some(2), Some("invalid_proposal")), "{value}");
+    let said = value.to_string().replace("\\\"", "\"");
+    for part in ["behaviors[0].checks[0].command: unknown field `command`", "`run`", shown.as_str()] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+}

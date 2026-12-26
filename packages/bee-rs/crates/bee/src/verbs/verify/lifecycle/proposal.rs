@@ -1,6 +1,6 @@
 use super::super::decided::whole;
 use super::super::map::{self, CheckStage, Entry, Method, Risk, Start};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fmt;
@@ -8,6 +8,18 @@ use unicode_normalization::char::is_combining_mark;
 use unicode_normalization::UnicodeNormalization;
 
 const ID_LIMIT: usize = 64;
+const VALID_MAP: &str = r#"{"behaviors":[{"id":"return-draft","checks":[{"id":"c1","method":"command","run":"node check.mjs","expect":[{"contains":"total=3"}]}]}]}"#;
+
+pub(crate) fn refused(why: &str) -> String {
+    format!("{why}. A valid map: {VALID_MAP}")
+}
+
+fn one_or_list<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Vec<Value>>, D::Error> {
+    match Value::deserialize(from)? {
+        item @ Value::Object(_) => Ok(Some(vec![item])),
+        other => Deserialize::deserialize(other).map_err(serde::de::Error::custom),
+    }
+}
 
 fn id_char(c: char) -> bool {
     c.is_ascii_lowercase() || c.is_ascii_digit()
@@ -130,7 +142,7 @@ pub(crate) struct Check {
     pub(crate) method: Option<Method>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) run: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "one_or_list", skip_serializing_if = "Option::is_none")]
     pub(crate) expect: Option<Vec<Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) observe: Option<String>,
@@ -234,14 +246,14 @@ fn glob_check(texts: &[String]) -> Result<(), String> {
 
 fn behavior_check(behavior: &Behavior) -> Result<(), String> {
     let at = |why: String| format!("behavior {}: {why}", behavior.id);
-    glob_check(&behavior.paths).map_err(at)?;
+    glob_check(&behavior.paths).map_err(|why| at(format!("paths: {why}")))?;
     map::entry_shape(&behavior.entry_points).map_err(at)?;
     let outside = |file: &str| file.starts_with('/') || file.split('/').any(|part| part == "..");
     if let Some(entry) = behavior.entry_points.iter().find(|entry| outside(&entry.file)) {
         return Err(at(format!("entry_points file \"{}\" leads outside the project", entry.file)));
     }
     if let Some(when) = behavior.e2e.as_ref().and_then(|rule| rule.when.as_ref()) {
-        glob_check(when).map_err(at)?;
+        glob_check(when).map_err(|why| at(format!("e2e.when: {why}")))?;
     }
     let mut ids = BTreeSet::new();
     for check in &behavior.checks {
@@ -264,7 +276,7 @@ fn entries<'a>(value: &'a Value, key: &str) -> impl Iterator<Item = (usize, &'a 
     value[key].as_array().into_iter().flatten().enumerate().filter_map(|(n, item)| Some((n, item.as_object()?)))
 }
 
-pub(crate) fn blamed(value: &Value) -> Option<String> {
+fn blamed(value: &Value) -> Option<String> {
     for (b, behavior) in entries(value, "behaviors") {
         let held = Value::Object(behavior.clone());
         for (c, check) in entries(&held, "checks") {
@@ -280,9 +292,16 @@ pub(crate) fn blamed(value: &Value) -> Option<String> {
 }
 
 pub(crate) fn parse(value: &Value) -> Result<Proposal, String> {
+    if !value.is_object() {
+        return Err(refused("the map must be one object with `behaviors[]`"));
+    }
+    read(value).map_err(|why| refused(&blamed(value).map_or_else(|| why.clone(), |part| format!("{part}: {why}"))))
+}
+
+fn read(value: &Value) -> Result<Proposal, String> {
     let proposal = Proposal::deserialize(whole(value)).map_err(|e| e.to_string())?;
-    glob_check(&proposal.paths)?;
-    glob_check(&proposal.depends_on)?;
+    glob_check(&proposal.paths).map_err(|why| format!("paths: {why}"))?;
+    glob_check(&proposal.depends_on).map_err(|why| format!("depends_on: {why}"))?;
     let mut ids = BTreeSet::new();
     for behavior in &proposal.behaviors {
         if !ids.insert(&behavior.id) {
