@@ -173,7 +173,7 @@ command and says `unmeasured`.
 
 `bee storage status` and `bee storage clean` (without `--run`) measure with no time limit. They store the
 measurement and, the first time, the baseline. A large area needs one of them before the guard can judge it.
-The session start runs `bee storage clean` only when the repository has a managed run.
+The session start runs `bee storage clean` when the repository has a managed run or one of these folders.
 
 `bee storage status` shows the state (`within`, `over` or `baseline_lost`), the baseline, the charge, the growth,
 the limit and the time of the measurement. `unmeasured` means that the last try of the guard passed its time.
@@ -182,7 +182,9 @@ the limit and the time of the measurement. `unmeasured` means that the last try 
 When the baseline file is missing after a first measurement, or is unreadable, bee says `baseline_lost`
 and sets no new baseline by itself. The guard then allows the command.
 
-A new baseline is for a lost one, or after the owner removed old data.
+When the data gets smaller, a complete measurement lowers the baseline to the present charge, so removed data
+is no room for new data. Bee never raises the baseline by itself. A new baseline is for a lost one, or for data
+that the owner accepts.
 `bee storage clean --new-baseline` shows the old baseline and the present charge.
 With `--apply` a person at a terminal sets it, and the audit gets one row. An agent session or a process
 with no terminal is refused with `owner_only`, also when the host lets agents remove: a caller that sets

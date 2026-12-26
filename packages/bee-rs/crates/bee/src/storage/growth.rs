@@ -128,7 +128,7 @@ fn settle(store: &Store, usage: &Usage, began: DateTime<Utc>, guard: bool) -> Re
     let now = Utc::now();
     let newer = before.seen.is_some_and(|seen| seen.at_millis > began.timestamp_millis());
     let seen = before.seen.filter(|_| newer).unwrap_or(Seen {
-        baseline: before.seen.map_or(usage.charge, |seen| seen.baseline),
+        baseline: before.seen.map_or(usage.charge, |seen| if usage.unreadable.is_empty() { seen.baseline.min(usage.charge) } else { seen.baseline }),
         charge: usage.charge,
         incomplete: !usage.unreadable.is_empty(),
         at_millis: now.timestamp_millis(),
@@ -293,6 +293,11 @@ mod tests {
         assert_eq!(set_baseline(&store, &Actor::Person, false).unwrap()["decision"], "would set");
         assert_eq!(measure_now(&store)["state"], "over");
 
+        assert_eq!(set_baseline(&store, &Actor::Person, true).unwrap()["decision"], "set");
+        std::fs::File::create(scratch.join("grown")).unwrap();
+        let smaller = measure_now(&store);
+        assert!(smaller["baseline"].as_u64() == smaller["charge"].as_u64() && smaller["growth"] == 0, "{smaller}");
+
         std::fs::write(file_of(&store), "not json").unwrap();
         assert_eq!(check_with(&store, || None), Growth::BaselineLost(file_of(&store)));
         assert_eq!(measure_now(&store)["state"], "baseline_lost");
@@ -300,6 +305,6 @@ mod tests {
         assert_eq!(set_baseline(&store, &Actor::Person, true).unwrap()["decision"], "unchanged");
         assert_eq!(measure_now(&store)["state"], "within");
         let set = audit::rows(&store).unwrap().iter().filter(|row| row["reason"] == "set_by_owner").count();
-        assert_eq!(set, 1);
+        assert_eq!(set, 2);
     }
 }
