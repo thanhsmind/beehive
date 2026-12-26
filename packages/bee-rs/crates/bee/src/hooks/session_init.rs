@@ -186,7 +186,8 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
 }
 
 fn reclaim_finished_runs(root: &Path) {
-    if crate::storage::Store::of(root).features().is_empty() {
+    let scratch = crate::storage::growth::SCRATCH.iter().any(|area| root.join(".bee").join(area).is_dir());
+    if !scratch && crate::storage::Store::of(root).features().is_empty() {
         return;
     }
     let Ok(program) = std::env::current_exe() else { return };
