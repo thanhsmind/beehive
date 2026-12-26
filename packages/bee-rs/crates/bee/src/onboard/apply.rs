@@ -21,7 +21,7 @@ use super::migration::{apply_worktree_migration, build_migration_conflict_reason
 use super::notices::compose_agents_header;
 use super::retired_opencode as retired;
 use super::plan::{
-    compute_plan, verify_marker_errors, verify_root_refusal, verify_source_root, ComputedPlan,
+    compute_plan, verify_copy_refusal, verify_marker_errors, verify_root_refusal, verify_source_root, ComputedPlan,
     Options,
 };
 use super::render::{
@@ -446,6 +446,9 @@ fn apply_copy_verify_skill(
             marker_errors.join("; ")
         ));
     }
+    if let Some(reason) = verify_copy_refusal(repo_root, copy) {
+        return Err(reason);
+    }
     let target_dir = &join_rel(repo_root, copy);
     let mut target_walk = super::render::Walk::default();
     match lstat_if_exists(target_dir) {
@@ -475,7 +478,10 @@ fn apply_copy_verify_skill(
         .filter(|(rel, hash)| target_walk.file_hash(rel) != Some(hash.as_str()))
         .map(|(rel, hash)| (rel.as_str(), hash.as_str()))
         .collect();
-    journal::announce(repo_root, copy, &about_to_write)?;
+    if let Err(e) = journal::announce(repo_root, copy, &about_to_write) {
+        writes.check::<()>(&join_rel(repo_root, journal::PATH), Err(e));
+        return Ok(source_walk.files);
+    }
     if !writes.mkdir(target_dir) {
         return Ok(source_walk.files);
     }

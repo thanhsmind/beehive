@@ -355,3 +355,108 @@ fn no_git_a_shallow_clone_or_an_untracked_source_keeps_the_present_rule() {
     project.git(&["rm", "-q", "--cached", SKILL]);
     keeps_the_present_rule(&project);
 }
+
+const LEADS_OUT: &str = "leads out of the project through a link";
+
+fn files(dir: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap().map(Result::unwrap) {
+        if entry.file_type().unwrap().is_dir() {
+            out.extend(files(&entry.path()));
+        } else {
+            out.push((entry.path(), std::fs::read(entry.path()).unwrap()));
+        }
+    }
+    out.sort();
+    out
+}
+
+#[cfg(unix)]
+fn link(project: &Project, at: &str, to: &std::path::Path) {
+    let at = project.root.join(at);
+    std::fs::rename(&at, project.root.parent().unwrap().join("moved")).unwrap();
+    std::os::unix::fs::symlink(to, &at).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_copy_behind_a_link_that_leads_out_is_left_alone_and_named() {
+    for at in [".claude", ".claude/skills"] {
+        let project = seeded();
+        let outside = project.root.parent().unwrap().join("outside");
+        let copy = outside.join(COPY.strip_prefix(at).unwrap().trim_start_matches('/'));
+        std::fs::create_dir_all(copy.parent().unwrap()).unwrap();
+        std::fs::write(&copy, project.read(COPY)).unwrap();
+        link(&project, at, &outside);
+        let before = files(&outside);
+        change(&project, SKILL, "second");
+
+        for args in [&["--verify-only"][..], &["--verify-only", "--apply"][..]] {
+            let said = onboard(&project, args).to_string();
+            assert!(said.contains(LEADS_OUT) && said.contains(".claude/skills/verify-app"), "{at} {args:?} {said}");
+            assert_eq!(files(&outside), before, "{at} {args:?}");
+        }
+        assert_eq!(project.read(".agents/skills/verify-app/SKILL.md"), project.read(SKILL));
+
+        let home = project.root.parent().unwrap();
+        let full = Command::new(env!("CARGO_BIN_EXE_bee"))
+            .args(["onboard", "--apply", "--json", "--repo-root"])
+            .arg(&project.root)
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .env("HOME", home)
+            .env("BEEHIVE_CONFIG_DIR", home.join("config"))
+            .env_remove("BEE_JS_ENTRY")
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&full.stdout);
+        assert!(said.contains("resolves outside the repo root"), "{at} {said}");
+        assert_eq!(files(&outside), before, "{at}");
+
+        let (code, out) = project.map(&["--apply"]);
+        assert_eq!(code, 0, "{out}");
+        assert!(out["limits"].to_string().contains(LEADS_OUT), "{out}");
+        assert_eq!(files(&outside), before, "{at}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_copy_behind_a_link_that_stays_inside_is_written() {
+    let project = seeded();
+    std::fs::create_dir_all(project.root.join("kept")).unwrap();
+    std::fs::rename(project.root.join(".claude/skills/verify-app"), project.root.join("kept/verify-app")).unwrap();
+    link(&project, ".claude/skills", std::path::Path::new("../kept"));
+    change(&project, SKILL, "second");
+    let said = onboard(&project, &["--verify-only", "--apply"]).to_string();
+    assert!(!said.contains(LEADS_OUT), "{said}");
+    assert_eq!(project.read("kept/verify-app/SKILL.md"), project.read(SKILL));
+}
+
+const JOURNAL: &str = ".bee/cache/onboard-copy-journal.json";
+
+#[test]
+fn a_journal_or_a_copy_that_cannot_be_written_fails_and_names_the_file() {
+    for blocked in [JOURNAL, ".claude/skills/verify-app/SKILL.md.tmp"] {
+        let project = seeded();
+        std::fs::create_dir_all(project.root.join(blocked)).unwrap();
+        change(&project, SKILL, "second");
+        let home = project.root.parent().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_bee"))
+            .args(["onboard", "--verify-only", "--apply", "--json", "--repo-root"])
+            .arg(&project.root)
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .env("HOME", home)
+            .env("BEEHIVE_CONFIG_DIR", home.join("config"))
+            .env_remove("BEE_JS_ENTRY")
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&out.stdout);
+        let named = blocked.trim_end_matches(".tmp");
+        assert_eq!(out.status.code(), Some(1), "{said}");
+        assert!(said.contains("\"failed\"") && said.contains(named), "{blocked} {said}");
+
+        let (code, out) = project.map(&["--apply"]);
+        assert_eq!(code, 1, "{blocked} {out}");
+        assert!(out.to_string().contains(named), "{blocked} {out}");
+    }
+}

@@ -3,7 +3,7 @@ use crate::jsjson;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
-const PATH: &str = ".bee/cache/onboard-copy-journal.json";
+pub(super) const PATH: &str = ".bee/cache/onboard-copy-journal.json";
 const VERSION: u64 = 1;
 
 #[derive(Default)]
@@ -64,15 +64,13 @@ impl Journal {
     }
 }
 
-pub(super) fn announce(repo_root: &Path, copy: &str, files: &[(&str, &str)]) -> Result<(), String> {
+pub(super) fn announce(repo_root: &Path, copy: &str, files: &[(&str, &str)]) -> std::io::Result<()> {
     if files.is_empty() {
         return Ok(());
     }
     let mut journal = Journal::read(repo_root);
     journal.add(copy, files);
-    journal
-        .store(repo_root)
-        .map_err(|e| format!("{PATH} cannot be written, so {copy} is not touched - {e}"))
+    journal.store(repo_root)
 }
 
 pub(super) fn settle<'a>(repo_root: &Path, recorded: impl IntoIterator<Item = &'a String>) -> std::io::Result<()> {

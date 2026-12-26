@@ -46,7 +46,7 @@ use crate::verbs::skillstation_group::{
 };
 use serde_json::{json, Map, Value};
 use std::io::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 
 #[derive(Debug, Clone)]
@@ -710,6 +710,33 @@ pub fn verify_root_refusal(repo_root: &Path) -> Option<String> {
     None
 }
 
+fn followed(path: &Path, hops: &mut u8) -> Option<PathBuf> {
+    let mut at = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::CurDir => continue,
+            Component::ParentDir => {
+                at.pop();
+                continue;
+            }
+            _ => at.push(part),
+        }
+        if let Ok(to) = std::fs::read_link(&at) {
+            *hops = hops.checked_sub(1)?;
+            at.pop();
+            at = followed(&at.join(to), hops)?;
+        }
+    }
+    Some(at)
+}
+
+pub(super) fn verify_copy_refusal(repo_root: &Path, rel: &str) -> Option<String> {
+    let root = realpath(repo_root).unwrap_or_else(|| repo_root.to_path_buf());
+    let inside = followed(&join_rel(&root, rel), &mut 40)
+        .is_some_and(|at| is_under(&realpath(&at).unwrap_or(at), &root));
+    (!inside).then(|| format!("installed {rel} leads out of the project through a link - skipped, never written through"))
+}
+
 /// Per-skill marker grammar, checked against the HOST's bytes. Errors are
 /// reported for this entry alone; they never reach the tree-wide refusal.
 pub fn verify_marker_errors(source_dir: &Path) -> Vec<String> {
@@ -937,6 +964,10 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
             let source_walk = walk_skill_tree(&source_dir, Some(&render));
             let target_dir = target_root.join(name);
             let rel = format!("{rel_root}/{name}");
+            if let Some(reason) = verify_copy_refusal(repo_root, &rel) {
+                items.push(verify_blocked_item(name, &rel, "installed", kind, reason));
+                continue;
+            }
             match lstat_if_exists(&target_dir) {
                 None => items.push(verify_item("copy_verify_skill", name, &rel, "installed", kind)),
                 Some(st) if st.is_symlink => items.push(verify_blocked_item(
@@ -998,7 +1029,7 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
                             "installed",
                             kind,
                             format!(
-                                "installed {rel} has edits bee did not write ({file}) - skipped, never overwritten. FIX: copy the edits into .bee/verify/{name}, then re-run bee onboard --apply"
+                                "installed {rel} has edits bee did not write ({file}), or is older than the newest {COMMITTED_VERSIONS} committed versions of its source, or went through a git filter - skipped, never overwritten. FIX: copy the edits into .bee/verify/{name}, then re-run bee onboard --apply"
                             ),
                         )),
                     }
