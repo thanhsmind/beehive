@@ -115,14 +115,22 @@ impl Check {
     }
 
     pub(crate) fn keeps(&self, base: &Check) -> bool {
-        self.method == base.method
-            && self.run == base.run
-            && self.stage == base.stage
+        self.run == base.run
             && self.ready == base.ready
+            && base.expect.iter().all(|e| !matches!(e, Expect::SameAs(_)) || self.expect.contains(e))
+            && self.keeps_moved(base)
+    }
+
+    pub(crate) fn keeps_moved(&self, base: &Check) -> bool {
+        let files = |check: &Check| check.expect.iter().filter(|e| matches!(e, Expect::SameAs(_))).count();
+        self.method == base.method
+            && self.stage == base.stage
+            && self.ready.is_some() == base.ready.is_some()
             && self.timeout_secs == base.timeout_secs
             && self.cost == base.cost
             && self.expected_exit() == base.expected_exit()
-            && base.expect.iter().all(|e| matches!(e, Expect::Exit(_)) || self.expect.contains(e))
+            && files(self) >= files(base)
+            && base.expect.iter().all(|e| matches!(e, Expect::Exit(_) | Expect::SameAs(_)) || self.expect.contains(e))
     }
 }
 

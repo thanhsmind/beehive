@@ -497,16 +497,16 @@ impl Input<'_> {
         let texts = |patterns: &[Pattern]| patterns.iter().map(|p| p.text.clone()).collect::<BTreeSet<_>>();
         let mut out = Vec::new();
         for was in &base.behaviors {
-            if self.retired(base, was) {
-                continue;
-            }
+            let moved = self.retired(base, was);
             let paths = base.paths_of(was);
             let mut add = |why: String| out.push((was.id.clone(), why));
             let (Some(now), Some(block)) = (find(candidate, &was.id), candidate) else {
-                add("the behavior is absent at the candidate".to_string());
+                if !moved {
+                    add("the behavior is absent at the candidate".to_string());
+                }
                 continue;
             };
-            if !texts(paths).is_subset(&texts(block.paths_of(now))) || !texts(&base.depends_on).is_subset(&texts(&block.depends_on)) {
+            if !moved && (!texts(paths).is_subset(&texts(block.paths_of(now))) || !texts(&base.depends_on).is_subset(&texts(&block.depends_on))) {
                 add("a path or a dependency of the behavior is gone".to_string());
             }
             if now.risk < was.risk {
@@ -516,18 +516,18 @@ impl Input<'_> {
                 add("a criterion is gone".to_string());
             }
             for check in &was.checks {
-                for file in self.rewritten(changed, &check.expect) {
+                for file in self.rewritten(changed, &check.expect).into_iter().filter(|file| !(moved && any_match(paths, &join("", file)))) {
                     add(format!("the expected file {file} of check {} is edited or deleted", check.id));
                 }
                 match now.checks.iter().find(|c| c.id == check.id) {
                     None => add(format!("check {} is absent", check.id)),
-                    Some(is) if !is.keeps(check) => add(format!("check {} is different", check.id)),
+                    Some(is) if !(if moved { is.keeps_moved(check) } else { is.keeps(check) }) => add(format!("check {} is different", check.id)),
                     Some(_) => {}
                 }
             }
             let when = |b: &Behavior| b.e2e.as_ref().and_then(|rule| rule.when.as_deref()).map(texts);
             let narrowed = match (when(was), when(now)) {
-                (Some(old), Some(new)) => !old.is_subset(&new),
+                (Some(old), Some(new)) => !moved && !old.is_subset(&new),
                 (Some(_), None) => true,
                 (None, Some(_)) => was.risk == Some(Risk::High),
                 (None, None) => false,

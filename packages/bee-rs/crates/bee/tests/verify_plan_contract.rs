@@ -56,16 +56,20 @@ impl Project {
     }
 
     fn plan(&self, args: &[&str]) -> Value {
+        self.verify("impact", args)
+    }
+
+    fn verify(&self, verb: &str, args: &[&str]) -> Value {
         let out = Command::new(env!("CARGO_BIN_EXE_bee"))
-            .args(["verify", "impact", "--json"])
+            .args(["verify", verb, "--json"])
             .args(args)
             .current_dir(&self.root)
             .env("HOME", self.root.parent().unwrap())
             .env("BEEHIVE_CONFIG_DIR", self.root.parent().unwrap().join("config"))
             .output()
             .unwrap();
-        assert!(out.status.success(), "{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
-        serde_json::from_slice(&out.stdout).unwrap()
+        let said = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{said}"))
     }
 }
 
@@ -99,6 +103,47 @@ fn a_folder_that_moves_with_its_page_keeps_no_duty_of_the_base() {
     assert_eq!(names(&plan, "planned"), ["value -"], "{plan}");
     assert_eq!(plan["planned"][0]["run"], "cat packages/gateway/send.js");
     assert!(gaps(&plan).is_empty(), "{plan}");
+}
+
+#[test]
+fn a_moved_behavior_that_keeps_its_id_keeps_its_expectations() {
+    let sent = |folder: &str, expect: Value| {
+        let mut sent = check("value", &format!("cat {folder}/value.json"));
+        sent["expect"] = expect;
+        sent
+    };
+    let shown = |folder: &str| {
+        let mut shown = check("list", &format!("cat {folder}/list.txt"));
+        shown["expect"] = json!([{"same_as": format!("{folder}/list.txt")}]);
+        shown
+    };
+    let full = json!([{"json": "/n", "equals": 1}, {"contains": "ok"}]);
+    let value = |folder: &str| sent(folder, full.clone());
+    let moved = "packages/gateway";
+    let cases = [
+        (vec![value(moved), shown(moved)], "verified", None),
+        (vec![sent(moved, json!([{"json": "/n", "equals": 2}, {"contains": "ok"}])), shown(moved)], "", Some("check value is different")),
+        (vec![sent(moved, json!([{"json": "/n", "equals": 1}])), shown(moved)], "", Some("check value is different")),
+        (vec![value(moved)], "", Some("check list is absent")),
+    ];
+    for (checks, conclusion, lost) in cases {
+        let project = Project::new();
+        project.write("packages/api/value.json", r#"{"n":1,"said":"ok"}"#);
+        project.write("packages/api/list.txt", "one\n");
+        project.map("packages/api", vec![value("packages/api"), shown("packages/api")]);
+        project.branch();
+        project.git(&["mv", "packages/api", moved]);
+        project.map(moved, checks);
+        project.commit();
+
+        let plan = project.plan(&["--stage", "affected"]);
+        let found: Vec<&str> = plan["map"]["gaps"].as_array().unwrap().iter().filter(|g| g["kind"] == "map_weakened").map(|g| g["detail"].as_str().unwrap()).collect();
+        assert_eq!(found, lost.into_iter().collect::<Vec<_>>(), "{plan}");
+        if lost.is_none() {
+            let run = project.verify("affected", &["--base", "main", "--with-full-tests", "no test map"]);
+            assert_eq!(run["conclusion"], conclusion, "{run}");
+        }
+    }
 }
 
 #[test]
