@@ -12,10 +12,10 @@ bee:
   decisions: [swelsp-navigation D1-D15 (docs/history/swelsp-navigation/CONTEXT.md), d7871ef2 (contract code-nav-v35)]
   sources: [docs/history/swelsp-navigation/CONTEXT.md, docs/history/swelsp-navigation/PRD.md, docs/history/swelsp-navigation/survey.md]
   authoritative_for: "code-navigation: the contract of bee nav, its trust boundary and what its answers prove"
-  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
+  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
   owns.skills: []
-  owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs]
-  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs]
+  owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs]
 ---
 
 # Code navigation — bee nav
@@ -150,6 +150,37 @@ without rustup.
 - An `impl` block is a container of names and no symbol of its own, else the
   name of each type would be `ambiguous`.
 
+## Go: what gopls and the go command do by themselves
+
+Seen with gopls v0.25.0 and go 1.27.4.
+
+- In workspace mode the go command writes a missing sum into `go.work.sum`.
+  The server therefore gets a copy of `go.work`, with absolute paths, in the
+  backend folder. A `vendor` folder beside `go.work` needs no sum and is only
+  found from the real file, so that case keeps it.
+- `GOWORK` is always set, to one listed file or to `off`, so a `go.work` above
+  the root or one that git ignores is never read. One `go.work` is used: the one
+  at the root, else the only one. With another one the answer is `partial`.
+- Without a shared `go.work`, one references request does not give the uses in
+  another module, also with `replace`. The definition request from that use
+  leads back, so Bee asks it at each match that references did not give.
+- A references request on a method also gives calls through an interface of
+  the same view, but not of another module. A match that leads to an interface
+  method, to nothing that the outline names, or out of the root stays
+  unconfirmed for a method.
+- A definition or references request in a file that no package holds, such as
+  one behind a build tag, is an error. It counts as no answer for such a file
+  only; for a loaded file it stays a failure.
+- The loaded files come from `go list`. One required module that is not in the
+  module cache fails the whole list, so every answer in that module graph is
+  `partial` with `not_loaded`, although gopls still gives some uses.
+- `gopls version` alone leaves a telemetry helper in its own process group,
+  which a stop of the backend does not reach. The mode file in the `HOME` of
+  the backend folder prevents it. The build cache, the gopls cache and the
+  import index of gopls live in that folder too.
+- A go command creates a lock file in its module cache. When the cache of the
+  user is absent or empty, the backend folder gets one instead.
+
 ## The backend
 
 - One backend serves one real worktree root, one language group, one set of
@@ -186,8 +217,9 @@ run costs the agent a turn.
 
 ## Known limits
 
-- TypeScript, JavaScript, Python and Rust. Go, Vue, Svelte and other languages
+- TypeScript, JavaScript, Python, Rust and Go. Vue, Svelte and other languages
   give `unsupported`.
+- Go files behind an inactive build tag or with `import "C"` are not loaded.
 - Rust names that a macro or a build script makes are not seen.
 - Python names that `getattr`, `importlib` or an assignment makes are not
   followed. A string that holds the name gives `partial`.

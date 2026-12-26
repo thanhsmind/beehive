@@ -265,6 +265,9 @@ class Script:
     def load_state(self, upstream, names):
         return None
 
+    def guarded(self, name, call):
+        return call()
+
 
 class Python:
     language = "python"
@@ -331,6 +334,9 @@ class Python:
 
     def load_state(self, upstream, names):
         return None
+
+    def guarded(self, name, call):
+        return call()
 
 
 SYSROOT_NOTICE = re.compile(r"Workspace `[^`\n]*` has sysroot errors: .*?try installing `rust-src`[^\n]*", re.DOTALL)
@@ -503,7 +509,197 @@ class Rust(Python):
         return {"reduced": reduced, "orphans": orphans, "detail": (self.refused + [notice])[0][:400]}
 
 
-GROUPS = {"script": Script, "python": Python, "rust": Rust}
+class Go(Python):
+    language = "go"
+    ids = {".go": "go"}
+    skipped = (".git", "node_modules")
+
+    def __init__(self):
+        self.refused = []
+        self.modules = []
+        self.folders = []
+        self.listing = None
+        self.loading = set()
+        self.ended = 0
+        self.last = 0.0
+        self.guard = threading.Lock()
+
+    def check(self, config):
+        for key in ("gopls", "go"):
+            if not os.path.isfile(config[key]):
+                raise Fail("backend_incompatible", f"{key} is not a file")
+
+    def printed(self, program):
+        out = subprocess.run([program, "version"], capture_output=True, text=True)
+        return out.stdout.strip() if out.returncode == 0 else None
+
+    def workspace(self, config, modules):
+        root = config["root"]
+        works = sorted(name for name in config["manifests"] if os.path.basename(name) == "go.work")
+        chosen = "go.work" if "go.work" in works else works[0] if len(works) == 1 else None
+        self.refused += [f"{name} is not the workspace that Bee loads" for name in works if name != chosen]
+        os.environ["GOWORK"] = "off"
+        if chosen is None:
+            return None, set()
+        work = os.path.join(root, chosen)
+        above = os.path.dirname(work)
+
+        def resolve(path):
+            return os.path.normpath(os.path.join(above, path))
+
+        def quoted(*words):
+            return " ".join(json.dumps(word, ensure_ascii=False) for word in words if word)
+
+        command = [config["go"], "work", "edit", "-json", work]
+        try:
+            out = subprocess.run(command, cwd=config["folder"], capture_output=True, text=True, timeout=config["start_secs"])
+            held = json.loads(out.stdout)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            self.refused.append(f"{chosen} cannot be read")
+            return None, set()
+        uses = [resolve(entry["DiskPath"]) for entry in held.get("Use") or []]
+        used = [folder for folder in uses if folder in modules]
+        self.refused += [f"{chosen} uses {folder}, which has no listed go.mod" for folder in uses if folder not in modules]
+        if len(used) == len(uses) and os.path.isfile(os.path.join(above, "vendor", "modules.txt")):
+            os.environ["GOWORK"] = work
+            return above, set(used)
+        lines = [f"go {held['Go']}"] if held.get("Go") else []
+        lines += [f"godebug {entry['Key']}={entry['Value']}" for entry in held.get("Godebug") or []]
+        lines += [f"use {quoted(folder)}" for folder in used]
+        for entry in held.get("Replace") or []:
+            old, new = entry["Old"], entry["New"]
+            target = new["Path"] if new.get("Version") else resolve(new["Path"])
+            lines.append(f"replace {quoted(old['Path'], old.get('Version'))} => {quoted(target, new.get('Version'))}")
+        copy = os.path.join(config["folder"], "work")
+        os.makedirs(copy, mode=0o700, exist_ok=True)
+        with open(os.path.join(copy, "go.work"), "w") as handle:
+            handle.write("\n".join(lines) + "\n")
+        sums = os.path.join(copy, "go.work.sum")
+        if os.path.lexists(sums):
+            os.unlink(sums)
+        if f"{chosen}.sum" in config["manifests"] and os.path.isfile(f"{work}.sum"):
+            with open(f"{work}.sum", "rb") as source, open(sums, "wb") as handle:
+                handle.write(source.read(FILE_LIMIT))
+        os.environ["GOWORK"] = os.path.join(copy, "go.work")
+        return above, set(used)
+
+    def install(self, config):
+        from pathlib import Path
+
+        from solidlsp import ls_process
+        from solidlsp.language_servers import gopls
+
+        root = self.root = config["root"]
+        self.go = config["go"]
+        modules = sorted({os.path.dirname(os.path.join(root, name)) for name in config["manifests"] if os.path.basename(name) == "go.mod"})
+        above, used = self.workspace(config, set(modules))
+        self.modules = [(folder, os.environ["GOWORK"] if folder in used else "off") for folder in modules]
+        self.folders = ([above] if used else []) + [folder for folder in modules if folder not in used] or [root]
+        adapter = need(gopls, "Gopls")
+        for name in ("_setup_runtime_dependency", "_get_go_version", "_get_gopls_version", "is_reference_file"):
+            need(adapter, name)
+        initialize_params = need(adapter, "_get_initialize_params")
+        launch = need(gopls, "ProcessLaunchInfo")
+        gopls.ProcessLaunchInfo = lambda cmd, **rest: launch(cmd=[config["gopls"]], **rest)
+        adapter._get_go_version = staticmethod(lambda: self.printed(config["go"]))
+        adapter._get_gopls_version = staticmethod(lambda: self.printed(config["gopls"]))
+        adapter.is_reference_file = lambda server, name: os.path.join(root, name) in self.listed_files()[0]
+
+        def params(server, path):
+            value = dict(initialize_params(server, path))
+            value["workspaceFolders"] = [{"uri": Path(folder).as_uri(), "name": os.path.basename(folder)} for folder in self.folders]
+            value["capabilities"] = dict(value["capabilities"], window={"workDoneProgress": True})
+            return value
+
+        adapter._get_initialize_params = params
+        process = need(ls_process, "LanguageServerProcess")
+        register = need(process, "on_notification")
+        answer = need(process, "on_request")
+        group = self
+
+        def watched(server, method, callback):
+            if method != "$/progress":
+                return register(server, method, callback)
+            answer(server, "window/workDoneProgress/create", lambda _: None)
+
+            def reported(message):
+                group.progress(message)
+                return callback(message)
+
+            return register(server, method, reported)
+
+        process.on_notification = watched
+
+    def progress(self, message):
+        token, value = message.get("token"), message.get("value") or {}
+        with self.guard:
+            if value.get("kind") == "begin" and value.get("title") == "Setting up workspace":
+                self.loading.add(token)
+            elif value.get("kind") == "end" and token in self.loading:
+                self.loading.discard(token)
+                self.ended += 1
+            self.last = time.monotonic()
+
+    def wait_load(self, deadline, seen):
+        began = time.monotonic()
+        while True:
+            now = time.monotonic()
+            with self.guard:
+                silent = not self.ended and now - began > 5
+                settled = self.ended >= len(self.folders) or (self.ended and now - self.last > 2)
+                if not self.loading and (settled or silent):
+                    break
+            if now > deadline:
+                raise Fail("backend_failed", "the server did not report the end of its load")
+            seen()
+            time.sleep(0.05)
+        self.listed_files()
+
+    def changed(self, upstream, limit):
+        self.listing = None
+
+    def listed_files(self):
+        if self.listing is not None:
+            return self.listing
+        found, problems = set(), []
+        fields = "-json=Dir,GoFiles,TestGoFiles,XTestGoFiles,Error,DepsErrors"
+        for folder, work in self.modules:
+            command = [self.go, "list", "-e", "-deps", "-test", fields, "./..."]
+            out = subprocess.run(command, cwd=folder, env=dict(os.environ, GOWORK=work), capture_output=True, text=True, timeout=60)
+            if out.returncode:
+                problems.append(f"go list failed in {folder}: {out.stderr.strip()}")
+            decoder, at = json.JSONDecoder(), 0
+            text = out.stdout.strip()
+            while at < len(text):
+                package, at = decoder.raw_decode(text, at)
+                while at < len(text) and text[at].isspace():
+                    at += 1
+                for key in ("GoFiles", "TestGoFiles", "XTestGoFiles"):
+                    found.update(os.path.join(package.get("Dir", ""), name) for name in package.get(key) or [])
+                problem = package.get("Error") or next(iter(package.get("DepsErrors") or []), None)
+                if problem:
+                    problems.append(str(problem.get("Err", "")))
+        self.listing = found, problems
+        return self.listing
+
+    def guarded(self, name, call):
+        try:
+            return call()
+        except Exception:
+            if os.path.join(self.root, name) in self.listed_files()[0]:
+                raise
+            return None
+
+    def load_state(self, upstream, names):
+        found, problems = self.listed_files()
+        orphans = [
+            name for name in names if os.path.join(self.root, name) not in found and "vendor" not in name.split("/")[:-1]
+        ]
+        problems = self.refused + problems
+        return {"reduced": bool(problems), "orphans": orphans, "detail": (problems + [""])[0][:400]}
+
+
+GROUPS = {"script": Script, "python": Python, "rust": Rust, "go": Go}
 
 
 class Upstream:
@@ -634,13 +830,13 @@ class Upstream:
                     answer["raw"] = send.document_symbol({"textDocument": {"uri": self.uri(relative)}})
             elif operation == "definition":
                 answer["raw"] = [
-                    send.definition(dict(target, position={"line": line, "character": character}))
+                    self.group.guarded(at, lambda: send.definition(dict(target, position={"line": line, "character": character})))
                     for line, character in request["positions"]
                 ]
             else:
                 target["position"] = {"line": request["line"], "character": request["character"]}
                 target["context"] = {"includeDeclaration": False}
-                answer["raw"] = send.references(target)
+                answer["raw"] = self.group.guarded(at, lambda: send.references(target))
                 if request.get("projects"):
                     answer["loaded"] = self.loaded([name for name in names if self.uri(name) in opened])
             if "load" in request:

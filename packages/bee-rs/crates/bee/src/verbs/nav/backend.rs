@@ -187,7 +187,16 @@ fn key(root: &str, programs: &Programs) -> String {
 
 fn private_path(folder: &Path, programs: &Programs) -> Result<(), Reason> {
     let spec = programs.group.spec();
-    private_directory(&folder.join("home"))?;
+    let home = folder.join("home");
+    private_directory(&home)?;
+    for (name, text) in spec.home_files {
+        let file = home.join(name);
+        if std::fs::read_to_string(&file).is_ok_and(|held| held == *text) {
+            continue;
+        }
+        let parent = file.parent().ok_or(Reason::RuntimeUnusable)?;
+        std::fs::create_dir_all(parent).and_then(|()| std::fs::write(&file, text)).map_err(|_| Reason::RuntimeUnusable)?;
+    }
     if !spec.private_path {
         return Ok(());
     }
@@ -823,7 +832,7 @@ impl<'a> Client<'a> {
         for name in names {
             let file = self.load(name)?;
             let raw = value["outlines"].get(name).ok_or(Reason::BackendFailed)?;
-            found.insert(name.clone(), overview::outline(raw, &file.content.text, self.unit, self.reader.container())?);
+            found.insert(name.clone(), overview::outline(raw, &file.content.text, self.unit, (self.reader.container(), self.reader.member()))?);
         }
         Ok(found)
     }

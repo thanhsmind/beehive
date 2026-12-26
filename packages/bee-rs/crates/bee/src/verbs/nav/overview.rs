@@ -49,8 +49,13 @@ const OBJECT: u64 = 19;
 
 pub(crate) type Container = fn(&str) -> Option<&str>;
 
+pub(crate) type Member = fn(&str) -> Option<(&str, &str)>;
+
+const METHOD: u64 = 6;
+
 struct Walk<'a> {
     container: Container,
+    member: Member,
     source: Source<'a>,
     unit: Unit,
     symbols: Vec<Symbol>,
@@ -89,7 +94,12 @@ impl Walk<'_> {
         }
         ordered.sort_by_key(|(start, end, _)| (*start, *end));
         for (start, end, node) in ordered {
-            let name = node["name"].as_str().unwrap_or_default();
+            let written = node["name"].as_str().unwrap_or_default();
+            let method = node.get("kind").and_then(Value::as_u64) == Some(METHOD);
+            let (receiver, name) = match method.then(|| (self.member)(written)).flatten() {
+                Some((receiver, own)) => (Some(receiver), own),
+                None => (None, written),
+            };
             let children = node.get("children").unwrap_or(&Value::Null);
             if unnamed(name) {
                 self.unnamed += 1;
@@ -112,6 +122,8 @@ impl Walk<'_> {
                 self.mismatch = true;
                 continue;
             };
+            let outer = parents.len();
+            parents.extend(receiver.map(str::to_string));
             parents.push(name.to_string());
             self.symbols.push(Symbol {
                 path: parents.join("."),
@@ -125,7 +137,7 @@ impl Walk<'_> {
                 to: end,
             });
             self.visit(children, parents)?;
-            parents.pop();
+            parents.truncate(outer);
         }
         Ok(())
     }
@@ -137,11 +149,11 @@ pub(crate) struct Outline {
     pub(crate) mismatch: bool,
 }
 
-pub(crate) fn outline(raw: &Value, text: &str, unit: Unit, container: Container) -> Result<Outline, Reason> {
+pub(crate) fn outline(raw: &Value, text: &str, unit: Unit, (container, member): (Container, Member)) -> Result<Outline, Reason> {
     if !raw.is_array() && !raw.is_null() {
         return Err(Reason::BackendFailed);
     }
-    let mut walk = Walk { container, source: Source::new(text), unit, symbols: Vec::new(), unnamed: 0, mismatch: false };
+    let mut walk = Walk { container, member, source: Source::new(text), unit, symbols: Vec::new(), unnamed: 0, mismatch: false };
     walk.visit(raw, &mut Vec::new())?;
     Ok(Outline { symbols: walk.symbols, unnamed: walk.unnamed, mismatch: walk.mismatch })
 }

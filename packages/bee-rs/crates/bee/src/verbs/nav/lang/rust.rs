@@ -40,6 +40,7 @@ pub(super) const SPEC: Spec = Spec {
     search_path,
     private_path: true,
     environment,
+    home_files: &[],
     outline_search: r"^\s*(pub(\([^)]*\))?\s+)?(async\s+)?(unsafe\s+)?(fn|struct|enum|trait|impl|type|const|static|mod)\b",
     #[cfg(unix)]
     reader: Some(&reading::Rust),

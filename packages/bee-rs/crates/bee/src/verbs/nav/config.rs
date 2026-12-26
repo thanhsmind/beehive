@@ -149,7 +149,7 @@ pub(crate) struct Refused {
 
 impl Refused {
     pub(crate) fn note(&self, group: Group) -> Option<String> {
-        let word = group.word();
+        let word = group.spec().languages.iter().map(|(language, _)| *language).collect::<Vec<_>>().join(", ");
         let key = self.key?;
         Some(match self.reason {
             Reason::BackendNotConfigured => format!("{word}: code_nav.backend.{key} is not set in the global config"),

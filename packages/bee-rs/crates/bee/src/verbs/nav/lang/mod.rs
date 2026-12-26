@@ -13,7 +13,7 @@ use super::references::Confirmed;
 #[cfg(unix)]
 use super::model::{Gap, Reason};
 #[cfg(unix)]
-use super::overview::Container;
+use super::overview::{Container, Member};
 #[cfg(unix)]
 use super::text::{Region, Use};
 #[cfg(unix)]
@@ -59,6 +59,7 @@ pub(crate) struct Spec {
     pub(crate) search_path: fn(&Path, &[(&'static str, &Path)]) -> OsString,
     pub(crate) private_path: bool,
     pub(crate) environment: fn(&Path) -> Vec<(&'static str, OsString)>,
+    pub(crate) home_files: &'static [(&'static str, &'static str)],
     pub(crate) outline_search: &'static str,
     #[cfg(unix)]
     pub(crate) reader: Option<&'static dyn Language>,
@@ -115,6 +116,10 @@ pub(crate) trait Language: Sync {
     }
 
     fn container(&self) -> Container {
+        |_| None
+    }
+
+    fn member(&self) -> Member {
         |_| None
     }
 
@@ -225,6 +230,7 @@ mod script_spec {
         search_path,
         private_path: false,
         environment,
+        home_files: &[],
         outline_search: r"^\s*(export\s+)?(default\s+)?(declare\s+)?(async\s+)?(abstract\s+)?(function|class|interface|type|enum|const|let)\b",
         #[cfg(unix)]
         reader: Some(&super::script::Reading),

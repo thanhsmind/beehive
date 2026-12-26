@@ -22,6 +22,7 @@ pub(super) const SPEC: Spec = Spec {
     search_path,
     private_path: true,
     environment,
+    home_files: &[],
     outline_search: r"^\s*(async\s+)?(def|class)\b",
     #[cfg(unix)]
     reader: Some(&reading::Python),
