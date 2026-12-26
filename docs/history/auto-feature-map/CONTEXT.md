@@ -61,7 +61,7 @@ A cell with a code file and no proposal still gets a draft. A cell with the role
 
 - **Page.** The first rule that fits: (1) `map.feature`; (2) the page that a file of the cell hits directly, the one with the most hits; (3) the page that it hits as a dependency or a consumer, when a word of the title of the page is in the cell; (4) a new page with the slug of the bee feature. When that name exists with paths in another package, the new name gets the name of its package in front. The result names the rule.
 - **Behavior.** The ids of `map.behaviors`, else the slug of the title of the cell. The slug maps letters with marks to ASCII; an empty slug becomes the cell id.
-- **Criteria.** The key of a line is `<bee feature>/<cell>#<n>`. The same key from the same approved cell replaces its line. One line for each `must_haves.truths`: `<bee feature>/<cell>#<n>: <text>`, else the title. With more than one behavior in `map.behaviors`, a behavior with its own `criteria` keeps them, and each truth that no behavior names goes to the first one.
+- **Criteria.** The key of a line is `<bee feature>/<cell>#<n>`. The same key from the same approved cell replaces its line in the page. When the base of the merge already has that key with another text, affected still wants a decision. One line for each `must_haves.truths`: `<bee feature>/<cell>#<n>: <text>`, else the title. With more than one behavior in `map.behaviors`, a behavior with its own `criteria` keeps them, and each truth that no behavior names goes to the first one.
 - **Paths.** The code files of the cell, at the cap the code files that changed. A new page takes them as page `paths`. A new behavior on an existing page takes those that no glob of the page matches, else all of them, as its own `paths`. An existing behavior gets only code files that no glob of the page matches.
 - A field that nobody gave stays out. The gap names it.
 
@@ -78,7 +78,7 @@ A cell with a code file and no proposal still gets a draft. A cell with the role
 
 ### Outward commands
 
-A `run` or `ready` with `git push`, a write of `gh`, a publish of a package or an image, `sudo`, `ssh`, `scp`, `kubectl`, `terraform apply`, `helm`, or a cloud CLI is `run_refused`. The scan follows the scripts of the cost scan. A proposal with it is written without that check, and the result names it. In a plan of any stage such a check is `missing` with `run_refused` and does not start, when the base does not have the same check. A check that the base has stays as it is, so an upgrade changes no verdict. An item of `verify.required` in the config is the choice of the owner and is not in this rule.
+A `run` or `ready` with `git push`, a write of `gh`, a publish of a package or an image, `sudo`, `ssh`, `scp`, `kubectl`, `terraform apply`, `helm`, or a cloud CLI is `run_refused`. The scan follows the scripts of the cost scan. A proposal with it is written without that check, and the result names it. In a plan of any stage such a check is `missing` with `run_refused` and does not start, when a base can be read and it does not have the same check. A check that the base has stays as it is, so an upgrade changes no verdict. An item of `verify.required` in the config is the choice of the owner and is not in this rule.
 
 ### Command `bee verify map`
 
@@ -98,7 +98,7 @@ Result `bee-map/1`: `{schema, event, project, write, baseline:{commit,source,lim
 
 ### Write
 
-Bee takes the store lock `feature-map` of the tree, reads again, compares the bytes with those of the plan, and merges again when they differ. It writes the page, then the index, then renders through the function of `onboard --verify-only --apply`. In a linked worktree it leaves the render to the merge. Each file is written by a rename. When one write fails, bee puts back the bytes of each file that this run wrote. After a kill, the next `--apply` completes the index and the render from the source. Bee writes only regular files below `.bee/verify/verify-app/` and its two rendered copies, never through a link. The render never calls the map code.
+Bee takes the store lock `feature-map` of the tree, reads again, compares the bytes with those of the plan, and merges again when they differ. It writes the page, then the index, then renders through the function of `onboard --verify-only --apply`. In a linked worktree it leaves the render to the merge. In a main checkout the commit of the cap also holds the rendered copies that git does not ignore. Each file is written by a rename. When one write fails, bee puts back the bytes of each file that this run wrote. After a kill, the next `--apply` completes the index and the render from the source. Bee writes only regular files below `.bee/verify/verify-app/` and its two rendered copies, never through a link. The render never calls the map code.
 
 ### Onboarding
 
@@ -128,8 +128,8 @@ After a good cap or finish of a code cell, bee applies the draft with the change
 
 ### Merge and close
 
-- When `git merge` stops, and each conflict is in `.bee/verify/verify-app/`, its rendered copies or `.bee/onboarding.json`, bee merges the pages by ID and field from the three versions, joins the added list lines of the index and of the page, renders, takes the `onboarding.json` of main and continues. When a business field or other prose differs, or another file is in conflict, it aborts as before and names both values.
-- A merge that brings a changed map renders it in main as a part of its commit.
+- When `git merge` stops, and each conflict is in `.bee/verify/verify-app/`, its rendered copies or `.bee/onboarding.json`, bee merges the pages by ID and field from the three versions (an absent base counts as empty), joins the added list lines of the index and of the page, renders, takes the `onboarding.json` of main and continues. When a business field or other prose differs, or another file is in conflict, it aborts as before and names both values.
+- A merge that brings a changed map renders it in main as a part of its commit, staged before the merge writes its tree.
 - An untracked map file in main that the branch also writes goes into the bookkeeping commit before the merge, so the seed of an onboarding does not stop it.
 - `bee close` compares the map with the merged tree and prints the state of the behaviors of the feature. Open map work goes into the deferred queue with the kind `scribe`, one row for one feature. This does not block a close.
 
