@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-6 then judges again.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-6 then judges again.
 
 ## Role assignments
 
@@ -220,7 +220,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
 | snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
 | snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
 | snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-9 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
@@ -234,6 +234,8 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-17 | Read each verify record that a proof names, at the cap and at the close | packages/bee-rs/crates/bee/src/verbs/cells/*, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/verbs/drivers/proof_pointers.rs | snav-16 | A green:live proof that names a rejected, unverified or self-approved verify record is refused at the cap, however the proof names it | contract cases and matrix run |
 | snav-18 | Compare each acceptance and each merge with the trusted base of the target branch | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-17 | A verdict, an affected run and the enforce door hold each duty of the trusted base of main, whatever base a caller or a late lock gives | contract cases and matrix run |
 | snav-19 | Take the pressure to reach verified out of the prompts, skills, guides and hints | packages/bee/*, skills/*, .claude/skills/* | snav-18 | No text of bee tells an agent to write an approval or a decision for the owner, or to close each gap | contract cases and matrix run |
+| snav-20 | Compare with the default branch also when the main checkout stands on another branch | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/trust.rs, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-19 | Whatever branch the main checkout stands on, the verdict, affected and the enforce door hold each duty of the default branch | contract cases and matrix run |
+| snav-21 | Let no decision that an agent can write close a map gap or end a duty | packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/cells/duties.rs, packages/bee-rs/crates/bee/src/verbs/cells/* | snav-19 | No decision row, by hand, by the cap or old, closes a gap, ends a duty or helps a result to verified | contract cases and matrix run |
 
 ```json
 [
@@ -670,7 +672,9 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "snav-16",
    "snav-17",
    "snav-18",
-   "snav-19"
+   "snav-19",
+   "snav-20",
+   "snav-21"
   ],
   "decisions": [
    "D12"
@@ -1720,6 +1724,179 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "snav-20",
+  "feature": "swelsp-navigation",
+  "title": "Compare with the default branch also when the main checkout stands on another branch",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-19"
+  ],
+  "decisions": [
+   "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+   "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+   "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/*",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+   "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+   "docs/config-reference.md",
+   "docs/history/harness-v32/CONTEXT.md",
+   "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+   "docs/knowledge/areas/workflow-state/*",
+   "expertise/*",
+   ".bee/expertise/*"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/harness-v32/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+   "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Point 1 of contract:trusted-target says that bee always compares with the trusted base of main too. Gap, read in the code of 53c712d15 and not yet run: verdict/trusted.rs `of` returns only the merge bases with HEAD of the main checkout when that HEAD does not hold the candidate. Case: the main checkout stands on a branch X that is not the default branch and that made the map weaker; the candidate is a worktree that starts from X and breaks the code. (1) First run this case with the program of the present commit in a small project with acceptance.mode enforce: affected, verdict, merge door. Write the exact result in the report. When it is no fault, stop, change no code and report the evidence. (2) When it is a fault, repair it: the trusted bases are the merge bases with the present target joined, always, with the merge bases with the default branch (default_branch() and from_default() as they are: local ref first, then origin). One commit counts one time. When the target is the default branch nothing changes. When the default branch already holds the candidate, use what the present rule for a candidate in the target uses; a recorded base counts there only when its row names the default branch as the target. When bee finds no default branch, or none of these gives a base of it, the result is `unverified` with the reason target_unreadable, and the text says that the base of the default branch is missing and what a person can do; it is never `rejected` for this alone, and the base of X alone never gives `verified`. (3) The merge door judges by the same rule as the merge into X is about to happen. (4) Correct the text of verdict-protocol.md that calls the old way an intention, and each other text that says how the base is found; the guide copy is byte-equal. Must still work, one case each: main checkout on main with a worktree; main ahead of the branch; one checkout on a feature branch with a local main and no remote; X that is right and only ahead of main stays able to reach `verified`; detached main checkout. Say in the report what comes out for a project whose only branch has another name than main or master and has no origin/HEAD. Tests, red before the repair: the weak X by verdict and by the enforce door; no default branch gives unverified with the reason; a right X gives verified. Scratch only in one new folder of /tmp, small. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix. Then one run each of the test files that you changed, repository_text_rules, clippy with -D warnings, release build; repeat only what failed. What did not run is missing, not passed. Another cell changes other files of this worktree at the same time: stay in your files, commit path-scoped, and when the build breaks in a file of the other cell, wait a minute and build again. Do not touch: whether a token names the new check command (open with the owner, do not infer an answer), old decision or verdict rows, hooks, guards, UAT, gates, config, scripts/release-blocks.txt, q-52, the worktree of v3.4. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "When the main checkout stands on a weak branch, bee compares a build with that branch only.",
+   "out_of_scope": [
+    "tokens and decisions (snav-21)",
+    "a new way to choose the target",
+    "a change of a mode, config or right"
+   ],
+   "truths": [
+    "Whatever branch the main checkout stands on, the verdict, affected and the enforce door hold each duty of the default branch",
+    "Without a base of the default branch the result is unverified and names the reason"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No duty of the present target is lost",
+    "No failure becomes a pass",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "snav-21",
+  "feature": "swelsp-navigation",
+  "title": "Let no decision that an agent can write close a map gap or end a duty",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-19"
+  ],
+  "decisions": [
+   "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+   "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/verify/*",
+   "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/*",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract/*",
+   "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+   "docs/config-reference.md",
+   "docs/history/auto-feature-map/CONTEXT.md",
+   "docs/knowledge/areas/verify-pipeline/feature-map-lifecycle.md",
+   "docs/knowledge/areas/verify-pipeline/index.md",
+   "docs/knowledge/areas/decision-memory/*",
+   "packages/bee/*",
+   "expertise/*",
+   ".bee/expertise/*"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/auto-feature-map/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/verify/decided.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/edit.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Point 2 of contract:trusted-target says that only a confirmation from a channel that an agent cannot write, bound to scope, difference, base and commit, counts, and that bee has none now. verify/decided.rs `named` takes each token of an active decision of both stores and does not ask who wrote it, and cells/duties.rs log_decided writes such a token by itself at the cap. So a decision of an agent still closes `map_weakened` and `request_missing` and ends a duty of main. This is no conflict with D6, D7 and contract:verify-v34 (80c90b92): they say that a duty ends ONLY by a decision with the token, which stays a needed condition; the later decision of the owner adds which channel counts. Repair. (1) No row of the decision log, new or old, whoever is its source or author, closes a gap, ends a duty, lets a behavior retire or takes a base check out of the plan, in plan, affected, full, cap, close, upkeep, overview and merge. Do it at one place: what the planner and the open requests get as confirmed tokens is empty until a real channel exists; take out dead parameters rather than add a switch, a flag or a config key. (2) A behavior that the base itself, thus also main, already holds as `deprecated:` is ended by the base: no decision is needed for it and no duty comes back after a merge. A behavior that only the candidate marks as deprecated stays a duty. (3) The log stays: `bee decisions log` and log_decided still write, and a covered token may still let `bee verify map` WRITE the changed page, because a page proves nothing while the duty of main stays. Say plainly in the action and at the cap that this is a note and that the acceptance stays unverified. No old row is changed or removed. (4) Texts: a `next` or hint that offers `bee decisions log` as the way to close a gap says instead what is different, that the log is a note, that only the owner confirms and bee has no channel for it now, and that the work may end as unverified with the list of what is missing. Hold the text rules of snav-19: a refused form there must stay refused. (5) Write the new reading into D6, D7 and the contract part of docs/history/auto-feature-map/CONTEXT.md beside the present words, and into the knowledge page; name the consequence: in the mode enforce the merge door of bee takes no weaker map until a channel exists, and after main itself holds the change nothing is open. Tests that proved a decision closes a gap (verify_plan_contract near lines 472, 619 to 624, 705 to 711 and 757, and the others that you find) now prove that it does not; list each changed test with before and after, and make no other expectation softer. New tests, red before the repair: a decision logged by hand with the exact token; a token that the cap wrote by itself; an old row in the main store; each leaves the gap open, the base check planned and the result not verified; the page is still written; a behavior that is deprecated in main asks for nothing. When you find a real contradiction that needs the owner, name the two exact sentences and the effect, leave the block in place and stop that point. Scratch only in one new folder of /tmp, small. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix. Then one run each of the test files that you changed, repository_text_rules, clippy with -D warnings, release build; repeat only what failed. What did not run is missing, not passed. Another cell changes other files of this worktree at the same time: stay in your files, commit path-scoped, and when the build breaks in a file of the other cell, wait a minute and build again. Do not touch: whether a token names the new check command (open with the owner, do not infer an answer), old decision or verdict rows, hooks, guards, UAT, gates, config, scripts/release-blocks.txt, q-52, the worktree of v3.4. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "An agent can write a decision, so an agent can close the loss of a duty of main by itself.",
+   "out_of_scope": [
+    "how a base is found (snav-20)",
+    "a channel for a real approval",
+    "whether a token names the check command",
+    "the text of old rows"
+   ],
+   "truths": [
+    "No decision row, by hand, by the cap or old, closes a gap, ends a duty or helps a result to verified",
+    "The log and the write of the page still work and say that they are no approval",
+    "A behavior that main already ended asks for nothing"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/verify/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "D6 and D7 keep each duty",
+    "No old row is changed",
+    "No failure becomes a pass",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract",
   "trace": {
    "worker": null,
    "outcome": null,
