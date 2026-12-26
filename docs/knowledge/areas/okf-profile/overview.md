@@ -2,7 +2,7 @@
 type: bee.area
 title: "Bee OKF Profile — purpose, entry points, and actors"
 description: "Why bee closes OKF v0.1's deliberate permissiveness with a profile of its own, which verbs enter it, who is bound by it, and what it does not yet answer."
-timestamp: 2026-07-22
+timestamp: 2026-12-26
 bee:
   id: okf-profile-overview
   lifecycle: active
@@ -122,7 +122,10 @@ the job dispatches that item's `invoke` text (`/bee-knowledge-upkeep` or
 
 The verb is read-only (upkeep-due-signal D1, D2). A run clears its own signal by ending with a
 `knowledge-upkeep` or `verify-upkeep` audit row (D3); the reasons that make each
-kind due are upkeep-due-signal D4 (knowledge) and upkeep-due-signal D5 (verify). bee gives the signal and owns no scheduler.
+kind due are upkeep-due-signal D4 (knowledge) and, for verify, open work on the feature map
+(auto-feature-map D12, which replaces the reasons of upkeep-due-signal D5; see
+`docs/knowledge/areas/verify-pipeline/feature-map-lifecycle.md`). A verify run can also write its row with
+`bee upkeep record --kind verify`. bee gives the signal and owns no scheduler.
 
 A release no longer makes knowledge or verify upkeep due (upkeep-release-decoupled D1). The verb
 still reports `release_since_last_run`, but under `info` only, so the daemon tick does not

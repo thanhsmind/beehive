@@ -8,10 +8,10 @@ bee:
   lifecycle: active
   areas: [verify-pipeline]
   required_context: [areas/verify-pipeline/overview.md]
-  decisions: [feature-map-dev D1, feature-map-dev D2, feature-map-dev D3, feature-map-dev D4, feature-map-dev D5, feature-map-dev D6, feature-map-dev D7, feature-map-dev D8, feature-map-dev D9, feature-map-dev D10, feature-map-dev D11, auto-feature-map D1, auto-feature-map D3, auto-feature-map D4, auto-feature-map D5, auto-feature-map D6, auto-feature-map D7, auto-feature-map D11]
+  decisions: [feature-map-dev D1, feature-map-dev D2, feature-map-dev D3, feature-map-dev D4, feature-map-dev D5, feature-map-dev D6, feature-map-dev D7, feature-map-dev D8, feature-map-dev D9, feature-map-dev D10, feature-map-dev D11, auto-feature-map D6, auto-feature-map D7]
   sources: [docs/history/feature-map-dev/CONTEXT.md, docs/history/auto-feature-map/CONTEXT.md, .bee/verify/verify-app/features/verify.md]
   authoritative_for: "verify-pipeline: the feature map plan, its gaps and the cost scan"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verify/run.rs, packages/bee-rs/crates/bee/src/verbs/verify/judge.rs, packages/bee-rs/crates/bee/src/verbs/verify/snapshot.rs, packages/bee-rs/crates/bee/src/verbs/verify/record.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/map.rs, packages/bee-rs/crates/bee/src/verbs/verify/plan.rs, packages/bee-rs/crates/bee/src/verbs/verify/decided.rs, packages/bee-rs/crates/bee/src/verbs/verify/cost.rs, packages/bee-rs/crates/bee/src/verbs/verify/packages.rs, packages/bee-rs/crates/bee/src/verbs/verify/config.rs, packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs, packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs, packages/bee-rs/crates/bee/src/verbs/cells/duties.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/draft.rs, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/proposal.rs, packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/edit.rs, .bee/verify/verify-app/map-check]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verify/run.rs, packages/bee-rs/crates/bee/src/verbs/verify/judge.rs, packages/bee-rs/crates/bee/src/verbs/verify/snapshot.rs, packages/bee-rs/crates/bee/src/verbs/verify/record.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/map.rs, packages/bee-rs/crates/bee/src/verbs/verify/plan.rs, packages/bee-rs/crates/bee/src/verbs/verify/decided.rs, packages/bee-rs/crates/bee/src/verbs/verify/cost.rs, packages/bee-rs/crates/bee/src/verbs/verify/packages.rs, packages/bee-rs/crates/bee/src/verbs/verify/config.rs, packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs, packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs, packages/bee-rs/crates/bee/src/verbs/cells/duties.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, .bee/verify/verify-app/map-check]
 ---
 
 # Verify Pipeline — the plan and the stages of a change from the feature map
@@ -19,6 +19,8 @@ bee:
 Read when: `bee verify impact` defers a check you expected, a `bee verify quick` run ends `local_incomplete`, a plan shows `map_weakened`, `cost_contradicted`, `unmapped`, `no_data` or `stale_path`, `upkeep` says `changes_needed` on a project with few blocks, or you build a caller of `plan_for`.
 
 ## Why
+
+How bee writes the map is in `feature-map-lifecycle.md`. This concept holds how a change reads it.
 
 - One planner over parsed values feeds every caller, so no prompt or cap can hold a second opinion about what a change owes. The planner starts no process and reads no git; the shell gives it both sides of the map, the file lists, the package graph and the rename pairs of `git diff -M`.
 - A declared cost is a claim, and a script name proves nothing, so the scan follows what the command calls. A false sign only defers a check in quick; a missed sign starts a stack in a DEV turn. Where the scan can read a line two ways, it takes the expensive one.
@@ -36,13 +38,7 @@ Read when: `bee verify impact` defers a check you expected, a `bee verify quick`
 - With no map data, or with no plan, the block says who does the costly proof: a `code` worker leaves it to the tester, the `test` worker drives the entry points now. Rejected: only "pick one cheap real command"; in two live runs the worker saw the right value and then also ran `control-* drive` of the project's old verify skill, which started a stack.
 - A cap stores the duties and says `unverified`, also after a green quick run. It never refuses for a plan it cannot make; the gap is in `trace.verify`. The one refusal is a `green:live` line that names a `bee-verify/1` record that did not pass.
 - A quick run is shown at the cap only when its record covers the code files of the cell and is newer than the claim and the last edit of those files, so an old green run is not read as proof of new code.
-- The cap writes the map, never dispatch (auto-feature-map D3, D4). The commit holds only files that bee wrote and that were clean before; a dirty file or a failed commit puts the bytes back and `trace.map.pending` names the cause, because a cap is never refused for its map. Read `pending` when a capped cell has no page.
 - `request_missing` looks only at the cells of the features that the commits of `base..HEAD` or the active feature name. Rejected: each cell of the store, because a criterion that an older feature removed with a decision would be asked again. Its token comes from the last commit that held the criterion, so a page that was never committed gives a gap with no token.
-- The store reads each JSON number as a float, so a proposal with `"secs": 2` arrived as `2.0` and was `invalid_proposal: expected u64`. Whole numbers are made integers both where a proposal is read and where an expectation is digested, or a page and a proposal with the same value would give two tokens.
-- The cap holds a kernel lock of its own around write and commit. Its name is not the map lock, which the write inside it takes again. With a store lock, a killed cap made the next one wait and left its map pending.
-- A map lock that cannot be taken, busy or in a project only for reading, is a failed write and not a refused command: the caller still needs the actions that wait. Rejected: the bare `{error, kind: write_failed}`, which named none of them.
-- A `blocked` upkeep record also digests the content of the files that the open behaviors name, because the repair of a driver or of product code changes no map file. Files of other behaviors stay out, or any commit would make upkeep due again.
-- `orient` computes the map beside the rest of its packet. The map step alone took about 125 ms on this repository (14 pages, git calls for the files and the baseline), over the 100 ms of the contract when run in line.
 
 ## The three stages
 
@@ -52,7 +48,7 @@ Read when: `bee verify impact` defers a check you expected, a `bee verify quick`
 - Exit 0 alone is `unjudged`: a command that prints nothing about the behavior proves nothing. A `static` check is the one method whose contract is the exit code.
 - A missing map never starts a full run and never gives an empty pass.
 - A pass counts again only for the same content, check and policy. A `high` risk behavior that passed only in `quick` runs again in `affected`.
-- The config keys of `verify` and their defaults are in `docs/config-reference.md`. The exact rules are the contract `verify-v33` in `docs/history/feature-map-dev/CONTEXT.md`.
+- The config keys of `verify` and their defaults are in `docs/config-reference.md`. The exact rules are the contract `verify-v33` in `docs/history/feature-map-dev/CONTEXT.md`, with the changes of `verify-v34` in `docs/history/auto-feature-map/CONTEXT.md`.
 
 ## Running a check
 

@@ -20,6 +20,7 @@ which of them still block.
 - `close-dry-run` reports the close doors and runs nothing.
 - `close-doors` names each blocking door and what settles it.
 - `close-green` reports no blocking doors once every door is settled.
+- `worktree-merge-map` bee worktree merge
 
 ## How to get to it (user POV)
 
@@ -196,6 +197,62 @@ Preconditions:
 - **Proof.** Run `control-bee snapshot closed`. `git-log.txt` shows the merge
   commit, `cells/archive/demo-note/` holds the retired cell, and the `close`
   call's recorded `.out` file shows every door with `blocking: false`.
+
+```json bee-map
+{
+  "paths": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs"
+  ],
+  "behaviors": [
+    {
+      "id": "worktree-merge-map",
+      "line": "bee worktree merge",
+      "checks": [
+        {
+          "id": "lint",
+          "method": "static",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+          "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+          "cost": {
+            "secs": 20,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 600
+        },
+        {
+          "id": "map-contract",
+          "method": "contract",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract",
+          "expect": [
+            {
+              "contains": "test merge_upkeep::two_branches_with_different_behaviors_and_pages_merge_with_each_index_line_once ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::one_criterion_with_two_values_aborts_and_names_both ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::a_product_conflict_beside_a_map_conflict_aborts ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::an_untracked_seed_in_main_does_not_stop_the_first_merge ... ok"
+            }
+          ],
+          "observe": "the program merges feature worktrees of temporary projects that changed the map",
+          "cost": {
+            "secs": 60,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 900
+        }
+      ]
+    }
+  ]
+}
+```
 
 ## Gotchas
 

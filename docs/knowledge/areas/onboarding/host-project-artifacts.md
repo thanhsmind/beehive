@@ -318,7 +318,7 @@ not thereby agreed that every future commit should become slower.
   `apply_remove_skill`, and `onboard/skills.rs` is unmodified by the feature.
   Seed: `seed_feature_map_item` (`onboard/plan.rs`) and `seed_for`
   (`verbs/verify/lifecycle/`); notice choice `has_own_verify_app`
-  (`onboard/notices.rs`); cases in `tests/feature_map_contract/onboard.rs`. Key test:
+  (`onboard/notices.rs`); cases in `packages/bee-rs/crates/bee/tests/feature_map_contract/onboard.rs`. Key test:
   `a_host_authored_verify_skill_is_byte_identical_after_apply` — the only test
   that went red when a prune arm was injected (removed; no automatic check covers a host-written verify skill). Provenance: cells `vsh-1`..`vsh-4`,
   commits 55b9c9ea, 4721ad4c, 25370f52, 228be6ff, eb228cf0.

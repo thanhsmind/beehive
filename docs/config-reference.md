@@ -455,6 +455,22 @@ same change: `bee verify` keeps the item of the base and reports
 `map_weakened`. `bee verify affected` drops the kept duty only with
 `--accept-map-change "<reason>" --approved-by <name>`.
 
+## `feature_map` — the automatic feature map
+
+Bee writes the pages under `.bee/verify/verify-app/` from the approved work: at
+onboarding, at the cap, at the merge and with `bee verify map --apply`.
+
+```json
+{ "feature_map": { "write": "auto" } }
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `write` | `auto`: bee writes the map. `off`: bee computes and shows the same actions and writes nothing, also at onboarding. The key does not depend on `acceptance.mode`, and no write is not a proof | `auto` |
+
+Another value, or a `feature_map` that is no object, is `invalid_config`: `bee
+verify map` exits `2`, and `bee config validate` reports it.
+
 ## `test_impact` — which tests a change needs
 
 `bee test --affected --base <ref>` reads this key to pick commands for the changed files. Without the key it runs the full `commands.test`.

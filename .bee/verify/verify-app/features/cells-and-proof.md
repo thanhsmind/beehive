@@ -34,6 +34,7 @@ refused outright, so "done" can never mean "I said so".
 - `cell-cap-duties` a cap of code files says the result is local: it stores
   `trace.verify` with `unverified` and the open duties.
 - `cell-self-cap` a dispatched execution worker finishes its work, commits with cell trailer, and self-caps via `cells finish` using the terminal composed prompt instruction.
+- `cell-cap-map` bee cells cap
 
 ## How to get to it (user POV)
 
@@ -195,6 +196,57 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "verify-cap-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract", "expect": [{"contains": "test the_prompt_has_the_stage_of_the_role_and_the_checks_of_the_cell_files ... ok"}, {"contains": "test a_deferred_duty_is_named_and_the_block_stops_at_twelve_items ... ok"}, {"contains": "test a_herded_brief_names_the_cell_verify_and_the_verify_commands_of_the_role ... ok"}], "observe": "the program prepares and caps cells of a temporary project", "cost": {"secs": 60, "starts": ["build"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "cell-cap-map",
+   "line": "bee cells cap",
+   "paths": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/**"
+   ],
+   "checks": [
+    {
+     "id": "lint",
+     "method": "static",
+     "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+     "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+     "cost": {
+      "secs": 20,
+      "starts": [
+       "build"
+      ]
+     },
+     "timeout_secs": 600
+    },
+    {
+     "id": "map-contract",
+     "method": "contract",
+     "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract",
+     "expect": [
+      {
+       "contains": "test cell_flow::a_code_cell_gets_its_behavior_and_the_cap_commits_the_page ... ok"
+      },
+      {
+       "contains": "test cell_flow::a_dirty_page_a_read_only_folder_or_write_off_leaves_the_cap_good_and_names_the_pending_work ... ok"
+      },
+      {
+       "contains": "test cell_flow::the_map_of_a_report_is_written_at_the_cap ... ok"
+      },
+      {
+       "contains": "test cell_flow::a_test_cell_writes_nothing_at_its_cap ... ok"
+      }
+     ],
+     "observe": "the program caps cells of temporary projects and writes and commits their pages",
+     "cost": {
+      "secs": 60,
+      "starts": [
+       "build"
+      ]
+     },
+     "timeout_secs": 900
+    }
    ]
   }
  ]
