@@ -42,18 +42,18 @@
       "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
-      "reviewer.md": "198eaec1453832506230b05ff3cf39d4420141a98dfbcdae119a36619b56295b",
-      "worker-cell.md": "8b92b946633430e6369a9a61cbc600307461b6684c773f8e8b915cb8762a971f"
+      "reviewer.md": "0f1cc143163f2762caacb99687d2415325cff7aa3db171402d7e4f1d6cd37084",
+      "worker-cell.md": "a9df7d8673a9ed08ca81cc22d10796e0e8f1843675d297b600ea289086ff37f3"
     },
     "leader": {
-      "LEADER.md": "150cb6b448eadbd56ad24faed2fe21f59315a1ca896a5d2164725a369c53f1be"
+      "LEADER.md": "afc9c8aecf6c69acb5717341e229d44943c637e613dc55af45f9e86454df08cd"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "7ea75ed714f3bba8814170e8f9310630c65284ea0b2ec084ad98e8f9ddc5ee0a",
+      "leader-detail.md": "44e50f409bf572bf5d0233db295d5b6e2782984c202f921046fa4e954340043e",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
@@ -171,8 +171,8 @@
         "run-web-journey": "e28164e1f700f3dfa02dc109422c70b90f49e5e0fb97b9d59a788c321f06cb19"
       },
       ".claude/skills/core": {
-        "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
-        "README.md": "1aeb4ef07077a9cc4b316c4a0cb5aca3b78b1b896a9dbce94d5d2c81ea0da1bd",
+        "README-install-and-gates.md": "bc00e3156a385e09d0893a5e06bb393a0982de46288a75744b84f99dabe8bedc",
+        "README.md": "2a70182dca949fa7aa5701fb76973f4094606c8bc8255bfb6cb396172ead2ddb",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
         "cases/K1-role-guards.py": "cf413a88d067766c866115d3219d6a80444ebf84b47c1ccc18385afcc890633d",
@@ -196,8 +196,8 @@
         "run-core": "99fab728c4bee668ace54b933cf37ab0c37a97c4169f81de8e47cbea3c48c3d2"
       },
       ".agents/skills/core": {
-        "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
-        "README.md": "1aeb4ef07077a9cc4b316c4a0cb5aca3b78b1b896a9dbce94d5d2c81ea0da1bd",
+        "README-install-and-gates.md": "bc00e3156a385e09d0893a5e06bb393a0982de46288a75744b84f99dabe8bedc",
+        "README.md": "2a70182dca949fa7aa5701fb76973f4094606c8bc8255bfb6cb396172ead2ddb",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
         "cases/K1-role-guards.py": "cf413a88d067766c866115d3219d6a80444ebf84b47c1ccc18385afcc890633d",
@@ -245,5 +245,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T13:34:09.655Z"
+  "updated_at": "2026-12-26T19:17:02.807Z"
 }
