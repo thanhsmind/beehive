@@ -1447,3 +1447,44 @@ fn a_base_recorded_on_a_weak_commit_is_joined_with_the_base_of_the_default_branc
     let after = p.decide();
     assert_eq!(duties(&after), ["value missing", "value@base missing"], "{after:#}");
 }
+
+fn unpushed_work_of_others(p: &Project) {
+    git(&p.root, &["checkout", "-q", "main"]);
+    git(&p.root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    std::fs::write(p.root.join(".gitignore"), ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n").unwrap();
+    std::fs::write(p.root.join("other.txt"), "theirs").unwrap();
+    git(&p.root, &["add", "-A"]);
+    git(&p.root, &["commit", "-q", "-m", "their file"]);
+    let checks = json!([{"id": "theirs", "method": "command", "run": "cat other.txt", "expect": [{"contains": "theirs"}], "cost": {"secs": 2, "starts": []}}]);
+    let block = json!({"paths": ["other.txt"], "behaviors": [{"id": "other", "line": "Other button", "risk": "low", "checks": checks}]});
+    let pages = p.root.join(".bee/verify/verify-app/features");
+    std::fs::create_dir_all(&pages).unwrap();
+    std::fs::write(pages.join("other.md"), format!("# Other\n\n## How to get to it\n\n- Other button\n\n```json bee-map\n{block}\n```\n")).unwrap();
+    git(&p.root, &["add", "-A"]);
+    git(&p.root, &["commit", "-q", "-m", "their behavior"]);
+}
+
+#[test]
+fn work_on_main_that_is_not_pushed_is_no_change_of_a_build_on_one_checkout() {
+    let p = Project::new("observe");
+    unpushed_work_of_others(&p);
+    git(&p.root, &["checkout", "-q", "-B", "x"]);
+    p.lock(&plan());
+    let a = build(&p.root, "a");
+    let verdict = judged(&p, &a);
+    assert_eq!(duties(&verdict), Vec::<String>::new(), "{verdict:#}");
+    expect(&verdict, "verified", &[]);
+}
+
+#[test]
+fn a_verdict_stays_after_its_merge_while_the_remote_tracking_ref_is_older() {
+    let p = Project::new("observe");
+    unpushed_work_of_others(&p);
+    let work = p.split();
+    p.lock(&plan());
+    let a = build(&work, "a");
+    expect(&judged(&p, &a), "verified", &[]);
+    git(&p.root, &["merge", "-q", "--ff-only", "work"]);
+    expect(&p.show(), "verified", &[]);
+    expect(&p.decide(), "verified", &[]);
+}

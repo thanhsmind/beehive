@@ -43,11 +43,17 @@ fn outside(main: &Path, target: &str, candidate: &str) -> Option<Vec<String>> {
     forks(main, target, candidate).filter(|forks| !forks.iter().any(|fork| fork == candidate))
 }
 
-fn recorded(main: &Path, candidate: &str) -> Vec<String> {
+fn recorded(main: &Path, candidate: &str, default: Option<&str>) -> (BTreeSet<String>, bool) {
     let submits = store::read_rows(main, store::EVENT_FILE).into_iter().filter(|row| row[f::KIND] == "submit" && row[f::REVISION] == candidate);
     let verdicts = store::read_rows(main, f::VERDICT_FILE).into_iter().filter(|row| row[f::VERDICT][f::EXPECTED_REVISION] == candidate);
-    let bases: BTreeSet<String> = submits.chain(verdicts).flat_map(|row| row[f::TRUSTED_BASE].as_array().cloned().unwrap_or_default()).filter_map(|base| base.as_str().map(str::to_string)).collect();
-    bases.into_iter().collect()
+    let (mut bases, mut join) = (BTreeSet::new(), false);
+    for row in submits.chain(verdicts) {
+        let found: Vec<String> = row[f::TRUSTED_BASE].as_array().into_iter().flatten().filter_map(|base| base.as_str().map(str::to_string)).collect();
+        join |= !found.is_empty() && (default.is_none() || row[f::TARGET_BRANCH].as_str() != default);
+        bases.extend(found);
+    }
+    let join = join || bases.is_empty();
+    (bases, join)
 }
 
 fn default_branch(main: &Path) -> Option<String> {
@@ -58,9 +64,8 @@ fn default_branch(main: &Path) -> Option<String> {
     })
 }
 
-fn from_default(main: &Path, candidate: &str) -> Option<Vec<String>> {
-    let name = default_branch(main)?;
-    [format!("refs/remotes/origin/{name}"), format!("refs/heads/{name}")].iter().find_map(|full| outside(main, &commit_of(main, full)?, candidate))
+fn from_default(main: &Path, candidate: &str, name: &str) -> Option<Vec<String>> {
+    [format!("refs/heads/{name}"), format!("refs/remotes/origin/{name}")].iter().find_map(|full| outside(main, &commit_of(main, full)?, candidate))
 }
 
 pub(crate) fn of(root: &Path, candidate: &str) -> Trusted {
@@ -78,7 +83,11 @@ pub(crate) fn of(root: &Path, candidate: &str) -> Trusted {
             None => Err(format!("git finds no common commit of the build and {target}; in a shallow clone run git fetch --unshallow")),
             Some(found) if !found.contains(&candidate) => Ok(found),
             Some(_) => {
-                let bases: BTreeSet<String> = recorded(&main, &candidate).into_iter().chain(from_default(&main, &candidate).unwrap_or_default()).collect();
+                let default = default_branch(&main);
+                let (mut bases, join) = recorded(&main, &candidate, default.as_deref());
+                if let Some(name) = default.as_deref().filter(|_| join) {
+                    bases.extend(from_default(&main, &candidate, name).unwrap_or_default());
+                }
                 if bases.is_empty() {
                     Err(format!("the build is already in {target}, no earlier submit or decide recorded its base, and the default branch of the repository, local or remote-tracking, has no commit that lacks the build; commit on a branch that is not the default branch, or build in a worktree and leave the main checkout on {target}, then submit again"))
                 } else {

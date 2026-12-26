@@ -469,10 +469,11 @@ unchanged stays `unchanged`.
   also compare with the trusted base: the merge base of the build and HEAD of
   the main checkout. The base of the plan or of `--base` only adds to it.
 - When the main checkout already holds the build, bee takes the trusted base
-  stored at its submit or decision, joined with the one from the default branch
-  (`origin/HEAD`, else main, else master; the remote-tracking ref first, then
-  the local branch, and only one that lacks the build). The upstream of a feature
-  branch is never read. With no base the answer is `unverified` with
+  stored at its submit or decision. It joins the one from the default branch
+  (`origin/HEAD`, else main, else master; the local branch first, then the
+  remote-tracking ref when the local one is absent or holds the build) unless
+  each stored base was recorded with that branch as `target_branch`. The
+  upstream of a feature branch is never read. With no base the answer is `unverified` with
   `target_unreadable`. A project that works directly on main with no remote gets
   this answer. The way out: commit on a branch that is not the default one.
 - A merge is judged against the branch it goes to: HEAD of the main checkout.
