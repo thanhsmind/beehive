@@ -10,7 +10,7 @@ mode: standard
 Programs refuse three faults that only text forbids today. Dead copies of text go away. Then nine blinded runs decide about the rest, by a rule that is fixed first.
 
 Mode: `standard` — 2 risk flags: covered-contract-change, multi-domain.
-Why this is the least workflow that protects the work: two code cells, three text cells and one tester; the evaluation runs outside the tree.
+Why this is the least workflow that protects the work: three code cells, three text cells and one tester; the evaluation runs outside the tree.
 Playbook: skills/bee-planning/playbooks/refactor/refactoring.md.
 architect skipped: each guard is one function in a file that exists or one test file.
 tutorial skipped: no new command.
@@ -46,7 +46,7 @@ Refuse at the place where the fault starts. Rejected: a lint that searches promp
 
 ## Waves
 
-ata-1, then ata-2. After the evaluation: ata-4, then ata-5, then ata-3. ata-6 waits until feature-map-dev releases docs/knowledge/areas/rust-runtime.
+ata-1, then ata-2. After the evaluation: ata-4, then ata-5 and ata-6, then ata-7, which repairs what the tester found, then ata-3.
 
 ## Role assignments
 
@@ -60,7 +60,7 @@ ata-1, then ata-2. After the evaluation: ata-4, then ata-5, then ata-3. ata-6 wa
    "stage": "implementation",
    "classification": "required",
    "role": "code",
-   "reason": "ata-1, ata-5"
+   "reason": "ata-1, ata-5, ata-7"
   },
   {
    "stage": "no-read",
@@ -194,7 +194,7 @@ ata-1, then ata-2. After the evaluation: ata-4, then ata-5, then ata-3. ata-6 wa
 
 ## Shape
 
-Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5, ata-6 and ata-3 are the second slice, after the result: C stays, B gains 0.25 and A gains -0.25 points.
+Two slices. ata-1 and ata-2 came before the evaluation. ata-4 to ata-7 and ata-3 are the second slice, after the result: C stays, B gains 0.25 and A gains -0.25 points.
 
 ## Cells — current slice (preview)
 
@@ -205,7 +205,8 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5, ata-6 and 
 | ata-4 | Remove the text that failed the registered rule | packages/bee/AGENTS.block.md, packages/bee/LEADER.md, packages/bee/playbooks/leader-detail.md | ata-2 | AGENTS.md is the minimal root of the evaluation plus the one line that a test pins | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json |
 | ata-5 | Refuse a repeated sentence and a dead pointer in the leader text | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, scripts/tests/own-profile-guards.sh | ata-4 | A sentence that is in both leader files turns a test red | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface |
 | ata-6 | Delete two pointer stubs that only their own target names | docs/specs/porcelain.md, docs/specs/prompt-files.md, docs/knowledge/areas/rust-runtime/command-surface.md | ata-2 | The two pointer stubs are gone and no live file points at them | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test specs_fence --test pointer_integrity --test knowledge_ratchet |
-| ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2, ata-4, ata-5, ata-6 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
+| ata-7 | Repair the citations of removed root rules and refuse new ones | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, packages/bee/prompts/peer-boot.md, docs/knowledge/areas/bee-herding/thin-peer-boot.md | ata-4, ata-5 | A citation of a missing root section turns a test red | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json |
+| ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2, ata-4, ata-5, ata-6, ata-7 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
 
 ```json
 [
@@ -504,6 +505,79 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5, ata-6 and 
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test specs_fence --test pointer_integrity --test knowledge_ratchet"
  },
  {
+  "id": "ata-7",
+  "feature": "agent-text-ablation",
+  "title": "Repair the citations of removed root rules and refuse new ones",
+  "lane": "standard",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "ata-4",
+   "ata-5"
+  ],
+  "decisions": [
+   "D2",
+   "D7",
+   "2274227c-6c7a-457b-9480-df07e500ecf9",
+   "2086ea24-2179-4fe7-b812-80839da3a5a9"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+   "packages/bee/prompts/peer-boot.md",
+   "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+   "skills/bee-researching/references/port-protocol.md",
+   "expertise/review.md",
+   "skills/bee-swarming/references/swarming-reference.md",
+   "skills/bee-planning/references/cells.md",
+   "skills/bee-hive/references/scout-and-ticks.md",
+   "skills/bee-herdr/SKILL.md",
+   "skills/bee-wayfinding/references/wayfinding-reference.md",
+   ".bee/expertise/*",
+   ".claude/skills/*",
+   ".agents/skills/*",
+   ".claude-plugin/skills/*",
+   ".codex-plugin/skills/*",
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   ".bee/onboarding.json"
+  ],
+  "read_first": [
+   "docs/history/agent-text-ablation/CONTEXT.md",
+   "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+   "packages/bee/prompts/peer-boot.md",
+   "docs/knowledge/areas/bee-herding/thin-peer-boot.md",
+   "skills/bee-researching/references/port-protocol.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "The root file is short now, and some live files cite rules that it no longer has. (1) Guard in agent_context_surface/mod.rs, a pure detector with one negative control: in packages/bee/prompts, packages/bee/playbooks, packages/bee/LEADER.md, skills and expertise, each quoted name that a text cites right after AGENTS.md, in the forms `AGENTS.md` (\"Name\", \"Name\") and (AGENTS.md, \"Name\"), also over a line end, is text of AGENTS.md. The message names the file and the quoted name. (2) Repair what it finds, and also these: peer-boot.md line 8 and thin-peer-boot.md line 55 say that AGENTS.md holds the rules for search tools, comments and secrets; let the prompt say only what is true: read AGENTS.md first, it holds the short rules of this project. port-protocol.md line 88 cites Guardrails; keep the rule in full there and drop the citation. Citations of worktree exemptions, the dispatch door, the relation flag, the environment-fact check, Judgment and deviation, Done means done, and Prove, then say so point to .bee/LEADER.md, where that text is; check each one there. Change no rule. Run bee dev regen through own-profile.sh so the copies follow. Code files that name AGENTS.md in a comment stay.",
+  "must_haves": {
+   "why": "The tester found prompts that point at removed text.",
+   "out_of_scope": [
+    "Restoring a removed rule",
+    "History files",
+    "Rust comments"
+   ],
+   "truths": [
+    "A citation of a missing root section turns a test red",
+    "No live prompt, skill or guide sends an agent to a rule that AGENTS.md no longer has"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+     "substantive": "the behavior of the truths"
+    }
+   ],
+   "key_links": [],
+   "prohibitions": [
+    "Write no code comment.",
+    "Change no existing test.",
+    "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+   ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json"
+ },
+ {
   "id": "ata-3",
   "feature": "agent-text-ablation",
   "title": "Prove each guard red and green on the built program",
@@ -515,11 +589,14 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5, ata-6 and 
    "ata-2",
    "ata-4",
    "ata-5",
-   "ata-6"
+   "ata-6",
+   "ata-7"
   ],
   "decisions": [
    "D2",
-   "D5"
+   "D5",
+   "2274227c-6c7a-457b-9480-df07e500ecf9",
+   "2086ea24-2179-4fe7-b812-80839da3a5a9"
   ],
   "files": [
    "scripts/tests/own-profile-guards.sh"
